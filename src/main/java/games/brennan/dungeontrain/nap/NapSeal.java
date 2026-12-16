@@ -12,6 +12,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.UUID;
+import java.util.zip.GZIPInputStream;
 
 /**
  * The seal on a nap file, so a hand edit is noticed when it next wakes.
@@ -32,6 +33,12 @@ final class NapSeal {
     static final String TAG_BODY = "body";
     static final String TAG_SEAL = "seal";
     static final int FORMAT = 2;
+    /** Most a nap sent back by the relay may unpack to, as the relay itself reads ({@code nap-check.js}). */
+    static final int MAX_RESTORED_BYTES = 16 * 1024 * 1024;
+    /** Most memory such a nap may take once read: a tiny file can hold millions of empty tags. */
+    private static final long MAX_RESTORED_HEAP = 4L * MAX_RESTORED_BYTES;
+    /** Most this install's own nap may unpack to. Roomy, as a nap it can't open is a lost life; never saved over it. */
+    static final int MAX_OWN_BYTES = 64 * 1024 * 1024;
     /** Beside the nap files once this install seals them: from then on an unsealed file is not trusted. */
     static final String MARKER = ".sealed";
 
@@ -54,9 +61,10 @@ final class NapSeal {
         return SealedJson.scope("nap", player, slot);
     }
 
-    /** The file root for {@code body} sealed under {@code scope}. */
+    /** The file root for {@code body} sealed under {@code scope}. Throws for a nap {@link #open} would not read back. */
     static CompoundTag wrap(CompoundTag body, String scope) throws IOException {
         byte[] bytes = toBytes(body);
+        if (bytes.length > MAX_OWN_BYTES) throw new IOException("nap too big to save: " + bytes.length + " bytes");
         CompoundTag root = new CompoundTag();
         root.putInt(TAG_FORMAT, FORMAT);
         root.putByteArray(TAG_BODY, bytes);
@@ -72,7 +80,7 @@ final class NapSeal {
     static CompoundTag bodyIgnoringSeal(CompoundTag root) {
         if (!isSealedFormat(root)) return root;
         try {
-            return fromBytes(root.getByteArray(TAG_BODY));
+            return fromBytes(root.getByteArray(TAG_BODY), MAX_RESTORED_BYTES);
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -92,7 +100,7 @@ final class NapSeal {
         byte[] bytes = root.getByteArray(TAG_BODY);
         CompoundTag body;
         try {
-            body = fromBytes(bytes);
+            body = fromBytes(bytes, MAX_OWN_BYTES);
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -109,9 +117,19 @@ final class NapSeal {
         return raw.toByteArray();
     }
 
-    static CompoundTag fromBytes(byte[] bytes) throws IOException {
+    /** The tag in {@code bytes}, at most {@code maxBytes} of them; a restored nap's memory is held down too. */
+    static CompoundTag fromBytes(byte[] bytes, int maxBytes) throws IOException {
+        if (bytes.length > maxBytes) throw new IOException("nap too big to read: " + bytes.length + " bytes");
+        NbtAccounter heap = maxBytes > MAX_RESTORED_BYTES ? NbtAccounter.unlimitedHeap() : NbtAccounter.create(MAX_RESTORED_HEAP);
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
-            return NbtIo.read(in, NbtAccounter.unlimitedHeap());
+            return NbtIo.read(in, heap);
+        }
+    }
+
+    /** The root tag of a gzipped nap file's bytes, unpacking no more than {@code maxBytes}. */
+    static CompoundTag readFile(byte[] file, int maxBytes) throws IOException {
+        try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(file))) {
+            return fromBytes(in.readNBytes(maxBytes + 1), maxBytes);
         }
     }
 }

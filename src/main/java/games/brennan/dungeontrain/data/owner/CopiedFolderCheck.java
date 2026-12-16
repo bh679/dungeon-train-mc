@@ -35,7 +35,7 @@ public final class CopiedFolderCheck {
     public static final String SET_ASIDE = "set-aside";
     private static final String RELAY_OUTBOX = "relay-outbox.json";
     private static final List<String> OUTBOXES = List.of(RELAY_OUTBOX, "chat-outbox.json", "translation-outbox.json");
-    private static final List<String> SPOOLS = List.of("backup-spool", "nap-backup-spool");
+    private static final List<String> SPOOLS = List.of("backup-spool", "nap-backup-spool", "nap-wake-spool");
 
     /**
      * @param askAgain     an answer was there and is gone, so the question shows

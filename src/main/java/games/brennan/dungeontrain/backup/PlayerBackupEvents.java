@@ -65,6 +65,8 @@ public final class PlayerBackupEvents {
     private static final Map<UUID, PlayerBackupSnapshot.Captured> STOP_CAPTURES = new LinkedHashMap<>();
     /** How long a stop waits for logout backups to reach the spool. */
     static final Duration STOP_WAIT = Duration.ofSeconds(5);
+    /** 5 min between tries at sending nap wakes the relay has not taken yet. */
+    private static final int WAKE_RETRY_TICKS = 5 * 60 * 20;
     /** Ender Chest change countdowns; server thread only. */
     private static final BackupDebounce DEBOUNCE = new BackupDebounce();
     /** Chest containers already carrying our listener (weak: they go with their player object). */
@@ -111,6 +113,7 @@ public final class PlayerBackupEvents {
         STOP_CAPTURES.forEach(PlayerBackupEvents::submit);
         STOP_CAPTURES.clear();
         PlayerBackupSpool.get().awaitStores(STOP_WAIT);
+        PlayerBackupSpool.napWakes().awaitStores(STOP_WAIT); // a nap used up by this very logout
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -147,6 +150,7 @@ public final class PlayerBackupEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         if (stopping || server.getTickCount() % 20 != 0) return;
+        if (server.getTickCount() % WAKE_RETRY_TICKS == 0) PlayerBackupSpool.napWakes().drain();
         long now = System.currentTimeMillis();
         for (UUID uuid : DEBOUNCE.due(now)) {
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
