@@ -249,6 +249,31 @@ def test_relay_refusal_is_a_warning_without_the_url():
         relay.close()
 
 
+def test_edit_patches_the_message_text_and_leaves_the_photo():
+    seen = []
+
+    class _Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b"{}"
+
+    real = nh.urllib.request.urlopen
+    nh.urllib.request.urlopen = lambda req, timeout=0: (seen.append(req), _Resp())[1]
+    try:
+        nh.edit("https://discord.com/api/webhooks/1/tok", MESSAGE["id"], MAJOR, "v1.2.0")
+    finally:
+        nh.urllib.request.urlopen = real
+    body = json.loads(seen[0].data)
+    assert seen[0].get_method() == "PATCH"
+    assert seen[0].full_url == f"https://discord.com/api/webhooks/1/tok/messages/{MESSAGE['id']}"
+    assert body == {"content": nh.build_content(MAJOR, "v1.2.0"), "allowed_mentions": {"parse": []}}
+
+
+def test_edit_needs_an_entry_and_a_real_message_id():
+    assert _run([MAJOR], "--tag", "v1.2.0", "--edit", "123456").returncode == 1
+    assert _run([MAJOR], "--tag", "v1.2.0", "--entry", "release-x", "--edit", "../1").returncode == 1
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
