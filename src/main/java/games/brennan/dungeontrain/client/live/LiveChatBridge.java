@@ -49,6 +49,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -449,6 +450,9 @@ public final class LiveChatBridge {
                 // A TV watcher died (LiveDeathAnnounce): printed in this reader's language.
                 if (LiveChatRules.showDeath(line.death(), myName, names)) {
                     chat.addMessage(LiveDeathAnnounce.line(mc, line), signatures.sign(line.seq()), tag);
+                    // A part of the same line, so a moderator's delete takes both.
+                    chat.addMessage(LiveHonourChat.hint(line.death().name(), ThreadLocalRandom.current().nextInt(LiveHonourChat.HINT_PHRASES)),
+                        signatures.signPart(line.seq(), 1), tag);
                 }
                 continue;
             }

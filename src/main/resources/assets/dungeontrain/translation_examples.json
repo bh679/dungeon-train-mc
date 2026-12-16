@@ -18777,6 +18777,15 @@
       ]
     }
   },
+  "chat.dungeontrain.live_honour.hint": {
+    "1": {
+      "label": "why, from the first five \"to honour %s\" lines",
+      "examples": [
+        "to honour Steve",
+        "to acknowledge Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.live_honour.flower.a": {
     "1": {
       "label": "a flower's name, as the game words it",

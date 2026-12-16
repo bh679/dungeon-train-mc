@@ -956,6 +956,7 @@
   "chat.dungeontrain.live.viewer_died": "%s în timp ce urmărea transmisiunea",
   "chat.dungeontrain.live_honour.prompt": "Pentru cine plantezi această floare?",
   "chat.dungeontrain.live_honour.hover": "Plantează această floare pentru %s",
+  "chat.dungeontrain.live_honour.hint": "Plantează o floare %s",
   "chat.dungeontrain.live_honour.failed": "Omagiul tău nu a putut fi trimis.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

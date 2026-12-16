@@ -802,6 +802,7 @@
   "chat.dungeontrain.live.viewer_died": "%s (방송 시청 중)",
   "chat.dungeontrain.live_honour.prompt": "누구를 위해 이 꽃을 심나요?",
   "chat.dungeontrain.live_honour.hover": "%s 님을 위해 이 꽃 심기",
+  "chat.dungeontrain.live_honour.hint": "%s 꽃을 심어 보세요",
   "chat.dungeontrain.live_honour.failed": "추모를 보내지 못했습니다.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

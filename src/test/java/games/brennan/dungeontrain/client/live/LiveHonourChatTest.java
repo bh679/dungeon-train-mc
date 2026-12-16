@@ -72,6 +72,29 @@ class LiveHonourChatTest {
     }
 
     @Test
+    @DisplayName("the line under a death has five endings in every language, each naming them once")
+    void hints() throws IOException {
+        List<Path> files;
+        try (var s = Files.list(LANG)) {
+            files = s.filter(p -> p.toString().endsWith(".json")).toList();
+        }
+        for (Path file : files) {
+            JsonObject lang = lang(file);
+            Set<String> seen = new HashSet<>();
+            for (int i = 0; i < LiveHonourChat.HINT_PHRASES; i++) {
+                String s = render(lang, LiveHonourChat.hint("Steve", i).getSiblings().getFirst());
+                assertEquals(2, s.split("Steve", -1).length, file + ": " + s);
+                assertFalse(s.contains("%"), s);
+                seen.add(s);
+            }
+            assertEquals(LiveHonourChat.HINT_PHRASES, seen.size(), file.toString());
+        }
+        JsonObject en = lang(LANG.resolve("en_us.json"));
+        assertEquals("Plant a flower to pay respects to Steve", render(en, LiveHonourChat.hint("Steve", 2).getSiblings().getFirst()));
+        assertEquals("Plant a flower to acknowledge Steve", render(en, LiveHonourChat.hint("Steve", -1).getSiblings().getFirst()));
+    }
+
+    @Test
     @DisplayName("words this build hasn't got fall back to the relay's English; a known flower is translated")
     void unknownWords() {
         assertNull(LiveHonourChat.sentence(honour("Poppy", 3, 0), k -> false));

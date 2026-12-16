@@ -870,6 +870,7 @@
   "chat.dungeontrain.live.viewer_died": "%s podczas oglądania transmisji",
   "chat.dungeontrain.live_honour.prompt": "Dla kogo sadzisz ten kwiat?",
   "chat.dungeontrain.live_honour.hover": "Zasadź ten kwiat dla: %s",
+  "chat.dungeontrain.live_honour.hint": "Zasadź kwiat, %s",
   "chat.dungeontrain.live_honour.failed": "Nie udało się wysłać twojego hołdu.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

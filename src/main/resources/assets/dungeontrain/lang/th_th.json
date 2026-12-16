@@ -802,6 +802,7 @@
   "chat.dungeontrain.live.viewer_died": "%s ระหว่างดูสตรีม",
   "chat.dungeontrain.live_honour.prompt": "คุณปลูกดอกไม้นี้ให้ใคร?",
   "chat.dungeontrain.live_honour.hover": "ปลูกดอกไม้นี้ให้ %s",
+  "chat.dungeontrain.live_honour.hint": "ปลูกดอกไม้%s",
   "chat.dungeontrain.live_honour.failed": "ไม่สามารถส่งคำไว้อาลัยของคุณได้",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",
