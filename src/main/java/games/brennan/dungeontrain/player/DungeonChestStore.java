@@ -32,11 +32,10 @@ import java.util.UUID;
  * difficulty, or the test profile, see {@link ProfileKey}); Free Play runs keep their own beside it, so a
  * cheated run can never stock a fair one.</p>
  *
- * <p>A closed chest is <em>staged</em> in memory and written to disk when the player's own data is saved
- * ({@link #flush}, called from {@code DungeonChestSaveEvents} on {@code PlayerEvent.SaveToFile}, logout and
- * server stop). So the chest file and the world's copy of the inventory always come from the same save: a
- * game killed before the next autosave rolls both back together, and nothing put in the chest can come
- * back out of an inventory the world saved earlier.</p>
+ * <p>A changed chest is <em>staged</em> in memory and written to disk together with the player's own data, by
+ * {@code block.dungeonchest.DungeonChestCommit}: what was taken out leaves the file first
+ * ({@link #flushRemovals}), then the inventory is saved, then the whole chest is written ({@link #flush}).
+ * A write that fails keeps the chest staged for the next one.</p>
  *
  * <p>Stacks are registry-serialised, like {@link LoadoutStore}'s, because the file outlives the world whose
  * registries they came from; one that won't parse is dropped, not the whole chest. Writes go to a temp file
@@ -132,15 +131,52 @@ public final class DungeonChestStore {
         staged.computeIfAbsent(uuid, k -> new HashMap<>()).put(profile, chestTag(chest, registries));
     }
 
-    /** Write {@code uuid}'s staged chests to disk, leaving every other profile as it was. */
-    public void flush(UUID uuid) {
-        Map<String, CompoundTag> chests = staged.remove(uuid);
-        if (chests == null || chests.isEmpty()) return;
+    /** Whether {@code uuid} has a staged chest that is not on disk yet. */
+    public boolean hasStaged(UUID uuid) {
+        return !staged.getOrDefault(uuid, Map.of()).isEmpty();
+    }
+
+    /**
+     * Write {@code uuid}'s staged chests to disk, leaving every other profile as it was. False when they
+     * could not be written: they stay staged.
+     */
+    public boolean flush(UUID uuid) {
+        if (!hasStaged(uuid)) return true;
         CompoundTag root = read(uuid);
-        for (Map.Entry<String, CompoundTag> chest : chests.entrySet()) {
+        for (Map.Entry<String, CompoundTag> chest : staged.get(uuid).entrySet()) {
             root = withChest(root, chest.getKey(), chest.getValue());
         }
-        write(uuid, root);
+        if (!write(uuid, root)) return false;
+        staged.remove(uuid);
+        return true;
+    }
+
+    /**
+     * Take out of {@code uuid}'s file what the staged chests no longer hold, adding nothing: the step before
+     * the inventory is saved. The chests stay staged. False when the file could not be written.
+     */
+    public boolean flushRemovals(UUID uuid, HolderLookup.Provider registries) {
+        if (!hasStaged(uuid)) return true;
+        CompoundTag before = read(uuid);
+        CompoundTag root = before;
+        for (Map.Entry<String, CompoundTag> chest : staged.get(uuid).entrySet()) {
+            if (!root.contains(chest.getKey(), Tag.TAG_COMPOUND)) continue;
+            root = withChest(root, chest.getKey(),
+                common(root.getCompound(chest.getKey()), chest.getValue(), registries));
+        }
+        return root.equals(before) || write(uuid, root);
+    }
+
+    /** {@code uuid}'s chest on {@code profile} as its tag: on disk, or the staged one where there is one. */
+    public CompoundTag tag(UUID uuid, String profile, boolean onDisk) {
+        CompoundTag chest = onDisk ? null : staged.getOrDefault(uuid, Map.of()).get(profile);
+        return (chest != null ? chest : read(uuid).getCompound(profile)).copy();
+    }
+
+    /** Put {@code chest} on disk now as {@code uuid}'s chest on {@code profile}. False when it was not written. */
+    public boolean replace(UUID uuid, String profile, CompoundTag chest) {
+        staged.computeIfAbsent(uuid, k -> new HashMap<>()).put(profile, chest.copy());
+        return flush(uuid);
     }
 
     /** Write every player's staged chests: the server is stopping. */
@@ -155,6 +191,18 @@ public final class DungeonChestStore {
     }
 
     // ---- pure tag functions ----
+
+    /** What {@code a} and {@code b} both hold, slot by slot: the smaller count of the same item, and emeralds. */
+    public static CompoundTag common(CompoundTag a, CompoundTag b, HolderLookup.Provider registries) {
+        Chest one = chestFrom(a, registries), two = chestFrom(b, registries);
+        List<ItemStack> items = new ArrayList<>(DungeonChestSlots.SIZE);
+        for (int i = 0; i < DungeonChestSlots.SIZE; i++) {
+            ItemStack x = one.items().get(i), y = two.items().get(i);
+            items.add(ItemStack.isSameItemSameComponents(x, y)
+                ? x.copyWithCount(Math.min(x.getCount(), y.getCount())) : ItemStack.EMPTY);
+        }
+        return chestTag(new Chest(items, Math.min(one.emeralds(), two.emeralds())), registries);
+    }
 
     /** The chest {@code root} keeps for {@code profile}. */
     static Chest chestIn(CompoundTag root, String profile, HolderLookup.Provider registries) {
@@ -269,15 +317,17 @@ public final class DungeonChestStore {
     }
 
     /** Write beside the file and move over it, so a crash mid-write can't cost the player the whole chest. */
-    private void write(UUID uuid, CompoundTag root) {
+    private boolean write(UUID uuid, CompoundTag root) {
         Path path = file(uuid);
         try {
             Files.createDirectories(path.getParent());
             Path temp = path.resolveSibling(path.getFileName() + ".tmp");
             NbtIo.writeCompressed(root, temp);
             Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            return true;
         } catch (IOException e) {
             LOGGER.error("[DungeonTrain] I/O error writing Dungeon Chest save {}: {}", path, e.toString());
+            return false;
         }
     }
 }

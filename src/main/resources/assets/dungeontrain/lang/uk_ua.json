@@ -1963,6 +1963,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Збережений звіт про помилку надіслано.",
   "chat.dungeontrain.public_posts.death": "Твоя смерть у вагоні %s потрапила в нашу історію в %s!",
   "chat.dungeontrain.public_posts.death.plain": "Твоя смерть потрапила в нашу історію в %s!",
+  "chat.dungeontrain.public_posts.reel": "Твій стрим потрапив у наш ролик дня! Дивись на: %s",
   "chat.dungeontrain.public_posts.photo": "Твоє фото «%s» потрапило в нашу історію в %s!",
   "chat.dungeontrain.public_posts.photo.plain": "Твоє фото потрапило в нашу історію в %s!",
   "chat.dungeontrain.public_posts.death.two": "Твоя смерть у вагоні %s потрапила в наші історії в %s і %s!",

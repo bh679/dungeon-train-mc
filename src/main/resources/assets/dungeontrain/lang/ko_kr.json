@@ -1662,6 +1662,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "저장된 버그 신고가 전송되었습니다.",
   "chat.dungeontrain.public_posts.death": "%s번째 객차에서의 당신의 죽음이 우리 %s 스토리에 올라갔어요!",
   "chat.dungeontrain.public_posts.death.plain": "당신의 죽음이 우리 %s 스토리에 올라갔어요!",
+  "chat.dungeontrain.public_posts.reel": "당신의 방송이 우리 데일리 릴스에 나왔어요! 보러 가기: %s",
   "chat.dungeontrain.public_posts.photo": "당신의 사진 \"%s\"이(가) 우리 %s 스토리에 올라갔어요!",
   "chat.dungeontrain.public_posts.photo.plain": "당신의 사진이 우리 %s 스토리에 올라갔어요!",
   "chat.dungeontrain.public_posts.death.two": "%s번째 객차에서의 당신의 죽음이 우리 %s, %s 스토리에 올라갔어요!",

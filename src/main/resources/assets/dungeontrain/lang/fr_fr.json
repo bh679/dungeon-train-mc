@@ -1709,6 +1709,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Ton rapport de bug enregistré a été envoyé.",
   "chat.dungeontrain.public_posts.death": "Ta mort au wagon %s est dans notre story %s !",
   "chat.dungeontrain.public_posts.death.plain": "Ta mort est dans notre story %s !",
+  "chat.dungeontrain.public_posts.reel": "Ton stream est dans notre Reel du jour ! À voir sur : %s",
   "chat.dungeontrain.public_posts.photo": "Ta photo « %s » est dans notre story %s !",
   "chat.dungeontrain.public_posts.photo.plain": "Ta photo est dans notre story %s !",
   "chat.dungeontrain.public_posts.death.two": "Ta mort au wagon %s est dans nos stories %s et %s !",

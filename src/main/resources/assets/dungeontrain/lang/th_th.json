@@ -1662,6 +1662,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "ส่งรายงานบั๊กที่บันทึกไว้ของคุณแล้ว",
   "chat.dungeontrain.public_posts.death": "การตายของคุณที่ตู้ที่ %s อยู่ในสตอรี่ %s ของเราแล้ว!",
   "chat.dungeontrain.public_posts.death.plain": "การตายของคุณอยู่ในสตอรี่ %s ของเราแล้ว!",
+  "chat.dungeontrain.public_posts.reel": "สตรีมของคุณอยู่ใน Reel ประจำวันของเราแล้ว! ดูได้ที่: %s",
   "chat.dungeontrain.public_posts.photo": "รูป \"%s\" ของคุณอยู่ในสตอรี่ %s ของเราแล้ว!",
   "chat.dungeontrain.public_posts.photo.plain": "รูปของคุณอยู่ในสตอรี่ %s ของเราแล้ว!",
   "chat.dungeontrain.public_posts.death.two": "การตายของคุณที่ตู้ที่ %s อยู่ในสตอรี่ %s และ %s ของเราแล้ว!",

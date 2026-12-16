@@ -1,8 +1,12 @@
 package games.brennan.dungeontrain.client.social;
 
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -44,5 +48,20 @@ class PublicPostsRelayTest {
     void unreadableBodyIsEmpty() {
         assertTrue(PublicPostsRelay.parseFeatured("not json").isEmpty());
         assertTrue(PublicPostsRelay.parseFeatured("{}").isEmpty());
+    }
+
+    @Test
+    void aReelNamesEveryPlatformAsALink() {
+        PublicPostsRelay.Featured reel = PublicPostsRelay.parseFeatured("""
+            {"items":[{"id":"social-reel-1","kind":"reel","links":[
+              {"platform":"instagram","url":"https://ig.test/1"},
+              {"platform":"youtube","url":"https://yt.test/1"},
+              {"platform":"bluesky","url":"https://bsky.test/1"}]}]}""").get(0);
+        Component line = PublicPostNotifier.message(reel);
+        assertTrue(line.toString().contains(PublicPostNotifier.REEL_KEY));
+        Component names = (Component) ((TranslatableContents) line.getSiblings().get(1).getContents()).getArgs()[0];
+        assertEquals("Instagram, YouTube, Bluesky", names.getString());
+        assertEquals(List.of("https://ig.test/1", "https://yt.test/1", "https://bsky.test/1"), names.getSiblings().stream()
+            .map(c -> c.getStyle().getClickEvent()).filter(Objects::nonNull).map(ClickEvent::getValue).toList());
     }
 }

@@ -9,9 +9,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
- * Writes staged Dungeon Chests to disk alongside the player's own save (autosave, {@code /save-all},
- * logout), and whatever is left when the server stops: after a death the world is thrown away, so the
- * chest a dead player closed is written then. See {@link DungeonChestStore}.
+ * Writes changed Dungeon Chests to disk alongside the player's own save (autosave, {@code /save-all},
+ * logout), and whatever is left when the server stops. See {@link DungeonChestCommit}.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonChestSaveEvents {
@@ -20,7 +19,7 @@ public final class DungeonChestSaveEvents {
 
     @SubscribeEvent
     public static void onPlayerSave(PlayerEvent.SaveToFile event) {
-        if (event.getEntity() instanceof ServerPlayer player) DungeonChestStore.DEFAULT.flush(player.getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) DungeonChestCommit.onPlayerSave(player);
     }
 
     @SubscribeEvent

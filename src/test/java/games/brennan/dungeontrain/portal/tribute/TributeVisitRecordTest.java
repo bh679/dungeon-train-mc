@@ -197,6 +197,79 @@ class TributeVisitRecordTest {
         assertTrue(record("World 1", new ListTag(), new ListTag()).knowsChest(new CompoundTag().getList("none", Tag.TAG_COMPOUND)));
     }
 
+    private static CompoundTag dungeon(ItemStack sword) {
+        CompoundTag entry = (CompoundTag) sword.save(registries, new CompoundTag());
+        entry.putInt("Slot", 4);
+        ListTag items = new ListTag();
+        items.add(entry);
+        CompoundTag out = new CompoundTag();
+        out.put("Items", items);
+        return out;
+    }
+
+    @Test
+    void theDungeonChestIsPartOfTheState() {
+        CompoundTag none = new CompoundTag(), sword = dungeon(new ItemStack(Items.IRON_SWORD));
+        TributeVisitRecord record = record("World 1", new ListTag(), new ListTag());
+        TributeVisitRecord took = record.withDungeonChest("normal", none, sword);
+        assertFalse(record.withDungeonChest("normal", sword, sword).sameState(took));
+        assertTrue(record.withDungeonChest("normal", none, none).sameState(took));
+        TributeVisitRecord back = TributeVisitRecord.decode(took.tag().copy());
+        assertEquals("normal", back.dungeonProfile());
+        assertEquals(none, back.dungeonChest());
+    }
+
+    @Test
+    void onlyADungeonChestThisVisitLeftMayBeWrittenOver() {
+        CompoundTag before = dungeon(new ItemStack(Items.IRON_SWORD)), now = dungeon(new ItemStack(Items.DIAMOND_SWORD));
+        TributeVisitRecord record = record("World 1", new ListTag(), new ListTag()).withDungeonChest("normal", now, before);
+        assertTrue(record.knowsDungeonChest(before, registries));
+        assertTrue(record.knowsDungeonChest(now, registries));
+        assertFalse(record.knowsDungeonChest(dungeon(new ItemStack(Items.STONE_SWORD)), registries));
+    }
+
+    @Test
+    void anOlderRecordStillReads() {
+        TributeVisitRecord old = TributeVisitRecord.decode(record("World 1", new ListTag(), new ListTag()).tag());
+        assertNotNull(old);
+        assertTrue(old.dungeonProfile().isEmpty());
+        assertFalse(old.knowsDungeonChest(new CompoundTag(), registries));
+        assertFalse(old.loseAll());
+    }
+
+    @Test
+    void whatWasCarriedGoesInTheEnderChestWhereItIsKept() {
+        TributeVisitRecord record = record("World 1", chestOf(0, new ItemStack(Items.DIAMOND, 2)), new ListTag());
+        TributeVisitRestore.Placed placed = TributeVisitRestore.place(record, List.of(new ItemStack(Items.IRON_SWORD)), 27, registries);
+        assertTrue(placed.tribute().isEmptyOfStacks());
+        assertEquals(1, count(TributeVisitChest.stacks(placed.ender().chest(), registries), Items.IRON_SWORD));
+        assertEquals(2, count(TributeVisitChest.stacks(placed.ender().chest(), registries), Items.DIAMOND));
+    }
+
+    @Test
+    void whatWouldBeLostOnLeavingGoesInTheTributeChest() {
+        TributeVisitRecord record = record("World 1", chestOf(0, new ItemStack(Items.DIAMOND, 2)), new ListTag()).withLoseAll(true);
+        TributeVisitRestore.Placed placed = TributeVisitRestore.place(record, List.of(new ItemStack(Items.IRON_SWORD)), 27, registries);
+        List<ItemStack> tribute = TributeVisitChest.stacks(placed.tribute().toTag(registries), registries);
+        assertEquals(1, count(tribute, Items.IRON_SWORD));
+        assertEquals(2, count(tribute, Items.DIAMOND));
+        assertTrue(placed.ender().chest().isEmpty());
+        assertTrue(placed.ender().overflow().isEmpty());
+    }
+
+    @Test
+    void pastAFullTributeChestNothingIsLost() {
+        TributeVisitRecord record = record("World 1", chestOf(0, new ItemStack(Items.DIAMOND, 2)), new ListTag()).withLoseAll(true);
+        List<ItemStack> owned = java.util.Collections.nCopies(60, new ItemStack(Items.IRON_SWORD));
+        TributeVisitRestore.Placed placed = TributeVisitRestore.place(record, owned, 27, registries);
+        List<ItemStack> all = new java.util.ArrayList<>(TributeVisitChest.stacks(placed.tribute().toTag(registries), registries));
+        assertEquals(27, all.size());
+        all.addAll(TributeVisitChest.stacks(placed.ender().chest(), registries));
+        all.addAll(placed.ender().overflow());
+        assertEquals(60, count(all, Items.IRON_SWORD));
+        assertEquals(2, count(all, Items.DIAMOND));
+    }
+
     // ---- the store ----
 
     @Test

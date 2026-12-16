@@ -1662,6 +1662,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "你保存的错误报告已发送。",
   "chat.dungeontrain.public_posts.death": "你在第 %s 节车厢的死亡上了我们的 %s 快拍！",
   "chat.dungeontrain.public_posts.death.plain": "你的死亡上了我们的 %s 快拍！",
+  "chat.dungeontrain.public_posts.reel": "你的直播上了我们的每日短片！观看平台：%s",
   "chat.dungeontrain.public_posts.photo": "你的照片“%s”上了我们的 %s 快拍！",
   "chat.dungeontrain.public_posts.photo.plain": "你的照片上了我们的 %s 快拍！",
   "chat.dungeontrain.public_posts.death.two": "你在第 %s 节车厢的死亡上了我们的 %s 和 %s 快拍！",

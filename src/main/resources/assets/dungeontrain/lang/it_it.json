@@ -1709,6 +1709,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "La tua segnalazione di bug salvata è stata inviata.",
   "chat.dungeontrain.public_posts.death": "La tua morte al vagone %s è nella nostra storia di %s!",
   "chat.dungeontrain.public_posts.death.plain": "La tua morte è nella nostra storia di %s!",
+  "chat.dungeontrain.public_posts.reel": "La tua diretta è nel nostro Reel del giorno! Guardalo su: %s",
   "chat.dungeontrain.public_posts.photo": "La tua foto «%s» è nella nostra storia di %s!",
   "chat.dungeontrain.public_posts.photo.plain": "La tua foto è nella nostra storia di %s!",
   "chat.dungeontrain.public_posts.death.two": "La tua morte al vagone %s è nelle nostre storie di %s e %s!",

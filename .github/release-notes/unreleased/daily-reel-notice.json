@@ -1,0 +1,16 @@
+{
+  "id": "daily-reel-notice",
+  "version": "0.2489.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Know when you're in our Daily Reel",
+  "summary": "If your stream makes it into our Daily Reel, the game now tells you in chat, with a link to watch it on every platform.",
+  "highlights": [],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
