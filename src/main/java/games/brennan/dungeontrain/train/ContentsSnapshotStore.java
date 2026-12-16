@@ -193,6 +193,32 @@ public final class ContentsSnapshotStore {
     }
 
     /**
+     * Take the pets in {@code gone} out of a group's snapshot: they have left with their drifting
+     * carriage. For a group that is going away only (server stopping, train wipe), because what stays
+     * behind is just its other pets, the one part that outlives the group.
+     *
+     * @return how many were taken out
+     */
+    public static int removePets(ServerLevel level, UUID subLevelId, Set<UUID> gone) {
+        return removePets(fileFor(level, subLevelId), subLevelId, gone);
+    }
+
+    /** {@link #removePets(ServerLevel, UUID, Set)}'s core, on a path. */
+    static int removePets(Path file, UUID subLevelId, Set<UUID> gone) {
+        java.util.List<CompoundTag> pets = petsIn(ContentsSnapshotIndex.get(file));
+        java.util.List<CompoundTag> left = pets.stream()
+            .filter(pet -> !CarriagePets.leftWithCarriage(pet, gone)).toList();
+        int removed = pets.size() - left.size();
+        if (removed == 0) return 0;
+        if (left.isEmpty()) {
+            ContentsSnapshotWriter.delete(file);
+        } else {
+            ContentsSnapshotWriter.write(file, new ContentsEntitySnapshot(subLevelId, null, 0, 0L, left));
+        }
+        return removed;
+    }
+
+    /**
      * Get every queued pet onto the disk, then forget the queue. For the server stopping only: the
      * next start empties this folder and hands back the pets frozen in these files, so a queued
      * snapshot with no pet in it is deleted instead of written. The rest are waited for however slow
@@ -217,7 +243,7 @@ public final class ContentsSnapshotStore {
     public static void clear(ServerLevel level) {
         Path dim = dimDirectory(level);
         int cleared = clearDirectory(dim, id ->
-            CarriagePets.rescuePets(level, petsIncludingDisk(fileIn(dim, id)), java.util.List.of()));
+            CarriagePets.rescuePets(level, petsIncludingDisk(fileIn(dim, id)), Set.of()));
         if (cleared > 0) {
             LOGGER.info("[DungeonTrain] Cleared {} contents-despawn snapshots under {}", cleared, dim);
         }

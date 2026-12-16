@@ -91,6 +91,9 @@ public interface SharedBuild {
 
     void setEntitySig(long sig);
 
+    /** An upload carrying these pets has landed (or is this build's last). Only carriages keep track. */
+    default void petsUploaded(PetRoster pets) {}
+
     /** True at most once per {@code intervalMs}; stamps as it answers. */
     boolean dueForEntityScan(long nowMs, long intervalMs);
 

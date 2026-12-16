@@ -1437,15 +1437,13 @@ public final class TrainAssembler {
         int deferred = 0;
         for (ManagedShip ship : doomed) {
             UUID shipId = ship.subLevelId();
-            Set<Entity> driftedPets = new HashSet<>();
+            Set<UUID> sentPets = new HashSet<>();
             if (SharedCarriageRegistry.hasSubLevel(shipId)) {
                 for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.bySubLevel(shipId)) {
                     boolean allowCapture = captured < MAX_SHARED_CAPTURES_PER_WIPE;
                     try {
-                        List<Entity> drifters = CarriagePets.sittingDrifters(level, ship, inst);
                         if (games.brennan.dungeontrain.event.SharedCarriageEvents.finalFlushAndReturn(inst, allowCapture)) {
                             captured++;
-                            driftedPets.addAll(drifters);
                         } else if (!allowCapture && inst.hasPending()) {
                             deferred++;
                         }
@@ -1453,13 +1451,15 @@ public final class TrainAssembler {
                         LOGGER.debug("[DungeonTrain] wipe: shared-carriage return failed for pIdx={}: {}",
                             inst.pIdx, t.toString());
                     }
+                    sentPets.addAll(inst.uploadedPetIds()); // after the final upload, which may add to them
                 }
                 SharedCarriageRegistry.removeSubLevel(shipId);
             }
             // Same pet rule as the rolling-window cull: sitting pets drift with an uploaded build,
             // the rest go to their owner before the wipe deletes the carriage under them. Pets frozen
             // in despawn snapshots are handed back by ContentsSnapshotStore.clear below.
-            CarriagePets.settleBeforeRemoval(level, ship, driftedPets);
+            CarriagePets.settleBeforeRemoval(level, ship, sentPets);
+            ContentsSnapshotStore.removePets(level, shipId, sentPets);
         }
         if (captured > 0 || deferred > 0) {
             LOGGER.info("[DungeonTrain] wipe: returned shared carriages ({} captured, {} bare-returned past "

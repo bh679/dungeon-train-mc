@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.CallStatus;
+import games.brennan.dungeontrain.train.PetRoster;
 import games.brennan.dungeontrain.train.SharedBuild;
 import games.brennan.dungeontrain.train.SharedCarriagePool;
 import net.minecraft.core.BlockPos;
@@ -44,8 +45,15 @@ public final class SharedUploadFlow {
      * <p>{@code photos} is every community photo the WHOLE build holds ({@code CarriagePhotos.toJson}),
      * even on a delta — the relay keeps their pictures until a later upload stops listing them. Null
      * says nothing, and the relay keeps the list it has.</p>
+     *
+     * <p>{@code pets} is the owned pets in the blob, or null when the caller does not track them.</p>
      */
-    public record CapturedBlob(String base64, String text, long entitySig, JsonArray photos) {
+    public record CapturedBlob(String base64, String text, long entitySig, JsonArray photos, PetRoster pets) {
+        /** A capture that says nothing about pets. */
+        public CapturedBlob(String base64, String text, long entitySig, JsonArray photos) {
+            this(base64, text, entitySig, photos, null);
+        }
+
         /** A capture that says nothing about photos. */
         public CapturedBlob(String base64, String text, long entitySig) {
             this(base64, text, entitySig, null);
@@ -88,6 +96,7 @@ public final class SharedUploadFlow {
                 .whenComplete((result, err) -> {
                     try {
                         applySubmitAnswer(build, result, err, drained, blob.entitySig(), now, onUploaded);
+                        if (build.isOnRelay()) build.petsUploaded(blob.pets());
                     } finally {
                         build.setCallInFlight(false);
                     }
@@ -148,8 +157,7 @@ public final class SharedUploadFlow {
                         if (err != null || res == null) {
                             build.reenqueue(drained);                 // transport error → retry these cells
                         } else if (res.status() == CallStatus.OK) {
-                            build.stampContact(now);
-                            build.setEntitySig(blob.entitySig());
+                            recordLanded(build, blob, now);
                             if (res.compactNeeded()) build.markRebaseline(); // proactive re-baseline
                             // drained stays dropped — successfully uploaded
                         } else if (res.status() == CallStatus.ERROR && res.mustCompact()) {
@@ -183,8 +191,7 @@ public final class SharedUploadFlow {
                 .whenComplete((status, err) -> {
                     try {
                         if (status == CallStatus.OK) {
-                            build.stampContact(now);
-                            build.setEntitySig(blob.entitySig());
+                            recordLanded(build, blob, now);
                             build.clearRebaseline();
                         } else if (status == CallStatus.FORBIDDEN || status == CallStatus.UNKNOWN) {
                             build.clearRelayLease();
@@ -195,6 +202,13 @@ public final class SharedUploadFlow {
                         build.setCallInFlight(false);
                     }
                 });
+    }
+
+    /** The relay took {@code blob}: what it holds is now this build's uploaded state. */
+    static void recordLanded(SharedBuild build, CapturedBlob blob, long now) {
+        build.stampContact(now);
+        build.setEntitySig(blob.entitySig());
+        build.petsUploaded(blob.pets());
     }
 
     /** Keep an idle lease alive, attributed to the world's host. */
@@ -235,6 +249,7 @@ public final class SharedUploadFlow {
                 blocks = blob.base64();
                 text = blob.text();
                 photos = blob.photos();
+                build.petsUploaded(blob.pets()); // no answer is waited for: this is the build's last call
                 captured = true;
             }
         }

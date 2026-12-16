@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
@@ -39,8 +40,8 @@ import java.util.UUID;
  * sitting goes to its owner instead of being left behind on a carriage that is unloading.
  *
  * <p>A carriage deleted for good takes its despawn snapshot with it, so sitting pets frozen in that
- * snapshot are handed to their owner too — unless they sat in a drifting carriage the relay holds, in
- * which case they have left with it. A live pet whose owner is offline stays where it is; a frozen one
+ * snapshot are handed to their owner too — unless an upload of their drifting carriage is known to have
+ * carried them, in which case they have left with it. A live pet whose owner is offline stays where it is; a frozen one
  * waits in {@link PendingPets} until the owner is back.</p>
  *
  * <p>Pure decisions ({@link #fate}, {@link #mayUpload}) are split from the world-touching code so
@@ -53,6 +54,7 @@ public final class CarriagePets {
     /** Vanilla's save keys for an owned entity's owner and its sit order ({@code TamableAnimal}). */
     static final String NBT_OWNER = "Owner";
     private static final String NBT_SITTING = "Sitting";
+    private static final String NBT_ID = "UUID";
 
     /** What becomes of one pet when its carriage is removed. */
     enum Fate {
@@ -128,73 +130,79 @@ public final class CarriagePets {
 
     /**
      * The carriage is about to unload: nobody has been near it for a while. Standing pets go to their
-     * owner. Sitting pets stay — the sweep that follows freezes them with the carriage — and a drifting
-     * carriage holding one is queued for an upload so the build the relay holds has them in it.
+     * owner. Sitting pets stay: the sweep that follows stores them with the carriage, and
+     * {@link #holdForUploads} keeps them in its uploads. A drifting carriage whose pets are not the ones
+     * the relay's copy has (one sat down, or was taken away) is queued for an upload.
      */
     public static void onCarriageUnloading(ServerLevel level, ManagedShip ship) {
-        List<Entity> pets = petsAboard(level, ship);
-        if (pets.isEmpty()) return;
-        boolean anySitting = false;
-        for (Entity pet : pets) {
-            if (isSitting(pet)) {
-                anySitting = true;
-                continue;
-            }
+        for (Entity pet : petsAboard(level, ship)) {
+            if (isSitting(pet)) continue;
             ServerPlayer owner = onlineOwner(level, ownerOf(pet));
             if (owner != null) sendHome(pet, owner, "an unloading carriage");
         }
-        if (!anySitting || !SharedCarriageRegistry.hasSubLevel(ship.subLevelId())) return;
+        if (!SharedCarriageRegistry.hasSubLevel(ship.subLevelId())
+                || !CarriageEntitySnapshot.entitiesReadable(level, ship)) return;
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.bySubLevel(ship.subLevelId())) {
-            for (Entity pet : pets) {
-                if (isSitting(pet) && CarriageEntitySnapshot.inFootprint(ship, inst.shipyardOrigin, inst.dims, pet)) {
-                    inst.enqueue(inst.shipyardOrigin);
-                    break;
-                }
-            }
+            // A lease whose own mobs have not spawned yet stands empty; that is not a change.
+            if (inst.isHoldingRelayEnts() || inst.isHoldingSwept()) continue;
+            if (inst.petsDiffer(livePets(level, ship, inst))) inst.enqueue(inst.shipyardOrigin);
         }
+    }
+
+    /**
+     * {@code mobs} are about to be stored and taken out of the level. Every upload replaces the relay's
+     * whole entity list with what it reads, so each drifting carriage aboard holds on to the ones standing
+     * in it until they are back ({@link SharedCarriageRegistry.Instance#mergeForUpload}). Skipped for a
+     * carriage with nothing on the relay and nothing on its way there: it does not upload while unloaded.
+     */
+    static void holdForUploads(ManagedShip ship, List<Entity> mobs) {
+        for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.bySubLevel(ship.subLevelId())) {
+            if (!inst.isOnRelay() && !inst.hasPending() && !inst.isCallInFlight()) continue;
+            inst.holdSwept(CarriageEntitySnapshot.captureOnly(ship, mobs, inst.shipyardOrigin, inst.dims,
+                    DungeonTrainConfig.getSharedCarriageMaxEntities()));
+        }
+    }
+
+    /** A leased carriage's own pets have just been spawned: they are what the relay's copy has. */
+    static void onLeasePetsSpawned(ServerLevel level, ManagedShip ship, SharedCarriageRegistry.Instance inst) {
+        inst.petsUploaded(livePets(level, ship, inst));
+    }
+
+    private static PetRoster livePets(ServerLevel level, ManagedShip ship, SharedCarriageRegistry.Instance inst) {
+        return CarriageEntitySnapshot.livePets(ship, level, inst.shipyardOrigin, inst.dims,
+                DungeonTrainConfig.getSharedCarriageMaxEntities());
     }
 
     // ---- carriage removal ----
 
-    /**
-     * Sitting pets inside the shared carriage {@code inst}, which drift with it. When there are any,
-     * the carriage is queued for a final full capture so the upload actually carries them.
-     */
-    public static List<Entity> sittingDrifters(ServerLevel level, ManagedShip ship,
-                                               SharedCarriageRegistry.Instance inst) {
-        List<Entity> out = new ArrayList<>();
-        if (inst.relayId() == null) return out; // never uploaded, so there is nothing to drift in
-        for (Entity pet : petsAboard(level, ship)) {
-            if (isSitting(pet) && CarriageEntitySnapshot.inFootprint(ship, inst.shipyardOrigin, inst.dims, pet)) {
-                out.add(pet);
-            }
-        }
-        if (!out.isEmpty()) inst.enqueue(inst.shipyardOrigin);
-        return out;
+    /** The sitting pets aboard that an upload is known to have carried ({@code sent}). */
+    public static List<Entity> driftedAboard(ServerLevel level, ManagedShip ship, Set<UUID> sent) {
+        if (sent.isEmpty()) return List.of();
+        return petsAboard(level, ship).stream()
+                .filter(pet -> isSitting(pet) && sent.contains(pet.getUUID())).toList();
     }
 
-    /** A drifting carriage's footprint in shipyard space, for pets that only exist in a snapshot. */
-    public record DriftFootprint(BlockPos origin, CarriageDims dims) {
-        public static DriftFootprint of(SharedCarriageRegistry.Instance inst) {
-            return inst.relayId() == null ? null : new DriftFootprint(inst.shipyardOrigin, inst.dims);
-        }
-
-        boolean contains(double x, double y, double z) {
-            return CarriageEntitySnapshot.inFootprint(origin, dims, x - origin.getX(), y - origin.getY(), z - origin.getZ());
-        }
+    /**
+     * Whether a stored pet left with its drifting carriage: an upload is known to have carried it
+     * ({@code sent}) and it has not been told to stand since. Anything less certain stays with its owner,
+     * because a pet in two places is better than a pet in none.
+     */
+    static boolean leftWithCarriage(CompoundTag stored, Set<UUID> sent) {
+        if (!stored.hasUUID(NBT_ID) || !sent.contains(stored.getUUID(NBT_ID))) return false;
+        return !stored.contains(NBT_SITTING) || stored.getBoolean(NBT_SITTING); // a horse has no sit order
     }
 
     /**
      * Settle every live pet aboard {@code ship} before it is deleted. MUST run on the server thread,
      * before {@code Shipyard.delete}. A no-op for a ship that is no longer resident.
      *
-     * @param drifted pets that left with a drifting carriage's final upload this pass
+     * @param sent ids of the pets an upload of their drifting carriage is known to have carried
      */
-    public static void settleBeforeRemoval(ServerLevel level, ManagedShip ship, Set<Entity> drifted) {
+    public static void settleBeforeRemoval(ServerLevel level, ManagedShip ship, Set<UUID> sent) {
         for (Entity pet : petsAboard(level, ship)) {
             try {
                 ServerPlayer owner = onlineOwner(level, ownerOf(pet));
-                switch (fate(drifted.contains(pet), owner != null)) {
+                switch (fate(isSitting(pet) && sent.contains(pet.getUUID()), owner != null)) {
                     case DRIFTS -> {
                         pet.discard();
                         LOGGER.info("[DungeonTrain] Sitting pet {} left with its drifting carriage", typeId(pet));
@@ -214,22 +222,21 @@ public final class CarriagePets {
      * Hand back the pets frozen in a carriage's despawn snapshot, which is about to be deleted with
      * the carriage. Call BEFORE {@link ContentsSnapshotStore#delete}.
      *
-     * @param drifting footprints of this carriage's drifting slots the relay holds
+     * @param sent ids of the pets an upload of their drifting carriage is known to have carried
      */
-    public static void rescueFromSnapshot(ServerLevel level, UUID subLevelId, List<DriftFootprint> drifting) {
+    public static void rescueFromSnapshot(ServerLevel level, UUID subLevelId, Set<UUID> sent) {
         // From memory: the snapshot's pets are kept beside the queue, so no file is read here.
-        rescuePets(level, ContentsSnapshotStore.pets(level, subLevelId), drifting);
+        rescuePets(level, ContentsSnapshotStore.pets(level, subLevelId), sent);
     }
 
     /** {@link #rescueFromSnapshot}'s core, on the pets' tags (each the caller's own copy). */
-    static void rescuePets(ServerLevel level, List<CompoundTag> pets, List<DriftFootprint> drifting) {
+    static void rescuePets(ServerLevel level, List<CompoundTag> pets, Set<UUID> sent) {
         for (CompoundTag stored : pets) {
             if (!stored.hasUUID(NBT_OWNER)) continue;
             String id = stored.getString("id");
             try {
-                boolean leftWithCarriage = stored.getBoolean(NBT_SITTING) && inAny(drifting, stored);
                 ServerPlayer owner = onlineOwner(level, stored.getUUID(NBT_OWNER));
-                switch (fate(leftWithCarriage, owner != null)) {
+                switch (fate(leftWithCarriage(stored, sent), owner != null)) {
                     case DRIFTS -> LOGGER.info("[DungeonTrain] Sitting pet {} left with its drifting carriage", id);
                     case SENT_HOME -> respawnBeside(stored, owner);
                     case LEFT -> {
@@ -242,15 +249,6 @@ public final class CarriagePets {
                         id, t.toString());
             }
         }
-    }
-
-    private static boolean inAny(List<DriftFootprint> drifting, CompoundTag stored) {
-        ListTag pos = stored.getList(ContentsEntitySnapshot.KEY_SHIP_POS, Tag.TAG_DOUBLE);
-        if (pos.size() != 3) return false;
-        for (DriftFootprint f : drifting) {
-            if (f.contains(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2))) return true;
-        }
-        return false;
     }
 
     // ---- moving pets ----

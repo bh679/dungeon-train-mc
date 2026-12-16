@@ -67,4 +67,27 @@ class SharedUploadFlowTest {
         assertTrue(build.hasPending(), "the edits are queued again");
         assertFalse(build.isDetached(), "a failed first upload still gets another try");
     }
+
+    private static final java.util.UUID DOG = new java.util.UUID(1, 1);
+
+    private static SharedUploadFlow.CapturedBlob blobWithDog() {
+        return new SharedUploadFlow.CapturedBlob("AAAA", "", 7L, null, new games.brennan.dungeontrain.train.PetRoster(5L, Set.of(DOG)));
+    }
+
+    private static games.brennan.dungeontrain.train.SharedCarriageRegistry.Instance carriage() {
+        games.brennan.dungeontrain.train.SharedCarriageRegistry.clear();
+        java.util.UUID ship = new java.util.UUID(3, 3);
+        games.brennan.dungeontrain.train.SharedCarriageRegistry.register(null, ship, new java.util.UUID(4, 4), 1,
+                BlockPos.ZERO, new games.brennan.dungeontrain.train.CarriageDims(9, 7, 7), "standard", true, false, "",
+                42, "tok", 0, "stone", Credits.EMPTY, Deaths.EMPTY);
+        return games.brennan.dungeontrain.train.SharedCarriageRegistry.resolve(ship, 0, 0, 0);
+    }
+
+    @Test
+    void aPetCountsAsSentOnlyWhenTheUploadLands() {
+        var inst = carriage();
+        SharedUploadFlow.recordLanded(inst, blobWithDog(), 1000L);
+        assertEquals(Set.of(DOG), inst.uploadedPetIds());
+        games.brennan.dungeontrain.train.SharedCarriageRegistry.clear();
+    }
 }

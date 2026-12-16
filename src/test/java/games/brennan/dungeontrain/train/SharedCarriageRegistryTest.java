@@ -360,6 +360,90 @@ class SharedCarriageRegistryTest {
         assertFalse(inst.isHoldingRelayEnts());
     }
 
+    private static final java.util.UUID DOG = new java.util.UUID(1, 1);
+    private static final java.util.UUID DOG_2 = new java.util.UUID(1, 2);
+    private static final java.util.UUID OWNER = new java.util.UUID(9, 9);
+
+    /** One sitting wolf per id, as a capture of the mobs an unload is about to store would hold them. */
+    private static CarriageEntitySnapshot.Captured wolves(java.util.UUID... ids) {
+        net.minecraft.nbt.ListTag ents = new net.minecraft.nbt.ListTag();
+        java.util.List<PetRoster.Ref> refs = new java.util.ArrayList<>();
+        for (java.util.UUID id : ids) {
+            net.minecraft.nbt.CompoundTag entry = new net.minecraft.nbt.CompoundTag();
+            entry.putString("id", "minecraft:wolf");
+            entry.putString("k", id.toString());
+            refs.add(PetRoster.Ref.of(id, "minecraft:wolf", OWNER, ents.size()));
+            ents.add(entry);
+        }
+        return new CarriageEntitySnapshot.Captured(ents, ids.length == 0 ? "" : "Rex", refs);
+    }
+
+    @Test
+    void storedMobsStayInEveryUploadUntilTheyArePutBack() {
+        SharedCarriageRegistry.Instance inst = relayCarriage();
+        inst.holdSwept(wolves(DOG, DOG_2));
+
+        SharedCarriageRegistry.UploadEnts up = inst.mergeForUpload(wolves(), 64);
+        assertEquals(wolves(DOG, DOG_2).ents(), up.ents());
+        assertEquals("Rex", up.heldText());
+        assertEquals(Set.of(DOG, DOG_2), up.pets().ids());
+
+        // what still stands live (decor) goes up beside them
+        CarriageEntitySnapshot.Captured live = new CarriageEntitySnapshot.Captured(oneStand(), "", java.util.List.of());
+        assertEquals(3, inst.mergeForUpload(live, 64).ents().size());
+
+        inst.releaseSwept();
+        assertEquals(0, inst.mergeForUpload(wolves(), 64).ents().size());
+    }
+
+    @Test
+    void theLeaseListWinsAndNeitherReleaseClearsTheOther() {
+        SharedCarriageRegistry.Instance inst = relayCarriage();
+        inst.holdRelayEnts(oneStand());
+        inst.holdSwept(wolves()); // swept before the lease's mobs spawned: nothing was standing
+        SharedCarriageRegistry.UploadEnts up = inst.mergeForUpload(wolves(), 64);
+        assertEquals(oneStand(), up.ents());
+        org.junit.jupiter.api.Assertions.assertNull(up.pets(), "the lease's own pets have no ids here yet");
+
+        inst.releaseSwept();
+        assertTrue(inst.isHoldingRelayEnts());
+        inst.holdSwept(wolves(DOG));
+        inst.releaseRelayEnts();
+        assertEquals(wolves(DOG).ents(), inst.mergeForUpload(wolves(), 64).ents());
+    }
+
+    @Test
+    void aPetPastTheEntityLimitIsNotCountedAsSentButIsNotSeenAsAChangeEither() {
+        SharedCarriageRegistry.Instance inst = relayCarriage();
+        inst.holdSwept(wolves(DOG, DOG_2));
+        PetRoster sent = inst.mergeForUpload(wolves(), 1).pets();
+        assertEquals(Set.of(DOG), sent.ids());
+        inst.petsUploaded(sent);
+        assertFalse(inst.petsDiffer(PetRoster.of(wolves(DOG, DOG_2).pets(), 64)));
+    }
+
+    @Test
+    void aPetThatLeftIsAChange() {
+        SharedCarriageRegistry.Instance inst = relayCarriage();
+        PetRoster two = PetRoster.of(wolves(DOG, DOG_2).pets(), 64);
+        PetRoster one = PetRoster.of(wolves(DOG).pets(), 64);
+        assertFalse(inst.petsDiffer(PetRoster.EMPTY), "no pets and none uploaded");
+        assertTrue(inst.petsDiffer(one), "a pet sat down");
+        inst.petsUploaded(two);
+        assertFalse(inst.petsDiffer(PetRoster.of(wolves(DOG_2, DOG).pets(), 64)), "order does not matter");
+        assertTrue(inst.petsDiffer(one), "one stood up and left");
+        assertTrue(inst.petsDiffer(PetRoster.EMPTY), "both left");
+    }
+
+    @Test
+    void losingTheLeaseMeansNoPetIsKnownToHaveDrifted() {
+        SharedCarriageRegistry.Instance inst = relayCarriage();
+        inst.petsUploaded(PetRoster.of(wolves(DOG).pets(), 64));
+        assertEquals(Set.of(DOG), inst.uploadedPetIds());
+        inst.clearRelayLease();
+        assertTrue(inst.uploadedPetIds().isEmpty());
+    }
+
     @Test
     void aGroupLongBuildIsFoundFromItsFirstCarriageOrigin() {
         // A drifting Group carriage registers once over the whole box; its pending entity record sits at
