@@ -111,7 +111,7 @@ final class NapUploadCheckTest {
     }
 
     @Test
-    @DisplayName("a copy with its seal stripped off is unsealed, and an answer written into the file is not believed")
+    @DisplayName("a copy without a seal is unsealed, whatever else it says")
     void strippedSeal() throws Exception {
         CompoundTag file = NbtIo.readCompressed(new ByteArrayInputStream(
             Base64.getDecoder().decode(waiting.get("blob").getAsString())), NbtAccounter.unlimitedHeap());

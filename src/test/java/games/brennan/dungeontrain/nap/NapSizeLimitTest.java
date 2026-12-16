@@ -74,7 +74,7 @@ final class NapSizeLimitTest {
     }
 
     @Test
-    @DisplayName("a small file that would fill memory once read is refused")
+    @DisplayName("a file with too many tags does not read")
     void manyTinyTags() throws Exception {
         ListTag many = new ListTag();
         for (int i = 0; i < 1_500_000; i++) many.add(new CompoundTag());

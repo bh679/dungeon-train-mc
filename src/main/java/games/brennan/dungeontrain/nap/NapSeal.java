@@ -35,7 +35,7 @@ final class NapSeal {
     static final int FORMAT = 2;
     /** Most a nap sent back by the relay may unpack to, as the relay itself reads ({@code nap-check.js}). */
     static final int MAX_RESTORED_BYTES = 16 * 1024 * 1024;
-    /** Most memory such a nap may take once read: a tiny file can hold millions of empty tags. */
+    /** Most memory such a nap may take once read. */
     private static final long MAX_RESTORED_HEAP = 4L * MAX_RESTORED_BYTES;
     /** Most this install's own nap may unpack to. Roomy, as a nap it can't open is a lost life; never saved over it. */
     static final int MAX_OWN_BYTES = 64 * 1024 * 1024;
