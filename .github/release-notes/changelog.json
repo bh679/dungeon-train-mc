@@ -47098,6 +47098,61 @@
       "released": true,
       "released_in": "v0.2457.0",
       "released_at": "2026-12-15T17:47:12Z"
+    },
+    {
+      "id": "small-room-tweak-1216",
+      "version": "0.2458.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "loot",
+        "balance"
+      ],
+      "title": "Small room tweak",
+      "summary": "One of the rooms has had a small tidy up.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2459.0",
+      "released_at": "2026-12-15T18:27:34Z"
+    },
+    {
+      "id": "something-secret-3380",
+      "version": "0.2459.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Worth a moment's thought",
+      "summary": "Something secret now knows what is at stake before it lets you go.",
+      "highlights": [],
+      "pr": 3380,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2459.0",
+      "released_at": "2026-12-15T18:27:34Z"
+    },
+    {
+      "id": "step-off-countdown-by-run-length",
+      "version": "0.2459.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "A countdown that knows your run",
+      "summary": "The countdown for stepping off the train now depends on how long you have been alive. Early runs have none, and long runs give you more time to change your mind.",
+      "highlights": [
+        "Under 15 minutes: no countdown",
+        "Under an hour: 3 seconds",
+        "Under 10 hours: 5 seconds",
+        "10 hours or more: 10 seconds"
+      ],
+      "pr": 3380,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2459.0",
+      "released_at": "2026-12-15T18:27:34Z"
     }
   ]
 }
