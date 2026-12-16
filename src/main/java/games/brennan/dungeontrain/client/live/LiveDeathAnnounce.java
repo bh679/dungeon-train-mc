@@ -100,7 +100,7 @@ public final class LiveDeathAnnounce {
     }
 
     /** {@code message} rendered with the English language file, whatever this client reads in. Render thread. */
-    private static String inEnglish(Minecraft mc, Component message) {
+    static String inEnglish(Minecraft mc, Component message) {
         if (ENGLISH.equals(mc.options.languageCode)) return message.getString();
         try {
             if (english == null) english = ClientLanguage.loadFrom(mc.getResourceManager(), List.of(ENGLISH), false);
