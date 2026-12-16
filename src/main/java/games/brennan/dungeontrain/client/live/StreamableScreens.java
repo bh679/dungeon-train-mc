@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.live;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.client.archivebot.ArchiveBotScreen;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,13 +19,13 @@ import java.util.Set;
 
 /**
  * The menus a Live Eye stream may show while Show GUI to viewers is on: inventories and containers,
- * the pause menu, advancements, books and lecterns, Exposure's photos and albums, and the death
- * screens. Anything else — the chat box, signs, anvils, command blocks, album signing, other mods'
- * screens — is read before it draws ({@link StreamCapture}), and so is a listed menu while the player
- * is typing into it (a focused text box, an album note, the creative search tab, a recipe book
- * search). What the player types never goes out — except into a book, which the Live Eye word filter
- * masks as it is typed ({@link LiveTextCensorClient#bookFiltered}); where it does not, the book stays
- * off the stream too.
+ * the pause menu, advancements, books and lecterns, Exposure's photos and albums, the Archive Bot's
+ * menu, and the death screens. Anything else — the chat box, signs, anvils, command blocks, album
+ * signing, other mods' screens — is read before it draws ({@link StreamCapture}), and so is a listed
+ * menu while the player is typing into it (a focused text box, an album note, the creative search tab,
+ * a recipe book search, the Archive Bot's "Other" answer). What the player types never goes out —
+ * except into a book, which the Live Eye word filter masks as it is typed
+ * ({@link LiveTextCensorClient#bookFiltered}); where it does not, the book stays off the stream too.
  *
  * <p>Matched by class name, superclasses included, so Better Advancements and Exposure need no
  * compile-time link. NeoForge runs with Mojang names, so vanilla names match in production too.</p>
@@ -48,6 +49,8 @@ public final class StreamableScreens {
         "io.github.mortuusars.exposure.client.gui.screen.PhotographScreen",
         // A signed album, or one on a lectern (LecternAlbumScreen); the album itself is a container
         "io.github.mortuusars.exposure.client.gui.screen.album.AlbumViewScreen",
+        // The Archive Bot's menu, except while its "Other" answer is typed (ArchiveBotScreen#typing)
+        "games.brennan.dungeontrain.client.archivebot.ArchiveBotScreen",
         // The death screens, for a stream that carries on after death (LivePostMortem): the moment,
         // the recap pages and their ride photos. The recap's feedback and mod-recommendation boxes
         // fall under the typing rule like any other text box.
@@ -97,6 +100,7 @@ public final class StreamableScreens {
         if (focused instanceof EditBox) return true;
         if (focused != null && lineage(focused.getClass()).contains(EXPOSURE_TEXT_BOX)) return true;
         if (lineage(screen.getClass()).contains(BOOK_EDIT) && !LiveTextCensorClient.bookFiltered()) return true;
+        if (screen instanceof ArchiveBotScreen bot && bot.typing()) return true;
         if (screen instanceof CreativeModeInventoryScreen && creativeSearchTab()) return true;
         if (screen instanceof RecipeUpdateListener listener) return recipeSearchInUse(listener.getRecipeBookComponent());
         return false;
