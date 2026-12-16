@@ -142,7 +142,7 @@ itself woke during the stall, and GC pause time over it (`util/PauseEvidence`).
 | `stalled ~N ms, no stack dump (dump budget spent); it was in X` | a real stall after the 10-dumps-an-hour budget ran out (60 an hour) |
 | `paused=true` | the server thread was stuck while the game was paused: real, but the player was in a menu or book |
 
-**Logs from before v0.2462:** a stall's length can include a whole singleplayer pause. Look for `Saving and
+**Logs from before #3386:** a stall's length can include a whole singleplayer pause. Look for `Saving and
 pausing game...` just before the dump and `Resume after Nms pause` at the end before trusting it.
 
 ## Slow chunk starts: `[DT-ChunkPromotion]`
