@@ -134,15 +134,23 @@ public final class DebugCommand {
             // substepsPerTick tuner (2→1 on a long or slow train, see PhysicsSubstepTuner). `off` restores
             // Sable's baseline next reconcile. Drives the Gate 2 matched-toggle A/B: same ride,
             // compare [mspt] physMs= and avgTickMs= at equal carriages= with it on vs off.
+            // /dungeontrain debug sealedspawns <on|off> — off lets natural-spawn tries run in the empty
+            // basement again (SealedSpawnStarts). Same-ride A/B: compare [mspt.phases] ctSpawn=.
+            .then(Commands.literal("sealedspawns")
+                .then(Commands.literal("on").executes(ctx -> setSealedSpawns(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setSealedSpawns(ctx.getSource(), false))))
             // /dungeontrain debug ticktimers <on|off|status> — toggles TickPhaseClock, the per-phase
             // tick timing behind [mspt] entMs=/beMs=/chunkMs=/evMs= and [mspt.phases]. Drives the
             // Gate 2 overhead A/B: same ride, compare [mspt] tickMs= with it on vs off.
+            // `all` writes [mspt.phases] every window instead of only slow ones (`slow` undoes it).
             // `stall <ms>` (dev builds only) sleeps the server thread so ServerStallWatchdog can be
             // seen to tell a real stall (watchdogLateMs near 0) from a process pause.
             .then(Commands.literal("ticktimers")
                 .then(Commands.literal("on").executes(ctx -> setTickTimers(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setTickTimers(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> setTickTimers(ctx.getSource(), TickPhaseClock.ENABLED)))
+                .then(Commands.literal("all").executes(ctx -> logEveryWindow(ctx.getSource(), true)))
+                .then(Commands.literal("slow").executes(ctx -> logEveryWindow(ctx.getSource(), false)))
                 .then(Commands.literal("stall")
                     .then(Commands.argument("ms", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 60_000))
                         .executes(ctx -> stallServerThread(ctx.getSource(),
@@ -670,6 +678,21 @@ public final class DebugCommand {
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Tick timers " + (on ? "ON" : "OFF — [mspt] phase fields read 0 from the next tick")
         ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int setSealedSpawns(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.spawn.SealedSpawnStarts.ENABLED = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Skipping spawn tries under the bedrock " + (on ? "ON" : "OFF")), true);
+        return 1;
+    }
+
+    /** {@code all}: the {@code [mspt.phases]} line every window, so a healthy ride can be measured; {@code slow}: the default. */
+    private static int logEveryWindow(CommandSourceStack source, boolean all) {
+        TickPhaseClock.LOG_EVERY_WINDOW = all;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Tick phase split logged for " + (all ? "every window" : "slow windows only")), true);
         return 1;
     }
 

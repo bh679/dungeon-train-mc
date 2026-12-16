@@ -28,6 +28,8 @@ LOAD_FIELDS = ("gcMs", "gcN", "heapUsedMb", "chunkWaitMs", "chunkWaits", "chunks
 # same 40 ticks; the rest sum to it (with physMs and chunkWaitMs/40), restMs being what no phase saw.
 PHASE_FIELDS = ("tickMs", "entMs", "beMs", "chunkMs", "evMs", "otherDimsMs", "restMs")
 PHASES_TAG = "[mspt.phases]"
+# Parts of chunkTick on that line: they add up to it and are not extra time.
+CHUNK_PART_FIELDS = ("ctFilter", "ctCount", "ctSpawn", "ctBlocks", "ctCustom", "ctBroadcast", "ctTrack", "ctRest")
 
 
 def parse_mspt(line):

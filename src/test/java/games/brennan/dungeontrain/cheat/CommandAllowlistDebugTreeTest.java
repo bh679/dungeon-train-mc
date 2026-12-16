@@ -57,7 +57,7 @@ class CommandAllowlistDebugTreeTest {
         "nap-gate # set # #", "nap-gate # wake #", "pair", "pair #", "perk clear", "perk set # #",
         "perk unlock #", "physicsfreeze off", "physicsfreeze on", "physicsfreeze rooms off",
         "physicsfreeze rooms on", "postprocess-fluid off", "postprocess-fluid on", "puppet-trace off",
-        "puppet-trace on", "reroll #", "room-visits reset", "spawnmode auto", "spawnmode manual",
+        "puppet-trace on", "reroll #", "room-visits reset", "sealedspawns off", "sealedspawns on", "spawnmode auto", "spawnmode manual",
         "sphere-gravity off", "sphere-gravity on", "spider-jockey", "substep-tuner off",
         "substep-tuner on", "ticktimers stall #", "traingen off", "traingen on", "wind drop", "wind off",
         "wind on", "wind reload", "wind start #", "wind start auto", "wind start here", "wind trace off",
