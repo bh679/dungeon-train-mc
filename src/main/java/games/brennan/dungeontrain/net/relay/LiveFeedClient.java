@@ -230,17 +230,26 @@ public final class LiveFeedClient {
                            @Nullable LogRequest logRequest, @Nullable Via via, @Nullable LiveTakeoverClient.PollLine poll,
                            @Nullable Moment moment, @Nullable RestartNotice restart, @Nullable Death death,
                            @Nullable Map<String, String> tr, @Nullable LinkedChannel channel, @Nullable String src,
-                           @Nullable String sourceId) {
+                           @Nullable String sourceId, @Nullable Honour honour) {
         /**
          * {@code tr}: the relay's translations of this line already known when it was read (locale → text), else null.
          * {@code channel}: the streamer's Twitch this line links, else null.
          * {@code src}: the language the line was found in (a language tag), for its translation's flag, else null.
          * {@code sourceId}: the relay's own name for the source ({@link Source#id}), kept so a source this build has
          * no constant for still finds its icon and colour in the relay's catalog ({@code LiveChatSources}); else null.
+         * {@code honour}: the flower this line says was planted for someone who died, else null.
          */
         public ChatLine {
             tr = tr == null || tr.isEmpty() ? null : Map.copyOf(tr);
             sourceId = Source.id(sourceId);
+        }
+
+        public ChatLine(long seq, long ts, String author, @Nullable String uuid, String content, Source source,
+                        @Nullable LogRequest logRequest, @Nullable Via via, @Nullable LiveTakeoverClient.PollLine poll,
+                        @Nullable Moment moment, @Nullable RestartNotice restart, @Nullable Death death,
+                        @Nullable Map<String, String> tr, @Nullable LinkedChannel channel, @Nullable String src,
+                        @Nullable String sourceId) {
+            this(seq, ts, author, uuid, content, source, logRequest, via, poll, moment, restart, death, tr, channel, src, sourceId, null);
         }
 
         public ChatLine(long seq, long ts, String author, @Nullable String uuid, String content, Source source,
@@ -385,6 +394,37 @@ public final class LiveFeedClient {
             if (json.length() <= MAX_DEATH_MESSAGE) message = json;
         }
         return new Death(name, message);
+    }
+
+    /**
+     * A flower planted for someone who died in the room ({@code POST /live/chat/honour}): {@code name} planted
+     * {@code flower} (English; {@code flowerKey} its lang key, null when the relay dropped it) for {@code target}, in
+     * the words numbered {@code verb} and {@code phrase}. The line's {@code content} is the whole sentence in English.
+     */
+    public record Honour(String name, String target, String flower, @Nullable String flowerKey, int verb, int phrase) {}
+
+    /** A block's or item's lang key, and nothing else the relay might name. */
+    private static final java.util.regex.Pattern FLOWER_KEY = java.util.regex.Pattern.compile("(?:block|item)\\.[a-z0-9_./-]{1,130}");
+    private static final int MAX_FLOWER = 40;
+
+    @Nullable
+    static Honour parseHonour(JsonObject m) {
+        if (!m.has("honour") || !m.get("honour").isJsonObject()) return null;
+        JsonObject o = m.getAsJsonObject("honour");
+        String name = LiveChatRules.clean(str(o, "name"), LiveChatRules.MAX_AUTHOR);
+        String target = LiveChatRules.clean(str(o, "target"), LiveChatRules.MAX_AUTHOR);
+        String flower = LiveChatRules.clean(str(o, "flower"), MAX_FLOWER);
+        if (name.isBlank() || target.isBlank() || flower.isBlank()) return null;
+        String key = str(o, "flowerKey");
+        return new Honour(name, target, flower, FLOWER_KEY.matcher(key).matches() ? key : null,
+            index(o, "verb"), index(o, "phrase"));
+    }
+
+    /** A small whole number, or -1 when {@code o} has none: the reader then shows the line's English. */
+    private static int index(JsonObject o, String k) {
+        if (!o.has(k) || !o.get(k).isJsonPrimitive() || !o.getAsJsonPrimitive(k).isNumber()) return -1;
+        double d = o.get(k).getAsDouble();
+        return d == Math.rint(d) && d >= 0 && d < 1000 ? (int) d : -1;
     }
 
     @Nullable
@@ -1097,6 +1137,27 @@ public final class LiveFeedClient {
     }
 
     /**
+     * This player planted {@code flower} (English, {@code flowerKey} its lang key) for {@code target}, whose death the
+     * room was told as line {@code line}. 200 {@code posted}, false when the relay would not tell it; 404 from an older relay.
+     */
+    public static CompletableFuture<Result> chatHonour(String base, UUID uuid, String name, String target, long line,
+                                                       String flower, String flowerKey, @Nullable String room) {
+        return post(base, "/live/chat/honour", chatHonourBody(uuid, name, target, line, flower, flowerKey, room));
+    }
+
+    static JsonObject chatHonourBody(UUID uuid, String name, String target, long line, String flower, String flowerKey,
+                                     @Nullable String room) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid.toString());
+        body.addProperty("name", name);
+        body.addProperty("target", target);
+        body.addProperty("line", line);
+        body.addProperty("flower", flower);
+        body.addProperty("flowerKey", flowerKey);
+        return withRoom(body, room);
+    }
+
+    /**
      * Share one of the streamer's moments into the stream's chat. {@code token} (the stream's upload
      * token) proves the poster is on air; the relay names them from its claim. {@code png} may be null
      * (no image, or not a photo).
@@ -1339,7 +1400,7 @@ public final class LiveFeedClient {
                     Via via = Via.parse(m.has("via") && !m.get("via").isJsonNull() ? m.get("via").getAsString() : null);
                     lines.add(new ChatLine(m.get("seq").getAsLong(), m.has("ts") ? m.get("ts").getAsLong() : 0L,
                         author.isBlank() ? "Someone" : author, uuid, content, source, parseLogRequest(m), via,
-                        LiveTakeoverClient.parsePollLine(m), parseMoment(m), parseRestart(m), parseDeath(m), parseTr(m), parseChannel(m), parseSrc(m), sourceName));
+                        LiveTakeoverClient.parsePollLine(m), parseMoment(m), parseRestart(m), parseDeath(m), parseTr(m), parseChannel(m), parseSrc(m), sourceName, parseHonour(m)));
                 }
             }
             List<Long> deleted = new ArrayList<>();

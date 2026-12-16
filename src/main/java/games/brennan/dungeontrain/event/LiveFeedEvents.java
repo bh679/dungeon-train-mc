@@ -450,7 +450,7 @@ public final class LiveFeedEvents {
      * A real Live Eye. A loot-rolled one still awaiting its finder check is not — it may yet become a
      * TV ({@link LiveEyeLootResolver}); the real one it resolves into starts the stream instead.
      */
-    private static boolean isCamcorder(ItemStack stack) {
+    static boolean isCamcorder(ItemStack stack) {
         return !stack.isEmpty() && stack.is(ModItems.LIVE_HEADPIECE.get())
             && !LiveHeadpiecePendingTag.isPending(stack);
     }

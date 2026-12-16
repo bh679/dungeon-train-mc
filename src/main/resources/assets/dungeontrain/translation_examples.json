@@ -18768,6 +18768,165 @@
       ]
     }
   },
+  "chat.dungeontrain.live_honour.hover": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.flower.a": {
+    "1": {
+      "label": "a flower's name, as the game words it",
+      "examples": [
+        "Poppy",
+        "Allium"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.flower.an": {
+    "1": {
+      "label": "a flower's name, as the game words it",
+      "examples": [
+        "Poppy",
+        "Allium"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.verb.0": {
+    "1": {
+      "label": "the player who planted the flower",
+      "examples": [
+        "Alice",
+        "Bo"
+      ]
+    },
+    "2": {
+      "label": "the flower, from the line \"a %s\"",
+      "examples": [
+        "a Poppy",
+        "an Allium"
+      ]
+    },
+    "3": {
+      "label": "why, from the \"to honour %s\" lines",
+      "examples": [
+        "to honour Steve",
+        "to send love to Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.verb.1": {
+    "1": {
+      "label": "the player who planted the flower",
+      "examples": [
+        "Alice",
+        "Bo"
+      ]
+    },
+    "2": {
+      "label": "the flower, from the line \"a %s\"",
+      "examples": [
+        "a Poppy",
+        "an Allium"
+      ]
+    },
+    "3": {
+      "label": "why, from the \"to honour %s\" lines",
+      "examples": [
+        "to honour Steve",
+        "to send love to Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.verb.2": {
+    "1": {
+      "label": "the player who planted the flower",
+      "examples": [
+        "Alice",
+        "Bo"
+      ]
+    },
+    "2": {
+      "label": "the flower, from the line \"a %s\"",
+      "examples": [
+        "a Poppy",
+        "an Allium"
+      ]
+    },
+    "3": {
+      "label": "why, from the \"to honour %s\" lines",
+      "examples": [
+        "to honour Steve",
+        "to send love to Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.0": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.1": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.2": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.3": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.4": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.5": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.6": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.live_room.now": {
     "1": {
       "label": "which of the two live streams: 1 or 2",
