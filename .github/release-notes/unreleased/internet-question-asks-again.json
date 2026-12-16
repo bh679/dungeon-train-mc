@@ -1,0 +1,15 @@
+{
+  "id": "internet-question-asks-again",
+  "version": "0.2460.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Internet question fix",
+  "summary": "You'll be asked about connecting to the internet once more after this update.",
+  "highlights": [],
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

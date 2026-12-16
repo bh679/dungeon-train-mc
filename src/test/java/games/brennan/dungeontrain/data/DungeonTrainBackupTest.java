@@ -181,6 +181,7 @@ class DungeonTrainBackupTest {
         write(dataRoot().resolve(PlayerDataPaths.DEATH_VIDEOS + "/death-2026-11-22_00-08-35.mp4"), "video");
         write(dataRoot().resolve(PlayerDataPaths.STATS + "/s.json"), "{}");
         assertTrue(reg().excludeTopLevel().contains(PlayerDataPaths.DEATH_VIDEOS));
+        assertTrue(reg().excludeTopLevel().contains(games.brennan.dungeontrain.data.owner.CopiedFolderCheck.MARK));
 
         Path archive = BackupArchiver.create(tmp.resolve("backups"), "dungeontrain", reg().sources(),
             "test", "0.0.0").archive().orElseThrow();
