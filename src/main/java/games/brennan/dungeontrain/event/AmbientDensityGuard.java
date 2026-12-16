@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
 import games.brennan.dungeontrain.spawn.AmbientDensity;
 import net.minecraft.server.level.ServerLevel;
@@ -67,6 +68,7 @@ public final class AmbientDensityGuard {
         int nearby = AmbientDensity.nearestCount(level, event.getX(), event.getY(), event.getZ());
         if (AmbientDensity.atCap(nearby, cap)) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_DENSITY);
         }
     }
 

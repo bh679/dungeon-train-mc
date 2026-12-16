@@ -119,6 +119,18 @@
     {
       "id": "splitcraft",
       "weight": 3
+    },
+    {
+      "id": "splitcraft2",
+      "weight": 2
+    },
+    {
+      "id": "cosycraft",
+      "weight": 3
+    },
+    {
+      "id": "craft6",
+      "weight": 1
     }
   ]
 }

@@ -13,6 +13,9 @@ import net.neoforged.fml.loading.FMLEnvironment;
  * one line per 2 s) log on {@link #PERF}, which is left uncapped so they stay in players' logs.
  * They are handed to {@link AsyncPerfLog}, which writes them from its own daemon thread, so the
  * synchronous {@code debug.log} flush never lands on the server or render thread.</p>
+ *
+ * <p>Every other DT line below WARN that the server thread logs while a world runs is queued by
+ * {@link games.brennan.dungeontrain.logging.AsyncServerLog}; call sites just log as usual.</p>
  */
 public final class DtLogging {
 

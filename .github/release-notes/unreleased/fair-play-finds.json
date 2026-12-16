@@ -1,12 +1,12 @@
 {
-  "id": "echo-fix-1216",
-  "version": "0.2462.0",
+  "id": "fair-play-finds",
+  "version": "0.2472.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Echo fix",
-  "summary": "One more small echo fix.",
+  "title": "Fair play fix",
+  "summary": "A small fair play improvement.",
   "highlights": [],
   "date": "2026-12-16",
   "released": false,

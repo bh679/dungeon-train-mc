@@ -222,11 +222,29 @@ public final class SharedCarriageEvents {
         return exclude;
     }
 
+    /** {@link #leaseExcludeIds} as a set, for re-checking a lease that has been waiting in a buffer. */
+    public static Set<Integer> shownIds(ServerLevel level) {
+        return Set.copyOf(leaseExcludeIds(level));
+    }
+
+    /**
+     * List a build made in this world as already shown here, so it isn't leased back once it has been left
+     * behind. Called from the upload's callback thread, so it hops to the server thread that owns the data.
+     */
+    static void rememberUploaded(ServerLevel level, int id) {
+        level.getServer().execute(() ->
+                DungeonTrainWorldData.get(level.getServer().overworld()).markCarriageUsed(id));
+    }
+
     /** One flusher pass for a carriage: re-baseline if asked, else upload a delta/first-submit, else heartbeat. */
     private static void flush(SharedCarriageRegistry.Instance inst) {
         if (inst.isCulled() || inst.isCallInFlight()) return;
         if (inst.isOnRelay() && inst.needsRebaseline()) {
             saveFull(inst);                              // relay's delta log near/at full → collapse it
+            return;
+        }
+        if (inst.isDetached()) {
+            inst.drainPending(); // the relay still has its own copy, so a submit would make a second; edits stay here
             return;
         }
         if (inst.hasPending()) {
@@ -303,7 +321,7 @@ public final class SharedCarriageEvents {
         SharedUploadFlow.submitFresh(inst, captureOf(ship, inst),
                 new SharedUploadFlow.SubmitSpec(inst.kind, null,
                         inst.dims.length(), inst.dims.height(), inst.dims.width()),
-                covered, ownerUuid, ownerName, inst.stageId, mode);
+                covered, ownerUuid, ownerName, inst.stageId, mode, id -> rememberUploaded(inst.level, id));
     }
 
     /**

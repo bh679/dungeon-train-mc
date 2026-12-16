@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.event;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Channel;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitGate;
 import games.brennan.dungeontrain.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -38,19 +39,20 @@ public final class LiveGiftServer {
     /** Players with a redeem in flight: a double-click asks the relay once. */
     private static final Set<UUID> IN_FLIGHT = ConcurrentHashMap.newKeySet();
 
-    public enum Refusal { NOT_ALLOWED, BANNED, HOLDS_ONE, FREE_PLAY, NO_INTERNET }
+    public enum Refusal { NOT_ALLOWED, BANNED, HOLDS_ONE, FREE_PLAY, NO_INTERNET, TRIBUTE_ROOM }
 
     private LiveGiftServer() {}
 
     /** Why a player can't take a gifted Live Eye, or null when they can. Pure for the tests. */
     @Nullable
     public static Refusal refusal(boolean kid, boolean livestreamOn, boolean banned, boolean holdsLiveEye,
-                                  boolean streamBlocked, boolean needsInternet) {
+                                  boolean streamBlocked, boolean needsInternet, boolean inTributeRoom) {
         if (kid || !livestreamOn) return Refusal.NOT_ALLOWED;
         if (banned) return Refusal.BANNED;
         if (holdsLiveEye) return Refusal.HOLDS_ONE;
         if (streamBlocked) return Refusal.FREE_PLAY;
         if (needsInternet) return Refusal.NO_INTERNET;
+        if (inTributeRoom) return Refusal.TRIBUTE_ROOM;
         return null;
     }
 
@@ -85,7 +87,8 @@ public final class LiveGiftServer {
         return refusal(ContentModeMirror.isKid(player), ContentModeMirror.isLivestreamOn(player),
             LiveModeration.isBanned(player.getUUID()), LiveEyeLootResolver.countRealLiveEyes(player.getInventory()) > 0,
             LiveFeedEvents.streamBlocked(player),
-            LiveFeedEvents.needsInternet(NetworkConsentMirror.isKnown(player.getUUID()), NetworkConsentMirror.isGranted(player)));
+            LiveFeedEvents.needsInternet(NetworkConsentMirror.isKnown(player.getUUID()), NetworkConsentMirror.isGranted(player)),
+            TributeVisitGate.onVisit(player));
     }
 
     /**

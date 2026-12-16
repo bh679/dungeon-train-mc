@@ -1596,6 +1596,7 @@
   "gui.dungeontrain.death.board_anew": "Subir de nuevo",
   "gui.dungeontrain.abandon_run": "Abandonar esta partida",
   "gui.dungeontrain.tribute_room.main_menu": "Menú principal",
+  "gui.dungeontrain.tribute_room.no_signing": "Los muertos no firman",
   "gui.dungeontrain.abandon_confirm.title": "¿Bajar del tren?",
   "gui.dungeontrain.abandon_confirm.line1": "Bajarse es mortal: mueres aquí y el tren sigue su marcha.",
   "gui.dungeontrain.abandon_confirm.line2": "La partida termina y queda registrada como una muerte. No se puede deshacer.",

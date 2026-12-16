@@ -814,7 +814,8 @@ public final class DungeonTrainConfig {
                         "private data explorer's Mods and Seeds cards can populate: the world seed, the train",
                         "generation seed plus the inputs needed to regenerate the same train (mode, group size,",
                         "carriage dims, train Y, starting dimension), the Dungeon Train version, the launcher, and",
-                        "the list of installed mods + versions. Fires on every join (the relay dedupes identical",
+                        "the list of installed mods + versions and of data packs added to the world. Fires on",
+                        "every join (the relay dedupes identical",
                         "records); carries no chat, location, or personal data beyond the Minecraft UUID + name",
                         "already sent to Discord. Independent of worldJoinReportToDiscord.")
                 .define("worldInfoToRelay", DEFAULT_WORLD_INFO_TO_RELAY);

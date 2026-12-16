@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.worldgen.DisintegrationBand;
 import games.brennan.dungeontrain.worldgen.SpheresBand;
 import games.brennan.dungeontrain.worldgen.UpsideDownBand;
@@ -55,6 +56,7 @@ public final class BandMobSpawnEvents {
                     EndBandSpawnRules.isBetterEndColumn(level, x, z),
                     EndBandSpawnRules.listedByBiome(level, pos, event.getEntity().getType()))) {
                 event.setSpawnCancelled(true);
+                if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BAND);
             }
             return;
         }
@@ -64,6 +66,7 @@ public final class BandMobSpawnEvents {
         // cancel every natural spawn (hostile and passive) across all three.
         if (UpsideDownBand.isInBandEntryLeadOrExit(level, x, z)) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BAND);
             return;
         }
 
@@ -71,6 +74,7 @@ public final class BandMobSpawnEvents {
         // stay on its feet for long, so cancel every natural spawn here too.
         if (SpheresBand.voidRamp(level, x, z) > 0.0) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BAND);
         }
     }
 }

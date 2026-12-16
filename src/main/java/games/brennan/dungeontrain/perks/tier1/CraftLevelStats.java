@@ -58,6 +58,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * already carries the primary item's stats over (primary = left-most, then higher). With the perk,
  * each stat the secondary item has higher is rerolled between the two; the rest keep the primary's
  * ({@link #mergeCombined}). No level-tier stamp on a combine.</p>
+ *
+ * <p>Max durability rolls at the same tier, on everything craftable that wears ({@link #rollMaxDurability}),
+ * the way found gear does: between vanilla and {@code ItemStatLevelScaling.maxDurabilityFactor}. A
+ * combine needs nothing here, as vanilla already gives it the higher max of the two.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class CraftLevelStats {
@@ -160,6 +164,16 @@ public final class CraftLevelStats {
         return item instanceof TieredItem || item instanceof ArmorItem || item instanceof MaceItem;
     }
 
+    /** Whether the perk does anything to a craft of {@code stack}: its stats, its max durability or both. */
+    public static boolean isAffected(ItemStack stack) {
+        return isGear(stack) || (!stack.isEmpty() && stack.isDamageableItem());
+    }
+
+    /** Highest max durability a roll can give: AIS's own rounding of {@code vanilla * factor}. */
+    public static int maxDurabilityTop(int vanilla, double factor) {
+        return factor <= 1.0 ? vanilla : (int) Math.min(Integer.MAX_VALUE - 1L, Math.round(vanilla * factor));
+    }
+
     // ---------------- seams ----------------
 
     /** The difficulty tier of the carriage the player stands in, falling back to their travelled tier. */
@@ -183,6 +197,25 @@ public final class CraftLevelStats {
         ItemAttributeModifiers rolled = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, vanilla);
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, floored(vanilla, rolled));
         return tier;
+    }
+
+    /**
+     * Roll {@code stack}'s max durability as if looted at {@code tier}; never below vanilla. An item
+     * whose max already differs from vanilla is left alone, so a repeated shift-click that can't move
+     * the result into a full inventory keeps its first roll.
+     */
+    public static void rollMaxDurability(ItemStack stack, int tier, RandomSource rng) {
+        if (tier <= 0) return;
+        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(stack, tier));
+    }
+
+    /** Whether the craft only changes an item already in the grid (dyeing, a banner on a shield, a combine). */
+    public static boolean reworksInput(Container grid, ItemStack result) {
+        if (grid == null || result.isEmpty()) return false;
+        for (int i = 0; i < grid.getContainerSize(); i++) {
+            if (grid.getItem(i).is(result.getItem())) return true;
+        }
+        return false;
     }
 
     /** The item's unperked modifiers: its default component, else the item's own defaults (armour). */
@@ -322,6 +355,18 @@ public final class CraftLevelStats {
         return out;
     }
 
+    /**
+     * The max durability a craft of {@code stack} can roll at this level and rank, vanilla to the best
+     * roll; null when it would stay as it is.
+     */
+    public static StatRange maxDurabilityRange(ItemStack stack, int levelTier, int rank) {
+        if (rank <= 0 || stack.isEmpty() || !stack.isDamageableItem()) return null;
+        int vanilla = stack.getItem().components().getOrDefault(DataComponents.MAX_DAMAGE, 0);
+        if (vanilla <= 0 || stack.getMaxDamage() != vanilla) return null;
+        int top = maxDurabilityTop(vanilla, ItemStatLevelScaling.maxDurabilityFactor(stack, maxTier(levelTier, rank)));
+        return top > vanilla ? new StatRange(vanilla, top) : null;
+    }
+
     private static boolean same(Holder<Attribute> a, Holder<Attribute> b) {
         return a.value() == b.value();
     }
@@ -356,7 +401,7 @@ public final class CraftLevelStats {
     @SubscribeEvent
     public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            stampCraft(player, event.getCrafting(), combineInputs(event.getInventory(), event.getCrafting()));
+            stampCraft(player, event.getCrafting(), event.getInventory());
         }
     }
 
@@ -366,14 +411,16 @@ public final class CraftLevelStats {
      * {@code mixin.CraftingResultQuickMoveMixin} calls this on the result just before the move.
      */
     public static void onQuickCraft(ServerPlayer player, ItemStack result, Container grid) {
-        stampCraft(player, result, combineInputs(grid, result));
+        stampCraft(player, result, grid);
     }
 
-    private static void stampCraft(ServerPlayer player, ItemStack stack, CombineInputs combine) {
-        if (!isGear(stack)) return;
+    private static void stampCraft(ServerPlayer player, ItemStack stack, Container grid) {
+        if (!isAffected(stack)) return;
         int rank = Perks.rank(player, TierOnePerks.CRAFT_LEVEL_STATS);
         if (rank <= 0) return;
+        CombineInputs combine = combineInputs(grid, stack);
         if (combine != null) {
+            if (!isGear(stack)) return;
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, mergeCombined(combine, player.getRandom()));
             LOGGER.debug("[DungeonTrain] Craft Level Stats: combined {} for {}",
                 BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), player.getScoreboardName());
@@ -384,8 +431,10 @@ public final class CraftLevelStats {
         RandomSource rng = player.getRandom();
         int tier = rolledTier(levelTier, qualityRoll(rank, rng), rank);
         int applied = stamp(stack, tier, rng);
-        LOGGER.debug("[DungeonTrain] Craft Level Stats rank {}: {} at level tier {} -> stamped tier {} for {}",
-            rank, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), levelTier, applied,
-            player.getScoreboardName());
+        if (!reworksInput(grid, stack)) rollMaxDurability(stack, tier, rng);
+        LOGGER.debug("[DungeonTrain] Craft Level Stats rank {}: {} at level tier {} -> rolled tier {}, stamped {},"
+                + " max durability {} for {}",
+            rank, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), levelTier, tier, applied,
+            stack.getMaxDamage(), player.getScoreboardName());
     }
 }

@@ -371,4 +371,16 @@ class SharedCarriageRegistryTest {
         org.junit.jupiter.api.Assertions.assertSame(group, SharedCarriageRegistry.resolve(sub, 0, 64, 0));
         org.junit.jupiter.api.Assertions.assertSame(group, SharedCarriageRegistry.resolve(sub, DIMS.length() * 2 + 1, 65, 1));
     }
+
+    @Test
+    void losingTheLeaseDetachesButNeverUploadingDoesNot() {
+        SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.register(
+            null, UUID.randomUUID(), UUID.randomUUID(), 0, BlockPos.ZERO, DIMS, "shared", false, false, "", null, null, 0, "stone", Credits.EMPTY, Deaths.EMPTY);
+        assertFalse(inst.isDetached());
+        inst.onRelayLease(42, "tok");
+        assertFalse(inst.isDetached());
+        inst.clearRelayLease();
+        assertTrue(inst.isDetached());
+        assertFalse(inst.isOnRelay());
+    }
 }

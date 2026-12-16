@@ -21,6 +21,7 @@ import java.util.function.Supplier;
  * strips non-vanilla enchantments from what is left, which an {@code enchant_randomly} with no
  * {@code options} can pick from the whole registry. A book with nothing left stored is dropped.
  * Wired to all tables by {@code data/neoforge/loot_modifiers/global_loot_modifiers.json}.
+ * {@link LootModifierOrder} makes it run after every other mod's modifiers.
  */
 public final class StripDisabledItemsLootModifier extends LootModifier {
 

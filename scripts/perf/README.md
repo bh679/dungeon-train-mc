@@ -81,7 +81,7 @@ previous line.
 | `avgTickMs` | server's mean tick time (vanilla's 100-tick average, all dimensions) |
 | `carriages` / `near` / `trains` | resident carriages, carriages near a player, trains |
 | `physMs` | mean native Rapier step per tick over the window (`PhysicsStepTimer`) |
-| `substeps` | live Sable substep setting (`PhysicsSubstepTuner`) |
+| `substeps` | Sable substeps this window ran with (`PhysicsSubstepTuner`). Up to v0.2461 it was the setting for the *next* window, so in older logs the window a switch landed in is mislabelled |
 | `blockChanges` | carriage-block edits that hit the voxel collider in the window |
 | `activeTracked` / `activeEntity` / `activeSettling` / `frozen` | why resident carriages are stepped, and how many are parked (`PhysicsFreezeController`, 0.1003.1+) |
 | `maxBodyLag` / `reparks` / `reanchors` | parked-body lag (blocks), re-parks and re-anchors in the window |
@@ -118,12 +118,28 @@ Every value is mean ms per tick over the window, and together they add up to `ti
 | `evPre` / `evPost` | `LevelTickEvent` handlers before and after the level tick |
 | `world` | world border, weather, sleep, time, raids |
 | `pending` | scheduled block and fluid ticks |
-| `chunkTickets` / `chunkTick` / `chunkUnload` | ticket upkeep; mob spawning, random ticks and broadcasts; unloading |
+| `chunkTickets` / `chunkTick` / `chunkUnload` | ticket upkeep; mob spawning, random ticks, broadcasts and entity tracking (split by the `ct*` fields below); unloading |
 | `ent` | entity ticking. `entPlayers` / `entCarriage` / `entWorld` break it down (players; non-players inside a resident carriage box, the `onCarriages` test; everything else) and are **not** added again |
 | `be` / `blockEvents` / `entityMgmt` | block entities, block events, entity section management |
 | `phys` / `chunkWait` | Sable's native step and synchronous chunk waits, taken **out of** whichever phase they ran inside (so `ent` never includes a chunk wait an entity caused) |
 | `otherDims` / `rest` | as `otherDimsMs` / `restMs` |
 | `top` | the three costliest entity types in the window, `type:ms` per tick, or `none` |
+| `ctFilter` / `ctCount` | parts of `chunkTick`: listing loaded chunks; counting every entity against the mob caps |
+| `ctSpawn` / `ctCustom` | natural spawning, spawn guards included; phantoms, patrols, cats and wandering traders |
+| `ctBlocks` / `ctBroadcast` | random ticks, ice, snow and lightning; sending changed blocks |
+| `ctTrack` | `ChunkMap.tick()`: who sees which entity, and their movement packets |
+| `ctRest` | the rest of `chunkTick`: the shuffle, and asking per chunk whether a player is near |
+| `spTries` / `spLookups` | natural spawning over the **whole window** (totals, not per tick): categories tried at a position; spawn lists looked up |
+| `spTriesSealed` / `spLookupsSealed` | the share of those whose start is in the empty basement under the bedrock (`PortalTwinSpace`), where every natural spawn is refused. `SealedSpawnStarts` ends those tries at once, so `spLookupsSealed` reads 0 unless `/dungeontrain debug sealedspawns off` |
+| `spTriesMonster` / `spLookupsMonster` | the share of those for monsters, the category `ambientMonsterCap` limits |
+| `spBuilt` / `spAdded` / `spRefused` | mobs built; those that joined the level; those built and then refused by a guard |
+| `spRefDensity` / `spRefTrain` / `spRefBasement` / `spRefPortal` / `spRefBand` | refusals by guard. Two guards can refuse one mob, so these can exceed `spRefused` |
+| `spMonsters` / `spChunks` | non-persistent monsters counted against vanilla's cap on the last tick, and the chunks that size it (the cap is 70 x `spChunks` / 289) |
+| `spNear` | most ambient monsters within 96 blocks of any one player (`AmbientDensity`), the number `ambientMonsterCap` limits; 0 when that cap is off |
+
+The `ct*` parts add up to `chunkTick` and, like `entPlayers`, are **not** added to `tickMs` again.
+`/dungeontrain debug ticktimers all` writes this line every window, slow or not, for measuring a
+healthy ride (`slow` undoes it).
 
 A GC pause is not a phase: it lands in whichever phase it interrupted, so check `gcMs` before
 blaming a phase for one bad window. `analyze.parse_phases` reads the line.
@@ -140,6 +156,27 @@ itself woke during the stall, and GC pause time over it (`util/PauseEvidence`).
 | `watchdogLateMs` near the stall length | every thread stopped: GC if `gcMs` is about as large, otherwise the OS (swap, suspend, lid) |
 | `process paused ~N ms` | a wake 500 ms or more late, logged whether or not a stall was (20 an hour) |
 | `stalled ~N ms, no stack dump (dump budget spent); it was in X` | a real stall after the 10-dumps-an-hour budget ran out (60 an hour) |
+| `paused=true` | the server thread was stuck while the game was paused: real, but the player was in a menu or book |
+
+**Logs from before #3386:** a stall's length can include a whole singleplayer pause. Look for `Saving and
+pausing game...` just before the dump and `Resume after Nms pause` at the end before trusting it.
+
+## Slow chunk starts: `[DT-ChunkPromotion]`
+
+INFO in `latest.log`, at most 20 an hour. One line per server loop in which starting new chunks
+(`LevelChunk.postProcessGeneration`) took 250 ms in total, or 100 ms for one chunk:
+
+```
+[DT-ChunkPromotion] chunks= nested= totalMs= fluidTicked= fluidSkipped= shapeUpdates= worstMs= worstChunk=x,z worstDim= worstFluidTicked= worstFluidSkipped= worstShapeUpdates= paused=
+```
+
+| field | meaning |
+|---|---|
+| `chunks` / `totalMs` | chunks started in that loop and their time together. `worstMs` near `totalMs` = one slow chunk; far below = many at once |
+| `nested` | chunks started from inside another chunk's work (it waited on a chunk load); their time is inside the outer chunk's |
+| `fluidTicked` / `fluidSkipped` | marked fluids ticked, and skipped as unable to move (`InertFluidSource`) |
+| `shapeUpdates` | marked non-liquid blocks refitted to their neighbours (fences, walls, vines) |
+| `worst*` | the same for the slowest chunk, with its chunk position and dimension |
 
 `gcMs`, `chunkWait*` and `physMs` are process-wide counters drained by whichever `[mspt]` line
 fires first; with trains in two dimensions they split between the lines. Reading a slow window:

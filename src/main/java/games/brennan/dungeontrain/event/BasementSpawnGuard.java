@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.worldgen.WorldFloor;
 import net.minecraft.server.level.ServerLevel;
@@ -20,8 +21,9 @@ import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
  * {@code WorldGenRegionFloorMixin} keeps world <i>generation</i> out of that space; this keeps
  * ambient <i>spawning</i> out of it, which is a separate path with a separate reason to reach it:
  * {@code NaturalSpawner.getRandomPosWithin} draws its candidate Y from
- * {@code getMinBuildHeight()} — the bottom of the basement, not the bedrock — so about a fifth of
- * every chunk's spawn attempts start under the world. Most die for want of a solid block, but a
+ * {@code getMinBuildHeight()} — the bottom of the basement, not the bedrock — so most of
+ * every chunk's spawn attempts start under the world (74% measured). {@code SealedSpawnStarts} ends
+ * those before they do any work; this is the backstop. Most would die for want of a solid block, but a
  * stamped portal room is solid, unlit and next to a player, which is the whole recipe.</p>
  *
  * <p><b>Wider than {@link PortalRoomSpawnGuard}, and not a replacement for it.</b> That guard asks
@@ -60,6 +62,7 @@ public final class BasementSpawnGuard {
         // has opened onto void. A room there would otherwise be the one that got ambient spawns.
         if (PortalTwinSpace.isInside(level, Mth.floor(event.getX()), event.getY())) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BASEMENT);
         }
     }
 }

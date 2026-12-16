@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.net.LiveTakeoverPacket;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Channel;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Takeover;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -93,7 +94,7 @@ public final class LiveTakeoverOffer {
     /**
      * Who may take over: wearing a TV on their head (it becomes the Live Eye), not Free Play (a Free
      * Play run never goes live, dev builds aside), Live Eye streaming switched on behind the internet
-     * consent, ffmpeg usable, and not streaming already.
+     * consent, ffmpeg usable, not streaming already, and not in the tribute room after a death.
      */
     static boolean eligible() {
         Minecraft mc = Minecraft.getInstance();
@@ -102,11 +103,13 @@ public final class LiveTakeoverOffer {
             LiveEyeEligibility.freePlayBlocks(mc.player),
             LiveEyeEligibility.streamingAllowed(),
             LiveEyeEligibility.ffmpegUsable(),
-            LiveStreamController.get().state() == LiveStreamController.State.IDLE);
+            LiveStreamController.get().state() == LiveStreamController.State.IDLE,
+            TributeVisitGate.onVisit(mc.player));
     }
 
-    static boolean eligible(boolean tvOnHead, boolean freePlay, boolean streamingAllowed, boolean ffmpegUsable, boolean idle) {
-        return tvOnHead && !freePlay && streamingAllowed && ffmpegUsable && idle;
+    static boolean eligible(boolean tvOnHead, boolean freePlay, boolean streamingAllowed, boolean ffmpegUsable, boolean idle,
+                            boolean inTributeRoom) {
+        return tvOnHead && !freePlay && streamingAllowed && ffmpegUsable && idle && !inTributeRoom;
     }
 
     /** "<Name> died live — [Take over the stream]", or "<Name> took off their Live Eye — …". */
