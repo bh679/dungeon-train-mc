@@ -28,6 +28,10 @@ import java.util.function.Function;
  * round follows five minutes later if something is still unverified. Suspect files are never
  * re-read, and a re-read never approves anything: the fresh hash meets the same approved list.</p>
  *
+ * <p><b>Same file only.</b> The fresh hash must speak for the code that is running, so only a file unchanged
+ * since launch is read, and it is looked at again after the read ({@link LaunchFileRecord}). A mod file
+ * replaced while the game runs needs a restart.</p>
+ *
  * <p><b>One runner, three triggers.</b> The Unsupported Mods screen checks as soon as it opens and on
  * its Check again button; the session schedule above checks in game. All go through
  * {@link #checkNow}, which keeps a single check in flight (a second call joins it), and server start
@@ -95,8 +99,9 @@ public final class UnverifiedFileRecheck {
             .handle((files, err) -> files == null ? List.<ModFileFingerprint>of() : files)
             .thenApply(files -> {
                 if (!files.isEmpty()) {
+                    List<ModFileFingerprint> trusted = LaunchFileRecord.settle(names, files);
                     UnapprovedModIntegrity.rejudge();
-                    ApprovedModListFetcher.reverify(files);
+                    ApprovedModListFetcher.reverify(trusted);
                 }
                 return files;
             });
@@ -135,7 +140,8 @@ public final class UnverifiedFileRecheck {
         }
         var approved = ApprovedModList.approvedHashes();
         var packages = ApprovedModList.knownPackages();
-        return pick(DtModVerifyBridge.current(0), f -> UnapprovedModIntegrity.tierOf(f, approved, packages),
+        List<ModFileFingerprint> sameAsLaunch = DtModVerifyBridge.current(0).stream().filter(LaunchFileRecord::unchanged).toList();
+        return pick(sameAsLaunch, f -> UnapprovedModIntegrity.tierOf(f, approved, packages),
             MAX_ROUND_BYTES);
     }
 
