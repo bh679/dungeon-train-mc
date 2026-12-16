@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.portal;
 
 import games.brennan.dungeontrain.worldgen.SecondLapOverworld;
+import games.brennan.dungeontrain.worldgen.SunkZone;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 
 import java.util.ArrayList;
@@ -32,6 +33,10 @@ public final class StretchSites {
     /**
      * True when the chunk starting at {@code chunkMinX} — widened by {@link #MARGIN} — is ordinary
      * overworld wearing {@code stretch}. With no cycle there are no bands and every stretch is vanilla.
+     *
+     * <p>The {@link SunkZone}'s gap wears the vanilla look but is refused: its land is generated
+     * {@code AmplifiedDrop.drop} blocks lower, under the stock generator's floor, so a sample dressed
+     * with the stock surface rules came out as bedrock from top to bottom.</p>
      */
     public static boolean matches(WorldGenCycle cycle, SecondLapOverworld.Stretch stretch, int chunkMinX) {
         if (cycle == null) return stretch == SecondLapOverworld.Stretch.VANILLA;
@@ -41,6 +46,7 @@ public final class StretchSites {
             if (x < Integer.MIN_VALUE || x > Integer.MAX_VALUE) return false;
             int ix = (int) x;
             if (!cycle.isOverworldGapAt(ix) || SecondLapOverworld.at(cycle, ix) != stretch) return false;
+            if (SunkZone.contains(cycle, ix)) return false;
         }
         return true;
     }
@@ -53,6 +59,9 @@ public final class StretchSites {
      * <p>The cap keeps modded rooms as near the origin as the plain room's scattered sites: the
      * doubling laps put later stretches billions of blocks out, far past the world border, where
      * generation is nothing a player could ever stand on.</p>
+     *
+     * <p>Sunk gaps stay in the list although {@link #matches} refuses them: {@link #chunkXIn} picks a
+     * range by its place here, so dropping one would move the rooms of pairs already on good ground.</p>
      */
     public static List<int[]> chunkRanges(WorldGenCycle cycle, SecondLapOverworld.Stretch stretch, long maxBlockX) {
         List<int[]> out = new ArrayList<>();
