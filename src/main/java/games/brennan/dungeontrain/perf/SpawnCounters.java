@@ -20,6 +20,12 @@ public final class SpawnCounters {
         ATTEMPTS("spTries"),
         /** The spawn list looked up ({@code mobsAt}): once to pick a mob, again per pack member. */
         LOOKUPS("spLookups"),
+        /** Tries whose start is in sealed twin space (the basement under the bedrock), where nothing may spawn. */
+        ATTEMPTS_SEALED("spTriesSealed"),
+        LOOKUPS_SEALED("spLookupsSealed"),
+        /** Tries for the monster category, the one {@code ambientMonsterCap} limits. */
+        ATTEMPTS_MONSTER("spTriesMonster"),
+        LOOKUPS_MONSTER("spLookupsMonster"),
         /** A mob built. */
         BUILT("spBuilt"),
         /** A built mob that joined the level. */
@@ -46,7 +52,25 @@ public final class SpawnCounters {
 
     private static final long[] COUNTS = new long[Step.values().length];
 
+    /** Whether the try now running started in sealed twin space: its lookups are charged to it. */
+    private static boolean sealedTry;
+
     private SpawnCounters() {}
+
+    /** One try begins. */
+    public static void attempt(boolean monster, boolean sealed) {
+        sealedTry = sealed;
+        count(Step.ATTEMPTS);
+        if (sealed) count(Step.ATTEMPTS_SEALED);
+        if (monster) count(Step.ATTEMPTS_MONSTER);
+    }
+
+    /** One spawn-list lookup inside the running try. */
+    public static void lookup(boolean monster) {
+        count(Step.LOOKUPS);
+        if (sealedTry) count(Step.LOOKUPS_SEALED);
+        if (monster) count(Step.LOOKUPS_MONSTER);
+    }
 
     public static void count(Step step) {
         COUNTS[step.ordinal()]++;

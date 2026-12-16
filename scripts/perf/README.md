@@ -130,6 +130,8 @@ Every value is mean ms per tick over the window, and together they add up to `ti
 | `ctTrack` | `ChunkMap.tick()`: who sees which entity, and their movement packets |
 | `ctRest` | the rest of `chunkTick`: the shuffle, and asking per chunk whether a player is near |
 | `spTries` / `spLookups` | natural spawning over the **whole window** (totals, not per tick): categories tried at a position; spawn lists looked up |
+| `spTriesSealed` / `spLookupsSealed` | the share of those whose start is in the empty basement under the bedrock (`PortalTwinSpace`), where every natural spawn is refused |
+| `spTriesMonster` / `spLookupsMonster` | the share of those for monsters, the category `ambientMonsterCap` limits |
 | `spBuilt` / `spAdded` / `spRefused` | mobs built; those that joined the level; those built and then refused by a guard |
 | `spRefDensity` / `spRefTrain` / `spRefBasement` / `spRefPortal` / `spRefBand` | refusals by guard. Two guards can refuse one mob, so these can exceed `spRefused` |
 | `spMonsters` / `spChunks` | non-persistent monsters counted against vanilla's cap on the last tick, and the chunks that size it (the cap is 70 x `spChunks` / 289) |
