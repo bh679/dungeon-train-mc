@@ -137,6 +137,12 @@ public record MarketPlayerData(List<Escrow> escrows, List<Tag> rawEscrows, List<
         return delivered.stream().anyMatch(d -> d.token().equals(token));
     }
 
+    /** Every escrow that names no account, now under {@code account}. */
+    MarketPlayerData withOwnerNamed(String account) {
+        return withEscrows(escrows.stream().map(e -> !e.account().isEmpty() ? e
+            : new Escrow(e.idem(), account, e.kind(), e.items(), e.unreadable(), e.fee(), e.request(), e.ts())).toList());
+    }
+
     /**
      * Remember a token. Never evicts: a token forgotten before the relay confirmed it could let the lot
      * be handed to this world again. Callers claim only what {@link #deliveryRoom} allows.

@@ -136,12 +136,32 @@ public final class MarketEscrows {
 
     /**
      * Whether an escrow may be sent again as {@code accountKey}: only as the account it was first sent as.
-     * A blank account is a record from an older version, which did not save it: the relay recognises the
-     * request under either form of the account, so it may go as this one. Nothing is written down for it,
-     * since this form may not be the one that traded. Pure.
+     * A record from an older version didn't save that, only who saved it ({@link #nameOwner}): it may go as
+     * either form of that player's account, since the relay recognises the request under both. One nobody
+     * has been named for waits. Pure.
      */
     static boolean mayResendAs(MarketPlayerData.Escrow e, String accountKey) {
-        return e.account().isEmpty() || e.account().equals(accountKey);
+        String uuid32 = accountKey.substring(accountKey.indexOf(':') + 1);
+        return e.account().equals(accountKey) || e.account().equals(EITHER + uuid32);
+    }
+
+    /** Prefix of an account known only by its player: they were signed in or not, it wasn't saved which. */
+    static final String EITHER = "either:";
+
+    /**
+     * Records from an older version name no account. Name the player they were saved by, once, before any
+     * of them is sent: the host of a singleplayer world is whoever opens it, so by itself the login proves
+     * nothing about whose request this was. The saved host tag does.
+     */
+    static void nameOwners(ServerPlayer player) {
+        MarketPlayerData data = data(player);
+        if (data.escrows().stream().noneMatch(e -> e.account().isEmpty())) return;
+        UUID owner = player.getUUID();
+        net.minecraft.nbt.CompoundTag host = player.server.getWorldData().getLoadedPlayerTag();
+        if (host != null && host.hasUUID("UUID") && player.server.isSingleplayerOwner(player.getGameProfile())) {
+            owner = host.getUUID("UUID");
+        }
+        setData(player, data.withOwnerNamed(EITHER + owner.toString().replace("-", "")));
     }
 
     static boolean holds(ServerPlayer player, String idem) {
