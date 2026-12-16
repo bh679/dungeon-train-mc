@@ -49,6 +49,11 @@ public final class NetworkConsentMirror {
         return GRANTED.getOrDefault(player.getUUID(), false);
     }
 
+    /** {@link #isGranted(ServerPlayer)} by id, for work off the server thread. Fail-closed. */
+    public static boolean isGranted(UUID playerId) {
+        return playerId != null && GRANTED.getOrDefault(playerId, false);
+    }
+
     /**
      * Whether this player's consent state has been mirrored at all yet — i.e. whether {@link
      * #isGranted}'s {@code false} means "declined" or merely "the login sync hasn't landed".

@@ -143,12 +143,7 @@ public final class NapWake {
         for (NapStore.Pending p : store.pending(owner)) {
             if (!here.equals(p.nap().wakeLevelId())) continue;
             if (NapBinding.decide(p.nap(), here, true, saved) == NapBinding.Decision.CONSUME) {
-                try {
-                    store.consume(owner, p.slot(), p.nap());
-                    LOGGER.info("[DungeonTrain] Nap {} already loaded into '{}'; used up.", p.nap().napId(), here);
-                } catch (IOException e) {
-                    LOGGER.error("[DungeonTrain] Nap {} could not be marked used; its file is removed anyway", p.nap().napId(), e);
-                }
+                useUpSaved(store, owner, p, here, NapWakeReports::woke);
                 continue;
             }
             LOGGER.info("[DungeonTrain] Nap {} never finished loading into '{}'; waking it again.",
@@ -157,6 +152,32 @@ public final class NapWake {
             return true;
         }
         return false;
+    }
+
+    /** Uses up a nap whose life is already saved in {@code here}, and reports the wake. */
+    static void useUpSaved(NapStore store, UUID owner, NapStore.Pending p, String here, Reporter reporter) {
+        try {
+            store.consume(owner, p.slot(), p.nap());
+            LOGGER.info("[DungeonTrain] Nap {} already loaded into '{}'; used up.", p.nap().napId(), here);
+        } catch (IOException e) {
+            LOGGER.error("[DungeonTrain] Nap {} could not be marked used; its file is removed anyway", p.nap().napId(), e);
+        }
+        report(reporter, owner, p.slot(), p.nap());
+    }
+
+    /** Told once a nap has been used up. */
+    @FunctionalInterface
+    interface Reporter {
+        void woke(UUID owner, String slot, NapSnapshot nap);
+    }
+
+    /** A report must never get in the way of waking. */
+    private static void report(Reporter reporter, UUID owner, String slot, NapSnapshot nap) {
+        try {
+            reporter.woke(owner, slot, nap);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap {}: its wake could not be noted: {}", nap.napId(), e.toString());
+        }
     }
 
     private static void plan(MinecraftServer server, UUID owner, String slot, NapSnapshot napped, boolean tampered) {
@@ -327,7 +348,7 @@ public final class NapWake {
         UUID id = player.getUUID();
         Plan plan = LOADING.get(id);
         if (plan == null) return;
-        if (useUp(NapStore.local(), plan.owner(), plan.slot(), plan.nap(), () -> NapWakeSave.now(player))) {
+        if (useUp(NapStore.local(), plan.owner(), plan.slot(), plan.nap(), () -> NapWakeSave.now(player), NapWakeReports::woke)) {
             LOADING.remove(id);
             RETRY_AT.remove(id);
         } else {
@@ -345,6 +366,12 @@ public final class NapWake {
      * leaving the nap pending and its file in place, when the life could not be saved.
      */
     static boolean useUp(NapStore store, UUID owner, String slot, NapSnapshot nap, java.util.function.BooleanSupplier saveLife) {
+        return useUp(store, owner, slot, nap, saveLife, (o, s, n) -> { });
+    }
+
+    /** As above, then tells {@code reporter} that the nap woke. */
+    static boolean useUp(NapStore store, UUID owner, String slot, NapSnapshot nap,
+                         java.util.function.BooleanSupplier saveLife, Reporter reporter) {
         boolean saved;
         try {
             saved = saveLife.getAsBoolean();
@@ -363,6 +390,7 @@ public final class NapWake {
         } catch (Exception e) {
             LOGGER.error("[DungeonTrain] Nap {} could not be marked used; its file is removed anyway", nap.napId(), e);
         }
+        report(reporter, owner, slot, nap);
         return true;
     }
 

@@ -27,7 +27,8 @@ import java.util.function.Consumer;
  * <p>Only with internet consent, decided by the caller ({@link #onSaved} with {@code consented} false
  * sends nothing). The upload goes through {@link PlayerBackupSpool#naps()}: written to disk first, sent
  * off-thread, and kept on disk until the relay has it, so a nap taken offline or as the game closes goes
- * up later (the next world start drains it).</p>
+ * up later (the next world start drains it). As it is sent, {@link games.brennan.dungeontrain.nap.NapUploadCheck}
+ * adds {@code fileCheck}: whether the copy still is what the game stored.</p>
  */
 public final class NapBackupUpload {
 

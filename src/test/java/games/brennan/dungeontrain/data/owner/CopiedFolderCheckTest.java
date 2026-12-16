@@ -52,6 +52,7 @@ class CopiedFolderCheckTest {
         write("dungeontrain/outbox/relay-outbox.json", "[1]");
         write("dungeontrain/outbox/applied.json", "[1]");
         write("dungeontrain/backup-spool/x.json", "x");
+        write("dungeontrain/nap-wake-spool/x.json", "x");
         write("dungeontrain/.live-report-key.json", "{}");
         write("dungeontrain/user/build.nbt", "mine");
         lives(A, A);
@@ -78,6 +79,7 @@ class CopiedFolderCheckTest {
         assertEquals("{\"posted\":[\"k\"],\"queue\":[]}", read("config/discordpresence-reincarnation.json"));
         assertFalse(exists("dungeontrain/outbox/relay-outbox.json"));
         assertFalse(exists("dungeontrain/backup-spool"));
+        assertFalse(exists("dungeontrain/nap-wake-spool"));
         assertFalse(exists("dungeontrain/.live-report-key.json"));
         assertEquals(List.of(), livesOf());
         assertTrue(exists("playermob/set-aside/lives.dat"));
