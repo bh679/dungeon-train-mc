@@ -30,6 +30,11 @@ public final class MarketAccount {
 
     /** {@code serverId} is null for an unproven account. */
     public record Account(String uuid32, String name, String serverId, String mode) {
+        /** This account in the {@code ranked} market: for a request made there before its world became Free Play. */
+        Account ranked() {
+            return new Account(uuid32, name, serverId, "ranked");
+        }
+
         public boolean proven() {
             return serverId != null;
         }

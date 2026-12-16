@@ -3,6 +3,9 @@ package games.brennan.dungeontrain.market;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
@@ -144,6 +147,14 @@ public final class MarketEscrows {
         return e.account().isEmpty() || e.account().equals(accountKey);
     }
 
+    /**
+     * Was {@code e} handed in during the ranked run this world was, before it was reopened without a
+     * finished save ({@link UncleanWorld})? It is still that run's request, and still that player's item.
+     */
+    private static boolean beforeReopening(ServerPlayer player, MarketPlayerData.Escrow e) {
+        return UncleanWorld.wasBeforeReopening(e.ts()) && !RunIntegrity.isFreePlayApartFromUncleanWorld(player);
+    }
+
     static boolean holds(ServerPlayer player, String idem) {
         return data(player).escrows().stream().anyMatch(x -> x.idem().equals(idem));
     }
@@ -160,6 +171,10 @@ public final class MarketEscrows {
     /** Hand an escrow's items and fee back and drop the record. */
     static void refund(ServerPlayer player, MarketPlayerData.Escrow e) {
         giveBack(player, e.items(), e.fee());
+        if (beforeReopening(player, e)) {
+            ReopenedEnderChest.allow(player, e.items());
+            ReopenedEnderChest.allow(player, games.brennan.dungeontrain.trader.consign.EmeraldPrice.stacks(e.fee()));
+        }
         setData(player, data(player).withoutEscrow(e.idem()));
         MarketSave.now(player);
         LOGGER.info("[DungeonTrain] Market: returned {} item stack(s) and {} emerald(s) to {} ({})", e.items().size(),
@@ -181,7 +196,8 @@ public final class MarketEscrows {
             if (acc.isEmpty()) return;
             for (MarketPlayerData.Escrow e : due) {
                 if (!mayResendAs(e, acc.get().key())) continue;
-                send(client, acc.get(), e, registries)
+                MarketAccount.Account as = beforeReopening(player, e) ? acc.get().ranked() : acc.get();
+                send(client, as, e, registries)
                     .thenAcceptAsync(r -> settle(server, id, e, r, true), server);
             }
         }, server);

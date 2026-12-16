@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.compat.BackpackContents;
+import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.perks.PerksGate;
 import games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewing;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,7 +25,7 @@ public final class LoseAllOnDeath {
 
     /** Whether the rule holds for {@code player} on this server right now. */
     public static boolean applies(ServerPlayer player) {
-        return applies(PerksGate.isOn(), RunIntegrity.isCheated(player));
+        return applies(PerksGate.isOn(), EnderChestLockBridge.usesFreePlayChest(player));
     }
 
     /** The rule itself: perks on and a legit run. */

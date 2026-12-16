@@ -236,6 +236,20 @@ class CrashNapBuilderTest {
         assertEquals("freeplay-hard", b.slot());
     }
 
+    /** Reopened after a force-close, then crashed for real: the rest keeps that world's Free Play. */
+    @Test
+    void aWorldReopenedUnfinishedGoesToTheFreePlaySlot(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        java.nio.file.Files.createDirectories(dir.resolve("data"));
+        java.nio.file.Files.writeString(dir.resolve("data/dungeontrain_open"), "");
+        assertEquals("survival-hard", assertInstanceOf(CrashNapBuilder.Built.class, build(dir)).slot(),
+            "a first crash is still a clean run");
+        java.nio.file.Files.writeString(dir.resolve("data/dungeontrain_reopened.dat"), "");
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertTrue(b.nap().cheated());
+        assertEquals("freeplay-hard", b.slot());
+    }
+
     @Test
     void anUnreadableWorldFileIsRefused(@TempDir Path dir) throws Exception {
         crashedRun(dir);

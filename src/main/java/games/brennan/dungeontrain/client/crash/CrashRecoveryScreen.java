@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.crash;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.data.CrashRunState;
 import games.brennan.dungeontrain.data.ExperimentalWarningSeal;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
@@ -142,6 +143,7 @@ public final class CrashRecoveryScreen extends Screen {
      */
     private void salvage() {
         CrashRunState.write(PlayerDataPaths.root(), run.salvaging());
+        UncleanWorld.markUnfinished(this.minecraft.getLevelSource().getLevelPath(run.levelId()));
         ExperimentalWarningSeal.confirm(this.minecraft.getLevelSource().getLevelPath(run.levelId()));
         LOGGER.info("[DungeonTrain] Crash recovery: reopening '{}' for salvage.", run.levelId());
         WorldOpenFlows flows = this.minecraft.createWorldOpenFlows();
