@@ -1,0 +1,16 @@
+{
+  "id": "staying-power-3387",
+  "version": "0.2463.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "A secret with staying power",
+  "summary": "Something secret is in no hurry to fall apart.",
+  "highlights": [],
+  "pr": 3387,
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
