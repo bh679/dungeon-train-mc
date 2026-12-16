@@ -577,11 +577,30 @@ configurations {
     // ourselves so the companion's math types (Pose3d, BoundingBox3d) are
     // visible to javac.
     sableJar
+    sodiumDevJar { canBeConsumed = false }
 }
 
 dependencies {
     sableJar "maven.modrinth:sable:${sable_version}"
 }
+
+// `-PsodiumExtra` loads Sodium from run/mods, as players do. Its published jar is a library wrapped
+// around the real mod jar, and both claim the mod id `sodium`: on the classpath the loader keeps the
+// wrapper, drops the mod as a duplicate, and stops with "sodium is not installed". From the mods folder
+// Sodium's own locator loads the inner mod. Only this one file is ever written or deleted, and a launch
+// without the flag removes it.
+tasks.register('syncSodiumDevJar') {
+    def sodiumJar = configurations.sodiumDevJar
+    def target = file('run/mods/dev-sodium-extra-flag.jar')
+    doLast {
+        java.nio.file.Files.deleteIfExists(target.toPath())
+        sodiumJar.files.each { jar ->
+            target.parentFile.mkdirs()
+            java.nio.file.Files.copy(jar.toPath(), target.toPath())
+        }
+    }
+}
+tasks.matching { it.name == 'runClient' }.configureEach { dependsOn 'syncSodiumDevJar' }
 
 tasks.register('extractSableCompanion', Copy) {
     def sableJar = configurations.sableJar
@@ -801,7 +820,8 @@ dependencies {
         localRuntime "maven.modrinth:cloth-config:${betterf3_cloth_config_version}"
     }
     if (project.hasProperty('sodiumExtra')) {
-        localRuntime "maven.modrinth:sodium:${sodium_dev_version}"
+        // Sodium itself goes in through run/mods, not the classpath: see syncSodiumDevJar.
+        sodiumDevJar "maven.modrinth:sodium:${sodium_dev_version}"
         localRuntime "maven.modrinth:sodium-extra:${sodiumextra_version}"
     }
 
