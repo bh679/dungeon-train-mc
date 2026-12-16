@@ -8,6 +8,7 @@
   "mixins": [
     "LivingEntityDeadHealthGuardMixin",
     "MinionSunlightMixin",
+    "LootModifierManagerOrderMixin",
     "MinionRestMixin",
     "ChunkGeneratorSearchBudgetMixin",
     "HopperTributeRoomMixin",
