@@ -222,6 +222,28 @@ final class HackedItemTest {
     }
 
     @Test
+    @DisplayName("Only a lone 'not in game' flag on an item since exempted is outdated")
+    void outdatedFlag() {
+        var mirror = net.minecraft.resources.ResourceLocation.parse("vista:mirror");
+        var sword = net.minecraft.resources.ResourceLocation.parse("betterend:aeternium_sword");
+        assertTrue(HackedItem.outdated("not_in_game", mirror, () -> true));
+        assertFalse(HackedItem.outdated("not_in_game", mirror, () -> false), "another hack on it keeps the flag");
+        assertFalse(HackedItem.outdated("unbreakable", mirror, () -> true));
+        assertFalse(HackedItem.outdated("tainted", mirror, () -> true));
+        assertFalse(HackedItem.outdated("not_in_game", sword, () -> true));
+    }
+
+    @Test
+    @DisplayName("Clearing outdated flags leaves every other flagged item alone")
+    void clearOutdatedLeavesOthers() {
+        ItemStack stick = new ItemStack(Items.STICK);
+        HackedItem.markHacked(stick, "not_in_game");
+        assertFalse(HackedItem.clearOutdated(stick));
+        assertTrue(HackedItem.isHacked(stick));
+        assertFalse(HackedItem.clearOutdated(new ItemStack(Items.STICK)));
+    }
+
+    @Test
     @DisplayName("Label: reported by name, verified wins")
     void label() {
         ItemStack sword = godSword();

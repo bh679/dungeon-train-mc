@@ -3,12 +3,15 @@ package games.brennan.dungeontrain.provenance;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.PlayerFreePlayIntegrity;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
 
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 /**
  * The permanent mark on an item known to be hacked, carried in the stack's own data so it goes wherever
@@ -24,8 +27,9 @@ import java.util.Optional;
  * keep them.</b></p>
  *
  * <p>Nothing in play removes it: vanilla carries custom data through copies, splits, anvils, the
- * grindstone and smithing, and {@code mixin.HackedTaint*} carry it into crafted results. The one way off
- * is an admin clear on the relay ({@link HackedRegistry}). Every method is no-throw.</p>
+ * grindstone and smithing, and {@code mixin.HackedTaint*} carry it into crafted results. It comes off only by
+ * an admin clear on the relay ({@link HackedRegistry}) or when the item itself stopped counting
+ * ({@link #clearOutdated}). Every method is no-throw.</p>
  */
 public final class HackedItem {
 
@@ -138,7 +142,7 @@ public final class HackedItem {
 
     /**
      * Bring {@code stack} in line with the relay registry: flag an unflagged copy whose fingerprint is
-     * registered (same id as the registry's), strip the flag from a cleared one. Skipped in a Free Play
+     * registered (same id as the registry's), strip the flag from a cleared or {@link #clearOutdated outdated} one. Skipped in a Free Play
      * world.
      *
      * @return the item's id when it is (now) flagged
@@ -152,6 +156,7 @@ public final class HackedItem {
                     strip(stack);
                     return Optional.empty();
                 }
+                if (clearOutdated(stack)) return Optional.empty();
                 return Optional.of(tag.getString(KEY_ID));
             }
             if (!HackedFingerprint.hasStrongSignal(stack)) return Optional.empty();
@@ -171,6 +176,29 @@ public final class HackedItem {
             LOGGER.debug("[DungeonTrain] hacked recognise failed: {}", t.toString());
             return Optional.empty();
         }
+    }
+
+    /**
+     * Take the flag off an item that was only ever flagged for being out of the game and no longer counts as
+     * that ({@link HackCheck#PLACED_BY_DT}). True when it came off.
+     */
+    public static boolean clearOutdated(ItemStack stack) {
+        try {
+            CompoundTag tag = read(stack);
+            if (tag == null || !outdated(tag.getString(KEY_WHY), BuiltInRegistries.ITEM.getKey(stack.getItem()),
+                    () -> HackCheck.verdict(stack).isEmpty())) return false;
+            strip(stack);
+            return true;
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] outdated hacked mark check failed: {}", t.toString());
+            return false;
+        }
+    }
+
+    /** The rule of {@link #clearOutdated}; {@code otherwiseClean} is asked last. Pure. */
+    static boolean outdated(String why, ResourceLocation id, BooleanSupplier otherwiseClean) {
+        return HackRule.Reason.DISABLED_ITEM.code().equals(why) && id != null
+            && HackCheck.PLACED_BY_DT.contains(id.toString()) && otherwiseClean.getAsBoolean();
     }
 
     /** Note who reported a flagged item; does nothing to an unflagged one or one already reported. */

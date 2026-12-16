@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.compat.DisposableCamera;
 import games.brennan.dungeontrain.provenance.HackCheck;
 import games.brennan.dungeontrain.provenance.HackRule;
 import games.brennan.dungeontrain.provenance.HackSweep;
+import games.brennan.dungeontrain.provenance.HackedItem;
 import games.brennan.dungeontrain.provenance.HackedItemDetectedEvent;
 import games.brennan.dungeontrain.provenance.PerkEnchantAllowance;
 import net.minecraft.ChatFormatting;
@@ -89,6 +90,7 @@ final class HackCheckDebug {
         failures += expect(source, "enchanting table hook woven", woven(EnchantmentMenu.class) ? "yes" : "no", "yes");
 
         failures += disabledItems(source, level);
+        failures += flagChecks(source);
 
         failures += sweepCheck(source, fake, godChestplate(level));
         failures += deepChecks(source, fake, level);
@@ -131,6 +133,8 @@ final class HackCheckDebug {
         failures += expect(source, "BetterEnd Aeternium helmet", judged("betterend:aeternium_helmet"), "hacked");
         failures += expect(source, "BetterNether Cincinnasite sword (never flagged)", judged("betternether:cincinnasite_sword"), "clean");
         failures += expect(source, "Respawn Obelisk (obelisk rooms)", judged("betterend:respawn_obelisk"), "clean");
+        failures += expect(source, "Vista mirror (once in loot)", judged("vista:mirror"), "clean");
+        failures += expect(source, "Infusion Pedestal (once craftable)", judged("betterend:infusion_pedestal"), "clean");
         failures += expect(source, "BetterNether Cincinnasite ingot (kept)", judged("betternether:cincinnasite_ingot"), "clean");
         failures += expect(source, "Deeper Darker Warden helmet", judged("deeperdarker:warden_helmet"), "hacked");
         failures += expect(source, "plain instant camera", judged("exposure_polaroid:instant_camera"), "hacked");
@@ -138,6 +142,20 @@ final class HackCheckDebug {
         failures += expect(source, "instant slide (library rooms)", judged("exposure_polaroid:instant_color_slide"), "clean");
         failures += expect(source, "disposable camera", hacked(DisposableCamera.create()), "clean");
         failures += expect(source, "Sharpness 5 Aeternium sword", swordOf(level, "betterend:aeternium_sword"), "hacked");
+        return failures;
+    }
+
+    /** A flag an item no longer deserves comes off; every other one stays. */
+    private static int flagChecks(CommandSourceStack source) {
+        int failures = 0;
+        ItemStack mirror = item("vista:mirror");
+        HackedItem.markHacked(mirror, "not_in_game");
+        HackedItem.clearOutdated(mirror);
+        failures += expect(source, "mirror flagged before: flag comes off", HackedItem.isHacked(mirror) ? "flagged" : "clean", "clean");
+        ItemStack gear = item("betterend:aeternium_sword");
+        HackedItem.markHacked(gear, "not_in_game");
+        HackedItem.clearOutdated(gear);
+        failures += expect(source, "Aeternium sword: flag stays", HackedItem.isHacked(gear) ? "flagged" : "clean", "flagged");
         return failures;
     }
 

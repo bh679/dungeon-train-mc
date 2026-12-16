@@ -48,13 +48,19 @@ public final class HackCheck {
      * sit loaded with photos on the bookshelves of bundled portal library rooms ({@code largerlibrary},
      * {@code tas_readingnook}, …), and BetterEnd's Respawn Obelisk, which the obelisk rooms place as the End's
      * nap spot and a player can break and pick up.
+     *
+     * <p>And the two a player could once get fairly and still own: Vista's Mirror, which sat in DT's own loot
+     * until 2026-11-12, and BetterEnd's Infusion Pedestal, craftable from vanilla items until 2026-10-19.
+     * Disabling another item that players could already get needs an entry here too.</p>
      */
     static final Set<String> PLACED_BY_DT = Set.of(
         "exposure_polaroid:instant_color_slide",
         "exposure_polaroid:instant_black_and_white_slide",
         "exposure_polaroid:high_sensitivity_instant_color_slide",
         "exposure_polaroid:high_sensitivity_instant_black_and_white_slide",
-        "betterend:respawn_obelisk");
+        "betterend:respawn_obelisk",
+        "betterend:infusion_pedestal",
+        "vista:mirror");
 
     /**
      * Mods none of whose items prove cheating, even the ones DT still keeps out of recipes and loot: BetterNether,
