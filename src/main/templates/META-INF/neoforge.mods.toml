@@ -530,6 +530,12 @@ logoFile="logo.png"
 [[mixins]]
     config="${mod_id}.deeperdarker.mixins.json"
 
+# Moonlight (required dep, client only) — locks the model-data key map that Fast Paintings fills from several
+# chunk-building threads at once, which could crash the client (see mixin/moonlight/ExtraModelDataBuilderMixin).
+# Gated by ThirdPartyMixinPlugin like Deeper Darker's.
+[[mixins]]
+    config="${mod_id}.moonlight.mixins.json"
+
 # Vista (required dep) — TVs toggle on a redstone pulse or an empty-hand click instead of
 # following a steady signal (see compat/vista/TvPowerToggle).
 [[mixins]]
