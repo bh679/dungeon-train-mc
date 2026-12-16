@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
+import games.brennan.dungeontrain.event.SharedCarriageEvents;
 import games.brennan.dungeontrain.event.SharedCarriageGate;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.PoolLease;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
@@ -9,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import org.slf4j.Logger;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -70,8 +72,9 @@ public final class SharedGroupDrift {
             log(anchorPIdx, "ROLLED_FRESH", null);
             return null;
         }
-        Supplier<Pick> own = () -> pollOwn(stageId, box, onlineUuids);
-        Supplier<Pick> any = () -> pollAny(stageId, box, onlineUuids);
+        Set<Integer> shown = SharedCarriageEvents.shownIds(level);
+        Supplier<Pick> own = () -> pollOwn(stageId, box, onlineUuids, shown);
+        Supplier<Pick> any = () -> pollAny(stageId, box, onlineUuids, shown);
         Pick pick = bucket == SharedCarriageRolls.Bucket.OWN ? firstNonNull(own, any) : firstNonNull(any, own);
         if (pick == null) {
             log(anchorPIdx, SharedGroupPool.isBackedOff() ? "BACKOFF_SUPPRESSED" : "BUFFER_EMPTY", null);
@@ -88,15 +91,15 @@ public final class SharedGroupDrift {
         log(anchorPIdx, "FRESH", null);
     }
 
-    private static Pick pollAny(String stageId, CarriageDims box, List<String> onlineUuids) {
-        PoolLease l = SharedGroupPool.poll(stageId, box);
+    private static Pick pollAny(String stageId, CarriageDims box, List<String> onlineUuids, Set<Integer> shown) {
+        PoolLease l = SharedGroupPool.poll(stageId, box, shown);
         if (l == null) return null;
         boolean own = l.owner() != null && !l.owner().isEmpty() && onlineUuids.contains(l.owner());
         return new Pick(l, own);
     }
 
-    private static Pick pollOwn(String stageId, CarriageDims box, List<String> onlineUuids) {
-        PoolLease l = SharedGroupPool.pollOwn(stageId, box, onlineUuids);
+    private static Pick pollOwn(String stageId, CarriageDims box, List<String> onlineUuids, Set<Integer> shown) {
+        PoolLease l = SharedGroupPool.pollOwn(stageId, box, onlineUuids, shown);
         return l == null ? null : new Pick(l, true);
     }
 

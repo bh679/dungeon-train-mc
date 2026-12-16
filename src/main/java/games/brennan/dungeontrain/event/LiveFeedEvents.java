@@ -15,6 +15,7 @@ import games.brennan.dungeontrain.player.ServerLiveStatus;
 import games.brennan.dungeontrain.compat.vista.TvItems;
 import games.brennan.dungeontrain.item.LiveEyeId;
 import games.brennan.dungeontrain.item.LiveHeadpiecePendingTag;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitGate;
 import games.brennan.dungeontrain.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -193,6 +194,11 @@ public final class LiveFeedEvents {
         // STARTs: two claims, two advancement triggers, two beacons.
         if (LiveStreamers.isStreamer(server, player.getUUID())) return;
         if (LiveStreamers.isPending(server, player.getUUID())) return;
+        // In the tribute room the run is over: it comes straight back off, unburned, however it got on.
+        if (TributeVisitGate.onVisit(player)) {
+            handBack(player);
+            return;
+        }
         if (streamBlocked(player)) {
             player.sendSystemMessage(Component.translatable("chat.dungeontrain.live.free_play").withStyle(ChatFormatting.GRAY));
             burn(player, Exit.FREE_PLAY);
@@ -304,6 +310,7 @@ public final class LiveFeedEvents {
     public static void onTakeoverWon(ServerPlayer player, String ticket) {
         MinecraftServer server = player.getServer();
         if (server == null || !TvItems.isTv(player.getItemBySlot(EquipmentSlot.HEAD))) return;
+        if (TributeVisitGate.onVisit(player)) return;
         UUID uuid = player.getUUID();
         if (!TAKEOVER_CHECKS.add(uuid)) return;
         games.brennan.dungeontrain.net.relay.LiveFeedClient.verifyTakeover(ticket, uuid).whenComplete((valid, err) ->
@@ -311,7 +318,7 @@ public final class LiveFeedEvents {
                 TAKEOVER_CHECKS.remove(uuid);
                 ServerPlayer p = server.getPlayerList().getPlayer(uuid);
                 if (p == null || !Boolean.TRUE.equals(valid)) return;
-                if (!p.isAlive() || !TvItems.isTv(p.getItemBySlot(EquipmentSlot.HEAD))) return;
+                if (!p.isAlive() || TributeVisitGate.onVisit(p) || !TvItems.isTv(p.getItemBySlot(EquipmentSlot.HEAD))) return;
                 p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.LIVE_HEADPIECE.get()));
             }));
     }

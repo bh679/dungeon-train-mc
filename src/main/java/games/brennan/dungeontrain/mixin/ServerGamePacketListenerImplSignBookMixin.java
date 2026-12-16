@@ -31,6 +31,7 @@ import games.brennan.dungeontrain.narrative.SharedBookMessage;
 import games.brennan.dungeontrain.narrative.SharedBookTag;
 import games.brennan.dungeontrain.narrative.SignedCarriageTag;
 import games.brennan.dungeontrain.net.BookSuspensionSyncPacket;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitGate;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import net.minecraft.core.GlobalPos;
@@ -171,6 +172,12 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
         this.dungeontrain$censoredTitle = null;
         this.dungeontrain$censoredPages = null;
         this.dungeontrain$replyDraft = null;
+        // The dead don't sign: in the tribute room the Sign button is grey, so only a modified client gets
+        // here. The Book and Quill stays as it was.
+        if (earlyPlayer != null && TributeVisitGate.onVisit(earlyPlayer)) {
+            ci.cancel();
+            return;
+        }
         try {
             ServerPlayer serverPlayer = this.player;
             if (serverPlayer == null) return;

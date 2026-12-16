@@ -127,6 +127,10 @@
     {
       "id": "cosycraft",
       "weight": 3
+    },
+    {
+      "id": "craft6",
+      "weight": 1
     }
   ]
 }

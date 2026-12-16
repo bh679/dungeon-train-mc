@@ -1,0 +1,18 @@
+{
+  "id": "smoother-short-trains",
+  "version": "0.2471.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Smoother short trains",
+  "summary": "Short trains run more smoothly on computers that were struggling to keep up.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

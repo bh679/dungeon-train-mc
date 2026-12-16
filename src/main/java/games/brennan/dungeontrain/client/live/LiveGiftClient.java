@@ -13,6 +13,7 @@ import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Channel;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.GiftJoin;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.GiftOffer;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
@@ -97,18 +98,20 @@ public final class LiveGiftClient {
     /**
      * Whether a player can take a gifted Live Eye and go live with it: not a Kid, Livestreaming on behind
      * the internet consent, not a Free Play run (which burns it on the way on), ffmpeg usable, none carried
-     * or worn. Only then does it join as eligible, see an offer, or accept one — so nobody is offered what
+     * or worn, not in the tribute room after a death. Only then does it join as eligible, see an offer, or accept one — so nobody is offered what
      * they can't take. Pure for the tests.
      */
-    public static boolean canReceive(boolean kid, boolean streamingOn, boolean holdsLiveEye, boolean freePlay, boolean ffmpegUsable) {
-        return !kid && streamingOn && !holdsLiveEye && !freePlay && ffmpegUsable;
+    public static boolean canReceive(boolean kid, boolean streamingOn, boolean holdsLiveEye, boolean freePlay, boolean ffmpegUsable,
+                                     boolean inTributeRoom) {
+        return !kid && streamingOn && !holdsLiveEye && !freePlay && ffmpegUsable && !inTributeRoom;
     }
 
     /** {@link #canReceive} for this client right now. Client thread. */
     public static boolean canReceive(Minecraft mc) {
         return mc.player != null && canReceive(ClientDisplayConfig.isKidMode(), LiveEyeEligibility.streamingAllowed(),
             LiveEyeLootResolver.countRealLiveEyes(mc.player.getInventory()) > 0,
-            LiveEyeEligibility.freePlayBlocks(mc.player), LiveEyeEligibility.ffmpegUsable());
+            LiveEyeEligibility.freePlayBlocks(mc.player), LiveEyeEligibility.ffmpegUsable(),
+            TributeVisitGate.onVisit(mc.player));
     }
 
     /** Whether a join at {@code now} may prompt, the last prompt having been at {@code lastMs} (−1 = never). */

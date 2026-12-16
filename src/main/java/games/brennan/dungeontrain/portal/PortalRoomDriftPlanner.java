@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.portal;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
+import games.brennan.dungeontrain.event.SharedCarriageEvents;
 import games.brennan.dungeontrain.event.SharedCarriageGate;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.PoolLease;
 import games.brennan.dungeontrain.train.SharedCarriageRolls;
@@ -14,6 +15,7 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Decides, as a pair is planned, whether its room comes from the drifting pool rather than the
@@ -63,12 +65,13 @@ public final class PortalRoomDriftPlanner {
             return null;
         }
         List<String> online = onlinePlayerUuids(level);
+        Set<Integer> shown = SharedCarriageEvents.shownIds(level);
         boolean ownFirst = bucket == SharedCarriageRolls.Bucket.OWN;
         PoolLease lease = ownFirst
-            ? firstNonNull(SharedRoomPool.pollOwn(stageId, roomName, size, online),
-                           () -> SharedRoomPool.poll(stageId, roomName, size))
-            : firstNonNull(SharedRoomPool.poll(stageId, roomName, size),
-                           () -> SharedRoomPool.pollOwn(stageId, roomName, size, online));
+            ? firstNonNull(SharedRoomPool.pollOwn(stageId, roomName, size, online, shown),
+                           () -> SharedRoomPool.poll(stageId, roomName, size, shown))
+            : firstNonNull(SharedRoomPool.poll(stageId, roomName, size, shown),
+                           () -> SharedRoomPool.pollOwn(stageId, roomName, size, online, shown));
         if (lease == null) {
             log(pairKey, roomName, SharedRoomPool.isBackedOff() ? "BACKOFF_SUPPRESSED" : "BUFFER_EMPTY", null);
             return null;
