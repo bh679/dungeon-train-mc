@@ -118,7 +118,6 @@ public final class PhysicsSubstepTuner {
     private static volatile int lastSubsteps;
     private static volatile double lastPhysMs;
     private static volatile Reason lastReason = Reason.NONE;
-    private static volatile int lastLandingTicks;
 
     /**
      * The level's original {@code substepsPerTick}, captured once (before we ever
@@ -214,7 +213,6 @@ public final class PhysicsSubstepTuner {
 
         Landing landing = before.next(RagdollBridge.ragdollParts(level));
         LANDING_BY_LEVEL.put(key, landing);
-        lastLandingTicks = landing.ticksLeft();
         SubLevelPhysicsSystem system = SubLevelPhysicsSystem.get(level);
         PhysicsConfigData config = system == null ? null : system.getConfig();
         int desired = desired(mode, landing, baseline);
@@ -282,7 +280,6 @@ public final class PhysicsSubstepTuner {
         ResourceKey<Level> key = level.dimension();
         Mode mode = MODE_BY_LEVEL.remove(key);
         LANDING_BY_LEVEL.remove(key);
-        lastLandingTicks = 0;
         if (mode == null || !mode.lowered()) return;
         SubLevelPhysicsSystem system = SubLevelPhysicsSystem.get(level);
         if (system == null) return;
@@ -305,7 +302,6 @@ public final class PhysicsSubstepTuner {
         BASELINE_BY_LEVEL.clear();
         MODE_BY_LEVEL.clear();
         LANDING_BY_LEVEL.clear();
-        lastLandingTicks = 0;
         lastReason = Reason.NONE;
     }
 
@@ -326,6 +322,8 @@ public final class PhysicsSubstepTuner {
     public static int lastSubsteps() { return lastSubsteps; }
     public static double lastPhysMs() { return lastPhysMs; }
     public static Reason lastReason() { return lastReason; }
-    /** Ticks left of the last ragdoll landing spell; 0 when none is running. */
-    public static int lastLandingTicks() { return lastLandingTicks; }
+    /** Ticks left of {@code level}'s ragdoll landing spell; 0 when none is running. Server thread only. */
+    public static int landingTicks(ServerLevel level) {
+        return LANDING_BY_LEVEL.getOrDefault(level.dimension(), Landing.NONE).ticksLeft();
+    }
 }

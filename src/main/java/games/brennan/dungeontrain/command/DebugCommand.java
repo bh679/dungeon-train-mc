@@ -724,7 +724,7 @@ public final class DebugCommand {
             PhysicsSubstepTuner.ENABLED ? "ON" : "OFF",
             PhysicsSubstepTuner.lastResidents(), PhysicsSubstepTuner.lastPhysMs(),
             PhysicsSubstepTuner.lastSubsteps(), PhysicsSubstepTuner.lastReason().name().toLowerCase(java.util.Locale.ROOT),
-            PhysicsSubstepTuner.lastLandingTicks() / 20.0,
+            PhysicsSubstepTuner.landingTicks(source.getServer().overworld()) / 20.0,
             PhysicsSubstepTuner.currentSubsteps(source.getServer().overworld()))), false);
         return 1;
     }
