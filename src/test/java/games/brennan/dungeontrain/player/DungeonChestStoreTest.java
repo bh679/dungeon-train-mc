@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DungeonChestStoreTest {
@@ -147,5 +148,60 @@ class DungeonChestStoreTest {
         Files.writeString(store.file(player), "not nbt");
         assertTrue(isEmpty(store.load(player, "normal", registries)));
         assertTrue(Files.exists(dir.resolve(player + ".dat.corrupt")));
+    }
+
+    private static DungeonChestStore.Chest holding(int slot, ItemStack stack, long emeralds) {
+        List<ItemStack> out = new ArrayList<>(DungeonChestStore.Chest.empty().items());
+        out.set(slot, stack);
+        return new DungeonChestStore.Chest(out, emeralds);
+    }
+
+    @Test
+    void aWriteThatFailsKeepsTheChestForTheNextOne(@TempDir Path dir) throws Exception {
+        Path folder = dir.resolve("chests");
+        java.nio.file.Files.writeString(folder, "in the way");
+        DungeonChestStore store = new DungeonChestStore(folder);
+        UUID player = UUID.randomUUID();
+        store.stage(player, "normal", chest(), registries);
+        assertFalse(store.flush(player));
+        assertTrue(store.hasStaged(player));
+        java.nio.file.Files.delete(folder);
+        assertTrue(store.flush(player));
+        assertFalse(store.hasStaged(player));
+        assertChest(new DungeonChestStore(folder).load(player, "normal", registries));
+    }
+
+    @Test
+    void theFirstStepOnlyTakesOut(@TempDir Path dir) {
+        DungeonChestStore store = new DungeonChestStore(dir);
+        UUID player = UUID.randomUUID();
+        store.save(player, "normal", holding(9, new ItemStack(Items.TRIAL_KEY, 5), 30), registries);
+        store.save(player, "hard", chest(), registries);
+        // Two keys out, a sword in, ten emeralds out.
+        List<ItemStack> next = new ArrayList<>(holding(9, new ItemStack(Items.TRIAL_KEY, 3), 0).items());
+        next.set(4, new ItemStack(Items.IRON_SWORD));
+        store.stage(player, "normal", new DungeonChestStore.Chest(next, 20), registries);
+
+        assertTrue(store.flushRemovals(player, registries));
+        DungeonChestStore.Chest between = new DungeonChestStore(dir).load(player, "normal", registries);
+        assertEquals(3, between.items().get(9).getCount());
+        assertTrue(between.items().get(4).isEmpty(), "what was put in waits for the inventory");
+        assertEquals(20, between.emeralds());
+        assertTrue(store.hasStaged(player));
+
+        assertTrue(store.flush(player));
+        DungeonChestStore.Chest after = new DungeonChestStore(dir).load(player, "normal", registries);
+        assertTrue(after.items().get(4).is(Items.IRON_SWORD));
+        assertChest(new DungeonChestStore(dir).load(player, "hard", registries));
+    }
+
+    @Test
+    void aSwappedItemIsInNeitherStateBetweenTheSteps(@TempDir Path dir) {
+        DungeonChestStore store = new DungeonChestStore(dir);
+        UUID player = UUID.randomUUID();
+        store.save(player, "normal", holding(4, new ItemStack(Items.IRON_SWORD), 0), registries);
+        store.stage(player, "normal", holding(4, new ItemStack(Items.DIAMOND_SWORD), 0), registries);
+        assertTrue(store.flushRemovals(player, registries));
+        assertTrue(isEmpty(new DungeonChestStore(dir).load(player, "normal", registries)));
     }
 }

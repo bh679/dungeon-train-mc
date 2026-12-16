@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import games.brennan.dungeontrain.player.DungeonChestStore;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -10,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Everything a crash in the tribute room could pull apart, as it stood at one moment: what the player
- * carries, their Ender Chest, their Tribute Chest and the room. Each of those reaches disk on its own
+ * carries, their Ender Chest, their Dungeon Chest, their Tribute Chest and the room. Each of those reaches disk on its own
  * schedule, so after a crash they can disagree, and an item is lost or doubled. Putting all four back
  * from one record cannot do either.
  *
@@ -24,7 +26,7 @@ public record TributeVisitRecord(CompoundTag tag) {
     static final int VERSION = 1;
 
     /** What tells two records of the same state apart, and so does not make a new one worth writing. */
-    private static final List<String> NOT_CONTENT = List.of("id", "chestBefore", "target");
+    private static final List<String> NOT_CONTENT = List.of("id", "chestBefore", "target", "dungeonBefore");
 
     /** Where and how the visit began, for a visit stood again in the same world. */
     public record Visit(String world, String levelId, String deathDim, double x, double y, double z, int gameMode) {}
@@ -54,6 +56,50 @@ public record TributeVisitRecord(CompoundTag tag) {
         tag.put("tribute", tributeChest.copy());
         tag.put("room", room.copy());
         return new TributeVisitRecord(tag);
+    }
+
+    /**
+     * This record with the player's Dungeon Chest on {@code profile}: {@code now}, and {@code before}, what its
+     * file held as the record was made.
+     */
+    public TributeVisitRecord withDungeonChest(String profile, CompoundTag now, CompoundTag before) {
+        CompoundTag next = tag.copy();
+        next.putString("dungeonProfile", profile);
+        next.put("dungeon", now.copy());
+        next.put("dungeonBefore", before.copy());
+        return new TributeVisitRecord(next);
+    }
+
+    /** This record, noting whether the player loses what they carry when they leave ({@code LoseAllOnDeath}). */
+    public TributeVisitRecord withLoseAll(boolean loseAll) {
+        CompoundTag next = tag.copy();
+        next.putBoolean("loseAll", loseAll);
+        return new TributeVisitRecord(next);
+    }
+
+    /** False too for a record from before this was noted. */
+    public boolean loseAll() {
+        return tag.getBoolean("loseAll");
+    }
+
+    /** The Dungeon Chest profile the record holds, or empty for a record from before it held one. */
+    public String dungeonProfile() {
+        return tag.getString("dungeonProfile");
+    }
+
+    public CompoundTag dungeonChest() {
+        return tag.getCompound("dungeon").copy();
+    }
+
+    /**
+     * Whether {@code onDisk} is a state this visit left the Dungeon Chest's file in: what it held, what it was
+     * about to hold, or what the two share ({@code DungeonChestStore.flushRemovals}).
+     */
+    public boolean knowsDungeonChest(CompoundTag onDisk, HolderLookup.Provider registries) {
+        if (dungeonProfile().isEmpty()) return false;
+        CompoundTag before = tag.getCompound("dungeonBefore");
+        return onDisk.equals(tag.getCompound("dungeon")) || onDisk.equals(before)
+            || onDisk.equals(DungeonChestStore.common(before, tag.getCompound("dungeon"), registries));
     }
 
     /** Null for a tag that is not a record this build reads. */
