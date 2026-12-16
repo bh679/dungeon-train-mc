@@ -2,9 +2,12 @@ package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestCommit;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.market.MarketSave;
+import games.brennan.dungeontrain.player.DungeonChestStore;
+import games.brennan.dungeontrain.player.LoseAllOnDeath;
 import games.brennan.dungeontrain.tribute.TributeChestStore;
 import games.brennan.dungeontrain.util.WorldIds;
 import net.minecraft.nbt.CompoundTag;
@@ -31,8 +34,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * changed, as a menu closes and as the game saves the player.
  *
  * <p>The player save is the one that matters most: it is when the Ender Chest reaches disk, and the room
- * does not. The record is written ahead of it (HIGH, EnderChestPersistence is at NORMAL), so the chest's
- * file is never in a state no record knows. It also covers a server that crashes, which still saves its
+ * does not. The record is written ahead of it and of the Dungeon Chest (HIGH, EnderChestPersistence and
+ * DungeonChestSaveEvents are at NORMAL), so neither chest's file is ever in a state no record knows. It also covers a server that crashes, which still saves its
  * players but skips the event the room is saved on.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -65,6 +68,8 @@ public final class TributeVisitCheckpoints {
         try {
             // First: it re-points photos in the chest and the inventory at pictures kept outside the world.
             CarriedPhotos.keep(player);
+            // A Dungeon Chest they have open counts as it stands now.
+            DungeonChestCommit.stageOpen(player);
             TributeVisitRecord last = LAST.get(player.getUUID());
             TributeVisitRecord next = capture(player, session, last);
             if (next.sameState(last)) return true;
@@ -92,12 +97,16 @@ public final class TributeVisitCheckpoints {
             .map(now -> TributeVisitRoom.encode(session.blob(), now))
             .orElseGet(() -> last != null ? last.room() : TributeVisitRoom.encode(session.blob(), session.blob().withKey(key)));
         ListTag chest = TributeVisitChest.live(player);
+        String profile = DungeonChestStore.profileKey(player);
         TributeVisitRecord.Visit visit = new TributeVisitRecord.Visit(WorldIds.of(server), throwawayLevel(server, player),
             session.deathDim().location().toString(), session.deathPos().x, session.deathPos().y, session.deathPos().z,
             session.previousMode().getId());
         return TributeVisitRecord.of(player.getUUID(), key, EnderChestLockBridge.effectiveSlotKey(player), visit,
             TributeVisitCarried.capture(player), KITS.getOrDefault(player.getUUID(), new ListTag()), chest,
-            last != null ? last.chest() : chest, TributeChestStore.DEFAULT.items(player.getUUID(), key), room);
+            last != null ? last.chest() : chest, TributeChestStore.DEFAULT.items(player.getUUID(), key), room)
+            .withDungeonChest(profile, DungeonChestStore.DEFAULT.tag(player.getUUID(), profile, false),
+                DungeonChestStore.DEFAULT.tag(player.getUUID(), profile, true))
+            .withLoseAll(LoseAllOnDeath.applies(player));
     }
 
     /** The save folder that ends with this run: a singleplayer owner's. Empty on a server, whose world goes on. */

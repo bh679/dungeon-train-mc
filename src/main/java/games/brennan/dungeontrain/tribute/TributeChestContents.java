@@ -46,6 +46,32 @@ public final class TributeChestContents {
         stacks[slot] = stack == null ? ItemStack.EMPTY : stack;
     }
 
+    /**
+     * Puts {@code adding} in, stacking first, then in free slots (one keeping an item the game can't read is
+     * not free). Returns copies of what did not fit.
+     */
+    public List<ItemStack> addAll(List<ItemStack> adding) {
+        List<ItemStack> rest = new ArrayList<>();
+        for (ItemStack stack : adding) {
+            ItemStack left = stack.copy();
+            for (int slot = 0; slot < stacks.length && !left.isEmpty(); slot++) {
+                ItemStack there = stacks[slot];
+                if (there.isEmpty() || !ItemStack.isSameItemSameComponents(there, left)) continue;
+                int moved = Math.min(left.getCount(), there.getMaxStackSize() - there.getCount());
+                if (moved <= 0) continue;
+                stacks[slot] = there.copyWithCount(there.getCount() + moved);
+                left.shrink(moved);
+            }
+            for (int slot = 0; slot < stacks.length && !left.isEmpty(); slot++) {
+                if (!stacks[slot].isEmpty() || unparsed.containsKey(slot)) continue;
+                stacks[slot] = left.copy();
+                left = ItemStack.EMPTY;
+            }
+            if (!left.isEmpty()) rest.add(left);
+        }
+        return rest;
+    }
+
     /** Whether no slot holds a live stack (raw entries the game can't read don't count). */
     public boolean isEmptyOfStacks() {
         for (ItemStack stack : stacks) {
