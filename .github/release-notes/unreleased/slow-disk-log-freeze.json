@@ -1,6 +1,6 @@
 {
   "id": "slow-disk-log-freeze",
-  "version": "0.2462.0",
+  "version": "0.2463.0",
   "type": "fix",
   "tags": [
     "fix",
