@@ -23,6 +23,7 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.neoforged.neoforge.common.ItemAbilities;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -158,5 +159,28 @@ public final class DungeonChestSlots {
     /** Whether slot {@code index} is a key slot. */
     public static boolean isKeySlot(int index) {
         return index >= FIRST_KEY_SLOT && index < SIZE;
+    }
+
+    /**
+     * A copy of {@code items} with {@code held} in it: onto the same item where it all fits, else in the first
+     * empty slot that takes it. {@code items} as they are when there is nowhere for it.
+     */
+    static List<ItemStack> withHeld(List<ItemStack> items, ItemStack held) {
+        List<ItemStack> out = new ArrayList<>(items);
+        for (int i = 0; i < SIZE; i++) {
+            ItemStack there = items.get(i);
+            if (there.isEmpty() || !ItemStack.isSameItemSameComponents(there, held)) continue;
+            int total = there.getCount() + held.getCount();
+            if (total > there.getMaxStackSize()) continue;
+            out.set(i, there.copyWithCount(total));
+            return out;
+        }
+        for (int i = 0; i < SIZE; i++) {
+            if (!items.get(i).isEmpty() || !accepts(i, held)) continue;
+            if (i < ARMOUR_COUNT && held.getCount() > 1) continue;
+            out.set(i, held.copy());
+            return out;
+        }
+        return out;
     }
 }

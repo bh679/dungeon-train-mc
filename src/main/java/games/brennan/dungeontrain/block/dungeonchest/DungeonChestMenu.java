@@ -28,8 +28,8 @@ import java.util.List;
  * take of more than a stack comes out as diamond blocks.
  *
  * <p>Server side the slots hold the player's own chest, read from {@link DungeonChestStore} when it opens
- * and staged back into it when it closes (also on logout and death, which close it) and after each click.
- * The store writes the staged chest to disk with the player's own save, so the two never disagree.</p>
+ * and staged back into it when it closes (also on logout and death, which close it) and whenever the player
+ * is saved with it open. {@link DungeonChestCommit} writes it to disk together with the player's own save.</p>
  */
 public class DungeonChestMenu extends AbstractContainerMenu {
 
@@ -75,7 +75,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private final Container chest;
     private final DungeonChestBlockEntity blockEntity;
     private final String profile;
-    /** What the store holds for this chest now: what it opened with, or the last button's result. */
+    /** What the store holds for this chest now: what it opened with, or what was last staged. */
     private List<ItemStack> lastSaved;
     /** Server side: the banked emeralds. */
     private long emeralds;
@@ -99,7 +99,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             // What the retired Tribute Key slot held that the Trial Key slot couldn't take: to the player,
             // and the chest saved without it.
             for (ItemStack stack : kept.spill()) inventory.placeItemBackInInventory(stack.copy());
-            menu.save(sp);
+            menu.stage(sp, menu.lastSaved, menu.emeralds);
         }
         return menu;
     }
@@ -224,6 +224,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        // Closed on the next tick (stillValid): this chest belongs to the run as it was.
+        if (!sameProfile(player)) return;
         if (slotId == EMERALD_SLOT && clickType == ClickType.SWAP) {
             swapEmeralds(player.getInventory(), button);
         } else if (slotId == EMERALD_SLOT && clickType == ClickType.PICKUP && !getCarried().isEmpty()) {
@@ -231,9 +233,12 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         } else {
             super.clicked(slotId, button, clickType, player);
         }
-        if (player instanceof ServerPlayer serverPlayer && profile != null && emeralds != lastSavedEmeralds) {
-            save(serverPlayer);
-        }
+    }
+
+    /** Whether {@code player}'s run still opens the chest this menu was opened on. Always true on the client. */
+    private boolean sameProfile(Player player) {
+        return profile == null || !(player instanceof ServerPlayer serverPlayer)
+            || profile.equals(DungeonChestStore.profileKey(serverPlayer));
     }
 
     /**
@@ -279,7 +284,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (!player.isAlive()) return false;
+        if (!player.isAlive() || !sameProfile(player)) return false;
         return blockEntity == null || Container.stillValidBlockEntity(blockEntity, player);
     }
 
@@ -287,19 +292,34 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         if (player instanceof ServerPlayer serverPlayer && profile != null) {
-            if (emeralds != lastSavedEmeralds || !sameStacks(lastSaved, contents(chest))) save(serverPlayer);
-            // Closed by logout, after the logout save: the inventory already left these items out.
-            if (serverPlayer.hasDisconnected()) DungeonChestStore.DEFAULT.flush(serverPlayer.getUUID());
+            DungeonChestCommit.closed(serverPlayer, this);
             if (blockEntity != null) blockEntity.stopOpen(player);
         }
     }
 
-    /** Stages the chest in the store; it reaches disk with the player's next save. */
-    private void save(ServerPlayer player) {
-        lastSaved = contents(chest);
-        lastSavedEmeralds = emeralds;
+    /**
+     * Stages the chest in the store when it differs from what the store holds.
+     *
+     * @param keepHeld also put what is on the cursor in a free slot of the staged copy, as no player save
+     *                 holds it. Once it is put down somewhere the chest is staged again without it.
+     */
+    void stageChanges(ServerPlayer player, boolean keepHeld) {
+        List<ItemStack> now = contents(chest);
+        long bank = emeralds;
+        ItemStack held = getCarried();
+        if (keepHeld && !held.isEmpty()) {
+            if (DungeonChestEmeralds.banks(held)) bank += held.getCount();
+            else now = DungeonChestSlots.withHeld(now, held);
+        }
+        if (bank == lastSavedEmeralds && sameStacks(lastSaved, now)) return;
+        stage(player, now, bank);
+    }
+
+    private void stage(ServerPlayer player, List<ItemStack> items, long bank) {
+        lastSaved = items;
+        lastSavedEmeralds = bank;
         DungeonChestStore.DEFAULT.stage(player.getUUID(), profile,
-            new DungeonChestStore.Chest(lastSaved, emeralds), player.registryAccess());
+            new DungeonChestStore.Chest(items, bank), player.registryAccess());
     }
 
     private static List<ItemStack> contents(Container container) {
