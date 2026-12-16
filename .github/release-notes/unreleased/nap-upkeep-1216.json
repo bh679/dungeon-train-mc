@@ -1,0 +1,15 @@
+{
+  "id": "nap-upkeep-1216",
+  "version": "0.2488.1",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Nap fix",
+  "summary": "A small improvement to naps.",
+  "highlights": [],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -113,6 +113,40 @@ final class NapWakeUseUpTest {
     }
 
     @Test
+    @DisplayName("A wake is reported once the nap is used up, never for a failed save")
+    void reportsTheWakeOnce() {
+        List<UUID> reported = new ArrayList<>();
+        NapWake.Reporter reporter = (owner, slot, n) -> {
+            assertEquals(player, owner);
+            assertEquals(SLOT, slot);
+            assertFalse(store.hasFile(player, SLOT), "used up first");
+            reported.add(n.napId());
+        };
+        assertFalse(NapWake.useUp(store, player, SLOT, nap, () -> false, reporter));
+        assertTrue(reported.isEmpty());
+        assertTrue(NapWake.useUp(store, player, SLOT, nap, () -> true, reporter));
+        assertEquals(List.of(nap.napId()), reported);
+    }
+
+    @Test
+    @DisplayName("A reopened world that already holds the player uses the nap up and reports it")
+    void reopenedWorldReports() {
+        List<UUID> reported = new ArrayList<>();
+        NapWake.useUpSaved(store, player, store.pending(player).get(0), NEW_WORLD, (o, s, n) -> reported.add(n.napId()));
+        assertEquals(List.of(nap.napId()), reported);
+        assertFalse(store.hasFile(player, SLOT));
+    }
+
+    @Test
+    @DisplayName("A reporter that throws never gets in the way of waking")
+    void reporterFailureIsHarmless() {
+        assertTrue(NapWake.useUp(store, player, SLOT, nap, () -> true, (o, s, n) -> {
+            throw new IllegalStateException("no disk");
+        }));
+        assertFalse(store.hasFile(player, SLOT));
+    }
+
+    @Test
     @DisplayName("Only a freshly written player file counts as saved")
     void writtenMeansFresh() {
         FileTime t1 = FileTime.fromMillis(1_000L);

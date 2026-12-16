@@ -3,6 +3,9 @@ package games.brennan.dungeontrain.backup;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
+import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.nap.NapUploadCheck;
+import games.brennan.dungeontrain.nap.NapWakeReports;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -26,6 +29,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -59,6 +63,8 @@ public final class PlayerBackupSpool {
     static final String PATH = "/backup/player";
     static final String NAP_DIR = "nap-backup-spool";
     static final String NAP_PATH = "/backup/nap";
+    static final String NAP_WAKE_DIR = "nap-wake-spool";
+    static final String NAP_WAKE_PATH = "/nap-wake";
 
     /** Sends one body; returns the HTTP status, or -1 when it never got an answer. */
     interface Sender {
@@ -71,7 +77,12 @@ public final class PlayerBackupSpool {
 
     private static final PlayerBackupSpool NAPS = new PlayerBackupSpool(
         () -> PlayerDataPaths.dir(NAP_DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + NAP_PATH),
-        body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()), "Nap backup");
+        body -> BackupProof.withProof(NapUploadCheck.mark(body), DungeonTrain.relayBaseUrl()), "Nap backup");
+
+    private static final PlayerBackupSpool NAP_WAKES = new PlayerBackupSpool(
+        () -> PlayerDataPaths.dir(NAP_WAKE_DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + NAP_WAKE_PATH),
+        body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()), "Nap wake",
+        body -> NapWakeReports.mayGo(body, NetworkConsentMirror::isGranted));
 
     public static PlayerBackupSpool get() {
         return INSTANCE;
@@ -82,9 +93,16 @@ public final class PlayerBackupSpool {
         return NAPS;
     }
 
+    /** Wakes the relay has yet to hear of ({@link NapWakeReports}): one file per napId under {@code dungeontrain/nap-wake-spool/}. */
+    public static PlayerBackupSpool napWakes() {
+        return NAP_WAKES;
+    }
+
     private final Supplier<Path> dir;
     private final java.util.function.UnaryOperator<String> outgoing;
     private final Sender sender;
+    /** Whether a waiting body may be sent right now; one that may not stays for a later drain. */
+    private final Predicate<String> mayGo;
     /** What one body is, for the log ("Player backup", "Nap backup"). */
     private final String label;
     private final ExecutorService storeWorker;
@@ -114,6 +132,12 @@ public final class PlayerBackupSpool {
     }
 
     PlayerBackupSpool(Supplier<Path> dir, Sender sender, java.util.function.UnaryOperator<String> outgoing, String label) {
+        this(dir, sender, outgoing, label, body -> true);
+    }
+
+    PlayerBackupSpool(Supplier<Path> dir, Sender sender, java.util.function.UnaryOperator<String> outgoing, String label,
+                      Predicate<String> mayGo) {
+        this.mayGo = mayGo;
         this.dir = dir;
         this.sender = sender;
         this.outgoing = outgoing;
@@ -194,6 +218,17 @@ public final class PlayerBackupSpool {
         return false;
     }
 
+    /** Test hook: wait for the sends asked for so far. */
+    void awaitSends(Duration timeout) {
+        try {
+            sendWorker.submit(() -> { }).get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     boolean store(UUID uuid, String body) {
         try {
             Path d = dir.get();
@@ -230,6 +265,7 @@ public final class PlayerBackupSpool {
             } catch (IOException e) {
                 continue;
             }
+            if (!mayGo.test(body)) continue;
             int status = sender.send(outgoing.apply(body));
             if (status / 100 == 2) {
                 sent++;

@@ -51,6 +51,8 @@ public record NetworkConsentSyncPacket(boolean granted) implements CustomPacketP
             // Consent is what lets their own shelf be asked for, so warm it now: the first author
             // room planned near them can then be fitted to their own count rather than guessed.
             if (packet.granted()) {
+                // Naps that woke before this was known, or while it was off, can be reported now.
+                games.brennan.dungeontrain.backup.PlayerBackupSpool.napWakes().drain();
                 games.brennan.dungeontrain.portal.PortalRoomAuthorLocks.prefetchSelf(player, false);
                 games.brennan.dungeontrain.compat.photo.album.PlayerAlbums.onConsentSynced(player);
                 // Favourite Author: login came before consent, so the follows are read from the relay now.

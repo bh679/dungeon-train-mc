@@ -88,12 +88,12 @@ public final class NapStore {
      * throws, never fails the save: the nap is already safe on disk.
      */
     public void save(UUID player, String slot, NapSnapshot nap, java.util.function.Consumer<byte[]> onSaved) throws IOException {
-        fileFor(player, slot);
+        CompoundTag sealed = sealedRoot(player, slot, nap); // first: one too big to open again changes nothing
         boolean adopted = adoptUnsealed();
         applied.register(key(player, slot), nap.napId());
         // Only once every older waiting nap is sealed: from the marker on, an unsealed file wakes as Free Play.
         if (adopted) startSealing();
-        writeFile(player, slot, nap);
+        writeFile(player, slot, sealed);
         try {
             onSaved.accept(Files.readAllBytes(fileFor(player, slot)));
         } catch (IOException | RuntimeException e) {
@@ -101,14 +101,19 @@ public final class NapStore {
         }
     }
 
-    private void writeFile(UUID player, String slot, NapSnapshot nap) throws IOException {
-        Path target = fileFor(player, slot);
-        Files.createDirectories(dir);
-        Path tmp = dir.resolve(target.getFileName() + ".tmp");
+    private CompoundTag sealedRoot(UUID player, String slot, NapSnapshot nap) throws IOException {
+        fileFor(player, slot);
         CompoundTag body = nap.toTag();
         body.putByte(MARK, (byte) 1);
         CompoundTag root = NapSeal.wrap(body, NapSeal.scope(player, slot));
         root.putByte(MARK, (byte) 1);
+        return root;
+    }
+
+    private void writeFile(UUID player, String slot, CompoundTag root) throws IOException {
+        Path target = fileFor(player, slot);
+        Files.createDirectories(dir);
+        Path tmp = dir.resolve(target.getFileName() + ".tmp");
         NbtIo.writeCompressed(root, tmp);
         Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
@@ -213,7 +218,7 @@ public final class NapStore {
                     NapSnapshot nap = NapSnapshot.fromTag(
                         NbtIo.readCompressed(fileFor(name.player(), name.slot()), NbtAccounter.unlimitedHeap()));
                     if (nap == null || !list.allows(key(name.player(), name.slot()), nap.napId())) continue;
-                    writeFile(name.player(), name.slot(), nap);
+                    writeFile(name.player(), name.slot(), sealedRoot(name.player(), name.slot(), nap));
                     sealed++;
                 }
                 startSealing();
