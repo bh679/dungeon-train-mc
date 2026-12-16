@@ -71,6 +71,14 @@ class StreamableScreensTest {
     }
 
     @Test
+    void theArchiveBotMenuIsShownUntilThePlayerTypes() {
+        // The class itself, so a rename or a move fails here rather than dropping it off the stream.
+        Set<String> bot = StreamableScreens.lineage(games.brennan.dungeontrain.client.archivebot.ArchiveBotScreen.class);
+        assertTrue(shown(bot, false));
+        assertFalse(shown(bot, true));
+    }
+
+    @Test
     void lineageWalksSuperclasses() {
         Set<String> names = StreamableScreens.lineage(java.util.ArrayList.class);
         assertTrue(names.contains("java.util.AbstractList"));
