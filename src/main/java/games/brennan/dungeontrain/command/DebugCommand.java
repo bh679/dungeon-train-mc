@@ -720,10 +720,11 @@ public final class DebugCommand {
 
     private static int substepTunerStatus(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal(String.format(
-            "[DungeonTrain] Substep-tuner %s — residents=%d physMs=%.1f substeps=%d reason=%s (live overworld=%d)",
+            "[DungeonTrain] Substep-tuner %s — residents=%d physMs=%.1f substeps=%d reason=%s landing=%.1fs (live overworld=%d)",
             PhysicsSubstepTuner.ENABLED ? "ON" : "OFF",
             PhysicsSubstepTuner.lastResidents(), PhysicsSubstepTuner.lastPhysMs(),
             PhysicsSubstepTuner.lastSubsteps(), PhysicsSubstepTuner.lastReason().name().toLowerCase(java.util.Locale.ROOT),
+            PhysicsSubstepTuner.landingTicks(source.getServer().overworld()) / 20.0,
             PhysicsSubstepTuner.currentSubsteps(source.getServer().overworld()))), false);
         return 1;
     }

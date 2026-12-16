@@ -1,0 +1,16 @@
+{
+  "id": "flowers-say-more-1216",
+  "version": "0.2476.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Say it with flowers",
+  "summary": "Flowers on the train can now say a little more than they used to.",
+  "highlights": [],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
