@@ -164,6 +164,20 @@ final class HackedItemTest {
     }
 
     @Test
+    @DisplayName("Taint: the same thing made from two players' items is two items")
+    void taintKeepsPlayersApart() {
+        ItemStack mine = new ItemStack(Items.STICK);
+        ItemStack theirs = new ItemStack(Items.STICK);
+        HackedItem.markHacked(mine, "not_in_game", STEVE);
+        HackedItem.markHacked(theirs, "not_in_game", UUID.fromString("00000000-0000-0000-0000-00000000cafe"));
+        ItemStack a = new ItemStack(Items.LADDER);
+        ItemStack b = new ItemStack(Items.LADDER);
+        HackedItem.taint(a, List.of(mine));
+        HackedItem.taint(b, List.of(theirs));
+        assertNotEquals(HackedItem.hackedId(a), HackedItem.hackedId(b));
+    }
+
+    @Test
     @DisplayName("Taint does nothing when no input is hacked")
     void taintClean() {
         ItemStack out = new ItemStack(Items.DIAMOND_SWORD);
@@ -219,6 +233,67 @@ final class HackedItemTest {
         assertTrue(HackedItem.flag(sword).isEmpty());
         assertTrue(HackedItem.label(sword).isEmpty());
         assertNull(HackedItem.markHacked(sword, "manual"));
+    }
+
+    @Test
+    @DisplayName("Only a lone 'not in game' flag on an item since exempted is outdated")
+    void outdatedFlag() {
+        var mirror = net.minecraft.resources.ResourceLocation.parse("vista:mirror");
+        var sword = net.minecraft.resources.ResourceLocation.parse("betterend:aeternium_sword");
+        assertTrue(HackedItem.outdated("not_in_game", mirror, () -> true));
+        assertFalse(HackedItem.outdated("not_in_game", mirror, () -> false), "another hack on it keeps the flag");
+        assertFalse(HackedItem.outdated("unbreakable", mirror, () -> true));
+        assertFalse(HackedItem.outdated("tainted", mirror, () -> true));
+        assertFalse(HackedItem.outdated("not_in_game", sword, () -> true));
+    }
+
+    @Test
+    @DisplayName("Clearing outdated flags leaves every other flagged item alone")
+    void clearOutdatedLeavesOthers() {
+        ItemStack stick = new ItemStack(Items.STICK);
+        HackedItem.markHacked(stick, "not_in_game");
+        assertFalse(HackedItem.clearOutdated(stick));
+        assertTrue(HackedItem.isHacked(stick));
+        assertFalse(HackedItem.clearOutdated(new ItemStack(Items.STICK)));
+    }
+
+    private static final UUID ALEX = UUID.fromString("00000000-0000-0000-0000-00000000cafe");
+
+    @Test
+    @DisplayName("The same item found on two players is two items when nobody is recorded as its holder")
+    void finderSeparatesUnheldItems() {
+        ItemStack steves = new ItemStack(Items.STICK);
+        ItemStack alexs = new ItemStack(Items.STICK);
+        String a = HackedItem.markHacked(steves, "not_in_game", STEVE);
+        String b = HackedItem.markHacked(alexs, "not_in_game", ALEX);
+        assertNotEquals(a, b);
+        assertTrue(a.matches("[0-9a-f]{32}"), "the relay takes 32 hex");
+        assertEquals(a, HackedItem.markHacked(new ItemStack(Items.STICK), "not_in_game", STEVE));
+        assertEquals(a, HackedItem.markHacked(steves, "not_in_game", ALEX), "the id stays when the item changes hands");
+    }
+
+    @Test
+    @DisplayName("A registered copy with no recorded holder is its finder's own, and left to the sweep that opens a case")
+    void finderBeforeRegistryId() {
+        String fp = HackedItem.fingerprint(book(15)).orElseThrow();
+        String shared = "fedcba9876543210fedcba9876543210";
+        HackedRegistry.accept(new HackedRegistry.Snapshot(Map.of(fp, shared), Set.of(), Set.of()));
+        assertNotEquals(shared, HackedItem.markHacked(book(15), "enchant_over_max", STEVE));
+        ItemStack found = book(15);
+        assertEquals(Optional.empty(), HackedItem.recognise(found, STEVE));
+        assertFalse(HackedItem.isHacked(found));
+        assertEquals(Optional.of(shared), HackedItem.recognise(found), "no player around: the registry decides");
+        assertEquals(Optional.of(shared), HackedItem.recognise(found, ALEX), "already flagged: its id stays");
+    }
+
+    @Test
+    @DisplayName("A recorded holder still decides the id, whoever it is found on")
+    void recordedHolderWins() {
+        ItemStack held = new ItemStack(Items.NETHERITE_SWORD);
+        ItemProvenance.markFresh(held, java.util.OptionalInt.empty());
+        ItemProvenance.claim(held, STEVE, "Steve", 20000, Optional.empty(), 0);
+        String want = HackedItem.contentId(held);
+        assertEquals(want, HackedItem.markHacked(held, "not_in_game", ALEX));
     }
 
     @Test
