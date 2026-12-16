@@ -30,7 +30,21 @@ class MarketEscrowVerdictTest {
         assertTrue(MarketEscrows.mayResendAs(escrow(SIGNED_IN), SIGNED_IN));
         assertFalse(MarketEscrows.mayResendAs(escrow(SIGNED_IN), SIGNED_OUT));
         assertFalse(MarketEscrows.mayResendAs(escrow(SIGNED_OUT), SIGNED_IN));
-        assertTrue(MarketEscrows.mayResendAs(escrow(""), SIGNED_OUT), "an older record: the relay knows it either way");
+    }
+
+    /** An older record has only its player, and stays theirs whoever opens the world next. */
+    @Test
+    void anOlderRecordGoesOnlyAsThePlayerWhoSavedIt() {
+        assertFalse(MarketEscrows.mayResendAs(escrow(""), SIGNED_IN), "nobody named yet: it waits");
+        MarketPlayerData named = MarketPlayerData.EMPTY.withEscrow(escrow("")).withEscrow(
+            new MarketPlayerData.Escrow("k2", SIGNED_OUT, "list", List.of(), 0, "{}", 0L))
+            .withOwnerNamed(MarketEscrows.EITHER + UUID32);
+        MarketPlayerData.Escrow old = named.escrows().get(0);
+        assertTrue(MarketEscrows.mayResendAs(old, SIGNED_IN));
+        assertTrue(MarketEscrows.mayResendAs(old, SIGNED_OUT));
+        assertFalse(MarketEscrows.mayResendAs(old, MarketAccount.keyOf("2".repeat(32), true)));
+        assertEquals(SIGNED_OUT, named.escrows().get(1).account(), "one that names its account keeps it");
+        assertEquals(old.account(), named.withOwnerNamed("either:x").escrows().get(0).account(), "named once");
     }
 
     @Test

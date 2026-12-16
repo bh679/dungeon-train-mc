@@ -69,6 +69,12 @@ public final class MarketEvents {
         VisitOpenGate.clear();
     }
 
+    /** Before anything can send them. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLoginFirst(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) MarketEscrows.nameOwners(p);
+    }
+
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
