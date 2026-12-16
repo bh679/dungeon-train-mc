@@ -26,6 +26,10 @@ PHASES = PREFIX + ("[mspt.phases] dim=minecraft:overworld tickMs=66.6 srvPre=0.1
                    "be=2.1 entityMgmt=0.2 evPost=5.5 phys=16.4 chunkWait=1.2 otherDims=0.9 rest=0.1 "
                    "top=zombie:9.1,skeleton:4.0,item:1.2")
 
+CHUNK_PARTS = PHASES + (" ctFilter=0.2 ctCount=0.6 ctSpawn=2.1 ctBlocks=0.9 ctCustom=0.0 ctBroadcast=0.3 "
+                        "ctTrack=1.5 ctRest=0.3 spTries=9120 spLookups=2210 spBuilt=64 spAdded=3 spRefused=61 "
+                        "spRefDensity=58 spRefTrain=4 spRefBasement=0 spRefPortal=0 spRefBand=0")
+
 
 def test_non_mspt_lines_are_ignored():
     assert analyze.parse_mspt(PREFIX + "[despawn] swept pIdx=3 entities=4") is None
@@ -89,3 +93,9 @@ def test_phases_line():
              "evPost", "phys", "chunkWait", "otherDims", "rest")
     assert abs(sum(p[k] for k in parts) - p["tickMs"]) < 0.11
 
+
+def test_chunk_parts_add_up_to_chunk_tick():
+    old, p = analyze.parse_phases(PHASES), analyze.parse_phases(CHUNK_PARTS)
+    assert {k: p[k] for k in old} == old, "the older fields read the same"
+    assert abs(sum(p[k] for k in analyze.CHUNK_PART_FIELDS) - p["chunkTick"]) < 0.11
+    assert p["spBuilt"] == p["spAdded"] + p["spRefused"]

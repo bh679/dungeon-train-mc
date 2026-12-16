@@ -11,6 +11,10 @@ import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.VariantOverlayRenderer;
 import games.brennan.dungeontrain.perf.EntityTickSplit;
 import games.brennan.dungeontrain.perf.ServerLoadSampler;
+import games.brennan.dungeontrain.perf.SpawnCounters;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.entity.MobCategory;
+import games.brennan.dungeontrain.spawn.AmbientDensity;
 import games.brennan.dungeontrain.perf.TickPhaseClock;
 import games.brennan.dungeontrain.perf.TickPhaseClock.Phase;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -326,11 +330,13 @@ public final class TrainTickEvents {
      * The full phase split of a slow window, on its own line so ordinary windows stay short. Every
      * value is mean ms per tick; they add up to {@code tickMs} with {@code otherDims} and {@code rest}.
      * {@code entPlayers}/{@code entCarriage}/{@code entWorld} break {@code ent} down and are not
-     * added again; {@code top} is the costliest entity types. See scripts/perf/README.md.
+     * added again; {@code top} is the costliest entity types. The {@code ct*} fields after it break
+     * {@code chunkTick} down, and the {@code sp*} ones count what natural spawning did over the whole
+     * window (totals, not per tick). See scripts/perf/README.md.
      */
     private static void logPhases(ServerLevel level, TickPhaseClock.Window w, double tickMs,
-                                  double otherDimsMs, double restMs, String topTypes) {
-        StringBuilder sb = new StringBuilder(320);
+                                  double otherDimsMs, double restMs, String topTypes, long[] spawns) {
+        StringBuilder sb = new StringBuilder(640);
         sb.append("[mspt.phases] dim=").append(level.dimension().location())
             .append(" tickMs=").append(ms1(tickMs));
         for (Phase p : Phase.values()) {
@@ -343,6 +349,16 @@ public final class TrainTickEvents {
         }
         sb.append(" otherDims=").append(ms1(otherDimsMs)).append(" rest=").append(ms1(restMs))
             .append(" top=").append(topTypes.isEmpty() ? "none" : topTypes);
+        for (TickPhaseClock.ChunkPart part : TickPhaseClock.ChunkPart.values()) {
+            sb.append(' ').append(part.label()).append('=').append(ms1(w.chunkPartMs(part)));
+        }
+        for (SpawnCounters.Step step : SpawnCounters.Step.values()) {
+            sb.append(' ').append(step.label()).append('=').append(spawns[step.ordinal()]);
+        }
+        NaturalSpawner.SpawnState caps = level.getChunkSource().getLastSpawnState();
+        sb.append(" spMonsters=").append(caps == null ? 0 : caps.getMobCategoryCounts().getInt(MobCategory.MONSTER))
+            .append(" spChunks=").append(caps == null ? 0 : caps.getSpawnableChunkCount())
+            .append(" spNear=").append(AmbientDensity.highestCount());
         AsyncPerfLog.debug(PERF_LOGGER, "{}", sb.toString());
     }
 
@@ -462,6 +478,7 @@ public final class TrainTickEvents {
             TickPhaseClock.Window phases = TickPhaseClock.drain(level);
             String topTypes = EntityTickSplit.drainTop(level, PHASES_TOP_TYPES, phases.ticks(),
                 type -> type instanceof EntityType<?> t ? EntityType.getKey(t).getPath() : "?");
+            long[] spawns = SpawnCounters.drain();
             double tickMs = load.tickMeanMs();
             double chunkMs = phases.levelMs(Phase.CHUNK_TICKETS) + phases.levelMs(Phase.CHUNK_TICK)
                 + phases.levelMs(Phase.CHUNK_UNLOAD);
@@ -495,8 +512,8 @@ public final class TrainTickEvents {
                 ms1(tickMs), ms1(phases.levelMs(Phase.ENTITIES)), ms1(phases.levelMs(Phase.BLOCK_ENTITIES)),
                 ms1(chunkMs), ms1(phases.levelMs(Phase.EV_PRE) + phases.levelMs(Phase.EV_POST)),
                 ms1(load.otherDimsMs()), ms1(restMs));
-            if (tickMs >= PHASES_LOG_TICK_MS || load.tickMaxMs() >= PHASES_LOG_TICK_MAX_MS) {
-                logPhases(level, phases, tickMs, load.otherDimsMs(), restMs, topTypes);
+            if (TickPhaseClock.LOG_EVERY_WINDOW || tickMs >= PHASES_LOG_TICK_MS || load.tickMaxMs() >= PHASES_LOG_TICK_MAX_MS) {
+                logPhases(level, phases, tickMs, load.otherDimsMs(), restMs, topTypes, spawns);
             }
         }
 

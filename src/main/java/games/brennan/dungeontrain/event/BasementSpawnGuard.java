@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.worldgen.WorldFloor;
 import net.minecraft.server.level.ServerLevel;
@@ -60,6 +61,7 @@ public final class BasementSpawnGuard {
         // has opened onto void. A room there would otherwise be the one that got ambient spawns.
         if (PortalTwinSpace.isInside(level, Mth.floor(event.getX()), event.getY())) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BASEMENT);
         }
     }
 }
