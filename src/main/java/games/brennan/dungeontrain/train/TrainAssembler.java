@@ -137,7 +137,8 @@ public final class TrainAssembler {
     /** Take a buffered build by anyone; flagged as the player's own if the relay says they authored it. */
     private static SharedPick pollAny(ServerLevel level, CarriageDims dims, String stageId,
                                       List<String> onlineUuids, int carriagePIdx) {
-        SharedCarriageClient.PoolLease l = SharedCarriagePool.poll(dims, stageId);
+        SharedCarriageClient.PoolLease l = SharedCarriagePool.poll(dims, stageId,
+                games.brennan.dungeontrain.event.SharedCarriageEvents.shownIds(level));
         if (l == null) return null;
         boolean own = l.owner() != null && !l.owner().isEmpty() && onlineUuids.contains(l.owner());
         markUsed(level, l);
@@ -148,7 +149,8 @@ public final class TrainAssembler {
     /** Take a buffered build authored by one of the players currently in this world. */
     private static SharedPick pollOwn(ServerLevel level, CarriageDims dims, String stageId,
                                       List<String> onlineUuids, int carriagePIdx) {
-        SharedCarriageClient.PoolLease l = SharedCarriagePool.pollOwn(dims, stageId, onlineUuids);
+        SharedCarriageClient.PoolLease l = SharedCarriagePool.pollOwn(dims, stageId, onlineUuids,
+                games.brennan.dungeontrain.event.SharedCarriageEvents.shownIds(level));
         if (l == null) return null;
         markUsed(level, l);
         logLeaseOutcome(carriagePIdx, "OWN_HIT", l);

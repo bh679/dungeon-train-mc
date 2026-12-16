@@ -1,0 +1,17 @@
+{
+  "id": "tribute-room-no-live-eye-no-signing",
+  "version": "0.2464.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "books"
+  ],
+  "title": "No streaming or signing after death",
+  "summary": "The Live Eye won't go on in your tribute room after a death. It just stays in your inventory. You can still write in a book there, but the dead don't sign.",
+  "highlights": [],
+  "pr": 3389,
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

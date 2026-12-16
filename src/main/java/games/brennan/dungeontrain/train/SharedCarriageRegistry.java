@@ -123,6 +123,8 @@ public final class SharedCarriageRegistry {
         private volatile String nameId = "";
         /** Set when the relay asked for a re-baseline (delta log near/at full) — flusher does a full save. */
         private volatile boolean rebaseline;
+        /** Set once a held lease is gone; see {@link SharedBuild#isDetached}. */
+        private volatile boolean detached;
         /** Guards against overlapping submit/save/delta calls for this carriage. */
         private volatile boolean callInFlight;
         /** Last successful save/heartbeat/delta wall-clock ms (for throttling). */
@@ -414,9 +416,12 @@ public final class SharedCarriageRegistry {
 
         /** Clear relay/lease state (e.g. after a return). */
         public void clearRelayLease() {
+            this.detached = true; // first, so the flusher never sees "not on the relay" without it
             this.relayId = null;
             this.leaseToken = null;
         }
+
+        @Override public boolean isDetached() { return detached; }
     }
 
     /**

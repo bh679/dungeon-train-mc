@@ -165,4 +165,16 @@ final class SableStorageSyncTest {
         SableStorageSync.addPhaseNanos(SableStorageSync.SavePhase.MOVE, 1_500_000L);
         assertEquals(3, SableStorageSync.phaseMsSinceBegin()[SableStorageSync.SavePhase.MOVE.ordinal()]);
     }
+
+    @Test
+    @DisplayName("background closes are counted per save")
+    void countsBackgroundCloses() {
+        SableStorageSync.recordBackgroundClose();
+        SableStorageSync.recordBackgroundClose();
+        assertEquals(2, SableStorageSync.backgroundClosesSinceBegin());
+
+        SableStorageSync.beginSave();
+
+        assertEquals(0, SableStorageSync.backgroundClosesSinceBegin());
+    }
 }
