@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -84,6 +85,12 @@ public final class RelayOutbox {
             "/telemetry/book-read", "/telemetry/run-summary", "/telemetry/death",
             "/telemetry/world-info", "/telemetry/death-equipment", "/telemetry/death-detail",
             "/telemetry/death-inventory", "/telemetry/builder-time", "/telemetry/portal-stats");
+    /** Paths whose POST carries the player's proof when there is one ({@link RequestProof}), added as it is sent. */
+    static final Set<String> PROOF_PATHS = Set.of(
+            "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack",
+            InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH);
+    /** Paths whose 403 means "send it with a proof": held for a later try, not dropped. */
+    static final Set<String> HELD_ON_403_PATHS = Set.of(InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH);
     private static final String BATCH_PATH = "/telemetry/batch";
     /** Batch-POST statuses that mean "this relay can't take the batch" → deliver the items individually. */
     private static final Set<Integer> BATCH_FALLBACK_STATUSES = Set.of(404, 405, 413, 501);
@@ -323,11 +330,25 @@ public final class RelayOutbox {
         if (!inFlight.add(it.key())) {
             return; // a prior flush is still delivering this one
         }
+        if (!PROOF_PATHS.contains(it.path())) {
+            dispatch(base, it, it.body(), status -> { });
+            return;
+        }
+        // The proof goes on a copy made here: the stored item, its file and the handlers never hold it.
+        UUID player = RequestProof.uuidOf(it.body());
+        RequestProof.obtain(player, base).thenAccept(proof ->
+            dispatch(base, it, RequestProof.addTo(it.body(), proof), status -> {
+                if (status == 403) RequestProof.refused(player, base, proof);
+            }));
+    }
+
+    /** POST {@code body} for {@code it}, whose key is already reserved; {@code onStatus} hears the relay's answer. */
+    private void dispatch(String base, Item it, String body, IntConsumer onStatus) {
         String url = base + it.path();
         ResponseHandler handler = responseHandlers.get(it.path());
         try {
             if (handler != null) {
-                bodySender.send(url, it.body()).whenComplete((resp, t) -> {
+                bodySender.send(url, body).whenComplete((resp, t) -> {
                     inFlight.remove(it.key());
                     if (t != null || resp == null) {
                         return; // transport failed unexpectedly → keep for the next flush
@@ -340,13 +361,15 @@ public final class RelayOutbox {
                         LOGGER.debug("[DungeonTrain] relay outbox response handler for {} threw: {}",
                                 it.path(), ht.toString());
                     }
+                    onStatus.accept(resp.status());
                     onResult(it, resp.status());
                 });
                 return;
             }
-            sender.send(url, it.body()).whenComplete((status, t) -> {
+            sender.send(url, body).whenComplete((status, t) -> {
                 inFlight.remove(it.key());
                 if (t == null && status != null) {
+                    onStatus.accept(status);
                     onResult(it, status);
                 }
                 // else: send future failed unexpectedly → keep for the next flush
@@ -486,9 +509,10 @@ public final class RelayOutbox {
     /** The archive's unlock and sort records: kept until the relay that stores them is deployed. */
     static final String HELD_ON_404_ARCHIVE = "/archive/";
 
-    /** {@link #isRetryable(int)}, plus a 404 on a path held until the relay knows it. */
+    /** {@link #isRetryable(int)}, plus a 404 on a path held until the relay knows it and a 403 that wants a proof. */
     static boolean isRetryable(String path, int status) {
-        return isRetryable(status) || (status == 404 && path != null
+        return isRetryable(status) || (status == 403 && path != null && HELD_ON_403_PATHS.contains(path))
+            || (status == 404 && path != null
             && (path.startsWith(HELD_ON_404_PREFIX) || path.startsWith(HELD_ON_404_ARCHIVE)));
     }
 

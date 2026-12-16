@@ -96,8 +96,23 @@ public final class RelayOwnerProof {
         if (!canProve(FMLEnvironment.dist.isClient(), owner)) {
             return CompletableFuture.completedFuture(null);
         }
-        UUID uuid = player.getUUID();
-        String name = player.getGameProfile().getName();
+        return obtain(player.getUUID(), player.getGameProfile().getName(), baseUrl);
+    }
+
+    /**
+     * As {@link #obtain(ServerPlayer, String)} for an account id alone, so it works with no world loaded.
+     * Null at once unless {@code uuid} is this client's own signed-in account. Shares the cache, the
+     * in-flight proof, the held pass and the cooldown with every other caller.
+     */
+    public static CompletableFuture<SharedCarriageClient.OwnerProof> obtainForAccount(UUID uuid, String baseUrl) {
+        if (uuid == null || baseUrl == null || !FMLEnvironment.dist.isClient()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        String name = games.brennan.dungeontrain.client.BackupProofClient.provableName(uuid);
+        return name == null ? CompletableFuture.completedFuture(null) : obtain(uuid, name, baseUrl);
+    }
+
+    private static CompletableFuture<SharedCarriageClient.OwnerProof> obtain(UUID uuid, String name, String baseUrl) {
         String key = baseUrl + "|" + uuid;
         Cached hit = CACHE.get(key);
         if (hit != null && hit.expiresAt() > System.currentTimeMillis()) {
