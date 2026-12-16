@@ -47393,6 +47393,79 @@
       "released": true,
       "released_in": "v0.2474.0",
       "released_at": "2026-12-16T07:30:54Z"
+    },
+    {
+      "id": "bodies-land-on-the-deck",
+      "version": "0.2477.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Bodies land where they should",
+      "summary": "When you die on the train, your body no longer sinks into the floor.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2479.0",
+      "released_at": "2026-12-16T08:57:40Z"
+    },
+    {
+      "id": "crafting-room-touch-ups-1216",
+      "version": "0.2475.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "Crafting room touch-ups",
+      "summary": "Another new crafting room has joined the train, several of the others have been touched up, and the newer ones turn up a little more often.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2479.0",
+      "released_at": "2026-12-16T08:57:40Z"
+    },
+    {
+      "id": "flowers-say-more-1216",
+      "version": "0.2476.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Say it with flowers",
+      "summary": "Flowers on the train can now say a little more than they used to.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2479.0",
+      "released_at": "2026-12-16T08:57:40Z",
+      "major": true,
+      "notable": true,
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/say-it-with-flowers.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/say-it-with-flowers.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/say-it-with-flowers.loop.mp4",
+      "video_cover": 0.9,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/say-it-with-flowers-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/say-it-with-flowers-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/say-it-with-flowers-tiktok.mp4"
+      }
+    },
+    {
+      "id": "something-secret-3390",
+      "version": "0.2478.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Budge up",
+      "summary": "Something secret now keeps out of everyone else's way.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2479.0",
+      "released_at": "2026-12-16T08:57:40Z"
     }
   ]
 }
