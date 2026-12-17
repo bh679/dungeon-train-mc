@@ -28,7 +28,7 @@ public final class EventCountdownDebug {
         source.sendSuccess(() -> Component.literal("Countdown preview for '" + event.id() + "' ("
             + UpcomingEventsClient.events().size() + " event(s) read):"), false);
         for (EventCountdown.Stage stage : EventCountdown.Stage.values()) {
-            EventCountdownTicker.send(player, EventCountdownText.line(event, stage), stage);
+            EventCountdownTicker.send(player, event, EventCountdownText.line(event, stage), stage);
         }
         return 1;
     }

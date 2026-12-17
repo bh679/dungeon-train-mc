@@ -93,6 +93,22 @@ class EventCountdownTest {
     }
 
     @Test
+    void audienceDecidesWhoHears() {
+        String json = """
+            {"events":[{"id":"a","title":"A","unix":5},{"id":"b","title":"B","unix":5,"audience":"both"},
+              {"id":"c","title":"C","unix":5,"audience":"kids"},{"id":"d","title":"D","unix":5,"audience":"Adults"},
+              {"id":"e","title":"E","unix":5,"audience":"grown-ups"}]}
+            """;
+        List<UpcomingEvent> events = UpcomingEvent.parseAll(json);
+        assertEquals(List.of("a", "b", "c"), heardBy(events, true));
+        assertEquals(List.of("a", "b", "d", "e"), heardBy(events, false), "an unknown word never reaches a kid");
+    }
+
+    private static List<String> heardBy(List<UpcomingEvent> events, boolean kid) {
+        return events.stream().filter(e -> e.audience().includes(kid)).map(UpcomingEvent::id).toList();
+    }
+
+    @Test
     void brokenFileIsNoEvents() {
         assertTrue(UpcomingEvent.parseAll("not json {").isEmpty());
         assertTrue(UpcomingEvent.parseAll("[]").isEmpty());
