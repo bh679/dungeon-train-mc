@@ -138,7 +138,7 @@ final class EnchiridionAdvancementsTest {
                 "enchiridion/most_wanted")) {
             assertTrue(AdvancementVisibilityRule.isVisible(collection, parents::get, earned::contains,
                     p -> AdvancementVisibilityRule.Mode.parse(layout.visibility().get(rl(p).toString())),
-                    p -> false), collection);
+                    p -> false, () -> false), collection);
         }
     }
 

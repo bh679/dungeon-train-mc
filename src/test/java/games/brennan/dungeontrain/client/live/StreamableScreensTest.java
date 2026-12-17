@@ -37,9 +37,26 @@ class StreamableScreensTest {
     }
 
     @Test
-    void theAnvilIsNotShownThoughItIsAContainer() {
-        assertFalse(shown(line("net.minecraft.client.gui.screens.inventory.AnvilScreen",
-            "net.minecraft.client.gui.screens.inventory.ItemCombinerScreen", CONTAINER, SCREEN), false));
+    void theAnvilIsShownUnlessItsNameIsNotClean() {
+        Set<String> anvil = line("net.minecraft.client.gui.screens.inventory.AnvilScreen",
+            "net.minecraft.client.gui.screens.inventory.ItemCombinerScreen", CONTAINER, SCREEN);
+        assertTrue(shown(anvil, false));
+        assertFalse(shown(anvil, true));
+    }
+
+    @Test
+    void anItemNameIsCleanUnlessTheFilterWouldMaskIt() {
+        assertTrue(StreamableScreens.cleanName(""));
+        assertTrue(StreamableScreens.cleanName("Diamond Pickaxe"));
+        assertFalse(StreamableScreens.cleanName("fuck"), "a one-word name counts, with nothing after it");
+        assertFalse(StreamableScreens.cleanName("https://example.com/x"));
+    }
+
+    @Test
+    void thePerksMenuIsShown() {
+        // The class itself, so a rename or a move fails here rather than dropping it off the stream.
+        Set<String> perks = StreamableScreens.lineage(games.brennan.dungeontrain.client.perks.PerksScreen.class);
+        assertTrue(shown(perks, false));
     }
 
     @Test

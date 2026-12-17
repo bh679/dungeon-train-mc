@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.nap;
 
+import games.brennan.dungeontrain.cheat.CheatModIntegrity;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.cheat.UnapprovedModIntegrity;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
@@ -11,6 +13,9 @@ import net.minecraft.world.level.GameType;
  * so a nap only wakes in a run of the same kind ({@link NapStore}).
  */
 public final class NapSlot {
+
+    private static final String SURVIVAL = "survival-";
+    private static final String FREE_PLAY = "freeplay-";
 
     private NapSlot() {}
 
@@ -24,7 +29,7 @@ public final class NapSlot {
      * mode, which keeps its own naps ({@code survival-perktest}) the way each difficulty does.
      */
     public static String key(boolean freePlay, String profile) {
-        return (freePlay ? "freeplay" : "survival") + "-" + profile;
+        return (freePlay ? FREE_PLAY : SURVIVAL) + profile;
     }
 
     /** The slot {@code player}'s run naps into right now: Test mode's own, or their difficulty's. */
@@ -44,6 +49,23 @@ public final class NapSlot {
     }
 
     /**
+     * The slot to wake from once {@code slot} ({@link #forNewWorld}) turns out to hold nothing: the Free
+     * Play one when an installed mod makes this session Free Play, which {@link #forNewWorld} does not
+     * count. Without it a nap taken with such a mod is saved as Free Play and never wakes again.
+     */
+    static String whenEmpty(String slot) {
+        return whenEmpty(slot, CheatModIntegrity.isSessionFreePlay() || UnapprovedModIntegrity.isIdFreePlay());
+    }
+
+    /**
+     * {@link #whenEmpty(String)}, pure. An unverified mod <em>file</em> is left out on purpose: that can be a
+     * bad read which clears a minute in, and the woken run would be Free Play for good.
+     */
+    static String whenEmpty(String slot, boolean modFreePlay) {
+        return modFreePlay && slot.startsWith(SURVIVAL) ? FREE_PLAY + slot.substring(SURVIVAL.length()) : slot;
+    }
+
+    /**
      * Whether {@code nap} belongs in {@code slot}: its own Free Play flag and difficulty name that slot,
      * so a nap file renamed into another slot is refused. A nap saved before the difficulty was recorded
      * (empty) is judged on its Free Play flag alone.
@@ -57,7 +79,7 @@ public final class NapSlot {
      * file was changed outside the game reads as Free Play whatever slot it sat in, and wakes as Free Play.
      */
     public static boolean matches(String slot, NapSnapshot nap, boolean checkKind) {
-        String kind = (nap.cheated() ? "freeplay" : "survival") + "-";
+        String kind = nap.cheated() ? FREE_PLAY : SURVIVAL;
         // A Test mode nap (recorded on the test profile) wakes only in a test slot, and only a Test
         // mode nap wakes there: its advancements and stats must never reach a live run.
         boolean testNap = games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE.equals(nap.difficulty());

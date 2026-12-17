@@ -47796,6 +47796,246 @@
       "released": true,
       "released_in": "v0.2503.0",
       "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "arrows-hit-mobs-on-train",
+      "version": "0.2504.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Arrows hit what you aim at",
+      "summary": "Arrows, tridents and thrown items no longer slip through mobs standing close to a carriage wall or floor. Theirs won't slip through you either.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2507.0",
+      "released_at": "2026-12-17T09:30:09Z"
+    },
+    {
+      "id": "clickable-chat-links",
+      "version": "0.2505.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Clickable links in chat",
+      "summary": "Links to dungeon.training and the developer's other sites and mods can be clicked in chat. The developer can also send you a link that opens a setting.",
+      "highlights": [],
+      "pr": 3427,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2507.0",
+      "released_at": "2026-12-17T09:30:09Z"
+    },
+    {
+      "id": "editor-clear-sticks",
+      "version": "0.2506.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Editor clear fix",
+      "summary": "Clearing a build in the editor now keeps it cleared.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2507.0",
+      "released_at": "2026-12-17T09:30:09Z"
+    },
+    {
+      "id": "something-secret-3430",
+      "version": "0.2507.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "With a steady hand",
+      "summary": "The developer went back over something secret with a steadier hand.",
+      "highlights": [],
+      "pr": 3430,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2507.0",
+      "released_at": "2026-12-17T09:30:09Z"
+    },
+    {
+      "id": "advancement-tidy",
+      "version": "0.2508.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Advancement tidy",
+      "summary": "Some advancements now wait for the right moment to show themselves.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2515.0",
+      "released_at": "2026-12-17T11:19:04Z"
+    },
+    {
+      "id": "advancements-relay-backup",
+      "version": "0.2509.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "Your advancements are safer",
+      "summary": "With internet features on, your advancements are now backed up online along with your items, so ones lost to a reinstall or a crash can be put back. Something secret is tucked in beside them.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2515.0",
+      "released_at": "2026-12-17T11:19:04Z"
+    },
+    {
+      "id": "echo-story-true-shoves",
+      "version": "0.2510.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "mobs"
+      ],
+      "title": "Echo stories get the ending right",
+      "summary": "The story of your run-in with an echo no longer says you shoved it off the train when you didn't. If it slipped, it says so, and if it just carried on down the train, it says that instead.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2515.0",
+      "released_at": "2026-12-17T11:19:04Z"
+    },
+    {
+      "id": "fair-play-fix-1217",
+      "version": "0.2512.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fix to fair play.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2515.0",
+      "released_at": "2026-12-17T11:19:04Z"
+    },
+    {
+      "id": "flowers-remembered",
+      "version": "0.2514.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books"
+      ],
+      "title": "Flowers remembered",
+      "summary": "Die while you're in the Live chat, and the flowers people plant for you are no longer lost. A little while later, word of them finds you on the train.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2515.0",
+      "released_at": "2026-12-17T11:19:04Z"
+    },
+    {
+      "id": "saplings-say-it-too-1217",
+      "version": "0.2511.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Saplings say it too",
+      "summary": "Planting a tree on the train can now say what a flower does.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2515.0",
+      "released_at": "2026-12-17T11:19:04Z"
+    },
+    {
+      "id": "sky-fix-december",
+      "version": "0.2513.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Sky fix",
+      "summary": "Sky fix.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2515.0",
+      "released_at": "2026-12-17T11:19:04Z"
+    },
+    {
+      "id": "sky-streaks-linger",
+      "version": "0.2515.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world"
+      ],
+      "title": "The sky remembers",
+      "summary": "When something from the sky strikes the train, the streak it leaves behind hangs in the air a good while longer.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2515.0",
+      "released_at": "2026-12-17T11:19:04Z"
+    },
+    {
+      "id": "new-enemy-room-1217",
+      "version": "0.2516.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "A new enemy room",
+      "summary": "There's a new enemy room to fight through on the train, with something worth taking in the middle of it.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2516.0",
+      "released_at": "2026-12-17T12:01:01Z"
+    },
+    {
+      "id": "backward-shots-hit-mobs",
+      "version": "0.2518.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Shots toward the back of the train land",
+      "summary": "Arrows, tridents and snowballs fired toward the back of a moving train no longer slip through the mob you hit.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2518.0",
+      "released_at": "2026-12-17T13:05:21Z"
+    },
+    {
+      "id": "tribute-ride-photo",
+      "version": "0.2517.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "A photo when you pay your respects",
+      "summary": "Plant a flower for someone in the Live chat and your ride photos now remember the moment.",
+      "highlights": [],
+      "pr": 3439,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2518.0",
+      "released_at": "2026-12-17T13:05:21Z"
     }
   ]
 }

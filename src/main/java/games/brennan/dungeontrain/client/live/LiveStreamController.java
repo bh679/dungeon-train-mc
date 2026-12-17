@@ -1178,7 +1178,7 @@ public final class LiveStreamController {
         Minecraft mc = Minecraft.getInstance();
         Screen screen = mc.screen;
         // The death screens are the show: they go out even with Show GUI to viewers off.
-        boolean deathScreen = afterDeath && screen != null && LivePostMortem.isDeathScreen(screen.getClass().getName());
+        boolean deathScreen = afterDeath && screen != null && LivePostMortem.alwaysShown(screen.getClass().getName());
         return StreamCapture.point(LiveFeedClientConfig.streamGui() || deathScreen, streamChatShown(),
             screen != null, StreamableScreens.shown(screen), mc.options.hideGui);
     }

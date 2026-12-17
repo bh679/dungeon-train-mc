@@ -101,6 +101,7 @@ import org.slf4j.Logger;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -1264,6 +1265,7 @@ public final class PortalCarriageEvents {
         Set<UUID> skied = new HashSet<>();
         Set<UUID> inStructure = new HashSet<>();
         Set<UUID> depthed = new HashSet<>();
+        Map<UUID, BlockPos> roofs = roofsUnder(players, dims, STRUCTURES.values());
         Set<Integer> occupiedPairs = new HashSet<>();
         // What PortalTwinChunkHold needs: how far each occupant's room reaches, and which rooms have
         // somebody in them (as they stand after this tick's tiling).
@@ -1319,11 +1321,11 @@ public final class PortalCarriageEvents {
             }
             if (occupiedPairs.contains(pair.getKey())) occupiedStructures.add(next);
 
-            sendFogFor(players, dims, layout, next, fogged);
-            sendBorderFor(players, dims, layout, next, bordered);
-            sendSkyFor(players, dims, layout, next, skied);
+            sendFogFor(players, dims, layout, next, roofs, fogged);
+            sendBorderFor(players, dims, layout, next, roofs, bordered);
+            sendSkyFor(players, dims, layout, next, roofs, skied);
             sendTrainAudioFor(players, dims, next, inStructure);
-            sendDepthFor(players, dims, next, groundY, depthed);
+            sendDepthFor(players, dims, next, groundY, roofs, depthed);
         }
 
         clearFogFor(players, fogged);
@@ -1467,12 +1469,13 @@ public final class PortalCarriageEvents {
         Set<UUID> skied = new HashSet<>();
         Set<UUID> inStructure = new HashSet<>();
         Set<UUID> depthed = new HashSet<>();
+        Map<UUID, BlockPos> roofs = roofsUnder(players, dims, List.of(structure));
 
-        sendFogFor(players, dims, layout, structure, fogged);
-        sendBorderFor(players, dims, layout, structure, bordered);
-        sendSkyFor(players, dims, layout, structure, skied);
+        sendFogFor(players, dims, layout, structure, roofs, fogged);
+        sendBorderFor(players, dims, layout, structure, roofs, bordered);
+        sendSkyFor(players, dims, layout, structure, roofs, skied);
         sendTrainAudioFor(players, dims, structure, inStructure);
-        sendDepthFor(players, dims, structure, groundY, depthed);
+        sendDepthFor(players, dims, structure, groundY, roofs, depthed);
 
         clearFogFor(players, fogged);
         clearBorderFor(players, bordered);
@@ -1539,12 +1542,13 @@ public final class PortalCarriageEvents {
      * where the structure was stamped, which is true of all of them.</p>
      */
     private static void sendDepthFor(List<ServerPlayer> players, CarriageDims dims,
-                                     PortalStructure structure, int groundY, Set<UUID> inStructure) {
+                                     PortalStructure structure, int groundY,
+                                     Map<UUID, BlockPos> roofs, Set<UUID> inStructure) {
         AABB box = structureBox(dims, structure);
         PortalRoomDepthPacket region = depthRegion(dims, structure, box, groundY);
 
         for (ServerPlayer player : players) {
-            if (!box.contains(player.getX(), player.getY(), player.getZ())) continue;
+            if (!isInRoomOrOnRoof(player, box, structure, roofs)) continue;
             inStructure.add(player.getUUID());
             sendDepthIfChanged(player, region);
         }
@@ -1594,6 +1598,38 @@ public final class PortalCarriageEvents {
             -(roomOrigin.getZ() + room.getZ() / 2));
     }
 
+    /**
+     * The room each player is standing on the roof of, by its structure's origin; nobody inside a room
+     * is in here. Settled once per tick, before any sender runs, so exactly one room speaks to a player
+     * over two stacked ones. By origin because the tiler swaps a pair's record for a new one mid-tick.
+     */
+    private static Map<UUID, BlockPos> roofsUnder(List<ServerPlayer> players, CarriageDims dims,
+                                                  Collection<PortalStructure> structures) {
+        List<PortalStructure> standing = List.copyOf(structures);
+        List<AABB> boxes = null;
+        Map<UUID, BlockPos> roofs = new HashMap<>();
+        for (ServerPlayer player : players) {
+            if (!PortalTwinSpace.isInside(player.serverLevel(), player.getBlockX(), player.getY())) continue;
+            // Only built once somebody is down here: the usual tick has everyone on the train.
+            if (boxes == null) boxes = standing.stream().map(s -> structureBox(dims, s)).toList();
+            int roof = PortalRoomOccupancy.roofUnder(
+                player.getX(), player.getY(), player.getZ(), true, boxes);
+            if (roof >= 0) roofs.put(player.getUUID(), standing.get(roof).origin());
+        }
+        return roofs;
+    }
+
+    /**
+     * Whether {@code player} should have {@code structure}'s look: in {@code box}, the sender's own
+     * reach, or on its roof. A player on a roof hears from that room alone.
+     */
+    private static boolean isInRoomOrOnRoof(ServerPlayer player, AABB box, PortalStructure structure,
+                                            Map<UUID, BlockPos> roofs) {
+        BlockPos roof = roofs.get(player.getUUID());
+        if (roof != null) return roof.equals(structure.origin());
+        return box.contains(player.getX(), player.getY(), player.getZ());
+    }
+
     /** Hand the debug screen back its honest numbers for anyone who has left a structure. */
     private static void clearDepthFor(List<ServerPlayer> players, Set<UUID> stillInside) {
         if (LAST_DEPTH.isEmpty()) return;
@@ -1632,7 +1668,7 @@ public final class PortalCarriageEvents {
 
     private static void sendFogFor(List<ServerPlayer> players, CarriageDims dims,
                                    PortalCarriageLayout layout, PortalStructure structure,
-                                   Set<UUID> fogged) {
+                                   Map<UUID, BlockPos> roofs, Set<UUID> fogged) {
         if (!structure.settings().fogs()) return;
 
         // Void reaches past its own copies — there are none — into the clearance it swept, so
@@ -1666,7 +1702,7 @@ public final class PortalCarriageEvents {
             structure.fogMinRadius());
 
         for (ServerPlayer player : players) {
-            if (!box.contains(player.getX(), player.getY(), player.getZ())) continue;
+            if (!isInRoomOrOnRoof(player, box, structure, roofs)) continue;
             fogged.add(player.getUUID());
             if (region.equals(LAST_FOG.get(player.getUUID()))) continue;
             LAST_FOG.put(player.getUUID(), region);
@@ -1693,7 +1729,7 @@ public final class PortalCarriageEvents {
      */
     private static void sendSkyFor(List<ServerPlayer> players, CarriageDims dims,
                                    PortalCarriageLayout layout, PortalStructure structure,
-                                   Set<UUID> skied) {
+                                   Map<UUID, BlockPos> roofs, Set<UUID> skied) {
         games.brennan.dungeontrain.portal.PortalRoomSky sky = structure.settings().sky();
         if (!sky.lights() || !DungeonTrainConfig.isPortalRoomDaylight()) return;
 
@@ -1716,7 +1752,7 @@ public final class PortalCarriageEvents {
 
         AABB box = structureBox(dims, structure);
         for (ServerPlayer player : players) {
-            if (!box.contains(player.getX(), player.getY(), player.getZ())) continue;
+            if (!isInRoomOrOnRoof(player, box, structure, roofs)) continue;
             skied.add(player.getUUID());
             // Logged when it actually goes out, which the shared memory decides — main added this
             // line inside the dedup it replaced, so it would otherwise fire every tick.
@@ -1852,7 +1888,7 @@ public final class PortalCarriageEvents {
      */
     private static void sendBorderFor(List<ServerPlayer> players, CarriageDims dims,
                                       PortalCarriageLayout layout, PortalStructure structure,
-                                      Set<UUID> bordered) {
+                                      Map<UUID, BlockPos> roofs, Set<UUID> bordered) {
         if (!structure.mode().drawsBorder()) return;
         int pad = structure.fogPad();
         AABB box = structureBox(dims, structure);
@@ -1871,7 +1907,7 @@ public final class PortalCarriageEvents {
             exit.getX() == maxX ? corridorMouth(exit, layout) : PortalRoomBorderPacket.Door.NONE);
 
         for (ServerPlayer player : players) {
-            if (!box.contains(player.getX(), player.getY(), player.getZ())) continue;
+            if (!isInRoomOrOnRoof(player, box, structure, roofs)) continue;
             bordered.add(player.getUUID());
             if (region.equals(LAST_BORDER.get(player.getUUID()))) continue;
             LAST_BORDER.put(player.getUUID(), region);
@@ -3267,7 +3303,8 @@ public final class PortalCarriageEvents {
      * structure's own box, plus a few rows over its roof and under its floor in twin space that no
      * other room claims; see {@link PortalRoomOccupancy} for why each part is there.
      *
-     * <p>Only those questions. Fog, sky, spawning and the despawn spare keep the plain box.</p>
+     * <p>Only those questions. The room's look (fog, sky, border, coordinates) carries on over the roof
+     * by its own rule, {@link #roofsUnder}; sound, spawning and the despawn spare keep the plain box.</p>
      */
     private static boolean occupies(ServerPlayer player, CarriageDims dims, PortalStructure structure) {
         AABB own = structureBox(dims, structure);

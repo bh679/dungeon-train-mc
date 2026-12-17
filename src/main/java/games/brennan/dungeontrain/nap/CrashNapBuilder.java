@@ -105,7 +105,8 @@ public final class CrashNapBuilder {
         double x = trainX(gate, player);
         if (Double.isNaN(x)) return new Refused("no train X");
 
-        boolean freePlay = SaveFreePlayProbe.wasFreePlay(levelDir, owner) || UncleanWorld.wasReopened(levelDir);
+        boolean freePlay = SaveFreePlayProbe.wasFreePlay(levelDir, owner)
+            || SaveFreePlayProbe.hadFreePlayBadge(levelDir, owner) || UncleanWorld.wasReopened(levelDir);
         boolean testWorld = world.getBoolean(TAG_PERKS_TEST);
         Difficulty difficulty = Difficulty.byId(levelData.getByte(TAG_DIFFICULTY));
         String slot = NapSlot.keyFor(freePlay, difficulty, testWorld);

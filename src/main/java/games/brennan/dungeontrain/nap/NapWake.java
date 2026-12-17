@@ -104,6 +104,7 @@ public final class NapWake {
         if (wakeBoundHere(server, store, uuid, here)) return;
         if (!isFreshRunWorld(server, uuid)) return;
         String slot = NapSlot.forNewWorld(server);
+        if (!store.hasFile(uuid, slot)) slot = NapSlot.whenEmpty(slot);
         Optional<NapStore.Loaded> loaded = store.loadChecked(uuid, slot);
         Optional<NapSnapshot> nap = loaded.map(NapStore.Loaded::nap);
         boolean tampered = loaded.map(NapStore.Loaded::tampered).orElse(false);
