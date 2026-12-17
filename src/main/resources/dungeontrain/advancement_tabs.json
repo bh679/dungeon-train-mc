@@ -239,7 +239,9 @@
     "dungeontrain:dungeon_train/help_i_cant_get_off": "earned",
     "dungeontrain:enchiridion/photobomb": "always",
     "dungeontrain:dungeon_train/cosmic_apple": "earned",
-    "dungeontrain:dungeon_train/train_inside_a_train": "earned"
+    "dungeontrain:dungeon_train/train_inside_a_train": "earned",
+    "dungeontrain:dungeon_train/not_quite_undying": "totem",
+    "dungeontrain:dungeon_train/party_of_one": "totem"
   },
   "complete": {
     "dungeontrain:dungeon_train/train_explored": "dungeontrain:dungeon_train/tab_train_explorer",

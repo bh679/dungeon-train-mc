@@ -51,7 +51,8 @@ final class PlayerBackupSnapshotTest {
             "0.2191.0", liveSlot);
         CompoundTag pd = new CompoundTag();
         pd.putString("probe", "playerdata");
-        return new PlayerBackupSnapshot.Captured(ID, "AshSeven", meta, items, live, pd, 1_796_969_008_725L);
+        return new PlayerBackupSnapshot.Captured(ID, "AshSeven", meta, items, live, pd,
+            java.util.Map.of("normal", java.util.Map.of("health", 2)), 1_796_969_008_725L);
     }
 
     @Test
@@ -82,7 +83,7 @@ final class PlayerBackupSnapshotTest {
         ecp.put("survival", list(item(0, "minecraft:dirt", 1)));
         ecp.put("survival|hard", list(item(0, "minecraft:stone", 1)));
         ecp.put("backpacks", new CompoundTag());
-        String body = PlayerBackupSnapshot.finish(captured("survival|hard", list(item(5, "minecraft:diamond", 3))), ecp);
+        String body = PlayerBackupSnapshot.finish(captured("survival|hard", list(item(5, "minecraft:diamond", 3))), ecp, java.util.Map.of());
         assertNotNull(body);
         JsonObject o = JsonParser.parseString(body).getAsJsonObject();
         assertEquals(1, o.get("v").getAsInt());
@@ -101,7 +102,7 @@ final class PlayerBackupSnapshotTest {
     void blobRoundTrips() throws Exception {
         CompoundTag ecp = new CompoundTag();
         ecp.put("survival", list(item(0, "minecraft:dirt", 1)));
-        String body = PlayerBackupSnapshot.finish(captured("survival", null), ecp);
+        String body = PlayerBackupSnapshot.finish(captured("survival", null), ecp, null);
         byte[] blob = Base64.getDecoder().decode(JsonParser.parseString(body).getAsJsonObject().get("blob").getAsString());
         CompoundTag root = NbtIo.readCompressed(new ByteArrayInputStream(blob), NbtAccounter.unlimitedHeap());
         assertEquals("playerdata", root.getCompound("playerdata").getString("probe"));
@@ -120,5 +121,31 @@ final class PlayerBackupSnapshotTest {
         JsonObject huge = new JsonObject();
         huge.addProperty("pad", "x".repeat(PlayerBackupSnapshot.MAX_BODY_CHARS));
         assertNull(PlayerBackupSnapshot.withBlob(huge, null));
+    }
+
+    @Test
+    @DisplayName("progress goes up with the items, and not at all when the advancements couldn't be read")
+    void progressAttached() {
+        JsonObject with = JsonParser.parseString(PlayerBackupSnapshot.finish(captured("survival", null), null,
+            java.util.Map.of())).getAsJsonObject();
+        assertEquals(2, with.getAsJsonObject("progress").getAsJsonObject("perks").getAsJsonObject("normal").get("health").getAsInt());
+        JsonObject without = JsonParser.parseString(PlayerBackupSnapshot.finish(captured("survival", null), null, null))
+            .getAsJsonObject();
+        assertFalse(without.has("progress"));
+        assertTrue(without.has("items"));
+    }
+
+    @Test
+    @DisplayName("still too big without the blob: the progress goes next, the items never")
+    void progressDroppedBeforeItems() {
+        JsonObject body = new JsonObject();
+        body.addProperty("items", "x".repeat(PlayerBackupSnapshot.MAX_BODY_CHARS - 100));
+        JsonObject progress = new JsonObject();
+        progress.addProperty("pad", "y".repeat(200));
+        body.add("progress", progress);
+        JsonObject sent = JsonParser.parseString(PlayerBackupSnapshot.withBlob(body, new byte[10])).getAsJsonObject();
+        assertTrue(sent.has("items"));
+        assertFalse(sent.has("progress"));
+        assertFalse(sent.has("blob"));
     }
 }

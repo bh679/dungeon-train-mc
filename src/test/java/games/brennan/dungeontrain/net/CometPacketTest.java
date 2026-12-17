@@ -25,7 +25,13 @@ final class CometPacketTest {
 
     @Test
     void landedKeepsWhereItHit() {
-        CometPacket landed = CometPacket.landed(6, 198340.0, 79.5, 3.0);
+        CometPacket landed = CometPacket.landed(6, false, 198340.0, 79.5, 3.0);
+        assertEquals(landed, roundTrip(landed));
+    }
+
+    @Test
+    void landedKeepsThatItHitTheTrain() {
+        CometPacket landed = CometPacket.landed(8, true, 198340.0, 79.5, 3.0);
         assertEquals(landed, roundTrip(landed));
     }
 

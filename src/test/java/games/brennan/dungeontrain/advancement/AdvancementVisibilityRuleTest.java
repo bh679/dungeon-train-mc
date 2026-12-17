@@ -18,7 +18,24 @@ class AdvancementVisibilityRuleTest {
     private static final Map<String, String> PARENT = Map.of("a", "root", "b", "a", "c", "b", "d", "root");
 
     private static boolean visible(String node, Set<String> done, Map<String, Mode> modes, boolean rootDefault) {
-        return AdvancementVisibilityRule.isVisible(node, PARENT::get, done::contains, modes::get, n -> rootDefault);
+        return visible(node, done, modes, rootDefault, false);
+    }
+
+    private static boolean visible(String node, Set<String> done, Map<String, Mode> modes, boolean rootDefault,
+                                   boolean totemHeld) {
+        return AdvancementVisibilityRule.isVisible(node, PARENT::get, done::contains, modes::get, n -> rootDefault,
+            () -> totemHeld);
+    }
+
+    @Test
+    @DisplayName("totem: needs its parent earned and a totem held; once earned it always shows")
+    void totemWaitsForTheFirstTotem() {
+        Map<String, Mode> modes = Map.of("a", Mode.TOTEM);
+        assertFalse(visible("a", Set.of("root"), modes, true, false), "parent earned, no totem yet");
+        assertTrue(visible("a", Set.of("root"), modes, true, true), "parent earned, totem held");
+        assertFalse(visible("a", Set.of(), modes, true, true), "totem held, parent not earned");
+        assertTrue(visible("a", Set.of("a"), modes, true, false), "earned");
+        assertTrue(visible("d", Set.of("root"), modes, true, false), "a sibling is unaffected");
     }
 
     @Test
@@ -75,6 +92,7 @@ class AdvancementVisibilityRuleTest {
         assertEquals(Mode.ALWAYS, Mode.parse("always"));
         assertEquals(Mode.EARNED, Mode.parse("earned"));
         assertEquals(Mode.PARENT, Mode.parse("parent"));
+        assertEquals(Mode.TOTEM, Mode.parse("totem"));
         assertEquals(null, Mode.parse("sometimes"));
         assertEquals(null, Mode.parse(null));
     }

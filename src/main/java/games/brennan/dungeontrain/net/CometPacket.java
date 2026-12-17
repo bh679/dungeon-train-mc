@@ -11,10 +11,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Server → client: a spheres-band comet was launched ({@code ended == false}: where from and how fast), or it is
  * gone ({@code ended == true}). A gone comet either {@code landed} (x/y/z is where it hit, so nearby players feel
- * it) or burnt out (no position). The client flies and draws it from those alone ({@link ClientComets}), so a
+ * it, and {@code hitTrain} says whether that was the train, whose comets' tails linger) or burnt out (no position). The client flies and draws it from those alone ({@link ClientComets}), so a
  * comet costs two packets, not a particle stream per tick.
  */
-public record CometPacket(int id, boolean ended, boolean landed, double x, double y, double z,
+public record CometPacket(int id, boolean ended, boolean landed, boolean hitTrain, double x, double y, double z,
                           float vx, float vy, float vz) implements CustomPacketPayload {
 
     public static final Type<CometPacket> TYPE =
@@ -24,15 +24,15 @@ public record CometPacket(int id, boolean ended, boolean landed, double x, doubl
         StreamCodec.of(CometPacket::encode, CometPacket::decode);
 
     public static CometPacket launched(int id, double x, double y, double z, double vx, double vy, double vz) {
-        return new CometPacket(id, false, false, x, y, z, (float) vx, (float) vy, (float) vz);
+        return new CometPacket(id, false, false, false, x, y, z, (float) vx, (float) vy, (float) vz);
     }
 
     public static CometPacket ended(int id) {
-        return new CometPacket(id, true, false, 0.0, 0.0, 0.0, 0F, 0F, 0F);
+        return new CometPacket(id, true, false, false, 0.0, 0.0, 0.0, 0F, 0F, 0F);
     }
 
-    public static CometPacket landed(int id, double x, double y, double z) {
-        return new CometPacket(id, true, true, x, y, z, 0F, 0F, 0F);
+    public static CometPacket landed(int id, boolean hitTrain, double x, double y, double z) {
+        return new CometPacket(id, true, true, hitTrain, x, y, z, 0F, 0F, 0F);
     }
 
     private static void encode(FriendlyByteBuf buf, CometPacket p) {
@@ -43,7 +43,10 @@ public record CometPacket(int id, boolean ended, boolean landed, double x, doubl
         buf.writeDouble(p.x);
         buf.writeDouble(p.y);
         buf.writeDouble(p.z);
-        if (p.ended) return;
+        if (p.ended) {
+            buf.writeBoolean(p.hitTrain);
+            return;
+        }
         buf.writeFloat(p.vx);
         buf.writeFloat(p.vy);
         buf.writeFloat(p.vz);
@@ -52,9 +55,11 @@ public record CometPacket(int id, boolean ended, boolean landed, double x, doubl
     private static CometPacket decode(FriendlyByteBuf buf) {
         int id = buf.readVarInt();
         if (buf.readBoolean()) {
-            return buf.readBoolean() ? landed(id, buf.readDouble(), buf.readDouble(), buf.readDouble()) : ended(id);
+            if (!buf.readBoolean()) return ended(id);
+            double x = buf.readDouble(), y = buf.readDouble(), z = buf.readDouble();
+            return landed(id, buf.readBoolean(), x, y, z);
         }
-        return new CometPacket(id, false, false, buf.readDouble(), buf.readDouble(), buf.readDouble(),
+        return new CometPacket(id, false, false, false, buf.readDouble(), buf.readDouble(), buf.readDouble(),
             buf.readFloat(), buf.readFloat(), buf.readFloat());
     }
 

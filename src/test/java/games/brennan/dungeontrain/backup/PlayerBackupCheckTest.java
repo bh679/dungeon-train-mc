@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.data.InstallKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -28,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class PlayerBackupCheckTest {
 
     private static final long TAKEN = 1_796_969_008_725L;
+
+    private static final ResourceLocation MINED = ResourceLocation.parse("minecraft:story/mine_stone");
 
     @TempDir Path keyDir;
     @TempDir Path spoolDir;
@@ -66,7 +71,9 @@ final class PlayerBackupCheckTest {
         CompoundTag playerdata = new CompoundTag();
         playerdata.putString("probe", "playerdata");
         return PlayerBackupSnapshot.finish(
-            new PlayerBackupSnapshot.Captured(player, "José", meta, items, chest, playerdata, TAKEN), null);
+            new PlayerBackupSnapshot.Captured(player, "José", meta, items, chest, playerdata,
+                Map.of("hard", Map.of("health", 2)), TAKEN), null,
+            Map.of("hard", new PlayerProgressSnapshot.Advancements(Set.of(MINED), Set.of(), Map.of(), false)));
     }
 
     private static JsonObject json(String s) {
@@ -86,6 +93,21 @@ final class PlayerBackupCheckTest {
         assertEquals("ok", sent.remove("fileCheck").getAsString());
         assertEquals(json(body()), sent, "the seal stays here; nothing else changes");
         assertEquals(TAKEN, sent.get("takenAt").getAsLong());
+    }
+
+    @Test
+    @DisplayName("progress goes up with the items, and editing it is caught")
+    void progress() {
+        String waiting = PlayerBackupCheck.seal(player, body());
+        JsonObject sent = json(PlayerBackupCheck.mark(waiting));
+        assertEquals("ok", sent.get("fileCheck").getAsString());
+        JsonObject perks = sent.getAsJsonObject("progress").getAsJsonObject("perks").getAsJsonObject("hard");
+        assertEquals(2, perks.get("health").getAsInt());
+        assertTrue(sent.getAsJsonObject("progress").getAsJsonObject("advancements").has("hard"));
+
+        JsonObject edited = json(waiting);
+        edited.getAsJsonObject("progress").getAsJsonObject("perks").getAsJsonObject("hard").addProperty("health", 99);
+        assertEquals("changed", check(edited.toString()));
     }
 
     @Test
