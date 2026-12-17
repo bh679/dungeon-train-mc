@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.RepoPaths;
 import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
 import games.brennan.dungeontrain.client.perks.host.SkyHost;
 import games.brennan.dungeontrain.perks.host.CarriageHost;
@@ -28,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class PerksBoundaryTest {
 
-    private static final Path ROOT = Path.of("src/main/java/games/brennan/dungeontrain");
+    private static final Path ROOT = RepoPaths.root().resolve("src/main/java/games/brennan/dungeontrain");
 
     private static final List<String> PERK_PACKAGES =
         List.of("perks", "client.perks", "client.enginestar", "client.constellation");
