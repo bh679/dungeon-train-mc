@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * A flower for someone who died in the Live chat: plant one with a TV or Live Eye on and the chat asks
+ * A flower (or a tree's sapling) for someone who died in the Live chat: plant one with a TV or Live Eye on and the chat asks
  * "Who do you plant this for?", with everyone whose death it told in the last five minutes ({@link LiveRecentDeaths})
  * as a button. One click, one name, and the relay tells the whole room ("Alice offered an Allium to pay respects to
  * Steve"), this player included; each client prints it in its own language ({@link #line}).

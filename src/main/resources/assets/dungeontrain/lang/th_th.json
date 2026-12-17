@@ -801,7 +801,7 @@
   "chat.dungeontrain.live.ffmpeg.button.folder": "[เปิดโฟลเดอร์]",
   "chat.dungeontrain.live.viewer_died": "%s ระหว่างดูสตรีม",
   "chat.dungeontrain.live_honour.prompt": "คุณปลูกดอกไม้นี้ให้ใคร?",
-  "chat.dungeontrain.live_honour.hover": "ปลูกดอกไม้นี้ให้ %s",
+  "chat.dungeontrain.live_honour.hover": "ปลูกสิ่งนี้ให้ %s",
   "chat.dungeontrain.live_honour.hint.0": "%s ปลูกดอกไม้เพื่อเป็นเกียรติแก่พวกเขา",
   "chat.dungeontrain.live_honour.hint.1": "%s ปลูกดอกไม้เพื่อสดุดีพวกเขา",
   "chat.dungeontrain.live_honour.hint.2": "%s ปลูกดอกไม้เพื่อไว้อาลัยแด่พวกเขา",

@@ -835,7 +835,7 @@
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Abrir carpeta]",
   "chat.dungeontrain.live.viewer_died": "%s mientras veía la emisión",
   "chat.dungeontrain.live_honour.prompt": "¿Por quién plantas esta flor?",
-  "chat.dungeontrain.live_honour.hover": "Plantar esta flor por %s",
+  "chat.dungeontrain.live_honour.hover": "Plantar esto por %s",
   "chat.dungeontrain.live_honour.hint.0": "%s. Planta una flor para honrar su memoria",
   "chat.dungeontrain.live_honour.hint.1": "%s. Planta una flor para rendirle homenaje",
   "chat.dungeontrain.live_honour.hint.2": "%s. Planta una flor para presentarle tus respetos",

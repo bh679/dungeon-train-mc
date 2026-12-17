@@ -874,7 +874,7 @@
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Открыть папку]",
   "chat.dungeontrain.live.viewer_died": "%s во время просмотра трансляции",
   "chat.dungeontrain.live_honour.prompt": "Для кого вы сажаете этот цветок?",
-  "chat.dungeontrain.live_honour.hover": "Посадить этот цветок для %s",
+  "chat.dungeontrain.live_honour.hover": "Посадить это для %s",
   "chat.dungeontrain.live_honour.hint.0": "%s. Посадите цветок, чтобы почтить этого игрока",
   "chat.dungeontrain.live_honour.hint.1": "%s. Посадите цветок, чтобы отдать дань памяти этому игроку",
   "chat.dungeontrain.live_honour.hint.2": "%s. Посадите цветок, чтобы отдать последние почести этому игроку",

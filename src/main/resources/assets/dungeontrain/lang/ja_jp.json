@@ -801,7 +801,7 @@
   "chat.dungeontrain.live.ffmpeg.button.folder": "[フォルダーを開く]",
   "chat.dungeontrain.live.viewer_died": "%s（配信を視聴中）",
   "chat.dungeontrain.live_honour.prompt": "この花を誰に捧げますか？",
-  "chat.dungeontrain.live_honour.hover": "%sのためにこの花を植える",
+  "chat.dungeontrain.live_honour.hover": "%sのためにこれを植える",
   "chat.dungeontrain.live_honour.hint.0": "%s。その栄誉を称えて花を植えよう",
   "chat.dungeontrain.live_honour.hint.1": "%s。追悼の意を込めて花を植えよう",
   "chat.dungeontrain.live_honour.hint.2": "%s。弔意を表して花を植えよう",
