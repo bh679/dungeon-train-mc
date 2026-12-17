@@ -34,7 +34,7 @@ public final class HackContainerCheck {
 
     /**
      * One item inside a container, handed over as a copy that is the visitor's to change. Returns whether it
-     * changed it; a changed copy is written back into its container.
+     * changed it; a changed copy is written back into its container. Emptying it deletes the item.
      */
     @FunctionalInterface
     public interface Visitor {
@@ -115,8 +115,7 @@ public final class HackContainerCheck {
         if (stack.has(DataComponents.CONTAINER) || stack.has(DataComponents.BUNDLE_CONTENTS)) {
             return walkBox(stack, v, handlerOf, depth) | walkBundle(stack, v, handlerOf, depth);
         }
-        walkHandler(stack, v, handlerOf, depth);
-        return false;
+        return walkHandler(stack, v, handlerOf, depth);
     }
 
     private static boolean walkBox(ItemStack stack, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
@@ -137,25 +136,31 @@ public final class HackContainerCheck {
         bundle.itemsCopy().forEach(items::add);
         boolean changed = false;
         for (ItemStack inner : items) changed |= visit(inner, v, handlerOf, depth);
-        if (changed) stack.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(items));
+        // An emptied stack must not stay: a bundle saves every entry it has.
+        if (changed) stack.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(items.stream().filter(s -> !s.isEmpty()).toList()));
         return changed;
     }
 
-    private static void walkHandler(ItemStack stack, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
+    /** True when something was written: a box holding {@code stack} must then be rewritten too. */
+    private static boolean walkHandler(ItemStack stack, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
         IItemHandler handler = handlerOf.apply(stack);
-        if (handler == null) return;
+        if (handler == null) return false;
+        boolean written = false;
         for (int slot = 0; slot < handler.getSlots(); slot++) {
             ItemStack inner = handler.getStackInSlot(slot).copy();
             if (visit(inner, v, handlerOf, depth) && handler instanceof IItemHandlerModifiable writable) {
-                writable.setStackInSlot(slot, inner);
+                writable.setStackInSlot(slot, inner.isEmpty() ? ItemStack.EMPTY : inner);
+                written = true;
             }
         }
+        return written;
     }
 
     /** One item inside (a copy, ours to change) and what it holds. True when it changed. */
     private static boolean visit(ItemStack inner, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
         if (inner.isEmpty()) return false;
         boolean changed = v.visit(inner);
+        if (inner.isEmpty()) return changed;
         return walk(inner, v, handlerOf, depth + 1) || changed;
     }
 
