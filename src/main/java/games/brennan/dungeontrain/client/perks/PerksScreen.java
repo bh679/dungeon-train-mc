@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.client.perks;
 
 import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkSpendPacket;
-import games.brennan.dungeontrain.net.PerkUnlockPacket;
+import games.brennan.dungeontrain.perks.net.PerkSpendPacket;
+import games.brennan.dungeontrain.perks.net.PerkUnlockPacket;
 import games.brennan.dungeontrain.perks.PerkRegistry;
 import games.brennan.dungeontrain.perks.PerkSolidLinks;
 import games.brennan.dungeontrain.perks.PerkTree;

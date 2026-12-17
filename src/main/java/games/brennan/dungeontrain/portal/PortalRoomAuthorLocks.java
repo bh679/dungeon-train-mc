@@ -372,7 +372,7 @@ public final class PortalRoomAuthorLocks {
         synchronized (PortalRoomAuthorLocks.class) {
             // Favourite Author: the holder's active followed authors come first when the page has them.
             Set<String> preferred = Set.copyOf(
-                games.brennan.dungeontrain.perks.effects.archivist.follow.FollowService.activeTokens(player));
+                games.brennan.dungeontrain.trainperks.follow.FollowService.activeTokens(player));
             return choose(candidates, rejected, RECENT, preferred, player.getRandom()::nextInt);
         }
     }

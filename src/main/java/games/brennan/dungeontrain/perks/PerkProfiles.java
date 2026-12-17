@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.trainperks.FirstAppleBoost;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.advancement.AdvancementProfiles;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
@@ -209,7 +210,7 @@ public final class PerkProfiles {
      * True when {@code player}'s profile says they have taken a Cosmic Apple in some past life
      * ({@link FirstAppleBoost}). A test world never reads the profile: its finds live in the world.
      */
-    static boolean firstAppleFound(ServerPlayer player) {
+    public static boolean firstAppleFound(ServerPlayer player) {
         if (!PerksGate.isOn() || PerksGate.isTestWorld()) return false;
         return PerkProfileStore.firstAppleFound(player.getUUID());
     }
@@ -218,7 +219,7 @@ public final class PerkProfiles {
      * Remember for good that the player {@code uuid} has taken a Cosmic Apple. Free Play saves it too: the
      * find was real. A test world keeps its finds in the world instead.
      */
-    static void markFirstAppleFound(java.util.UUID uuid) {
+    public static void markFirstAppleFound(java.util.UUID uuid) {
         if (!PerksGate.isOn() || PerksGate.isTestWorld()) return;
         PerkProfileStore.markFirstAppleFound(uuid);
     }

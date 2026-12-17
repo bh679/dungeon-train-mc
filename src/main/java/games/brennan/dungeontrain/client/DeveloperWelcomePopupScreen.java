@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.client;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;

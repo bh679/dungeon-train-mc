@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.perks.effects.builder.DriftGiftMenu;
+import games.brennan.dungeontrain.trainperks.builder.DriftGiftMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;

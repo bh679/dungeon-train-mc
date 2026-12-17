@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.client.EffectCardTooltip;
+import games.brennan.dungeontrain.client.perks.draw.EffectCardTooltip;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.PerksEffectLines;
@@ -31,7 +31,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.perks.PerkEffectIcons;
 import games.brennan.dungeontrain.perks.PerkEffectsView;
-import games.brennan.dungeontrain.registry.effect.SinglePerkEffect;
+import games.brennan.dungeontrain.perks.registry.effect.SinglePerkEffect;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 

@@ -511,7 +511,7 @@ public final class SkyboxPunchRenderer {
     /** How tall a variant's hole is, in blocks: the constellation window is carpet-thin. */
     static double heightOf(SkyboxSky sky) {
         return switch (sky) {
-            case CONSTELLATION -> games.brennan.dungeontrain.block.ConstellationBlocks.WINDOW_HEIGHT;
+            case CONSTELLATION -> games.brennan.dungeontrain.perks.block.ConstellationBlocks.WINDOW_HEIGHT;
             case ENGINE_STAR -> SkyboxSky.ENGINE_STAR_HEIGHT;
             default -> 1.0;
         };

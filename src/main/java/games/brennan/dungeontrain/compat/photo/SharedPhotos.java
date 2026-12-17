@@ -39,7 +39,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import games.brennan.dungeontrain.perks.effects.archivist.follow.FollowService;
+import games.brennan.dungeontrain.trainperks.follow.FollowService;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;

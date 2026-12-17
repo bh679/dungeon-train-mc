@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.compat.DungeonTotemsMorphBridge;
+import games.brennan.dungeontrain.perks.compat.DungeonTotemsMorphBridge;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowEffect;

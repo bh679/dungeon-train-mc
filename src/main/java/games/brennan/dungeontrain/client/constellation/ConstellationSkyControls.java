@@ -83,7 +83,7 @@ public final class ConstellationSkyControls {
         boolean fresh = event.isAttack() ? attackReleased : useReleased;
         if (!fresh || mc.player == null) return false;
         boolean apple = event.isUseItem()
-            && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(mc.player.getItemInHand(event.getHand()));
+            && games.brennan.dungeontrain.perks.item.CosmicAppleItem.isCosmicApple(mc.player.getItemInHand(event.getHand()));
         if (apple) {
             useReleased = false; // held through the eat: not fresh again until let go
             return false;
@@ -109,7 +109,7 @@ public final class ConstellationSkyControls {
     public static void onStartApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getEntity() != mc.player || !event.getEntity().level().isClientSide()) return;
-        if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) return;
+        if (!games.brennan.dungeontrain.perks.item.CosmicAppleItem.isCosmicApple(event.getItem())) return;
         float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
         if (ConstellationClient.patchOpen() && ConstellationGeometry.movesFrom(yaw, pitch)) {
             ConstellationClient.OPENING.reset(); // a fresh crack, where they are looking
@@ -121,7 +121,7 @@ public final class ConstellationSkyControls {
     @SubscribeEvent
     public static void onAteApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish event) {
         if (event.getEntity() == Minecraft.getInstance().player && event.getEntity().level().isClientSide()
-            && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) {
+            && games.brennan.dungeontrain.perks.item.CosmicAppleItem.isCosmicApple(event.getItem())) {
             ConstellationClient.EATING.finished(); // hold the crack open while the carpet arrives
         }
         faceApple(event.getEntity(), event.getItem(), !ConstellationClient.patchOpen());
@@ -131,7 +131,7 @@ public final class ConstellationSkyControls {
                                   boolean turn) {
         Minecraft mc = Minecraft.getInstance();
         if (!turn || entity != mc.player || !entity.level().isClientSide()) return;
-        if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(item)) return;
+        if (!games.brennan.dungeontrain.perks.item.CosmicAppleItem.isCosmicApple(item)) return;
         ConstellationGeometry.aimAt(mc.player.getYRot(), mc.player.getXRot());
     }
 

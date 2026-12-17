@@ -7,7 +7,7 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveTakeoverClient.PollLine;
 import games.brennan.dungeontrain.perks.effects.archivist.ArchivistPerks;
-import games.brennan.dungeontrain.perks.effects.archivist.VoteWeight;
+import games.brennan.dungeontrain.trainperks.VoteWeight;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;

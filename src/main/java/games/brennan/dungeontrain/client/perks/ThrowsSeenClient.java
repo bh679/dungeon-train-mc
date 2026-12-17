@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * Client copy of the Throwables this player has thrown in any life
- * ({@link games.brennan.dungeontrain.net.ThrowsSeenSyncPacket}). Cleared on logout: the next server sends its own.
+ * ({@link games.brennan.dungeontrain.perks.net.ThrowsSeenSyncPacket}). Cleared on logout: the next server sends its own.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class ThrowsSeenClient {

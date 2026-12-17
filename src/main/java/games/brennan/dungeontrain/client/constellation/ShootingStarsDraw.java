@@ -7,7 +7,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import games.brennan.dungeontrain.client.SkyDomeDraw;
+import games.brennan.dungeontrain.client.perks.draw.SkyDomeDraw;
 import java.util.List;
 import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;

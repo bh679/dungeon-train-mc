@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.client.trainperks.FollowingChip;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.CommonComponents;

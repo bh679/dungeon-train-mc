@@ -5,7 +5,7 @@ import games.brennan.adventureitemstats.api.StatsModifier;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.difficulty.ItemStatLevelScaling;
-import games.brennan.dungeontrain.net.CraftLevelTierPacket;
+import games.brennan.dungeontrain.perks.net.CraftLevelTierPacket;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.TierOnePerks;
 import games.brennan.dungeontrain.registry.ModDataAttachments;

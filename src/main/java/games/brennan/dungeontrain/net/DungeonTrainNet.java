@@ -1,5 +1,14 @@
 package games.brennan.dungeontrain.net;
 
+import games.brennan.dungeontrain.perks.net.CraftLevelTierPacket;
+import games.brennan.dungeontrain.perks.net.OpenPerksMenuPacket;
+import games.brennan.dungeontrain.perks.net.PerkBalancesPacket;
+import games.brennan.dungeontrain.perks.net.PerkLivesPacket;
+import games.brennan.dungeontrain.perks.net.PerkRefusedPacket;
+import games.brennan.dungeontrain.perks.net.PerkSpendPacket;
+import games.brennan.dungeontrain.perks.net.PerkStatePacket;
+import games.brennan.dungeontrain.perks.net.PerkUnlockPacket;
+import games.brennan.dungeontrain.perks.net.ThrowsSeenSyncPacket;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.effects.hoarder.ChestSensePacket;
 import games.brennan.dungeontrain.perks.effects.trader.RerollTradesRequestPacket;
@@ -238,12 +247,12 @@ public final class DungeonTrainNet {
         registrar.playToClient(ChestSensePacket.TYPE,
             ChestSensePacket.STREAM_CODEC,
             ChestSensePacket::handle);
-        registrar.playToClient(games.brennan.dungeontrain.perks.effects.archivist.follow.FollowsSyncPacket.TYPE,
-            games.brennan.dungeontrain.perks.effects.archivist.follow.FollowsSyncPacket.STREAM_CODEC,
-            games.brennan.dungeontrain.perks.effects.archivist.follow.FollowsSyncPacket::handle);
-        registrar.playToServer(games.brennan.dungeontrain.perks.effects.archivist.follow.FollowRequestPacket.TYPE,
-            games.brennan.dungeontrain.perks.effects.archivist.follow.FollowRequestPacket.STREAM_CODEC,
-            games.brennan.dungeontrain.perks.effects.archivist.follow.FollowRequestPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.trainperks.follow.FollowsSyncPacket.TYPE,
+            games.brennan.dungeontrain.trainperks.follow.FollowsSyncPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.trainperks.follow.FollowsSyncPacket::handle);
+        registrar.playToServer(games.brennan.dungeontrain.trainperks.follow.FollowRequestPacket.TYPE,
+            games.brennan.dungeontrain.trainperks.follow.FollowRequestPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.trainperks.follow.FollowRequestPacket::handle);
         registrar.playToClient(RerollTradesStatusPacket.TYPE,
             RerollTradesStatusPacket.STREAM_CODEC,
             RerollTradesStatusPacket::handle);

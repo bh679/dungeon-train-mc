@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.perks;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkLivesPacket;
+import games.brennan.dungeontrain.perks.net.PerkLivesPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;

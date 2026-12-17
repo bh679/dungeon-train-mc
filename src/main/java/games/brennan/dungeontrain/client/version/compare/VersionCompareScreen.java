@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.client.version.compare;
 
 import games.brennan.dungeontrain.client.ClientLanguage;
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.shaders.ShaderDetailPane;
 import games.brennan.dungeontrain.client.version.LauncherDetector;
 import games.brennan.dungeontrain.narrative.PluralRules;

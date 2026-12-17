@@ -5,7 +5,7 @@ import games.brennan.dungeontrain.client.perks.EngineStarDetails;
 import games.brennan.dungeontrain.client.perks.PathDenial;
 import games.brennan.dungeontrain.client.perks.PerkMenuSnapshot;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkSpendPacket;
+import games.brennan.dungeontrain.perks.net.PerkSpendPacket;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
 import net.minecraft.Util;

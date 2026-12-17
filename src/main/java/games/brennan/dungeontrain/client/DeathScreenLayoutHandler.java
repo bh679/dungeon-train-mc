@@ -194,7 +194,7 @@ public final class DeathScreenLayoutHandler {
             try {
                 DungeonTrainWorldData dt = DungeonTrainWorldData.get(overworld);
                 // "Board anew" from a perks test world boards another one; from any other world, not.
-                games.brennan.dungeontrain.perks.PendingPerksTest.set(dt != null && dt.isPerksTest());
+                games.brennan.dungeontrain.trainperks.PendingPerksTest.set(dt != null && dt.isPerksTest());
                 if (dt != null && dt.dims() != null) {
                     PendingWorldChoices.set(
                             dt.getTrainY(),

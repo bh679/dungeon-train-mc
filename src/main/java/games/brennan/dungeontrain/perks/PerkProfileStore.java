@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.trainperks.FirstAppleBoost;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
 import net.minecraft.nbt.CompoundTag;

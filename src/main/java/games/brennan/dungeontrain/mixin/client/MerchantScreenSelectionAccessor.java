@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 /**
  * Writes {@link MerchantScreen}'s private selected trade and scroll. Reroll Trades replaces the whole
  * offer list, which can be shorter than before; vanilla's render reads {@code offers.get(shopItem)}
- * without a bounds check, so {@link games.brennan.dungeontrain.client.RestockVillagerButton} puts the
+ * without a bounds check, so {@link games.brennan.dungeontrain.client.perks.feature.RestockVillagerButton} puts the
  * selection back on the first trade when the rerolled list arrives.
  */
 @Mixin(MerchantScreen.class)

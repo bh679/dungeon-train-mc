@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.item;
 
+import games.brennan.dungeontrain.perks.item.CosmicAppleItem;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.client.trainperks.FollowingChip;
 import games.brennan.dungeontrain.perks.PerkRegistry;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.PerkTree;

@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.client.PerkClientState;
+import games.brennan.dungeontrain.client.perks.state.PerkClientState;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkStatePacket;
+import games.brennan.dungeontrain.perks.net.PerkStatePacket;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;

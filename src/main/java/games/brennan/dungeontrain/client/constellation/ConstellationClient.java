@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.constellation;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.block.ConstellationBlocks;
+import games.brennan.dungeontrain.perks.block.ConstellationBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -79,7 +79,7 @@ public final class ConstellationClient {
             alpha = 0f;
             return;
         }
-        if (player.isDeadOrDying() || !games.brennan.dungeontrain.client.PerkClientBalances.appleOpensSky()
+        if (player.isDeadOrDying() || !games.brennan.dungeontrain.client.perks.state.PerkClientBalances.appleOpensSky()
             || !ConstellationBlocks.active()) {
             GAZE.close();
         }
@@ -174,7 +174,7 @@ public final class ConstellationClient {
         ConstellationSky.tick();
         Minecraft mc = Minecraft.getInstance();
         tickEating(mc.player);
-        GAZE.points(games.brennan.dungeontrain.client.PerkClientBalances.activePoints(), net.minecraft.Util.getMillis());
+        GAZE.points(games.brennan.dungeontrain.client.perks.state.PerkClientBalances.activePoints(), net.minecraft.Util.getMillis());
         if (patchOpen() && mc.level != null && mc.player != null) {
             // The directions are worked out once a refresh, on its first tick.
             ConstellationOcclusion.tick(mc.level, mc.player.getEyePosition(), ConstellationSky::starDirections,
@@ -188,8 +188,8 @@ public final class ConstellationClient {
     /** Is the player eating a cosmic apple that will open the sky? Feeds {@link #EATING}. */
     private static void tickEating(LocalPlayer player) {
         boolean skyApple = player != null && !player.isSpectator() && player.isUsingItem()
-            && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(player.getUseItem())
-            && games.brennan.dungeontrain.client.PerkClientBalances.appleOpensSky()
+            && games.brennan.dungeontrain.perks.item.CosmicAppleItem.isCosmicApple(player.getUseItem())
+            && games.brennan.dungeontrain.client.perks.state.PerkClientBalances.appleOpensSky()
             && ConstellationBlocks.active();
         if (skyApple) {
             EATING.tick(true, player.getUseItemRemainingTicks(), player.getUseItem().getUseDuration(player));

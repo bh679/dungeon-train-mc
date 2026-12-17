@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.registry.effect.PerkCooldownEffect;
+import games.brennan.dungeontrain.perks.registry.effect.PerkCooldownEffect;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;

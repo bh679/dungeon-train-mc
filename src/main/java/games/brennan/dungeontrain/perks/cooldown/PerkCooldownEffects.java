@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.function.ToLongFunction;
 
 /**
- * Shows each perk with a cooldown as a {@link games.brennan.dungeontrain.registry.effect.PerkCooldownEffect}:
+ * Shows each perk with a cooldown as a {@link games.brennan.dungeontrain.perks.registry.effect.PerkCooldownEffect}:
  * while it recharges, a timed effect (amplifier {@link #COOLING}) whose time left is the perk's own;
  * once ready, an untimed one (amplifier {@link #READY}) drawn in colour. The perk's saved ready time
  * stays the only truth: once a second (and straight after a cooldown starts, via {@link #sync}) the

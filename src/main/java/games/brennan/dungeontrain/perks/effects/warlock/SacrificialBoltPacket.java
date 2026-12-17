@@ -36,6 +36,6 @@ public record SacrificialBoltPacket(double x, double y, double z, float damageHp
 
     public static void handle(SacrificialBoltPacket packet, IPayloadContext ctx) {
         if (!FMLEnvironment.dist.isClient()) return;
-        ctx.enqueueWork(() -> games.brennan.dungeontrain.client.warlock.SacrificialBoltClient.onBolt(packet));
+        ctx.enqueueWork(() -> games.brennan.dungeontrain.client.perks.feature.SacrificialBoltClient.onBolt(packet));
     }
 }

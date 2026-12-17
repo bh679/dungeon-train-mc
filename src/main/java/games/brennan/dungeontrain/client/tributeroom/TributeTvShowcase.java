@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
+import games.brennan.dungeontrain.client.perks.draw.ScreenToTexture;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.NarrativeDeathScreen;
 import games.brennan.dungeontrain.client.live.LiveFeedSource;

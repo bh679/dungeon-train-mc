@@ -282,11 +282,11 @@ public final class ConstellationWindowPlacement {
     }
 
     /**
-     * The body as the carpet counts it: widened by {@link games.brennan.dungeontrain.block.ConstellationBlocks#CARPET_REACH}
+     * The body as the carpet counts it: widened by {@link games.brennan.dungeontrain.perks.block.ConstellationBlocks#CARPET_REACH}
      * on X and Z, so the carpet stays while the player is anywhere in the 2x2 square centred on it.
      */
     static AABB reachOf(AABB body) {
-        double r = games.brennan.dungeontrain.block.ConstellationBlocks.CARPET_REACH;
+        double r = games.brennan.dungeontrain.perks.block.ConstellationBlocks.CARPET_REACH;
         return body.inflate(r, 0, r).deflate(1.0e-3);
     }
 

@@ -610,7 +610,7 @@ public final class DevQuickWorldHandler {
     private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
                                      ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean perksTest) {
         // Every New World says whether it is a perks test world, so a stale answer never carries.
-        games.brennan.dungeontrain.perks.PendingPerksTest.set(perksTest);
+        games.brennan.dungeontrain.trainperks.PendingPerksTest.set(perksTest);
         Minecraft mc = Minecraft.getInstance();
         mc.options.tutorialStep = TutorialSteps.NONE;
         mc.options.save();

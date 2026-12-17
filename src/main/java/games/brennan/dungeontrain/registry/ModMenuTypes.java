@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.engine.EngineMenu;
-import games.brennan.dungeontrain.perks.effects.builder.DriftGiftMenu;
+import games.brennan.dungeontrain.trainperks.builder.DriftGiftMenu;
 import games.brennan.dungeontrain.player.FreePlayEnderChestMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;

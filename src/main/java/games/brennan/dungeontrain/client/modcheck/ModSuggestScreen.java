@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.modcheck;
 
 import games.brennan.dungeontrain.cheat.ModSuggestClient;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;

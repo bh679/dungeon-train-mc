@@ -443,7 +443,7 @@ final class ConstellationOcclusion {
 
     /** Anything with a shape counts: solid blocks, glass, leaves, slabs. Not air, fluids or the patch's own blocks. */
     private static boolean blocks(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
-        if (state.isAir() || games.brennan.dungeontrain.block.ConstellationBlocks.isLive(state)) return false;
+        if (state.isAir() || games.brennan.dungeontrain.perks.block.ConstellationBlocks.isLive(state)) return false;
         return !state.getShape(getter, pos).isEmpty();
     }
 
@@ -452,7 +452,7 @@ final class ConstellationOcclusion {
      * blocks are not.
      */
     static boolean opaque(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
-        return !games.brennan.dungeontrain.block.ConstellationBlocks.isLive(state) && state.isSolidRender(getter, pos);
+        return !games.brennan.dungeontrain.perks.block.ConstellationBlocks.isLive(state) && state.isSolidRender(getter, pos);
     }
 
     /** Whether the cell at {@code (x, y, z)} is {@link #opaque}. */

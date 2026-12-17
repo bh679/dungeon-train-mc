@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.client.PerkClientBalances;
-import games.brennan.dungeontrain.client.PerkClientState;
+import games.brennan.dungeontrain.client.perks.state.PerkClientBalances;
+import games.brennan.dungeontrain.client.perks.state.PerkClientState;
 import games.brennan.dungeontrain.perks.PerkState;
 import games.brennan.dungeontrain.perks.PerkTree;
 import net.minecraft.client.Minecraft;

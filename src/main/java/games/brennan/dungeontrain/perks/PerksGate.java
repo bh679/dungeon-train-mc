@@ -24,7 +24,7 @@ import org.slf4j.Logger;
  *
  * <p>The server side mirrors the world flag into a static at overworld load (as
  * {@code KeepInventoryIntegrity} does), so the hot paths never touch SavedData. The client side
- * learns it with every {@link games.brennan.dungeontrain.net.PerkStatePacket}.</p>
+ * learns it with every {@link games.brennan.dungeontrain.perks.net.PerkStatePacket}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class PerksGate {

@@ -297,7 +297,7 @@ public final class SkyboxBlockIndex {
                     for (int x = 0; x < 16; x++) {
                         if (section.getBlockState(x, y, z).getBlock() instanceof SkyboxBlock block
                             && (block.sky() != SkyboxSky.CONSTELLATION
-                                || games.brennan.dungeontrain.block.ConstellationBlocks.active())
+                                || games.brennan.dungeontrain.perks.block.ConstellationBlocks.active())
                             && (block.sky() != SkyboxSky.ENGINE_STAR
                                 || games.brennan.dungeontrain.perks.PerksGate.isOnClient())) {
                             out.computeIfAbsent(block.sky(), k -> new ArrayList<>())

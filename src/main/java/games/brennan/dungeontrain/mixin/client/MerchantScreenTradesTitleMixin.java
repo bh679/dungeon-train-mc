@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import games.brennan.dungeontrain.client.RestockVillagerButton;
+import games.brennan.dungeontrain.client.perks.feature.RestockVillagerButton;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;

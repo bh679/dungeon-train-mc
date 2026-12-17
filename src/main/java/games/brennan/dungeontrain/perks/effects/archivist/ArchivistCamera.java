@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.archivist;
 
-import games.brennan.dungeontrain.compat.FineInstantSlide;
+import games.brennan.dungeontrain.perks.compat.FineInstantSlide;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import io.github.mortuusars.exposure_polaroid.world.item.camera.InstantCameraAttachment;

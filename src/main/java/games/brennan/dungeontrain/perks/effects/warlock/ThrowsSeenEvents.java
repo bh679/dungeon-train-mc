@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.perks.effects.warlock;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.ThrowsSeenSyncPacket;
+import games.brennan.dungeontrain.perks.net.ThrowsSeenSyncPacket;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;

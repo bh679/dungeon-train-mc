@@ -12,7 +12,7 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.block.ConstellationBlocks;
+import games.brennan.dungeontrain.perks.block.ConstellationBlocks;
 import games.brennan.dungeontrain.block.SkyboxSky;
 import games.brennan.dungeontrain.client.skybox.SkyboxBlockIndex;
 import net.minecraft.client.Minecraft;

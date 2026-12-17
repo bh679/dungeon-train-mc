@@ -312,19 +312,19 @@ public final class ModDataAttachments {
         );
 
     /** Favourite Author: the relay's list of followed authors, mirrored; {@code copyOnDeath}, it outlives lives. */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.effects.archivist.follow.AuthorFollows>> PERK_FOLLOWS =
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.trainperks.follow.AuthorFollows>> PERK_FOLLOWS =
         TYPES.register("perk_follows",
-            () -> AttachmentType.<games.brennan.dungeontrain.perks.effects.archivist.follow.AuthorFollows>builder(games.brennan.dungeontrain.perks.effects.archivist.follow.AuthorFollows::empty)
-                .serialize(games.brennan.dungeontrain.perks.effects.archivist.follow.AuthorFollows.CODEC, f -> !f.isEmpty())
+            () -> AttachmentType.<games.brennan.dungeontrain.trainperks.follow.AuthorFollows>builder(games.brennan.dungeontrain.trainperks.follow.AuthorFollows::empty)
+                .serialize(games.brennan.dungeontrain.trainperks.follow.AuthorFollows.CODEC, f -> !f.isEmpty())
                 .copyOnDeath()
                 .build()
         );
 
     /** Favourite Author: books and photos found this life per author (per life, not copied). */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.effects.archivist.follow.FollowFinds>> PERK_FOLLOW_FINDS =
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.trainperks.follow.FollowFinds>> PERK_FOLLOW_FINDS =
         TYPES.register("perk_follow_finds",
-            () -> AttachmentType.<games.brennan.dungeontrain.perks.effects.archivist.follow.FollowFinds>builder(games.brennan.dungeontrain.perks.effects.archivist.follow.FollowFinds::empty)
-                .serialize(games.brennan.dungeontrain.perks.effects.archivist.follow.FollowFinds.CODEC, f -> !f.isEmpty())
+            () -> AttachmentType.<games.brennan.dungeontrain.trainperks.follow.FollowFinds>builder(games.brennan.dungeontrain.trainperks.follow.FollowFinds::empty)
+                .serialize(games.brennan.dungeontrain.trainperks.follow.FollowFinds.CODEC, f -> !f.isEmpty())
                 .build()
         );
 

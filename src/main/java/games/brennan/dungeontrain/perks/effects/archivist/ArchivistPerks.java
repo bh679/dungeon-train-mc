@@ -1,11 +1,12 @@
 package games.brennan.dungeontrain.perks.effects.archivist;
 
+import games.brennan.dungeontrain.trainperks.VoteWeight;
 import games.brennan.dungeontrain.perks.BuiltPerks;
 import games.brennan.dungeontrain.perks.PerkEffects;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.PerkStats.Unit;
-import games.brennan.dungeontrain.perks.effects.archivist.follow.FavouriteAuthor;
-import games.brennan.dungeontrain.perks.effects.archivist.follow.FollowsClientState;
+import games.brennan.dungeontrain.trainperks.follow.FavouriteAuthor;
+import games.brennan.dungeontrain.trainperks.follow.FollowsClientState;
 
 /**
  * The Archivist class's tier 2/3 perk ids (kebab-case slugs of the tree's perk names). Rank is read

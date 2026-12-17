@@ -50,7 +50,7 @@ public final class SharedGroupDrift {
         if (stageId == null || stageId.isEmpty()) return false;
         long groupIndex = Math.floorDiv((long) anchorPIdx, Math.max(1, groupSize));
         return SharedCarriageRolls.groupDrifts(seed, groupIndex,
-            games.brennan.dungeontrain.perks.tier1.DriftChance.boosted(DungeonTrainConfig.getSharedGroupChance(), driftRank));
+            games.brennan.dungeontrain.trainperks.DriftChance.boosted(DungeonTrainConfig.getSharedGroupChance(), driftRank));
     }
 
     /**

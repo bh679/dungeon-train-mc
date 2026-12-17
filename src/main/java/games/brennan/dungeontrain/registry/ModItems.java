@@ -76,21 +76,21 @@ public final class ModItems {
      */
     /**
      * Edible loot finds, three tiers of active perk points for this life
-     * ({@link games.brennan.dungeontrain.item.CosmicAppleItem}); deeper carriages hold the rarer ones
-     * ({@link games.brennan.dungeontrain.perks.CosmicAppleDrops}).
+     * ({@link games.brennan.dungeontrain.perks.item.CosmicAppleItem}); deeper carriages hold the rarer ones
+     * ({@link games.brennan.dungeontrain.trainperks.CosmicAppleDrops}).
      */
     public static final DeferredItem<Item> COSMIC_APPLE = ITEMS.register(
         "cosmic_apple",
-        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(new Item.Properties().stacksTo(8), 1)
+        () -> new games.brennan.dungeontrain.perks.item.CosmicAppleItem(new Item.Properties().stacksTo(8), 1)
     );
     public static final DeferredItem<Item> CELESTIAL_BITE = ITEMS.register(
         "celestial_bite",
-        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(
+        () -> new games.brennan.dungeontrain.perks.item.CosmicAppleItem(
             new Item.Properties().stacksTo(8).rarity(Rarity.RARE), 5)
     );
     public static final DeferredItem<Item> VIOLET_CORE = ITEMS.register(
         "violet_core",
-        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(
+        () -> new games.brennan.dungeontrain.perks.item.CosmicAppleItem(
             new Item.Properties().stacksTo(8).rarity(Rarity.EPIC), 10)
     );
 

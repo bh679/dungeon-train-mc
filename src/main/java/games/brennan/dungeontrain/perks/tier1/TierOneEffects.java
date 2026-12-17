@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perks.tier1;
 
+import games.brennan.dungeontrain.trainperks.DriftChance;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.perks.BuiltPerks;
 import games.brennan.dungeontrain.perks.PerkEffects;
