@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.PerkSpendPacket;
 import games.brennan.dungeontrain.net.PerkUnlockPacket;
 import games.brennan.dungeontrain.perks.PerkRegistry;
+import games.brennan.dungeontrain.perks.PerkSolidLinks;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
 import games.brennan.dungeontrain.perks.PerkUnlocks;
@@ -500,6 +501,22 @@ public final class PerksScreen extends Screen {
         return now;
     }
 
+    private Map<String, Integer> solidFor;
+    private Set<PerkTree.Link> solidLinks = Set.of();
+
+    /**
+     * The chords gone solid this life ({@link PerkSolidLinks}), worked out again only when the points change.
+     * On death they come from every point held at death, so none switches while the rings drain.
+     */
+    private Set<PerkTree.Link> solidLinks(PerkMenuSnapshot snap) {
+        Map<String, Integer> active = death == null ? snap.active() : death.carried().active();
+        if (active != solidFor) {
+            solidFor = active;
+            solidLinks = PerkSolidLinks.of(tree, active.keySet());
+        }
+        return solidLinks;
+    }
+
     private long choiceReadAt = Long.MIN_VALUE;
 
     /**
@@ -668,7 +685,7 @@ public final class PerksScreen extends Screen {
         double skyFade = layer(MenuReveal.Stage.STARS, fade);
         SkyDraw.glow(g, gx, gy, 256 * view.zoom(), SkyDraw.withAlpha(SkyPalette.GOLD, 0.07 * skyFade));
         stars.render(g, view, width, skyH(), now, skyFade);
-        LinkPainter.render(g, drawn, snap, vis, view, width, skyH(), perkFade);
+        LinkPainter.render(g, drawn, snap, solidLinks(snap), vis, view, width, skyH(), perkFade);
         // perk names take their spots first; the class titles then move around them
         boolean spendable = fromApple && snap.canAffordRank() && spentAt == 0;
         Map<String, int[]> names = layoutNames(List.of());

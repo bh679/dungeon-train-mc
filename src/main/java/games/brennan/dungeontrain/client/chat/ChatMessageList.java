@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.chat;
 
+import games.brennan.dungeontrain.chat.ChatClick;
+import games.brennan.dungeontrain.client.ChatClickActions;
 import games.brennan.dungeontrain.client.chat.emoji.EmojiText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -442,7 +444,7 @@ public final class ChatMessageList extends AbstractWidget {
             if (!isWithin(mouseX, mouseY)) {
                 return false;
             }
-            String link = linkAt(mouseX, mouseY);
+            net.minecraft.network.chat.ClickEvent link = linkAt(mouseX, mouseY);
             if (link != null) {
                 openLink(link);
                 return true;
@@ -454,7 +456,7 @@ public final class ChatMessageList extends AbstractWidget {
             return true;
         }
         if (isWithin(mouseX, mouseY)) {
-            String link = selected ? linkAt(mouseX, mouseY) : null;
+            net.minecraft.network.chat.ClickEvent link = selected ? linkAt(mouseX, mouseY) : null;
             if (link != null) {
                 openLink(link);
                 return true;
@@ -658,8 +660,8 @@ public final class ChatMessageList extends AbstractWidget {
         return link.length() > "https://".length() ? link : null;
     }
 
-    /** The link of the "[View it]" line under {@code (mx,my)}, or null. */
-    private String linkAt(double mx, double my) {
+    /** The link under {@code (mx,my)}, a "[View it]" line's or one inside the text, or null. */
+    private net.minecraft.network.chat.ClickEvent linkAt(double mx, double my) {
         int cTop = contentTop();
         if (status != null || my < cTop || my > cTop + contentHeight() || mx < getX() + PAD) return null;
         int y = cTop - scroll;
@@ -668,12 +670,15 @@ public final class ChatMessageList extends AbstractWidget {
             for (Line line : e.lines) {
                 if (my >= ly && my < ly + font.lineHeight) {
                     int x = getX() + PAD + line.indent;
-                    if (line.url != null && mx <= x + font.width(line.seq)) return line.url;
-                    // A markdown link inside the text: the style under the cursor carries its address.
+                    if (line.url != null && mx <= x + font.width(line.seq)) {
+                        return new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.OPEN_URL, line.url);
+                    }
+                    // A link inside the text: the style under the cursor carries its address, or a DT action (a setting).
                     net.minecraft.network.chat.Style style = font.getSplitter().componentStyleAtWidth(line.seq, (int) mx - x);
                     net.minecraft.network.chat.ClickEvent click = style == null ? null : style.getClickEvent();
-                    if (click != null && click.getAction() == net.minecraft.network.chat.ClickEvent.Action.OPEN_URL) {
-                        return click.getValue();
+                    if (click != null && (click.getAction() == net.minecraft.network.chat.ClickEvent.Action.OPEN_URL
+                            || ChatClick.parse(click.getValue()) != null)) {
+                        return click;
                     }
                 }
                 ly += font.lineHeight;
@@ -682,9 +687,10 @@ public final class ChatMessageList extends AbstractWidget {
         return null;
     }
 
-    /** Ask before leaving the game for {@code url}, as vanilla chat links do. */
-    private static void openLink(String url) {
+    /** Run a DT action, or ask before leaving the game for an address, as vanilla chat links do. */
+    private static void openLink(net.minecraft.network.chat.ClickEvent link) {
+        if (ChatClickActions.handle(link)) return;
         Minecraft mc = Minecraft.getInstance();
-        ConfirmLinkScreen.confirmLinkNow(mc.screen, url);
+        ConfirmLinkScreen.confirmLinkNow(mc.screen, link.getValue());
     }
 }
