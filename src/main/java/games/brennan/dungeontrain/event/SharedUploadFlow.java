@@ -188,6 +188,7 @@ public final class SharedUploadFlow {
         int baseSeq = build.currentSeq();
         build.setCallInFlight(true);
         long now = System.currentTimeMillis();
+        build.timing().startOver(now); // whatever waits is in this save too; a failed one is tried after the hold
         SharedCarriageClient.saveWithFuel(build.relayId(), build.leaseToken(), blob.base64(), blob.text(), baseSeq,
                         build.fuel(), blob.photos())
                 .whenComplete((status, err) -> {

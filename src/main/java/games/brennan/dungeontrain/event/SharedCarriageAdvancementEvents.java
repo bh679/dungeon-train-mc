@@ -74,12 +74,18 @@ public final class SharedCarriageAdvancementEvents {
 
     /**
      * A container a player has open: where it is, which carriage it belongs to, and what was in it —
-     * both the coarse item count (the gift check) and a slot-by-slot signature (any change at all).
+     * both the coarse item count (the gift check) and a slot-by-slot signature (any change at all), which
+     * moves on to what the relay was last told when a player is saved with it open.
      * The level is carried explicitly — a carriage's blocks live in the plot level, which is not
      * necessarily the level the player themselves is standing in.
      */
     private record OpenContainer(ResourceKey<Level> levelKey, BlockPos pos, UUID subLevelId,
-                                 int itemCount, long contentsSig, double value) {}
+                                 int itemCount, long sentSig, double value) {
+        /** The relay is being told it holds {@code sig} while it is still open. */
+        OpenContainer sent(long sig) {
+            return new OpenContainer(levelKey, pos, subLevelId, itemCount, sig, value);
+        }
+    }
 
     /** What the close hook does with a storage edit — see {@link #closeAction}. */
     enum CloseAction { SEND_NOW, PARK, NONE }
@@ -146,6 +152,25 @@ public final class SharedCarriageAdvancementEvents {
     }
 
     /**
+     * A player is being saved with a container still open: what they moved so far is in that save, so park
+     * the difference for the flush every save brings on ({@code SharedCarriageEvents}).
+     */
+    @SubscribeEvent
+    public static void onPlayerSave(PlayerEvent.SaveToFile event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.getServer() == null) return;
+        OpenContainer opened = OPEN_CONTAINER.get(player.getUUID());
+        if (opened == null) return;
+        ServerLevel level = player.getServer().getLevel(opened.levelKey());
+        StorageContents.Snapshot held = level == null ? null : StorageContents.read(level, opened.pos());
+        if (held == null || held.sig() == opened.sentSig()) return;
+        SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.resolve(
+                opened.subLevelId(), opened.pos().getX(), opened.pos().getY(), opened.pos().getZ());
+        if (inst == null || inst.isCulled()) return;
+        for (BlockPos cell : StorageContents.cells(level, opened.pos())) inst.parkContainer(cell, opened.sentSig());
+        OPEN_CONTAINER.put(player.getUUID(), opened.sent(held.sig()));
+    }
+
+    /**
      * On close, re-read the storage the player opened. Its contents change no block state, so Sable's
      * block-change hook never sees them — this is the only place the edit is noticed (see
      * {@link #closeAction} for what happens to it).
@@ -168,13 +193,13 @@ public final class SharedCarriageAdvancementEvents {
         if (inst == null || inst.isCulled()) return;
         // Ahead of the action check: a swap for something better changes no count but still gives.
         DriftGenerosity.onClose(player, inst, opened.levelKey(), opened.pos(), opened.value(), after.value());
-        CloseAction action = closeAction(opened.itemCount(), after.itemCount(), opened.contentsSig(), after.sig());
+        CloseAction action = closeAction(opened.itemCount(), after.itemCount(), opened.sentSig(), after.sig());
         if (action == CloseAction.NONE) return;
         List<BlockPos> cells = StorageContents.cells(level, opened.pos());
         if (action == CloseAction.PARK) {
             // Every half shares the combined signature, so each is parked against the same baseline.
-            for (BlockPos cell : cells) inst.parkContainer(cell, opened.contentsSig());
-            LOGGER.debug("[DungeonTrain] storage changed in drifting carriage pIdx={} at {} by {} (parked until they leave or a block edit flushes).",
+            for (BlockPos cell : cells) inst.parkContainer(cell, opened.sentSig());
+            LOGGER.debug("[DungeonTrain] storage changed in drifting carriage pIdx={} at {} by {} (parked until they leave, a player is saved or a block edit flushes).",
                     inst.pIdx, opened.pos(), player.getGameProfile().getName());
             return;
         }
@@ -183,6 +208,7 @@ public final class SharedCarriageAdvancementEvents {
             inst.unparkContainer(cell);
             inst.enqueue(cell);
         }
+        inst.timing().sendNow();
         LOGGER.debug("[DungeonTrain] gift left in drifting carriage pIdx={} at {} by {} (queued for upload).",
                 inst.pIdx, opened.pos(), player.getGameProfile().getName());
         cuePhoto(player, "left a gift in a drifting carriage");

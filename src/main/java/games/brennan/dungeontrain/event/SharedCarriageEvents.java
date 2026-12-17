@@ -101,13 +101,7 @@ public final class SharedCarriageEvents {
             prefetch(level);
         }
         if (t % FLUSH_INTERVAL_TICKS == 0) {
-            for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) {
-                try {
-                    flush(inst);
-                } catch (Throwable th) {
-                    LOGGER.debug("[DungeonTrain] shared-carriage flush error for pIdx={}: {}", inst.pIdx, th.toString());
-                }
-            }
+            flushAll(level);
         }
     }
 
@@ -237,34 +231,93 @@ public final class SharedCarriageEvents {
                 DungeonTrainWorldData.get(level.getServer().overworld()).markCarriageUsed(id));
     }
 
-    /** One flusher pass for a carriage: re-baseline if asked, else upload a delta/first-submit, else heartbeat. */
-    private static void flush(SharedCarriageRegistry.Instance inst) {
-        if (inst.isCulled() || inst.isCallInFlight()) return;
-        if (inst.isOnRelay() && inst.needsRebaseline()) {
-            saveFull(inst);                              // relay's delta log near/at full → collapse it
-            return;
+    /**
+     * One flusher pass over every carriage. When anything is due the players are saved first
+     * ({@link SaveBeforeUpload}), and then everything waiting goes with it, as it all matches that save.
+     */
+    private static void flushAll(ServerLevel level) {
+        long now = System.currentTimeMillis();
+        Set<SharedCarriageRegistry.Instance> entityEdits = new HashSet<>();
+        boolean due = false;
+        for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) {
+            try {
+                due |= isDue(inst, now, entityEdits);
+            } catch (Throwable th) {
+                LOGGER.debug("[DungeonTrain] shared-carriage flush check error for pIdx={}: {}", inst.pIdx, th.toString());
+            }
         }
-        if (inst.isDetached()) {
-            inst.drainPending(); // the relay still has its own copy, so a submit would make a second; edits stay here
-            return;
+        boolean send = due && SaveBeforeUpload.ensure(level);
+        for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) {
+            try {
+                if (due && !send && !inst.isCallInFlight()) inst.timing().startOver(now); // the save failed: hold
+                flush(inst, send, entityEdits.contains(inst), now);
+            } catch (Throwable th) {
+                LOGGER.debug("[DungeonTrain] shared-carriage flush error for pIdx={}: {}", inst.pIdx, th.toString());
+            }
         }
+    }
+
+    /**
+     * Whether {@code inst} has something that should go up now. One with only its entities changed is added
+     * to {@code entityEdits}.
+     */
+    private static boolean isDue(SharedCarriageRegistry.Instance inst, long now,
+                                 Set<SharedCarriageRegistry.Instance> entityEdits) {
+        if (inst.isCulled() || inst.isCallInFlight() || inst.isDetached()) return false;
+        boolean playerSaved = inst.timing().takeSaved();
+        if (inst.isOnRelay() && inst.needsRebaseline()) return inst.timing().due(now, playerSaved) && isReadable(inst);
+        // A saved player has what they took for good: the relay's copy must lose it.
+        if (playerSaved && inst.hasParked()) inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
         if (inst.hasPending()) {
-            // A block edit is one of the two moments parked storage travels (leaving is the other), so
-            // fold it into this same upload rather than a delta of its own.
-            if (inst.hasParked()) inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
-            if (inst.isOnRelay()) flushDelta(inst, false); // leased/submitted → stream only the changed cells
-            else submitFresh(inst);                       // never uploaded → one-time full submit
-            return;
+            return inst.timing().due(now, playerSaved)
+                    && (inst.isOnRelay() || firstConsentingPlayer(inst.level) != null) && isReadable(inst);
         }
         // Entity-only edits reach the pool here. Hanging an item frame or posing an armor stand changes no
         // block, so nothing is ever enqueued for it; the sweep instead compares a live decor fingerprint
         // against the one last uploaded. Only for carriages ALREADY on the relay: a fresh carriage still
         // needs a block edit to earn its place in the pool, or the contents mobs a blank shared slot spawns
         // with would upload it untouched.
-        if (inst.isOnRelay() && inst.dueForEntityScan(System.currentTimeMillis(), ENTITY_SCAN_INTERVAL_MS)
-                && entitiesChanged(inst)) {
-            flushDelta(inst, true);
+        if (!inst.isOnRelay()) return false;
+        boolean scan = inst.dueForEntityScan(now, ENTITY_SCAN_INTERVAL_MS) || playerSaved;
+        if (!scan || !entitiesChanged(inst)) return false;
+        entityEdits.add(inst);
+        return true;
+    }
+
+    private static boolean isReadable(SharedCarriageRegistry.Instance inst) {
+        SableManagedShip ship = liveShip(inst.level, inst);
+        return ship != null && CarriageEntitySnapshot.entitiesReadable(inst.level, ship);
+    }
+
+    /**
+     * One carriage's turn. {@code send}: the players were just saved, so re-baseline if asked, else upload a
+     * delta/first-submit. Otherwise only heartbeats go.
+     */
+    private static void flush(SharedCarriageRegistry.Instance inst, boolean send, boolean entitiesEdited, long now) {
+        if (inst.isCulled()) return;
+        if (inst.isCallInFlight()) {
+            if (send && (inst.hasPending() || inst.hasParked())) inst.timing().soon(now);
             return;
+        }
+        if (inst.isDetached()) {
+            inst.drainPending(); // the relay still has its own copy, so a submit would make a second; edits stay here
+            return;
+        }
+        if (send) {
+            if (inst.isOnRelay() && inst.needsRebaseline()) {
+                saveFull(inst);                          // relay's delta log near/at full → collapse it
+                return;
+            }
+            if (inst.hasParked()) inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
+            if (inst.hasPending()) {
+                if (inst.isOnRelay()) flushDelta(inst, false); // leased/submitted → stream only the changed cells
+                else submitFresh(inst);                        // never uploaded → one-time full submit
+                return;
+            }
+            if (entitiesEdited) {
+                flushDelta(inst, true);
+                return;
+            }
         }
         // One-shot attribution: a lease claimed during world-load spawn reached the relay with no uuid
         // (no player had joined the level yet), so send one heartbeat as soon as a host is known. Waiting
@@ -366,10 +419,10 @@ public final class SharedCarriageEvents {
      * Final flush + lease return for a carriage about to be culled or a stopping server. When {@code
      * allowCapture} and the carriage has un-flushed edits, captures the full carriage SYNCHRONOUSLY on the
      * server thread (the plot may be about to be destroyed — capturing after that would read air and
-     * re-baseline the row to an EMPTY carriage), copies the lease identity into locals, and fires the async
+     * re-baseline the row to an EMPTY carriage), right after the players are saved, copies the lease identity into locals, and fires the async
      * return with those final blocks so a straggling in-flight delta is already folded into the new base.
-     * With {@code allowCapture=false} (mass-cull overflow) it does a bare return — at most the last
-     * sub-second of un-flushed edits is left to the streamed deltas already on the relay. Returns whether a
+     * With {@code allowCapture=false} (mass-cull overflow), or when the players cannot be saved, it does a
+     * bare return: the edits still waiting ({@code UploadTiming}) do not reach the relay. Returns whether a
      * full capture was taken (for per-pass capping). Safe for a non-relay carriage (no-op beyond marking
      * culled). MUST be called on the server thread BEFORE the sub-level is deleted.
      */
@@ -383,8 +436,9 @@ public final class SharedCarriageEvents {
         // A pet sat down or taken away since the last upload changes no block, so nothing is queued for it.
         if (readable && inst.isOnRelay() && petsChanged(inst, ship)) inst.enqueue(inst.shipyardOrigin);
         // Not readable → the flow does a bare return (allowCapture is moot).
-        return SharedUploadFlow.finalFlushAndReturn(inst,
-                readable ? captureOf(ship, inst) : NO_CAPTURE, allowCapture && readable);
+        boolean capture = allowCapture && readable && inst.isOnRelay() && inst.hasPending()
+                && SaveBeforeUpload.ensure(inst.level);
+        return SharedUploadFlow.finalFlushAndReturn(inst, readable ? captureOf(ship, inst) : NO_CAPTURE, capture);
     }
 
     /** A capture for a carriage whose plot is gone — every read answers "not readable". */

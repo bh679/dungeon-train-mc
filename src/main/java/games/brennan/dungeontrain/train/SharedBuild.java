@@ -60,6 +60,9 @@ public interface SharedBuild {
     /** Re-queue positions whose upload failed so the next flush captures them again. */
     void reenqueue(Collection<BlockPos> positions);
 
+    /** When this build's waiting changes may go up. */
+    UploadTiming timing();
+
     /** True once the build is being torn down — no further enqueues or POSTs. */
     boolean isCulled();
 

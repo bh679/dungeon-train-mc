@@ -29,6 +29,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -73,13 +74,7 @@ public final class SharedRoomEvents {
         long t = level.getGameTime();
         if (t % PREFETCH_INTERVAL_TICKS == PREFETCH_PHASE) prefetch(level);
         if (t % FLUSH_INTERVAL_TICKS == 0 && !SharedRoomRegistry.isEmpty()) {
-            for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) {
-                try {
-                    flush(inst);
-                } catch (Throwable th) {
-                    LOGGER.debug("[DungeonTrain] shared-room flush error for {}: {}", inst.describe(), th.toString());
-                }
-            }
+            flushAll(level);
         }
     }
 
@@ -100,29 +95,74 @@ public final class SharedRoomEvents {
         }
     }
 
-    /** One flusher pass for a room — the same order {@link SharedCarriageEvents} keeps. */
-    private static void flush(SharedRoomRegistry.Instance inst) {
-        if (inst.isCulled() || inst.isCallInFlight()) return;
-        if (inst.isOnRelay() && inst.needsRebaseline()) {
-            SharedUploadFlow.saveFull(inst, captureOf(inst));
+    /** One flusher pass over every room: the players are saved before anything goes up, as for carriages. */
+    private static void flushAll(ServerLevel level) {
+        long now = System.currentTimeMillis();
+        Set<SharedRoomRegistry.Instance> entityEdits = new HashSet<>();
+        boolean due = false;
+        for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) {
+            try {
+                due |= isDue(inst, now, entityEdits);
+            } catch (Throwable th) {
+                LOGGER.debug("[DungeonTrain] shared-room flush check error for {}: {}", inst.describe(), th.toString());
+            }
+        }
+        boolean send = due && SaveBeforeUpload.ensure(level);
+        for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) {
+            try {
+                if (due && !send && !inst.isCallInFlight()) inst.timing().startOver(now); // the save failed: hold
+                flush(inst, send, entityEdits.contains(inst), now);
+            } catch (Throwable th) {
+                LOGGER.debug("[DungeonTrain] shared-room flush error for {}: {}", inst.describe(), th.toString());
+            }
+        }
+    }
+
+    /** Whether {@code inst} has something that should go up now; see the carriage twin. */
+    private static boolean isDue(SharedRoomRegistry.Instance inst, long now,
+                                 Set<SharedRoomRegistry.Instance> entityEdits) {
+        if (inst.isCulled() || inst.isCallInFlight() || inst.isDetached()) return false;
+        boolean playerSaved = inst.timing().takeSaved();
+        if (inst.isOnRelay() && inst.needsRebaseline()) return inst.timing().due(now, playerSaved);
+        if (inst.hasPending()) {
+            return inst.timing().due(now, playerSaved)
+                    && (inst.isOnRelay() || firstConsentingPlayer(inst.level) != null);
+        }
+        if (!inst.isOnRelay()) return false;
+        boolean scan = inst.dueForEntityScan(now, ENTITY_SCAN_INTERVAL_MS) || playerSaved;
+        if (!scan || !entitiesChanged(inst)) return false;
+        entityEdits.add(inst);
+        return true;
+    }
+
+    /** One room's turn — the same order {@link SharedCarriageEvents} keeps. */
+    private static void flush(SharedRoomRegistry.Instance inst, boolean send, boolean entitiesEdited, long now) {
+        if (inst.isCulled()) return;
+        if (inst.isCallInFlight()) {
+            if (send && inst.hasPending()) inst.timing().soon(now);
             return;
         }
         if (inst.isDetached()) {
             inst.drainPending(); // as a carriage: the relay still has its own copy
             return;
         }
-        if (inst.hasPending()) {
-            if (inst.isOnRelay()) {
-                SharedUploadFlow.flushDelta(inst, captureOf(inst), inst.drainPending(), false);
-            } else {
-                submitFresh(inst);
+        if (send) {
+            if (inst.isOnRelay() && inst.needsRebaseline()) {
+                SharedUploadFlow.saveFull(inst, captureOf(inst));
+                return;
             }
-            return;
-        }
-        if (inst.isOnRelay() && inst.dueForEntityScan(System.currentTimeMillis(), ENTITY_SCAN_INTERVAL_MS)
-                && entitiesChanged(inst)) {
-            SharedUploadFlow.flushDelta(inst, captureOf(inst), Set.of(), true);
-            return;
+            if (inst.hasPending()) {
+                if (inst.isOnRelay()) {
+                    SharedUploadFlow.flushDelta(inst, captureOf(inst), inst.drainPending(), false);
+                } else {
+                    submitFresh(inst);
+                }
+                return;
+            }
+            if (entitiesEdited) {
+                SharedUploadFlow.flushDelta(inst, captureOf(inst), Set.of(), true);
+                return;
+            }
         }
         if (inst.isOnRelay() && !inst.isAttributed()
                 && !games.brennan.dungeontrain.train.SharedCarriagePool.hostUuid().isEmpty()) {
@@ -316,7 +356,8 @@ public final class SharedRoomEvents {
 
     /** Final flush + lease return for a room about to go away — see the carriage twin. */
     public static boolean finalFlushAndReturn(SharedRoomRegistry.Instance inst, boolean allowCapture) {
-        return SharedUploadFlow.finalFlushAndReturn(inst, captureOf(inst), allowCapture);
+        boolean capture = allowCapture && inst.isOnRelay() && inst.hasPending() && SaveBeforeUpload.ensure(inst.level);
+        return SharedUploadFlow.finalFlushAndReturn(inst, captureOf(inst), capture);
     }
 
     /**
