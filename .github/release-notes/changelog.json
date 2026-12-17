@@ -47515,6 +47515,287 @@
       "released": true,
       "released_in": "v0.2483.0",
       "released_at": "2026-12-16T10:46:20Z"
+    },
+    {
+      "id": "archive-bot-on-stream",
+      "version": "0.2486.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Archive Bots on stream",
+      "summary": "Live Eye viewers can now see the Archive Bot's screen when you use it. What you type into it stays off the stream.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "clear-plot-source-loot",
+      "version": "0.2496.0",
+      "type": "chore",
+      "tags": [
+        "editor",
+        "internal"
+      ],
+      "title": "Editor clear tidy-up",
+      "summary": "Clearing a room in the editor now also removes its old chest loot from the files that ship with the mod.",
+      "highlights": [],
+      "pr": 3419,
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "daily-reel-notice",
+      "version": "0.2489.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Know when you're in our Daily Reel",
+      "summary": "If your stream makes it into our Daily Reel, the game now tells you in chat, with a link to watch it on every platform.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "fair-play-upkeep-1216",
+      "version": "0.2488.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "late-ride-dimensional-carriage-1216",
+      "version": "0.2497.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "Another new dimensional carriage",
+      "summary": "There's another dimensional carriage to find, very deep into your ride. Keep moving.",
+      "highlights": [],
+      "pr": 3417,
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "market-fix-1216",
+      "version": "0.2492.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Market fix",
+      "summary": "A small market fix.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "nap-upkeep-1216",
+      "version": "0.2494.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Nap fix",
+      "summary": "A small improvement to naps.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "rare-crash-fix-1216",
+      "version": "0.2485.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Crash fix",
+      "summary": "Fixed a rare crash while riding the train.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "room-ground-fix-1216",
+      "version": "0.2484.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Room ground fix",
+      "summary": "Some rooms no longer have the wrong ground.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "save-fix-1216",
+      "version": "0.2493.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Save fix",
+      "summary": "A small save fix.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "small-fair-play-improvement-dec-16",
+      "version": "0.2487.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "small-upkeep-1216",
+      "version": "0.2490.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Upkeep",
+      "summary": "A little routine maintenance, nothing to see here.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "whole-paintings-1216",
+      "version": "0.2491.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Paintings in one piece",
+      "summary": "Paintings hanging in the carriages no longer show up with a corner missing, cut in half, or not at all.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2497.0",
+      "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "backup-upkeep-1216",
+      "version": "0.2502.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Backup fix",
+      "summary": "A small improvement to backups.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "arrival-fix",
+      "version": "0.2503.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Arrival and TV fix",
+      "summary": "You no longer sometimes arrive stuck in the ground, and TVs you place yourself now work as they should.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "low-storage-warning-setting",
+      "version": "0.2501.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Choose your storage warnings",
+      "summary": "You can now choose which low storage warnings you see, or turn them off, in Options / Dungeon Train / Performance. The [x] at the end of the chat message takes you straight there.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "market-fix-1217",
+      "version": "0.2499.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Market fix",
+      "summary": "A small market fix.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "something-secret-3422",
+      "version": "0.2500.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret with elbow room",
+      "summary": "The developer found a little extra space for something secret.",
+      "highlights": [],
+      "pr": 3422,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
     }
   ]
 }

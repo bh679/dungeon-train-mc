@@ -45,10 +45,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.primitives.AABBdc;
@@ -82,7 +80,7 @@ public final class TributeRoomVisitService {
      * done, so {@link #begin} only has to move the player in. Discarded if they never come.
      */
     record Prepared(int slot, ResourceKey<Level> deathDim, Vec3 deathPos, PortalStructure structure, BoundingBox window,
-                    BoundingBox room, List<BlockPos> screen, Direction facing, TributeRoomCamera.Pose pose,
+                    BoundingBox room, TributeMainScreen.Screen screen, TributeRoomCamera.Pose pose,
                     TributeRoomBlob blob, List<BoundingBox> tubes, PortalCarriageLayout layout) {}
 
     /** What {@link #begin} did: moved them in, will move them in once the room stands, or cannot. */
@@ -337,18 +335,17 @@ public final class TributeRoomVisitService {
         if (!laidWindow.equals(job.window)) {
             LOGGER.warn("[DungeonTrain] tribute room: {}'s room laid {} but was ticketed for {}", job.playerName, laidWindow, job.window);
         }
-        List<BlockPos> screen = new ArrayList<>();
-        Direction facing = screenBlocks(overworld, job.room, screen);
-        if (screen.isEmpty()) {
+        TributeMainScreen.Screen screen = TributeMainScreen.find(overworld, job.room).orElse(null);
+        if (screen == null) {
             LOGGER.warn("[DungeonTrain] tribute room: {}'s room has no TV — sweeping it and skipping the visit", job.playerName);
             fail(server, job, "no TV");
             return;
         }
-        TributeRoomCamera.Pose pose = arrivalPose(overworld, job.room, screen, facing);
-        powerOn(overworld, screen);
+        TributeRoomCamera.Pose pose = TributeArrivalSpot.pose(overworld, job.room, screen);
+        powerOn(overworld, screen.blocks());
         job.finishMs = TributeRoomStandJob.ms(System.nanoTime() - t0);
         Prepared prepared = new Prepared(job.slot, job.deathDim, job.deathPos, job.structure, job.window, job.room,
-            List.copyOf(screen), facing, pose, job.blob, job.tubes, job.layout);
+            screen, pose, job.blob, job.tubes, job.layout);
         JOBS.remove(job.player, job);
         PREPARED.put(job.player, prepared);
         LOGGER.info("[DungeonTrain] tribute room: stood {}'s room (rev {}) at slot {}, window {} — timings: {}",
@@ -519,7 +516,7 @@ public final class TributeRoomVisitService {
         ServerLevel deathLevel = server.getLevel(p.deathDim());
         UUID trainId = nearestTrain(deathLevel != null ? deathLevel : overworld, p.deathPos());
         TributeRoomVisitSessions.put(dead.getUUID(), new TributeRoomVisitSessions.Session(p.slot(), p.deathDim(),
-            p.deathPos(), p.structure(), p.window(), p.room(), p.screen(), pose, p.blob(), trainId, !kitTag.isEmpty(),
+            p.deathPos(), p.structure(), p.window(), p.room(), p.screen(), p.blob(), trainId, !kitTag.isEmpty(),
             previous, overworld.getGameTime()));
 
         // Alive again, in the room. The session is registered first so every respawn listener can see
@@ -543,7 +540,7 @@ public final class TributeRoomVisitService {
         if (resumed == null) giveKit(fresh, kit);
 
         resendWindow(server, overworld, fresh, p.window());
-        DungeonTrainNet.sendTo(fresh, TributeRoomVisitStatePacket.active(boxOf(p.screen()), p.facing(), p.tubes()));
+        DungeonTrainNet.sendTo(fresh, TributeRoomVisitStatePacket.active(p.screen().box(), p.screen().facing(), p.tubes()));
         PortalCarriageEvents.sendRoomAmbience(dims, p.layout(), p.structure(), worldData.getTrainY(), List.of(fresh));
 
         LOGGER.info("[DungeonTrain] tribute room: stamped {}'s room (rev {}) at {} slot {} — standing at ({}, {}, {}) facing the TV, kit {} item(s), train {}",
@@ -564,7 +561,7 @@ public final class TributeRoomVisitService {
                 player.getName().getString());
             return;
         }
-        TributeRoomCamera.Pose pose = session.pose();
+        TributeRoomCamera.Pose pose = standingPose(player.getServer().overworld(), session);
         if (player.isPassenger()) player.stopRiding();
         player.teleportTo(player.getServer().overworld(), pose.x(), pose.y(), pose.z(), pose.yaw(), pose.pitch());
         player.resetFallDistance();
@@ -721,9 +718,8 @@ public final class TributeRoomVisitService {
     /** The room as it stands, as its next save would hold it. Server thread. Empty when its TV is gone or the read fails. */
     static java.util.Optional<TributeRoomBlob> captureRoom(ServerLevel overworld, ServerPlayer player, TributeRoomVisitSessions.Session session) {
         BoundingBox room = session.room();
-        List<BlockPos> screen = new ArrayList<>();
-        screenBlocks(overworld, room, screen);
-        if (screen.isEmpty()) {
+        List<BlockPos> screen = session.screen().blocks();
+        if (screen.stream().noneMatch(pos -> TvBlocks.isTelevision(overworld.getBlockState(pos)))) {
             LOGGER.warn("[DungeonTrain] tribute room: {}'s room has lost its TV — keeping the last save", player.getName().getString());
             return java.util.Optional.empty();
         }
@@ -731,6 +727,7 @@ public final class TributeRoomVisitService {
         // The TV is saved with an empty slot: whoever stands the room tunes it (TvBlocks.tuneTributeTvs),
         // and a cassette in the save is a cassette that can go stale or be the wrong one. The slots are
         // emptied for the capture only and put back, since a visit may still be running (saveAll).
+        // TVs of the owner's own keep theirs, as any TV does.
         java.util.Map<BlockPos, net.minecraft.world.item.ItemStack> held = new java.util.HashMap<>();
         for (BlockPos pos : screen) {
             if (overworld.getBlockEntity(pos) instanceof net.mehvahdjukaar.vista.common.tv.TVBlockEntity tv && !tv.getItem(0).isEmpty()) {
@@ -785,18 +782,6 @@ public final class TributeRoomVisitService {
         }));
     }
 
-    /** Every TV block in {@code room}, collected into {@code out}; the direction the screen faces (NORTH when none). */
-    public static Direction screenBlocks(ServerLevel level, BoundingBox room, List<BlockPos> out) {
-        Direction facing = Direction.NORTH;
-        for (BlockPos pos : BlockPos.betweenClosed(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ())) {
-            BlockState state = level.getBlockState(pos);
-            if (!TvBlocks.isTelevision(state)) continue;
-            out.add(pos.immutable());
-            if (state.hasProperty(HorizontalDirectionalBlock.FACING)) facing = state.getValue(HorizontalDirectionalBlock.FACING);
-        }
-        return facing;
-    }
-
     /**
      * Where a visitor to the tribute room in {@code room} arrives: on the red carpet before its TV,
      * looking at the screen — or null when the room has no TV. The death visit and the editor's test of
@@ -804,22 +789,12 @@ public final class TributeRoomVisitService {
      */
     @Nullable
     public static TributeRoomCamera.Pose arrivalPose(ServerLevel level, BoundingBox room) {
-        List<BlockPos> screen = new ArrayList<>();
-        Direction facing = screenBlocks(level, room, screen);
-        return screen.isEmpty() ? null : arrivalPose(level, room, screen, facing);
+        return TributeMainScreen.find(level, room).map(screen -> TributeArrivalSpot.pose(level, room, screen)).orElse(null);
     }
 
-    private static TributeRoomCamera.Pose arrivalPose(ServerLevel level, BoundingBox room, List<BlockPos> screen, Direction facing) {
-        TributeRoomCamera.Pose flat = TributeRoomCamera.facing(screen, facing, room.minY() + 1);
-        double feet = standY(level, flat.x(), flat.z(), room);
-        // Aimed from where the eyes really are, so the picture is in the middle of the view.
-        return Double.isNaN(feet) ? flat : TributeRoomCamera.facing(screen, facing, feet);
-    }
-
-    public static BoundingBox boxOf(List<BlockPos> blocks) {
-        BoundingBox box = new BoundingBox(blocks.get(0));
-        for (BlockPos p : blocks) box.encapsulate(p);
-        return box;
+    /** Where to stand {@code session}'s visitor again: worked out afresh, as they may have built where they arrived. */
+    public static TributeRoomCamera.Pose standingPose(ServerLevel overworld, TributeRoomVisitSessions.Session session) {
+        return TributeArrivalSpot.pose(overworld, session.room(), session.screen());
     }
 
     /** Switch the screen on if the stamp left it off — the latch the TV mixin keeps takes it from there. */
@@ -831,29 +806,6 @@ public final class TributeRoomVisitService {
             TvPowerToggle.toggle(level, pos);
             return;
         }
-    }
-
-    /** Half a standing player's width, and their height: the box that has to fit where they arrive. */
-    private static final double HALF_WIDTH = 0.3;
-    private static final double HEIGHT = 1.8;
-
-    /**
-     * The height a player at {@code x,z} stands at in {@code room}: the lowest top of anything solid in
-     * the column (the floor, or a carpet, slab or table the owner built there) with a player's height of
-     * room above it. Feet land on that top exactly, never a block above a carpet, so nobody arrives in
-     * mid-air. NaN when the column has nowhere to stand.
-     */
-    static double standY(ServerLevel level, double x, double z, BoundingBox room) {
-        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-        for (int y = room.minY() - 1; y < room.maxY() - 1; y++) {
-            BlockPos cell = new BlockPos(bx, y, bz);
-            net.minecraft.world.phys.shapes.VoxelShape shape = level.getBlockState(cell).getCollisionShape(level, cell);
-            if (shape.isEmpty()) continue;
-            double feet = y + shape.max(Direction.Axis.Y);
-            AABB body = new AABB(x - HALF_WIDTH, feet, z - HALF_WIDTH, x + HALF_WIDTH, feet + HEIGHT, z + HALF_WIDTH).deflate(1.0E-4);
-            if (level.noCollision(body)) return feet;
-        }
-        return Double.NaN;
     }
 
     /** The train nearest where they died, or null when none is within reach — {@code DeathSceneTargets}' own rule. */

@@ -355,6 +355,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue EVENT_REMINDERS;
     /** Once-a-session boot card + chat line when the game has too little memory — see {@code LowMemoryNotice}. */
     public static final ModConfigSpec.BooleanValue LOW_MEMORY_NOTICE_CHAT;
+    /** Which low-storage warnings show on screen — see {@code LowDiskSpaceWarning}. */
+    public static final ModConfigSpec.EnumValue<LowDiskWarningMode> LOW_DISK_WARNING;
     /**
      * LEGACY: the Java runtime the player said "don't show again" to on DT's own Java security
      * warning, before it moved to the bundled MC Java Safety Check mod. Kept only so
@@ -541,6 +543,7 @@ public final class ClientDisplayConfig {
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
         EVENT_REMINDERS = pair.getLeft().eventReminders;
         LOW_MEMORY_NOTICE_CHAT = pair.getLeft().lowMemoryNoticeChat;
+        LOW_DISK_WARNING = pair.getLeft().lowDiskWarning;
         JAVA_RCE_WARNING_DISMISSED_FOR = pair.getLeft().javaRceWarningDismissedFor;
         DISCORD_RICH_PRESENCE = pair.getLeft().discordRichPresence;
         DEV_HUD = pair.getLeft().devHud;
@@ -1066,6 +1069,11 @@ public final class ClientDisplayConfig {
                          "has been given less than 5 GB of memory on a computer with 8 GB or more, suggesting you",
                          "allocate 6 GB or more in your launcher. Nothing is sent anywhere. On by default.")
                 .define("lowMemoryNoticeChat", true);
+        ModConfigSpec.EnumValue<LowDiskWarningMode> lowDiskWarning = b
+                .comment("Which warnings show when the drive holding the game is nearly full. ALL: a chat line and a",
+                         "popup under 5 GB and again under 1 GB. CRITICAL_ONLY: only under 1 GB. POPUP_ONLY: the",
+                         "popup without the chat line. OFF: nothing. A full drive can crash the game. Default ALL.")
+                .defineEnum("lowDiskWarning", LowDiskWarningMode.ALL);
         ModConfigSpec.ConfigValue<String> javaRceWarningDismissedFor = b
                 .comment("Legacy: moved to config/mcjavasafetycheck-client.toml (warningDismissedFor).",
                          "Dungeon Train hands this value over once and then empties it.")
@@ -1156,7 +1164,7 @@ public final class ClientDisplayConfig {
                 politicalFilter, contentMode, devChatEnabled, publicPosts, customContentPreference,
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, confirmCountdowns, updateNoticeChat, eventReminders,
-                lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
+                lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
@@ -1780,6 +1788,17 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         LOW_MEMORY_NOTICE_CHAT.set(value);
         LOW_MEMORY_NOTICE_CHAT.save();
+    }
+
+    /** Which low-storage warnings show. Pre-load, {@link LowDiskWarningMode#ALL}. */
+    public static LowDiskWarningMode getLowDiskWarningMode() {
+        return isLoaded() ? LOW_DISK_WARNING.get() : LowDiskWarningMode.ALL;
+    }
+
+    public static void setLowDiskWarningMode(LowDiskWarningMode value) {
+        if (!isLoaded() || value == null || LOW_DISK_WARNING.get() == value) return;
+        LOW_DISK_WARNING.set(value);
+        LOW_DISK_WARNING.save();
     }
 
     public static String getJavaRceWarningDismissedFor() {
@@ -2738,6 +2757,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue updateNoticeChat,
             ModConfigSpec.BooleanValue eventReminders,
             ModConfigSpec.BooleanValue lowMemoryNoticeChat,
+            ModConfigSpec.EnumValue<LowDiskWarningMode> lowDiskWarning,
             ModConfigSpec.ConfigValue<String> javaRceWarningDismissedFor,
             ModConfigSpec.BooleanValue discordRichPresence,
             ModConfigSpec.BooleanValue devHud,

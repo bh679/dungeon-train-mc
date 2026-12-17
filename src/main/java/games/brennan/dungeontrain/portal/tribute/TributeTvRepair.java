@@ -57,6 +57,13 @@ public final class TributeTvRepair {
         return have.setValue(TVBlock.POWER_STATE, want.getValue(TVBlock.POWER_STATE)).equals(want);
     }
 
+    /** Where the bundled template has its TV, counted from the room's origin; empty when it has none. */
+    static List<BlockPos> templateTvs(ServerLevel level, CarriageDims dims) {
+        return PortalRoomTemplateStore.get(level, TributeRooms.TEMPLATE, dims)
+            .map(template -> tvCells(template).stream().map(StructureTemplate.StructureBlockInfo::pos).toList())
+            .orElse(List.of());
+    }
+
     private static List<StructureTemplate.StructureBlockInfo> tvCells(StructureTemplate template) {
         return template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), tvBlock()).stream()
             .filter(info -> TvBlocks.isTelevision(info.state()))

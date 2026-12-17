@@ -13,9 +13,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * The button under a tribute room's TV: pressing it is Next Screen on the picture
  * ({@code TributeTvClientEvents}), as a click on the TV would be.
@@ -58,10 +55,10 @@ public final class TributeTvButton {
      * something already in front of the stand; a button already there stays as it is.
      */
     public static void place(ServerLevel level, BoundingBox room) {
-        List<BlockPos> screen = new ArrayList<>();
-        Direction facing = TributeRoomVisitService.screenBlocks(level, room, screen);
-        if (screen.isEmpty()) return;
-        BlockPos cell = buttonCell(TributeRoomVisitService.boxOf(screen), facing);
+        TributeMainScreen.Screen screen = TributeMainScreen.find(level, room).orElse(null);
+        if (screen == null) return;
+        Direction facing = screen.facing();
+        BlockPos cell = buttonCell(screen.box(), facing);
         if (cell == null) return;
         BlockPos stand = cell.relative(facing.getOpposite());
         BlockState there = level.getBlockState(cell);

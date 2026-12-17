@@ -51,6 +51,8 @@ import java.util.function.Supplier;
  * <p>A 4xx other than 408/429 means the relay will never take this body; it is dropped so it can't
  * wedge the spool. Anything else (offline, 5xx, a relay without the route yet) keeps it.</p>
  *
+ * <p>Player backups are sealed as they are stored and checked as they are sent ({@link PlayerBackupCheck}).</p>
+ *
  * <p>{@link #naps()} is a second spool on the same machinery for nap backups ({@link NapBackupUpload}):
  * its own folder and route, keyed by napId, so one nap never replaces another.</p>
  */
@@ -73,7 +75,7 @@ public final class PlayerBackupSpool {
 
     private static final PlayerBackupSpool INSTANCE = new PlayerBackupSpool(
         () -> PlayerDataPaths.dir(DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + PATH),
-        body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()), "Player backup");
+        body -> BackupProof.withProof(PlayerBackupCheck.mark(body), DungeonTrain.relayBaseUrl()), "Player backup");
 
     private static final PlayerBackupSpool NAPS = new PlayerBackupSpool(
         () -> PlayerDataPaths.dir(NAP_DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + NAP_PATH),
