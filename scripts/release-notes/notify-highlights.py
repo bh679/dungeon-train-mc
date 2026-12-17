@@ -4,18 +4,24 @@
 Run by release.yml after "Mark changelog entries released", so every entry the
 release shipped carries `released_in == <tag>`. Each of those marked `major`
 becomes one plain markdown message (no embed card): `# title`, its description
-(or summary), a link to the update page, and its photo uploaded as an attachment.
+(or summary), a link to the update page, and its video or photo uploaded as an attachment.
 A release with no major entry posts nothing.
 
-The photo is read from the checkout when its URL points into this repo, else
-downloaded. If it can't be loaded (or is over Discord's upload cap) the message
-falls back to carrying the photo URL as its last line, so it still shows.
+An entry with a clip posts it as a video with sound: the relay puts the update's song under the
+clip (dp-relay POST <admin>/socials/updates/discord-video), as it does for the other platforms.
+The first that loads and fits Discord's upload cap goes: `video` with the song, the smaller feed
+clip (`videos.feed`) with the song, `video` as it is, the feed clip as it is, then the photo.
+
+Files are read from the checkout when their URL points into this repo, else downloaded. If the
+photo can't be loaded (or is over the cap) the message falls back to carrying the photo URL as
+its last line, so it still shows.
 
 Env:
   DISCORD_HIGHLIGHTS_WEBHOOK_URL  #highlights channel webhook (secret). Unset → skip, exit 0.
   DUNGEONTRAIN_RELAY_ADMIN_BASE   Relay admin URL (secret). Set → each post's message id goes to the relay, so
-                                  the update page's "Also on" footer links it. Unset → a warning only.
-  DRY_RUN=1                       Print the payloads (and which photo would attach) instead of posting.
+                                  the update page's "Also on" footer links it, and clips get their song there.
+                                  Unset → a warning only, and clips go without the song.
+  DRY_RUN=1                       Print the payloads (and which file would attach) instead of posting.
 
 Usage:
   python3 scripts/release-notes/notify-highlights.py --tag v0.1192.0
@@ -24,10 +30,11 @@ Usage:
   python3 scripts/release-notes/notify-highlights.py --entry release-albums --tag v0.1192.0 --edit 1234567890
 
 `--entry` posts one entry regardless of its released_in — for re-posting or previewing.
-`--edit <message id>` rewrites the text of the post already there instead (its photo stays), and posts nothing.
+`--edit <message id>` rewrites the text of the post already there instead (its video or photo stays), and posts nothing.
 Path honours the CHANGELOG_FILE env override.
 """
 import argparse
+import http.client
 import json
 import mimetypes
 import os
@@ -46,6 +53,7 @@ CONTENT_LIMIT = 2000  # Discord message content cap
 RELAY_ENVS = ("DUNGEONTRAIN_RELAY_ADMIN_BASE", "DUNGEONTRAIN_RELAY_ADMIN_URL")
 SNOWFLAKE = re.compile(r"^\d{5,25}$")
 ATTACHMENT_LIMIT = 10 * 1024 * 1024  # Discord's default per-file upload cap for webhooks
+SOUND_TIMEOUT_S = 150  # the relay fetches the clip and mixes its sound (60 s at most)
 USER_AGENT = "DiscordBot (https://github.com/bh679/dungeon-train-mc, 1)"  # Python-urllib is blocked
 REPO_RAW_PREFIX = "https://raw.githubusercontent.com/bh679/dungeon-train-mc/"
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -114,8 +122,59 @@ def _read_capped(stream, limit: int) -> bytes | None:
     return None if len(data) > limit else data
 
 
-def load_image(url: str, limit: int = ATTACHMENT_LIMIT) -> tuple[str, bytes] | None:
-    """(filename, bytes) for the entry's photo, or None (with a warning) if it can't be attached."""
+def clip_urls(entry: dict) -> list[str]:
+    """The entry's clips to try, in order: the widescreen `video`, then the smaller feed clip."""
+    urls = [entry.get("video"), (entry.get("videos") or {}).get("feed")]
+    return list(dict.fromkeys(u.strip() for u in urls if isinstance(u, str) and u.strip()))
+
+
+def load_with_song(entry: dict, url: str, limit: int = ATTACHMENT_LIMIT) -> tuple[str, bytes] | None:
+    """(filename, bytes) of the clip with the update's song under it, made by the relay, or None (with a warning).
+    Never prints the admin URL."""
+    base = relay_admin_base()
+    if not base:
+        print("::warning::no relay admin URL; the clip goes without its song.")
+        return None
+    body = json.dumps({"entryId": entry_id_of(entry), "video": url, "tags": entry.get("tags") or []}).encode("utf-8")
+    req = urllib.request.Request(
+        f"{base}/socials/updates/discord-video", data=body, method="POST",
+        headers={"Content-Type": "application/json", "User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=SOUND_TIMEOUT_S) as resp:
+            data = _read_capped(resp, limit)
+    except urllib.error.HTTPError as err:
+        # str(err) carries the URL, and so the admin capability: the status only.
+        print(f"::warning::relay gave no song for {attachment_filename(url)}: HTTP {err.code}")
+        return None
+    except (OSError, http.client.HTTPException) as err:
+        print(f"::warning::couldn't get the song for {attachment_filename(url)}: {type(err).__name__}")
+        return None
+    if data is None:
+        print(f"::warning::{attachment_filename(url)} with its song is over {limit} bytes.")
+        return None
+    if data[4:8] != b"ftyp":
+        print(f"::warning::the relay's answer for {attachment_filename(url)} isn't an MP4.")
+        return None
+    return attachment_filename(url), data
+
+
+def load_video(entry: dict) -> tuple[str, bytes] | None:
+    """The entry's clip to attach: with its song when the relay can, else as it is; None when there is none that fits."""
+    urls = clip_urls(entry)
+    for url in urls:
+        loaded = load_with_song(entry, url)
+        if loaded:
+            return loaded
+    for url in urls:
+        loaded = load_image(url, what="clip", instead="trying the next file")
+        if loaded:
+            return loaded
+    return None
+
+
+def load_image(url: str, limit: int = ATTACHMENT_LIMIT, what: str = "photo",
+               instead: str = "posting its link instead") -> tuple[str, bytes] | None:
+    """(filename, bytes) for the entry's photo (or clip), or None (with a warning) if it can't be attached."""
     if not url:
         return None
     try:
@@ -128,10 +187,10 @@ def load_image(url: str, limit: int = ATTACHMENT_LIMIT) -> tuple[str, bytes] | N
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = _read_capped(resp, limit)
     except (OSError, ValueError) as err:  # URLError/HTTPError are OSErrors
-        print(f"::warning::couldn't load photo {url} ({err}) — posting its link instead.")
+        print(f"::warning::couldn't load {what} {url} ({err}) — {instead}.")
         return None
     if data is None:
-        print(f"::warning::photo {url} is over {limit} bytes — posting its link instead.")
+        print(f"::warning::{what} {url} is over {limit} bytes — {instead}.")
         return None
     return attachment_filename(url), data
 
@@ -212,6 +271,10 @@ def relay_admin_base() -> str:
     return ""
 
 
+def entry_id_of(entry: dict) -> str:
+    return str(entry.get("id") or entry.get("title") or "")[:120]
+
+
 def report_to_relay(entry: dict, message: dict) -> None:
     """Tell the relay where this update's #highlights post is, for the update page's "Also on" footer
     (dp-relay POST <admin>/socials/updates/discord-post). Never fails the release: warns and moves on."""
@@ -223,7 +286,7 @@ def report_to_relay(entry: dict, message: dict) -> None:
     if not base:
         print("::warning::no relay admin URL; the update page won't link this #highlights post.")
         return
-    entry_id = str(entry.get("id") or entry.get("title") or "")[:120]
+    entry_id = entry_id_of(entry)
     body = json.dumps({"entryId": entry_id, "channelId": channel_id, "messageId": message_id}).encode("utf-8")
     req = urllib.request.Request(
         f"{base}/socials/updates/discord-post", data=body, method="POST",
@@ -240,16 +303,18 @@ def report_to_relay(entry: dict, message: dict) -> None:
 
 
 def dry_run_preview(entry: dict, tag: str) -> dict:
-    """What would be posted, without touching the network: the payload and the photo it attaches."""
+    """What would be posted, without touching the network: the payload and the file it attaches (a clip goes
+    with its song, or a later one in load_video's order when it can't)."""
     preview = build_payload(entry, tag)
-    image = _image_url(entry)
-    if image:
-        preview["attachment"] = {"filename": attachment_filename(image), "source": image}
+    clips = clip_urls(entry)
+    source = clips[0] if clips else _image_url(entry)
+    if source:
+        preview["attachment"] = {"filename": attachment_filename(source), "source": source}
     return preview
 
 
 def post_entry(webhook: str, entry: dict, tag: str) -> dict:
-    attachment = load_image(_image_url(entry))
+    attachment = load_video(entry) or load_image(_image_url(entry))
     with_link = attachment is None and bool(_image_url(entry))
     return post(webhook, build_payload(entry, tag, with_image_link=with_link), attachment)
 

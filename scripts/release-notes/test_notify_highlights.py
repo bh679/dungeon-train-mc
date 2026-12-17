@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for notify-highlights.py (major releases → Discord #highlights).
 
-Runnable directly or by pytest. Local-only, like test_release_notes.py.
+Runnable directly or by pytest; CI's modpack-checks job runs it.
 """
 import importlib.util
 import json
@@ -272,6 +272,96 @@ def test_edit_patches_the_message_text_and_leaves_the_photo():
 def test_edit_needs_an_entry_and_a_real_message_id():
     assert _run([MAJOR], "--tag", "v1.2.0", "--edit", "123456").returncode == 1
     assert _run([MAJOR], "--tag", "v1.2.0", "--entry", "release-x", "--edit", "../1").returncode == 1
+
+
+# ---- an update's clip: posted as a video, with its song from the relay when it can ----
+
+CLIP = {**MAJOR, "tags": ["mobs"], "video": "https://x.test/wide.mp4",
+        "videos": {"feed": "https://x.test/feed.mp4", "story": "https://x.test/story.mp4"}}
+MP4 = b"\x00\x00\x00\x18ftypisom"
+
+
+def _attached(entry, song=None, files=None):
+    """What load_video attaches when the relay answers `song` per clip URL and the files load as `files` says."""
+    real = nh.load_with_song, nh.load_image
+    nh.load_with_song = lambda e, url: (song or {}).get(url)
+    nh.load_image = lambda url, **k: (files or {}).get(url)
+    try:
+        return nh.load_video(entry)
+    finally:
+        nh.load_with_song, nh.load_image = real
+
+
+def test_video_order_song_first_then_the_bare_clip():
+    wide, feed = CLIP["video"], CLIP["videos"]["feed"]
+    assert nh.clip_urls(CLIP) == [wide, feed]
+    both = {wide: "wide", feed: "feed"}
+    assert _attached(CLIP, song=both, files=both) == "wide"
+    assert _attached(CLIP, song={feed: "feed+song"}, files=both) == "feed+song"
+    assert _attached(CLIP, files=both) == "wide"
+    assert _attached(CLIP, files={feed: "feed"}) == "feed"
+    assert _attached(CLIP) is None
+
+
+def test_update_without_a_clip_posts_its_photo():
+    assert nh.clip_urls(MAJOR) == [] and nh.clip_urls({"video": None, "videos": None}) == []
+    assert _attached(MAJOR) is None
+    seen = []
+    real = nh.post, nh.load_image
+    nh.post = lambda hook, payload, attachment=None: seen.append((payload, attachment)) or {}
+    nh.load_image = lambda url, **k: ("x.jpg", b"jpg")
+    try:
+        nh.post_entry("https://hook.test", MAJOR, "v1.2.0")
+    finally:
+        nh.post, nh.load_image = real
+    assert seen[0][1] == ("x.jpg", b"jpg")
+
+
+class _Answer(io.BytesIO):
+    """A urlopen answer."""
+
+
+def _with_song(answer, base="https://relay.test/secret-cap", limit=100):
+    """(result, request, output) of load_with_song when urlopen returns or raises `answer`."""
+    asked = []
+
+    def fake(req, timeout=0):
+        asked.append(req)
+        if isinstance(answer, Exception):
+            raise answer
+        return _Answer(answer)
+
+    out, result = io.StringIO(), []
+    real = nh.urllib.request.urlopen
+    nh.urllib.request.urlopen = fake
+    try:
+        with _admin(base), contextlib.redirect_stdout(out):
+            result.append(nh.load_with_song(CLIP, CLIP["video"], limit))
+    finally:
+        nh.urllib.request.urlopen = real
+    return result[0], (asked or [None])[0], out.getvalue()
+
+
+def test_song_request_and_answer():
+    got, req, text = _with_song(MP4)
+    assert got == ("wide.mp4", MP4) and text == ""
+    assert req.full_url == f"https://relay.test/{CAP}/socials/updates/discord-video" and req.get_method() == "POST"
+    assert json.loads(req.data) == {"entryId": "release-x", "video": CLIP["video"], "tags": ["mobs"]}
+
+
+def test_song_failures_only_warn_and_never_print_the_admin_url():
+    url = f"https://relay.test/{CAP}/socials"
+    for answer in (nh.urllib.error.HTTPError(url, 404, "no", {}, None), nh.urllib.error.URLError(url),
+                   TimeoutError(url), nh.http.client.IncompleteRead(b""), MP4 + b"x" * 200, b'{"error": "no_sound"}'):
+        got, _, text = _with_song(answer)
+        assert got is None and "::warning::" in text and CAP not in text, answer
+    got, req, text = _with_song(MP4, base=None)
+    assert got is None and req is None and "::warning::" in text
+
+
+def test_dry_run_names_the_clip():
+    r = _run([CLIP], "--tag", "v1.2.0", env_extra={"DRY_RUN": "1"})
+    assert json.loads(r.stdout)[0]["attachment"] == {"filename": "wide.mp4", "source": CLIP["video"]}
 
 
 if __name__ == "__main__":

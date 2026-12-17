@@ -135,6 +135,7 @@ if want_job modpack-checks; then
     scripts/release-notes/test_preview_social_posts.py \
     scripts/release-notes/test_mirror_images_r2.py \
     scripts/release-notes/test_notify_perks_channel.py \
+    scripts/release-notes/test_notify_highlights.py \
     scripts/release/test_modrinth_recovery.py
   step "Lost City tests"                                  python3 scripts/lost-city/test_lostcity.py
   step "Lost City templates match their recipes"          python3 scripts/lost-city/build-templates.py --check

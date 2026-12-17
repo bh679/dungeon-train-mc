@@ -1,0 +1,17 @@
+{
+  "id": "discord-update-videos",
+  "version": "0.2500.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "internal"
+  ],
+  "title": "Update videos on Discord",
+  "summary": "Big updates now post to Discord as a video with sound instead of a silent picture.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
