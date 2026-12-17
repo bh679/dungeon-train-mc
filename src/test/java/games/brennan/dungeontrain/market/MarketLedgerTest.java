@@ -226,6 +226,7 @@ class MarketLedgerTest {
         l.close(Duration.ofMillis(100));
         long ms = (System.nanoTime() - t) / 1_000_000;
         go.countDown();
+        l.flush(); // waits for the stuck write to finish, or it races JUnit deleting the temp folder
         assertTrue(ms < 3_000, "close returned after " + ms + " ms");
     }
 }
