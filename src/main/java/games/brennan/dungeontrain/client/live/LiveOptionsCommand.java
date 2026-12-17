@@ -92,7 +92,7 @@ public final class LiveOptionsCommand {
     }
 
     /** The click value of a link to {@code row} on {@code tab}. */
-    static String linkValue(ClientOptionsTab tab, ClientOptionsTab.Row row) {
+    public static String linkValue(ClientOptionsTab tab, ClientOptionsTab.Row row) {
         return ChatClick.value(OPTIONS_ACTION, tab.name(), row.name());
     }
 }
