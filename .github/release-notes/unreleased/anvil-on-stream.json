@@ -10,6 +10,7 @@
   "title": "Anvils show on your Live stream",
   "summary": "When you stream with the Live Eye and Show GUI to viewers is on, viewers now see the anvil while you repair, combine and rename your gear. What you type in chat still never goes out.",
   "highlights": [],
+  "pr": 3443,
   "date": "2026-12-17",
   "released": false,
   "released_in": null,
