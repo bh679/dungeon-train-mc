@@ -15,6 +15,7 @@ import games.brennan.dungeontrain.train.ContentsSnapshotStore;
 import games.brennan.dungeontrain.train.SharedCarriagePool;
 import games.brennan.dungeontrain.train.SharedGroupPool;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
+import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import games.brennan.dungeontrain.train.StorageContents;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.core.BlockPos;
@@ -205,8 +206,7 @@ public final class SharedCarriageEvents {
             Integer id = inst.relayId();
             if (id != null && excluded.add(id)) exclude.add(id);
         }
-        for (games.brennan.dungeontrain.train.SharedRoomRegistry.Instance inst
-                : games.brennan.dungeontrain.train.SharedRoomRegistry.all()) {
+        for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) {
             Integer id = inst.relayId();
             if (id != null && excluded.add(id)) exclude.add(id);
         }
@@ -232,7 +232,7 @@ public final class SharedCarriageEvents {
     }
 
     /**
-     * One flusher pass over every carriage. When anything is due the players are saved first
+     * One flusher pass over every carriage and room. When anything is due the players are saved first
      * ({@link SaveBeforeUpload}), and then everything waiting goes with it, as it all matches that save.
      */
     private static void flushAll(ServerLevel level) {
@@ -246,7 +246,9 @@ public final class SharedCarriageEvents {
                 LOGGER.debug("[DungeonTrain] shared-carriage flush check error for pIdx={}: {}", inst.pIdx, th.toString());
             }
         }
-        boolean send = due && SaveBeforeUpload.ensure(level);
+        Set<SharedRoomRegistry.Instance> roomEntityEdits = new HashSet<>();
+        due |= SharedRoomEvents.isAnyDue(now, roomEntityEdits);
+        boolean send = due && SaveBeforeUpload.ensureForFlush(level);
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) {
             try {
                 if (due && !send && !inst.isCallInFlight()) inst.timing().startOver(now); // the save failed: hold
@@ -255,6 +257,7 @@ public final class SharedCarriageEvents {
                 LOGGER.debug("[DungeonTrain] shared-carriage flush error for pIdx={}: {}", inst.pIdx, th.toString());
             }
         }
+        SharedRoomEvents.flushAll(send, due && !send, roomEntityEdits, now);
     }
 
     /**
@@ -269,8 +272,10 @@ public final class SharedCarriageEvents {
         // A saved player has what they took for good: the relay's copy must lose it.
         if (playerSaved && inst.hasParked()) inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
         if (inst.hasPending()) {
-            return inst.timing().due(now, playerSaved)
-                    && (inst.isOnRelay() || firstConsentingPlayer(inst.level) != null) && isReadable(inst);
+            if (!inst.timing().due(now, playerSaved)) return false;
+            if ((inst.isOnRelay() || firstConsentingPlayer(inst.level) != null) && isReadable(inst)) return true;
+            inst.timing().sendNow(); // as soon as it can be read
+            return false;
         }
         // Entity-only edits reach the pool here. Hanging an item frame or posing an armor stand changes no
         // block, so nothing is ever enqueued for it; the sweep instead compares a live decor fingerprint
@@ -296,7 +301,10 @@ public final class SharedCarriageEvents {
     private static void flush(SharedCarriageRegistry.Instance inst, boolean send, boolean entitiesEdited, long now) {
         if (inst.isCulled()) return;
         if (inst.isCallInFlight()) {
-            if (send && (inst.hasPending() || inst.hasParked())) inst.timing().soon(now);
+            if (!send) return;
+            // The players are on disk with what they took, so this has to follow the upload on its way.
+            if (inst.hasParked()) inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
+            if (inst.hasPending()) inst.timing().soon(now);
             return;
         }
         if (inst.isDetached()) {
@@ -419,8 +427,9 @@ public final class SharedCarriageEvents {
      * Final flush + lease return for a carriage about to be culled or a stopping server. When {@code
      * allowCapture} and the carriage has un-flushed edits, captures the full carriage SYNCHRONOUSLY on the
      * server thread (the plot may be about to be destroyed — capturing after that would read air and
-     * re-baseline the row to an EMPTY carriage), right after the players are saved, copies the lease identity into locals, and fires the async
-     * return with those final blocks so a straggling in-flight delta is already folded into the new base.
+     * re-baseline the row to an EMPTY carriage), right after the players are saved. It copies the lease
+     * identity into locals and fires the async return with those final blocks, so a straggling in-flight
+     * delta is already folded into the new base.
      * With {@code allowCapture=false} (mass-cull overflow), or when the players cannot be saved, it does a
      * bare return: the edits still waiting ({@code UploadTiming}) do not reach the relay. Returns whether a
      * full capture was taken (for per-pass capping). Safe for a non-relay carriage (no-op beyond marking
@@ -429,7 +438,8 @@ public final class SharedCarriageEvents {
     public static boolean finalFlushAndReturn(SharedCarriageRegistry.Instance inst, boolean allowCapture) {
         // Storage a player changed but never walked away from (culled around them, server stopping) —
         // queue it now, while the plot is still readable and before markCulled stops enqueue, so the
-        // full capture below carries it.
+        // full capture below carries it. The same for a container somebody still has open.
+        inst.level.getServer().getPlayerList().getPlayers().forEach(SharedCarriageAdvancementEvents::parkOpen);
         inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
         SableManagedShip ship = liveShip(inst.level, inst);
         boolean readable = ship != null && CarriageEntitySnapshot.entitiesReadable(inst.level, ship);

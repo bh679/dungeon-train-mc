@@ -60,6 +60,22 @@ class UploadTimingTest {
     }
 
     @Test
+    void aChangeBehindAnUploadOnItsWayFollowsSoon() {
+        timing.changed(40_000);
+        timing.soon(40_000);
+        assertFalse(timing.due(40_000, false));
+        assertTrue(timing.due(40_000 + UploadTiming.SOON_MS, false));
+    }
+
+    @Test
+    void startingOverDropsTheUrgency() {
+        timing.sendNow();
+        timing.startOver(40_000);
+        assertFalse(timing.due(40_001, false));
+        assertTrue(timing.due(40_000 + UploadTiming.HOLD_MS, false));
+    }
+
+    @Test
     void aClockSetBackDoesNotStrandChanges() {
         timing.changed(1_000_000);
         assertTrue(timing.due(5, false));

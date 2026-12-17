@@ -9,7 +9,7 @@ public final class UploadTiming {
     /** Longest an ordinary change waits, and the gap before a failed upload is tried again. */
     public static final long HOLD_MS = 30_000L;
 
-    static final long SOON_MS = 5_000L;
+    static final long SOON_MS = 1_000L;
 
     private static final long NOTHING = -1L;
 

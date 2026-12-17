@@ -29,7 +29,6 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -56,7 +55,6 @@ public final class SharedRoomEvents {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final int PREFETCH_INTERVAL_TICKS = 100; // ~5 s, offset from the carriage tick below
-    private static final int FLUSH_INTERVAL_TICKS = 10;
     private static final long HEARTBEAT_INTERVAL_MS = 300_000L;
     private static final long ENTITY_SCAN_INTERVAL_MS = 30_000L;
     /** Prefetch a beat after the carriage pool does, so the two never hit the relay in the same tick. */
@@ -73,9 +71,6 @@ public final class SharedRoomEvents {
         if (!SharedCarriageGate.canDiscover()) return;
         long t = level.getGameTime();
         if (t % PREFETCH_INTERVAL_TICKS == PREFETCH_PHASE) prefetch(level);
-        if (t % FLUSH_INTERVAL_TICKS == 0 && !SharedRoomRegistry.isEmpty()) {
-            flushAll(level);
-        }
     }
 
     /** Keep the room pool topped up for the room most recently planned, plus one online player's own. */
@@ -95,10 +90,8 @@ public final class SharedRoomEvents {
         }
     }
 
-    /** One flusher pass over every room: the players are saved before anything goes up, as for carriages. */
-    private static void flushAll(ServerLevel level) {
-        long now = System.currentTimeMillis();
-        Set<SharedRoomRegistry.Instance> entityEdits = new HashSet<>();
+    /** Whether any room has something to send now; part of the pass {@link SharedCarriageEvents} runs. */
+    static boolean isAnyDue(long now, Set<SharedRoomRegistry.Instance> entityEdits) {
         boolean due = false;
         for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) {
             try {
@@ -107,10 +100,14 @@ public final class SharedRoomEvents {
                 LOGGER.debug("[DungeonTrain] shared-room flush check error for {}: {}", inst.describe(), th.toString());
             }
         }
-        boolean send = due && SaveBeforeUpload.ensure(level);
+        return due;
+    }
+
+    /** Every room's turn. {@code saveFailed}: something was due, but the players could not be saved. */
+    static void flushAll(boolean send, boolean saveFailed, Set<SharedRoomRegistry.Instance> entityEdits, long now) {
         for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) {
             try {
-                if (due && !send && !inst.isCallInFlight()) inst.timing().startOver(now); // the save failed: hold
+                if (saveFailed && !inst.isCallInFlight()) inst.timing().startOver(now);
                 flush(inst, send, entityEdits.contains(inst), now);
             } catch (Throwable th) {
                 LOGGER.debug("[DungeonTrain] shared-room flush error for {}: {}", inst.describe(), th.toString());
@@ -125,8 +122,10 @@ public final class SharedRoomEvents {
         boolean playerSaved = inst.timing().takeSaved();
         if (inst.isOnRelay() && inst.needsRebaseline()) return inst.timing().due(now, playerSaved);
         if (inst.hasPending()) {
-            return inst.timing().due(now, playerSaved)
-                    && (inst.isOnRelay() || firstConsentingPlayer(inst.level) != null);
+            if (!inst.timing().due(now, playerSaved)) return false;
+            if (inst.isOnRelay() || firstConsentingPlayer(inst.level) != null) return true;
+            inst.timing().sendNow();
+            return false;
         }
         if (!inst.isOnRelay()) return false;
         boolean scan = inst.dueForEntityScan(now, ENTITY_SCAN_INTERVAL_MS) || playerSaved;

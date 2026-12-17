@@ -157,7 +157,12 @@ public final class SharedCarriageAdvancementEvents {
      */
     @SubscribeEvent
     public static void onPlayerSave(PlayerEvent.SaveToFile event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.getServer() == null) return;
+        if (event.getEntity() instanceof ServerPlayer player) parkOpen(player);
+    }
+
+    /** Park what {@code player} moved so far in the carriage container they have open, if any. */
+    static void parkOpen(ServerPlayer player) {
+        if (player.getServer() == null) return;
         OpenContainer opened = OPEN_CONTAINER.get(player.getUUID());
         if (opened == null) return;
         ServerLevel level = player.getServer().getLevel(opened.levelKey());
@@ -257,6 +262,8 @@ public final class SharedCarriageAdvancementEvents {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        // The menu closes only after this, with nothing left to compare it to.
+        if (event.getEntity() instanceof ServerPlayer player) parkOpen(player);
         OPEN_CONTAINER.remove(event.getEntity().getUUID());
         LAST_CUE_MS.remove(event.getEntity().getUUID());
         DriftGenerosity.forget(event.getEntity().getUUID());

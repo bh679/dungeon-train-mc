@@ -39,6 +39,7 @@ public final class SaveBeforeUpload {
     private static final long SLOW_MS = 100L;
 
     private static boolean inTick;
+    private static boolean flushing;
     /** How this tick's save went; null before it. */
     private static Boolean result;
 
@@ -48,6 +49,16 @@ public final class SaveBeforeUpload {
     static boolean ensure(ServerLevel level) {
         MinecraftServer server = level.getServer();
         return once(!server.isRunning(), () -> save(server));
+    }
+
+    /** {@link #ensure} for the flusher, which sends everything waiting with it: no build has to be told. */
+    static boolean ensureForFlush(ServerLevel level) {
+        flushing = true;
+        try {
+            return ensure(level);
+        } finally {
+            flushing = false;
+        }
     }
 
     /** {@code save}, at most once a tick (or once for a server that is stopping). */
@@ -74,9 +85,12 @@ public final class SaveBeforeUpload {
 
     private static boolean save(ServerPlayer player) {
         Path file = player.server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(player.getUUID() + ".dat");
-        FileTime before = modified(file);
-        // The game logs and swallows a failed write, so the file itself is checked after.
-        return MarketSave.now(player) && written(before, modified(file));
+        Path level = player.server.getWorldPath(LevelResource.LEVEL_DATA_FILE);
+        FileTime fileBefore = modified(file), levelBefore = modified(level);
+        // The game logs and swallows a failed write, so the files themselves are checked after. A
+        // singleplayer owner is read back from level.dat.
+        return MarketSave.now(player) && written(fileBefore, modified(file))
+            && (!player.server.isSingleplayerOwner(player.getGameProfile()) || written(levelBefore, modified(level)));
     }
 
     /** Saves every one, also after one failed. */
@@ -116,7 +130,7 @@ public final class SaveBeforeUpload {
     /** A player is on disk with whatever they took, so every build here has to tell the relay too. */
     @SubscribeEvent
     public static void onPlayerSave(PlayerEvent.SaveToFile event) {
-        if (!(event.getEntity() instanceof ServerPlayer)) return;
+        if (flushing || !(event.getEntity() instanceof ServerPlayer)) return;
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) inst.timing().playerSaved();
         for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) inst.timing().playerSaved();
     }
