@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.backup.PlayerProgressSnapshot;
 import org.slf4j.Logger;
 
 import java.net.URI;
@@ -37,8 +38,10 @@ import java.util.function.Consumer;
  *   EnderChest = { "slot": "&lt;ECP slot key&gt;", "items": [Stack] }  (optional; from a relay backup.
  *             Asked for with {@code &ec=1}: the relay holds such a restore back from older jars,
  *             which would apply the items and lose the chest.)
+ *   progress = {@link PlayerProgressSnapshot}'s block  (optional; asked for with {@code &prog=1}, held back
+ *             from older jars the same way)
  * POST /restore/ack  { uuid, id, state: "applied"|"declined", reason, placed, displaced, skipped, relocatedX,
- *                      chestPlaced }
+ *                      chestPlaced, advancementsAdded, perksRaised }
  * POST /restore/claim { uuid, id, nonce, world }  (asked for with {@code &claim=1} on pending)
  *   200 { "ok": true, "first": true, "signed": "{v,kind:'restore-claim',uuid,exp,doc:{id,nonce,world}}", "sig" }
  *   200 { "ok": true, "first": false, "reason": "claimed" }
@@ -93,10 +96,15 @@ public final class InventoryRestoreClient {
      * null unless the admin also asked to return the player to their depth.
      */
     public record Restore(String id, List<Stack> inventory, List<Stack> armor, List<Stack> offhand, int xpLevels,
-                          Run run, EnderChest enderChest) {
+                          Run run, EnderChest enderChest, PlayerProgressSnapshot progress) {
         public Restore(String id, List<Stack> inventory, List<Stack> armor, List<Stack> offhand, int xpLevels,
                        Run run) {
-            this(id, inventory, armor, offhand, xpLevels, run, null);
+            this(id, inventory, armor, offhand, xpLevels, run, null, null);
+        }
+
+        /** Whether it names any item, XP, run or Ender Chest, rather than progress alone. */
+        public boolean hasItems() {
+            return !all().isEmpty() || xpLevels >= 0 || run != null || enderChest != null;
         }
 
         public List<Stack> all() {
@@ -118,7 +126,7 @@ public final class InventoryRestoreClient {
 
     static void fetch(UUID player, String base, SharedCarriageClient.OwnerProof proof, Consumer<Restore> callback) {
         try {
-            String url = base + "/restore/pending?uuid=" + noDashes(player) + "&ec=1&claim=1";
+            String url = base + "/restore/pending?uuid=" + noDashes(player) + "&ec=1&claim=1&prog=1";
             HttpRequest req = RequestProof.addTo(HttpRequest.newBuilder(URI.create(url)), proof)
                     .timeout(REQUEST_TIMEOUT)
                     .header("Accept", "application/json")
@@ -252,19 +260,33 @@ public final class InventoryRestoreClient {
 
     /** What happened to a restore, as reported back to the relay. */
     public record Outcome(boolean applied, String reason, int placed, int displaced, int skipped, Double relocatedX,
-                          Integer chestPlaced) {
+                          Integer chestPlaced, Integer advancementsAdded, Integer perksRaised) {
         public Outcome(boolean applied, String reason, int placed, int displaced, int skipped) {
-            this(applied, reason, placed, displaced, skipped, null, null);
+            this(applied, reason, placed, displaced, skipped, null, null, null, null);
         }
 
         public Outcome withRelocatedX(double x) {
-            return new Outcome(applied, reason, placed, displaced, skipped, x, chestPlaced);
+            return new Outcome(applied, reason, placed, displaced, skipped, x, chestPlaced, advancementsAdded, perksRaised);
         }
 
         /** {@code reason} is only filled in when it had none (a chest skipped on a slot mismatch). */
         public Outcome withChest(int placedInChest, String why) {
             String r = reason == null || reason.isBlank() ? why : reason;
-            return new Outcome(applied, r, placed, displaced, skipped, relocatedX, placedInChest);
+            return new Outcome(applied, r, placed, displaced, skipped, relocatedX, placedInChest, advancementsAdded, perksRaised);
+        }
+
+        public Outcome withDisplaced(int total) {
+            return new Outcome(applied, reason, placed, total, skipped, relocatedX, chestPlaced, advancementsAdded, perksRaised);
+        }
+
+        public Outcome withProgress(int advancements, int perks) {
+            return new Outcome(applied, reason, placed, displaced, skipped, relocatedX, chestPlaced, advancements, perks);
+        }
+
+        /** {@code why} is only filled in when there was no reason yet. */
+        public Outcome withReason(String why) {
+            String r = reason == null || reason.isBlank() ? why : reason;
+            return new Outcome(applied, r, placed, displaced, skipped, relocatedX, chestPlaced, advancementsAdded, perksRaised);
         }
     }
 
@@ -284,6 +306,8 @@ public final class InventoryRestoreClient {
         o.addProperty("skipped", outcome.skipped());
         if (outcome.relocatedX() != null) o.addProperty("relocatedX", outcome.relocatedX());
         if (outcome.chestPlaced() != null) o.addProperty("chestPlaced", outcome.chestPlaced());
+        if (outcome.advancementsAdded() != null) o.addProperty("advancementsAdded", outcome.advancementsAdded());
+        if (outcome.perksRaised() != null) o.addProperty("perksRaised", outcome.perksRaised());
         return o.toString();
     }
 
@@ -335,8 +359,8 @@ public final class InventoryRestoreClient {
         Run run = run(r);
         EnderChest chest = enderChest(r);
         Restore restore = new Restore(id, stacks(r, "inventory"), stacks(r, "armor"), stacks(r, "offhand"), xp, run,
-            chest);
-        return restore.all().isEmpty() && xp < 0 && run == null && chest == null ? null : restore;
+            chest, PlayerProgressSnapshot.parse(r.get("progress")));
+        return restore.hasItems() || restore.progress() != null ? restore : null;
     }
 
     /**

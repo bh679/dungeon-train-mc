@@ -224,9 +224,9 @@ class RequestProofTest {
             NapRestoreClient.fetch(ALEX, base, null, o -> { });
             checkLookup(seen.poll(10, TimeUnit.SECONDS), "/nap-restore/pending?uuid=" + BARE, false);
             InventoryRestoreClient.fetch(ALEX, base, PROOF, o -> { });
-            checkLookup(seen.poll(10, TimeUnit.SECONDS), "/restore/pending?uuid=" + BARE + "&ec=1&claim=1", true);
+            checkLookup(seen.poll(10, TimeUnit.SECONDS), "/restore/pending?uuid=" + BARE + "&ec=1&claim=1&prog=1", true);
             InventoryRestoreClient.fetch(ALEX, base, null, o -> { });
-            checkLookup(seen.poll(10, TimeUnit.SECONDS), "/restore/pending?uuid=" + BARE + "&ec=1&claim=1", false);
+            checkLookup(seen.poll(10, TimeUnit.SECONDS), "/restore/pending?uuid=" + BARE + "&ec=1&claim=1&prog=1", false);
 
             JsonObject claim = JsonParser.parseString(BODY).getAsJsonObject();
             CompletableFuture<Boolean> nap = new CompletableFuture<>();

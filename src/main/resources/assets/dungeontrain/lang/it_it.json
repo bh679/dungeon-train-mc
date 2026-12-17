@@ -1050,6 +1050,7 @@
   "item.dungeontrain.restore_chest": "Prima del ripristino",
   "chat.dungeontrain.restore.waiting": "Alcuni dei tuoi oggetti aspettano di essere ripristinati. Possono arrivare solo in una partita senza trucchi.",
   "chat.dungeontrain.restore.applied": "I tuoi oggetti sono stati ripristinati.",
+  "chat.dungeontrain.restore.progress": "I tuoi progressi sono stati ripristinati.",
   "chat.dungeontrain.restore.applied_with_chest": "I tuoi oggetti sono stati ripristinati. Ciò che avevi con te è nel baule «Prima del ripristino».",
   "item.dungeontrain.player_album.name": "Album di %s",
   "item.dungeontrain.player_album.name_numbered": "Album di %1$s %2$s",
