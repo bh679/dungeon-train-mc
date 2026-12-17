@@ -1,0 +1,16 @@
+{
+  "id": "sky-streaks-linger",
+  "version": "0.2504.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "world"
+  ],
+  "title": "The sky remembers",
+  "summary": "When something from the sky strikes the train, the streak it leaves behind hangs in the air a good while longer.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
