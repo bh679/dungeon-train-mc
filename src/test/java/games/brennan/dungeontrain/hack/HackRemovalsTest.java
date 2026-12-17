@@ -212,4 +212,14 @@ class HackRemovalsTest {
         assertTrue(HackRemovals.parse("{\"outcomes\":[]}").isEmpty(), "an older relay");
         assertTrue(HackRemovals.parse("").isEmpty());
     }
+
+    @Test
+    @DisplayName("An order says whether the one-hour rule made it, and its chat line never claims a review")
+    void autoOrders() {
+        List<Order> orders = HackRemovals.parse("{\"outcomes\":[],\"removals\":[{\"incidentId\":1,\"fingerprint\":\"" + KEY
+            + "\"},{\"incidentId\":2,\"fingerprint\":\"" + OTHER + "\",\"auto\":true}]}");
+        assertEquals(List.of(new Order(1, KEY, false), new Order(2, OTHER, true)), orders);
+        assertEquals("chat.dungeontrain.hack_report.removed", orders.get(0).messageKey());
+        assertEquals("chat.dungeontrain.hack_report.removed_unreported", orders.get(1).messageKey());
+    }
 }
