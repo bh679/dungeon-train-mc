@@ -410,7 +410,12 @@ public final class LiveFeedClient {
     @Nullable
     static Honour parseHonour(JsonObject m) {
         if (!m.has("honour") || !m.get("honour").isJsonObject()) return null;
-        JsonObject o = m.getAsJsonObject("honour");
+        return readHonour(m.getAsJsonObject("honour"));
+    }
+
+    /** One tribute's fields, cleaned; null when a name or the flower is missing. */
+    @Nullable
+    public static Honour readHonour(JsonObject o) {
         String name = LiveChatRules.clean(str(o, "name"), LiveChatRules.MAX_AUTHOR);
         String target = LiveChatRules.clean(str(o, "target"), LiveChatRules.MAX_AUTHOR);
         String flower = LiveChatRules.clean(str(o, "flower"), MAX_FLOWER);

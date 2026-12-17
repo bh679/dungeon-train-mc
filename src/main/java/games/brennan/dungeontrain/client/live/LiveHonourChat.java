@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.live;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.chat.ChatClick;
+import games.brennan.dungeontrain.chat.LiveChatTexts;
 import games.brennan.dungeontrain.client.ChatClickActions;
 import games.brennan.dungeontrain.client.ChatClickTokens;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotDirector;
@@ -29,7 +30,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * A flower for someone who died in the Live chat: plant one with a TV or Live Eye on and the chat asks
+ * A flower (or a tree's sapling) for someone who died in the Live chat: plant one with a TV or Live Eye on and the chat asks
  * "Who do you plant this for?", with everyone whose death it told in the last five minutes ({@link LiveRecentDeaths})
  * as a button. One click, one name, and the relay tells the whole room ("Alice offered an Allium to pay respects to
  * Steve"), this player included; each client prints it in its own language ({@link #line}).
@@ -44,8 +45,8 @@ public final class LiveHonourChat {
     static final String CLICK_ACTION = "live-honour";
     private static final String KEY = "chat.dungeontrain.live_honour.";
     /** How many of each the lang files hold; the relay picks one of each ({@code live-chat-honour.js}, same order). */
-    static final int VERBS = 3;
-    static final int PHRASES = 7;
+    static final int VERBS = LiveChatTexts.VERBS;
+    static final int PHRASES = LiveChatTexts.PHRASES;
     /** How many ways a death line can invite a flower ({@link #withHint}). */
     static final int HINTS = 5;
 
@@ -184,16 +185,8 @@ public final class LiveHonourChat {
     /** "Alice planted a Poppy to honour Steve": the opening holds the flower and the ending, each its own lang line. */
     @Nullable
     static MutableComponent sentence(Honour h, Predicate<String> known) {
-        if (h.verb() < 0 || h.verb() >= VERBS || h.phrase() < 0 || h.phrase() >= PHRASES) return null;
         Component flower = h.flowerKey() != null && known.test(h.flowerKey())
             ? Component.translatable(h.flowerKey()) : Component.literal(h.flower());
-        return Component.translatable(KEY + "verb." + h.verb(), h.name(),
-            Component.translatable(KEY + (startsWithVowel(flower.getString()) ? "flower.an" : "flower.a"), flower),
-            Component.translatable(KEY + "phrase." + h.phrase(), h.target()));
-    }
-
-    /** Which English article a flower takes; other languages word both lines the same. */
-    static boolean startsWithVowel(String s) {
-        return !s.isEmpty() && "aeiouAEIOU".indexOf(s.charAt(0)) >= 0;
+        return LiveChatTexts.tribute(h, flower, flower.getString());
     }
 }

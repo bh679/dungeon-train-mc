@@ -229,6 +229,9 @@ public final class UnapprovedModIntegrity {
                 p.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                         "chat.dungeontrain.free_play.unverified_rechecked")
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
+                // A crash now is judged by the badge on disk (SaveFreePlayProbe#hadFreePlayBadge), and
+                // the next autosave can be minutes away: save the player without it straight away.
+                if (s.isSingleplayerOwner(p.getGameProfile())) games.brennan.dungeontrain.nap.NapWakeSave.now(p);
             }
         }
     }
