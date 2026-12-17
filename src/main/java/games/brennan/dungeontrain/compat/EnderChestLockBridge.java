@@ -62,7 +62,7 @@ public final class EnderChestLockBridge {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** The ECP slot key a Free Play run is locked onto (the creative chest). */
-    public static final String FREE_PLAY_SLOT = GameType.CREATIVE.getSerializedName();
+    private static final String FREE_PLAY_SLOT = GameType.CREATIVE.getSerializedName();
 
     /** True once the provider is registered against a seam-capable ECP build. */
     private static volatile boolean active = false;

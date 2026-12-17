@@ -74,7 +74,10 @@ public final class EnderChestCommit {
 
     private static boolean saveBeforeSwap(ServerPlayer player, String next) {
         String slot = SLOTS.get(player.getUUID());
-        return slot != null && !slot.equals(next) && changed(player) && MarketSave.now(player);
+        if (slot == null || slot.equals(next) || !changed(player)) return false;
+        boolean saved = MarketSave.now(player);
+        if (!saved) LOGGER.warn("[DungeonTrain] Ender Chest: {} couldn't be saved before their chest changed", player.getGameProfile().getName());
+        return saved;
     }
 
     /**
@@ -83,7 +86,7 @@ public final class EnderChestCommit {
      */
     public static void joined(ServerPlayer player) {
         String slot = EnderChestLockBridge.effectiveSlotKey(player);
-        if (!EnderChestLockBridge.FREE_PLAY_SLOT.equals(slot) || !OwnerSave.isOwner(player)) return;
+        if (!EnderChestLockBridge.usesFreePlayChest(player) || !OwnerSave.isOwner(player)) return;
         CompoundTag root = file(player);
         if (root == null || root.contains(slot, Tag.TAG_LIST)) return;
         Container chest = player.getEnderChestInventory();
