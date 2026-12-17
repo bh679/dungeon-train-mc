@@ -34,10 +34,11 @@ class TributeRoomGuardTest {
     }
 
     @Test
-    void visitOnlyKeepsTheTv() {
+    void visitOnlyKeepsTheRoomsOwnTv() {
         assertFalse(TributeRoomGuard.denies(false, true, false, true, false));
         assertTrue(TributeRoomGuard.denies(false, true, false, false, false), "someone else's visit is look-only");
         assertTrue(TributeRoomGuard.denies(false, true, true, true, false));
+        assertFalse(TributeRoomGuard.denies(false, true, false, true, false), "a TV the visitor put up is any other block");
     }
 
     @Test
