@@ -1,0 +1,17 @@
+{
+  "id": "anvil-on-stream",
+  "version": "0.2520.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "ui"
+  ],
+  "title": "Anvils show on your Live stream",
+  "summary": "When you stream with the Live Eye and Show GUI to viewers is on, viewers now see the anvil while you repair, combine and rename your gear. What you type in chat still never goes out.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
