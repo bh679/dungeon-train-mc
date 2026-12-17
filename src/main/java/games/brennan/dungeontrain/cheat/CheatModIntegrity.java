@@ -64,6 +64,11 @@ public final class CheatModIntegrity {
         return detected;
     }
 
+    /** Would a session started now be Free Play for a known cheat mod? For the title screen, where no session has been scanned. */
+    public static boolean nextSessionFreePlay() {
+        return !scan().isEmpty();
+    }
+
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         // Best-effort: refresh the relay overlay for next boot (async; current boot uses the cache).

@@ -8,6 +8,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+
 /**
  * Which nap slot a run uses: Free Play and Survival keep separate naps, and so does each difficulty,
  * so a nap only wakes in a run of the same kind ({@link NapStore}).
@@ -49,20 +52,39 @@ public final class NapSlot {
     }
 
     /**
-     * The slot to wake from once {@code slot} ({@link #forNewWorld}) turns out to hold nothing: the Free
-     * Play one when an installed mod makes this session Free Play, which {@link #forNewWorld} does not
+     * The slot to wake from: {@code slot} ({@link #forNewWorld}), or when that holds nothing, the Free
+     * Play one if an installed mod makes this session Free Play, which {@link #forNewWorld} does not
      * count. Without it a nap taken with such a mod is saved as Free Play and never wakes again.
      */
-    static String whenEmpty(String slot) {
-        return whenEmpty(slot, CheatModIntegrity.isSessionFreePlay() || UnapprovedModIntegrity.isIdFreePlay());
+    static String toWake(String slot, Predicate<String> hasNap) {
+        return toWake(slot, hasNap,
+            () -> CheatModIntegrity.isSessionFreePlay() || UnapprovedModIntegrity.isIdFreePlay());
     }
 
     /**
-     * {@link #whenEmpty(String)}, pure. An unverified mod <em>file</em> is left out on purpose: that can be a
+     * {@link #toWake(String, Predicate)}, pure, and shared with the title screen's Reboard button, which
+     * asks before any session exists. {@code modFreePlay} is only asked when {@code slot} holds nothing.
+     */
+    public static String toWake(String slot, Predicate<String> hasNap, BooleanSupplier modFreePlay) {
+        return hasNap.test(slot) ? slot : whenEmpty(slot, modFreePlay.getAsBoolean());
+    }
+
+    /**
+     * Where to look once {@code slot} holds nothing, pure. An unverified mod <em>file</em> is left out on purpose: that can be a
      * bad read which clears a minute in, and the woken run would be Free Play for good.
      */
     static String whenEmpty(String slot, boolean modFreePlay) {
         return modFreePlay && slot.startsWith(SURVIVAL) ? FREE_PLAY + slot.substring(SURVIVAL.length()) : slot;
+    }
+
+    /** Whether {@code slot} is a Free Play one. */
+    public static boolean isFreePlay(String slot) {
+        return slot.startsWith(FREE_PLAY);
+    }
+
+    /** {@code slot}'s profile: its difficulty key, or the Test mode one. */
+    public static String profileOf(String slot) {
+        return slot.substring(slot.indexOf('-') + 1);
     }
 
     /**

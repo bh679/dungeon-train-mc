@@ -370,6 +370,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Більше не пропонувати цього. Сам світ залишиться як є.",
   "gui.dungeontrain.crash_recovery.open_failed": "Цей світ не відкрився — збій міг пошкодити збереження. Нічого не змінено й не видалено.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Гра аварійно закрилася, але ми зберегли твій інвентар і твоє місце в поїзді. Сядь знову, щоб грати далі.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Гра аварійно закрилася, але ми зберегли твій інвентар і твоє місце в поїзді. Режим цієї гри: «%1$s». Сісти знову можна буде, коли й наступна гра буде в режимі «%1$s».",
   "gui.dungeontrain.crash_recovery.recovered.ok": "Гаразд",
   "gui.dungeontrain.nap_restored.title": "Твій сон повернувся",
   "gui.dungeontrain.nap_restored.when": "Сон від %1$s, вагон %2$s",

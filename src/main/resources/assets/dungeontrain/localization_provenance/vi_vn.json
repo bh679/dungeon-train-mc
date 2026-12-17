@@ -5948,6 +5948,7 @@
       "gui.dungeontrain.crash_recovery.discard.tooltip",
       "gui.dungeontrain.crash_recovery.open_failed",
       "gui.dungeontrain.crash_recovery.recovered.body",
+      "gui.dungeontrain.crash_recovery.recovered.body_waits",
       "gui.dungeontrain.crash_recovery.recovered.ok",
       "gui.dungeontrain.nap_restored.title",
       "gui.dungeontrain.nap_restored.when",
