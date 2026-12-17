@@ -5,6 +5,9 @@ import games.brennan.dungeontrain.chat.ChatClick;
 import games.brennan.dungeontrain.chat.LiveChatTexts;
 import games.brennan.dungeontrain.client.ChatClickActions;
 import games.brennan.dungeontrain.client.ChatClickTokens;
+import games.brennan.dungeontrain.client.snapshot.RideSnapshotDirector;
+import games.brennan.dungeontrain.client.snapshot.SnapshotFraming;
+import games.brennan.dungeontrain.client.snapshot.SnapshotTag;
 import games.brennan.dungeontrain.mixin.client.ChatComponentAccessor;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.ChatLine;
@@ -139,6 +142,7 @@ public final class LiveHonourChat {
             .thenAcceptAsync(r -> {
                 if (r.ok() && "true".equals(r.str("posted"))) {
                     DEATHS.remove(death.seq());
+                    RideSnapshotDirector.cue(SnapshotTag.TRIBUTE, "paid respects", SnapshotFraming.NONE);
                     return;
                 }
                 LOGGER.info("[DungeonTrain] live chat: the flower for {} was not told (status {})", death.name(), r.status());
