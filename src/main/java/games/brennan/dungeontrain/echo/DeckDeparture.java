@@ -6,8 +6,8 @@ import javax.annotation.Nullable;
  * Whether an echo has really left the train, and whether the player put it there. Immutable state fed
  * one {@link Reading} per journal scan; pure, so {@code DeckDepartureTest} can table-test it.
  *
- * <p>One scan with nothing underfoot is not a departure: a jump, a carriage joint and the hop from a hit
- * all look like that. It takes {@link #OFF_SCANS_TO_DEPART} in a row, the same patience the Reboarder
+ * <p>One scan off the train is not a departure: a leap off the roof and the hop from a hit can look like
+ * that. It takes {@link #OFF_SCANS_TO_DEPART} in a row, the same patience the Reboarder
  * advancement has. Shove or fall is settled at the <em>first</em> of them, so hitting an echo that is
  * already over the side does not turn its fall into a shove.</p>
  *
