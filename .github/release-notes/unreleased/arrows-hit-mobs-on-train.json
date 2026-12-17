@@ -1,0 +1,15 @@
+{
+  "id": "arrows-hit-mobs-on-train",
+  "version": "0.2504.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Arrows hit what you aim at",
+  "summary": "Arrows, tridents and thrown items no longer slip through mobs standing close to a carriage wall or floor. Theirs won't slip through you either.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

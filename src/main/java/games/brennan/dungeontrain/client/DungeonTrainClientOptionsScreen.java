@@ -39,6 +39,7 @@ import games.brennan.dungeontrain.config.CustomContentPreference;
 import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
 import games.brennan.dungeontrain.config.EditorMenuSpace;
 import games.brennan.dungeontrain.config.LiveFeedClientConfig;
+import games.brennan.dungeontrain.config.LowDiskWarningMode;
 import games.brennan.dungeontrain.discord.PingType;
 import games.brennan.dungeontrain.train.CatchUpBurstAuto;
 import games.brennan.dungeontrain.train.CatchUpBurstMode;
@@ -1173,6 +1174,17 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // "Minecraft only has N GB of memory" — title-screen card + chat line, once a session each.
             case LOW_MEMORY_NOTICE_CHAT -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isLowMemoryNoticeChatEnabled(),
                     ClientDisplayConfig::setLowMemoryNoticeChat), key + ".tip");
+
+            // "Your drive has N GB free" — popup + chat line, whose [x] opens this row.
+            case LOW_DISK_WARNING -> Setting.of(
+                    CycleButton.<LowDiskWarningMode>builder(m -> Component.translatable(
+                                    key + "." + m.name().toLowerCase(java.util.Locale.ROOT)))
+                            .withValues(LowDiskWarningMode.values())
+                            .withInitialValue(ClientDisplayConfig.getLowDiskWarningMode())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, m) -> ClientDisplayConfig.setLowDiskWarningMode(m)),
+                    key + ".tip");
 
             // Minecraft's and other mods' advancement tabs. ON shows them; the config stores the inverse
             // (hideOtherTabs) because hiding is the default.

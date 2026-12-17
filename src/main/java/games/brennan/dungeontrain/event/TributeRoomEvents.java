@@ -40,7 +40,7 @@ public final class TributeRoomEvents {
         net.minecraft.server.level.ServerLevel overworld = player.getServer() == null ? null
             : player.getServer().getLevel(net.minecraft.world.level.Level.OVERWORLD);
         if (overworld != null) {
-            games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Pose pose = session.pose();
+            games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Pose pose = games.brennan.dungeontrain.portal.tribute.TributeRoomVisitService.standingPose(overworld, session);
             player.teleportTo(overworld, pose.x(), pose.y(), pose.z(), pose.yaw(), pose.pitch());
         }
     }

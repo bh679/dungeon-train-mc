@@ -276,6 +276,10 @@ page is named for the count ("17 Custom Mods"), so a new mod also renames it. It
    (`scripts/deploy-relay.sh`, for the download counts) and the pages
    (`scripts/deploy-public-pages.sh`). Check the live card, page and footer link.
 
+In this repo, add the new project's id and slug to
+`src/main/resources/assets/dungeontrain/own_projects.json` (CurseForge, and Modrinth once listed), so its
+pages are clickable when someone types them in game chat.
+
 ## 11. Follow up on review
 
 - Modrinth and CurseForge both review by hand. Tell Brennan what is waiting and where.
