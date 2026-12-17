@@ -347,6 +347,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Stop offering this. The world itself is left alone.",
   "gui.dungeontrain.crash_recovery.open_failed": "That world wouldn't open — the crash may have damaged the save. Nothing was changed or deleted.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Your game crashed, but we saved your inventory and your place on the train. Reboard to keep playing.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Your game crashed, but we saved your inventory and your place on the train. This was a %1$s run, so you can Reboard once your next run is %1$s too.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Your Nap Is Back",
   "gui.dungeontrain.nap_restored.when": "Napped %1$s, carriage %2$s",

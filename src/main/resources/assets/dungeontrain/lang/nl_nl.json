@@ -6038,6 +6038,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Dit niet meer aanbieden. De wereld zelf blijft onaangeroerd.",
   "gui.dungeontrain.crash_recovery.open_failed": "Die wereld wilde niet openen — de crash heeft de opslag misschien beschadigd. Er is niets gewijzigd of verwijderd.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Je spel is gecrasht, maar we hebben je inventaris en je plek in de trein bewaard. Stap opnieuw in om verder te spelen.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Je spel is gecrasht, maar we hebben je inventaris en je plek in de trein bewaard. Dit was een run met \"%1$s\", dus je kunt opnieuw instappen zodra je volgende run ook \"%1$s\" is.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Je dutje is terug",
   "gui.dungeontrain.nap_restored.when": "Dutje van %1$s, wagon %2$s",

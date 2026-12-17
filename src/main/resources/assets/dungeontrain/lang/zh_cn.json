@@ -5988,6 +5988,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "不再提示此项。世界本身不会被改动。",
   "gui.dungeontrain.crash_recovery.open_failed": "那个世界打不开，崩溃可能损坏了存档。没有任何改动或删除。",
   "gui.dungeontrain.crash_recovery.recovered.body": "游戏崩溃了，但我们保存了你的物品栏和你在列车上的位置。重新登车即可继续游玩。",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "游戏崩溃了，但我们保存了你的物品栏和你在列车上的位置。这次旅程是“%1$s”，所以下一次旅程也是“%1$s”时，你就可以重新登车。",
   "gui.dungeontrain.crash_recovery.recovered.ok": "确定",
   "gui.dungeontrain.nap_restored.title": "你的小睡回来了",
   "gui.dungeontrain.nap_restored.when": "%1$s 的小睡，车厢 %2$s",

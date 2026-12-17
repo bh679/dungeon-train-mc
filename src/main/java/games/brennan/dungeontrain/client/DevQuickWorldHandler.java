@@ -87,15 +87,10 @@ public final class DevQuickWorldHandler {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Component SINGLEPLAYER_KEY = Component.translatable("menu.singleplayer");
-    private static final Component NEW_WORLD_LABEL = Component.translatable("gui.dungeontrain.new_world");
     private static final Component PERKS_TEST_LABEL = Component.literal("\u2726");
     private static final Component PERKS_TEST_TOOLTIP = Component.translatable("gui.dungeontrain.perks_test_world");
     /** Dark red tint for the perks test world button (multiplied over the vanilla button sprite). */
     private static final float[] PERKS_TEST_TINT = {0.55F, 0.08F, 0.08F};
-    private static final Component REBOARD_LABEL = Component.translatable("gui.dungeontrain.new_world.reboard");
-    /** Sprite tint for a Reboard button (blue; blue channel stays 1). */
-    private static final float REBOARD_TINT_R = 0.35F;
-    private static final float REBOARD_TINT_G = 0.6F;
     private static final Component SETTINGS_ICON_LABEL =
             Component.literal("⚙").withStyle(ChatFormatting.BOLD);
     /**
@@ -147,9 +142,9 @@ public final class DevQuickWorldHandler {
             ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dungeon_train_editor"));
 
     private static WeakReference<Button> singleplayerRef = new WeakReference<>(null);
-    private static WeakReference<Button> creativeNewWorldRef = new WeakReference<>(null);
+    private static WeakReference<NewWorldButton> creativeNewWorldRef = new WeakReference<>(null);
     private static WeakReference<Button> perfNewWorldRef = new WeakReference<>(null);
-    private static WeakReference<Button> survivalNewWorldRef = new WeakReference<>(null);
+    private static WeakReference<NewWorldButton> survivalNewWorldRef = new WeakReference<>(null);
     private static WeakReference<Button> settingsIconRef = new WeakReference<>(null);
     private static WeakReference<Button> contentToggleRef = new WeakReference<>(null);
     private static WeakReference<Button> perksTestRef = new WeakReference<>(null);
@@ -187,7 +182,7 @@ public final class DevQuickWorldHandler {
 
         // Dev row uses the SAME wide+square split as the survival row, so the two rows line up
         // whichever is showing — only the square's occupant differs (perf world vs settings).
-        Button creativeNewWorld = newWorldButton(true, spX, spY, wideW, spH,
+        NewWorldButton creativeNewWorld = new NewWorldButton(true, spX, spY, wideW, spH,
                 b -> launchCreativeWorld(titleScreen));
 
         Button perfNewWorld = Button.builder(PERF_ICON_LABEL,
@@ -195,7 +190,7 @@ public final class DevQuickWorldHandler {
                 .bounds(spX + wideW + GAP, spY, iconW, spH)
                 .build();
 
-        Button survivalNewWorld = newWorldButton(false, survivalX, spY, survivalW, spH,
+        NewWorldButton survivalNewWorld = new NewWorldButton(false, survivalX, spY, survivalW, spH,
                 b -> launchSurvivalWorld(titleScreen));
 
         CustomContentToggleButton contentToggle = hasBuilds ? buildContentToggle(spX, spY, iconW) : null;
@@ -233,6 +228,22 @@ public final class DevQuickWorldHandler {
         screenRef = new WeakReference<>(titleScreen);
 
         applyVisibility();
+    }
+
+    /**
+     * Back on the same title screen from options or a prompt: its widgets are only repositioned, so a
+     * changed difficulty, config or design toggle would leave the old word on the button.
+     */
+    @SubscribeEvent
+    public static void onScreenOpening(ScreenEvent.Opening event) {
+        if (event.getNewScreen() != null && event.getNewScreen() == screenRef.get()) refreshNewWorldButtons();
+    }
+
+    private static void refreshNewWorldButtons() {
+        NewWorldButton creative = creativeNewWorldRef.get();
+        NewWorldButton survival = survivalNewWorldRef.get();
+        if (creative != null) creative.refresh();
+        if (survival != null) survival.refresh();
     }
 
     @SubscribeEvent
@@ -322,6 +333,7 @@ public final class DevQuickWorldHandler {
         return new CustomContentToggleButton(x, y, size, b -> {
             CustomContentGate.toggleContentEnabled();
             ((CustomContentToggleButton) b).refreshTooltip();
+            refreshNewWorldButtons();
         });
     }
 
@@ -463,35 +475,6 @@ public final class DevQuickWorldHandler {
             i++;
         }
         return prefix + i;
-    }
-
-    /**
-     * A New World button: blue and reading "Reboard" when a nap is waiting for the run it starts (its
-     * Free Play or Survival slot, at the next run's difficulty), since that run wakes the nap;
-     * otherwise the plain "New World".
-     */
-    private static Button newWorldButton(boolean freePlay, int x, int y, int w, int h, Button.OnPress onPress) {
-        boolean reboard = napWaiting(freePlay);
-        return new games.brennan.dungeontrain.client.menu.PauseMenuActionButton(x, y, w, h,
-            reboard ? REBOARD_LABEL : NEW_WORLD_LABEL,
-            reboard ? REBOARD_TINT_R : 1.0F, reboard ? REBOARD_TINT_G : 1.0F, 1.0F, false, onPress);
-    }
-
-    private static boolean napWaiting(boolean freePlay) {
-        try {
-            java.util.UUID player = Minecraft.getInstance().getUser().getProfileId();
-            String slot = games.brennan.dungeontrain.nap.NapSlot.key(freePlay, ClientDisplayConfig.getNewRunDifficulty());
-            if (player == null) return false;
-            // A nap whose life is already saved in a world that is still there wakes only there (crash recovery).
-            return games.brennan.dungeontrain.nap.NapStore.local().load(player, slot)
-                .filter(nap -> games.brennan.dungeontrain.nap.NapBinding.waitsForNewWorld(nap,
-                    nap.bound() && games.brennan.dungeontrain.nap.NapBoundWorld.holdsLife(
-                        Minecraft.getInstance().getLevelSource().getBaseDir(), nap.wakeLevelId(), player)))
-                .isPresent();
-        } catch (RuntimeException e) {
-            LOGGER.debug("DevQuickWorld: nap check for the New World button failed", e);
-            return false;
-        }
     }
 
     private static void launchCreativeWorld(Screen lastScreen) {

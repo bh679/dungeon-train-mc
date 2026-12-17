@@ -6102,6 +6102,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Больше не предлагать. Сам мир остаётся нетронутым.",
   "gui.dungeontrain.crash_recovery.open_failed": "Тот мир не открылся — сбой мог повредить сохранение. Ничего не изменено и не удалено.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Игра вылетела, но мы сохранили ваш инвентарь и ваше место в поезде. Снова в путь, чтобы продолжить игру.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Игра вылетела, но мы сохранили ваш инвентарь и ваше место в поезде. Режим этого забега: «%1$s». Вернуться в поезд можно, когда и следующий забег будет в режиме «%1$s».",
   "gui.dungeontrain.crash_recovery.recovered.ok": "ОК",
   "gui.dungeontrain.nap_restored.title": "Ваш сон вернулся",
   "gui.dungeontrain.nap_restored.when": "Сон от %1$s, вагон %2$s",

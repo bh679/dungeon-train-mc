@@ -5974,6 +5974,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Huwag na itong ialok. Hindi gagalawin ang mundo mismo.",
   "gui.dungeontrain.crash_recovery.open_failed": "Hindi mabuksan ang mundong iyon — baka nasira ng crash ang save. Walang binago o binura.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Nag-crash ang laro mo, pero na-save namin ang inventory mo at ang puwesto mo sa tren. Muling sumakay para magpatuloy.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Nag-crash ang laro mo, pero na-save namin ang inventory mo at ang puwesto mo sa tren. %1$s ang takbong ito, kaya makakasakay ka ulit kapag %1$s din ang susunod mong takbo.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Bumalik na ang Idlip Mo",
   "gui.dungeontrain.nap_restored.when": "Umidlip noong %1$s, bagon %2$s",
