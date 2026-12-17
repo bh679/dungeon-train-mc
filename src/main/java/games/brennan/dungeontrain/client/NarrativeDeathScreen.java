@@ -1180,8 +1180,9 @@ public final class NarrativeDeathScreen extends Screen {
             case ECHO     -> List.of(SnapshotTag.SOCIAL, SnapshotTag.SCENIC);
             case DEEDS    -> List.of(SnapshotTag.COMBAT, SnapshotTag.SCENIC);
             case GEAR     -> List.of(SnapshotTag.GEAR, SnapshotTag.SCENIC);
-            case LIVES, ONGOING -> List.of(SnapshotTag.SOCIAL, SnapshotTag.SCENIC);
-            case BROADCAST, CROWD, SURVEY, BUG_RESPONSE, NOTE, DONATE, PHOTOS, PLATFORM -> List.of();
+            case LIVES, ONGOING -> List.of(SnapshotTag.SOCIAL, SnapshotTag.TRIBUTE, SnapshotTag.SCENIC);
+            case CROWD    -> List.of(SnapshotTag.TRIBUTE); // else any shot
+            case BROADCAST, SURVEY, BUG_RESPONSE, NOTE, DONATE, PHOTOS, PLATFORM -> List.of();
         };
     }
 
