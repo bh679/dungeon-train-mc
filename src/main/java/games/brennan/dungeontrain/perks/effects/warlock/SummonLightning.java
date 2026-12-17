@@ -62,14 +62,10 @@ public final class SummonLightning {
         float cost = player.getAbilities().instabuild ? 0f : rollCost(player, rank);
         DamageSource source = new DamageSource(
             level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.LIGHTNING_BOLT), player);
-        // paid before the strike, so a kill's heal (Vampirism) isn't lost to a still-full health bar
-        if (cost > 0f) player.setHealth(player.getHealth() - cost);
-        // a hit that doesn't land (hurt immunity, an invulnerable target) is paid back and shows nothing
-        if (!target.hurt(source, WarlockPerks.lightningDamage(rank))) {
-            if (cost > 0f) player.setHealth(player.getHealth() + cost);
-            return;
-        }
+        // a hit that doesn't land (hurt immunity, an invulnerable target) costs nothing and shows nothing
+        if (!target.hurt(source, WarlockPerks.lightningDamage(rank))) return;
         player.getPersistentData().putLong(LAST_CAST_KEY, now);
+        if (cost > 0f) player.setHealth(player.getHealth() - cost);
 
         float damage = WarlockPerks.lightningDamage(rank);
         PacketDistributor.sendToPlayersNear(level, null, target.getX(), target.getY(), target.getZ(), SHOWN_WITHIN,

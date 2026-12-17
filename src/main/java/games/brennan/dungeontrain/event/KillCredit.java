@@ -52,8 +52,8 @@ public final class KillCredit {
     private static final Map<UUID, Strike> LAST_STRIKES = new HashMap<>();
 
     record Strike(UUID attackerUuid, long tick, boolean lightning) {
-        /** Does this strike earn vanilla's kill credit for a death with no causing entity? */
-        boolean creditsVanilla(boolean indirectDeath, long now) {
+        /** Did this strike's lightning (the bolt, or the fire it left) cause a death with no causing entity? */
+        boolean killedByLightning(boolean indirectDeath, long now) {
             return lightning && indirectDeath && withinWindow(tick, now);
         }
     }
@@ -86,7 +86,7 @@ public final class KillCredit {
         LivingEntity victim = event.getEntity();
         if (!(victim.level() instanceof ServerLevel level)) return;
         Strike strike = LAST_STRIKES.get(victim.getUUID());
-        if (strike == null || !strike.creditsVanilla(isIndirect(event.getSource()), level.getGameTime())) return;
+        if (strike == null || !strike.killedByLightning(isIndirect(event.getSource()), level.getGameTime())) return;
         Player caster = level.getServer().getPlayerList().getPlayer(strike.attackerUuid());
         if (caster != null && caster != victim) victim.setLastHurtByPlayer(caster);
     }
@@ -107,6 +107,16 @@ public final class KillCredit {
             if (striker != null && striker != victim) return Optional.of(striker);
         }
         return Optional.<Entity>ofNullable(victim.getKillCredit()).filter(e -> e != victim);
+    }
+
+    /**
+     * Was {@code victim} killed by lightning: the damage itself, or a death with no causing entity whose
+     * last hit was a player's lightning (the fire it left)? Finishing a struck mob by hand is not.
+     */
+    public static boolean isLightningKill(LivingEntity victim, DamageSource source) {
+        if (source.is(DamageTypes.LIGHTNING_BOLT)) return true;
+        Strike strike = LAST_STRIKES.get(victim.getUUID());
+        return strike != null && strike.killedByLightning(isIndirect(source), victim.level().getGameTime());
     }
 
     /** True when the death carries no causing entity, i.e. any credit is a knockback credit. */

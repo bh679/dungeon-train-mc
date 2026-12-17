@@ -25,7 +25,7 @@ import org.slf4j.Logger;
  *
  * <p>Kill Buff and Vampirism credit kills exactly as {@code RunStatsEvents} does: through
  * {@link KillCredit#resolveKiller}, so a knock into the void counts and PlayerMobs count, and never
- * for killing yourself.
+ * for killing yourself. Vampirism leaves out lightning kills ({@link KillCredit#isLightningKill}).
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class KnightCombatEvents {
@@ -59,7 +59,8 @@ public final class KnightCombatEvents {
 
         int killBuff = Perks.rank(killer, KnightPerks.KILL_BUFF);
         if (killBuff > 0) grantStrength(killer, killBuff);
-        int vampirism = Perks.rank(killer, KnightPerks.VAMPIRISM);
+        int vampirism = KillCredit.isLightningKill(victim, event.getSource()) ? 0
+            : Perks.rank(killer, KnightPerks.VAMPIRISM);
         float heal = KnightPerks.rollVampirismHeal(vampirism, killer.getRandom());
         if (heal > 0f) killer.heal(heal);
         if (killBuff > 0 || vampirism > 0) {

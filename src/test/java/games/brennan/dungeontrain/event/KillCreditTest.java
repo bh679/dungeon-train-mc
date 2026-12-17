@@ -42,23 +42,23 @@ class KillCreditTest {
     }
 
     @Test
-    void lightningsOwnDamageAndItsBurnEarnVanillaCredit() {
-        assertTrue(strike(true).creditsVanilla(true, 1000L));
-        assertTrue(strike(true).creditsVanilla(true, 1160L), "a target burns for 160 ticks");
+    void lightningKillsByItsOwnDamageAndItsBurn() {
+        assertTrue(strike(true).killedByLightning(true, 1000L));
+        assertTrue(strike(true).killedByLightning(true, 1160L), "a target burns for 160 ticks");
     }
 
     @Test
-    void lightningEarnsNoVanillaCreditWhenSomethingElseKilled() {
-        assertFalse(strike(true).creditsVanilla(false, 1000L));
+    void finishingAStruckMobByHandIsNotALightningKill() {
+        assertFalse(strike(true).killedByLightning(false, 1000L));
     }
 
     @Test
-    void lightningsVanillaCreditExpiresWithTheWindow() {
-        assertFalse(strike(true).creditsVanilla(true, 1000L + WINDOW + 1));
+    void lightningKillExpiresWithTheWindow() {
+        assertFalse(strike(true).killedByLightning(true, 1000L + WINDOW + 1));
     }
 
     @Test
-    void otherHitsLeaveVanillaCreditAlone() {
-        assertFalse(strike(false).creditsVanilla(true, 1000L));
+    void otherHitsAreNeverLightningKills() {
+        assertFalse(strike(false).killedByLightning(true, 1000L));
     }
 }
