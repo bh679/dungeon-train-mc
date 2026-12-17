@@ -45,8 +45,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *       arrow, blast, fire or mob) — except that its
  *       owner may place blocks into its empty space and take out again the ones they placed, never what
  *       was already there. What they build is saved to their room ({@link TributeRoomLiveEdits}).</li>
- *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the TV stays — it is
- *       the room's anchor, and a room without one cannot be saved.</li>
+ *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the room's own TV stays —
+ *       it is the room's anchor, and a room without one cannot be saved. TVs the visitor put up are theirs.</li>
  *   <li><b>In the editor</b>: nothing here applies; the Portals plot is in neither set.</li>
  * </ul>
  */
@@ -136,7 +136,7 @@ public final class TributeRoomGuard {
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getPlayer() instanceof ServerPlayer player)) return;
         BlockPos pos = event.getPos();
-        boolean tv = TvBlocks.isTelevision(event.getState());
+        boolean tv = TributeRoomVisitSessions.isAnchorTv(pos);
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
         boolean own = standing != null && ownLiveBuild(owns(level, player, standing), false, false,
             TributeRoomLiveEdits.placedByOwner(standing, pos));
@@ -258,7 +258,7 @@ public final class TributeRoomGuard {
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (quiet() || !(event.getLevel() instanceof ServerLevel level)) return;
         event.getAffectedBlocks().removeIf(pos -> sparedFromBlast(live(level, pos), visit(pos),
-            TvBlocks.isTelevision(level.getBlockState(pos))));
+            TributeRoomVisitSessions.isAnchorTv(pos)));
     }
 
     /**
