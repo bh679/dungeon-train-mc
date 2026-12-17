@@ -9,6 +9,7 @@
   "title": "Crash message fix",
   "summary": "After a crash, the message and the Reboard button now agree: you only see Reboard when your saved run is ready to go.",
   "highlights": [],
+  "pr": 3450,
   "date": "2026-12-17",
   "released": false,
   "released_in": null,
