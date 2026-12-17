@@ -51,24 +51,49 @@ public final class TvBlocks {
     }
 
     /**
-     * Tune every TV in the box to the Tribute Cassette, whatever its slot holds. A tribute room's TV is
-     * the one thing in it that is never the owner's to retune: a room saved with the slot empty was
+     * Tune the tribute room in {@code box}: its own TV ({@code TributeMainScreen}) to the Tribute Cassette,
+     * whatever its slot holds, and any TV the owner put up as a TV anywhere else is, on the Live Feed. The
+     * room's own TV is the one thing in it that is never the owner's to retune: a room saved with the slot empty was
      * once handed a Live Feed Cassette by the load backstop ({@code TVBlockEntityMixin}) and kept it,
-     * and the visit then opened on the stream instead of the owner's own story. Returns how many were retuned.
+     * and the visit then opened on the stream instead of the owner's own story. Returns how many blocks of it were retuned.
      */
     public static int tuneTributeTvs(net.minecraft.server.level.ServerLevel level, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        java.util.Set<net.minecraft.core.BlockPos> main = games.brennan.dungeontrain.portal.tribute.TributeMainScreen.find(level, box)
+            .map(screen -> java.util.Set.copyOf(screen.blocks())).orElse(java.util.Set.of());
+        java.util.List<net.minecraft.core.BlockPos> others = new java.util.ArrayList<>();
         int tuned = 0;
         for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
             if (!isTelevision(level.getBlockState(pos))) continue;
             if (!(level.getBlockEntity(pos) instanceof net.mehvahdjukaar.vista.common.tv.TVBlockEntity tv)) continue;
+            if (!main.contains(pos)) {
+                others.add(pos.immutable());
+                // Tuned as the room's own TV by an older version, which tuned every TV in the room.
+                if (isTributeCassette(tv.getItem(0))) retune(level, tv, ItemStack.EMPTY);
+                continue;
+            }
             if (isTributeCassette(tv.getItem(0))) continue;
-            tv.setItem(0, tributeCassette());
-            tv.setChanged();
-            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
-            level.sendBlockUpdated(pos.immutable(), state, state, 3);
+            retune(level, tv, tributeCassette());
             tuned++;
         }
+        others.forEach(pos -> tuneLive(level, pos));
         return tuned;
+    }
+
+    /** A TV that is on with nothing in its tuner gets the first stream, as one that is switched on does. */
+    private static void tuneLive(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!state.getValue(net.mehvahdjukaar.vista.common.tv.TVBlock.POWER_STATE).isOn()) return;
+        if (state.getBlock() instanceof net.mehvahdjukaar.vista.common.connection.IConnectedBlock joined
+                && joined.findMasterBlockEntity(level, pos, state) instanceof net.mehvahdjukaar.vista.common.tv.TVBlockEntity tv
+                && tv.getItem(0).isEmpty()) {
+            retune(level, tv, liveCassette(false));
+        }
+    }
+
+    private static void retune(net.minecraft.server.level.ServerLevel level, net.mehvahdjukaar.vista.common.tv.TVBlockEntity tv, ItemStack cassette) {
+        tv.setItem(0, cassette);
+        tv.setChanged();
+        level.sendBlockUpdated(tv.getBlockPos(), tv.getBlockState(), tv.getBlockState(), 3);
     }
 
     /** A fresh cassette for the first stream ({@code second} false) or the second. */

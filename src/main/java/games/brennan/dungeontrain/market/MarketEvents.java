@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.market;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.nap.NapWake;
 import games.brennan.dungeontrain.trader.broker.BrokerEntity;
 import games.brennan.dungeontrain.trader.broker.ConsignmentScreens;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,8 +49,10 @@ public final class MarketEvents {
 
     private MarketEvents() {}
 
-    @SubscribeEvent
+    // Last, once a nap waking here is known: the market then goes on from the one it carries.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onServerStarted(ServerStartedEvent event) {
+        NapWake.planFor(event.getServer());
         MarketService.start(event.getServer());
         MarketVisits.attach(event.getServer());
         // The Riding Trader's "news for you" cue (the item they hold up for you). The UI's ConsignmentSetup sets the same function;
@@ -100,7 +103,7 @@ public final class MarketEvents {
         long now = player.server.getTickCount();
         UUID id = player.getUUID();
         long due = NEXT_PASS.computeIfAbsent(id, k -> now + FIRST_TICK);
-        if (now < due) return;
+        if (now < due || NapWake.isWaking(id)) return;
         NEXT_PASS.put(id, now + EVERY_TICKS);
         if (!MarketService.isOpen()) return;
         MarketService.tick(player);

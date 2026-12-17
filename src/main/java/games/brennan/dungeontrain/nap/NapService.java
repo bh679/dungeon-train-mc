@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.event.RunStatsEvents;
+import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.NapSavedPacket;
@@ -130,7 +131,8 @@ public final class NapService {
             refuse(player, "the player could not be saved");
             return;
         }
-        NapSnapshot nap = capture(player, levelId, offer.bedPos());
+        NapSnapshot captured = capture(player, levelId, offer.bedPos());
+        NapSnapshot nap = captured.withMarket(MarketService.handOver(player));
         try {
             String slot = NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeontrain.perks.PerksGate.isTestWorld());
             NapStore.local().save(player.getUUID(), slot, nap, NapBackupUpload.onSaved(
@@ -138,6 +140,7 @@ public final class NapService {
                 NapBackupUpload.TRIGGER_NAP));
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] Nap for {} could not be saved", player.getName().getString(), e);
+            MarketService.takeBack();
             refuse(player, "save failed");
             return;
         }

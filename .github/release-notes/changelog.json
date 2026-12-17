@@ -47719,6 +47719,83 @@
       "released": true,
       "released_in": "v0.2497.0",
       "released_at": "2026-12-17T03:35:19Z"
+    },
+    {
+      "id": "backup-upkeep-1216",
+      "version": "0.2502.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Backup fix",
+      "summary": "A small improvement to backups.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "arrival-fix",
+      "version": "0.2503.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Arrival and TV fix",
+      "summary": "You no longer sometimes arrive stuck in the ground, and TVs you place yourself now work as they should.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "low-storage-warning-setting",
+      "version": "0.2501.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Choose your storage warnings",
+      "summary": "You can now choose which low storage warnings you see, or turn them off, in Options / Dungeon Train / Performance. The [x] at the end of the chat message takes you straight there.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "market-fix-1217",
+      "version": "0.2499.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Market fix",
+      "summary": "A small market fix.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
+    },
+    {
+      "id": "something-secret-3422",
+      "version": "0.2500.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret with elbow room",
+      "summary": "The developer found a little extra space for something secret.",
+      "highlights": [],
+      "pr": 3422,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2503.0",
+      "released_at": "2026-12-17T07:13:40Z"
     }
   ]
 }
