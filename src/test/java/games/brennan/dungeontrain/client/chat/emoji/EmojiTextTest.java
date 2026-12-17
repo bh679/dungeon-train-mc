@@ -1,8 +1,10 @@
 package games.brennan.dungeontrain.client.chat.emoji;
 
+import games.brennan.dungeontrain.chat.ChatClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -55,6 +57,61 @@ class EmojiTextTest {
     void untouched() {
         Component c = Component.literal("hello, café");
         assertSame(c, convert(c, new Stub()).component());
+    }
+
+    private static Style url(String url, Style base) {
+        return base.withColor(ChatFormatting.AQUA).withUnderlined(true)
+            .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url));
+    }
+
+    @Test
+    @DisplayName("a website address in a plain line becomes a link; the words around it keep their style")
+    void websiteLink() {
+        Component line = Component.translatable("%s: %s", "Steve",
+            Component.literal("see dungeon.training/perks, ok 😀").withStyle(ChatFormatting.GRAY));
+        Component out = convert(line, new Stub()).component();
+        Piece link = pieces(out).stream().filter(p -> p.style().isUnderlined()).findFirst().orElseThrow();
+        assertEquals("dungeon.training/perks", link.text());
+        assertEquals("https://dungeon.training/perks", link.style().getClickEvent().getValue());
+        assertEquals(ClickEvent.Action.OPEN_URL, link.style().getClickEvent().getAction());
+        assertEquals(1, pieces(out).stream().filter(p -> p.style().getClickEvent() != null).count());
+        assertTrue(pieces(out).stream().anyMatch(p -> p.style().getFont().equals(EmojiText.EMOJI_FONT)));
+        assertTrue(out.getString().startsWith("Steve: see dungeon.training/perks, ok "), out.getString());
+    }
+
+    @Test
+    @DisplayName("a setting's path draws as a link naming the setting, and opens it")
+    void settingLink() {
+        Component out = convert(Component.literal("try Options / Dungeon Train / Train / Wind volume ok"), new Stub()).component();
+        List<Piece> link = pieces(out).stream().filter(p -> p.style().isUnderlined()).toList();
+        assertEquals(Component.translatable("options.title").getString() + " / Dungeon Train / gui.dungeontrain.options.tab.train / gui.dungeontrain.options.wind_volume",
+            String.join("", link.stream().map(Piece::text).toList()));
+        for (Piece p : link) assertEquals(ChatClick.event("options", "TRAIN", "WIND_VOLUME"), p.style().getClickEvent());
+        assertTrue(out.getString().startsWith("try ") && out.getString().endsWith(" ok"), out.getString());
+    }
+
+    @Test
+    @DisplayName("another site's address, and a button that already has a click, come back untouched")
+    void notLinked() {
+        Component other = Component.literal("go to https://dungeon.training.evil.com/perks");
+        assertSame(other, convert(other, new Stub()).component());
+        Component button = Component.literal("dungeon.training").withStyle(Style.EMPTY
+            .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/x")));
+        assertSame(button, convert(button, new Stub()).component());
+    }
+
+    @Test
+    @DisplayName("on a translated Live line the address links, the rest still flips, the hover stays")
+    void linkInsideFlip() {
+        HoverEvent original = new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("original"));
+        ClickEvent flip = ChatClick.event("live-chat-flip", "7");
+        Component line = Component.literal("go dungeon.training now")
+            .withStyle(Style.EMPTY.withClickEvent(flip).withHoverEvent(original));
+        List<Piece> p = pieces(convert(line, new Stub()).component());
+        assertEquals(3, p.size());
+        assertEquals(flip, p.get(0).style().getClickEvent());
+        assertEquals(url("https://dungeon.training", Style.EMPTY.withHoverEvent(original)), p.get(1).style());
+        assertEquals(flip, p.get(2).style().getClickEvent());
     }
 
     @Test
