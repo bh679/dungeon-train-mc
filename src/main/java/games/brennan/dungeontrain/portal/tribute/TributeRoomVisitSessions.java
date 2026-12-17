@@ -34,8 +34,7 @@ public final class TributeRoomVisitSessions {
      * @param structure    what was stamped
      * @param window       the box to sweep when the visit ends (structure and corridors)
      * @param room         the room box itself, what is captured on save
-     * @param screen       the TV's blocks
-     * @param pose         where they were stood
+     * @param screen       the room's own TV, not any the owner put up
      * @param blob         the room as loaded, for the save to build on
      * @param trainId      the train they died on, when known; it holds still while nobody watches it
      * @param kitGiven     whether a copy of their drops was handed in, and so is cleared on the way out
@@ -43,8 +42,8 @@ public final class TributeRoomVisitSessions {
      * @param startedTick  when the visit began
      */
     public record Session(int slot, ResourceKey<Level> deathDim, Vec3 deathPos, PortalStructure structure,
-                          BoundingBox window, BoundingBox room, List<BlockPos> screen,
-                          TributeRoomCamera.Pose pose, TributeRoomBlob blob, @Nullable UUID trainId,
+                          BoundingBox window, BoundingBox room, TributeMainScreen.Screen screen,
+                          TributeRoomBlob blob, @Nullable UUID trainId,
                           boolean kitGiven, GameType previousMode, long startedTick) {}
 
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
@@ -94,6 +93,14 @@ public final class TributeRoomVisitSessions {
         int bx = (int) Math.floor(x), by = (int) Math.floor(y), bz = (int) Math.floor(z);
         for (Session s : SESSIONS.values()) {
             if (s.window().isInside(bx, by, bz)) return true;
+        }
+        return false;
+    }
+
+    /** Whether {@code pos} is part of the TV a visit's room is anchored on. TVs the owner put up are not. */
+    public static boolean isAnchorTv(BlockPos pos) {
+        for (Session s : SESSIONS.values()) {
+            if (s.screen().blocks().contains(pos)) return true;
         }
         return false;
     }
