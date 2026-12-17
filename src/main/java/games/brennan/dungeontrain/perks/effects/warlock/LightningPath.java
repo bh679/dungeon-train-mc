@@ -14,10 +14,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3d;
 
 import java.util.List;
@@ -26,7 +29,7 @@ import java.util.function.Predicate;
 /**
  * What stops Sacrificial Lightning on its way from the caster's eye to a mob. Blocks with no collision
  * (torches, plants) and blocks with gaps in them ({@link #PASSES}: bars, grates, leaves) don't; any other
- * block does only where its outline is, so a ray over a fence or past a slab is clear. Client and server
+ * block does only where it is solid, so a ray under a fence's rails or past a slab is clear. Client and server
  * share the rule, so a cast the client starts isn't dropped by the server.
  *
  * <p>The blocks are walked here rather than by {@code Level.clip} with a {@code ClipContext} of our own:
@@ -93,7 +96,13 @@ public final class LightningPath {
         BlockState state = blocks.getBlockState(pos);
         if (state.isAir() || passes.test(state)) return false;
         if (state.getCollisionShape(blocks, pos, CollisionContext.empty()).isEmpty()) return false;
-        return state.getShape(blocks, pos, CollisionContext.empty()).clip(from, to, pos) != null;
+        return solidPart(state, blocks, pos).clip(from, to, pos) != null;
+    }
+
+    /** A fence's outline is a sheet down to the ground; its occlusion shape has only the posts and rails. */
+    private static VoxelShape solidPart(BlockState state, BlockGetter blocks, BlockPos pos) {
+        boolean railed = state.getBlock() instanceof FenceBlock || state.getBlock() instanceof FenceGateBlock;
+        return railed ? state.getOcclusionShape(blocks, pos) : state.getShape(blocks, pos, CollisionContext.empty());
     }
 
     private static Vec3 toShip(Pose3dc pose, Vec3 world) {

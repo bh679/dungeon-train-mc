@@ -128,6 +128,8 @@ final class LightningPathTest {
         assertFalse(clear(post, 0.5, 0.5));
         assertTrue(clear(post, 0.5, 0.2));
         BlockState rails = post.setValue(FenceBlock.NORTH, true).setValue(FenceBlock.SOUTH, true);
+        assertFalse(clear(rails, 0.6, 0.2), "a rail");
+        assertTrue(clear(rails, 0.2, 0.2), "under the rails");
         assertTrue(clear(rails, 1.2, 0.5), "over a fence, though its collision is that tall");
     }
 
