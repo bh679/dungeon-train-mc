@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
@@ -40,6 +41,7 @@ public final class SaveBeforeUpload {
 
     private static boolean inTick;
     private static boolean flushing;
+    private static boolean flushQueued;
     /** How this tick's save went; null before it. */
     private static Boolean result;
 
@@ -125,13 +127,25 @@ public final class SaveBeforeUpload {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         reset(false);
+        flushQueued = false;
     }
 
-    /** A player is on disk with whatever they took, so every build here has to tell the relay too. */
+    /**
+     * A player is on disk with whatever they took, so every build here has to tell the relay too: once the
+     * save under way is finished, and without waiting for a tick, as a paused game has none.
+     */
     @SubscribeEvent
     public static void onPlayerSave(PlayerEvent.SaveToFile event) {
-        if (flushing || !(event.getEntity() instanceof ServerPlayer)) return;
+        if (flushing || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (SharedCarriageRegistry.all().isEmpty() && SharedRoomRegistry.isEmpty()) return;
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) inst.timing().playerSaved();
         for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) inst.timing().playerSaved();
+        if (flushQueued) return;
+        flushQueued = true;
+        MinecraftServer server = player.server;
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            flushQueued = false;
+            SharedCarriageEvents.flushNow(server);
+        }));
     }
 }

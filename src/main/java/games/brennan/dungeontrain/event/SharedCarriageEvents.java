@@ -19,6 +19,7 @@ import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import games.brennan.dungeontrain.train.StorageContents;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -229,6 +230,11 @@ public final class SharedCarriageEvents {
     static void rememberUploaded(ServerLevel level, int id) {
         level.getServer().execute(() ->
                 DungeonTrainWorldData.get(level.getServer().overworld()).markCarriageUsed(id));
+    }
+
+    /** A flusher pass outside its usual turn. */
+    static void flushNow(MinecraftServer server) {
+        if (server.isRunning() && SharedCarriageGate.canDiscover()) flushAll(server.overworld());
     }
 
     /**
