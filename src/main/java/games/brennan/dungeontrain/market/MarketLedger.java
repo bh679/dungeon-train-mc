@@ -76,6 +76,12 @@ public final class MarketLedger {
     private boolean closed;
     private final Map<UUID, Long> players;
     private final Set<UUID> closedPlayers;
+    /** Set when this world goes on from a nap's: a random id for this wake, and the counter it began at. */
+    @Nullable
+    private final String run;
+    private final long base;
+    /** The player napped and the counter went with them: no more are handed out here. */
+    private boolean handedOver;
     /** Sequences handed out this session (a save may fail before it is recorded). */
     private final Map<UUID, Long> issued = new HashMap<>();
 
@@ -122,13 +128,24 @@ public final class MarketLedger {
 
     private record Snapshot(long version, String json) {}
 
-    private MarketLedger(Path file, String worldId, long counter, boolean closed,
-                         Map<UUID, Long> players, Set<UUID> closedPlayers) {
-        this(file, worldId, counter, closed, players, closedPlayers, null);
+    /** A ledger file's content. */
+    private record State(String worldId, long counter, boolean closed, Map<UUID, Long> players,
+                         Set<UUID> closedPlayers, @Nullable String run, long base) {
+
+        static State of(String worldId, long counter, boolean closed) {
+            return new State(worldId, counter, closed, Map.of(), Set.of(), null, 0);
+        }
+
+        /** The start of a world that goes on from a nap's. */
+        static State carriedOn(MarketHandOver.Carried carried) {
+            MarketHandOver m = carried.market();
+            String id = isWorldId(m.worldId()) ? m.worldId() : newWorldId();
+            return new State(id, m.counter(), m.closed(), m.seq() > 0 ? Map.of(carried.player(), m.seq()) : Map.of(),
+                m.playerClosed() ? Set.of(carried.player()) : Set.of(), newWorldId(), m.counter());
+        }
     }
 
-    private MarketLedger(Path file, String worldId, long counter, boolean closed,
-                         Map<UUID, Long> players, Set<UUID> closedPlayers, @Nullable Executor writer) {
+    private MarketLedger(Path file, State s, @Nullable Executor writer) {
         if (writer == null) {
             this.ownedWriter = Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "DungeonTrain-MarketLedger");
@@ -142,11 +159,13 @@ public final class MarketLedger {
         }
         this.file = file;
         this.tmp = file.resolveSibling(FILE + "." + newWorldId().substring(0, 12) + ".tmp");
-        this.worldId = worldId;
-        this.counter = counter;
-        this.closed = closed;
-        this.players = new HashMap<>(players);
-        this.closedPlayers = new HashSet<>(closedPlayers);
+        this.worldId = s.worldId();
+        this.counter = s.counter();
+        this.closed = s.closed();
+        this.players = new HashMap<>(s.players());
+        this.closedPlayers = new HashSet<>(s.closedPlayers());
+        this.run = s.run();
+        this.base = s.base();
     }
 
     /** {@link #load(Path, String)} for a world with no mark yet. */
@@ -161,50 +180,87 @@ public final class MarketLedger {
      * ledger.
      */
     public static MarketLedger load(Path dataDir, @Nullable String markedWorldId) {
-        return load(dataDir, markedWorldId, null);
+        return load(dataDir, markedWorldId, null, null);
+    }
+
+    /**
+     * {@link #load(Path, String)} for a world a nap wakes in: with no ledger yet, it goes on from the one the
+     * nap {@code carried}. A ledger already here (the nap woke in this world before) is kept as it is.
+     */
+    public static MarketLedger load(Path dataDir, @Nullable String markedWorldId, @Nullable MarketHandOver.Carried carried) {
+        return load(dataDir, markedWorldId, carried, null);
     }
 
     /** {@link #load(Path, String)} with the background writer given (tests run it inline or by hand). */
     static MarketLedger load(Path dataDir, @Nullable String markedWorldId, @Nullable Executor writer) {
+        return load(dataDir, markedWorldId, null, writer);
+    }
+
+    private static MarketLedger load(Path dataDir, @Nullable String markedWorldId,
+                                     @Nullable MarketHandOver.Carried carried, @Nullable Executor writer) {
         Path file = dataDir.resolve(FILE);
         if (!Files.exists(file)) {
             if (markedWorldId != null) {
                 // This world has traded before, and its ledger is gone: never start over (that is how a
                 // restored backup would get a clean slate).
                 LOGGER.warn("[DungeonTrain] Market ledger missing in a world that has used the market: market closed in this world");
-                MarketLedger gone = new MarketLedger(file, markedWorldId, Long.MAX_VALUE, true, Map.of(), Set.of(), writer);
+                MarketLedger gone = new MarketLedger(file, State.of(markedWorldId, Long.MAX_VALUE, true), writer);
                 gone.persistNow();
                 return gone;
             }
-            MarketLedger fresh = new MarketLedger(file, newWorldId(), 0, false, Map.of(), Set.of(), writer);
+            State start = carried == null ? State.of(newWorldId(), 0, false) : State.carriedOn(carried);
+            MarketLedger fresh = new MarketLedger(file, start, writer);
             fresh.persistNow();
             return fresh;
         }
         try {
-            JsonObject o = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-            String id = o.get("worldId").getAsString();
-            if (!id.matches("[0-9a-f]{32}")) throw new IOException("bad world id");
-            Map<UUID, Long> players = new HashMap<>();
-            if (o.has("players")) {
-                for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("players").entrySet()) {
-                    players.put(UUID.fromString(e.getKey()), e.getValue().getAsLong());
-                }
-            }
-            Set<UUID> closedPlayers = new HashSet<>();
-            if (o.has("closedPlayers")) {
-                for (JsonElement e : o.getAsJsonArray("closedPlayers")) closedPlayers.add(UUID.fromString(e.getAsString()));
-            }
-            boolean closed = o.has("closed") && o.get("closed").getAsBoolean();
-            if (markedWorldId != null && !markedWorldId.equals(id)) {
-                LOGGER.warn("[DungeonTrain] Market ledger belongs to another world: market closed in this world");
-                closed = true;
-            }
-            return new MarketLedger(file, id, o.get("counter").getAsLong(), closed, players, closedPlayers, writer);
+            return new MarketLedger(file, readState(file, markedWorldId), writer);
         } catch (IOException | RuntimeException e) {
             // Never mint a fresh id over an unreadable ledger: that would let a tampered world start over.
             LOGGER.warn("[DungeonTrain] Market ledger unreadable ({}): market closed in this world", e.toString());
-            return new MarketLedger(file, "0".repeat(32), Long.MAX_VALUE, true, Map.of(), Set.of(), writer);
+            return new MarketLedger(file, State.of("0".repeat(32), Long.MAX_VALUE, true), writer);
         }
+    }
+
+    static boolean isWorldId(String id) {
+        return id != null && id.matches("[0-9a-f]{32}");
+    }
+
+    /** What the ledger in {@code file}, of a world that isn't running, hands over for {@code player}. Changes nothing. */
+    static MarketHandOver readHandOver(Path file, String markedWorldId, UUID player) {
+        try {
+            State s = readState(file, markedWorldId.isEmpty() ? null : markedWorldId);
+            return new MarketHandOver(s.worldId(), s.counter(), s.closed(), s.closedPlayers().contains(player),
+                s.players().getOrDefault(player, 0L));
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Market ledger unreadable ({}): market stays closed for the nap", e.toString());
+            return MarketHandOver.SHUT;
+        }
+    }
+
+    /** Read a ledger file; closed when the world is marked as another. Throws when it isn't a whole ledger. */
+    private static State readState(Path file, @Nullable String markedWorldId) throws IOException {
+        JsonObject o = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+        String id = o.get("worldId").getAsString();
+        if (!isWorldId(id)) throw new IOException("bad world id");
+        Map<UUID, Long> players = new HashMap<>();
+        if (o.has("players")) {
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("players").entrySet()) {
+                players.put(UUID.fromString(e.getKey()), e.getValue().getAsLong());
+            }
+        }
+        Set<UUID> closedPlayers = new HashSet<>();
+        if (o.has("closedPlayers")) {
+            for (JsonElement e : o.getAsJsonArray("closedPlayers")) closedPlayers.add(UUID.fromString(e.getAsString()));
+        }
+        boolean closed = o.has("closed") && o.get("closed").getAsBoolean();
+        if (markedWorldId != null && !markedWorldId.equals(id)) {
+            LOGGER.warn("[DungeonTrain] Market ledger belongs to another world: market closed in this world");
+            closed = true;
+        }
+        String run = o.has("run") ? o.get("run").getAsString() : null;
+        return new State(id, o.get("counter").getAsLong(), closed, players, closedPlayers, run,
+            run == null ? 0L : o.get("base").getAsLong());
     }
 
     /** Tests only. */
@@ -224,12 +280,42 @@ public final class MarketLedger {
         return closed;
     }
 
-    /** The next counter for one request, saved before it is used. -1 when the ledger can't be saved. */
+    /** This wake's id, or null in a world that doesn't go on from a nap's. */
+    @Nullable
+    public String run() {
+        return run;
+    }
+
+    /** The counter {@link #run} began at. */
+    public long base() {
+        return base;
+    }
+
+    /**
+     * {@code player} naps: what this world's market record hands over, taken in one step with refusing every
+     * later counter here. A call that already took its counter is at or below the one handed over; one that
+     * hasn't gets no answer and stays waiting on the player ({@link MarketClient}).
+     */
+    public synchronized MarketHandOver handOver(UUID player) {
+        handedOver = true;
+        return new MarketHandOver(worldId, counter, closed, closedPlayers.contains(player), players.getOrDefault(player, 0L));
+    }
+
+    /** The nap wasn't saved after all: carry on here. */
+    public synchronized void takeBack() {
+        handedOver = false;
+    }
+
+    public synchronized boolean isHandedOver() {
+        return handedOver;
+    }
+
+    /** The next counter for one request, saved before it is used. -1 when the ledger can't be saved, or was handed over. */
     public long next() {
         Snapshot snap;
         long mine;
         synchronized (this) {
-            if (closed) return -1;
+            if (closed || handedOver) return -1;
             counter++;
             mine = counter;
             snap = snapshot();
@@ -373,6 +459,10 @@ public final class MarketLedger {
         o.addProperty("worldId", worldId);
         o.addProperty("counter", counter);
         o.addProperty("closed", closed);
+        if (run != null) {
+            o.addProperty("run", run);
+            o.addProperty("base", base);
+        }
         JsonObject p = new JsonObject();
         players.forEach((k, v) -> p.addProperty(k.toString(), v));
         o.add("players", p);

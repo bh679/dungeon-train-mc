@@ -242,6 +242,10 @@ public final class MarketClient {
         JsonObject world = new JsonObject();
         world.addProperty("id", ledger.worldId());
         world.addProperty("counter", counter);
+        if (ledger.run() != null) {
+            world.addProperty("run", ledger.run());
+            world.addProperty("base", ledger.base());
+        }
         b.add("world", world);
         return send(client, sub, b);
     }

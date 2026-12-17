@@ -330,4 +330,16 @@ class CrashNapBuilderTest {
     void narrativeExportIsEmptyWithoutSavedData() {
         assertTrue(NarrativeProgressData.exportFrom(new CompoundTag(), OWNER).isEmpty());
     }
+
+    @Test
+    void theMarketRecordComesAlong(@TempDir Path dir) throws Exception {
+        level(dir, player(1000, "minecraft:overworld", 20f, 0f), HARD);
+        assertNull(built(build(dir)).market(), "never ran the market");
+        CompoundTag mark = new CompoundTag();
+        mark.putString("worldId", "ab".repeat(16));
+        saved(dir, "dungeontrain_market_world", mark);
+        Files.writeString(dir.resolve("data").resolve("dungeontrain_market_ledger.json"),
+            "{\"worldId\":\"" + "ab".repeat(16) + "\",\"counter\":9,\"closed\":false,\"players\":{\"" + OWNER + "\":4}}");
+        assertEquals(new games.brennan.dungeontrain.market.MarketHandOver("ab".repeat(16), 9, false, false, 4), built(build(dir)).market());
+    }
 }
