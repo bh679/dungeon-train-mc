@@ -80,9 +80,9 @@ class EmojiTextTest {
     }
 
     @Test
-    @DisplayName("a setting's address draws as a link naming the setting, and opens it")
+    @DisplayName("a setting's path draws as a link naming the setting, and opens it")
     void settingLink() {
-        Component out = convert(Component.literal("try https://dungeon.training/options/?train/wind-volume ok"), new Stub()).component();
+        Component out = convert(Component.literal("try Options / Dungeon Train / Train / Wind volume ok"), new Stub()).component();
         List<Piece> link = pieces(out).stream().filter(p -> p.style().isUnderlined()).toList();
         assertEquals(Component.translatable("options.title").getString() + " / Dungeon Train / gui.dungeontrain.options.tab.train / gui.dungeontrain.options.wind_volume",
             String.join("", link.stream().map(Piece::text).toList()));

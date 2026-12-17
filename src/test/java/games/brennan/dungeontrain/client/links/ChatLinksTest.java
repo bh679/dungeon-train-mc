@@ -1,5 +1,8 @@
 package games.brennan.dungeontrain.client.links;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import games.brennan.dungeontrain.RepoPaths;
 import games.brennan.dungeontrain.client.ClientOptionsTab;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -7,12 +10,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChatLinksTest {
 
@@ -73,28 +76,43 @@ class ChatLinksTest {
     }
 
     @Test
-    @DisplayName("every listed setting's address names that setting; a tab alone works")
-    void settings() {
+    @DisplayName("every setting in the list links by its path in words; a tab alone works")
+    void settings() throws IOException {
+        JsonObject mod = JsonParser.parseString(Files.readString(
+            RepoPaths.resources().resolve("assets/dungeontrain/options_catalog.json"))).getAsJsonObject()
+            .getAsJsonArray("mods").get(0).getAsJsonObject();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
-            String address = SettingsAddress.BASE + SettingsAddress.slug(tab);
-            assertEquals(new SettingsAddress.Target(tab, null), ChatLinks.find(address).get(0).setting());
-            for (ClientOptionsTab.Row row : SettingsAddress.settings(tab)) {
-                assertEquals(new SettingsAddress.Target(tab, row),
-                    ChatLinks.find(address + "/" + SettingsAddress.slug(row)).get(0).setting());
-                assertTrue(ChatLinks.isSetting(address + "/" + SettingsAddress.slug(row)));
+            JsonObject named = mod.getAsJsonArray("tabs").get(tab.ordinal()).getAsJsonObject();
+            String path = SettingsPath.PREFIX + named.get("name").getAsString();
+            assertLinks(path, new SettingsPath.Target(tab, null));
+            List<ClientOptionsTab.Row> rows = SettingsPath.settings(tab);
+            for (int i = 0; i < rows.size(); i++) {
+                String name = named.getAsJsonArray("settings").get(i).getAsJsonObject().get("name").getAsString();
+                assertLinks(path + " / " + name, new SettingsPath.Target(tab, rows.get(i)));
             }
         }
     }
 
-    @ParameterizedTest
-    @DisplayName("an unknown or unlisted setting is an ordinary web link")
-    @ValueSource(strings = {"dungeon.training/options/", "dungeon.training/options/?general/nope", "dungeon.training/options/?nope",
-        "dungeon.training/options/?train/perk-effects", "dungeon.training/options/?general/dev-hud",
-        "dungeon.training/options/?stream/difficulty", "brennan.games/options/?general/difficulty",
-        "dungeon.training/options/?general/difficulty/x"})
-    void notSettings(String text) {
-        assertEquals(1, ChatLinks.find(text).size());
-        assertNull(ChatLinks.find(text).get(0).setting());
-        assertFalse(ChatLinks.isSetting(text));
+    private static void assertLinks(String path, SettingsPath.Target target) {
+        assertEquals(List.of(new ChatLinks.Span(4, 4 + path.length(), null, target)), ChatLinks.find("try " + path + ", ok"));
+    }
+
+    @Test
+    @DisplayName("a setting this build doesn't know links its tab; an unknown tab or part of a word links nothing")
+    void unknownSettings() {
+        ChatLinks.Span tab = ChatLinks.find("Options / Dungeon Train / General / Not A Setting").get(0);
+        assertEquals(new SettingsPath.Target(ClientOptionsTab.GENERAL, null), tab.setting());
+        for (String text : List.of("Options / Dungeon Train / Nope", "Options / Dungeon Train / Generalist", "Options / Dungeon Train / ", "Options / Dungeon Train")) {
+            assertEquals(List.of(), ChatLinks.find(text), text);
+        }
+    }
+
+    @Test
+    @DisplayName("a setting and an address in one line both link, in order")
+    void both() {
+        List<ChatLinks.Span> spans = ChatLinks.find("Options / Dungeon Train / General, see dungeon.training/faq");
+        assertEquals(2, spans.size());
+        assertNull(spans.get(0).url());
+        assertEquals("https://dungeon.training/faq", spans.get(1).url());
     }
 }

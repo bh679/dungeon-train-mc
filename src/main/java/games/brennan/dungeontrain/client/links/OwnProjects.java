@@ -19,7 +19,7 @@ import java.util.Set;
 
 /**
  * Our own mod and modpack pages on CurseForge and Modrinth, from {@code own_projects.json}: the only pages
- * on those sites {@link ChatLinks} links. A new mod of ours adds its line there (docs/guides/newmod.md).
+ * on those sites {@link OwnAddresses} finds. A new mod of ours adds its line there (docs/guides/newmod.md).
  */
 public final class OwnProjects {
 

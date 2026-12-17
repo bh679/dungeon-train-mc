@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.client.chat;
 
-import games.brennan.dungeontrain.client.links.ChatLinks;
 import games.brennan.dungeontrain.chat.ChatClick;
 import games.brennan.dungeontrain.client.ChatClickActions;
 import games.brennan.dungeontrain.client.chat.emoji.EmojiText;
@@ -219,7 +218,6 @@ public final class ChatMessageList extends AbstractWidget {
             // A note ending in a link (the relay's "your death is on our story" notes) shows a short
             // "[View it]" line instead of the address; clicking it opens the link.
             String link = trailingLink(shown);
-            if (ChatLinks.isSetting(link)) link = null; // a setting's address draws as its own link (withLinks)
             if (link != null) shown = shown.substring(0, shown.length() - link.length()).stripTrailing();
             // Discord emoji in colour (custom ones once their image has loaded on a later rebuild), and
             // markdown links ("[Instagram](https://…)") as clickable names.

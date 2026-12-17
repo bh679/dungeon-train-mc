@@ -36,10 +36,9 @@ BOT_BRANCH="auto/approved-mods-catalog"
 JAR_ENTRY="assets/dungeontrain/cheat/approved_mods.json"
 CATALOG_REL="web/js/approved-mods-catalog.json"
 PROJECTS_REL="web/js/approved-mod-projects.json"
-# The settings the relay's /options command suggests and dungeon.training/options/ explains.
+# The settings the relay's /options command suggests.
 OPTIONS_ENTRY="assets/dungeontrain/options_catalog.json"
 OPTIONS_REL="web/js/options-catalog.json"
-OPTIONS_PAGE_REL="public/dungeontrain/options/catalog.json"
 # Our own mod pages, which the Live page's chat links like the game does.
 OWN_ENTRY="assets/dungeontrain/own_projects.json"
 OWN_REL="public/dungeontrain/live/own-projects.json"
@@ -83,9 +82,8 @@ cp "$WORK/approved_mods.json" "$CATALOG_REL"
 SYNCED=("$CATALOG_REL" "$PROJECTS_REL")
 if [ -f "$OPTIONS_REL" ]; then
   cp "$WORK/options_catalog.json" "$OPTIONS_REL"
-  cp "$WORK/options_catalog.json" "$OPTIONS_PAGE_REL"
   unzip -p "$JAR" "$OWN_ENTRY" > "$OWN_REL"
-  SYNCED+=("$OPTIONS_REL" "$OPTIONS_PAGE_REL" "$OWN_REL")
+  SYNCED+=("$OPTIONS_REL" "$OWN_REL")
 fi
 node scripts/sync-mod-projects.js "$HASHES" --modpack "$MODPACK"
 
@@ -118,8 +116,8 @@ BODY="Automated by dungeon-train-mc release.yml (scripts/relay/sync-approved-mod
 
 - \`$CATALOG_REL\`: verbatim \`$JAR_ENTRY\` from the $RELEASE_TAG jar.
 - \`$PROJECTS_REL\`: \`node scripts/sync-mod-projects.js\` over that tag's \`approved_hashes.json\` + \`modpack.config.json\`.
-- \`$OPTIONS_REL\` and \`$OPTIONS_PAGE_REL\`: verbatim \`$OPTIONS_ENTRY\` (the \`/options\` settings list), when it changed.
-- \`$OWN_REL\`: verbatim \`$OWN_ENTRY\` (our mod pages that link in chat), when it changed. Changes under \`public/\` also need \`scripts/deploy-public-pages.sh\`.
+- \`$OPTIONS_REL\`: verbatim \`$OPTIONS_ENTRY\` (the \`/options\` settings list), when it changed.
+- \`$OWN_REL\`: verbatim \`$OWN_ENTRY\` (our mod pages that link in chat), when it changed. That one ships with \`scripts/deploy-public-pages.sh\`.
 - \`package.json\`: $NEW_VERSION.
 
 Merge, then deploy (\`scripts/deploy-relay.sh\`) so the relay judges Free Play from the same list the jar ships. \`catalog-freshness.yml\` stays red until this lands."

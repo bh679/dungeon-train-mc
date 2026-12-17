@@ -42,10 +42,10 @@ class OptionsCatalogTest {
         JsonArray tabs = new JsonArray();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
             JsonArray settings = new JsonArray();
-            for (ClientOptionsTab.Row row : SettingsAddress.settings(tab)) {
-                settings.add(named(SettingsAddress.slug(row), lang.get(row.captionKey()).getAsString().replaceAll("…$", "")));
+            for (ClientOptionsTab.Row row : SettingsPath.settings(tab)) {
+                settings.add(named(SettingsPath.slug(row), lang.get(row.captionKey()).getAsString().replaceAll("…$", "")));
             }
-            JsonObject t = named(SettingsAddress.slug(tab), lang.get(tab.titleKey()).getAsString());
+            JsonObject t = named(SettingsPath.slug(tab), lang.get(tab.titleKey()).getAsString());
             t.add("settings", settings);
             tabs.add(t);
         }
