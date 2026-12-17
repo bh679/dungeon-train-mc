@@ -22,6 +22,9 @@ import java.util.Set;
  * respawn hook then clears the active map), with the unlock levels also saved per difficulty across
  * worlds ({@link PerkProfiles}), and mirrored to the owning client by {@code PerkStatePacket}. Every codec field is optional so an older save still decodes; a save from
  * before repeat unlocks carries an {@code unlocked} list, read as level 1 each.</p>
+ *
+ * <p>{@link #active()} iterates in the order the perks were activated ({@link PerkSolidLinks} reads it).
+ * NBT compounds forget their order, so it is saved beside them as {@code activeOrder}.</p>
  */
 public final class PerkState {
 
@@ -32,12 +35,13 @@ public final class PerkState {
         Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("unlocks", Map.of())
             .forGetter(s -> s.unlocks),
         Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("active", Map.of())
-            .forGetter(s -> s.active)
-    ).apply(i, (legacy, unlocks, active) -> new PerkState(merge(legacy, unlocks), active)));
+            .forGetter(s -> s.active),
+        Codec.STRING.listOf().optionalFieldOf("activeOrder", List.of()).forGetter(s -> List.copyOf(s.active.keySet()))
+    ).apply(i, (legacy, unlocks, active, order) -> new PerkState(merge(legacy, unlocks), ordered(active, order))));
 
     public static final StreamCodec<ByteBuf, PerkState> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), s -> s.unlocks,
-        ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), s -> s.active,
+        ByteBufCodecs.map(LinkedHashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), s -> s.active,
         PerkState::new);
 
     private final Map<String, Integer> unlocks;
@@ -59,6 +63,14 @@ public final class PerkState {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (String id : legacy) out.put(id, 1);
         out.putAll(unlocks);
+        return out;
+    }
+
+    /** {@code active} iterating in {@code order}; perks the order does not name (an older save) come last. */
+    static Map<String, Integer> ordered(Map<String, Integer> active, List<String> order) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (String id : order) if (active.containsKey(id)) out.put(id, active.get(id));
+        active.forEach(out::putIfAbsent);
         return out;
     }
 
@@ -105,6 +117,7 @@ public final class PerkState {
         return unlocks;
     }
 
+    /** Points held by each active perk, in the order the perks were activated. */
     public Map<String, Integer> active() {
         return active;
     }

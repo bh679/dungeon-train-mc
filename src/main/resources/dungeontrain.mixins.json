@@ -59,6 +59,8 @@
     "TamableAnimalFollowTeleportMixin",
     "AbstractHorseTameMixin",
     "AbstractArrowRayGuardMixin",
+    "AbstractArrowPlotHitMixin",
+    "ProjectileUtilPlotHitMixin",
     "WolfTameRollMixin",
     "CatTameRollMixin",
     "OcelotTameRollMixin",

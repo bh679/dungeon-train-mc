@@ -1,0 +1,406 @@
+{
+  "mods": [
+    {
+      "id": "dungeontrain",
+      "name": "Dungeon Train",
+      "tabs": [
+        {
+          "id": "general",
+          "name": "General",
+          "settings": [
+            {
+              "id": "difficulty",
+              "name": "Difficulty"
+            },
+            {
+              "id": "content-mode",
+              "name": "Content"
+            },
+            {
+              "id": "dev-chat",
+              "name": "Developer chat"
+            },
+            {
+              "id": "public-posts",
+              "name": "Public posts"
+            },
+            {
+              "id": "book-author-chat",
+              "name": "Book Author Chat"
+            },
+            {
+              "id": "update-notice-chat",
+              "name": "New Version Chat"
+            },
+            {
+              "id": "event-reminders",
+              "name": "Event reminders"
+            },
+            {
+              "id": "protect-own-pets",
+              "name": "Protect My Pets"
+            },
+            {
+              "id": "confirm-countdowns",
+              "name": "Confirm Countdowns"
+            },
+            {
+              "id": "menu-backdrop",
+              "name": "Main Menu Backdrop"
+            },
+            {
+              "id": "death-recording",
+              "name": "Record Deaths"
+            },
+            {
+              "id": "cinematic-hotkey",
+              "name": "Cinematic Hotkey"
+            },
+            {
+              "id": "backpack-button",
+              "name": "Backpack Button"
+            },
+            {
+              "id": "backpack-auto-collect",
+              "name": "Backpack Auto-Collect"
+            },
+            {
+              "id": "book-copy-button",
+              "name": "Copy Book Button"
+            },
+            {
+              "id": "ai-policy",
+              "name": "AI Policy"
+            },
+            {
+              "id": "translate",
+              "name": "Help Translate"
+            },
+            {
+              "id": "book-languages",
+              "name": "Multi-lingual"
+            }
+          ]
+        },
+        {
+          "id": "account",
+          "name": "Account",
+          "settings": [
+            {
+              "id": "show-name",
+              "name": "Show my name"
+            },
+            {
+              "id": "credited-name",
+              "name": "Public name"
+            },
+            {
+              "id": "discord-status",
+              "name": "Discord status"
+            },
+            {
+              "id": "tribute-webhook",
+              "name": "Discord webhooks"
+            }
+          ]
+        },
+        {
+          "id": "backups",
+          "name": "Backups",
+          "settings": [
+            {
+              "id": "backups",
+              "name": "Keep backups"
+            },
+            {
+              "id": "backups-per-version",
+              "name": "Backups per version"
+            },
+            {
+              "id": "clear-backups",
+              "name": "Clear backups"
+            },
+            {
+              "id": "confirm-build-restore",
+              "name": "Confirm restores"
+            }
+          ]
+        },
+        {
+          "id": "train",
+          "name": "Train",
+          "settings": [
+            {
+              "id": "train-volume",
+              "name": "Engine volume"
+            },
+            {
+              "id": "wind-volume",
+              "name": "Wind volume"
+            },
+            {
+              "id": "wind-effects",
+              "name": "Wind effects"
+            },
+            {
+              "id": "snapshot-chat-log",
+              "name": "Photo chat line"
+            },
+            {
+              "id": "custom-content",
+              "name": "Custom Train Content"
+            },
+            {
+              "id": "snapshot-max-res",
+              "name": "Photo resolution"
+            },
+            {
+              "id": "catch-up-burst",
+              "name": "Catch-up spawning"
+            }
+          ]
+        },
+        {
+          "id": "stream",
+          "name": "Stream",
+          "settings": [
+            {
+              "id": "livestream",
+              "name": "Livestreaming"
+            },
+            {
+              "id": "stream-gui",
+              "name": "Show GUI to viewers"
+            },
+            {
+              "id": "stream-chat",
+              "name": "Show chat to viewers"
+            },
+            {
+              "id": "stream-name-tag",
+              "name": "Name on stream"
+            },
+            {
+              "id": "stream-popups-over-tag",
+              "name": "Pop-ups over your name"
+            },
+            {
+              "id": "stream-audio",
+              "name": "Stream game sound"
+            },
+            {
+              "id": "stream-volume",
+              "name": "Stream volume"
+            },
+            {
+              "id": "mic-mix",
+              "name": "Mic balance"
+            },
+            {
+              "id": "mic-support",
+              "name": "Microphone"
+            },
+            {
+              "id": "mic-device",
+              "name": "Mic device"
+            },
+            {
+              "id": "mic-mode",
+              "name": "Mic mode"
+            },
+            {
+              "id": "mic-hint",
+              "name": "Mic reminder"
+            },
+            {
+              "id": "stream-size",
+              "name": "Video size"
+            },
+            {
+              "id": "stream-save-bandwidth",
+              "name": "Save upload bandwidth"
+            },
+            {
+              "id": "stream-preview",
+              "name": "Preview"
+            },
+            {
+              "id": "live-chat",
+              "name": "Live chat"
+            },
+            {
+              "id": "live-chat-translation",
+              "name": "Chat translations"
+            },
+            {
+              "id": "live-moment-advancements",
+              "name": "Share advancements"
+            },
+            {
+              "id": "live-moment-photos",
+              "name": "Share photos"
+            },
+            {
+              "id": "live-moment-books",
+              "name": "Share books"
+            },
+            {
+              "id": "twitch-hint",
+              "name": "Twitch shout-out reminder"
+            },
+            {
+              "id": "live-feed-viewing",
+              "name": "Watch live feeds"
+            },
+            {
+              "id": "worn-tv-streams",
+              "name": "TV on your head shows"
+            },
+            {
+              "id": "streamer-box-streams",
+              "name": "While streaming, your box shows"
+            },
+            {
+              "id": "tv-stream-sound",
+              "name": "TV stream sound"
+            },
+            {
+              "id": "tv-sound-on-train",
+              "name": "TVs on the train"
+            },
+            {
+              "id": "muted-streamers",
+              "name": "Muted streamers"
+            },
+            {
+              "id": "head-viewer-size",
+              "name": "Live viewer size"
+            },
+            {
+              "id": "head-viewer-names",
+              "name": "Who's live"
+            },
+            {
+              "id": "head-viewer-size-streaming",
+              "name": "Live viewer size while streaming"
+            },
+            {
+              "id": "ffmpeg",
+              "name": "FFmpeg"
+            }
+          ]
+        },
+        {
+          "id": "editor",
+          "name": "Editor",
+          "settings": [
+            {
+              "id": "scale-all",
+              "name": "All Displays"
+            },
+            {
+              "id": "scale-worldspace",
+              "name": "Worldspace"
+            },
+            {
+              "id": "scale-hud",
+              "name": "HUD"
+            },
+            {
+              "id": "menu-space-command",
+              "name": "X Menu"
+            },
+            {
+              "id": "menu-space-template-blocks",
+              "name": "V Blocks Menu"
+            },
+            {
+              "id": "menu-space-container-contents",
+              "name": "C Contents Menu"
+            },
+            {
+              "id": "menu-space-block-variant",
+              "name": "Z Variant Menu"
+            }
+          ]
+        },
+        {
+          "id": "mods",
+          "name": "Mods",
+          "settings": [
+            {
+              "id": "jei",
+              "name": "JEI (recipe viewer)"
+            },
+            {
+              "id": "trash-slot",
+              "name": "Trash slot"
+            },
+            {
+              "id": "trash-slot-keys",
+              "name": "Trash slot keys"
+            },
+            {
+              "id": "weapon-master-key",
+              "name": "Weapon Master key"
+            },
+            {
+              "id": "other-advancement-tabs",
+              "name": "Other advancement tabs"
+            },
+            {
+              "id": "other-advancement-cards",
+              "name": "Other advancement cards"
+            },
+            {
+              "id": "book-file-buttons",
+              "name": "Book File Buttons"
+            },
+            {
+              "id": "book-insert-page-button",
+              "name": "Insert Page Button"
+            }
+          ]
+        },
+        {
+          "id": "performance",
+          "name": "Performance",
+          "settings": [
+            {
+              "id": "low-memory-notice-chat",
+              "name": "Low Memory Warning"
+            },
+            {
+              "id": "low-disk-warning",
+              "name": "Low Storage Warning"
+            },
+            {
+              "id": "live-feed-viewing",
+              "name": "Watch live feeds"
+            },
+            {
+              "id": "livestream",
+              "name": "Livestreaming"
+            },
+            {
+              "id": "stream-size",
+              "name": "Video size"
+            },
+            {
+              "id": "stream-save-bandwidth",
+              "name": "Save upload bandwidth"
+            },
+            {
+              "id": "stream-popups-over-tag",
+              "name": "Pop-ups over your name"
+            },
+            {
+              "id": "drop-untouched-world-gen",
+              "name": "Smaller saves"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
