@@ -91,6 +91,7 @@
     "BucketItemMixin",
     "ChunkAccessAccessor",
     "PlayerAdvancementsVisibleAccessor",
+    "PlayerAdvancementsVisibilityInvoker",
     "ChunkMapChunksInvoker",
     "ChunkMapSpawnRangeInvoker",
     "ServerGamePacketListenerFloatAccessor",

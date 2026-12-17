@@ -183,7 +183,7 @@ function effective() {
     const visDef = parents[id] ? 'parent' : (n.h ? 'earned' : 'always');
     const saved = base && base.vis && base.vis !== base.visDef ? base.vis : null;
     let vis = visEdits[id] || saved || visDef;
-    if (!parents[id] && vis === 'parent') vis = visDef; // a tab head has no parent to wait for
+    if (!parents[id] && (vis === 'parent' || vis === 'totem')) vis = visDef; // a tab head has no parent to wait for
     nodes[id] = { ...n, visDef, vis };
   });
   const order = (edits.order || B.order).filter(id => nodes[id] && !parents[id]);
@@ -638,7 +638,7 @@ function neededBy(L, id) {
 }
 
 // ---------- visibility ----------
-const VIS_LABELS = { parent: 'Hidden until parent', always: 'Always visible (while its parent is)', earned: 'Hidden until earned' };
+const VIS_LABELS = { parent: 'Hidden until parent', always: 'Always visible (while its parent is)', earned: 'Hidden until earned', totem: 'Hidden until a Dungeon Totem is held' };
 
 /** Would the game show this advancement to a player who has earned nothing? (AdvancementVisibilityRule) */
 function visibleWithNothingEarned(E, id) {

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.advancement;
 
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -13,6 +14,8 @@ import java.util.function.Predicate;
  *   <li>{@link Mode#ALWAYS} — <b>always visible</b> while its parent is visible: a whole branch shows as
  *       soon as its head does.</li>
  *   <li>{@link Mode#EARNED} — <b>hidden until earned</b>.</li>
+ *   <li>{@link Mode#TOTEM} — <b>hidden until a Dungeon Totem is held</b>: as {@code PARENT}, and the player
+ *       has had a Dungeon Totem in their inventory ({@link TotemReveal}).</li>
  * </ul>
  *
  * <p>A tab's first advancement has no parent: {@code ALWAYS} shows it (and so the tab) from the start,
@@ -26,9 +29,9 @@ import java.util.function.Predicate;
 public final class AdvancementVisibilityRule {
 
     public enum Mode {
-        PARENT, ALWAYS, EARNED;
+        PARENT, ALWAYS, EARNED, TOTEM;
 
-        /** {@code "parent"} / {@code "always"} / {@code "earned"}, or {@code null} for anything else. */
+        /** {@code "parent"} / {@code "always"} / {@code "earned"} / {@code "totem"}, or {@code null} for anything else. */
         public static Mode parse(String value) {
             if (value == null) return null;
             try {
@@ -47,21 +50,24 @@ public final class AdvancementVisibilityRule {
      * @param done        whether an advancement is earned
      * @param modeOf      the mode set for an advancement, or {@code null} for none
      * @param rootDefault vanilla's answer for a tab head with no mode set
+     * @param totemHeld   whether the player has ever had a Dungeon Totem; asked only for {@code TOTEM}
      */
     public static <N> boolean isVisible(N node, Function<N, N> parentOf, Predicate<N> done,
-                                        Function<N, Mode> modeOf, Predicate<N> rootDefault) {
+                                        Function<N, Mode> modeOf, Predicate<N> rootDefault,
+                                        BooleanSupplier totemHeld) {
         if (done.test(node)) return true;
         Mode mode = modeOf.apply(node);
         N parent = parentOf.apply(node);
         if (parent == null) {
             if (mode == null) return rootDefault.test(node);
-            return mode == Mode.ALWAYS;
+            return mode == Mode.ALWAYS || (mode == Mode.TOTEM && totemHeld.getAsBoolean());
         }
         if (mode == null) mode = Mode.PARENT;
         return switch (mode) {
             case EARNED -> false;
             case PARENT -> done.test(parent);
-            case ALWAYS -> isVisible(parent, parentOf, done, modeOf, rootDefault);
+            case TOTEM -> done.test(parent) && totemHeld.getAsBoolean();
+            case ALWAYS -> isVisible(parent, parentOf, done, modeOf, rootDefault, totemHeld);
         };
     }
 }

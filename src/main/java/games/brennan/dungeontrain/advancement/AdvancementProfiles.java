@@ -85,10 +85,11 @@ public final class AdvancementProfiles {
      * The persist policy: an advancement is persisted iff it appears in the advancements screen (has a
      * display). This captures vanilla, Dungeon Train, and other mods' advancements alike, while
      * excluding the hidden display-less {@code recipes/*} tree — the same partition
-     * {@link CompletionistAdvancement} uses to skip recipe-style advancements.
+     * {@link CompletionistAdvancement} uses to skip recipe-style advancements. The one display-less
+     * exception is {@link TotemReveal#MARKER}, so a first totem is remembered in every world.
      */
     public static boolean shouldPersist(AdvancementHolder holder) {
-        return holder.value().display().isPresent();
+        return holder.value().display().isPresent() || TotemReveal.MARKER.equals(holder.id());
     }
 
     /**
