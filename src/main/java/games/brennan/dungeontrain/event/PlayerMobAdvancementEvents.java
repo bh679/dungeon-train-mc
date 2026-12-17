@@ -15,6 +15,7 @@ import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.util.Mth;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -123,9 +125,11 @@ public final class PlayerMobAdvancementEvents {
      *                   (lenient AABB capture — see {@link #onAttackEntity})
      * @param lastClear  most recent live scan saw it outside every carriage's bounds, not just airborne
      * @param offScans   consecutive live scans observed off the deck (grace counter)
+     * @param dimension  where the mob was struck; only that level's scan judges it, as every other level
+     *                   would read it as unloaded
      */
     record ReboarderHit(UUID playerUuid, long tick, boolean wasOnTrain,
-                        boolean lastClear, int offScans) {}
+                        boolean lastClear, int offScans, ResourceKey<Level> dimension) {}
 
     /** What one scan concludes about a tracked hit. */
     enum ReboarderDecision { CREDIT, KEEP, DROP }
@@ -167,7 +171,7 @@ public final class PlayerMobAdvancementEvents {
         // via isSupportedByTrain — see step().
         boolean onTrain = CarriageDeck.isOnTrainFootprint(Trains.allCarriages(level), target);
         RECENT_HITS.put(target.getUUID(), new ReboarderHit(
-            player.getUUID(), level.getGameTime(), onTrain, false, 0));
+            player.getUUID(), level.getGameTime(), onTrain, false, 0, level.dimension()));
         // Echoes additionally feed the void-push advancements: remember the strike so an
         // out-of-world death within the window credits a deliberate shove (see onEchoFellToVoid).
         if (EchoIdentity.sourcePlayer(target).isPresent()) {
@@ -226,6 +230,7 @@ public final class PlayerMobAdvancementEvents {
         for (Map.Entry<UUID, ReboarderHit> entry : new ArrayList<>(RECENT_HITS.entrySet())) {
             UUID mobUuid = entry.getKey();
             ReboarderHit hit = entry.getValue();
+            if (hit.dimension() != level.dimension()) continue;
             Entity mob = level.getEntity(mobUuid);
 
             boolean expired = now - hit.tick() > PUSH_WINDOW_TICKS;
@@ -284,12 +289,12 @@ public final class PlayerMobAdvancementEvents {
                     return new ReboarderStep(ReboarderDecision.CREDIT, hit);
                 }
                 return new ReboarderStep(ReboarderDecision.KEEP, new ReboarderHit(
-                    hit.playerUuid(), hit.tick(), hit.wasOnTrain(), clear, off));
+                    hit.playerUuid(), hit.tick(), hit.wasOnTrain(), clear, off, hit.dimension()));
             }
             // On the deck (or never aboard): reset the off-streak; drop at window end.
             if (expired) return new ReboarderStep(ReboarderDecision.DROP, hit);
             return new ReboarderStep(ReboarderDecision.KEEP, new ReboarderHit(
-                hit.playerUuid(), hit.tick(), hit.wasOnTrain(), false, 0));
+                hit.playerUuid(), hit.tick(), hit.wasOnTrain(), false, 0, hit.dimension()));
         }
         // Unloaded or dead: decide from the last live observation.
         if (hit.wasOnTrain() && hit.lastClear()) {       // went over the side, then died/unloaded
