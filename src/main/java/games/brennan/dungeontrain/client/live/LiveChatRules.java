@@ -121,8 +121,9 @@ public final class LiveChatRules {
      * {@code [Live] <icon> Name: text} — the prefix grey, the source icon, the text plain, the name
      * coloured by room so the reader knows where to answer: Discord aqua, Twitch light purple, another
      * world green. Plain literals with no click or hover events, cleaned again here in case a line was
-     * built elsewhere; the one exception is the streamer's {@link LiveStreamerDelete} {@code [✕]}, or else
-     * {@link LiveBotReport}'s {@code [⚑]}, after a Kick or Twitch line.
+     * built elsewhere; the one exception here is the streamer's {@link LiveStreamerDelete} {@code [✕]}, or else
+     * {@link LiveBotReport}'s {@code [⚑]}, after a Kick or Twitch line. An address of ours in
+     * the text becomes a link when the line is printed ({@code ChatLinks}); no other address does.
      */
     public static MutableComponent line(ChatLine line) {
         return line(line, line.content(), Style.EMPTY.withColor(ChatFormatting.WHITE));
