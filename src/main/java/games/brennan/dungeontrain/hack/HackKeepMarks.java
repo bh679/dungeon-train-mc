@@ -4,9 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -64,32 +62,7 @@ public final class HackKeepMarks {
     /** Mark {@code keep}'s item in the inventory, cursor, ender chest and open menu. Returns how many. */
     public static int markReachable(ServerPlayer player, Keep keep) {
         if (keep.fingerprint().isEmpty()) return 0;
-        int n = mark(player.getInventory(), keep) + mark(player.getEnderChestInventory(), keep);
-        ItemStack carried = player.containerMenu.getCarried();
-        n += markWithInside(carried, keep);
-        if (player.containerMenu != player.inventoryMenu) {
-            for (Slot slot : player.containerMenu.slots) {
-                if (slot.container == player.getInventory()) continue;
-                int m = markWithInside(slot.getItem(), keep);
-                if (m > 0) {
-                    slot.setChanged();
-                    n += m;
-                }
-            }
-        }
-        return n;
-    }
-
-    private static int mark(Container container, Keep keep) {
-        int n = 0;
-        for (int i = 0; i < container.getContainerSize(); i++) {
-            int m = markWithInside(container.getItem(i), keep);
-            if (m > 0) {
-                container.setChanged();
-                n += m;
-            }
-        }
-        return n;
+        return HackReach.forEach(player, stack -> markWithInside(stack, keep)).total();
     }
 
     /** {@code stack} itself and whatever it holds (shulker boxes, bundles, backpacks). */
