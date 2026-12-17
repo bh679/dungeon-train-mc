@@ -5975,6 +5975,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Không đề nghị việc này nữa. Bản thân thế giới vẫn được giữ nguyên.",
   "gui.dungeontrain.crash_recovery.open_failed": "Không mở được thế giới đó — vụ sập có thể đã làm hỏng bản lưu. Không có gì bị thay đổi hay xóa.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Trò chơi của bạn đã bị sập, nhưng chúng tôi đã lưu túi đồ và chỗ của bạn trên tàu. Lên tàu lại để chơi tiếp.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Trò chơi của bạn đã bị sập, nhưng chúng tôi đã lưu túi đồ và chỗ của bạn trên tàu. Hành trình này là \"%1$s\", nên bạn có thể lên tàu lại khi hành trình sau cũng là \"%1$s\".",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Giấc chợp mắt đã trở lại",
   "gui.dungeontrain.nap_restored.when": "Chợp mắt ngày %1$s, toa %2$s",

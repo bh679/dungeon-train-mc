@@ -5975,6 +5975,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "今後この提案を表示しません。ワールド自体はそのまま残ります。",
   "gui.dungeontrain.crash_recovery.open_failed": "そのワールドを開けませんでした。クラッシュでセーブが壊れた可能性があります。何も変更・削除されていません。",
   "gui.dungeontrain.crash_recovery.recovered.body": "ゲームがクラッシュしましたが、インベントリと列車での位置は保存されています。再乗車して続きを遊びましょう。",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "ゲームがクラッシュしましたが、インベントリと列車での位置は保存されています。この旅は「%1$s」だったので、次の旅も「%1$s」にすると再乗車できます。",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "仮眠が戻りました",
   "gui.dungeontrain.nap_restored.when": "%1$s の仮眠、客車 %2$s",

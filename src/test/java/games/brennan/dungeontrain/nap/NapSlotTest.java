@@ -67,4 +67,29 @@ final class NapSlotTest {
         assertEquals("survival-hard", NapSlot.whenEmpty("survival-hard", false));
         assertEquals("freeplay-hard", NapSlot.whenEmpty("freeplay-hard", true));
     }
+
+    @Test
+    @DisplayName("The next run wakes its own slot first, and the Free Play one only when a mod makes it so")
+    void toWake() {
+        assertEquals("survival-hard", NapSlot.toWake("survival-hard", "survival-hard"::equals, () -> true));
+        assertEquals("freeplay-hard", NapSlot.toWake("survival-hard", s -> false, () -> true));
+        assertEquals("survival-hard", NapSlot.toWake("survival-hard", s -> false, () -> false));
+        assertEquals("freeplay-hard", NapSlot.toWake("freeplay-hard", s -> false, () -> false));
+    }
+
+    @Test
+    @DisplayName("Mods are only looked at when the slot is empty")
+    void modsAskedLast() {
+        NapSlot.toWake("survival-hard", s -> true, () -> {
+            throw new AssertionError("asked about mods with a nap already found");
+        });
+    }
+
+    @Test
+    @DisplayName("A slot reads back as its kind and its difficulty")
+    void slotParts() {
+        assertTrue(NapSlot.isFreePlay(NapSlot.key(true, Difficulty.HARD)));
+        assertFalse(NapSlot.isFreePlay(NapSlot.key(false, Difficulty.HARD)));
+        assertEquals("hard", NapSlot.profileOf(NapSlot.key(true, Difficulty.HARD)));
+    }
 }

@@ -5989,6 +5989,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "cd9db6b3cd7ed664"},
   "gui.dungeontrain.crash_recovery.open_failed": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "3aae37df89489075"},
   "gui.dungeontrain.crash_recovery.recovered.body": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ca41b21e6d3bd86a"},
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d2a6ae3f63e6d379"},
   "gui.dungeontrain.crash_recovery.recovered.ok": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "565339bc4d33d728"},
   "gui.dungeontrain.nap_restored.title": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6f16af3acb6e6769"},
   "gui.dungeontrain.nap_restored.when": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2659488187cfccc8"},

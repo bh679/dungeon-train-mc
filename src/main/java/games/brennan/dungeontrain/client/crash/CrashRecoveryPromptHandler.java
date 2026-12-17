@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.crash;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.data.CrashRunState;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.data.SaveFreePlayProbe;
@@ -14,7 +15,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.slf4j.Logger;
 
+import java.nio.file.Path;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Surfaces {@link CrashRecoveryScreen} at the title screen when the last session crashed in the
@@ -72,8 +75,9 @@ public final class CrashRecoveryPromptHandler {
         if (crashed.isEmpty()) return;
         openedThisSession = true;
         // A real crash comes back as a nap (Reboard carries on); anything else gets the Salvage card.
-        if (CrashNapRecovery.tryRecover(mc, crashed.get())) {
-            mc.setScreen(new CrashRecoveredScreen(parent, crashed.get().worldName()));
+        Optional<String> napSlot = CrashNapRecovery.tryRecover(mc, crashed.get());
+        if (napSlot.isPresent()) {
+            mc.setScreen(new CrashRecoveredScreen(parent, crashed.get().worldName(), napSlot.get()));
             return;
         }
         // A Free Play run has nothing to salvage that a fresh Free Play world wouldn't hand
@@ -81,6 +85,9 @@ public final class CrashRecoveryPromptHandler {
         if (wasFreePlay(mc, crashed.get())) {
             LOGGER.info("[DungeonTrain] Crash recovery: '{}' was already Free Play; nothing to salvage, forgetting the run.",
                     crashed.get().levelId());
+            // As the card's Salvage button does, for a world last played on a version without the marker:
+            // opened from the world list, it must still be known for a run that was Free Play.
+            UncleanWorld.markUnfinished(mc.getLevelSource().getLevelPath(crashed.get().levelId()));
             CrashRunState.clear(PlayerDataPaths.root());
             return;
         }
@@ -102,8 +109,9 @@ public final class CrashRecoveryPromptHandler {
 
     private static boolean wasFreePlay(Minecraft mc, CrashRunState.RunState run) {
         try {
-            return SaveFreePlayProbe.wasFreePlay(mc.getLevelSource().getLevelPath(run.levelId()),
-                    mc.getUser().getProfileId());
+            Path levelDir = mc.getLevelSource().getLevelPath(run.levelId());
+            UUID player = mc.getUser().getProfileId();
+            return SaveFreePlayProbe.wasFreePlay(levelDir, player) || UncleanWorld.wasFreePlayRun(levelDir, player);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Crash recovery: Free Play check failed: {}", e.toString());
             return false;

@@ -17,6 +17,7 @@ import org.slf4j.Logger;
  * Summon Lightning ({@link WarlockPerks#SUMMON_LIGHTNING}): look at a mob within
  * {@link WarlockPerks#LIGHTNING_RANGE} and press attack with an empty hand. The client spots the press
  * and the target ({@code client.warlock.SummonLightningInput}); the server checks it all again here.
+ * {@link LightningPath} says what blocks are in the way.
  *
  * <p>Shown to players as "Sacrificial Lightning". The bolt is only a picture each client draws
  * ({@link SacrificialBoltPacket}: thicker, more bolts, louder thunder as the damage grows), so it lights
@@ -50,7 +51,8 @@ public final class SummonLightning {
         Entity entity = level.getEntity(entityId);
         if (!(entity instanceof LivingEntity target) || !target.isAlive() || target == player) return;
         double reach = WarlockPerks.LIGHTNING_RANGE + RANGE_SLACK;
-        if (player.distanceToSqr(target) > reach * reach || !player.hasLineOfSight(target)) return;
+        if (player.distanceToSqr(target) > reach * reach) return;
+        if (!LightningPath.reaches(level, player.getEyePosition(), player.getLookAngle(), reach, target)) return;
         if (target instanceof Player other && !player.canHarmPlayer(other)) return;
 
         long now = player.server.overworld().getGameTime();

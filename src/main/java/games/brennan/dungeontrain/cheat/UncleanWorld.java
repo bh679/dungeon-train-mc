@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.cheat;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.builder.BuilderWorldLayout;
+import games.brennan.dungeontrain.data.SaveFreePlayProbe;
+import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -25,6 +27,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
  * A singleplayer world whose last session never finished saving (the game was force-closed, or the power
@@ -41,6 +45,11 @@ import java.nio.file.StandardCopyOption;
  * every other cause of Free Play, this one leaves the player's own chest open to what they were
  * carrying.</p>
  *
+ * <p>Unless the run was Free Play already. Some causes live only in the running game (custom editor
+ * content, a changed config, an unapproved mod) and can be gone by the time the world is reopened, so the
+ * badge the saved host wore is read once, at the first reopening, and kept in that file. Such a world
+ * stays on the Free Play Ender Chest ({@link #startedAsFreePlay}).</p>
+ *
  * <p>Singleplayer only: a dedicated server's owner decides what a crash of theirs means. Train Builder
  * worlds hold no run, so they are left out.</p>
  */
@@ -54,6 +63,8 @@ public final class UncleanWorld {
     static final String RECORD = "dungeontrain_reopened.dat";
     private static final String TAG_SINCE = "since";
     private static final String TAG_PLAYERS = "players";
+    /** The run was Free Play before the world was first reopened. Absent in records from older versions. */
+    private static final String TAG_WAS_FREE_PLAY = "wasFreePlay";
     /** The host's list ({@link #listOf}); everyone else's goes by uuid. */
     static final String HOST = "host";
 
@@ -72,8 +83,19 @@ public final class UncleanWorld {
         return record != null;
     }
 
+    /**
+     * Is the running world a reopened one whose run was Free Play already? Then nothing carried out of it
+     * is Ranked, and {@link RunIntegrity#isFreePlayApartFromUncleanWorld} counts it like any other cause.
+     */
+    public static boolean startedAsFreePlay() {
+        CompoundTag r = record;
+        return r != null && r.getBoolean(TAG_WAS_FREE_PLAY);
+    }
+
     /** Why, for the chat line and the badge. */
     public static Component cause() {
+        // The usual line says their own Ender Chest still takes what they carried; here it doesn't.
+        if (startedAsFreePlay()) return Component.translatable("effect.dungeontrain.free_play.trigger.unknown");
         return Component.translatable("chat.dungeontrain.free_play.cause.unfinished_save");
     }
 
@@ -92,10 +114,11 @@ public final class UncleanWorld {
         if (server.isDedicatedServer() || isBuilderWorld(server) || switchedOff()) return;
         Path dir = server.getWorldPath(LevelResource.ROOT).resolve(DATA_DIR);
         boolean first = !wasReopened(dir.getParent());
-        record = open(dir, System.currentTimeMillis());
+        record = open(dir, System.currentTimeMillis(), () -> hostHadBadge(server, dir.getParent()));
         dataDir = dir;
         if (record == null) return;
-        LOGGER.info("[DungeonTrain] This world was reopened without a finished save, Free Play.");
+        LOGGER.info("[DungeonTrain] This world was reopened without a finished save, Free Play{}.",
+            startedAsFreePlay() ? " (its run already was)" : "");
         if (first) ReopenedEnderChest.listCarried(server);
     }
 
@@ -105,6 +128,16 @@ public final class UncleanWorld {
         dataDir = null;
         record = null;
         if (dir != null) close(dir);
+    }
+
+    /**
+     * Was the saved host wearing the Free Play badge? Theirs alone: they are in the world whenever it runs,
+     * while a guest's file can date from a visit long before the run changed.
+     */
+    private static boolean hostHadBadge(MinecraftServer server, Path levelDir) {
+        CompoundTag host = server.getWorldData().getLoadedPlayerTag();
+        return host != null && SaveFreePlayProbe.hadFreePlayBadge(levelDir,
+            host.hasUUID("UUID") ? host.getUUID("UUID") : Util.NIL_UUID);
     }
 
     private static boolean switchedOff() {
@@ -121,18 +154,23 @@ public final class UncleanWorld {
     /**
      * Start watching the world whose data folder is {@code dir}. Returns its record when it was ever
      * reopened unfinished (starting one now if the marker is still there), else null.
+     *
+     * @param hadBadge whether the run was Free Play when last saved; asked only as a new record starts. A
+     *                 reopened world always wears the badge, so later it would say nothing about the run.
      */
-    static CompoundTag open(Path dir, long nowMs) {
+    static CompoundTag open(Path dir, long nowMs, BooleanSupplier hadBadge) {
         Path file = dir.resolve(RECORD);
+        boolean first = !Files.exists(file);
         boolean marked = Files.exists(dir.resolve(MARKER));
         CompoundTag tag = null;
-        if (marked || Files.exists(file)) {
+        if (marked || !first) {
             tag = read(file);
             if (tag == null) {
                 // First time (the lists are added next), or an unreadable record: then nobody may stash
                 // anything more, and the world stays marked whatever is left of the file.
                 tag = new CompoundTag();
                 tag.putLong(TAG_SINCE, nowMs);
+                if (first && hadBadge.getAsBoolean()) tag.putBoolean(TAG_WAS_FREE_PLAY, true);
                 write(file, tag);
             }
         }
@@ -169,6 +207,16 @@ public final class UncleanWorld {
      */
     public static boolean wasReopened(Path levelDir) {
         return Files.exists(levelDir.resolve(DATA_DIR).resolve(RECORD));
+    }
+
+    /**
+     * Was the run in the closed save {@code levelDir} Free Play before any reopening? From the record once
+     * there is one, else from the badge {@code player} wears in the save.
+     */
+    public static boolean wasFreePlayRun(Path levelDir, UUID player) {
+        if (!wasReopened(levelDir)) return SaveFreePlayProbe.hadFreePlayBadge(levelDir, player);
+        CompoundTag tag = read(levelDir.resolve(DATA_DIR).resolve(RECORD));
+        return tag != null && tag.getBoolean(TAG_WAS_FREE_PLAY);
     }
 
     static CompoundTag read(Path file) {

@@ -5975,6 +5975,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "ไม่ต้องเสนอเรื่องนี้อีก ตัวโลกจะไม่ถูกแตะต้อง",
   "gui.dungeontrain.crash_recovery.open_failed": "โลกนั้นเปิดไม่ได้ — การล่มอาจทำให้เซฟเสียหาย ไม่มีอะไรถูกเปลี่ยนหรือลบ",
   "gui.dungeontrain.crash_recovery.recovered.body": "เกมของคุณล่ม แต่เราบันทึกช่องเก็บของและตำแหน่งของคุณบนรถไฟไว้แล้ว ขึ้นรถอีกครั้งเพื่อเล่นต่อ",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "เกมของคุณล่ม แต่เราบันทึกช่องเก็บของและตำแหน่งของคุณบนรถไฟไว้แล้ว การเดินทางนี้เป็นแบบ \"%1$s\" คุณจะขึ้นรถอีกครั้งได้เมื่อการเดินทางครั้งถัดไปเป็นแบบ \"%1$s\" เช่นกัน",
   "gui.dungeontrain.crash_recovery.recovered.ok": "ตกลง",
   "gui.dungeontrain.nap_restored.title": "การงีบของคุณกลับมาแล้ว",
   "gui.dungeontrain.nap_restored.when": "งีบเมื่อ %1$s ตู้ที่ %2$s",

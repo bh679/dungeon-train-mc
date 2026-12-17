@@ -20595,5 +20595,8 @@
   },
   "gui.dungeontrain.archive.reads.by": {
     "1": { "label": "the book's author, a name as written", "examples": ["Tess Ironside", "A Passenger"] }
+  },
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": {
+    "1": { "label": "the kind of run: Free Play, Ranked, or a difficulty, already translated", "examples": ["Free Play", "Ranked", "Hard"] }
   }
 }

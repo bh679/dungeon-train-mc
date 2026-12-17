@@ -370,6 +370,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Nu mai propune asta. Lumea în sine rămâne neatinsă.",
   "gui.dungeontrain.crash_recovery.open_failed": "Lumea aceea nu s-a deschis — blocarea poate a stricat salvarea. Nimic nu a fost schimbat sau șters.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Jocul tău s-a blocat, dar ți-am salvat inventarul și locul din tren. Urcă din nou ca să joci mai departe.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Jocul tău s-a blocat, dar ți-am salvat inventarul și locul din tren. Această cursă a fost: %1$s. Poți urca din nou când și următoarea cursă va fi: %1$s.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Somnul tău s-a întors",
   "gui.dungeontrain.nap_restored.when": "Somn din %1$s, vagonul %2$s",

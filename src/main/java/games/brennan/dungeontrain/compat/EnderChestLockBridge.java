@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.player.DifficultyPartition;
+import games.brennan.dungeontrain.player.EnderChestCommit;
 import games.brennan.dungeontrain.player.EnderChestLabel;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.nbt.CompoundTag;
@@ -109,7 +110,7 @@ public final class EnderChestLockBridge {
 
     /**
      * Is {@code player} locked onto the Free Play Ender Chest? True for every cause of Free Play but one: in
-     * a world that never finished saving they keep their own chest, which then takes only what they were
+     * a world that never finished saving, and whose run was Ranked until then, they keep their own chest, which then takes only what they were
      * carrying ({@link ReopenedEnderChest}).
      */
     public static boolean usesFreePlayChest(ServerPlayer player) {
@@ -155,7 +156,7 @@ public final class EnderChestLockBridge {
             return;
         }
         ReopenedEnderChest.beforeSwap(player);
-        EnderChestStore.refreshSlot(player);
+        EnderChestCommit.swap(player, () -> EnderChestStore.refreshSlot(player));
         ReopenedEnderChest.rebase(player);
     }
 
@@ -175,6 +176,8 @@ public final class EnderChestLockBridge {
     static void settle(ServerPlayer player) {
         SETTLED.add(player.getUUID());
         engage(player);
+        // Only now: before the swap the live chest could still be another slot's own.
+        if (active) EnderChestCommit.joined(player);
     }
 
     /** {@code uuid} is logging out: ECP is about to save and evict them, so no more swaps. */

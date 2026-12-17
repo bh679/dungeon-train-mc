@@ -6039,6 +6039,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Deixar de propor isto. O mundo em si fica como está.",
   "gui.dungeontrain.crash_recovery.open_failed": "Esse mundo não abriu — o crash pode ter danificado a gravação. Nada foi alterado nem apagado.",
   "gui.dungeontrain.crash_recovery.recovered.body": "O teu jogo crashou, mas guardámos o teu inventário e o teu lugar no comboio. Volta a embarcar para continuares a jogar.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "O teu jogo crashou, mas guardámos o teu inventário e o teu lugar no comboio. Essa partida era: %1$s. Podes voltar a embarcar quando a próxima partida também for: %1$s.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "A tua sesta voltou",
   "gui.dungeontrain.nap_restored.when": "Sesta de %1$s, vagão %2$s",

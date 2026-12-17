@@ -88,7 +88,7 @@ public final class ClientPortalRoomSky {
         // Full inside the room, the corridor ramp on the way to it, nothing anywhere else.
         float want = 0.0f;
         if (lit) {
-            want = contains(r, x, y, z) ? 1.0f : Math.max(0.0f, Math.min(1.0f, crossing));
+            want = covers(r, x, y, z) ? 1.0f : Math.max(0.0f, Math.min(1.0f, crossing));
         }
 
         // Changing sky mid-lift: fade the old one out first and only then adopt the new one, so the
@@ -184,14 +184,19 @@ public final class ClientPortalRoomSky {
     /**
      * True when the camera is inside the copies of the room that have actually been stamped.
      *
-     * <p>Unlike the fog's test this one has a real vertical term and no horizontal padding: the
+     * <p>It carries on over the room's roof, for a player who climbed out onto it, but not for a room
+     * on its editor plot, which stands in the open with nothing to keep up.</p>
+     *
+     * <p>Unlike the fog's test this one has no horizontal padding: the
      * lift belongs to the room's own box and stops at its walls. What reaches past them is not this
      * box but the corridor ramp {@link #advance} takes, which is a walk toward the room rather than
      * a region around it.</p>
      */
-    private static boolean contains(PortalRoomSkyPacket r, double x, double y, double z) {
-        return x >= r.minX() && x <= r.maxX() + 1
-            && y >= r.minY() && y <= r.maxY() + 1
-            && z >= r.minZ() && z <= r.maxZ() + 1;
+    static boolean covers(PortalRoomSkyPacket r, double x, double y, double z) {
+        if (x < r.minX() || x > r.maxX() + 1 || z < r.minZ() || z > r.maxZ() + 1 || y < r.minY()) {
+            return false;
+        }
+        if (y <= r.maxY() + 1) return true;
+        return !r.editor() && ClientPortalRoomDepth.isInsideStructure(x, y, z);
     }
 }

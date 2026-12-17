@@ -6039,6 +6039,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Smetti di proporlo. Il mondo in sé resta com'è.",
   "gui.dungeontrain.crash_recovery.open_failed": "Quel mondo non si è aperto: il crash potrebbe aver danneggiato il salvataggio. Non è stato cambiato né cancellato nulla.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Il gioco è andato in crash, ma abbiamo salvato il tuo inventario e il tuo posto sul treno. Risali a bordo per continuare a giocare.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Il gioco è andato in crash, ma abbiamo salvato il tuo inventario e il tuo posto sul treno. Quella partita era: %1$s. Potrai risalire a bordo quando anche la prossima sarà: %1$s.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Il tuo pisolino è tornato",
   "gui.dungeontrain.nap_restored.when": "Pisolino del %1$s, vagone %2$s",

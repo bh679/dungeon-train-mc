@@ -207,7 +207,7 @@ class SaveFreePlayProbeTest {
         level(dir, false, withEffect(playerTag(false, 0), SaveFreePlayProbe.FREE_PLAY_EFFECT));
         player(dir, false, 0);
         assertTrue(SaveFreePlayProbe.hadFreePlayBadge(dir, PLAYER), "the owner's copy in level.dat");
-        assertFalse(SaveFreePlayProbe.wasFreePlay(dir, PLAYER), "the Salvage card still asks the old question");
+        assertFalse(SaveFreePlayProbe.wasFreePlay(dir, PLAYER), "that one ignores the badge");
 
         level(dir, false, playerTag(false, 0));
         NbtIo.writeCompressed(withEffect(playerTag(false, 0), SaveFreePlayProbe.FREE_PLAY_EFFECT),

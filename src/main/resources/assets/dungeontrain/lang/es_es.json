@@ -6039,6 +6039,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Dejar de ofrecer esto. El mundo en sí no se toca.",
   "gui.dungeontrain.crash_recovery.open_failed": "Ese mundo no se pudo abrir: puede que el cierre haya dañado la partida guardada. No se ha cambiado ni borrado nada.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Tu juego se cerró de golpe, pero guardamos tu inventario y tu sitio en el tren. Vuelve a subir para seguir jugando.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Tu juego se cerró de golpe, pero guardamos tu inventario y tu sitio en el tren. Esa partida era: %1$s. Podrás volver a subir cuando tu próxima partida también sea: %1$s.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "Aceptar",
   "gui.dungeontrain.nap_restored.title": "Tu siesta ha vuelto",
   "gui.dungeontrain.nap_restored.when": "Siesta del %1$s, vagón %2$s",

@@ -5975,6 +5975,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Berhenti menawarkan ini. Dunia itu sendiri tidak disentuh.",
   "gui.dungeontrain.crash_recovery.open_failed": "Dunia itu tidak dapat dibuka — ranap mungkin merosakkan simpanannya. Tiada apa yang diubah atau dipadam.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Permainan anda ranap, tetapi kami telah menyimpan inventori anda dan tempat anda di kereta api. Naik semula untuk terus bermain.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Permainan anda ranap, tetapi kami telah menyimpan inventori anda dan tempat anda di kereta api. Larian ini ialah %1$s, jadi anda boleh naik semula apabila larian anda yang seterusnya juga %1$s.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Tidur Sebentar Anda Kembali",
   "gui.dungeontrain.nap_restored.when": "Tidur sebentar pada %1$s, gerabak %2$s",
