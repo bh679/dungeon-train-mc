@@ -348,6 +348,7 @@
     "client.CreativeShiftToHotbarMixin",
     "client.CreativePrefabDeleteMixin",
     "client.CreativeModeInventoryScreenAccessor",
+    "client.AnvilScreenNameAccessor",
     "client.CreativeStageBlocksLayoutMixin",
     "client.AbstractContainerScreenPrefabTintMixin",
     "client.MainMenuLogoMixin",
