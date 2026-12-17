@@ -1,22 +1,19 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
 import games.brennan.dungeontrain.market.MarketSave;
-import games.brennan.dungeontrain.mixin.MinecraftServerStorageAccessor;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.portal.tribute.TributeVisitCheckpoints;
-import games.brennan.dungeontrain.world.LevelDataWriter;
-import net.minecraft.server.MinecraftServer;
+import games.brennan.dungeontrain.world.OwnerSave;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
 
 /**
  * Writes a player's Dungeon Chest and their inventory to disk as one step. The chest's file outlives the
  * world the inventory is saved in, so the two are never left to separate saves.
  *
- * <p>The order is the same everywhere ({@link #inOrder}): what left the chest leaves its file, then the
+ * <p>The order is the same everywhere ({@link OwnerSave#inOrder}): what left the chest leaves its file, then the
  * inventory is saved, then the chest is written whole. Anything else that stores what the player carries
  * (a nap, a tribute visit's record) goes through here first. Server thread only.</p>
  */
@@ -33,7 +30,7 @@ public final class DungeonChestCommit {
         DungeonChestStore store = DungeonChestStore.DEFAULT;
         UUID id = player.getUUID();
         // The player save below runs onPlayerSave, which writes the whole chest. Still staged: it did not.
-        return inOrder(() -> removals(player),
+        return OwnerSave.inOrder(() -> removals(player),
             () -> MarketSave.now(player), () -> !store.hasStaged(id));
     }
 
@@ -54,7 +51,7 @@ public final class DungeonChestCommit {
         DungeonChestStore store = DungeonChestStore.DEFAULT;
         UUID id = player.getUUID();
         if (!store.hasStaged(id)) return;
-        inOrder(() -> removals(player), () -> saveOwner(player), () -> store.flush(id));
+        OwnerSave.inOrder(() -> removals(player), () -> OwnerSave.write(player), () -> store.flush(id));
     }
 
     /** Stage the Dungeon Chest {@code player} has open, if any, as it stands. */
@@ -73,19 +70,5 @@ public final class DungeonChestCommit {
         return TributeRoomVisitSessions.isVisiting(player.getUUID())
             ? TributeVisitCheckpoints.write(player, "dungeon chest")
             : DungeonChestStore.DEFAULT.flushRemovals(player.getUUID(), player.registryAccess());
-    }
-
-    /** Each step only once the one before it is on disk. Pure ordering seam. */
-    static boolean inOrder(BooleanSupplier removals, BooleanSupplier inventory, BooleanSupplier chest) {
-        return removals.getAsBoolean() && inventory.getAsBoolean() && chest.getAsBoolean();
-    }
-
-    private static boolean saveOwner(ServerPlayer player) {
-        MinecraftServer server = player.getServer();
-        if (server == null || !server.isSingleplayerOwner(player.getGameProfile())) return true;
-        ((MinecraftServerStorageAccessor) server).dungeontrain$storageSource().saveDataTag(
-            server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
-        // The periodic autosave hands that write to a background thread: the chest waits for it.
-        return LevelDataWriter.shared().drain();
     }
 }
