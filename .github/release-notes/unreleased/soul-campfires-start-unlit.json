@@ -1,0 +1,16 @@
+{
+  "id": "soul-campfires-start-unlit",
+  "version": "0.2520.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Soul campfires need lighting",
+  "summary": "Soul campfires you place now start unlit, so bring something to light them with.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

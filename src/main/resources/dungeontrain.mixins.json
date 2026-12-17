@@ -278,6 +278,7 @@
     "EnchantmentHelperCrafterMixin",
     "AbstractFurnaceCookingTimeMixin",
     "CampfireCookingTimeMixin",
+    "CampfirePlacedUnlitMixin",
     "BaseContainerBlockEntityCookingOwnerMixin",
     "BrewingStandBrewmasterMixin",
     "PotionContentsMergeMixin",
