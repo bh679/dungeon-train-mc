@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.nap.NapWake;
 import games.brennan.dungeontrain.trader.consign.EmeraldPrice;
 import games.brennan.dungeontrain.trader.consign.Untradable;
 import net.minecraft.server.MinecraftServer;
@@ -93,6 +94,9 @@ public final class MarketService {
     public static boolean isOpenFor(ServerPlayer player) {
         MarketLedger l = ledger();
         if (!enabled() || l == null) return false;
+        // Between two worlds: the nap is taken, or not yet saved into this one. Asked before the ledger, which
+        // would remember a "no" for good.
+        if (l.isHandedOver() || NapWake.isWaking(player.getUUID())) return false;
         MarketPlayerData d = MarketEscrows.data(player);
         return l.admits(player.getUUID(), d.worldId(), d.seq()) == MarketLedger.Admission.OPEN;
     }
@@ -102,8 +106,9 @@ public final class MarketService {
     static void start(MinecraftServer server) {
         if (!enabled()) return;
         String marked = MarketWorldMark.read(server);
-        MarketLedger ledger = MarketLedger.load(server.getWorldPath(LevelResource.ROOT).resolve("data"), marked);
-        if (marked == null && !ledger.isClosed()) MarketWorldMark.write(server, ledger.worldId());
+        MarketHandOver.Carried carried = NapWake.carriedMarket().orElse(null);
+        MarketLedger ledger = MarketLedger.load(server.getWorldPath(LevelResource.ROOT).resolve("data"), marked, carried);
+        if (marked == null && (carried != null || !ledger.isClosed())) MarketWorldMark.write(server, ledger.worldId());
         client = new MarketClient(MarketService::baseUrl, ledger);
     }
 
@@ -117,6 +122,24 @@ public final class MarketService {
             // Its trade records are written in the background: finish them before a reopened world loads it.
             c.ledger().close(java.time.Duration.ofSeconds(2));
         }
+    }
+
+    /**
+     * {@code player} is napping and this world ends: its market record, for the nap to carry. From here on this
+     * world sends no market call, so nothing can move past what the nap holds; {@link #takeBack} undoes it when
+     * the nap isn't saved. Null when this world never ran the market. Server thread.
+     */
+    @Nullable
+    public static MarketHandOver handOver(ServerPlayer player) {
+        MarketLedger l = ledger();
+        if (l != null) return l.handOver(player.getUUID());
+        return MarketHandOver.read(player.server.getWorldPath(LevelResource.ROOT), player.getUUID());
+    }
+
+    /** The nap wasn't saved: this world's market goes on. */
+    public static void takeBack() {
+        MarketLedger l = ledger();
+        if (l != null) l.takeBack();
     }
 
     static String baseUrl() {
@@ -500,6 +523,11 @@ public final class MarketService {
      */
     static void resumeVisit(ServerPlayer player) {
         MarketVisits.load(player).ifPresent(v -> {
+            if (NapWake.isWaking(player.getUUID())) {
+                // Its trader went with the napped world. The first pass once the wake is saved ends the visit.
+                if (v.trader() != null) MarketVisits.markGone(v.trader());
+                return;
+            }
             if (MarketVisits.isGone(v.trader()) && NetworkConsentMirror.isGranted(player)) closeVisit(player);
         });
     }
