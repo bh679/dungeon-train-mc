@@ -61,6 +61,7 @@ final class ClientOptionsIcons {
             case UPDATE_NOTICE_CHAT -> NEWS;
             case EVENT_REMINDERS -> Icon.item(Items.BELL);
             case LOW_MEMORY_NOTICE_CHAT -> Icon.item(Items.REDSTONE);
+            case LOW_DISK_WARNING -> Icon.item(Items.CHEST);
             case OTHER_ADVANCEMENT_TABS -> Icon.item(Items.EXPERIENCE_BOTTLE);
             case OTHER_ADVANCEMENT_CARDS -> Icon.item(Items.PAPER);
             case MENU_BACKDROP -> Icon.item(Items.ITEM_FRAME);

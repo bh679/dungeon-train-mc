@@ -52,7 +52,7 @@ final class PlayerBackupSnapshotTest {
         CompoundTag pd = new CompoundTag();
         pd.putString("probe", "playerdata");
         return new PlayerBackupSnapshot.Captured(ID, "AshSeven", meta, items, live, pd,
-            java.util.Map.of("normal", java.util.Map.of("health", 2)));
+            java.util.Map.of("normal", java.util.Map.of("health", 2)), 1_796_969_008_725L);
     }
 
     @Test
@@ -89,6 +89,7 @@ final class PlayerBackupSnapshotTest {
         assertEquals(1, o.get("v").getAsInt());
         assertEquals("7b7774bd61fc44b59b8b3f38ce70a443", o.get("uuid").getAsString());
         assertEquals("survival|hard", o.get("liveSlot").getAsString());
+        assertEquals(1_796_969_008_725L, o.get("takenAt").getAsLong());
         JsonObject chests = o.getAsJsonObject("items").getAsJsonObject("enderChests");
         assertEquals(2, chests.size());
         assertEquals("minecraft:diamond", chests.getAsJsonArray("survival|hard").get(0).getAsJsonObject().get("id").getAsString());

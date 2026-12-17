@@ -28,7 +28,7 @@ import java.util.List;
  *       Master key, the biome mods' creative tabs,
  *       other mods' advancements, Scribble's book buttons, then a button to each bundled mod's own
  *       settings screen.</li>
- *   <li>{@link #PERFORMANCE} — the low-memory notice, the Live Feed switches that cost frame rate
+ *   <li>{@link #PERFORMANCE} — the low-memory and low-storage warnings, the Live Feed switches that cost frame rate
  *       (watching, broadcasting, broadcast size — the Stream tab's own rows), then the lag tips the
  *       death screen's bug-report card offers, checked against this player's setup, each with a button to where the setting lives.</li>
  * </ul>
@@ -129,6 +129,8 @@ public enum ClientOptionsTab {
         EVENT_REMINDERS("gui.dungeontrain.options.event_reminders"),
         /** Once-a-session "give Minecraft more memory" boot card + chat line — see {@code LowMemoryNotice}. */
         LOW_MEMORY_NOTICE_CHAT("gui.dungeontrain.options.low_memory_notice_chat"),
+        /** Which "your drive is nearly full" warnings show; the chat line's [x] opens this row — see {@code LowDiskSpaceWarning}. */
+        LOW_DISK_WARNING("gui.dungeontrain.options.low_disk_warning"),
         /** Minecraft's and other mods' tabs on the advancements screen — hidden by default, see {@code AdvancementTabGate}. */
         OTHER_ADVANCEMENT_TABS("gui.dungeontrain.options.other_advancement_tabs"),
         /** The earned card for advancements outside Dungeon Train's tabs — hidden by default, see {@code AdvancementTabGate}. */
@@ -591,9 +593,11 @@ public enum ClientOptionsTab {
                 rows.add(Row.MOD_SETTINGS);
             }
             case PERFORMANCE -> {
-                // The one performance NOTICE sits above the tips: it is about this machine's setup,
-                // not about the client or the player, so it reads as part of this tab's subject.
+                // The two machine NOTICES (memory, storage) sit above the tips: they are about this
+                // machine's setup, not about the client or the player, so they read as part of this
+                // tab's subject.
                 rows.add(Row.LOW_MEMORY_NOTICE_CHAT);
+                rows.add(Row.LOW_DISK_WARNING);
                 // The Live Feed's frame-rate costs, the same rows as on the Stream tab: what a
                 // player who came here to stop lag would otherwise have to know to look for there.
                 // Watching (decoder) and broadcasting (encoder) pair on one line; the size and the

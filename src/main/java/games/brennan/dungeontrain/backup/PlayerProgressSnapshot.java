@@ -3,7 +3,9 @@ package games.brennan.dungeontrain.backup;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
@@ -30,6 +32,7 @@ import java.util.regex.Pattern;
  */
 public record PlayerProgressSnapshot(Map<String, Advancements> advancements, Map<String, Map<String, Integer>> perks) {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     static final int VERSION = 1;
     /** The relay's limit for the whole block. */
     static final int MAX_BYTES = 400 * 1024;
@@ -76,7 +79,10 @@ public record PlayerProgressSnapshot(Map<String, Advancements> advancements, Map
     JsonObject toUpload() {
         if (isEmpty()) return null;
         JsonObject json = toJson();
-        return json.toString().getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES ? json : null;
+        int bytes = json.toString().getBytes(StandardCharsets.UTF_8).length;
+        if (bytes <= MAX_BYTES) return json;
+        LOGGER.warn("[DungeonTrain] Player backup: progress is {} bytes, over the relay's limit; sending the items without it", bytes);
+        return null;
     }
 
     JsonObject toJson() {

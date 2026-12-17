@@ -201,7 +201,8 @@ public final class PlayerBackupEvents {
     }
 
     private static void submit(UUID uuid, PlayerBackupSnapshot.Captured captured) {
-        PlayerBackupSpool.get().submit(uuid, () -> PlayerBackupSnapshot.finish(captured, readEcpStore(uuid), ProgressBackup.read(uuid)));
+        PlayerBackupSpool.get().submit(uuid, () -> PlayerBackupCheck.seal(uuid,
+            PlayerBackupSnapshot.finish(captured, readEcpStore(uuid), ProgressBackup.read(uuid))));
     }
 
     private static PlayerBackupSnapshot.Captured capture(ServerPlayer player, String trigger) {

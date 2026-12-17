@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
  * <pre>
  * { "v": 1, "uuid": "&lt;no-dash&gt;", "name", "trigger": "logout"|"server_stop", "world", "difficulty",
  *   "freePlay", "dedicated", "modVersion", "liveSlot",
+ *   "takenAt": &lt;epoch ms, this computer's clock&gt;,
  *   "progress"?: {@link PlayerProgressSnapshot},
  *   "items": { "schemaVersion": "1.0", "player": {uuid, name}, "inventory": [Stack], "armor": [Stack],
  *              "offhand": [Stack], "xpLevels": 27, "enderChests": { "&lt;ECP slot key&gt;": [Stack] } },
@@ -68,7 +69,8 @@ public final class PlayerBackupSnapshot {
      * off-thread after the player object is gone.
      */
     public record Captured(UUID uuid, String name, Meta meta, JsonObject items, ListTag liveChest,
-                           CompoundTag playerdata, Map<String, Map<String, Integer>> perks) {}
+                           CompoundTag playerdata, Map<String, Map<String, Integer>> perks,
+                           long takenAt) {}
 
     /** Copy what the backup needs out of the live player. Server thread; no I/O. */
     public static Captured capture(UUID uuid, String name, Meta meta, HolderLookup.Provider registries,
@@ -92,7 +94,8 @@ public final class PlayerBackupSnapshot {
         items.add("offhand", offhand);
         items.addProperty("xpLevels", Math.max(0, Math.min(MAX_XP, xpLevels)));
         ListTag chest = liveChest != null ? liveChest.createTag(registries) : null;
-        return new Captured(uuid, name, meta, items, chest, playerdata, perks);
+        return new Captured(uuid, name, meta, items, chest, playerdata, perks,
+            System.currentTimeMillis());
     }
 
     /**
@@ -127,6 +130,7 @@ public final class PlayerBackupSnapshot {
         if (meta.liveSlot() != null && SLOT_KEY.matcher(meta.liveSlot()).matches()) {
             body.addProperty("liveSlot", meta.liveSlot());
         }
+        body.addProperty("takenAt", c.takenAt());
         body.add("items", items);
         JsonObject progress = advancements == null ? null
             : new PlayerProgressSnapshot(advancements, c.perks()).toUpload();
