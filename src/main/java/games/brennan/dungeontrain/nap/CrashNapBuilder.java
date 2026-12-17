@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.data.SaveFreePlayProbe;
 import games.brennan.dungeontrain.data.SavedDataFile;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
+import games.brennan.dungeontrain.market.MarketHandOver;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.perks.PerksGate;
 import games.brennan.dungeontrain.player.PlayerRunState;
@@ -118,7 +119,8 @@ public final class CrashNapBuilder {
             NarrativeProgressData.exportFrom(savedData(levelDir, NarrativeProgressData.NAME), owner),
             // Not one more: a crash is not a nap the player took.
             PlayerRunState.extrasWithNapSaves(gate.napSaves()),
-            world.getInt(TAG_DIFFICULTY_OFFSET)).withPlace(placeAt(cycle, x, world));
+            world.getInt(TAG_DIFFICULTY_OFFSET)).withPlace(placeAt(cycle, x, world))
+            .withMarket(MarketHandOver.read(levelDir, owner));
         return new Built(nap, slot);
     }
 
