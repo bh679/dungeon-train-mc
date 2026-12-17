@@ -108,7 +108,7 @@ public final class LiveOptionsCommand {
     }
 
     /** The click value of a link to {@code row} on {@code tab}, or to the tab alone when {@code row} is null. */
-    static String linkValue(ClientOptionsTab tab, @Nullable ClientOptionsTab.Row row) {
+    public static String linkValue(ClientOptionsTab tab, @Nullable ClientOptionsTab.Row row) {
         return row == null ? ChatClick.value(OPTIONS_ACTION, tab.name())
             : ChatClick.value(OPTIONS_ACTION, tab.name(), row.name());
     }

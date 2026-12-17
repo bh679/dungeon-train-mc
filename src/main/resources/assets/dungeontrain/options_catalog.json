@@ -371,6 +371,10 @@
               "name": "Low Memory Warning"
             },
             {
+              "id": "low-disk-warning",
+              "name": "Low Storage Warning"
+            },
+            {
               "id": "live-feed-viewing",
               "name": "Watch live feeds"
             },

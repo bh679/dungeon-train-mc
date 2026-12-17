@@ -3,24 +3,19 @@ package games.brennan.dungeontrain.event;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.TributeRoomReportPacket;
+import games.brennan.dungeontrain.portal.tribute.TributeMainScreen;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomBlob;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomPlacement;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomStore;
-import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitService;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -68,11 +63,9 @@ public final class TributeRoomEnterEvents {
     private static void show(ServerLevel level, ServerPlayer player, TributeRoomRegistry.Standing standing, TributeRoomBlob blob) {
         TributeRoomPlacement.showBanner(player, blob);
         if (!blob.hasReport()) return;
-        List<BlockPos> screen = new ArrayList<>();
-        Direction facing = TributeRoomVisitService.screenBlocks(level, standing.room(), screen);
-        if (screen.isEmpty()) return;
-        BoundingBox box = TributeRoomVisitService.boxOf(screen);
-        DungeonTrainNet.sendTo(player, TributeRoomReportPacket.of(box, facing, blob.ownerName(),
+        TributeMainScreen.Screen screen = TributeMainScreen.find(level, standing.room()).orElse(null);
+        if (screen == null) return;
+        DungeonTrainNet.sendTo(player, TributeRoomReportPacket.of(screen.box(), screen.facing(), blob.ownerName(),
             blob.reportMessage(), blob.report()));
     }
 

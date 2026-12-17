@@ -46,7 +46,7 @@ public final class TributeRoomVisitTicker {
             TributeRoomVisitSessions.Session session = entry.getValue();
             // More than LEASH blocks out of the room and its tubes: back in front of the TV.
             if (player.level() == level && !session.window().inflatedBy(LEASH).isInside(player.blockPosition()) && player.isAlive()) {
-                TributeRoomCamera.Pose pose = session.pose();
+                TributeRoomCamera.Pose pose = games.brennan.dungeontrain.portal.tribute.TributeRoomVisitService.standingPose(level, session);
                 player.teleportTo(level, pose.x(), pose.y(), pose.z(), pose.yaw(), pose.pitch());
             }
             PortalCarriageEvents.sendRoomAmbience(dims,

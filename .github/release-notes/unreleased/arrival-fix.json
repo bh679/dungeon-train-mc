@@ -1,0 +1,15 @@
+{
+  "id": "arrival-fix",
+  "version": "0.2503.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Arrival and TV fix",
+  "summary": "You no longer sometimes arrive stuck in the ground, and TVs you place yourself now work as they should.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
