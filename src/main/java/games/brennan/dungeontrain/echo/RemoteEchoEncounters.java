@@ -436,9 +436,9 @@ public final class RemoteEchoEncounters {
     }
 
     /**
-     * Where the echo stands this scan. Inside the train's bounds is aboard even with no block under its
-     * centre: an echo standing across a seam reads that way while riding along, and one that really goes
-     * over drops below the floor, out of those bounds. A portal room counts too: a carriage leads there.
+     * Where the echo stands this scan. Any part of its feet on a carriage block is aboard: an echo standing
+     * across a gap has nothing under its centre while riding along. A portal room counts too: a carriage
+     * leads there.
      */
     private static DeckDeparture.Reading readDeck(ServerLevel level, EchoEncounter enc,
                                                   List<Trains.Carriage> carriages, Entity echo) {
@@ -447,7 +447,7 @@ public final class RemoteEchoEncounters {
             enc.lastDeckShipId = under.ship().id();
             return DeckDeparture.Reading.ON_DECK;
         }
-        if (CarriageDeck.isOnTrainFootprint(carriages, echo)
+        if (CarriageDeck.isSupportedByTrain(carriages, echo)
                 || PortalTwinSpace.isInside(level, Mth.floor(echo.getX()), echo.getY())) {
             return DeckDeparture.Reading.ON_DECK;
         }
