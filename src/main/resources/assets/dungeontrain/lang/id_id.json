@@ -5974,6 +5974,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Berhenti menawarkan ini. Dunianya sendiri tidak disentuh.",
   "gui.dungeontrain.crash_recovery.open_failed": "Dunia itu tidak bisa dibuka — crash mungkin merusak save-nya. Tidak ada yang diubah atau dihapus.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Game-mu crash, tapi kami menyimpan inventarismu dan tempatmu di kereta. Naik kembali untuk lanjut bermain.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Game-mu crash, tapi kami menyimpan inventarismu dan tempatmu di kereta. Perjalanan ini adalah %1$s, jadi kamu bisa naik kembali begitu perjalanan berikutnya juga %1$s.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Tidur Siangmu Kembali",
   "gui.dungeontrain.nap_restored.when": "Tidur siang %1$s, gerbong %2$s",

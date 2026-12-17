@@ -46,7 +46,7 @@ public final class WarlockPerks {
     /** The thinnest a bolt is drawn, against a vanilla one. */
     static final double MIN_BOLT_THICKNESS = 0.25;
     /** How far Summon Lightning reaches, in blocks. */
-    public static final double LIGHTNING_RANGE = 32.0;
+    public static final double LIGHTNING_RANGE = 64.0;
     /** How far a converted mob looks for hostiles to fight, in blocks. */
     public static final double CONVERT_FIGHT_RANGE = 16.0;
 

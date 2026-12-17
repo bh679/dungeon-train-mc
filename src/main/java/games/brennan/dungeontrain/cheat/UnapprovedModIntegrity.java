@@ -110,6 +110,11 @@ public final class UnapprovedModIntegrity {
         return ApprovedModList.enforce() && !detected.isEmpty();
     }
 
+    /** {@link #isIdFreePlay}, for a session started now: the title screen, where none has been scanned yet. */
+    public static boolean nextSessionIdFreePlay() {
+        return ApprovedModList.enforce() && !scan().isEmpty();
+    }
+
     /** The file half alone: an unverified mod file is installed and hash enforcement is on. */
     public static boolean isFileFreePlay() {
         return ApprovedModList.enforceHashes() && !unverified.isEmpty();

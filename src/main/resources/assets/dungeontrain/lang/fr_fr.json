@@ -6038,6 +6038,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Ne plus proposer ceci. Le monde lui-même n'est pas touché.",
   "gui.dungeontrain.crash_recovery.open_failed": "Ce monde n'a pas pu s'ouvrir — le plantage a peut-être abîmé la sauvegarde. Rien n'a été modifié ni supprimé.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Ton jeu a planté, mais on a sauvegardé ton inventaire et ta place dans le train. Remonte à bord pour continuer à jouer.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Ton jeu a planté, mais on a sauvegardé ton inventaire et ta place dans le train. C'était une partie en mode « %1$s » : tu pourras remonter à bord quand ta prochaine partie sera aussi en « %1$s ».",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Ta sieste est de retour",
   "gui.dungeontrain.nap_restored.when": "Sieste du %1$s, wagon %2$s",

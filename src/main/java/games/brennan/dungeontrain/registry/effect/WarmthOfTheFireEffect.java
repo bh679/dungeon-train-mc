@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.registry.effect;
 
+import games.brennan.dungeontrain.event.SoulCampfireBurnout;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,8 +30,12 @@ public final class WarmthOfTheFireEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if (entity.getHealth() < entity.getMaxHealth()) {
+        float before = entity.getHealth();
+        if (before < entity.getMaxHealth()) {
             entity.heal(1.0F);
+        }
+        if (entity instanceof ServerPlayer player) {
+            SoulCampfireBurnout.onWarmthHealed(player, entity.getHealth() - before);
         }
         return true;
     }

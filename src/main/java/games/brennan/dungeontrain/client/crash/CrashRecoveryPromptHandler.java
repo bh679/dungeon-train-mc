@@ -72,8 +72,9 @@ public final class CrashRecoveryPromptHandler {
         if (crashed.isEmpty()) return;
         openedThisSession = true;
         // A real crash comes back as a nap (Reboard carries on); anything else gets the Salvage card.
-        if (CrashNapRecovery.tryRecover(mc, crashed.get())) {
-            mc.setScreen(new CrashRecoveredScreen(parent, crashed.get().worldName()));
+        Optional<String> napSlot = CrashNapRecovery.tryRecover(mc, crashed.get());
+        if (napSlot.isPresent()) {
+            mc.setScreen(new CrashRecoveredScreen(parent, crashed.get().worldName(), napSlot.get()));
             return;
         }
         // A Free Play run has nothing to salvage that a fresh Free Play world wouldn't hand

@@ -15,14 +15,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 import org.joml.primitives.AABBdc;
 import org.slf4j.Logger;
@@ -44,6 +43,8 @@ import java.util.Map;
  * {@link games.brennan.dungeontrain.command.DebugCommand} line ~345 for the
  * precedent that "worldAABB() returns the rendered post-transform position,
  * not the storage coords — iterate the plot's loaded chunks instead".</p>
+ *
+ * <p>A campfire's healing is limited: see {@link SoulCampfireBurnout}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class SoulCampfireHealEvents {
@@ -74,8 +75,10 @@ public final class SoulCampfireHealEvents {
             if (player.isDeadOrDying() || player.isSpectator() || player.isCreative()) continue;
             if (player.getHealth() >= player.getMaxHealth()) continue;
 
-            if (scanWorldForLitSoulCampfire(level, player.blockPosition())
-                || scanShipsForLitSoulCampfire(level, player)) {
+            BlockPos campfire = scanWorldForLitSoulCampfire(level, player.blockPosition());
+            if (campfire == null) campfire = scanShipsForLitSoulCampfire(level, player);
+            if (campfire != null) {
+                SoulCampfireBurnout.warmedBy(player, level, campfire);
                 applyWarmth(player);
             }
         }
@@ -91,17 +94,17 @@ public final class SoulCampfireHealEvents {
         ));
     }
 
-    /** Visible-world scan: cubic box around the player's feet. */
-    private static boolean scanWorldForLitSoulCampfire(ServerLevel level, BlockPos centre) {
+    /** Visible-world scan: cubic box around the player's feet. Null when there is none. */
+    @Nullable
+    private static BlockPos scanWorldForLitSoulCampfire(ServerLevel level, BlockPos centre) {
         BlockPos min = centre.offset(-RADIUS_H, -RADIUS_V, -RADIUS_H);
         BlockPos max = centre.offset(RADIUS_H, RADIUS_V, RADIUS_H);
         for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
-            BlockState state = level.getBlockState(pos);
-            if (state.is(Blocks.SOUL_CAMPFIRE) && state.getValue(CampfireBlock.LIT)) {
-                return true;
+            if (SoulCampfireBurnout.isLitSoulCampfire(level.getBlockState(pos))) {
+                return pos.immutable();
             }
         }
-        return false;
+        return null;
     }
 
     /**
@@ -109,9 +112,11 @@ public final class SoulCampfireHealEvents {
      * AABB encloses the player (expanded by the scan radius), iterate the
      * ship's plot block entities — soul campfire is a {@code CampfireBlockEntity},
      * so it shows up here. Chebyshev-distance filter against the player's
-     * ship-local position handles the "in proximity" check.
+     * ship-local position handles the "in proximity" check. Returns the campfire's
+     * plot position, or null when there is none.
      */
-    private static boolean scanShipsForLitSoulCampfire(ServerLevel level, ServerPlayer player) {
+    @Nullable
+    private static BlockPos scanShipsForLitSoulCampfire(ServerLevel level, ServerPlayer player) {
         double px = player.getX();
         double py = player.getY();
         double pz = player.getZ();
@@ -136,9 +141,7 @@ public final class SoulCampfireHealEvents {
                 if (chunk == null) continue;
                 for (Map.Entry<BlockPos, BlockEntity> entry : chunk.getBlockEntities().entrySet()) {
                     BlockEntity be = entry.getValue();
-                    BlockState state = be.getBlockState();
-                    if (!state.is(Blocks.SOUL_CAMPFIRE)) continue;
-                    if (!state.getValue(CampfireBlock.LIT)) continue;
+                    if (!SoulCampfireBurnout.isLitSoulCampfire(be.getBlockState())) continue;
                     campfiresSeen++;
                     BlockPos pos = entry.getKey();
                     if (Math.abs(pos.getX() - shipCentre.getX()) <= RADIUS_H
@@ -151,7 +154,7 @@ public final class SoulCampfireHealEvents {
                                 shipCentre.getX(), shipCentre.getY(), shipCentre.getZ(),
                                 pos.getX(), pos.getY(), pos.getZ());
                         }
-                        return true;
+                        return pos;
                     }
                 }
             }
@@ -166,6 +169,6 @@ public final class SoulCampfireHealEvents {
                 }
             }
         }
-        return false;
+        return null;
     }
 }

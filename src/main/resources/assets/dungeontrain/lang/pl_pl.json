@@ -6102,6 +6102,7 @@
   "gui.dungeontrain.crash_recovery.discard.tooltip": "Nie proponuj tego więcej. Sam świat pozostaje nietknięty.",
   "gui.dungeontrain.crash_recovery.open_failed": "Tego świata nie udało się otworzyć — awaria mogła uszkodzić zapis. Nic nie zostało zmienione ani usunięte.",
   "gui.dungeontrain.crash_recovery.recovered.body": "Gra się wysypała, ale zapisaliśmy twój ekwipunek i twoje miejsce w pociągu. Wsiądź ponownie, aby grać dalej.",
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": "Gra się wysypała, ale zapisaliśmy twój ekwipunek i twoje miejsce w pociągu. Tryb tej rozgrywki: %1$s. Wsiądziesz ponownie, gdy następna rozgrywka też będzie w trybie: %1$s.",
   "gui.dungeontrain.crash_recovery.recovered.ok": "OK",
   "gui.dungeontrain.nap_restored.title": "Twoja drzemka wróciła",
   "gui.dungeontrain.nap_restored.when": "Drzemka z %1$s, wagon %2$s",
