@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.block.dungeonchest;
 import com.mojang.datafixers.util.Pair;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.registry.ModMenuTypes;
+import games.brennan.ediblebackpacks.menu.BackpackSlotAppender;
+import games.brennan.ediblebackpacks.mixin.AbstractContainerMenuAccessor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -25,7 +27,8 @@ import java.util.List;
  * The Dungeon Chest screen's container: the chest's thirteen fixed slots ({@link DungeonChestSlots}) and its
  * emerald count ({@link DungeonChestEmeralds}) over the player inventory. The emerald count is a slot like
  * any other ({@link EmeraldSlot}), whose stack is the whole bank: it takes any number of emeralds, and a
- * take of more than a stack comes out as diamond blocks.
+ * take of more than a stack comes out as diamond blocks. Edible Backpacks' slots come last, as on an ordinary
+ * chest; it draws their panels on any menu that has them.
  *
  * <p>Server side the slots hold the player's own chest, read from {@link DungeonChestStore} when it opens
  * and staged back into it when it closes (also on logout and death, which close it) and whenever the player
@@ -41,9 +44,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private static final int COUNT_PARTS = 3;
 
     private static final int CHEST_SLOTS = DungeonChestSlots.SIZE;
-    private static final int PLAYER_SLOTS = 36;
-    /** The emerald slot comes after the player's, so the other slots keep their numbers. */
-    public static final int EMERALD_SLOT = CHEST_SLOTS + PLAYER_SLOTS;
+    public static final int EMERALD_SLOT = DungeonChestQuickMove.EMERALD;
     /** The most the emerald slot's stack shows; past it the count is still banked, just not all in one stack. */
     private static final int SHOWN_CAP = 1_000_000_000;
 
@@ -129,6 +130,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         }
         for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, HOTBAR_Y));
         addSlot(new EmeraldSlot(this));
+        BackpackSlotAppender.append((AbstractContainerMenuAccessor) this, inventory.player);
         addDataSlots(emeraldData);
     }
 
@@ -186,16 +188,16 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             // Always empty: one stack per shift-click, or vanilla's quick-move loop would empty the bank.
             return ItemStack.EMPTY;
         }
-        if (index < CHEST_SLOTS) {
-            if (!moveItemStackTo(stack, CHEST_SLOTS, CHEST_SLOTS + PLAYER_SLOTS, true)) return ItemStack.EMPTY;
-        } else if (DungeonChestEmeralds.banks(stack)) {
-            // Shift-clicked emeralds go to the bank, whole.
-            setEmeralds(emeralds() + stack.getCount());
-            slot.setByPlayer(ItemStack.EMPTY);
-            return ItemStack.EMPTY;
-        } else if (!moveIntoChest(stack)) {
-            return ItemStack.EMPTY;
+        if (DungeonChestQuickMove.depositsFirst(index)) {
+            if (DungeonChestEmeralds.banks(stack)) {
+                // Shift-clicked emeralds go to the bank, whole.
+                setEmeralds(emeralds() + stack.getCount());
+                slot.setByPlayer(ItemStack.EMPTY);
+                return ItemStack.EMPTY;
+            }
+            moveIntoChest(stack);
         }
+        moveOutOf(index, stack);
         // Nothing moved: say so, or vanilla's quick-move loop calls us again forever.
         if (stack.getCount() == before.getCount()) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
@@ -203,22 +205,27 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         return before;
     }
 
-    /** Shift-click from the inventory: into the first chest slot that takes it. */
-    private boolean moveIntoChest(ItemStack stack) {
-        boolean moved = false;
+    /** Shift-click from the inventory or backpack: into the first chest slot that takes it. */
+    private void moveIntoChest(ItemStack stack) {
         for (int i = 0; i < CHEST_SLOTS && !stack.isEmpty(); i++) {
-            if (DungeonChestSlots.accepts(i, stack) && moveItemStackTo(stack, i, i + 1, false)) moved = true;
+            if (DungeonChestSlots.accepts(i, stack)) moveItemStackTo(stack, i, i + 1, false);
         }
-        return moved;
     }
 
-    /** Shift-click on the emerald slot: up to a stack of emeralds into the inventory, as far as there is room. */
+    /** What is left of {@code stack}, from slot {@code index}: into the player's inventory or backpack. */
+    private void moveOutOf(int index, ItemStack stack) {
+        for (DungeonChestQuickMove.Range to : DungeonChestQuickMove.ranges(index, slots.size())) {
+            if (!stack.isEmpty()) moveItemStackTo(stack, to.start(), to.end(), to.reverse());
+        }
+    }
+
+    /** Shift-click on the emerald slot: up to a stack of emeralds to the player, as far as there is room. */
     private void quickMoveEmeralds() {
         long bank = emeralds();
         if (bank <= 0) return;
         ItemStack moving = new ItemStack(Items.EMERALD, (int) Math.min(DungeonChestEmeralds.STACK, bank));
         int before = moving.getCount();
-        moveItemStackTo(moving, CHEST_SLOTS, CHEST_SLOTS + PLAYER_SLOTS, true);
+        moveOutOf(EMERALD_SLOT, moving);
         setEmeralds(bank - (before - moving.getCount()));
     }
 
