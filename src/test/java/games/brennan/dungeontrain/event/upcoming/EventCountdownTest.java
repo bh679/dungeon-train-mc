@@ -23,6 +23,7 @@ class EventCountdownTest {
     @Test
     void eachStageFiresAtItsMoment() {
         assertEquals(List.of(Stage.DAY), stagesAt(START - 24 * 3600, Set.of()));
+        assertEquals(List.of(Stage.HALF_DAY), stagesAt(START - 12 * 3600, Set.of()));
         assertEquals(List.of(Stage.HOUR), stagesAt(START - 3600, Set.of()));
         assertEquals(List.of(Stage.TEN_MIN), stagesAt(START - 600, Set.of()));
         assertEquals(List.of(Stage.NOW), stagesAt(START, Set.of()));
@@ -40,6 +41,8 @@ class EventCountdownTest {
     void stageStillSaidInsideGraceButNotAfter() {
         assertEquals(List.of(Stage.HOUR), stagesAt(START - 3600 + 4 * 60, Set.of()));
         assertTrue(stagesAt(START - 3600 + 5 * 60, Set.of()).isEmpty());
+        assertEquals(List.of(Stage.HALF_DAY), stagesAt(START - 12 * 3600 + 29 * 60, Set.of()));
+        assertTrue(stagesAt(START - 12 * 3600 + 30 * 60, Set.of()).isEmpty());
         assertEquals(List.of(Stage.NOW), stagesAt(START + 9 * 60, Set.of()));
         assertTrue(stagesAt(START + 10 * 60, Set.of()).isEmpty(), "silent once the event is well under way");
     }

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Tells every player online when an update-page event is 24 hours, 1 hour and 10 minutes away, and
+ * Tells every player online when an update-page event is 24 hours, 12 hours, 1 hour and 10 minutes away, and
  * when it starts ({@link EventCountdown}). Checks once a second; the event list refreshes itself
  * every 15 minutes ({@link UpcomingEventsClient}). Kid-mode players are left out (events are
  * external livestreams), and so is anyone with the Event reminders switch off.
