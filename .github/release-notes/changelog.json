@@ -48131,6 +48131,89 @@
       "released": true,
       "released_in": "v0.2524.0",
       "released_at": "2026-12-17T13:56:11Z"
+    },
+    {
+      "id": "channeling-lightning-kills",
+      "version": "0.2525.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Lightning kills are yours",
+      "summary": "Mobs killed by your trident's Channeling lightning now count as your kills, even ones you never hit yourself.",
+      "highlights": [
+        "They give XP and count towards your run's kills, and so do mobs that burn to death from the strike."
+      ],
+      "pr": 3448,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "crash-message-fix-1217",
+      "version": "0.2528.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Crash message fix",
+      "summary": "After a crash, the message and the Reboard button now agree: you only see Reboard when your saved run is ready to go.",
+      "highlights": [],
+      "pr": 3450,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "something-secret-3442",
+      "version": "0.2526.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A longer arm",
+      "summary": "Something secret can now touch what used to be too far away.",
+      "highlights": [],
+      "pr": 3442,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "something-secret-3448",
+      "version": "0.2525.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret that knows whose doing it was",
+      "summary": "The developer settled a small question of credit, quietly.",
+      "highlights": [],
+      "pr": 3448,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "soul-campfires-burn-out",
+      "version": "0.2527.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Soul campfires burn out",
+      "summary": "A soul campfire now goes out after healing 15 hearts. Light it again to keep healing.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
     }
   ]
 }
