@@ -22,6 +22,15 @@ class LivePostMortemTest {
     }
 
     @Test
+    void thePerksMenuAfterDeathAlwaysShowsButTakesNoChat() {
+        String perks = games.brennan.dungeontrain.client.perks.PerksScreen.class.getName();
+        assertTrue(LivePostMortem.alwaysShown(perks));
+        assertTrue(LivePostMortem.alwaysShown(NarrativeDeathScreen.class.getName()));
+        assertFalse(LivePostMortem.isDeathScreen(perks));
+        assertFalse(LivePostMortem.alwaysShown("net.minecraft.client.gui.screens.ChatScreen"));
+    }
+
+    @Test
     void deathScreensMayBeStreamed() {
         for (Class<?> c : new Class<?>[] {DeathMomentScreen.class, NarrativeDeathScreen.class, RideGalleryScreen.class}) {
             assertTrue(StreamableScreens.shown(StreamableScreens.lineage(c), false), c.getName());
