@@ -121,11 +121,11 @@ public final class PlayerMobAdvancementEvents {
      *
      * @param wasOnTrain mob was within a carriage footprint at strike time
      *                   (lenient AABB capture — see {@link #onAttackEntity})
-     * @param lastOnDeck most recent live scan saw it supported by a carriage block
+     * @param lastClear  most recent live scan saw it outside every carriage's bounds, not just airborne
      * @param offScans   consecutive live scans observed off the deck (grace counter)
      */
     record ReboarderHit(UUID playerUuid, long tick, boolean wasOnTrain,
-                        boolean lastOnDeck, int offScans) {}
+                        boolean lastClear, int offScans) {}
 
     /** What one scan concludes about a tracked hit. */
     enum ReboarderDecision { CREDIT, KEEP, DROP }
@@ -164,10 +164,10 @@ public final class PlayerMobAdvancementEvents {
         if (!(target.level() instanceof ServerLevel level)) return;
         // Lenient capture: the mob was on/around the train when struck. The
         // precise "pushed off the deck" decision is made per-scan in onLevelTick
-        // via isOnCarriageDeck — see step().
+        // via isSupportedByTrain — see step().
         boolean onTrain = CarriageDeck.isOnTrainFootprint(Trains.allCarriages(level), target);
         RECENT_HITS.put(target.getUUID(), new ReboarderHit(
-            player.getUUID(), level.getGameTime(), onTrain, true, 0));
+            player.getUUID(), level.getGameTime(), onTrain, false, 0));
         // Echoes additionally feed the void-push advancements: remember the strike so an
         // out-of-world death within the window credits a deliberate shove (see onEchoFellToVoid).
         if (EchoIdentity.sourcePlayer(target).isPresent()) {
@@ -232,18 +232,19 @@ public final class PlayerMobAdvancementEvents {
             boolean dead = mob != null && !mob.isAlive();
             // null ⇒ unloaded or dead (no live position); otherwise its support.
             Boolean onDeck = (mob != null && mob.isAlive())
-                ? CarriageDeck.isOnCarriageDeck(carriages, mob) : null;
+                ? CarriageDeck.isSupportedByTrain(carriages, mob) : null;
+            boolean clear = Boolean.FALSE.equals(onDeck) && !CarriageDeck.isOnTrainFootprint(carriages, mob);
             // Twin space, not depth: in the upside-down band a portal room is over the inverted
             // bedrock lid rather than under the world. See PortalTwinSpace.
             boolean belowBedrock = mob != null && mob.isAlive()
                 && PortalTwinSpace.isInside(level, Mth.floor(mob.getX()), mob.getY());
 
-            ReboarderStep outcome = step(hit, onDeck, dead, expired, belowBedrock);
+            ReboarderStep outcome = step(hit, onDeck, clear, dead, expired, belowBedrock);
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("[DungeonTrain] Reboarder mob={} onDeck={} dead={} expired={} "
-                        + "belowBedrock={} wasOnTrain={} lastOnDeck={} offScans={} -> {}",
+                        + "belowBedrock={} wasOnTrain={} lastClear={} offScans={} -> {}",
                     mobUuid, onDeck, dead, expired, belowBedrock, hit.wasOnTrain(),
-                    hit.lastOnDeck(), hit.offScans(), outcome.decision());
+                    hit.lastClear(), hit.offScans(), outcome.decision());
             }
             switch (outcome.decision()) {
                 case CREDIT -> {
@@ -264,6 +265,7 @@ public final class PlayerMobAdvancementEvents {
      *
      * @param onDeck       mob's current carriage support, or {@code null} when it is
      *                     unloaded or dead (no live position to test)
+     * @param clear        off the deck and outside every carriage's bounds: really gone, not mid-hop
      * @param dead         the mob exists but is no longer alive
      * @param expired      the push window has elapsed since the strike
      * @param belowBedrock the mob is under the world's bedrock — the basement the portal system
@@ -272,8 +274,8 @@ public final class PlayerMobAdvancementEvents {
      *                     this, punching a PlayerMob and then leading it through a portal awards
      *                     Reboarder.
      */
-    static ReboarderStep step(ReboarderHit hit, Boolean onDeck, boolean dead, boolean expired,
-                              boolean belowBedrock) {
+    static ReboarderStep step(ReboarderHit hit, Boolean onDeck, boolean clear, boolean dead,
+                              boolean expired, boolean belowBedrock) {
         if (belowBedrock) return new ReboarderStep(ReboarderDecision.DROP, hit);
         if (onDeck != null) {                            // live: we can see where it is
             if (hit.wasOnTrain() && !onDeck) {           // off the carriage deck right now
@@ -282,18 +284,18 @@ public final class PlayerMobAdvancementEvents {
                     return new ReboarderStep(ReboarderDecision.CREDIT, hit);
                 }
                 return new ReboarderStep(ReboarderDecision.KEEP, new ReboarderHit(
-                    hit.playerUuid(), hit.tick(), hit.wasOnTrain(), false, off));
+                    hit.playerUuid(), hit.tick(), hit.wasOnTrain(), clear, off));
             }
             // On the deck (or never aboard): reset the off-streak; drop at window end.
             if (expired) return new ReboarderStep(ReboarderDecision.DROP, hit);
             return new ReboarderStep(ReboarderDecision.KEEP, new ReboarderHit(
-                hit.playerUuid(), hit.tick(), hit.wasOnTrain(), onDeck, 0));
+                hit.playerUuid(), hit.tick(), hit.wasOnTrain(), false, 0));
         }
         // Unloaded or dead: decide from the last live observation.
-        if (hit.wasOnTrain() && !hit.lastOnDeck()) {     // fell off the deck, then died/unloaded
+        if (hit.wasOnTrain() && hit.lastClear()) {       // went over the side, then died/unloaded
             return new ReboarderStep(ReboarderDecision.CREDIT, hit);
         }
-        if (expired || dead) {                           // killed on the deck, or unloaded aboard
+        if (expired || dead) {                           // killed aboard (mid-hop too), or unloaded aboard
             return new ReboarderStep(ReboarderDecision.DROP, hit);
         }
         return new ReboarderStep(ReboarderDecision.KEEP, hit); // null, window open → wait for reload
