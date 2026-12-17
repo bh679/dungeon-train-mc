@@ -218,6 +218,8 @@ def test_visibility_stored_only_when_not_default():
     ws = Workspace()
     ws.apply({"visibility": {DT + "carts_100": "always", DT + "root": "always"}})
     assert json.loads(ws.tabs.read_text())["visibility"] == {DT + "carts_100": "always"}, "root defaults to always"
+    ws.apply({"visibility": {DT + "carts_100": "totem"}})
+    assert json.loads(ws.tabs.read_text())["visibility"] == {DT + "carts_100": "totem"}
     ws.apply({"visibility": {DT + "carts_100": "parent"}})
     assert "visibility" not in json.loads(ws.tabs.read_text())
     try:

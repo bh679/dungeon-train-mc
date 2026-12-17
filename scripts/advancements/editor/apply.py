@@ -16,7 +16,7 @@ button posts to ``serve.py``. Shape (every section optional)::
      "deleted":     ["<id>", ...],
      "capstone":    {"<id>": {"required": true, "reset": false}},  # Everything Burrito / It's Not That Simple
      "unlocks":     {"<tab root id>": "<id that unlocks it>" | null},
-     "visibility":  {"<id>": "parent" | "always" | "earned" | null},  # null: back to the default
+     "visibility":  {"<id>": "parent" | "always" | "earned" | "totem" | null},  # null: back to the default
      "texts":       {"<id>": {"title": "...", "description": "...", "hint": "..."}}}  # English, existing advancements
 
 A new tab (``created`` with no ``parent``) may carry ``"unlockedBy": "<id>"``: it is then earned whenever
