@@ -333,6 +333,8 @@ public final class SharedCarriageEvents {
                 return;
             }
         }
+        // A heartbeat carries the fuel count, which must not get ahead of the save either.
+        if (inst.hasPending() && !inst.timing().due(now, false)) return;
         // One-shot attribution: a lease claimed during world-load spawn reached the relay with no uuid
         // (no player had joined the level yet), so send one heartbeat as soon as a host is known. Waiting
         // for the 5-minute idle heartbeat is far too late — most carriages are culled long before it.

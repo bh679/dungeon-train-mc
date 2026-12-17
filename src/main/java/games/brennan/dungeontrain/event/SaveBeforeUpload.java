@@ -3,8 +3,10 @@ package games.brennan.dungeontrain.event;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.market.MarketSave;
+import games.brennan.dungeontrain.mixin.MinecraftServerStorageAccessor;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
+import games.brennan.dungeontrain.world.OwnerSave;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
@@ -21,10 +23,15 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.util.Collection;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * Saves the players right before a drifting build is read for an upload, so the world on disk is never
@@ -39,6 +46,10 @@ public final class SaveBeforeUpload {
     /** A save at least this long logs at INFO. */
     private static final long SLOW_MS = 100L;
 
+    private static final long PAUSED_RETRY_MS = 1_000L;
+
+    /** The player the game last reported written to disk. */
+    private static UUID lastSaved;
     private static boolean inTick;
     private static boolean flushing;
     private static boolean flushQueued;
@@ -78,6 +89,11 @@ public final class SaveBeforeUpload {
     private static boolean save(MinecraftServer server) {
         long start = System.nanoTime();
         boolean ok = all(server.getPlayerList().getPlayers(), SaveBeforeUpload::save);
+        // The owner reads their own level.dat back, and is logged out before a closing world stops.
+        if (server.isSingleplayer() && server.getPlayerList().getPlayers().stream().noneMatch(OwnerSave::isOwner)) {
+            ok &= writesLevel(server, () -> ((MinecraftServerStorageAccessor) server).dungeontrain$storageSource()
+                .saveDataTag(server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData()));
+        }
         long ms = (System.nanoTime() - start) / 1_000_000L;
         if (!ok) LOGGER.warn("[DungeonTrain] drifting upload held: a player could not be saved.");
         else if (ms >= SLOW_MS) LOGGER.info("[DungeonTrain] saved the players for a drifting upload in {} ms", ms);
@@ -86,13 +102,22 @@ public final class SaveBeforeUpload {
     }
 
     private static boolean save(ServerPlayer player) {
-        Path file = player.server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(player.getUUID() + ".dat");
-        Path level = player.server.getWorldPath(LevelResource.LEVEL_DATA_FILE);
-        FileTime fileBefore = modified(file), levelBefore = modified(level);
-        // The game logs and swallows a failed write, so the files themselves are checked after. A
-        // singleplayer owner is read back from level.dat.
-        return MarketSave.now(player) && written(fileBefore, modified(file))
-            && (!player.server.isSingleplayerOwner(player.getGameProfile()) || written(levelBefore, modified(level)));
+        // The game logs and swallows a failed write, but tells only of one that worked.
+        lastSaved = null;
+        boolean[] saved = new boolean[1];
+        Runnable write = () -> saved[0] = MarketSave.now(player);
+        boolean level = true;
+        if (OwnerSave.isOwner(player)) level = writesLevel(player.server, write);
+        else write.run();
+        return saved[0] && player.getUUID().equals(lastSaved) && level;
+    }
+
+    /** Whether {@code write} put a new {@code level.dat} on disk. */
+    private static boolean writesLevel(MinecraftServer server, Runnable write) {
+        Path level = server.getWorldPath(LevelResource.LEVEL_DATA_FILE);
+        FileState before = FileState.of(level);
+        write.run();
+        return written(before, FileState.of(level));
     }
 
     /** Saves every one, also after one failed. */
@@ -102,15 +127,19 @@ public final class SaveBeforeUpload {
         return ok;
     }
 
-    static boolean written(FileTime before, FileTime after) {
+    static boolean written(FileState before, FileState after) {
         return after != null && !after.equals(before);
     }
 
-    private static FileTime modified(Path file) {
-        try {
-            return Files.isRegularFile(file) ? Files.getLastModifiedTime(file) : null;
-        } catch (IOException e) {
-            return null;
+    /** What tells one write of a file from the next. The time alone is too coarse on some disks. */
+    record FileState(FileTime modified, Object key, long size) {
+        static FileState of(Path file) {
+            try {
+                BasicFileAttributes a = Files.readAttributes(file, BasicFileAttributes.class);
+                return new FileState(a.lastModifiedTime(), a.fileKey(), a.size());
+            } catch (IOException e) {
+                return null;
+            }
         }
     }
 
@@ -136,7 +165,9 @@ public final class SaveBeforeUpload {
      */
     @SubscribeEvent
     public static void onPlayerSave(PlayerEvent.SaveToFile event) {
-        if (flushing || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        lastSaved = player.getUUID();
+        if (flushing) return;
         if (SharedCarriageRegistry.all().isEmpty() && SharedRoomRegistry.isEmpty()) return;
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) inst.timing().playerSaved();
         for (SharedRoomRegistry.Instance inst : SharedRoomRegistry.all()) inst.timing().playerSaved();
@@ -145,7 +176,23 @@ public final class SaveBeforeUpload {
         MinecraftServer server = player.server;
         server.tell(new TickTask(server.getTickCount(), () -> {
             flushQueued = false;
-            SharedCarriageEvents.flushNow(server);
+            flushNow(server);
         }));
+    }
+
+    /** A flush now, and again while the game is paused with something still to send: no tick will do it. */
+    private static void flushNow(MinecraftServer server) {
+        SharedCarriageEvents.flushNow(server);
+        if (!server.isPaused() || !anyWaiting()) return;
+        CompletableFuture.delayedExecutor(PAUSED_RETRY_MS, TimeUnit.MILLISECONDS).execute(() ->
+            server.tell(new TickTask(server.getTickCount(), () -> {
+                if (server.isPaused()) flushNow(server);
+            })));
+    }
+
+    private static boolean anyWaiting() {
+        return Stream.concat(SharedCarriageRegistry.all().stream(), SharedRoomRegistry.all().stream())
+            .anyMatch(build -> !build.isCulled() && !build.isDetached()
+                && (build.hasPending() || build.isCallInFlight() || build.timing().isSaved()));
     }
 }

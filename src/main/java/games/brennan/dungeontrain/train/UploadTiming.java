@@ -28,6 +28,9 @@ public final class UploadTiming {
     /** A player was saved, so the relay's copy has to catch up. */
     public void playerSaved() { saved = true; }
 
+    /** Whether a player was saved and the relay not told yet. */
+    public boolean isSaved() { return saved; }
+
     /** Whether a player was saved since the last call. */
     public boolean takeSaved() {
         boolean was = saved;

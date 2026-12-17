@@ -163,6 +163,8 @@ public final class SharedRoomEvents {
                 return;
             }
         }
+        // A heartbeat carries the fuel count, which must not get ahead of the save either.
+        if (inst.hasPending() && !inst.timing().due(now, false)) return;
         if (inst.isOnRelay() && !inst.isAttributed()
                 && !games.brennan.dungeontrain.train.SharedCarriagePool.hostUuid().isEmpty()) {
             inst.markAttributed();

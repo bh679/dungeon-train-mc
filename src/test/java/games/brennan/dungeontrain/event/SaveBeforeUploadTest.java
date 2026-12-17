@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.event.SaveBeforeUpload.FileState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -77,11 +78,13 @@ class SaveBeforeUploadTest {
     }
 
     @Test
-    void aFileThatDidNotMoveWasNotSaved() {
-        FileTime a = FileTime.fromMillis(1), b = FileTime.fromMillis(2);
+    void onlyANewFileCountsAsWritten() {
+        FileTime time = FileTime.fromMillis(1);
+        FileState a = new FileState(time, "a", 5);
         assertTrue(SaveBeforeUpload.written(null, a));
-        assertTrue(SaveBeforeUpload.written(a, b));
-        assertFalse(SaveBeforeUpload.written(a, a));
+        assertTrue(SaveBeforeUpload.written(a, new FileState(FileTime.fromMillis(2), "a", 5)));
+        assertTrue(SaveBeforeUpload.written(a, new FileState(time, "b", 5)), "same second, another file");
+        assertFalse(SaveBeforeUpload.written(a, new FileState(time, "a", 5)));
         assertFalse(SaveBeforeUpload.written(a, null));
     }
 }
