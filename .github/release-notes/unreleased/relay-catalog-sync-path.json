@@ -1,0 +1,15 @@
+{
+  "id": "relay-catalog-sync-path",
+  "version": "0.2518.0",
+  "type": "ci",
+  "tags": [
+    "internal"
+  ],
+  "title": "Release step fix",
+  "summary": "Releases update the relay's approved mods list by themselves again.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

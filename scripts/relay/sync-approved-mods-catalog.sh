@@ -53,14 +53,22 @@ done
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# 1. The baked file, straight out of the jar that shipped.
-unzip -p "$JAR" "$JAR_ENTRY" > "$WORK/approved_mods.json"
+# 1. The baked files, straight out of the jar that shipped. All of them here, before the cd into the
+#    relay checkout: release.yml gives the jar by a relative path.
+from_jar() {
+  unzip -p "$JAR" "$1" > "$2" || { echo "::error::$1 could not be read from $JAR"; exit 1; }
+}
+from_jar "$JAR_ENTRY" "$WORK/approved_mods.json"
 python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d.get("groups"), dict) and d["groups"], "no groups"' "$WORK/approved_mods.json" \
   || { echo "::error::$JAR_ENTRY in $JAR is not a baked whitelist"; exit 1; }
 
-unzip -p "$JAR" "$OPTIONS_ENTRY" > "$WORK/options_catalog.json"
+from_jar "$OPTIONS_ENTRY" "$WORK/options_catalog.json"
 python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["mods"][0]["tabs"], "no tabs"' "$WORK/options_catalog.json" \
   || { echo "::error::$OPTIONS_ENTRY in $JAR is not a settings list"; exit 1; }
+
+from_jar "$OWN_ENTRY" "$WORK/own_projects.json"
+python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d, dict) and d, "no projects"' "$WORK/own_projects.json" \
+  || { echo "::error::$OWN_ENTRY in $JAR is not a list of our mod pages"; exit 1; }
 
 # 2. The relay checkout.
 if [ -n "${RELAY_CHECKOUT:-}" ]; then
@@ -82,7 +90,7 @@ cp "$WORK/approved_mods.json" "$CATALOG_REL"
 SYNCED=("$CATALOG_REL" "$PROJECTS_REL")
 if [ -f "$OPTIONS_REL" ]; then
   cp "$WORK/options_catalog.json" "$OPTIONS_REL"
-  unzip -p "$JAR" "$OWN_ENTRY" > "$OWN_REL"
+  cp "$WORK/own_projects.json" "$OWN_REL"
   SYNCED+=("$OPTIONS_REL" "$OWN_REL")
 fi
 node scripts/sync-mod-projects.js "$HASHES" --modpack "$MODPACK"
