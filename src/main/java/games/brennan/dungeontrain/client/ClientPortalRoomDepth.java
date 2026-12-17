@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.PortalRoomDepthPacket;
+import games.brennan.dungeontrain.portal.PortalRoomOccupancy;
 
 /**
  * Client-side cache of the portal structure the player is standing in and the shift that makes its
@@ -45,7 +46,7 @@ public final class ClientPortalRoomDepth {
     public static DebugScreenDepthLines.Shift shiftAt(double x, double y, double z) {
         if (!ClientDisplayConfig.isPortalRoomSurfaceCoordinates()) return DebugScreenDepthLines.Shift.NONE;
         PortalRoomDepthPacket r = region;
-        return r.contains(x, y, z)
+        return covers(r, x, y, z)
             ? new DebugScreenDepthLines.Shift(r.xShift(), r.yShift(), r.zShift())
             : DebugScreenDepthLines.Shift.NONE;
     }
@@ -61,15 +62,36 @@ public final class ClientPortalRoomDepth {
      * dimensional carriage" region DT sends, since fog and sky are per-room opt-ins.</p>
      */
     public static boolean isInsideStructure(double x, double y, double z) {
-        return region.contains(x, y, z);
+        return covers(region, x, y, z);
     }
 
     /**
-     * The structure box around {@code (x, y, z)}, or {@code null} outside it — for a caller that
+     * The structure box around or under {@code (x, y, z)}, or {@code null} clear of it — for a caller that
      * needs to know where the carriage stands, not only whether the camera is in one.
      */
     public static PortalRoomDepthPacket structureAt(double x, double y, double z) {
         PortalRoomDepthPacket r = region;
-        return r.contains(x, y, z) ? r : null;
+        return covers(r, x, y, z) ? r : null;
+    }
+
+    /**
+     * Whether {@code (x, y, z)} is over the roof of the structure the server last named, close enough
+     * that the room's look still carries on. Short-lived if wrong: the server takes the region back
+     * the moment it stops counting the player as on that roof ({@link PortalRoomOccupancy#roofUnder}).
+     */
+    static boolean isOverRoof(double x, double y, double z) {
+        return overRoof(region, x, y, z);
+    }
+
+    /** In the box or over its roof. The box itself never grows: the minimap and seal read its edges. */
+    private static boolean covers(PortalRoomDepthPacket r, double x, double y, double z) {
+        return r.contains(x, y, z) || overRoof(r, x, y, z);
+    }
+
+    private static boolean overRoof(PortalRoomDepthPacket r, double x, double y, double z) {
+        return r.applies()
+            && y > r.maxY() && y <= r.maxY() + PortalRoomOccupancy.CAMERA_ROOF_MARGIN
+            && x >= r.minX() && x <= r.maxX()
+            && z >= r.minZ() && z <= r.maxZ();
     }
 }

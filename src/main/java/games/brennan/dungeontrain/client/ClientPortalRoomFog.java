@@ -192,12 +192,21 @@ public final class ClientPortalRoomFog {
      * <p>The bounds are of what was built rather than of what the mode asked for. Copies can fail to
      * appear — an unloaded chunk, a spent budget, another pair's structure in the way — and a fog
      * that reached past them would be claiming a room the player could walk out of.</p>
+     *
+     * <p>Upwards it carries on over the roof ({@link ClientPortalRoomDepth#isOverRoof}), and over the
+     * room's own ceiling up to it. Only over the room itself below that line: beside it, in a Void
+     * room's clearance, those rows can be a corridor, which has the crossing ramp instead.</p>
      */
     private static boolean contains(double x, double y, double z) {
         PortalRoomFogPacket r = region;
         if (r.radius() <= 0.0f) return false;
-        return x >= r.minX() && x <= r.maxX() + 1
-            && y >= r.minY() && y <= r.maxY() + 1
-            && z >= r.minZ() && z <= r.maxZ() + 1;
+        if (x < r.minX() || x > r.maxX() + 1 || z < r.minZ() || z > r.maxZ() + 1 || y < r.minY()) {
+            return false;
+        }
+        if (y <= r.maxY() + 1 || ClientPortalRoomDepth.isOverRoof(x, y, z)) return true;
+        int pad = r.falloff();
+        return x >= r.minX() + pad && x <= r.maxX() + 1 - pad
+            && z >= r.minZ() + pad && z <= r.maxZ() + 1 - pad
+            && ClientPortalRoomDepth.isInsideStructure(x, y, z);
     }
 }

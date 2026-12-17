@@ -42,6 +42,13 @@ public final class PortalRoomOccupancy {
     /** Rows under a structure's own box in which a player still counts as inside it. */
     public static final int UNDER_FLOOR_MARGIN = 4;
 
+    /**
+     * Rows over a structure's box in which a <b>camera</b> still belongs to it. {@link #ROOF_MARGIN}
+     * is measured at the feet and a camera sits up to two rows over them, so without the extra the
+     * room's look would go out on the last rows the server still counts.
+     */
+    public static final int CAMERA_ROOF_MARGIN = ROOF_MARGIN + 2;
+
     private PortalRoomOccupancy() {}
 
     /** {@code own} grown by the two margins, vertically only. */
@@ -64,5 +71,26 @@ public final class PortalRoomOccupancy {
             if (other.contains(x, y, z)) return false;
         }
         return true;
+    }
+
+    /**
+     * Which of {@code boxes} a player at {@code (x, y, z)} is standing over the roof of, as an index,
+     * or {@code -1} for none: the room whose fog, sky, border and coordinates carry on up there.
+     *
+     * <p>At most one answer, because the client holds one room at a time: two that both claimed a
+     * player would be re-sent in turn every tick. A player inside any box is in that room, not on a
+     * roof; otherwise the nearest roof beneath them wins.</p>
+     */
+    public static int roofUnder(double x, double y, double z, boolean inTwinSpace, List<AABB> boxes) {
+        if (!inTwinSpace) return -1;
+        int best = -1;
+        for (int i = 0; i < boxes.size(); i++) {
+            AABB box = boxes.get(i);
+            if (box.contains(x, y, z)) return -1;
+            boolean overRoof = y >= box.maxY && y < box.maxY + ROOF_MARGIN
+                && x >= box.minX && x < box.maxX && z >= box.minZ && z < box.maxZ;
+            if (overRoof && (best < 0 || box.maxY > boxes.get(best).maxY)) best = i;
+        }
+        return best;
     }
 }
