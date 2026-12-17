@@ -801,7 +801,7 @@
   "chat.dungeontrain.live.ffmpeg.button.folder": "[打开文件夹]",
   "chat.dungeontrain.live.viewer_died": "%s（正在观看直播）",
   "chat.dungeontrain.live_honour.prompt": "这朵花为谁而种？",
-  "chat.dungeontrain.live_honour.hover": "为%s种下这朵花",
+  "chat.dungeontrain.live_honour.hover": "为%s种下它",
   "chat.dungeontrain.live_honour.hint.0": "%s。种下一朵花，以作纪念",
   "chat.dungeontrain.live_honour.hint.1": "%s。种下一朵花，向TA致敬",
   "chat.dungeontrain.live_honour.hint.2": "%s。种下一朵花，向TA致哀",
