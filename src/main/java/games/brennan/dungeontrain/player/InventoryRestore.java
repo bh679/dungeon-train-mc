@@ -48,6 +48,8 @@ import java.util.UUID;
  *   <li><b>Nothing is deleted.</b> Each restored stack takes its snapshot slot; whatever the
  *       player held there is packed into "Before restore" chest items (see
  *       {@link RestorePlacement}).</li>
+ *   <li><b>Progress only adds.</b> Advancements and perk unlocks are merged into what the player has
+ *       ({@link ProgressRestore}).</li>
  * </ol>
  */
 public final class InventoryRestore {
@@ -79,7 +81,7 @@ public final class InventoryRestore {
             runState = RunRestore.decode(restore.run());
         }
         if (restore.enderChest() != null && restore.all().isEmpty() && restore.xpLevels() < 0
-                && restore.run() == null && !EnderChestRestore.matchesLiveSlot(player, restore.enderChest())) {
+                && restore.run() == null && restore.progress() == null && !EnderChestRestore.matchesLiveSlot(player, restore.enderChest())) {
             // Chest-only: skipping the chest would waste the whole restore, so it waits for a login
             // in that slot (the right difficulty, say). Admin-only, so no chat line.
             LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: its Ender Chest is for slot '{}', live is '{}'",
@@ -144,16 +146,23 @@ public final class InventoryRestore {
         }
         Outcome outcome = place(player, restore);
         if (restore.enderChest() != null) outcome = placeChest(player, restore, outcome);
+        if (restore.progress() != null) outcome = ProgressRestore.apply(player, restore.progress(), outcome);
         if (runState != null && RunRestore.apply(player, restore.run(), runState)) {
             outcome = outcome.withRelocatedX(restore.run().x());
         }
-        LOGGER.info("[DungeonTrain] Inventory restore {} applied for {} ({}): placed={} displaced={} skipped={} xpLevels={} chestPlaced={}",
+        LOGGER.info("[DungeonTrain] Inventory restore {} applied for {} ({}): placed={} displaced={} skipped={} xpLevels={} chestPlaced={} advancementsAdded={} perksRaised={}",
             restore.id(), name, player.getUUID(), outcome.placed(), outcome.displaced(), outcome.skipped(),
-            restore.xpLevels(), outcome.chestPlaced());
-        player.sendSystemMessage(Component.translatable(outcome.displaced() > 0
-                ? "chat.dungeontrain.restore.applied_with_chest" : "chat.dungeontrain.restore.applied")
-            .withStyle(ChatFormatting.GREEN));
+            restore.xpLevels(), outcome.chestPlaced(), outcome.advancementsAdded(), outcome.perksRaised());
+        if (restore.hasItems()) {
+            say(player, outcome.displaced() > 0
+                ? "chat.dungeontrain.restore.applied_with_chest" : "chat.dungeontrain.restore.applied");
+        }
+        if (outcome.advancementsAdded() != null) say(player, "chat.dungeontrain.restore.progress");
         InventoryRestoreClient.ack(player.getUUID(), restore.id(), outcome);
+    }
+
+    private static void say(ServerPlayer player, String key) {
+        player.sendSystemMessage(Component.translatable(key).withStyle(ChatFormatting.GREEN));
     }
 
     private static Outcome place(ServerPlayer player, Restore restore) {
@@ -201,8 +210,7 @@ public final class InventoryRestore {
             player.getInventory().placeItemBackInInventory(chestOf(group));
         }
         player.inventoryMenu.broadcastChanges();
-        return new Outcome(outcome.applied(), outcome.reason(), outcome.placed(),
-            outcome.displaced() + displaced.size(), outcome.skipped(), outcome.relocatedX(), placed);
+        return outcome.withDisplaced(outcome.displaced() + displaced.size()).withChest(placed, null);
     }
 
     private static ItemStack parse(HolderLookup.Provider registries, Stack s) {

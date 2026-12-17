@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AdvancementVisibilityRule;
 import games.brennan.dungeontrain.advancement.BandAdvancements;
 import games.brennan.dungeontrain.advancement.TabGateways;
+import games.brennan.dungeontrain.advancement.TotemReveal;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.advancements.AdvancementVisibilityEvaluator;
@@ -60,7 +61,8 @@ import java.util.function.Predicate;
  * out of sight until the player unlocks it.</p>
  *
  * <p>Each advancement can override that rule in the advancement editor — hidden until parent (the
- * default above), always visible while its parent is, or hidden until earned — see
+ * default above), always visible while its parent is, hidden until earned, or hidden until a Dungeon Totem
+ * is held — see
  * {@link games.brennan.dungeontrain.advancement.AdvancementVisibilityRule}.</p>
  *
  * <p>This only decides whether a node is <em>sent</em> to the client at all —
@@ -89,6 +91,6 @@ public abstract class AdvancementVisibilityEvaluatorMixin {
         // (hidden until parent) for a child and vanilla's own answer for a tab head.
         return AdvancementVisibilityRule.isVisible(node, AdvancementNode::parent, isDoneTest,
             n -> AdvancementVisibilityRule.Mode.parse(TabGateways.layout().visibility().get(n.holder().id().toString())),
-            n -> original);
+            n -> original, () -> TotemReveal.hasHeldTotem(isDoneTest));
     }
 }

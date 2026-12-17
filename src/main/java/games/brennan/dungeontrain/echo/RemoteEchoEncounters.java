@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.discord.PassengerLogWebhooks;
 import games.brennan.dungeontrain.discord.PingType;
 import games.brennan.dungeontrain.event.DeathNoteGate;
 import games.brennan.dungeontrain.narrative.NoteKind;
+import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.ship.CarriageDeck;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.playermob.compat.ReincarnationRecord;
@@ -18,6 +19,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -55,8 +57,6 @@ public final class RemoteEchoEncounters {
     private static final double EYE_CONTACT_RADIUS = 16.0;
     /** Range within which a crouch reads as directed at the other. */
     private static final double CROUCH_RADIUS = 5.0;
-    /** A deck departure within this many ticks of a player strike is a shove, not a fall. */
-    private static final long PUSH_WINDOW_TICKS = 100L;
     /** Safety cap so a pathological run can't grow the map without bound. */
     private static final int MAX_ACTIVE = 64;
     /**
@@ -129,7 +129,7 @@ public final class RemoteEchoEncounters {
         EchoEncounter enc = new EchoEncounter(echoId, level.dimension(), record.playerId(),
                 record.name(), player.getUUID(), record.carriage(), level.getGameTime(), highlights);
         enc.log(EchoEvent.SPAWNED);
-        enc.lastOnDeck = CarriageDeck.isOnCarriageDeck(Trains.allCarriages(level), mob);
+        startOnDeck(enc, Trains.allCarriages(level), mob);
         ACTIVE.put(echoId, enc);
         LOGGER.info("[DungeonTrain] Remote echo of '{}' spawned (id={}) — encounter journal opened for {}.",
                 record.name(), echoId, player.getGameProfile().getName());
@@ -158,7 +158,7 @@ public final class RemoteEchoEncounters {
                 target.getUUID(), deathCarriage, level.getGameTime(), highlights);
         enc.deathNoteId = noteId;
         enc.log(EchoEvent.SPAWNED);
-        enc.lastOnDeck = CarriageDeck.isOnCarriageDeck(Trains.allCarriages(level), mob);
+        startOnDeck(enc, Trains.allCarriages(level), mob);
         ACTIVE.put(echoId, enc);
         // Name the kind: a Love Note journal logged as "Death Note echo" reads as a routing bug to
         // anyone reading the log, which is exactly the wrong signal when the routing is the new part.
@@ -175,6 +175,15 @@ public final class RemoteEchoEncounters {
         if (enc == null) return;
         enc.lastStruckByPlayerTick = tick;
         enc.log(EchoEvent.PLAYER_STRUCK_ECHO);
+    }
+
+    /**
+     * The primary player hurt the echo by any means. Covers arrows and the like, which knock an echo off
+     * the train without a swing; stamps the shove window only, as no steel was drawn.
+     */
+    public static void onPlayerDamagedEcho(ServerPlayer player, UUID echoId, long tick) {
+        EchoEncounter enc = forPlayer(echoId, player);
+        if (enc != null) enc.lastStruckByPlayerTick = tick;
     }
 
     /** The echo struck the primary player. */
@@ -260,8 +269,8 @@ public final class RemoteEchoEncounters {
             if (enc.dimension != level.dimension()) continue;
             Entity echo = level.getEntity(enc.echoId);
             if (echo == null || !echo.isAlive()) {
-                // Gone from this level (unloaded as the train moved on, or removed) → left behind.
-                endEcho(level, enc.echoId, EndReason.LEFT_BEHIND);
+                // Gone from this level (unloaded as the train moved on, or removed).
+                endEcho(level, enc.echoId, enc.deck.unloadedEnding());
                 continue;
             }
             // Note any better gear the echo has picked up since spawn (independent of the audience).
@@ -293,12 +302,10 @@ public final class RemoteEchoEncounters {
             }
 
             if (carriages == null) carriages = Trains.allCarriages(level);
-            boolean onDeck = CarriageDeck.isOnCarriageDeck(carriages, echo);
-            if (Boolean.TRUE.equals(enc.lastOnDeck) && !onDeck) {
-                boolean shoved = tick - enc.lastStruckByPlayerTick <= PUSH_WINDOW_TICKS;
-                enc.log(shoved ? EchoEvent.PUSHED_OFF_TRAIN : EchoEvent.FELL_OFF_TRAIN);
-            }
-            enc.lastOnDeck = onDeck;
+            DeckDeparture.Step step = enc.deck.scan(readDeck(level, enc, carriages, echo), tick,
+                    enc.lastStruckByPlayerTick);
+            enc.deck = step.next();
+            if (step.beat() != null) enc.log(step.beat());
         }
 
         // Promote pending records whose echo now has a nearby player.
@@ -318,7 +325,7 @@ public final class RemoteEchoEncounters {
                         entry.getValue().highlights());
                 enc.log(EchoEvent.SPAWNED);
                 enc.log(EchoEvent.MET);
-                enc.lastOnDeck = CarriageDeck.isOnCarriageDeck(carriages, echo);
+                startOnDeck(enc, carriages, echo);
                 ACTIVE.put(echo.getUUID(), enc);
                 it.remove();
                 LOGGER.info("[DungeonTrain] Remote echo of '{}' (id={}) — journal opened retroactively for {}.",
@@ -356,6 +363,9 @@ public final class RemoteEchoEncounters {
         if (echoEnc != null) {
             boolean byPrimary = killer instanceof ServerPlayer p && p.getUUID().equals(echoEnc.primaryPlayerId);
             if (byPrimary) echoEnc.killWeapon = weaponName(weapon);
+            EchoEvent overTheSide = echoEnc.deck.beatAtDeath(
+                    !CarriageDeck.isOnTrainFootprint(Trains.allCarriages(level), victim));
+            if (overTheSide != null) echoEnc.log(overTheSide);
             endEcho(level, victimId, byPrimary ? EndReason.ECHO_SLAIN_BY_YOU : EndReason.ECHO_SLAIN);
         }
         // Echo died while still pending (kill happened before the scan could promote it).
@@ -401,7 +411,7 @@ public final class RemoteEchoEncounters {
     }
 
     /**
-     * Dev/test helper: end every open journal now ({@link EndReason#LEFT_BEHIND}), posting each
+     * Dev/test helper: end every open journal now, as if each echo had unloaded, posting each
      * story. Returns how many were ended. Used only by the dev-only encounter test command.
      */
     public static int devEndAll(MinecraftServer server) {
@@ -409,7 +419,7 @@ public final class RemoteEchoEncounters {
         for (EchoEncounter enc : new ArrayList<>(ACTIVE.values())) {
             ServerLevel level = server.getLevel(enc.dimension);
             if (level != null) {
-                endEcho(level, enc.echoId, EndReason.LEFT_BEHIND);
+                endEcho(level, enc.echoId, enc.deck.unloadedEnding());
                 ended++;
             }
         }
@@ -417,6 +427,34 @@ public final class RemoteEchoEncounters {
     }
 
     // ---------------- internals ----------------
+
+    /** Seed a fresh journal's deck state from where the echo stands now. */
+    private static void startOnDeck(EchoEncounter enc, List<Trains.Carriage> carriages, Entity echo) {
+        Trains.Carriage under = CarriageDeck.carriageUnder(carriages, echo);
+        enc.lastDeckShipId = under == null ? null : under.ship().id();
+        enc.deck = DeckDeparture.start(under != null);
+    }
+
+    /**
+     * Where the echo stands this scan. Inside the train's bounds is aboard even with no block under its
+     * centre: an echo standing across a seam reads that way while riding along, and one that really goes
+     * over drops below the floor, out of those bounds. A portal room counts too: a carriage leads there.
+     */
+    private static DeckDeparture.Reading readDeck(ServerLevel level, EchoEncounter enc,
+                                                  List<Trains.Carriage> carriages, Entity echo) {
+        Trains.Carriage under = CarriageDeck.carriageUnder(carriages, echo);
+        if (under != null) {
+            enc.lastDeckShipId = under.ship().id();
+            return DeckDeparture.Reading.ON_DECK;
+        }
+        if (CarriageDeck.isOnTrainFootprint(carriages, echo)
+                || PortalTwinSpace.isInside(level, Mth.floor(echo.getX()), echo.getY())) {
+            return DeckDeparture.Reading.ON_DECK;
+        }
+        Long last = enc.lastDeckShipId;
+        boolean carriageGone = last != null && carriages.stream().noneMatch(c -> c.ship().id() == last);
+        return carriageGone ? DeckDeparture.Reading.UNKNOWN : DeckDeparture.Reading.OFF_DECK;
+    }
 
     /** The killing weapon's display name (anvil names included), or {@code null} for a bare-handed blow. */
     private static String weaponName(ItemStack weapon) {
@@ -515,8 +553,8 @@ public final class RemoteEchoEncounters {
         // The player's own passenger log webhooks get the story whatever the server's public setting.
         PassengerLogWebhooks.post(player, title, story, List.of(), enc.photo, PHOTO_FILENAME, EMBED_COLOR);
         if (!DungeonTrainConfig.isEchoEncounterToDiscord()) return;
-        LOGGER.info("[DungeonTrain] Remote-echo encounter ended ({}) — posting story for {} vs echo of '{}'.",
-                reason, player.getGameProfile().getName(), enc.sourceName);
+        LOGGER.info("[DungeonTrain] Remote-echo encounter ended ({}, {}) — posting story for {} vs echo of '{}'.",
+                reason, enc.beats(), player.getGameProfile().getName(), enc.sourceName);
         // Route to the public death-report channel (same cap as the death manifest) on main builds,
         // keeping the encounter story's greyish-blue bar; null on dev → the build's default cap.
         DiscordService.get().postReportTopLevel(player, title, story, List.of(), enc.photo, PHOTO_FILENAME,

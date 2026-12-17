@@ -301,9 +301,10 @@ function setUnlock(id, source) {
 
 // ---------- visibility ----------
 function visibilitySection(n, isRoot) {
-  const modes = isRoot ? ['always', 'earned'] : ['parent', 'always', 'earned'];
+  const modes = isRoot ? ['always', 'earned'] : ['parent', 'always', 'earned', 'totem'];
   const opts = modes.map(m => `<option value="${m}" ${m === n.vis ? 'selected' : ''}>${VIS_LABELS[m]}${m === n.visDef ? ' (default)' : ''}</option>`).join('');
   const hint = isRoot ? 'A tab\u2019s first advancement: \u201cHidden until earned\u201d keeps the whole tab out of sight until then.'
+    : n.vis === 'totem' ? 'Shown once its parent is earned and the player has had any Dungeon Totem in their inventory. It stays shown after that.'
     : 'Progress: Not earned shows what a new player sees; hidden ones are faded.';
   return `<div class="sec"><span>Visibility</span><label for="mVis">Shown on the advancements screen</label><select id="mVis">${opts}</select><div class="hint">${hint}</div></div>`;
 }

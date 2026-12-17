@@ -85,10 +85,11 @@ public final class AdvancementProfiles {
      * The persist policy: an advancement is persisted iff it appears in the advancements screen (has a
      * display). This captures vanilla, Dungeon Train, and other mods' advancements alike, while
      * excluding the hidden display-less {@code recipes/*} tree — the same partition
-     * {@link CompletionistAdvancement} uses to skip recipe-style advancements.
+     * {@link CompletionistAdvancement} uses to skip recipe-style advancements. The one display-less
+     * exception is {@link TotemReveal#MARKER}, so a first totem is remembered in every world.
      */
     public static boolean shouldPersist(AdvancementHolder holder) {
-        return holder.value().display().isPresent();
+        return holder.value().display().isPresent() || TotemReveal.MARKER.equals(holder.id());
     }
 
     /**
@@ -400,6 +401,23 @@ public final class AdvancementProfiles {
         if (server == null || from.equals(to)) return;
         swapTree(player, from, to);
         player.setData(ModDataAttachments.ADVANCEMENT_PARTITION.get(), to);
+        settleLiveTree(player, server);
+    }
+
+    /**
+     * Put what the current profile's stores hold onto the live tree now, mid-game: after a restore added
+     * to them ({@link ProgressBackup}). Silent, like the login replay.
+     */
+    static void replayOntoLiveTree(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        replay(player, currentKey(player));
+        replayCriteria(player, currentKey(player));
+        settleLiveTree(player, server);
+    }
+
+    /** Re-derive everything that reads a tree just replayed mid-game, and resync the client without toasts. */
+    private static void settleLiveTree(ServerPlayer player, MinecraftServer server) {
         // The same tail login runs after its replay — each reads the tree that was just swapped.
         silently(server, () -> {
             TabGateways.sync(player);

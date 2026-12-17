@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -203,6 +204,34 @@ public final class GlobalCriteriaProgress {
         return removed;
     }
 
+    // ---------------- Backup ----------------
+
+    /** One partition's half-finished collections, and whether its file was caught edited. */
+    record Snapshot(Map<ResourceLocation, Set<String>> progress, boolean tainted) {
+        static final Snapshot EMPTY = new Snapshot(Map.of(), false);
+    }
+
+    /** Every non-empty partition, for a backup; see {@link GlobalAchievementStore#snapshot}. */
+    static CompletableFuture<Map<String, Snapshot>> snapshot(UUID playerUuid) {
+        return CompletableFuture.supplyAsync(() -> {
+            Map<String, Snapshot> out = new LinkedHashMap<>();
+            for (String partition : ALL_PARTITIONS) {
+                Snapshot found = peek(new Key(playerUuid, partition));
+                if (!found.progress().isEmpty()) out.put(partition, found);
+            }
+            return out;
+        }, WRITER);
+    }
+
+    private static Snapshot peek(Key key) {
+        Map<ResourceLocation, Set<String>> pending = PENDING.get(key);
+        if (pending != null) return new Snapshot(pending, TAINTED.contains(key));
+        Parsed parsed = parse(resolver.apply(key.uuid(), key.partition()), key);
+        if (parsed == null) return Snapshot.EMPTY;
+        boolean tainted = parsed.verdict().tainted() || parsed.verdict().provenance() == SealedJson.Provenance.TAMPERED;
+        return new Snapshot(freeze(parsed.progress()), tainted);
+    }
+
     // ---------------- Cache + background writer ----------------
 
     private static Map<ResourceLocation, Set<String>> cached(Key key) {
@@ -275,26 +304,36 @@ public final class GlobalCriteriaProgress {
     }
 
     static Map<ResourceLocation, Set<String>> readFile(Path path, Key key) {
-        if (!Files.isRegularFile(path)) return Map.of();
+        Parsed parsed = parse(path, key);
+        if (parsed == null) return Map.of();
+        judge(parsed.verdict(), key, path, parsed.progress().isEmpty());
+        return parsed.progress();
+    }
+
+    /** A file's contents and what its seal says, before anything is done about it. */
+    private record Parsed(Map<ResourceLocation, Set<String>> progress, SealedJson.Verdict verdict) {}
+
+    /** Read one file; null when it is missing or malformed. Marks and changes nothing. */
+    private static Parsed parse(Path path, Key key) {
+        if (!Files.isRegularFile(path)) return null;
         JsonElement element;
         try (Reader reader = Files.newBufferedReader(path)) {
             element = JsonParser.parseReader(reader);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] GlobalCriteriaProgress: couldn't read {}: {}", path, e.toString());
-            return Map.of();
+            return null;
         }
         var result = Data.CODEC.parse(JsonOps.INSTANCE, element);
         if (result.error().isPresent() || !element.isJsonObject()) {
             LOGGER.warn("[DungeonTrain] GlobalCriteriaProgress: failed to parse {}: {}",
                 path, result.error().map(e -> e.message()).orElse("not an object"));
-            return Map.of();
+            return null;
         }
         Map<ResourceLocation, Set<String>> progress = new LinkedHashMap<>();
         result.result().orElse(Data.EMPTY).progress()
             .forEach((id, criteria) -> progress.put(id, new LinkedHashSet<>(criteria)));
-        judge(SealedJson.verify(element.getAsJsonObject(), SealedJson.scope(SEAL_STORE, key.uuid(), key.partition()), path),
-            key, path, progress.isEmpty());
-        return progress;
+        return new Parsed(progress,
+            SealedJson.verify(element.getAsJsonObject(), SealedJson.scope(SEAL_STORE, key.uuid(), key.partition()), path));
     }
 
     /** Record what a read's verdict means for the partition. */

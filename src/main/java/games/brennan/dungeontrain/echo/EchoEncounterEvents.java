@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       ({@code compat.PlayerMobSpawnBridge}); meeting / line-of-sight / crouch / on-off-train beats
  *       come from the periodic {@link #onLevelTick scan}.</li>
  *   <li>Combat: {@link AttackEntityEvent} (player → echo) and {@link LivingDamageEvent.Post}
- *       (echo → player).</li>
+ *       (echo → player, and a player's arrows → echo for the shove window).</li>
  *   <li>Kills + player death end the encounter via {@link LivingDeathEvent}.</li>
  * </ul>
  */
@@ -46,9 +46,15 @@ public final class EchoEncounterEvents {
 
     @SubscribeEvent
     public static void onLivingDamage(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return; // victim is a player
         Entity source = event.getSource().getEntity();
         if (source == null) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            if (source instanceof ServerPlayer striker) {
+                RemoteEchoEncounters.onPlayerDamagedEcho(striker, event.getEntity().getUUID(),
+                        striker.serverLevel().getGameTime());
+            }
+            return;
+        }
         RemoteEchoEncounters.onEchoStruckPlayer(player, source.getUUID());
     }
 

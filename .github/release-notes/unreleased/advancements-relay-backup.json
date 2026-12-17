@@ -1,0 +1,16 @@
+{
+  "id": "advancements-relay-backup",
+  "version": "0.2509.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "advancements"
+  ],
+  "title": "Your advancements are safer",
+  "summary": "With internet features on, your advancements are now backed up online along with your items, so ones lost to a reinstall or a crash can be put back. Something secret is tucked in beside them.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

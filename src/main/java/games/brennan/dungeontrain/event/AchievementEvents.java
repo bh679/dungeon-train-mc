@@ -35,6 +35,7 @@ import games.brennan.dungeontrain.advancement.PacifistAdvancement;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.discord.MilestoneAdvancementReporter;
 import games.brennan.dungeontrain.advancement.ModAdvancementTriggers;
+import games.brennan.dungeontrain.advancement.TotemReveal;
 import games.brennan.dungeontrain.advancement.requirement.AdvancementRequirements;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.narrative.NarrativeProgress;
@@ -1148,6 +1149,7 @@ public final class AchievementEvents {
         // (post-replay) progress and grants normally (replaying is false here).
         AdvancementProfiles.replay(player, AdvancementProfiles.currentKey(player));
         AdvancementProfiles.replayCriteria(player, AdvancementProfiles.currentKey(player));
+        TotemReveal.backfill(player);
         reevaluateStoryOnLogin(player);
         // Tab copies follow their originals as restored above (or revoked by Start Again).
         TabGateways.sync(player);
@@ -1339,6 +1341,7 @@ public final class AchievementEvents {
         if (AdvancementProfiles.record(player, advancement)) {
             LOGGER.info("[DungeonTrain] Wrote global achievement {} for {}",
                 id, player.getName().getString());
+            games.brennan.dungeontrain.backup.PlayerBackupEvents.progressChanged(player);
         }
         // A genuine (non-replay) Dungeon Train gameplay-advancement earn. Scoped to
         // dungeontrain:* (persistence above covers every namespace; without this guard

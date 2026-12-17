@@ -134,6 +134,49 @@ public final class PerkProfiles {
         if (!PerksGate.isOn()) return;
         String key = skipsSave(player) ? freePlayKey(key(player)) : key(player);
         PerkProfileStore.setUnlockLevel(player.getUUID(), key, perkId, level);
+        games.brennan.dungeontrain.backup.PlayerBackupEvents.progressChanged(player);
+    }
+
+    /** Every profile's unlock levels, Free Play's and the test profile's included, for a player backup. Server thread. */
+    public static Map<String, Map<String, Integer>> backupUnlocks(UUID uuid) {
+        return PerkProfileStore.allUnlocks(uuid);
+    }
+
+    /**
+     * Add a restored backup's unlocks: each perk ends at the higher of its two levels, so nothing is ever
+     * lowered, and the current profile's go live at once. Works with perks off too, since the save is kept
+     * for when they come on. Profiles this build doesn't have are left out. Server thread.
+     *
+     * @return how many perks went up, over every profile
+     */
+    public static int restoreUnlocks(ServerPlayer player, Map<String, Map<String, Integer>> restored) {
+        Map<String, Map<String, Integer>> usable = new LinkedHashMap<>();
+        restored.forEach((profile, levels) -> { if (isProfile(profile)) usable.put(profile, levels); });
+        int raised = PerkProfileStore.mergeUnlocks(player.getUUID(), usable);
+        if (PerksGate.isOn()) {
+            PerkState state = Perks.state(player);
+            Map<String, Integer> saved = savedUnlocks(player.getUUID(), key(player), skipsSave(player));
+            Perks.replaceState(player, PerkState.of(known(higherOf(state.unlocks(), saved)), state.active()));
+            // The restored advancements carry points of their own, so count again even if no perk went up.
+            PerkPointEvents.markDirtySilently(player);
+            PerkBalances.sync(player);
+        }
+        return raised;
+    }
+
+    /** A difficulty's profile, the test profile, or either one's Free Play partition. */
+    static boolean isProfile(String key) {
+        if (TEST_KEY.equals(key) || freePlayKey(TEST_KEY).equals(key)) return true;
+        for (net.minecraft.world.Difficulty d : net.minecraft.world.Difficulty.values()) {
+            String profile = games.brennan.dungeontrain.player.DifficultyPartition.keyFor(d);
+            if (profile.equals(key) || freePlayKey(profile).equals(key)) return true;
+        }
+        return false;
+    }
+
+    /** Server stopped: see {@link PerkProfileStore#forgetSeen}. */
+    public static void onServerStopped() {
+        PerkProfileStore.forgetSeen();
     }
 
     /** Where a player's past lives are kept: one global list for real play, the test partition's own in a test world. */

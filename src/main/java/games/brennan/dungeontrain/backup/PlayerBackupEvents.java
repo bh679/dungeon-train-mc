@@ -2,10 +2,12 @@ package games.brennan.dungeontrain.backup;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.advancement.ProgressBackup;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.client.VersionInfo;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.perks.PerkProfiles;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -45,6 +47,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * runs out the same snapshot (chest, inventory, playerdata) goes up as an {@code echest_change} backup.
  * Never within 2 min of the previous one; changes in that window wait for it ({@link BackupDebounce}).</p>
  *
+ * <p>A new advancement or perk unlock restarts the same countdown ({@link #progressChanged}); a backup
+ * caused only by those is a {@code progress_change}. Every backup carries the player's whole progress
+ * ({@link PlayerProgressSnapshot}), whatever caused it.</p>
+ *
  * <p>Only with internet consent. {@link NetworkConsentMirror} forgets the player during logout, so the
  * answer is read at {@link EventPriority#HIGHEST} and the backup taken at {@link EventPriority#LOWEST},
  * after ECP's own logout save has written its store file. Free Play runs are backed up too, marked
@@ -69,6 +75,8 @@ public final class PlayerBackupEvents {
     private static final int WAKE_RETRY_TICKS = 5 * 60 * 20;
     /** Ender Chest change countdowns; server thread only. */
     private static final BackupDebounce DEBOUNCE = new BackupDebounce();
+    /** Players whose pending countdown includes an Ender Chest change; the rest are progress only. */
+    private static final Set<UUID> CHEST_CHANGED = new java.util.HashSet<>();
     /** Chest containers already carrying our listener (weak: they go with their player object). */
     private static final Set<Container> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -112,6 +120,8 @@ public final class PlayerBackupEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         STOP_CAPTURES.forEach(PlayerBackupEvents::submit);
         STOP_CAPTURES.clear();
+        CHEST_CHANGED.clear();
+        PerkProfiles.onServerStopped();
         PlayerBackupSpool.get().awaitStores(STOP_WAIT);
         PlayerBackupSpool.napWakes().awaitStores(STOP_WAIT); // a nap used up by this very logout
     }
@@ -126,6 +136,7 @@ public final class PlayerBackupEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void backUp(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        CHEST_CHANGED.remove(player.getUUID());
         DEBOUNCE.forget(player.getUUID()); // this backup covers any pending chest change
         if (!LEAVING_WITH_CONSENT.remove(player.getUUID())) return;
         STOP_CAPTURES.remove(player.getUUID()); // this later backup replaces the stop's capture
@@ -154,20 +165,29 @@ public final class PlayerBackupEvents {
         long now = System.currentTimeMillis();
         for (UUID uuid : DEBOUNCE.due(now)) {
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            String trigger = CHEST_CHANGED.remove(uuid) ? "echest_change" : "progress_change";
             if (player == null) {
                 DEBOUNCE.forget(uuid);
                 continue;
             }
             DEBOUNCE.ran(uuid, now);
-            if (NetworkConsentMirror.isGranted(player)) takeBackup(player, "echest_change");
+            if (NetworkConsentMirror.isGranted(player)) takeBackup(player, trigger);
         }
+    }
+
+    /** {@code player} just earned an advancement their profile keeps, or unlocked a perk. Server thread. */
+    public static void progressChanged(ServerPlayer player) {
+        DEBOUNCE.changed(player.getUUID(), System.currentTimeMillis());
     }
 
     private static void watch(ServerPlayer player) {
         PlayerEnderChestContainer chest = player.getEnderChestInventory();
         if (!WATCHED.add(chest)) return;
         UUID uuid = player.getUUID();
-        chest.addListener(c -> DEBOUNCE.changed(uuid, System.currentTimeMillis()));
+        chest.addListener(c -> {
+            CHEST_CHANGED.add(uuid);
+            DEBOUNCE.changed(uuid, System.currentTimeMillis());
+        });
     }
 
     private static void takeBackup(ServerPlayer player, String trigger) {
@@ -181,8 +201,8 @@ public final class PlayerBackupEvents {
     }
 
     private static void submit(UUID uuid, PlayerBackupSnapshot.Captured captured) {
-        PlayerBackupSpool.get().submit(uuid,
-            () -> PlayerBackupCheck.seal(uuid, PlayerBackupSnapshot.finish(captured, readEcpStore(uuid))));
+        PlayerBackupSpool.get().submit(uuid, () -> PlayerBackupCheck.seal(uuid,
+            PlayerBackupSnapshot.finish(captured, readEcpStore(uuid), ProgressBackup.read(uuid))));
     }
 
     private static PlayerBackupSnapshot.Captured capture(ServerPlayer player, String trigger) {
@@ -199,7 +219,7 @@ public final class PlayerBackupEvents {
         CompoundTag playerdata = player.saveWithoutId(new CompoundTag());
         return PlayerBackupSnapshot.capture(player.getUUID(), player.getGameProfile().getName(), meta,
             player.registryAccess(), player.getInventory(), player.experienceLevel,
-            player.getEnderChestInventory(), playerdata);
+            player.getEnderChestInventory(), playerdata, PerkProfiles.backupUnlocks(player.getUUID()));
     }
 
     /** ECP's store file for {@code uuid}, read without touching ECP's cache; null if missing or unreadable. */
