@@ -1,0 +1,17 @@
+{
+  "id": "echo-story-true-shoves",
+  "version": "0.2510.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community",
+    "mobs"
+  ],
+  "title": "Echo stories get the ending right",
+  "summary": "The story of your run-in with an echo no longer says you shoved it off the train when you didn't. If it slipped, it says so, and if it just carried on down the train, it says that instead.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

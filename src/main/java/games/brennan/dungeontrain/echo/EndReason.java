@@ -13,6 +13,8 @@ public enum EndReason {
     YOU_SLAIN_BY_ECHO,
     /** The primary player died to something other than this echo while the encounter was open. */
     YOU_DIED,
-    /** The echo passed out of the world (the train moved on / it unloaded) — left behind. */
-    LEFT_BEHIND
+    /** The echo was off the train when it unloaded — left behind. */
+    LEFT_BEHIND,
+    /** The echo was still aboard when it unloaded — it simply went on down the train. */
+    WANDERED_OFF
 }

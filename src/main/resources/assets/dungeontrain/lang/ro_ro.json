@@ -1183,6 +1183,7 @@
   "item.dungeontrain.restore_chest": "Înainte de restaurare",
   "chat.dungeontrain.restore.waiting": "Unele dintre obiectele tale așteaptă să fie restaurate. Pot ajunge doar într-o cursă fără trișări.",
   "chat.dungeontrain.restore.applied": "Obiectele tale au fost restaurate.",
+  "chat.dungeontrain.restore.progress": "Progresul tău a fost restaurat.",
   "chat.dungeontrain.restore.applied_with_chest": "Obiectele tale au fost restaurate. Ce aveai la tine este în cufărul „Înainte de restaurare”.",
   "item.dungeontrain.player_album.name": "Albumul lui %s",
   "item.dungeontrain.player_album.name_numbered": "Albumul lui %1$s %2$s",

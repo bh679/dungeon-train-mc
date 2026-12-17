@@ -198,6 +198,8 @@ class EchoEncounterFormatTest {
         assertTrue(EchoEncounterFormat.story("B", enc, EndReason.YOU_SLAIN_BY_ECHO).contains("struck B down"));
         assertTrue(EchoEncounterFormat.story("B", enc, EndReason.YOU_DIED).contains("B fell, and the echo"));
         assertTrue(EchoEncounterFormat.story("B", enc, EndReason.LEFT_BEHIND).contains("left behind"));
+        assertTrue(EchoEncounterFormat.story("B", enc, EndReason.WANDERED_OFF)
+                .contains("The echo of Steve wandered on down the train, out of sight."));
     }
 
     @Test

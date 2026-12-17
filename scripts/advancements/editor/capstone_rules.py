@@ -60,7 +60,7 @@ def perks_launched(java: Path = PERKS_GATE_JAVA) -> bool:
     return m.group(1) == "true"
 
 
-VISIBILITY_MODES = ("parent", "always", "earned")
+VISIBILITY_MODES = ("parent", "always", "earned", "totem")
 
 
 def visibility_default(adv: dict) -> str:

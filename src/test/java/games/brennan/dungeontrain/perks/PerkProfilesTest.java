@@ -101,4 +101,29 @@ class PerkProfilesTest {
         assertEquals(Map.of(), PerkProfileStore.unlocksIn(root, "normal"));
         assertEquals(Map.of("health", 3), PerkProfileStore.unlocksIn(root, fp));
     }
+
+    @Test
+    @DisplayName("a restore raises perks and never lowers one, and leaves the rest of the save alone")
+    void restoreOnlyRaises() {
+        CompoundTag before = PerkProfileStore.withUnlocks(
+            PerkProfileStore.withFirstAppleFound(new CompoundTag()), "normal", Map.of("health", 3, "speed", 1));
+        CompoundTag after = PerkProfileStore.withHigherUnlocks(before,
+            Map.of("normal", Map.of("health", 1, "speed", 2), "hard_freeplay", Map.of("jump", 1)));
+        assertEquals(Map.of("health", 3, "speed", 2), PerkProfileStore.unlocksIn(after, "normal"));
+        assertEquals(Map.of("jump", 1), PerkProfileStore.unlocksIn(after, "hard_freeplay"));
+        assertEquals(2, PerkProfileStore.raisedBetween(before, after));
+        assertEquals(0, PerkProfileStore.raisedBetween(after, after));
+        assertTrue(PerkProfileStore.firstAppleFoundIn(after));
+        assertEquals(Map.of("normal", Map.of("health", 3, "speed", 1)), PerkProfileStore.allUnlocksIn(before));
+    }
+
+    @Test
+    @DisplayName("only profiles this game has take restored perks")
+    void restorableProfiles() {
+        for (String key : java.util.List.of("peaceful", "easy", "normal", "hard", "hard_freeplay", "perktest", "perktest_freeplay")) {
+            assertTrue(PerkProfiles.isProfile(key), key);
+        }
+        assertFalse(PerkProfiles.isProfile("PastLives"));
+        assertFalse(PerkProfiles.isProfile("shared"));
+    }
 }

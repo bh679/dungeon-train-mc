@@ -1022,6 +1022,7 @@
   "item.dungeontrain.restore_chest": "Trước khi khôi phục",
   "chat.dungeontrain.restore.waiting": "Một số vật phẩm của bạn đang chờ được khôi phục. Chúng chỉ có thể đến trong một lượt chơi không gian lận.",
   "chat.dungeontrain.restore.applied": "Vật phẩm của bạn đã được khôi phục.",
+  "chat.dungeontrain.restore.progress": "Tiến trình của bạn đã được khôi phục.",
   "chat.dungeontrain.restore.applied_with_chest": "Vật phẩm của bạn đã được khôi phục. Những gì bạn đang mang nằm trong rương \"Trước khi khôi phục\".",
   "item.dungeontrain.player_album.name": "Album của %s",
   "item.dungeontrain.player_album.name_numbered": "Album của %1$s %2$s",
