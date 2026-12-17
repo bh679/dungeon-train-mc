@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,5 +75,40 @@ final class PortalRoomOccupancyTest {
     @DisplayName("Outside the room's footprint does not count, however low")
     void outsideTheFootprintDoesNot() {
         assertFalse(PortalRoomOccupancy.counts(4000, -11, Z, ROOM, true, List.of()));
+    }
+
+    private static final double ROOF = ROOM.maxY;
+
+    @Test
+    @DisplayName("On a roof, the room under it is the one whose look carries on")
+    void roofUnderFindsTheRoomBelow() {
+        assertEquals(0, PortalRoomOccupancy.roofUnder(X, ROOF, Z, true, List.of(ROOM)));
+        assertEquals(0, PortalRoomOccupancy.roofUnder(X, ROOF + 7.9, Z, true, List.of(ROOM)));
+    }
+
+    @Test
+    @DisplayName("No roof past the margin, off the footprint, under the floor or outside twin space")
+    void roofUnderStopsAtItsEdges() {
+        assertEquals(-1, PortalRoomOccupancy.roofUnder(
+            X, ROOF + PortalRoomOccupancy.ROOF_MARGIN, Z, true, List.of(ROOM)));
+        assertEquals(-1, PortalRoomOccupancy.roofUnder(4000, ROOF, Z, true, List.of(ROOM)));
+        assertEquals(-1, PortalRoomOccupancy.roofUnder(X, ROOM.minY - 1, Z, true, List.of(ROOM)));
+        assertEquals(-1, PortalRoomOccupancy.roofUnder(X, ROOF, Z, false, List.of(ROOM)));
+    }
+
+    @Test
+    @DisplayName("Inside any room there is no roof to stand on, whichever order the rooms come in")
+    void insideARoomIsNotOnARoof() {
+        assertEquals(-1, PortalRoomOccupancy.roofUnder(X, -11, Z, true, List.of(ROOM)));
+        assertEquals(-1, PortalRoomOccupancy.roofUnder(X, 5, Z, true, List.of(ROOM, UPPER)));
+        assertEquals(-1, PortalRoomOccupancy.roofUnder(X, 5, Z, true, List.of(UPPER, ROOM)));
+    }
+
+    @Test
+    @DisplayName("Over two roofs at once, the nearer one wins in either order")
+    void nearestRoofWins() {
+        AABB shortRoom = new AABB(4740, -1, -64, 5200, 2, 68);
+        assertEquals(1, PortalRoomOccupancy.roofUnder(X, 3, Z, true, List.of(ROOM, shortRoom)));
+        assertEquals(0, PortalRoomOccupancy.roofUnder(X, 3, Z, true, List.of(shortRoom, ROOM)));
     }
 }
