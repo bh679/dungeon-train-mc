@@ -6,7 +6,9 @@ import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.world.OwnerSave;
+import games.brennan.enderchestpersistence.BackpackContents;
 import games.brennan.enderchestpersistence.EnderChestStore;
+import games.brennan.enderchestpersistence.SophisticatedBackpacksBridge;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -76,12 +78,10 @@ public final class EnderChestCommit {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onSave(PlayerEvent.SaveToFile event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        List<ItemStack> stored = watched(player) ? stored(player) : null;
-        if (stored == null) return;
+        Change change = change(player);
+        if (change == null) return;
         Container chest = player.getEnderChestInventory();
-        List<ItemStack> live = stacks(chest);
-        if (ItemStack.listMatches(stored, live)) return;
-        List<ItemStack> kept = kept(stored, live);
+        List<ItemStack> stored = change.stored, kept = kept(stored, change.steady);
         if (count(kept) < count(stored)) writeAs(chest, kept, () -> EnderChestStore.checkpoint(player));
         if (!OwnerSave.write(player)) {
             LOGGER.warn("[DungeonTrain] Ender Chest: {}'s inventory didn't reach level.dat first", player.getGameProfile().getName());
@@ -126,10 +126,22 @@ public final class EnderChestCommit {
             && !TributeRoomVisitSessions.isVisiting(player.getUUID());
     }
 
-    /** Whether the live chest holds anything its file does not, or the other way round. */
+    /** What the chest's file holds, and the live chest without the backpacks whose contents the file has wrong. */
+    private record Change(List<ItemStack> stored, List<ItemStack> steady) {}
+
+    /** How the live chest differs from its file; null when it doesn't, or when there is nothing to do. */
+    private static Change change(ServerPlayer player) {
+        CompoundTag root = watched(player) ? file(player) : null;
+        if (root == null) return null;
+        String slot = SLOTS.get(player.getUUID());
+        List<ItemStack> live = stacks(player.getEnderChestInventory());
+        List<ItemStack> stored = parse(root.getList(slot, Tag.TAG_COMPOUND), live.size(), player.registryAccess());
+        List<ItemStack> steady = steady(root, slot, live, player.registryAccess(), SophisticatedBackpacksBridge.get());
+        return ItemStack.listMatches(stored, live) && ItemStack.listMatches(steady, live) ? null : new Change(stored, steady);
+    }
+
     private static boolean changed(ServerPlayer player) {
-        List<ItemStack> stored = watched(player) ? stored(player) : null;
-        return stored != null && !ItemStack.listMatches(stored, stacks(player.getEnderChestInventory()));
+        return change(player) != null;
     }
 
     private static List<ItemStack> stacks(Container chest) {
@@ -138,14 +150,11 @@ public final class EnderChestCommit {
         return out;
     }
 
-    /** The chest's file as it stands, for the slot the live chest is; null when it does not read. */
-    private static List<ItemStack> stored(ServerPlayer player) {
+    /** {@code player}'s chest file as it stands, every slot; null when it does not read. */
+    private static CompoundTag file(ServerPlayer player) {
         Path file = EnderChestStore.file(player.getUUID());
-        int size = player.getEnderChestInventory().getContainerSize();
         try {
-            CompoundTag root = Files.isRegularFile(file)
-                ? NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()) : new CompoundTag();
-            return parse(root.getList(SLOTS.get(player.getUUID()), Tag.TAG_COMPOUND), size, player.registryAccess());
+            return Files.isRegularFile(file) ? NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()) : new CompoundTag();
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Couldn't read the Ender Chest file {}: {}", file, e.toString());
             return null;
@@ -184,6 +193,28 @@ public final class EnderChestCommit {
                 had += n;
             }
             out.add(had == 0 ? ItemStack.EMPTY : stack.copyWithCount(had));
+        }
+        return out;
+    }
+
+    /**
+     * {@code live} without any stack holding a Sophisticated backpack whose contents differ from what
+     * {@code root} keeps for it. Such a backpack's stack is only an id, so it looks the same whatever is in it.
+     */
+    static List<ItemStack> steady(CompoundTag root, String slot, List<ItemStack> live, HolderLookup.Provider registries,
+                                  BackpackContents.Storage world) {
+        if (world == BackpackContents.NONE) return live;
+        ListTag all = new ListTag();
+        for (ItemStack stack : live) if (!stack.isEmpty()) all.add(stack.save(registries));
+        CompoundTag now = root.copy();
+        now.put(slot, all);
+        // Drops what no chest refers to any more, so each answer below is about that stack alone.
+        BackpackContents.capture(now, new ListTag(), world);
+        List<ItemStack> out = new ArrayList<>(live.size());
+        for (ItemStack stack : live) {
+            ListTag one = new ListTag();
+            if (!stack.isEmpty()) one.add(stack.save(registries));
+            out.add(BackpackContents.capture(now.copy(), one, world) ? ItemStack.EMPTY : stack);
         }
         return out;
     }
