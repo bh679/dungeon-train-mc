@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.tier1;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.PerkEffect;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.PerksGate;
@@ -27,7 +27,7 @@ import java.util.function.IntSupplier;
  * when a book leaves the player (tossed, dropped on death) and when the rank drops to 0, and the
  * inventory is re-walked once a second so picked-up or crafted books catch up.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class BookQuillStacking implements PerkEffect {
 
     /** The game's own ceiling: the max-stack-size component only encodes 1..99. Not a design cap. */

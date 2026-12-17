@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.registry.ModMobEffects;
+import games.brennan.dungeontrain.perks.registry.PerkMobEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
@@ -15,13 +14,13 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Keeps the {@link ModMobEffects#PERKS} effect on a player exactly while they hold a perk whose hover
- * panel has something to show (and are alive, not spectating), and each perk's own effect ({@link ModMobEffects#PERK_EFFECTS}) at
+ * Keeps the {@link PerkMobEffects#PERKS} effect on a player exactly while they hold a perk whose hover
+ * panel has something to show (and are alive, not spectating), and each perk's own effect ({@link PerkMobEffects#PERK_EFFECTS}) at
  * its rank. Both kinds are always kept; the client shows the kind its player picked. Checked once a second, like
  * {@link games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects}, and straight away when a rank
  * changes or the player is a fresh entity, so milk or {@code /effect clear} hides it for a second at most.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PerksStatusEffect {
 
     static final int CHECK_INTERVAL_TICKS = 20;
@@ -57,8 +56,8 @@ public final class PerksStatusEffect {
     public static void sync(ServerPlayer player) {
         boolean alive = player.isAlive() && !player.isSpectator();
         PerkState state = Perks.state(player);
-        apply(player, ModMobEffects.PERKS, alive && showsAny(PerkTreeLoader.get(), state, PerkStats::of) ? 1 : 0);
-        for (Map.Entry<String, ? extends Holder<MobEffect>> e : ModMobEffects.PERK_EFFECTS.entrySet()) {
+        apply(player, PerkMobEffects.PERKS, alive && showsAny(PerkTreeLoader.get(), state, PerkStats::of) ? 1 : 0);
+        for (Map.Entry<String, ? extends Holder<MobEffect>> e : PerkMobEffects.PERK_EFFECTS.entrySet()) {
             apply(player, e.getValue(), alive ? state.rank(e.getKey()) : 0);
         }
     }

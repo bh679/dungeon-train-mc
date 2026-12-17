@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.trader;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,12 +35,12 @@ public final class PersuadeGifts {
 
     /** Hostile mobs that fly at whoever is near and never pick a target, so always count as after you. */
     private static final TagKey<EntityType<?>> NEVER_TARGETS = TagKey.create(Registries.ENTITY_TYPE,
-        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "persuade_never_targets"));
+        ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "persuade_never_targets"));
 
     private PersuadeGifts() {}
 
     private static Group group(String name) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, FOLDER + name);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, FOLDER + name);
         return new Group(TagKey.create(Registries.ENTITY_TYPE, id), TagKey.create(Registries.ITEM, id));
     }
 

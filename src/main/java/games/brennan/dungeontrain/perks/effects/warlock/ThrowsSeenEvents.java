@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.net.DungeonTrainNet;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.net.ThrowsSeenSyncPacket;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.server.MinecraftServer;
@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import java.util.UUID;
 
 /** Keeps {@link GlobalThrowsSeen}: notes each throw made with the Throwables perk, and tells that player's client. */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class ThrowsSeenEvents {
 
     private ThrowsSeenEvents() {}
@@ -52,6 +52,6 @@ public final class ThrowsSeenEvents {
     }
 
     private static void sync(ServerPlayer player) {
-        DungeonTrainNet.sendTo(player, new ThrowsSeenSyncPacket(GlobalThrowsSeen.get(player.getUUID())));
+        PacketDistributor.sendToPlayer(player, new ThrowsSeenSyncPacket(GlobalThrowsSeen.get(player.getUUID())));
     }
 }

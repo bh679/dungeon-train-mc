@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.crafter;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +22,7 @@ import java.util.function.ToIntFunction;
  * and this handler raises the levels when that entity is a player with the perk and the stack is
  * the very object in one of their armour or hand slots. The item itself is never written to.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class CrafterEnchantBonus {
 
     private CrafterEnchantBonus() {}

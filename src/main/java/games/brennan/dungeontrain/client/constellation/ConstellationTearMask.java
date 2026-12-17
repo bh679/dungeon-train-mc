@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -8,7 +9,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -37,12 +37,12 @@ import java.nio.ByteBuffer;
  *
  * <p>Render thread only; the sizes and the spark curve are pure and unit-tested.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationTearMask {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation SHADER_ID =
-        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "block_tear");
+        ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "block_tear");
 
     /** How far out sparks reach, in line widths (the shader's {@code BAND}). */
     static final float BAND = 3.5f;

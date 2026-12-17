@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.perks.draw;
 
-import games.brennan.dungeontrain.client.perks.feature.AdvancementPerksButton;
+import games.brennan.dungeontrain.client.AdvancementPerksButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 

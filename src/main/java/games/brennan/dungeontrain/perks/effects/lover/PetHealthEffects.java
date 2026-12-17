@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.lover;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -32,12 +32,12 @@ import java.util.UUID;
  * changes ({@link #onRankChanged}). The modifier is keyed by one id, so re-applying replaces
  * rather than stacks, and a rank of 0 removes it.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PetHealthEffects {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation MODIFIER_ID =
-        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_pet_health");
+        ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_pet_health");
 
     private PetHealthEffects() {}
 

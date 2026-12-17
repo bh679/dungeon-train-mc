@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.perks.registry.PerkMenus;
 import games.brennan.discordpresence.client.SurveySubmitClientHook;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
@@ -145,7 +146,7 @@ public final class DungeonTrainClient {
         event.register(ModMenuTypes.ENGINE_BLOCK.get(), EngineScreen::new);
         event.register(ModMenuTypes.DUNGEON_CHEST.get(), games.brennan.dungeontrain.client.dungeonchest.DungeonChestScreen::new);
         event.register(ModMenuTypes.DRIFT_GIFT.get(), DriftGiftScreen::new);
-        event.register(ModMenuTypes.POCKET_BREWING.get(), games.brennan.dungeontrain.client.perks.PocketBrewingScreen::new);
+        event.register(PerkMenus.POCKET_BREWING.get(), games.brennan.dungeontrain.client.perks.PocketBrewingScreen::new);
         event.register(ModMenuTypes.CONSIGNMENT.get(), games.brennan.dungeontrain.client.consign.ConsignmentScreen::new);
     }
 }

@@ -24,22 +24,22 @@ import java.util.function.IntSupplier;
  * <p>With an {@code after} button it sits just right of that one whenever that one is drawn, and at
  * its own {@code homeX} when it is not, so Restock and Reroll line up whichever perks are active.</p>
  */
-final class TradeChargeButton extends Button {
+public final class TradeChargeButton extends Button {
 
     /**
      * The symbols come from the small fallback font, so they are drawn enlarged (each button sets its
      * own scale: the die's glyph is already tall)...
      */
-    static final float DEFAULT_ICON_SCALE = 2.0F;
+    public static final float DEFAULT_ICON_SCALE = 2.0F;
     /** ...and the count shrunk, so the symbol reads first. */
     private static final float COUNT_SCALE = 0.75F;
     private static final int ICON_COUNT_GAP = 1;
     /** The fallback glyph sits low in its line and the shrunk count high; these centre both (per unit of enlargement). */
     private static final float ICON_Y_NUDGE_PER_SCALE = -2.0F;
     private static final float COUNT_Y_NUDGE = 1.0F;
-    static final int HEIGHT = 11;
+    public static final int HEIGHT = 11;
     private static final int PADDING_X = 2;
-    static final int GAP = 3;
+    public static final int GAP = 3;
     private static final String SEPARATOR = "\u00b7";
     private static final float EMERALD_SCALE = 0.4375F;
     private static final int EMERALD_SIZE = 7;
@@ -62,7 +62,7 @@ final class TradeChargeButton extends Button {
      * {@code tooltip} gets the charges left and that price. {@code homeX} is where it sits when there is
      * no {@code after} button showing; read every frame, so it can move.
      */
-    TradeChargeButton(IntSupplier homeX, int y, String icon, float iconScale, BiFunction<Integer, Integer, Component> tooltip, IntSupplier remaining,
+    public TradeChargeButton(IntSupplier homeX, int y, String icon, float iconScale, BiFunction<Integer, Integer, Component> tooltip, IntSupplier remaining,
                       IntSupplier price, Component freeLabel, BooleanSupplier usable, Runnable press, TradeChargeButton after) {
         super(homeX.getAsInt(), y, 0, HEIGHT, Component.empty(), b -> press.run(), DEFAULT_NARRATION);
         this.icon = icon;
@@ -78,7 +78,7 @@ final class TradeChargeButton extends Button {
     }
 
     /** Whether the server has sent a status, so the button is drawn. */
-    boolean shown() {
+    public boolean shown() {
         return shownLeft >= 0;
     }
 

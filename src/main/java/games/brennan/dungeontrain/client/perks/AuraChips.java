@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.net.DungeonTrainNet;
+import net.neoforged.neoforge.network.PacketDistributor;
 import games.brennan.dungeontrain.perks.aura.AuraClientState;
 import games.brennan.dungeontrain.perks.aura.AuraDef;
 import games.brennan.dungeontrain.perks.aura.AuraDraws;
@@ -113,7 +113,7 @@ final class AuraChips {
         if (!perkId.equals(hitsFor)) return false;
         for (Hit h : HITS) {
             if (h.contains(mx, my)) {
-                DungeonTrainNet.sendToServer(new AuraTogglePacket(perkId, h.effect()));
+                PacketDistributor.sendToServer(new AuraTogglePacket(perkId, h.effect()));
                 return true;
             }
         }

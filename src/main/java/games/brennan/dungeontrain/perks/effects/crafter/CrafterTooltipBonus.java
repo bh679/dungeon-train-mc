@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.crafter;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -20,7 +20,7 @@ import java.util.List;
  * {@code enchantment.<ns>.<id>} key names the enchantment; only the trailing {@code enchantment.level.N}
  * piece is rewritten. Enchantments whose max is 1 show no level in vanilla and are left alone.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class CrafterTooltipBonus {
 
     private static final String LEVEL_KEY_PREFIX = "enchantment.level.";

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.client.HudText;
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
  * menu is open, shown for three seconds once it closes (or at once when the change arrives with
  * no menu up, such as an apple eaten with auto-open blocked by another screen).
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class PerksHud {
 
     private static final long SHOW_MS = 3000;
@@ -43,7 +43,7 @@ public final class PerksHud {
 
     @SubscribeEvent
     public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perks_hud"), (g, delta) -> {
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perks_hud"), (g, delta) -> {
             Component text = line;
             if (text == null) return;
             Minecraft mc = Minecraft.getInstance();
@@ -55,13 +55,13 @@ public final class PerksHud {
             }
             double fade = age > SHOW_MS - 500 ? (SHOW_MS - age) / 500.0 : 1.0;
             Font font = mc.font;
-            int w = HudText.scaledWidth(font, text);
-            int h = HudText.scaledLineHeight(font);
+            int w = PerksClientHost.get().hudTextWidth(font, text);
+            int h = PerksClientHost.get().hudTextHeight(font);
             int x = (g.guiWidth() - w) / 2;
             int y = g.guiHeight() - BOTTOM_MARGIN;
             int a = (int) (fade * 255);
             g.fill(x - PAD, y - PAD, x + w + PAD, y + h + PAD, (int) (a * 0.5) << 24);
-            HudText.drawScaled(g, font, text, x, y, (a << 24) | (colour & 0xFFFFFF), true);
+            PerksClientHost.get().drawHudText(g, font, text, x, y, (a << 24) | (colour & 0xFFFFFF));
         });
     }
 }

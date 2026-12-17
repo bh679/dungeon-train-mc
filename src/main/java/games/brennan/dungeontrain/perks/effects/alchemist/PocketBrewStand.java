@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * A player's pocket brewing stand (Standless Brewing): fuel slot, ingredient slot, then any number of
  * bottle slots, plus the stand's fuel, brew progress and refuel timer. It lives on the player as a data
- * attachment ({@code ModDataAttachments.POCKET_BREWING}), saved with them.
+ * attachment ({@code PerkAttachments.POCKET_BREWING}), saved with them.
  *
  * <p>Mutable on purpose: it is the {@link Container} the menu's slots edit in place, as a placed stand's
  * block entity is. Everything outside the menu changes it only through {@link PocketBrewing}'s tick.</p>

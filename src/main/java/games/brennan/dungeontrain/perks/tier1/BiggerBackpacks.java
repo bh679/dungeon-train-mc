@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.tier1;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.TierOnePerks;
 import games.brennan.ediblebackpacks.config.EBConfig;
@@ -25,7 +25,7 @@ import org.slf4j.Logger;
  * 8 always triples. The extra is added on top of the mod's own grant, clamped to the slot cap,
  * and the slot count is re-synced to the client.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class BiggerBackpacks {
 
     private static final Logger LOGGER = LogUtils.getLogger();

@@ -1,13 +1,12 @@
 package games.brennan.dungeontrain.trainperks;
 
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.perks.PerkSpend;
 import games.brennan.dungeontrain.perks.PerksGate;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.template.TestGate;
-import games.brennan.dungeontrain.registry.ModItems;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -189,9 +188,9 @@ public final class CosmicAppleDrops {
 
     private static Item appleFor(int tier) {
         return switch (tier) {
-            case 3 -> ModItems.VIOLET_CORE.get();
-            case 2 -> ModItems.CELESTIAL_BITE.get();
-            default -> ModItems.COSMIC_APPLE.get();
+            case 3 -> PerkItems.VIOLET_CORE.get();
+            case 2 -> PerkItems.CELESTIAL_BITE.get();
+            default -> PerkItems.COSMIC_APPLE.get();
         };
     }
 

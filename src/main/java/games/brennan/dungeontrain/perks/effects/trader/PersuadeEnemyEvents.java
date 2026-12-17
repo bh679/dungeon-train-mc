@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.trader;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.MobTargets;
 import net.minecraft.core.particles.ParticleTypes;
@@ -50,7 +50,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>A mob that is not after you is left to vanilla, so calm piglins still barter and calm wolves still
  * take meat as wolves do.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PersuadeEnemyEvents {
 
     private static final Logger LOGGER = LogUtils.getLogger();

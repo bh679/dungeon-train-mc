@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterRank;
 import games.brennan.dungeontrain.perks.effects.crafter.EnchantGroups;
-import games.brennan.dungeontrain.provenance.PerkAllowanceStamp;
 import net.minecraft.core.Holder;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterAnvilMenu;
 import net.minecraft.world.entity.player.Abilities;
@@ -151,7 +151,7 @@ public abstract class AnvilMenuCrafterMixin extends ItemCombinerMenu implements 
      */
     @Inject(method = "createResult", at = @At("TAIL"))
     private void dungeontrain$stampPerkAllowance(CallbackInfo ci) {
-        PerkAllowanceStamp.stamp(this.resultSlots.getItem(0), this.player,
+        PerksHost.get().stampPerkAllowance(this.resultSlots.getItem(0), this.player,
             java.util.List.of(this.inputSlots.getItem(0), this.inputSlots.getItem(1)));
     }
 }

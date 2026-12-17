@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.enginestar;
 
+import games.brennan.dungeontrain.perks.block.OwnedStar;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -9,7 +11,6 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.perks.ClassVisibility;
 import games.brennan.dungeontrain.client.perks.EngineStarView;
 import games.brennan.dungeontrain.client.perks.PathDenial;
@@ -47,7 +48,7 @@ import java.util.Set;
  * perks, by the menu's visibility rules ({@link EngineStarView}). Also finds the star under the crosshair
  * for {@link EngineStarInput}; its details show in the bar over the hotbar ({@link EngineStarHud}).
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class EngineStarRenderer {
 
     /** Engine Stars further than this (blocks, to the cluster's centre) are not drawn. */
@@ -152,7 +153,7 @@ public final class EngineStarRenderer {
         RISES.keySet().retainAll(new HashSet<>(loaded));
         long now = Util.getMillis();
         for (BlockPos pos : loaded) {
-            if (!(mc.level.getBlockEntity(pos) instanceof games.brennan.dungeontrain.block.entity.EngineStarBlockEntity)) continue;
+            if (!(mc.level.getBlockEntity(pos) instanceof OwnedStar)) continue;
             EngineStarRise rise = riseOf(pos, now, tree, layout, spin, partial, cam);
             // a star nowhere near: not worth working out (the full scene is a point per perk)
             if (!EngineStarScene.mayReach(pos, partial, cam, DRAW_RANGE + CULL_MARGIN)) continue;

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.trainperks.PerksLaunch;
 import games.brennan.dungeontrain.trainperks.PendingPerksTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +20,7 @@ final class PerksGateTest {
     @Test
     @DisplayName("perks are not launched: off unless the world is a perks test world")
     void offByDefault() {
-        assertFalse(PerksGate.LAUNCHED, "flip only on launch day, with held.py launch perks");
+        assertFalse(PerksLaunch.LAUNCHED, "flip only on launch day, with held.py launch perks");
         assertFalse(PerksGate.isOn());
         assertFalse(PerksGate.isTestWorld());
         assertFalse(PerksGate.isOnClient());

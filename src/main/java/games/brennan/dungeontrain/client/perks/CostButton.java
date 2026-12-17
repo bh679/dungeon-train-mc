@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
-import games.brennan.dungeontrain.registry.ModItems;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -40,7 +40,7 @@ final class CostButton extends DarkTintedButton {
             g.pose().pushPose();
             g.pose().translate(x, iy, 0);
             g.pose().scale(0.5F, 0.5F, 1F);
-            g.renderItem(new ItemStack(ModItems.COSMIC_APPLE.get()), 0, 0);
+            g.renderItem(new ItemStack(PerkItems.COSMIC_APPLE.get()), 0, 0);
             g.pose().popPose();
         }
         g.drawString(font, cost, x + ICON + ICON_GAP, getY() + (getHeight() - 8) / 2, colour, true);

@@ -1,12 +1,10 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.perks.host.CarriageHost;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import games.brennan.dungeontrain.ship.CarriageDeck;
-import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,7 +33,7 @@ public final class PlayerFrame {
     public static SubLevel of(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         SubLevel tracking = Sable.HELPER.getTrackingSubLevel(player);
-        if (tracking != null && !isTrain(tracking)) tracking = null;
+        if (tracking != null && !CarriageHost.get().isCarriage(tracking)) tracking = null;
         boolean trackingFloor = tracking != null && hasFloor(tracking, player);
         SubLevel other = trackingFloor ? null : otherWithFloor(level, player, tracking);
         Choice c = choose(tracking != null, trackingFloor, other != null,
@@ -65,15 +63,10 @@ public final class PlayerFrame {
             player.getX() - 0.5, player.getY() - REACH - 1, player.getZ() - 0.5,
             player.getX() + 0.5, player.getY() + 1.0, player.getZ() + 0.5);
         for (SubLevel sub : Sable.HELPER.getAllIntersecting(level, probe)) {
-            if (sub == skip || !isTrain(sub)) continue;
+            if (sub == skip || !CarriageHost.get().isCarriage(sub)) continue;
             if (hasFloor(sub, player)) return sub;
         }
         return null;
-    }
-
-    /** A live Dungeon Train carriage group, not some other Sable body (a ragdoll, loose debris). */
-    private static boolean isTrain(SubLevel sub) {
-        return !sub.isRemoved() && sub instanceof ServerSubLevel server && SableManagedShip.isDungeonTrainManaged(server);
     }
 
     /** A block of the carriage's own at the feet or within {@link #REACH} under them. */
@@ -84,7 +77,7 @@ public final class PlayerFrame {
             new Vector3d(player.getX(), player.getY() + 0.01, player.getZ()));
         BlockPos feet = BlockPos.containing(local.x, local.y, local.z);
         for (int d = 0; d <= REACH; d++) {
-            if (!CarriageDeck.blockInPlot(plot, feet.below(d)).isAir()) return true;
+            if (!CarriageHost.get().blockInPlot(plot, feet.below(d)).isAir()) return true;
         }
         return false;
     }

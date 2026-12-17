@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.registry.ModDataAttachments;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -21,17 +21,17 @@ public final class PerkPoints {
     private PerkPoints() {}
 
     public static boolean isUnlimited(ServerPlayer player) {
-        return player.getData(ModDataAttachments.PERK_UNLIMITED_POINTS.get());
+        return player.getData(PerkAttachments.PERK_UNLIMITED_POINTS.get());
     }
 
     /** Free Play test aid: on fills the balance and keeps it full; off empties it. */
     public static void setUnlimited(ServerPlayer player, boolean unlimited) {
-        player.setData(ModDataAttachments.PERK_UNLIMITED_POINTS.get(), unlimited);
+        player.setData(PerkAttachments.PERK_UNLIMITED_POINTS.get(), unlimited);
         setActive(player, unlimited ? UNLIMITED_BALANCE : 0);
     }
 
     public static int unlockEarned(ServerPlayer player) {
-        return player.getData(ModDataAttachments.PERK_UNLOCK_EARNED.get());
+        return player.getData(PerkAttachments.PERK_UNLOCK_EARNED.get());
     }
 
     public static int unlockAvailable(ServerPlayer player) {
@@ -39,23 +39,23 @@ public final class PerkPoints {
     }
 
     public static int active(ServerPlayer player) {
-        return player.getData(ModDataAttachments.PERK_ACTIVE_POINTS.get());
+        return player.getData(PerkAttachments.PERK_ACTIVE_POINTS.get());
     }
 
     /** Set the balance outright: a difficulty swap bringing back what was parked. */
     static void setActive(ServerPlayer player, int amount) {
-        player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), Math.max(0, amount));
+        player.setData(PerkAttachments.PERK_ACTIVE_POINTS.get(), Math.max(0, amount));
     }
 
     public static void addActive(ServerPlayer player, int amount) {
-        player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), active(player) + amount);
+        player.setData(PerkAttachments.PERK_ACTIVE_POINTS.get(), active(player) + amount);
     }
 
     /** Spends active points; false (and nothing spent) when the player has too few. */
     public static boolean spendActive(ServerPlayer player, int amount) {
         int have = active(player);
         if (amount < 0 || have < amount) return false;
-        player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), afterSpend(have, amount, isUnlimited(player)));
+        player.setData(PerkAttachments.PERK_ACTIVE_POINTS.get(), afterSpend(have, amount, isUnlimited(player)));
         return true;
     }
 
@@ -73,7 +73,7 @@ public final class PerkPoints {
 
     /** A new life: active points (and the ranks they bought, once the foundation lands) are gone. */
     public static void resetForNewLife(ServerPlayer player) {
-        player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), newLifeBalance(isUnlimited(player)));
+        player.setData(PerkAttachments.PERK_ACTIVE_POINTS.get(), newLifeBalance(isUnlimited(player)));
     }
 
     /** The balance after a spend that {@code have} covers. */

@@ -1,13 +1,13 @@
-package games.brennan.dungeontrain.client.perks.state;
+package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 
 /** Client mirror of the Craft Level Stats level tier ({@code CraftLevelTierPacket}); 0 until sent. */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class CraftLevelTierClient {
 
     private static volatile int levelTier = 0;

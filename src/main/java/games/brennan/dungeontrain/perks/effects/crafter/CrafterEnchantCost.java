@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.crafter;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.enchanting.EnchantmentLevelSetEvent;
@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.enchanting.EnchantmentLevelSetEvent;
  * {@link CrafterPerks#reenchantCost} (more levels, lapis unchanged), then Enchant Cost takes its
  * discount. The untouched vanilla price still goes to the client, struck through beside the real one.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class CrafterEnchantCost {
 
     private CrafterEnchantCost() {}

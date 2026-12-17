@@ -1,11 +1,11 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.Util;
 import org.slf4j.Logger;
@@ -46,7 +46,7 @@ public final class GlobalThrowsSeen {
 
     /** The record the loaded world uses. Ask on the server thread: the answer changes once the world closes. */
     private static Path file(UUID uuid) {
-        return PlayerDataPaths.dir(PlayerDataPaths.STATS).resolve(fileName(uuid, PerksGate.isTestWorld()));
+        return PerksHost.get().statsDir().resolve(fileName(uuid, PerksGate.isTestWorld()));
     }
 
     static String fileName(UUID uuid, boolean testWorld) {

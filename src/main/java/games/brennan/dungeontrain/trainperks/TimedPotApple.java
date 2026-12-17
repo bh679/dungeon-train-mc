@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.trainperks;
 
+import games.brennan.dungeontrain.event.FirstAppleEvents;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.event.BoardingProgressEvents;

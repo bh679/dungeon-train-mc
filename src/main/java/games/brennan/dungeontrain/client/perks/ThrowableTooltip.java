@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.PerkThrow;
 import games.brennan.dungeontrain.perks.effects.warlock.ThrowableItems;
@@ -24,7 +24,7 @@ import java.util.Locale;
  * how much it hurts at the points held, once that item has been thrown in any life ({@link ThrowsSeenClient}).
  * Until then only its outline ({@link ThrowableOutline}) hints at it.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ThrowableTooltip {
 
     static final String KEY = "tooltip.dungeontrain.throw.";

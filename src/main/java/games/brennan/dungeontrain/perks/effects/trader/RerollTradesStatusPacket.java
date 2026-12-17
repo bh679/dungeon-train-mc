@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.trader;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record RerollTradesStatusPacket(int containerId, int remaining, int price) implements CustomPacketPayload {
 
     public static final Type<RerollTradesStatusPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "reroll_trades_status"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "reroll_trades_status"));
 
     public static final StreamCodec<FriendlyByteBuf, RerollTradesStatusPacket> STREAM_CODEC = StreamCodec.of(
         (buf, p) -> {

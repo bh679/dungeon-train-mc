@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.net;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.state.PerkClientBalances;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record PerkBalancesPacket(int unlockPoints, int activePoints, boolean appleOpensSky) implements CustomPacketPayload {
 
     public static final Type<PerkBalancesPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_balances"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_balances"));
 
     public static final StreamCodec<ByteBuf, PerkBalancesPacket> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VAR_INT, PerkBalancesPacket::unlockPoints,

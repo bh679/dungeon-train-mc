@@ -7,7 +7,7 @@ import net.minecraft.world.effect.MobEffectCategory;
  * "Chest Sense" — a marker effect held while the Chest Sense perk's outlines glow (given on each pulse by
  * {@link games.brennan.dungeontrain.perks.effects.hoarder.ChestSenseEvents}, for the glow's length). Purely
  * cosmetic: no gameplay tick, no attributes. Its icon is the vanilla chest, drawn by
- * {@link games.brennan.dungeontrain.client.ChestSenseEffectClient}, so it has no texture of its own.
+ * {@code client/ChestSenseEffectClient}, so it has no texture of its own.
  */
 public final class ChestSenseEffect extends MobEffect {
 

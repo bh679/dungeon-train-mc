@@ -1,7 +1,8 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
  * Client-side, because the patch is: it works on any server, and changes nothing but this client's
  * drawing. Not persisted; a restart is back on {@link ConstellationEdge#SOFT}.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationEdgeCommand {
 
     public static final String ROOT = "dungeontrain-debug-constellation-edge";
@@ -26,7 +27,7 @@ public final class ConstellationEdgeCommand {
 
     @SubscribeEvent
     public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
-        if (!DungeonTrain.isDevBuild()) return;
+        if (!PerksHost.get().isDevBuild()) return;
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(ROOT)
             .executes(ctx -> report(ctx.getSource()));
         for (ConstellationEdge edge : ConstellationEdge.values()) {

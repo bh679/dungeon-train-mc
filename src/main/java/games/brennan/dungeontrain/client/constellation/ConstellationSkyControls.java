@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.constellation;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.PerksScreen;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -19,10 +19,10 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * the crosshair is the menu's hovered star: a click (either button) selects it, keeping it in the
  * details bar, and a second click on the selected star puts a point into it, which sits over the hotbar while a star is hovered or kept.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationSkyControls {
 
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "constellation_details_bar");
+    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "constellation_details_bar");
     /** How long the bar takes to fade in or out. */
     static final long FADE_MS = 180;
 

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import games.brennan.dungeontrain.client.perks.host.SkyHost;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -251,10 +252,9 @@ public final class ConstellationSky {
         boolean clouds = ConstellationClouds.markedThisFrame();
         java.util.Map<Float, java.util.List<ConstellationOcclusion.Hidden>> fading =
             fadeStepsOf(ConstellationBlockFade.levels());
-        boolean shaders = games.brennan.dungeontrain.client.ShaderCompat.active();
-        boolean blocks = !fading.isEmpty() && games.brennan.dungeontrain.client.skybox.SkyboxStencil.isAvailable()
-            && games.brennan.dungeontrain.client.ShaderCompat.allows(
-                games.brennan.dungeontrain.client.ShaderCompat.Feature.CONSTELLATION_HIDDEN_BLOCKS)
+        boolean shaders = SkyHost.get().shadersActive();
+        boolean blocks = !fading.isEmpty() && SkyHost.get().stencilAvailable()
+            && SkyHost.get().allowsHiddenBlocks()
             && (!shaders || packFramebufferHasStencil());
         // By the last level stage the model-view stack may already hold the camera rotation, and other
         // passes may have left their own projection: draw in exactly the level's frame, once.
@@ -418,9 +418,9 @@ public final class ConstellationSky {
      * bound GL object once per pack rather than assumed, so a pack that doesn't keeps blocks shown.
      */
     private static boolean packFramebufferHasStencil() {
-        String pack = games.brennan.dungeontrain.client.ShaderCompat.packName();
+        String pack = SkyHost.get().shaderPackName();
         if (!pack.equals(stencilPack)) {
-            String kind = games.brennan.dungeontrain.client.skybox.SkyboxStencil.boundFramebufferStencil();
+            String kind = SkyHost.get().boundStencil();
             stencilPack = pack;
             stencilPackHas = !"none".equals(kind);
             com.mojang.logging.LogUtils.getLogger().info(
@@ -470,7 +470,7 @@ public final class ConstellationSky {
     private static void markHidden(Matrix4f view, java.util.Collection<ConstellationOcclusion.Hidden> hidden,
                                    java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
                                    net.minecraft.world.phys.Vec3 cam, float partialTick) {
-        games.brennan.dungeontrain.client.skybox.SkyboxStencil.beginMarkPass(HIDE_BIT);
+        SkyHost.get().beginMarkPass(HIDE_BIT);
         drawHiddenCubes(view, hidden, subs, cam, partialTick, false);
     }
 

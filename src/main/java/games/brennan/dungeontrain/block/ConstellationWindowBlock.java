@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.block;
 
+import games.brennan.dungeontrain.perks.block.ConstellationWindow;
 import games.brennan.dungeontrain.perks.block.ConstellationBlocks;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -22,7 +23,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * showing), and the author's skybox switch does not apply — this block is
  * gated on perks instead ({@link ConstellationBlocks#active()}).</p>
  */
-public class ConstellationWindowBlock extends SkyboxBlock {
+public class ConstellationWindowBlock extends SkyboxBlock implements ConstellationWindow {
 
     public static final MapCodec<ConstellationWindowBlock> CODEC = simpleCodec(ConstellationWindowBlock::new);
 

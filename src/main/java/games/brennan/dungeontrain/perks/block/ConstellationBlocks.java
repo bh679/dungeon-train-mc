@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks.block;
 
-import games.brennan.dungeontrain.block.ConstellationWindowBlock;
 import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -11,7 +10,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * What the two constellation blocks ({@link ConstellationWindowBlock}, {@link ConstellationHazeBlock})
+ * What the two constellation blocks ({@link ConstellationWindow}, {@link ConstellationHazeBlock})
  * share: you can stand <em>in</em> one but never <em>on</em> one, and outside a perks-on world they
  * are not there at all.
  *
@@ -32,7 +31,7 @@ public final class ConstellationBlocks {
 
     /** Is {@code state} a switched-on cosmic carpet (the window block)? */
     public static boolean isLiveCarpet(BlockState state) {
-        return state.getBlock() instanceof ConstellationWindowBlock && active();
+        return state.getBlock() instanceof ConstellationWindow && active();
     }
 
     /**
@@ -49,7 +48,7 @@ public final class ConstellationBlocks {
     /** Is {@code state} either constellation block, switched on? */
     public static boolean isLive(BlockState state) {
         Block block = state.getBlock();
-        return (block instanceof ConstellationWindowBlock || block instanceof ConstellationHazeBlock) && active();
+        return (block instanceof ConstellationWindow || block instanceof ConstellationHazeBlock) && active();
     }
 
     /**

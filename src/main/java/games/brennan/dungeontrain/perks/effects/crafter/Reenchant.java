@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.crafter;
 
-import games.brennan.dungeontrain.registry.ModDataComponents;
+import games.brennan.dungeontrain.perks.registry.PerkComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,7 +23,7 @@ public final class Reenchant {
     /** Times {@code stack} has been re-enchanted (0 when never). */
     public static int used(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0;
-        Integer n = stack.get(ModDataComponents.REENCHANTS.get());
+        Integer n = stack.get(PerkComponents.REENCHANTS.get());
         return n == null ? 0 : Math.max(0, n);
     }
 
@@ -48,6 +48,6 @@ public final class Reenchant {
     /** Count one more re-enchant on {@code stack}. */
     public static void stamp(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
-        stack.set(ModDataComponents.REENCHANTS.get(), used(stack) + 1);
+        stack.set(PerkComponents.REENCHANTS.get(), used(stack) + 1);
     }
 }

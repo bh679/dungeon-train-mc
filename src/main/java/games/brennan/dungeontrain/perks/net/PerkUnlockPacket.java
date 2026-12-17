@@ -1,7 +1,8 @@
 package games.brennan.dungeontrain.perks.net;
 
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.PerkActionGuard;
 import games.brennan.dungeontrain.perks.PerkBalances;
 import games.brennan.dungeontrain.perks.PerkPoints;
@@ -12,7 +13,6 @@ import games.brennan.dungeontrain.perks.PerkSpend;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
 import games.brennan.dungeontrain.perks.PerkUnlocks;
 import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -34,7 +34,7 @@ public record PerkUnlockPacket(String perkId) implements CustomPacketPayload {
     static final int MAX_ID_CHARS = 64;
 
     public static final Type<PerkUnlockPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_unlock"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_unlock"));
 
     public static final StreamCodec<FriendlyByteBuf, PerkUnlockPacket> STREAM_CODEC =
         StreamCodec.of((buf, p) -> buf.writeUtf(p.perkId == null ? "" : p.perkId, MAX_ID_CHARS),
@@ -54,7 +54,7 @@ public record PerkUnlockPacket(String perkId) implements CustomPacketPayload {
             if (id == null || id.isEmpty() || !PerkActionGuard.allow(player, id)) return;
             String refusal = refusal(player, id);
             if (refusal != null) {
-                DungeonTrainNet.sendTo(player, new PerkRefusedPacket(id, refusal));
+                PacketDistributor.sendToPlayer(player, new PerkRefusedPacket(id, refusal));
                 Perks.sync(player);
                 PerkBalances.sync(player);
                 return;
@@ -66,7 +66,7 @@ public record PerkUnlockPacket(String perkId) implements CustomPacketPayload {
 
     /** The refusal lang key, or null when the unlock may go ahead. Package-visible for tests. */
     static String refusal(ServerPlayer player, String id) {
-        if (!afterDeath(player.isDeadOrDying(), TributeRoomVisitSessions.isVisiting(player.getUUID()))) {
+        if (!afterDeath(player.isDeadOrDying(), PerksHost.get().isInDeathRoom(player.getUUID()))) {
             return "gui.dungeontrain.perks.death.unlock_hint";
         }
         PerkTree tree = PerkTreeLoader.get();

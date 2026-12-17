@@ -18,7 +18,7 @@ import java.util.Set;
  * life (reset to nothing on death). A perk's unlock level is the most points it can hold
  * ({@link PerkUnlocks}). Immutable: every mutator returns a new state.
  *
- * <p>Persisted on the player as {@code ModDataAttachments.PERK_STATE} ({@code copyOnDeath}, the
+ * <p>Persisted on the player as {@code PerkAttachments.PERK_STATE} ({@code copyOnDeath}, the
  * respawn hook then clears the active map), with the unlock levels also saved per difficulty across
  * worlds ({@link PerkProfiles}), and mirrored to the owning client by {@code PerkStatePacket}. Every codec field is optional so an older save still decodes; a save from
  * before repeat unlocks carries an {@code unlocked} list, read as level 1 each.</p>

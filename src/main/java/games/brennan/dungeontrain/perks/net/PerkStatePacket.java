@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.perks.net;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.state.PerkClientState;
 import games.brennan.dungeontrain.perks.PerkState;
 import net.minecraft.network.FriendlyByteBuf;
@@ -19,7 +20,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record PerkStatePacket(PerkState state, boolean perksOn) implements CustomPacketPayload {
 
     public static final Type<PerkStatePacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_state"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_state"));
 
     public static final StreamCodec<FriendlyByteBuf, PerkStatePacket> STREAM_CODEC =
         StreamCodec.composite(
@@ -32,19 +33,11 @@ public record PerkStatePacket(PerkState state, boolean perksOn) implements Custo
         return TYPE;
     }
 
-    /** The first world with perks on unlocks the perk items in the creative tab, from then on. */
-    private static void rememberPerksWorld(boolean perksOn) {
-        var marker = games.brennan.dungeontrain.client.SeenOnceMarker.perksWorld();
-        if (!perksOn || !marker.isFirstEver()) return;
-        marker.markSeen();
-        games.brennan.dungeontrain.client.CreativeTabRefresh.rebuild();
-    }
-
     /** Client-bound handler; only runs on the physical client. */
     public static void handle(PerkStatePacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             games.brennan.dungeontrain.perks.PerksGate.setClient(packet.perksOn());
-            rememberPerksWorld(packet.perksOn());
+            if (packet.perksOn()) PerksClientHost.get().onPerksWorld();
             PerkClientState.apply(ctx.player().getUUID(), packet.state());
         });
     }

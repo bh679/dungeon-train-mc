@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record SummonLightningPacket(int entityId) implements CustomPacketPayload {
 
     public static final Type<SummonLightningPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "summon_lightning"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "summon_lightning"));
 
     public static final StreamCodec<FriendlyByteBuf, SummonLightningPacket> STREAM_CODEC = StreamCodec.of(
         (buf, p) -> buf.writeVarInt(p.entityId),

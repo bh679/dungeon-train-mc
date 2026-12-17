@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.net;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.state.PerksMenuOpener;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record OpenPerksMenuPacket(int activePoints) implements CustomPacketPayload {
 
     public static final Type<OpenPerksMenuPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "open_perks_menu"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "open_perks_menu"));
 
     public static final StreamCodec<ByteBuf, OpenPerksMenuPacket> STREAM_CODEC =
         ByteBufCodecs.VAR_INT.map(OpenPerksMenuPacket::new, OpenPerksMenuPacket::activePoints);

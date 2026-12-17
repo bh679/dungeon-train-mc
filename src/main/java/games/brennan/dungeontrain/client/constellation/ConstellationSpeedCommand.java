@@ -1,7 +1,8 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -16,7 +17,7 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
  * patch's arms and edge waves change (3 is the default, 0 freezes them); with no number it says
  * the current speed. Client-side, this client's drawing only. Not persisted; a restart is back on 3.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationSpeedCommand {
 
     public static final String ROOT = "dungeontrain-debug-constellation-speed";
@@ -25,7 +26,7 @@ public final class ConstellationSpeedCommand {
 
     @SubscribeEvent
     public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
-        if (!DungeonTrain.isDevBuild()) return;
+        if (!PerksHost.get().isDevBuild()) return;
         event.getDispatcher().register(Commands.literal(ROOT)
             .executes(ctx -> report(ctx.getSource()))
             .then(Commands.argument("speed", DoubleArgumentType.doubleArg(0.0, 100.0))

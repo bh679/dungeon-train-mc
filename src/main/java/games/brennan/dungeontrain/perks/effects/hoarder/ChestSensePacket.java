@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.hoarder;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -27,7 +27,7 @@ public record ChestSensePacket(int durationTicks, float range, List<ChestSense.S
     static final int MAX_VAULT_ITEMS = 256;
 
     public static final Type<ChestSensePacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "chest_sense"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "chest_sense"));
 
     public static final StreamCodec<FriendlyByteBuf, ChestSensePacket> STREAM_CODEC =
         StreamCodec.of(ChestSensePacket::write, ChestSensePacket::read);

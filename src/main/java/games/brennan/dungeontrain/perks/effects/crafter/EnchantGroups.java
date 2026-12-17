@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.crafter;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -26,7 +26,7 @@ public final class EnchantGroups {
 
     static final List<TagKey<Enchantment>> TAGS = IntStream.rangeClosed(1, CrafterPerks.GROUPS)
         .mapToObj(n -> TagKey.create(Registries.ENCHANTMENT,
-            ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_group_" + n)))
+            ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_group_" + n)))
         .toList();
 
     private EnchantGroups() {}

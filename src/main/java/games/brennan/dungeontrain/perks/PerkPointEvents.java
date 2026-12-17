@@ -1,13 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.advancement.AdvancementProfiles;
-import games.brennan.dungeontrain.advancement.BandAdvancements;
-import games.brennan.dungeontrain.advancement.CompletionistAdvancement;
-import games.brennan.dungeontrain.advancement.StartAgainAdvancement;
-import games.brennan.dungeontrain.advancement.TabCompleteAdvancements;
-import games.brennan.dungeontrain.advancement.TabGateways;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.resources.ResourceLocation;
@@ -30,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * this keeps that to one recompute, and the first recompute after a login is silent (it is not a new
  * earn, just the existing ones being counted).</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PerkPointEvents {
 
 
@@ -47,7 +41,7 @@ public final class PerkPointEvents {
     @SubscribeEvent
     public static void onEarn(AdvancementEvent.AdvancementEarnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        boolean silent = AdvancementProfiles.isReplaying();
+        boolean silent = PerksHost.get().isReplayingAdvancements();
         DIRTY.merge(player.getUUID(), silent, (a, b) -> a && b);
     }
 
@@ -76,7 +70,7 @@ public final class PerkPointEvents {
         if (silent == null) return;
         int before = PerkPoints.unlockEarned(player);
         int after = recompute(player);
-        player.setData(ModDataAttachments.PERK_UNLOCK_EARNED.get(), after);
+        player.setData(PerkAttachments.PERK_UNLOCK_EARNED.get(), after);
         PerkBalances.sync(player);
         // No chat line when the total grows: unlock points can only be spent after death. The
         // advancements screen's perks star shows the balance (AdvancementPerksButton).
@@ -87,12 +81,12 @@ public final class PerkPointEvents {
         int total = 0;
         for (AdvancementHolder holder : player.server.getAdvancements().getAllAdvancements()) {
             DisplayInfo display = holder.value().display().orElse(null);
-            if (display == null || !counts(holder.id())) continue;
+            if (display == null || !PerksHost.get().paysUnlockPoints(holder.id())) continue;
             if (!player.getAdvancements().getOrStartProgress(holder).isDone()) continue;
             ResourceLocation id = holder.id();
             boolean secretMenuHidden = display.isHidden()
-                && id.getPath().startsWith(BandAdvancements.SECRETE_MENU_PREFIX);
-            total += UnlockPointLedger.weight(display.getType(), secretMenuHidden, isCapstone(id));
+                && PerksHost.get().isSecretMenu(id);
+            total += UnlockPointLedger.weight(display.getType(), secretMenuHidden, PerksHost.get().isCapstone(id));
         }
         return total;
     }
@@ -105,32 +99,15 @@ public final class PerkPointEvents {
     public static int[] pointsFor(ServerPlayer player, java.util.Collection<ResourceLocation> ids) {
         int count = 0, points = 0;
         for (ResourceLocation id : ids) {
-            if (!counts(id)) continue;
+            if (!PerksHost.get().paysUnlockPoints(id)) continue;
             AdvancementHolder holder = player.server.getAdvancements().get(id);
             DisplayInfo display = holder == null ? null : holder.value().display().orElse(null);
             if (display == null) continue;
             boolean secretMenuHidden = display.isHidden()
-                && id.getPath().startsWith(BandAdvancements.SECRETE_MENU_PREFIX);
+                && PerksHost.get().isSecretMenu(id);
             count++;
-            points += UnlockPointLedger.weight(display.getType(), secretMenuHidden, isCapstone(id));
+            points += UnlockPointLedger.weight(display.getType(), secretMenuHidden, PerksHost.get().isCapstone(id));
         }
         return new int[] {count, points};
-    }
-
-    /** Everything Burrito, It's Not That Simple and every tab-complete advancement: 10 points each. */
-    static boolean isCapstone(ResourceLocation id) {
-        return id.equals(CompletionistAdvancement.ID) || id.equals(StartAgainAdvancement.ID)
-            || TabCompleteAdvancements.isTabComplete(id);
-    }
-
-    /**
-     * Only Dungeon Train's own tabs earn points: vanilla and other mods' advancements count for
-     * nothing, and nor do editor authoring and tab-head copies.
-     */
-    static boolean counts(ResourceLocation id) {
-        if (!DungeonTrain.MOD_ID.equals(id.getNamespace())) return false;
-        String path = id.getPath();
-        if (path.startsWith("editor/")) return false;
-        return !TabGateways.isLinked(id);
     }
 }

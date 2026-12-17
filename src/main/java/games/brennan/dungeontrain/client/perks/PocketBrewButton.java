@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.alchemist.AlchemistPerks;
 import games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewOpenPacket;
@@ -24,7 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * book button, "Brew" on hover. It follows the window when the recipe book moves it, and shows only while
  * the player has the perk. The server checks the perk again before opening the stand.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class PocketBrewButton {
 
     public static final String KEY_LABEL = "gui.dungeontrain.pocket_brewing.button";

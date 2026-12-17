@@ -1,7 +1,7 @@
-package games.brennan.dungeontrain.client.perks.feature;
+package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.adventureitemstats.api.StatsModifier;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.TierOnePerks;
 import games.brennan.dungeontrain.perks.tier1.AttributePerks;
@@ -57,7 +57,7 @@ import java.util.Optional;
  * <p>Display only: this edits the tooltip's lines and leaves the stack's attributes alone. Writing the
  * bonus to an attribute would count it twice in combat.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class EnchantDamageTooltip {
 
     /** The line NeoForge writes for a base modifier: {@code "<value> <attribute name>"}. */

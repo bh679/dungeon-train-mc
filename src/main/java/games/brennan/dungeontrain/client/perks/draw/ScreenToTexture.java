@@ -1,11 +1,11 @@
 package games.brennan.dungeontrain.client.perks.draw;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -105,7 +105,7 @@ public final class ScreenToTexture {
         this.clearR = ((clearRgb >> 16) & 0xFF) / 255f;
         this.clearG = ((clearRgb >> 8) & 0xFF) / 255f;
         this.clearB = (clearRgb & 0xFF) / 255f;
-        this.location = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "tribute_tv/" + (nextId++));
+        this.location = ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "tribute_tv/" + (nextId++));
         Minecraft.getInstance().getTextureManager().register(location, new RenderTargetTexture());
         registered = true;
         instances++;

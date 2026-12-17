@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.perks.effects.knight;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.event.KillCredit;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -24,10 +24,10 @@ import org.slf4j.Logger;
  * alone. A vanilla jump crit is never downgraded.
  *
  * <p>Kill Buff and Vampirism credit kills exactly as {@code RunStatsEvents} does: through
- * {@link KillCredit#resolveKiller}, so a knock into the void counts and PlayerMobs count, and never
- * for killing yourself. Vampirism leaves out lightning kills ({@link KillCredit#isLightningKill}).
+ * {@link PerksHost#killer}, so a knock into the void counts and PlayerMobs count, and never
+ * for killing yourself. Vampirism leaves out lightning kills ({@link PerksHost#isLightningKill}).
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class KnightCombatEvents {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -53,13 +53,13 @@ public final class KnightCombatEvents {
     public static void onKill(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide) return;
-        if (!(KillCredit.resolveKiller(victim, event.getSource()).orElse(null)
+        if (!(PerksHost.get().killer(victim, event.getSource()).orElse(null)
                 instanceof ServerPlayer killer)) return;
         if (victim == killer || !killer.isAlive()) return;
 
         int killBuff = Perks.rank(killer, KnightPerks.KILL_BUFF);
         if (killBuff > 0) grantStrength(killer, killBuff);
-        int vampirism = KillCredit.isLightningKill(victim, event.getSource()) ? 0
+        int vampirism = PerksHost.get().isLightningKill(victim, event.getSource()) ? 0
             : Perks.rank(killer, KnightPerks.VAMPIRISM);
         float heal = KnightPerks.rollVampirismHeal(vampirism, killer.getRandom());
         if (heal > 0f) killer.heal(heal);

@@ -1,9 +1,8 @@
 package games.brennan.dungeontrain.perks.effects.tank;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.cheat.RunIntegrity;
-import games.brennan.dungeontrain.net.AbandonRunPacket;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,18 +22,18 @@ import org.slf4j.Logger;
  * floor). Runs at HIGH priority so a saved death is cancelled before any of DT's death
  * reporters (Death Note, Discord, echo capture, run stats) see it.
  *
- * <p>Never fires when the player is in Free Play ({@link RunIntegrity#isCheated}), for a damage source
+ * <p>Never fires when the player is in Free Play ({@link PerksHost#isFreePlay}), for a damage source
  * that bypasses invulnerability (what a real totem also refuses: {@code /kill}, the void, and every DT
  * abandon-run cause, which are all tagged so), or for an abandon cause by name as a belt-and-braces check.
  * The cooldown is stored on the entity's persistent data as the game time it is ready again, so it is
  * per life: the tag is not in {@code PlayerPersisted} and dies with the entity on a real death.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class TankTotemPerk {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    static final String READY_AT_TAG = DungeonTrain.MOD_ID + ":perk_totem_ready_at";
+    static final String READY_AT_TAG = PerksMod.NAMESPACE + ":perk_totem_ready_at";
     /** Vanilla's "totem of undying used" entity event id, which plays the client animation. */
     private static final byte TOTEM_ENTITY_EVENT = 35;
 
@@ -74,9 +73,9 @@ public final class TankTotemPerk {
 
     /** The perk never overrides Free Play, forced deaths, or anything a real totem would not stop. */
     static boolean canSave(ServerPlayer player, DamageSource source) {
-        if (RunIntegrity.isCheated(player)) return false;
+        if (PerksHost.get().isFreePlay(player)) return false;
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        return !AbandonRunPacket.isAbandonCause(source);
+        return !PerksHost.get().isAbandonedRun(source);
     }
 
     /** Ticks until the perk can save {@code player} again; 0 when ready (what {@link #isReady} reads). */

@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.client.LoadingStories;
-import games.brennan.dungeontrain.narrative.PluralRules;
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -10,7 +9,7 @@ import java.util.List;
 
 /**
  * The lines the death perks menu tells as it builds up, one per {@link MenuReveal} beat, and how long
- * each holds: the loading screen's rule ({@link LoadingStories#lineMs}), longer for a longer line.
+ * each holds: the loading screen's rule ({@link PerksClientHost#storyLineMs}), longer for a longer line.
  *
  * <ol>
  *   <li>the advancements earned this life (left out, at the shortest hold, with no stats from the server)</li>
@@ -38,9 +37,9 @@ record DeathStory(List<Component> lines, long[] beats) {
         Component[] lines = new Component[MenuReveal.BEATS];
         if (stats != null) {
             lines[MenuReveal.BEAT_STARS] = Component.translatable(KEY + "earned",
-                PluralRules.clause(locale, KEY + "advancements", stats[0]));
+                PerksClientHost.get().plural(locale, KEY + "advancements", stats[0]));
             lines[MenuReveal.BEAT_EARNED] = Component.translatable(KEY + "earned_points",
-                PluralRules.clause(locale, KEY + "points", stats[1]));
+                PerksClientHost.get().plural(locale, KEY + "points", stats[1]));
         }
         int ranks = atDeath.ranksBought();
         if (ranks > 0) {
@@ -52,8 +51,8 @@ record DeathStory(List<Component> lines, long[] beats) {
         lines[MenuReveal.BEAT_SELECT] = Component.translatable(KEY + "select");
         long[] beats = new long[MenuReveal.BEATS];
         for (int i = 0; i < beats.length; i++) {
-            if (lines[i] != null) beats[i] = LoadingStories.lineMs(lines[i].getString());
-            else beats[i] = i == MenuReveal.BEAT_ACTIVE || i == MenuReveal.BEAT_EARNED ? 0 : LoadingStories.minLineMs();
+            if (lines[i] != null) beats[i] = PerksClientHost.get().storyLineMs(lines[i].getString());
+            else beats[i] = i == MenuReveal.BEAT_ACTIVE || i == MenuReveal.BEAT_EARNED ? 0 : PerksClientHost.get().minStoryLineMs();
         }
         return new DeathStory(java.util.Collections.unmodifiableList(Arrays.asList(lines)), beats);
     }

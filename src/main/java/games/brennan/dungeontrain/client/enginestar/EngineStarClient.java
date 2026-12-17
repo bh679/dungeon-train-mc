@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.enginestar;
 
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
 import games.brennan.dungeontrain.perks.PerkTree;
 import net.minecraft.core.BlockPos;
 
@@ -65,7 +66,7 @@ public final class EngineStarClient {
 
     /** The layout for {@code tree} in the player's chosen arrangement (Options > Star layout), rebuilt when either changes. */
     static EngineStarLayout layout(PerkTree tree) {
-        String choice = games.brennan.dungeontrain.config.ClientDisplayConfig.getStarLayout();
+        String choice = PerksClientHost.get().starLayout();
         if (tree != layoutTree || !choice.equals(layoutChoice)) {
             layout = EngineStarLayout.of(tree, EngineStarLayouts.points(choice));
             layoutTree = tree;

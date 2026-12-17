@@ -1,5 +1,8 @@
 package games.brennan.dungeontrain.client.enginestar;
 
+import games.brennan.dungeontrain.perks.block.PerkBlocks;
+import games.brennan.dungeontrain.client.perks.host.SkyHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -11,9 +14,6 @@ import dev.ryanhcode.sable.api.sublevel.ClientSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.block.SkyboxSky;
-import games.brennan.dungeontrain.client.skybox.SkyboxBlockIndex;
 import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -34,7 +34,7 @@ import java.util.UUID;
  * A soft glow of night rising off each Engine Star's floor, as off the cosmic carpet: its four edges rise
  * {@link #HEIGHT} blocks, strongest at the floor and gone at the top.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class EngineStarGlow {
 
     static final float HEIGHT = 0.5f;
@@ -50,8 +50,8 @@ public final class EngineStarGlow {
         // cover a glow drawn there, since it writes no depth.
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
         if (EngineStarIndex.isEmpty() || !PerksGate.isOnClient()) return;
-        SkyboxBlockIndex.Snapshot snapshot = SkyboxBlockIndex.snapshot();
-        if (!snapshot.has(SkyboxSky.ENGINE_STAR)) return;
+        SkyHost.Cubes cubes = SkyHost.get().stars();
+        if (cubes.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Vec3 cam = event.getCamera().getPosition();
@@ -60,16 +60,14 @@ public final class EngineStarGlow {
 
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         int quads = 0;
-        SkyboxBlockIndex.CubeSet main = snapshot.main().get(SkyboxSky.ENGINE_STAR);
-        if (main != null) for (long pos : main.positions()) quads += column(bb, view, cam, pos, null, null);
-        if (!snapshot.subLevels().isEmpty()) {
+        for (long pos : cubes.world()) quads += column(bb, view, cam, pos, null, null);
+        if (!cubes.carriages().isEmpty()) {
             Map<UUID, ClientSubLevel> subs = subLevels(mc);
-            for (SkyboxBlockIndex.SubLevelCubes entry : snapshot.subLevels()) {
-                SkyboxBlockIndex.CubeSet cubes = entry.byVariant().get(SkyboxSky.ENGINE_STAR);
-                ClientSubLevel sub = cubes == null ? null : subs.get(entry.subLevelId());
+            for (SkyHost.CarriageCubes entry : cubes.carriages()) {
+                ClientSubLevel sub = subs.get(entry.subLevelId());
                 Pose3dc pose = sub == null ? null : sub.renderPose(partial);
                 if (pose == null) continue;
-                for (long pos : cubes.positions()) quads += column(bb, view, cam, pos, pose, sub);
+                for (long pos : entry.positions()) quads += column(bb, view, cam, pos, pose, sub);
             }
         }
         MeshData mesh = bb.build();
@@ -114,7 +112,7 @@ public final class EngineStarGlow {
     private static int column(BufferBuilder bb, Matrix4f view, Vec3 cam, long packed, Pose3dc pose, ClientSubLevel sub) {
         int bx = BlockPos.getX(packed), by = BlockPos.getY(packed), bz = BlockPos.getZ(packed);
         double sink = games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.sink(packed, sub);
-        double y0 = SkyboxSky.ENGINE_STAR_HEIGHT - sink, y1 = y0 + HEIGHT;
+        double y0 = PerkBlocks.STAR_HEIGHT - sink, y1 = y0 + HEIGHT;
         double[][] corner = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
         Vector3d local = new Vector3d(), world = new Vector3d();
         int strong = colour(BASE_ALPHA), clear = colour(0f);

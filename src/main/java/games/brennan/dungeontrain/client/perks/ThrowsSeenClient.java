@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.effects.warlock.PerkThrow;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -13,7 +13,7 @@ import java.util.Set;
  * Client copy of the Throwables this player has thrown in any life
  * ({@link games.brennan.dungeontrain.perks.net.ThrowsSeenSyncPacket}). Cleared on logout: the next server sends its own.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ThrowsSeenClient {
 
     private static volatile Set<PerkThrow> seen = Set.of();

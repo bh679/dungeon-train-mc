@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.trainperks;
 
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.perks.PerkProfiles;
 import games.brennan.dungeontrain.perks.PerksGate;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.perks.item.CosmicAppleItem;
-import games.brennan.dungeontrain.registry.ModItems;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import games.brennan.dungeontrain.train.Trains;
 import net.minecraft.core.BlockPos;
@@ -191,7 +191,7 @@ public final class FirstAppleBoost {
             if (slot < 0) continue;
             ItemStack was = pot ? candidate.container().getItem(0).copy() : ItemStack.EMPTY;
             if (!markersOnly) {
-                candidate.container().setItem(slot, new ItemStack(ModItems.COSMIC_APPLE.get()));
+                candidate.container().setItem(slot, new ItemStack(PerkItems.COSMIC_APPLE.get()));
                 candidate.container().setChanged();
             }
             writeMarker(be, new Marker(slot, candidate.pIdx(), groupSize, was));
@@ -516,7 +516,7 @@ public final class FirstAppleBoost {
         if (marker == null || !(be instanceof Container c)) return;
         if (marker.slot() < 0 || marker.slot() >= c.getContainerSize()) return;
         ItemStack stack = c.getItem(marker.slot());
-        if (!stack.is(ModItems.COSMIC_APPLE.get())) return;
+        if (!stack.is(PerkItems.COSMIC_APPLE.get())) return;
         ItemStack left = stack.getCount() > 1 ? stack.copyWithCount(stack.getCount() - 1) : marker.was().copy();
         c.setItem(marker.slot(), left);
         c.setChanged();
@@ -527,24 +527,24 @@ public final class FirstAppleBoost {
         if (!(be instanceof Container c)) return;
         if (be instanceof DecoratedPotBlockEntity) {
             ItemStack now = c.getItem(0);
-            if (now.is(ModItems.COSMIC_APPLE.get())) return;
+            if (now.is(PerkItems.COSMIC_APPLE.get())) return;
             writeMarker(be, new Marker(0, marker.pIdx(), marker.groupSize(), now.copy()));
-            c.setItem(0, new ItemStack(ModItems.COSMIC_APPLE.get()));
+            c.setItem(0, new ItemStack(PerkItems.COSMIC_APPLE.get()));
             c.setChanged();
             return;
         }
         if (marker.slot() >= 0 && marker.slot() < c.getContainerSize()) {
             ItemStack stack = c.getItem(marker.slot());
-            if (stack.is(ModItems.COSMIC_APPLE.get())) return;
+            if (stack.is(PerkItems.COSMIC_APPLE.get())) return;
             if (stack.isEmpty()) {
-                c.setItem(marker.slot(), new ItemStack(ModItems.COSMIC_APPLE.get()));
+                c.setItem(marker.slot(), new ItemStack(PerkItems.COSMIC_APPLE.get()));
                 c.setChanged();
                 return;
             }
         }
         int slot = firstEmpty(c);
         if (slot < 0) return;
-        c.setItem(slot, new ItemStack(ModItems.COSMIC_APPLE.get()));
+        c.setItem(slot, new ItemStack(PerkItems.COSMIC_APPLE.get()));
         writeMarker(be, new Marker(slot, marker.pIdx(), marker.groupSize()));
         c.setChanged();
     }

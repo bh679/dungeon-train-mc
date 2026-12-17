@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perks.item;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import games.brennan.dungeontrain.perks.PerkBalances;
 import games.brennan.dungeontrain.perks.PerkPoints;
 import net.minecraft.ChatFormatting;
@@ -55,7 +56,7 @@ public class CosmicAppleItem extends Item {
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
             // The view the player picked (by default 3D and sky in turn, a life each); the menu when it won't fit.
             games.brennan.dungeontrain.perks.PerkDisplay.show(player);
-            games.brennan.dungeontrain.trainperks.FirstAppleBoost.onEaten(player);
+            PerksHost.get().onAppleEaten(player);
         }
         if (!level.isClientSide && eaten > 1) {
             stack.consume(eaten - 1, entity); // a creative player keeps the stack, as vanilla eating does

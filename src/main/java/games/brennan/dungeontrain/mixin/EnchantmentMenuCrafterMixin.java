@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterEnchantMenu;
-import games.brennan.dungeontrain.provenance.PerkAllowanceStamp;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterRank;
 import games.brennan.dungeontrain.perks.effects.crafter.EnchantContext;
@@ -242,6 +242,6 @@ public abstract class EnchantmentMenuCrafterMixin extends AbstractContainerMenu 
     @Inject(method = "clickMenuButton", at = @At("RETURN"))
     private void dungeontrain$stampPerkAllowance(Player player, int id, CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValueZ()) return;
-        PerkAllowanceStamp.stamp(this.enchantSlots.getItem(0), player, List.of());
+        PerksHost.get().stampPerkAllowance(this.enchantSlots.getItem(0), player, List.of());
     }
 }

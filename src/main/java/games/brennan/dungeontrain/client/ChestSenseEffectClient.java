@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.perks.registry.PerkMobEffects;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -51,12 +51,12 @@ public final class ChestSenseEffectClient {
                 guiGraphics.renderItem(CHEST, x + GUI_INSET, y + GUI_INSET);
                 return true;
             }
-        }, ModMobEffects.CHEST_SENSE.get());
+        }, PerkMobEffects.CHEST_SENSE.get());
     }
 
     @SubscribeEvent
     public static void onGatherEffectTooltips(GatherEffectScreenTooltipsEvent event) {
-        if (!event.getEffectInstance().getEffect().is(ModMobEffects.CHEST_SENSE.getId())) return;
+        if (!event.getEffectInstance().getEffect().is(PerkMobEffects.CHEST_SENSE.getId())) return;
         event.getTooltip().add(
             Component.translatable(event.getEffectInstance().getDescriptionId() + ".description")
                 .withStyle(ChatFormatting.GRAY));

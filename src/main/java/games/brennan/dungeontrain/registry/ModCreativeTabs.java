@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.registry;
 
+import games.brennan.dungeontrain.trainperks.PerksLaunch;
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.PrefabTabState;
 import games.brennan.dungeontrain.editor.LootPrefabStore;
@@ -185,8 +187,8 @@ public final class ModCreativeTabs {
                     .addIfPresent(BuiltInRegistries.ITEM.get(EDIBLE_BACKPACK))
                     .addIfPresent(BuiltInRegistries.ITEM.get(GOLDEN_EDIBLE_BACKPACK));
                 if (perkItems) {
-                    rows.add(ModItems.COSMIC_APPLE.get()).add(ModItems.CELESTIAL_BITE.get())
-                        .add(ModItems.VIOLET_CORE.get());
+                    rows.add(PerkItems.COSMIC_APPLE.get()).add(PerkItems.CELESTIAL_BITE.get())
+                        .add(PerkItems.VIOLET_CORE.get());
                 }
                 // The Dungeon Train flags: editor-only placeholders that roll into logo banners.
                 rows.row();
@@ -278,7 +280,7 @@ public final class ModCreativeTabs {
      */
     public static boolean perkItemsVisible() {
         boolean client = net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT;
-        return perkItemsVisible(games.brennan.dungeontrain.perks.PerksGate.LAUNCHED, DungeonTrain.isDevBuild(),
+        return perkItemsVisible(PerksLaunch.LAUNCHED, DungeonTrain.isDevBuild(),
             () -> client && !games.brennan.dungeontrain.client.SeenOnceMarker.perksWorld().isFirstEver());
     }
 

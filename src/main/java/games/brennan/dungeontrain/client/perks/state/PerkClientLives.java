@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.perks.state;
 
+import games.brennan.dungeontrain.client.PerkClientEvents;
 import games.brennan.dungeontrain.perks.PerkLifeHistory;
 
 /**

@@ -354,6 +354,7 @@ public class DungeonTrain {
         // First DeferredRegister in the project — wires the variant
         // clipboard item produced by the block-variant menu's Copy button.
         ModItems.register(modBus);
+        games.brennan.dungeontrain.perks.PerksMod.register(modBus);
         // narrative_lectern + its BlockItem — first block-registry in the
         // project. NarrativeLecternHooks (mod-bus) attaches it to vanilla
         // BlockEntityType.LECTERN's valid blocks.

@@ -80,7 +80,15 @@ public enum SkyboxSky implements StringRepresentable {
     ENGINE_STAR("engine_star", 9, true);
 
     /** How tall the Engine Star's hole is, in blocks: carpet-thin. */
-    public static final double ENGINE_STAR_HEIGHT = 1.0 / 16.0;
+    public static final double ENGINE_STAR_HEIGHT = games.brennan.dungeontrain.perks.block.PerkBlocks.STAR_HEIGHT;
+
+    /**
+     * Does this sky's window draw down onto a short block under it? The cosmic carpet and the Engine Star
+     * do: each is put on top of a carpet or slab, and would float over it otherwise.
+     */
+    public boolean sinksOntoShortBlocks() {
+        return this == CONSTELLATION || this == ENGINE_STAR;
+    }
 
     public static final Codec<SkyboxSky> CODEC = StringRepresentable.fromEnum(SkyboxSky::values);
 

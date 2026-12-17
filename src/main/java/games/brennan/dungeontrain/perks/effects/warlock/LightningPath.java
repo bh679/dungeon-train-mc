@@ -1,11 +1,11 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.LevelPoseProviderExtension;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -39,7 +39,7 @@ public final class LightningPath {
 
     /** Blocks with gaps in them, which lightning passes whatever their outline. */
     public static final TagKey<Block> PASSES = TagKey.create(Registries.BLOCK,
-        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "lightning_passes"));
+        ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "lightning_passes"));
 
     /** Aim points sit this fraction of the way from the middle of the target's box to its sides. */
     private static final double AIM_SPREAD = 0.8;

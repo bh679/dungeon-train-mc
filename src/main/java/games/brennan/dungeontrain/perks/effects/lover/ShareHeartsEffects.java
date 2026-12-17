@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.lover;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.particles.ParticleTypes;
@@ -35,7 +35,7 @@ import java.util.UUID;
  * everything else. The interact packet is sent before the client's event, so cancelling there
  * never stops the server hearing the click.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class ShareHeartsEffects {
 
     /** giver → (target → game time the giver may give that target again). */

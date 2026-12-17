@@ -1,7 +1,8 @@
 package games.brennan.dungeontrain.perks.cooldown;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.registry.PerkMobEffects;
 import games.brennan.dungeontrain.perks.effects.hoarder.ChestSense;
 import games.brennan.dungeontrain.perks.effects.hoarder.ChestSenseEvents;
 import games.brennan.dungeontrain.perks.Perks;
@@ -11,7 +12,6 @@ import games.brennan.dungeontrain.perks.effects.tank.TankPerks;
 import games.brennan.dungeontrain.perks.effects.tank.TankTotemPerk;
 import games.brennan.dungeontrain.perks.effects.warlock.ConvertMobEvents;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
-import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -32,7 +32,7 @@ import java.util.function.ToLongFunction;
  * can hide it for a second at most. A perk that can't fire in Free Play shows no Ready there, and
  * Chest Sense, which pulses by itself, has no Ready at all: only its wait for the next pulse.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PerkCooldownEffects {
 
     static final int CHECK_INTERVAL_TICKS = 20;
@@ -53,11 +53,11 @@ public final class PerkCooldownEffects {
                          ReadyShows ready) {}
 
     private static final List<Entry> ENTRIES = List.of(
-        new Entry(ModMobEffects.TOTEM_COOLDOWN, TankPerks.TOTEM, TankTotemPerk::ticksLeft, ReadyShows.OUTSIDE_FREE_PLAY),
-        new Entry(ModMobEffects.SAVE_ALLY_COOLDOWN, LoverPerkIds.SAVE_ALLY, SaveAllyEffects::ticksLeft, ReadyShows.OUTSIDE_FREE_PLAY),
-        new Entry(ModMobEffects.CONVERT_COOLDOWN, WarlockPerks.CONVERT_MOB, ConvertMobEvents::cooldownLeft, ReadyShows.ALWAYS),
+        new Entry(PerkMobEffects.TOTEM_COOLDOWN, TankPerks.TOTEM, TankTotemPerk::ticksLeft, ReadyShows.OUTSIDE_FREE_PLAY),
+        new Entry(PerkMobEffects.SAVE_ALLY_COOLDOWN, LoverPerkIds.SAVE_ALLY, SaveAllyEffects::ticksLeft, ReadyShows.OUTSIDE_FREE_PLAY),
+        new Entry(PerkMobEffects.CONVERT_COOLDOWN, WarlockPerks.CONVERT_MOB, ConvertMobEvents::cooldownLeft, ReadyShows.ALWAYS),
         // Chest Sense pulses by itself; while it glows the Chest Sense effect shows instead
-        new Entry(ModMobEffects.CHEST_SENSE_COOLDOWN, ChestSense.ID, ChestSenseEvents::cooldownLeft, ReadyShows.NEVER));
+        new Entry(PerkMobEffects.CHEST_SENSE_COOLDOWN, ChestSense.ID, ChestSenseEvents::cooldownLeft, ReadyShows.NEVER));
 
     private PerkCooldownEffects() {}
 
@@ -71,7 +71,7 @@ public final class PerkCooldownEffects {
     /** Brings every cooldown effect on {@code player} in line with its perk. */
     public static void sync(ServerPlayer player) {
         boolean alive = player.isAlive() && !player.isSpectator();
-        boolean freePlay = RunIntegrity.isCheated(player);
+        boolean freePlay = PerksHost.get().isFreePlay(player);
         for (Entry e : ENTRIES) {
             boolean shown = alive && Perks.rank(player, e.perkId()) > 0;
             long left = shown ? e.ticksLeft().applyAsLong(player) : 0;

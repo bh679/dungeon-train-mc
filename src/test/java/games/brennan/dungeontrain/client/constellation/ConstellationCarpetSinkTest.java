@@ -22,14 +22,12 @@ class ConstellationCarpetSinkTest {
 
     @Test
     void cosmicCarpetAndEngineStarBothDrawDown() {
-        assertTrue(ConstellationCarpetSink.appliesTo(
-            games.brennan.dungeontrain.block.SkyboxSky.CONSTELLATION));
-        assertTrue(ConstellationCarpetSink.appliesTo(
-            games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR), "the 3D view's window sits on a carpet too");
+        assertTrue(games.brennan.dungeontrain.block.SkyboxSky.CONSTELLATION.sinksOntoShortBlocks());
+        assertTrue(games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR.sinksOntoShortBlocks(), "the 3D view's window sits on a carpet too");
         for (games.brennan.dungeontrain.block.SkyboxSky sky : games.brennan.dungeontrain.block.SkyboxSky.values()) {
             if (sky == games.brennan.dungeontrain.block.SkyboxSky.CONSTELLATION
                 || sky == games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR) continue;
-            assertFalse(ConstellationCarpetSink.appliesTo(sky), sky.name());
+            assertFalse(sky.sinksOntoShortBlocks(), sky.name());
         }
     }
 }

@@ -1,8 +1,5 @@
 package games.brennan.dungeontrain.client.perks.draw;
 
-import games.brennan.dungeontrain.client.NightSkyRenderer;
-import games.brennan.dungeontrain.client.SunriseSkyRenderer;
-import games.brennan.dungeontrain.client.UpsideDownSkyRenderer;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -20,9 +17,9 @@ import org.joml.Matrix4f;
  * The drawing primitives every custom sky source shares: a solid dome that paints out whatever
  * sky vanilla already drew, and a celestial billboard on one of two orbits.
  *
- * <p>Extracted from {@link UpsideDownSkyRenderer}, which was the first to need them and still
- * behaves identically through this class. {@link NightSkyRenderer} and
- * {@link SunriseSkyRenderer} are the other two callers.</p>
+ * <p>Extracted from {@code UpsideDownSkyRenderer}, which was the first to need them and still
+ * behaves identically through this class. {@code NightSkyRenderer} and
+ * {@code SunriseSkyRenderer} are the other two callers.</p>
  *
  * <p>Every method leaves the render state as it found it — blend off, depth writes on, shader
  * colour white. The additive blend the bodies use is vanilla's own sun/moon path and

@@ -1,4 +1,4 @@
-package games.brennan.dungeontrain.client.perks;
+package games.brennan.dungeontrain.client.trainperks;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

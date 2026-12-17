@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.net;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.ThrowsSeenClient;
 import games.brennan.dungeontrain.perks.effects.warlock.PerkThrow;
 import net.minecraft.network.FriendlyByteBuf;
@@ -20,7 +20,7 @@ import java.util.Set;
 public record ThrowsSeenSyncPacket(Set<PerkThrow> seen) implements CustomPacketPayload {
 
     public static final Type<ThrowsSeenSyncPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "throws_seen_sync"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "throws_seen_sync"));
 
     public static final StreamCodec<FriendlyByteBuf, ThrowsSeenSyncPacket> STREAM_CODEC =
         StreamCodec.of((buf, p) -> buf.writeVarInt(toBits(p.seen())), buf -> new ThrowsSeenSyncPacket(fromBits(buf.readVarInt())));

@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.net;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.PerksScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,7 +17,7 @@ public record PerkRefusedPacket(String perkId, String reasonKey) implements Cust
     private static final int MAX_CHARS = 96;
 
     public static final Type<PerkRefusedPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_refused"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_refused"));
 
     public static final StreamCodec<FriendlyByteBuf, PerkRefusedPacket> STREAM_CODEC =
         StreamCodec.of((buf, p) -> { buf.writeUtf(p.perkId, MAX_CHARS); buf.writeUtf(p.reasonKey, MAX_CHARS); },

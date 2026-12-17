@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.trainperks;
 
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.perks.PerksGate;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.perks.item.CosmicAppleItem;
@@ -321,7 +322,7 @@ public final class AppleCleanup {
                     // a pot's loot makes way (dev aid only), so the pot path gets tested too
                     int slot = be instanceof DecoratedPotBlockEntity ? 0 : restoreSlot(-1, emptySlots(c));
                     if (slot < 0) continue;
-                    c.setItem(slot, new ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()));
+                    c.setItem(slot, new ItemStack(PerkItems.COSMIC_APPLE.get()));
                     c.setChanged();
                     placed++;
                 }

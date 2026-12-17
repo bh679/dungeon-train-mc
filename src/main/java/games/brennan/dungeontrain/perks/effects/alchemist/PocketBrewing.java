@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.perks.effects.alchemist;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.PerksGate;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -34,7 +34,7 @@ import java.util.function.UnaryOperator;
  * <p>On death the contents drop with the player's other items (kept with keepInventory). Bottles in slots a
  * smaller rank no longer has go back to the inventory, or drop when it is full.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PocketBrewing {
 
     public static final String KEY_TITLE = "container.dungeontrain.pocket_brewing";
@@ -76,7 +76,7 @@ public final class PocketBrewing {
     }
 
     public static PocketBrewStand stand(ServerPlayer player) {
-        return player.getData(ModDataAttachments.POCKET_BREWING.get());
+        return player.getData(PerkAttachments.POCKET_BREWING.get());
     }
 
     /**
@@ -205,9 +205,9 @@ public final class PocketBrewing {
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!event.getOriginal().hasData(ModDataAttachments.POCKET_BREWING.get())) return;
-        player.setData(ModDataAttachments.POCKET_BREWING.get(),
-            event.getOriginal().getData(ModDataAttachments.POCKET_BREWING.get()).copy());
+        if (!event.getOriginal().hasData(PerkAttachments.POCKET_BREWING.get())) return;
+        player.setData(PerkAttachments.POCKET_BREWING.get(),
+            event.getOriginal().getData(PerkAttachments.POCKET_BREWING.get()).copy());
     }
 
     private static void give(ServerPlayer player, ItemStack stack) {

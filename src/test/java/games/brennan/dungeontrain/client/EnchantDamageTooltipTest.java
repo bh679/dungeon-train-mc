@@ -1,4 +1,4 @@
-package games.brennan.dungeontrain.client.perks.feature;
+package games.brennan.dungeontrain.client;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

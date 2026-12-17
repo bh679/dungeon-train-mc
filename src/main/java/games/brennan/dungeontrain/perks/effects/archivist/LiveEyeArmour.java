@@ -1,8 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.archivist;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.compat.vista.TvItems;
-import games.brennan.dungeontrain.event.LiveEyeHoldings;
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.PerkAttributeModifiers;
 import games.brennan.dungeontrain.perks.PerkEffect;
 import games.brennan.dungeontrain.perks.Perks;
@@ -21,7 +20,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
  * {@code ARMOR} modifier of its own id, so it stacks with Tank Armour; set when the rank changes, when the
  * player entity is fresh (login, respawn, dimension change) and whenever the head slot changes.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class LiveEyeArmour implements PerkEffect {
 
     /** Armour each rank adds while a Live Eye is worn. Balancing knob. */
@@ -69,8 +68,8 @@ public final class LiveEyeArmour implements PerkEffect {
 
     /** Which head item turns the perk on: a real Live Eye, a Vista TV worn as a hat, or neither. */
     static Head headOf(ItemStack head) {
-        if (LiveEyeHoldings.isRealEye(head)) return Head.EYE;
-        if (TvItems.isTv(head)) return Head.TV;
+        if (PerksHost.get().isLiveEye(head)) return Head.EYE;
+        if (PerksHost.get().isWornTv(head)) return Head.TV;
         return Head.NONE;
     }
 }

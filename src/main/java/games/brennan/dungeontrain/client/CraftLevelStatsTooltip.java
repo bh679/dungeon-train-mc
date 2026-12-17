@@ -1,7 +1,7 @@
-package games.brennan.dungeontrain.client.perks.feature;
+package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.client.perks.state.CraftLevelTierClient;
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.client.CraftLevelTierClient;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.TierOnePerks;
 import games.brennan.dungeontrain.perks.tier1.CraftLevelStats;
@@ -40,7 +40,7 @@ import java.util.Set;
  * <p>The Durability Tooltip mod's number gets the same treatment ({@code Durability: 250 → 305}) when
  * that mod is there and set to numbers. Its line is found by translation key, so nothing here needs it.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class CraftLevelStatsTooltip {
 
     /** Vanilla's and NeoForge's attribute line keys: argument 0 is the number, 1 the attribute name. */

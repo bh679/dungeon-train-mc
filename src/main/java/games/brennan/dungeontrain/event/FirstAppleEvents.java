@@ -1,4 +1,4 @@
-package games.brennan.dungeontrain.trainperks;
+package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.event.LuckyLootEvents;
 import games.brennan.dungeontrain.DungeonTrain;

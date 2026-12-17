@@ -1,7 +1,7 @@
-package games.brennan.dungeontrain.client.perks.feature;
+package games.brennan.dungeontrain.client.warlock;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.net.DungeonTrainNet;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.LightningPath;
 import games.brennan.dungeontrain.perks.effects.warlock.SummonLightningPacket;
@@ -34,7 +34,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
  * the first of those may cast, or holding on would pay for strike after strike; the rest of a press that
  * cast does nothing (no mining), and the rest of one that didn't keeps mining.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class SummonLightningInput {
 
     /** Attack was already down when the last tick ended, so an event now is a held button, not a press. */
@@ -70,7 +70,7 @@ public final class SummonLightningInput {
         Entity target = lookedAt(player);
         if (target == null) return;
         pressCast = true;
-        DungeonTrainNet.sendToServer(new SummonLightningPacket(target.getId()));
+        PacketDistributor.sendToServer(new SummonLightningPacket(target.getId()));
         event.setSwingHand(true);
         event.setCanceled(true);
     }

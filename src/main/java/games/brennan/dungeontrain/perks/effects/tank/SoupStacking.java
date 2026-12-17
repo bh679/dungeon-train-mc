@@ -1,10 +1,9 @@
 package games.brennan.dungeontrain.perks.effects.tank;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.PerkEffect;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.PerksGate;
-import games.brennan.dungeontrain.perks.StackStamp;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,7 +27,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * never stamped below its own count. The stamp never goes below the item's own default either, so a
  * Farmers' Delight install with its stackable soups on (16) is never cut down.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class SoupStacking implements PerkEffect {
 
     private static final int SWEEP_PERIOD_TICKS = 20;

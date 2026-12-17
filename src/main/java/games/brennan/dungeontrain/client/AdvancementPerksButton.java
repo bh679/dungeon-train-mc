@@ -1,9 +1,9 @@
-package games.brennan.dungeontrain.client.perks.feature;
+package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.draw.AdvancementWindowRow;
-import games.brennan.dungeontrain.client.DefaultAdvancementsTab;
 import games.brennan.dungeontrain.client.perks.state.PerkClientBalances;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.perks.PerksScreen;
 import net.minecraft.ChatFormatting;
@@ -34,7 +34,7 @@ import java.util.WeakHashMap;
  * Re-placed every frame, since Better Advancements only reports its window while drawing; hidden
  * until it has.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class AdvancementPerksButton {
 
     private static final Component LABEL = Component.translatable("gui.dungeontrain.perks.title");
@@ -57,7 +57,7 @@ public final class AdvancementPerksButton {
     @SubscribeEvent
     public static void onInit(ScreenEvent.Init.Post event) {
         Screen screen = event.getScreen();
-        if (!DefaultAdvancementsTab.isAdvancementsScreen(screen)) return;
+        if (!PerksClientHost.get().isAdvancementsScreen(screen)) return;
         if (!games.brennan.dungeontrain.perks.PerksGate.isOnClient()) return;
         Button button = new StarButton();
         button.setTooltip(Tooltip.create(TOOLTIP));

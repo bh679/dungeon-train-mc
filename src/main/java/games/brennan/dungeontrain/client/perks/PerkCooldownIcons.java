@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.registry.PerkMobEffects;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -35,7 +35,7 @@ import java.util.Map;
  * "Totem Ready" and no timer. Nothing of
  * Minecraft's is copied into the mod, and a resource pack's versions are what get drawn.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class PerkCooldownIcons {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -66,10 +66,10 @@ public final class PerkCooldownIcons {
 
     @SubscribeEvent
     public static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
-        register(event, ModMobEffects.TOTEM_COOLDOWN.get(), Icon.TOTEM);
-        register(event, ModMobEffects.SAVE_ALLY_COOLDOWN.get(), Icon.SAVE_ALLY);
-        register(event, ModMobEffects.CONVERT_COOLDOWN.get(), Icon.CONVERT);
-        register(event, ModMobEffects.CHEST_SENSE_COOLDOWN.get(), Icon.CHEST_SENSE);
+        register(event, PerkMobEffects.TOTEM_COOLDOWN.get(), Icon.TOTEM);
+        register(event, PerkMobEffects.SAVE_ALLY_COOLDOWN.get(), Icon.SAVE_ALLY);
+        register(event, PerkMobEffects.CONVERT_COOLDOWN.get(), Icon.CONVERT);
+        register(event, PerkMobEffects.CHEST_SENSE_COOLDOWN.get(), Icon.CHEST_SENSE);
     }
 
     @SubscribeEvent
@@ -129,7 +129,7 @@ public final class PerkCooldownIcons {
         try {
             NativeImage image = compose(key.icon(), Minecraft.getInstance().getResourceManager());
             if (!key.ready()) fade(image);
-            ResourceLocation location = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID,
+            ResourceLocation location = ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE,
                 "dynamic/perk_cooldown/" + key.icon().name().toLowerCase(java.util.Locale.ROOT) + (key.ready() ? "_ready" : ""));
             Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(image));
             BUILT.put(key, location);

@@ -14,7 +14,7 @@ import java.util.UUID;
  * are spent first; each paid one costs emeralds from the inventory, 1 for the first paid reroll of that
  * villager and doubling after (2, 4, 8, ...), with no cap. The price is per villager per life, not per
  * point. The roll is the one train villagers get at spawn
- * ({@link games.brennan.dungeontrain.difficulty.VillagerOfferRoll}), with Mending books always replaced
+ * ({@link games.brennan.dungeontrain.perks.host.PerksHost#rollTrades}), with Mending books always replaced
  * so rerolling can't farm Mending.
  *
  * <p>Uses are kept on the player's persistent data under {@link #STORE_KEY}, keyed by villager UUID (all

@@ -38,10 +38,6 @@ public final class ModMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<DriftGiftMenu>> DRIFT_GIFT =
         MENU_TYPES.register("drift_gift", () -> IMenuTypeExtension.create(DriftGiftMenu::fromNetwork));
 
-    /** Standless Brewing's pocket brewing stand; its bottle-slot count rides the open packet. */
-    public static final DeferredHolder<MenuType<?>, MenuType<games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewingMenu>> POCKET_BREWING =
-        MENU_TYPES.register("pocket_brewing", () -> IMenuTypeExtension.create(games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewingMenu::fromNetwork));
-
     /** The broker's consignment window; his name and the opening pane ride the open packet. */
     public static final DeferredHolder<MenuType<?>, MenuType<games.brennan.dungeontrain.trader.consign.ConsignmentMenu>> CONSIGNMENT =
         MENU_TYPES.register("consignment", () -> IMenuTypeExtension.create(games.brennan.dungeontrain.trader.consign.ConsignmentMenu::fromNetwork));

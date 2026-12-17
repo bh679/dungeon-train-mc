@@ -1,8 +1,7 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import games.brennan.dungeontrain.client.perks.host.SkyHost;
 import com.mojang.blaze3d.systems.RenderSystem;
-import games.brennan.dungeontrain.client.ShaderCompat;
-import games.brennan.dungeontrain.client.skybox.SkyboxStencil;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -64,8 +63,8 @@ public final class ConstellationClouds {
     /** Before the clouds: start stamping, if the patch is open. Returns whether it did. */
     public static boolean beginMark() {
         marked = false;
-        if (!ConstellationClient.patchOpen() || ShaderCompat.active() || !SkyboxStencil.isAvailable()) return false;
-        SkyboxStencil.beginMarkPass(BIT);
+        if (!ConstellationClient.patchOpen() || SkyHost.get().shadersActive() || !SkyHost.get().stencilAvailable()) return false;
+        SkyHost.get().beginMarkPass(BIT);
         marked = true;
         return true;
     }

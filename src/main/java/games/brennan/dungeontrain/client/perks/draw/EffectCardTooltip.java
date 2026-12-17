@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.perks.draw;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
@@ -51,7 +51,7 @@ public final class EffectCardTooltip {
 
     private static boolean isOurs(MobEffectInstance instance) {
         return instance.getEffect().unwrapKey()
-            .filter(key -> DungeonTrain.MOD_ID.equals(key.location().getNamespace()))
+            .filter(key -> PerksMod.NAMESPACE.equals(key.location().getNamespace()))
             .isPresent();
     }
 

@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import games.brennan.dungeontrain.perks.effects.alchemist.AlchemistPerks;
 import games.brennan.dungeontrain.perks.effects.archivist.ArchivistPerks;
-import games.brennan.dungeontrain.trainperks.builder.BuilderPerks;
 import games.brennan.dungeontrain.perks.effects.hoarder.HoarderPerks;
 import games.brennan.dungeontrain.perks.effects.speedster.SpeedsterPerks;
 import games.brennan.dungeontrain.perks.effects.tank.TankPerks;
@@ -67,7 +67,7 @@ public final class BuiltPerks {
             TankPerks.declare();
             SpeedsterPerks.declare();
             HoarderPerks.declare();
-            BuilderPerks.declare();
+            PerksHost.get().declarePerks(PerksHost.Slot.CLASS);
             AlchemistPerks.declare();
             games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.declare();
             declared = true;

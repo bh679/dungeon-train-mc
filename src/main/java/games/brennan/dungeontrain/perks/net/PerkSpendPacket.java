@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.net;
 
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.DungeonTrain;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.PerkActionGuard;
 import games.brennan.dungeontrain.perks.PerkBalances;
 import games.brennan.dungeontrain.perks.PerkDef;
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record PerkSpendPacket(String perkId) implements CustomPacketPayload {
 
     public static final Type<PerkSpendPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_spend"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_spend"));
 
     public static final StreamCodec<FriendlyByteBuf, PerkSpendPacket> STREAM_CODEC =
         StreamCodec.of((buf, p) -> buf.writeUtf(p.perkId == null ? "" : p.perkId, PerkUnlockPacket.MAX_ID_CHARS),
@@ -46,7 +46,7 @@ public record PerkSpendPacket(String perkId) implements CustomPacketPayload {
             if (id == null || id.isEmpty() || !PerkActionGuard.allow(player, id)) return;
             String refusal = refusal(player, id);
             if (refusal != null) {
-                DungeonTrainNet.sendTo(player, new PerkRefusedPacket(id, refusal));
+                PacketDistributor.sendToPlayer(player, new PerkRefusedPacket(id, refusal));
                 Perks.sync(player);
                 PerkBalances.sync(player);
                 return;

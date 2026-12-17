@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.alchemist;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record PocketBrewOpenPacket() implements CustomPacketPayload {
 
     public static final Type<PocketBrewOpenPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "pocket_brewing_open"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "pocket_brewing_open"));
 
     public static final StreamCodec<ByteBuf, PocketBrewOpenPacket> STREAM_CODEC = StreamCodec.unit(new PocketBrewOpenPacket());
 

@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks.compat;
 
-import games.brennan.dungeontrain.compat.DisposableCamera;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +13,7 @@ import net.minecraft.world.item.Items;
  *
  * <p>Not an item of DT's own: Exposure reads a film's photo size from the stack's
  * {@code exposure:film_frame_size} component, so this is the add-on's slide carrying that component.
- * Players never hold one: it is what a {@link DisposableCamera} comes loaded with. Both mods are
+ * Players never hold one: it is what a {@code DisposableCamera} comes loaded with. Both mods are
  * named by id — nothing here links against them.</p>
  */
 public final class FineInstantSlide {

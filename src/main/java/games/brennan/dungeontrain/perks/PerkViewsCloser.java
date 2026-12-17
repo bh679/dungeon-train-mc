@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.Util;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * server doesn't stretch it), wherever the player stands, so the point going in is seen first. A new apple in the meantime (points again) keeps them.
  * Server thread only.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PerkViewsCloser {
 
     /** Half a second: just past the longest star burst (0.4 s). The sky waits the same ({@code ConstellationGaze}). */

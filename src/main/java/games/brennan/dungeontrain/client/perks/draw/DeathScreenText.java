@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.client.perks.draw;
 
-import games.brennan.dungeontrain.client.NarrativeDeathScreen;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -13,7 +12,7 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 
 /**
- * How the death screen ({@link NarrativeDeathScreen}) draws its words and its train, shared so the
+ * How the death screen ({@code NarrativeDeathScreen}) draws its words and its train, shared so the
  * translation editor's death-screen preview draws them the same way — same wrap, offsets, colours
  * and white number figures — rather than an imitation that drifts.
  *

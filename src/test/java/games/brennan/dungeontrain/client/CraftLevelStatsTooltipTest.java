@@ -1,4 +1,4 @@
-package games.brennan.dungeontrain.client.perks.feature;
+package games.brennan.dungeontrain.client;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

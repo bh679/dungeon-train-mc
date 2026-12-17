@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
 import net.minecraft.Util;
@@ -85,7 +86,7 @@ public final class EngineStarDetails {
         g.pose().pushPose();
         g.pose().translate(x + CHIP_PAD, y + 1 + (CHIP_H - 1 - CHIP_ICON) / 2f, 0);
         g.pose().scale(CHIP_ICON / 16F, CHIP_ICON / 16F, 1F);
-        g.renderItem(new ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()), 0, 0);
+        g.renderItem(new ItemStack(PerkItems.COSMIC_APPLE.get()), 0, 0);
         g.pose().popPose();
         g.drawString(font, n, x + CHIP_PAD + CHIP_ICON + CHIP_GAP, y + (CHIP_H - 8) / 2 + 1, (a << 24) | 0xFFFFFF, false);
     }

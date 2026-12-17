@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.speedster;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -21,12 +21,12 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * {@code wind/WindPush}. All three run on both sides where the vanilla code does; they read the same synced
  * rank, so client prediction and server truth agree. Every handler is a no-op at rank 0.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class SpeedsterEvents {
 
     /** Our sprint-speed modifier; separate from vanilla's sprint modifier so the two never fight. */
     static final ResourceLocation SPRINT_SPEED_ID =
-            ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_sprint_speed");
+            ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_sprint_speed");
 
     private SpeedsterEvents() {}
 

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.PerkAttributeModifiers;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
@@ -66,7 +66,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>The cooldown and the last converted mob are top-level keys of the player's persistent data, so
  * they reset each life, as {@code RestockVillager}'s do.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class ConvertMobEvents {
 
     private static final Logger LOGGER = LogUtils.getLogger();

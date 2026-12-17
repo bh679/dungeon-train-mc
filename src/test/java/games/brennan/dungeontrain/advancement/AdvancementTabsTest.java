@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.advancement;
 
+import games.brennan.dungeontrain.trainperks.PerksLaunch;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.RepoPaths;
-import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -252,8 +252,8 @@ class AdvancementTabsTest {
         assertEquals(java.util.Set.of(DT_ID + "cosmic_apple", DT_ID + "celestial_bite", DT_ID + "violet_core"), added,
                 "launching perks adds exactly the apple chain");
         ResourceLocation apple = ResourceLocation.fromNamespaceAndPath("dungeontrain", DT + "cosmic_apple");
-        assertEquals(PerksGate.LAUNCHED, CompletionistAdvancement.isRequiredId(apple, Set.of(), true),
-                "the public rule follows PerksGate.LAUNCHED");
+        assertEquals(PerksLaunch.LAUNCHED, CompletionistAdvancement.isRequiredId(apple, Set.of(), true),
+                "the public rule follows PerksLaunch.LAUNCHED");
         assertFalse(StartAgainAdvancement.isWiped(apple, CompletionistAdvancement.isRequiredId(apple, Set.of(), true, false)));
         assertTrue(StartAgainAdvancement.isWiped(apple, CompletionistAdvancement.isRequiredId(apple, Set.of(), true, true)));
     }
