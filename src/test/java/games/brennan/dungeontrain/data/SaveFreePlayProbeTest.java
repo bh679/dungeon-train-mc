@@ -190,4 +190,36 @@ class SaveFreePlayProbeTest {
         world(dir, w -> w.markPerksTest());
         assertFalse(SaveFreePlayProbe.wasFreePlay(dir, PLAYER));
     }
+
+    // --- hadFreePlayBadge: the reasons that leave nothing else in the save ---
+
+    private static CompoundTag withEffect(CompoundTag player, String id) {
+        net.minecraft.nbt.ListTag effects = new net.minecraft.nbt.ListTag();
+        CompoundTag effect = new CompoundTag();
+        effect.putString(SaveFreePlayProbe.TAG_EFFECT_ID, id);
+        effects.add(effect);
+        player.put(SaveFreePlayProbe.TAG_EFFECTS, effects);
+        return player;
+    }
+
+    @Test
+    void theBadgeCountsInEitherCopyAndOnlyForItsOwnCheck(@TempDir Path dir) throws Exception {
+        level(dir, false, withEffect(playerTag(false, 0), SaveFreePlayProbe.FREE_PLAY_EFFECT));
+        player(dir, false, 0);
+        assertTrue(SaveFreePlayProbe.hadFreePlayBadge(dir, PLAYER), "the owner's copy in level.dat");
+        assertFalse(SaveFreePlayProbe.wasFreePlay(dir, PLAYER), "the Salvage card still asks the old question");
+
+        level(dir, false, playerTag(false, 0));
+        NbtIo.writeCompressed(withEffect(playerTag(false, 0), SaveFreePlayProbe.FREE_PLAY_EFFECT),
+            dir.resolve(SaveFreePlayProbe.PLAYERDATA_DIR).resolve(PLAYER + ".dat"));
+        assertTrue(SaveFreePlayProbe.hadFreePlayBadge(dir, PLAYER), "the player's own file");
+    }
+
+    @Test
+    void otherEffectsAndNoEffectsAreNoBadge(@TempDir Path dir) throws Exception {
+        assertFalse(SaveFreePlayProbe.hadFreePlayBadge(dir, PLAYER));
+        level(dir, false, withEffect(playerTag(false, 0), "dungeontrain:test_mode"));
+        player(dir, false, 0);
+        assertFalse(SaveFreePlayProbe.hadFreePlayBadge(dir, PLAYER));
+    }
 }

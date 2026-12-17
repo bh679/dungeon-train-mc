@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.data;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Was this save already a Free Play run when it was last written? Answered from the save files
@@ -56,6 +58,10 @@ public final class SaveFreePlayProbe {
     static final String TAG_ATTACHMENTS = "neoforge:attachments";
     static final String TAG_RUN_CHEATED = "dungeontrain:run_cheated";
     static final String TAG_GAME_TYPE = "playerGameType";
+    static final String TAG_EFFECTS = "active_effects";
+    static final String TAG_EFFECT_ID = "id";
+    /** The Free Play badge ({@code ModMobEffects.FREE_PLAY}), as vanilla saves it on the player. */
+    static final String FREE_PLAY_EFFECT = "dungeontrain:free_play";
     /** Vanilla {@code GameType} ids that taint a run: creative and spectator. */
     static final int GAME_TYPE_CREATIVE = 1;
     static final int GAME_TYPE_SPECTATOR = 3;
@@ -65,6 +71,19 @@ public final class SaveFreePlayProbe {
     /** True when the save shows any Free Play signal for {@code player}. */
     public static boolean wasFreePlay(Path levelDir, UUID player) {
         return worldAllowsCommands(levelDir) || worldFlaggedFreePlay(levelDir) || playerTainted(levelDir, player);
+    }
+
+    /**
+     * Was {@code player} wearing the Free Play badge when the save was last written? The badge is on
+     * for <em>every</em> reason a run is Free Play ({@code RunIntegrity#applyFreePlayEffect}), so this
+     * also catches the ones that live only in the running game and leave nothing else in the save:
+     * custom editor content, a changed config, an unapproved mod. Reads both copies of the player.
+     *
+     * <p>Kept out of {@link #wasFreePlay}: the Salvage card reopens the same world, where those causes
+     * are judged again. Only a run moving to a new world ({@code CrashNapBuilder}) needs this.</p>
+     */
+    public static boolean hadFreePlayBadge(Path levelDir, UUID player) {
+        return eitherPlayerCopy(levelDir, player, SaveFreePlayProbe::wearsFreePlayBadge);
     }
 
     /** The world's own permanent Free Play flags, from {@code data/dungeontrain_world.dat}. */
@@ -79,12 +98,17 @@ public final class SaveFreePlayProbe {
     }
 
     static boolean playerTainted(Path levelDir, UUID player) {
+        return eitherPlayerCopy(levelDir, player, SaveFreePlayProbe::tainted);
+    }
+
+    /** Does {@code test} hold for the player's own file, or for the owner's copy inside {@code level.dat}? */
+    private static boolean eitherPlayerCopy(Path levelDir, UUID player, Predicate<CompoundTag> test) {
         CompoundTag fromFile = read(levelDir.resolve(PLAYERDATA_DIR).resolve(player + ".dat"));
-        if (fromFile != null && tainted(fromFile)) return true;
+        if (fromFile != null && test.test(fromFile)) return true;
         CompoundTag level = read(levelDir.resolve(LEVEL_DAT));
         if (level == null || !level.contains(TAG_DATA, CompoundTag.TAG_COMPOUND)) return false;
         CompoundTag data = level.getCompound(TAG_DATA);
-        return data.contains(TAG_PLAYER, CompoundTag.TAG_COMPOUND) && tainted(data.getCompound(TAG_PLAYER));
+        return data.contains(TAG_PLAYER, CompoundTag.TAG_COMPOUND) && test.test(data.getCompound(TAG_PLAYER));
     }
 
     /**
@@ -122,6 +146,15 @@ public final class SaveFreePlayProbe {
     static boolean runCheated(CompoundTag playerTag) {
         return playerTag.contains(TAG_ATTACHMENTS, CompoundTag.TAG_COMPOUND)
             && playerTag.getCompound(TAG_ATTACHMENTS).getBoolean(TAG_RUN_CHEATED);
+    }
+
+    /** One copy of a player's NBT: the Free Play badge among its saved effects. */
+    static boolean wearsFreePlayBadge(CompoundTag playerTag) {
+        ListTag effects = playerTag.getList(TAG_EFFECTS, CompoundTag.TAG_COMPOUND);
+        for (int i = 0; i < effects.size(); i++) {
+            if (FREE_PLAY_EFFECT.equals(effects.getCompound(i).getString(TAG_EFFECT_ID))) return true;
+        }
+        return false;
     }
 
     /** One copy of a player's NBT: cheated attachment set, or a creative/spectator game mode. */

@@ -342,4 +342,21 @@ class CrashNapBuilderTest {
             "{\"worldId\":\"" + "ab".repeat(16) + "\",\"counter\":9,\"closed\":false,\"players\":{\"" + OWNER + "\":4}}");
         assertEquals(new games.brennan.dungeontrain.market.MarketHandOver("ab".repeat(16), 9, false, false, 4), built(build(dir)).market());
     }
+
+    /** Zantek2, 2026-12-17: custom content made the session Free Play, and only the badge was in the save. */
+    @Test
+    void aRunWithOnlyTheFreePlayBadgeGoesToTheFreePlaySlot(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        assertEquals("survival-hard", assertInstanceOf(CrashNapBuilder.Built.class, build(dir)).slot());
+        CompoundTag p = player(56_240.5, "minecraft:overworld", 14f, 0f);
+        ListTag effects = new ListTag();
+        CompoundTag badge = new CompoundTag();
+        badge.putString("id", "dungeontrain:free_play");
+        effects.add(badge);
+        p.put("active_effects", effects);
+        level(dir, p, HARD);
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertTrue(b.nap().cheated());
+        assertEquals("freeplay-hard", b.slot());
+    }
 }
