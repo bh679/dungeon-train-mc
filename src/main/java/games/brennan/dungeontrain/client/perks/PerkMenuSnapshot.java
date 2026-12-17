@@ -39,7 +39,7 @@ public record PerkMenuSnapshot(Map<String, Integer> unlocks, Map<String, Integer
             int kept = (int) Math.round(n * f);
             if (kept > 0) out.put(id, kept);
         });
-        return new PerkMenuSnapshot(unlocks, Map.copyOf(out), unlockPoints, activePoints);
+        return new PerkMenuSnapshot(unlocks, java.util.Collections.unmodifiableMap(out), unlockPoints, activePoints);
     }
 
     public Set<String> unlocked() {
