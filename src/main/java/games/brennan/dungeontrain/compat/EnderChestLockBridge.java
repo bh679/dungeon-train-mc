@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.player.DifficultyPartition;
+import games.brennan.dungeontrain.player.EnderChestCommit;
 import games.brennan.dungeontrain.player.EnderChestLabel;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.nbt.CompoundTag;
@@ -155,7 +156,7 @@ public final class EnderChestLockBridge {
             return;
         }
         ReopenedEnderChest.beforeSwap(player);
-        EnderChestStore.refreshSlot(player);
+        EnderChestCommit.swap(player, () -> EnderChestStore.refreshSlot(player));
         ReopenedEnderChest.rebase(player);
     }
 
@@ -175,6 +176,8 @@ public final class EnderChestLockBridge {
     static void settle(ServerPlayer player) {
         SETTLED.add(player.getUUID());
         engage(player);
+        // Only now: before the swap the live chest could still be another slot's own.
+        if (active) EnderChestCommit.joined(player);
     }
 
     /** {@code uuid} is logging out: ECP is about to save and evict them, so no more swaps. */
