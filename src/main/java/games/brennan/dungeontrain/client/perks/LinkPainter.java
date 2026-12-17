@@ -9,9 +9,9 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * Lines between stars, the web page's rules: a requirement link is a straight gradient line from
- * A's colour to B's; a chord is a dashed gold quadratic curve bulging away from the Engine; a
- * one-way chord marks its target with a small gold circle. Both ends locked greys a link out;
- * both ends active makes it thick and bright. A refused point's way back ({@link PathDenial}) goes red
+ * A's colour to B's; a chord is a dashed gold quadratic curve bulging away from the Engine, going
+ * solid once both its ends are active ({@link #dashed}); a one-way chord marks its target with a small
+ * gold circle. Both ends locked greys a link out; both ends active makes it thick and bright. A refused point's way back ({@link PathDenial}) goes red
  * and bright, easing back to its own look. A line fades in with the later of its two stars
  * ({@code perkFade}), so it draws only once both are there.
  */
@@ -58,8 +58,12 @@ final class LinkPainter {
                 int colour = SkyDraw.mix(locked ? SkyPalette.LOCKED_GREY : SkyPalette.GOLD, RED, red);
                 double alpha = lerp(locked ? 0.18 : active ? 0.9 : 0.36, 0.9, red);
                 double width = lerp(active ? 2.2 : Math.max(1.0, 1.0 * z), 2.2, red);
-                SkyDraw.dashedCurve(g, x1, y1, cx, cy, x2, y2, width, Math.max(2, 3 * z), Math.max(2, 4 * z),
-                    SkyDraw.withAlpha(colour, alpha * fade));
+                int argb = SkyDraw.withAlpha(colour, alpha * fade);
+                if (dashed(l.kind(), active)) {
+                    SkyDraw.dashedCurve(g, x1, y1, cx, cy, x2, y2, width, Math.max(2, 3 * z), Math.max(2, 4 * z), argb);
+                } else {
+                    SkyDraw.curve(g, x1, y1, cx, cy, x2, y2, width, argb);
+                }
                 if (l.oneWay()) {
                     SkyDraw.ring(g, x2, y2, SkyPalette.scaled(9, z, 5), 1, SkyDraw.withAlpha(colour, 0.6 * fade));
                 }
@@ -75,6 +79,15 @@ final class LinkPainter {
                 SkyDraw.line(g, x1, y1, x2, y2, width, SkyDraw.withAlpha(ca, alpha * fade), SkyDraw.withAlpha(cb, alpha * fade));
             }
         }
+    }
+
+    /**
+     * Whether a link draws as dashes: a chord, until both its ends hold points ({@code active}). On the
+     * death menu the points have drained by the time anything can be unlocked, so every chord is dashed
+     * again there: it still carries no unlocks.
+     */
+    static boolean dashed(PerkTree.LinkKind kind, boolean active) {
+        return kind == PerkTree.LinkKind.CROSS && !active;
     }
 
     private static double lerp(double from, double to, double t) {
