@@ -7,7 +7,7 @@
     "balance"
   ],
   "title": "Soul campfires heal slower, and everywhere",
-  "summary": "Soul campfires now heal 1 heart every 4 seconds, and they work in every dimension. They are also lit when you place them again.",
+  "summary": "Soul campfires now heal 1 heart every 4 seconds, and they work in every dimension. They no longer go out after healing. They are also lit when you place them again.",
   "highlights": [],
   "date": "2026-12-17",
   "released": false,
