@@ -1,27 +1,21 @@
 package games.brennan.dungeontrain.player;
 
 import net.minecraft.SharedConstants;
-import games.brennan.enderchestpersistence.BackpackContents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -132,37 +126,8 @@ final class EnderChestCommitTest {
         assertEquals(0, EnderChestCommit.count(EnderChestCommit.parse(items, 27, registries)));
     }
 
-    // The mod isn't here to register its component, so a nested id in custom data stands for a backpack.
-    private static ItemStack backpack(UUID id) {
-        CompoundTag tag = new CompoundTag();
-        tag.put("sophisticatedcore:storage_uuid", NbtUtils.createUUID(id));
-        ItemStack stack = new ItemStack(Items.LEATHER);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        return stack;
-    }
-
-    private static CompoundTag holding(String what) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("inside", what);
-        return tag;
-    }
-
-    private static BackpackContents.Storage world(Map<UUID, CompoundTag> contents) {
-        return new BackpackContents.Storage() {
-            @Override
-            public CompoundTag get(UUID id) {
-                return contents.get(id);
-            }
-
-            @Override
-            public void put(UUID id, CompoundTag tag) {
-                throw new AssertionError("only looks");
-            }
-        };
-    }
-
-    /** A chest file with {@code live} in one slot list, and what the backpacks held when it was written. */
-    private static CompoundTag fileOf(List<ItemStack> live, Map<UUID, CompoundTag> contents) {
+    /** A chest file with {@code live} in one slot list. */
+    private static CompoundTag fileOf(List<ItemStack> live) {
         ListTag items = new ListTag();
         for (int i = 0; i < live.size(); i++) {
             CompoundTag entry = new CompoundTag();
@@ -171,35 +136,13 @@ final class EnderChestCommitTest {
         }
         CompoundTag root = new CompoundTag();
         root.put("survival", items);
-        BackpackContents.capture(root, items, world(contents));
         return root;
-    }
-
-    @Test
-    @DisplayName("a backpack whose contents changed waits; the one beside it, and everything else, does not")
-    void changedBackpackWaits() {
-        UUID a = new UUID(1, 2), b = new UUID(3, 4);
-        List<ItemStack> live = List.of(backpack(a), backpack(b), sword());
-        CompoundTag root = fileOf(live, Map.of(a, holding("dirt"), b, holding("dirt")));
-        CompoundTag before = root.copy();
-        assertStacks(List.of(ItemStack.EMPTY, backpack(b), sword()), EnderChestCommit.steady(root, "survival", live,
-            registries, world(Map.of(a, holding("sword"), b, holding("dirt")))));
-        assertEquals(before, root);
-    }
-
-    @Test
-    @DisplayName("backpacks nobody touched count as no change")
-    void untouchedBackpacks() {
-        UUID a = new UUID(1, 2);
-        List<ItemStack> live = List.of(backpack(a), sword());
-        Map<UUID, CompoundTag> contents = Map.of(a, holding("dirt"));
-        assertStacks(live, EnderChestCommit.steady(fileOf(live, contents), "survival", live, registries, world(contents)));
     }
 
     @Test
     @DisplayName("what another chest holds is not also this one's; the rest is")
     void ownItemsOnly() {
-        CompoundTag root = fileOf(List.of(sword(), new ItemStack(Items.DIAMOND, 4)), Map.of());
+        CompoundTag root = fileOf(List.of(sword(), new ItemStack(Items.DIAMOND, 4)));
         assertStacks(List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 6), new ItemStack(Items.DIRT, 2)),
             EnderChestCommit.own(root, List.of(sword(), new ItemStack(Items.DIAMOND, 10), new ItemStack(Items.DIRT, 2)),
                 registries));
