@@ -44,7 +44,7 @@ import java.util.Map;
  * precedent that "worldAABB() returns the rendered post-transform position,
  * not the storage coords — iterate the plot's loaded chunks instead".</p>
  *
- * <p>A campfire's healing is limited: see {@link SoulCampfireBurnout}.</p>
+ * <p>A campfire's healing can be limited: see {@link SoulCampfireBurnout} (off for now).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class SoulCampfireHealEvents {
@@ -55,21 +55,19 @@ public final class SoulCampfireHealEvents {
     /** A miss logs per nearby ship per scan; one summary per window keeps a dev log readable. */
     private static final ThrottledLog MISS_LOG = new ThrottledLog(10_000);
 
-    /** Tick interval between scans for nearby lit soul campfires. */
-    private static final int SCAN_PERIOD_TICKS = 40;
+    /** Ticks between scans for nearby lit soul campfires. Each scan heals 1 HP, so this sets the speed: 1 heart per 4 s. */
+    static final int SCAN_PERIOD_TICKS = 40;
     /** Horizontal scan radius around the player's feet. */
     private static final int RADIUS_H = 2;
     /** Vertical scan radius — same as horizontal for a tight 5×5×5 cube. */
     private static final int RADIUS_V = 2;
-
-    private static int tickCounter = 0;
 
     private SoulCampfireHealEvents() {}
 
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (Math.floorMod(tickCounter++, SCAN_PERIOD_TICKS) != 0) return;
+        if (!isScanTick(level.getServer().getTickCount())) return;
 
         for (ServerPlayer player : level.players()) {
             if (player.isDeadOrDying() || player.isSpectator() || player.isCreative()) continue;
@@ -82,6 +80,14 @@ public final class SoulCampfireHealEvents {
                 applyWarmth(player);
             }
         }
+    }
+
+    /**
+     * Pure: whether this server tick scans. It has to be the server's clock: this event runs once per
+     * dimension, so a counter of our own runs faster with each dimension and can skip some entirely.
+     */
+    static boolean isScanTick(int serverTick) {
+        return Math.floorMod(serverTick, SCAN_PERIOD_TICKS) == 0;
     }
 
     private static void applyWarmth(ServerPlayer player) {
