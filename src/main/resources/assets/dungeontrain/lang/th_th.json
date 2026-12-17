@@ -3080,6 +3080,7 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan ตรวจรายงานการแฮกของคุณแล้ว: คุณเก็บไว้ได้ ตอนนี้มันถูกทำเครื่องหมายว่า แฮก, ยืนยันแล้ว",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan ตรวจรายงานการแฮกของคุณแล้ว: คุณเก็บไว้ได้ เครื่องหมาย แฮก, ยืนยันแล้ว จะขึ้นเมื่อคุณเปิดที่ที่มันอยู่หรือหยิบมันขึ้นมา",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan ตรวจรายงานการแฮกของคุณแล้ว ขอบคุณที่รายงาน",
+  "chat.dungeontrain.hack_report.removed": "Brennan ตรวจไอเทมที่ถูกแฮกที่คุณมีแล้ว: %s ไอเทมนี้ถูกลบออกแล้ว",
   "chat.dungeontrain.hack_report.reply": "Brennan ตอบกลับ:",
   "chat.dungeontrain.hack_report.reply_only": "Brennan ตอบกลับรายงานการแฮกของคุณ:",
   "screen.dungeontrain.hack_report_picker.title": "รายงานไอเทมที่แฮก: เลือกไอเทม",
