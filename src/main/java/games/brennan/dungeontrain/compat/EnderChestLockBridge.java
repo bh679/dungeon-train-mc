@@ -110,7 +110,7 @@ public final class EnderChestLockBridge {
 
     /**
      * Is {@code player} locked onto the Free Play Ender Chest? True for every cause of Free Play but one: in
-     * a world that never finished saving they keep their own chest, which then takes only what they were
+     * a world that never finished saving, and whose run was Ranked until then, they keep their own chest, which then takes only what they were
      * carrying ({@link ReopenedEnderChest}).
      */
     public static boolean usesFreePlayChest(ServerPlayer player) {
