@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "256"; // 256: FlowerPlantedPacket
+    public static final String PROTOCOL_VERSION = "257"; // 257: CometPacket hitTrain
 
     private DungeonTrainNet() {}
 
