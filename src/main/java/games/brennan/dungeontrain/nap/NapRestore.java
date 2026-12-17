@@ -1,10 +1,7 @@
 package games.brennan.dungeontrain.nap;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -101,10 +98,10 @@ public final class NapRestore {
         store.save(p.player(), p.slot(), p.nap());
     }
 
-    /** The nap in a nap file's bytes, ignoring the seal; null when it holds none. */
+    /** The nap in a nap file's bytes, ignoring the seal; null when it holds none or is over {@link NapSeal#MAX_RESTORED_BYTES}. */
     static NapSnapshot read(byte[] file) {
         try {
-            CompoundTag root = NbtIo.readCompressed(new ByteArrayInputStream(file), NbtAccounter.unlimitedHeap());
+            CompoundTag root = NapSeal.readFile(file, NapSeal.MAX_RESTORED_BYTES);
             CompoundTag body = NapSeal.bodyIgnoringSeal(root);
             return body == null ? null : NapSnapshot.fromTag(body);
         } catch (IOException | RuntimeException e) {

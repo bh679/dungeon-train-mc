@@ -852,6 +852,11 @@
     "minLevel": 10,
     "mode": "bedrock"
   },
+  "tntspleef": {
+    "weight": 2,
+    "minLevel": 2,
+    "mode": "void/exact/off/off/off/none/sealed/0/1"
+  },
   "traineditor": {
     "weight": 1,
     "minLevel": 5,
