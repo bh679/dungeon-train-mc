@@ -1,6 +1,6 @@
 {
-  "id": "market-fix-1216",
-  "version": "0.2492.0",
+  "id": "market-fix-1217",
+  "version": "0.2499.0",
   "type": "fix",
   "tags": [
     "fix"
@@ -8,7 +8,7 @@
   "title": "Market fix",
   "summary": "A small market fix.",
   "highlights": [],
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "released": false,
   "released_in": null,
   "released_at": null
