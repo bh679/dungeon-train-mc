@@ -1,0 +1,16 @@
+{
+  "id": "soul-campfires-steady-heal",
+  "version": "0.2530.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Soul campfires heal slower, and everywhere",
+  "summary": "Soul campfires now heal 1 heart every 4 seconds, and they work in every dimension. They are also lit when you place them again.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
