@@ -29,6 +29,7 @@ class MailSourcesTakeTest {
     void unregister() {
         MailSources.register(null);
         MailSources.registerNotes(null);
+        MailSources.registerFlowers(null);
     }
 
     private static final class Recording implements MailSource {
@@ -115,6 +116,28 @@ class MailSourcesTakeTest {
         MailSources.register(new Letters(List.of("7"), List.of()));
         MailSources.registerNotes(new Letters(List.of("note-3"), List.of()));
         assertEquals("note-3", MailSources.take(null).orElseThrow().letterId());
+    }
+
+    @Test
+    void flowerBooksComeLastAndAloneAreEnough() {
+        Letters flowers = new Letters(List.of("flowers-5"), List.of());
+        MailSources.registerFlowers(flowers);
+        assertTrue(MailSources.hasUnheldMail(null));
+        assertEquals("flowers-5", MailSources.take(null).orElseThrow().letterId());
+        MailSources.register(new Letters(List.of("7"), List.of()));
+        assertEquals("7", MailSources.take(null).orElseThrow().letterId());
+        MailSources.held(null, "7");
+        MailSources.held(null, "flowers-5");
+        assertEquals(List.of("flowers-5"), flowers.held);
+        assertTrue(MailSources.take(null).isEmpty());
+    }
+
+    @Test
+    void flowerLetterIds() {
+        assertEquals(java.util.OptionalInt.of(5), FlowerTributeMailSource.bookId("flowers-5"));
+        for (String other : new String[] {"5", "note-5", "stub-5", "flowers-", "flowers-0", "flowers-x", null}) {
+            assertEquals(java.util.OptionalInt.empty(), FlowerTributeMailSource.bookId(other));
+        }
     }
 
     @Test

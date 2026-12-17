@@ -66,6 +66,8 @@ public final class PlayerPlayedMarker {
     private static final String KEY_READ_CURSED_STORIES = "cursed_stories_read";
     /** Comma-joined set of top-level welcome-book basenames this player has read (see StartingBookTiers). */
     private static final String KEY_READ_WELCOME_BOOKS = "welcome_books_read";
+    /** Books of flowers already handed over ({@link FlowerTributePool}). */
+    private static final String KEY_FLOWER_BOOKS_TAKEN = "flower_books_taken";
 
     private PlayerPlayedMarker() {}
 
@@ -180,6 +182,20 @@ public final class PlayerPlayedMarker {
     }
 
     /**
+     * The books of flowers this player was already handed on this installation, so none comes twice while the relay
+     * has yet to hear of it. Per-installation for the same reason as {@link #readCursedStories}.
+     */
+    public static Set<String> flowerBooksTaken(UUID uuid) {
+        return new LinkedHashSet<>(read(uuid).flowerBooksTaken);
+    }
+
+    /** Record that the flower book {@code latch} was handed over. Idempotent. */
+    public static void markFlowerBookTaken(UUID uuid, String latch) {
+        State state = read(uuid);
+        if (state.flowerBooksTaken.add(latch)) write(uuid, state);
+    }
+
+    /**
      * Basenames of the top-level welcome books this player has read on this installation (empty
      * when none). Per-installation for the same reason as {@link #readCursedStories}: every death
      * starts a new world, and the tiers must carry on across them.
@@ -241,6 +257,7 @@ public final class PlayerPlayedMarker {
         Set<String> seenDimensionVariants = new LinkedHashSet<>();
         Set<String> readCursedStories = new LinkedHashSet<>();
         Set<String> readWelcomeBooks = new LinkedHashSet<>();
+        Set<String> flowerBooksTaken = new LinkedHashSet<>();
     }
 
     private static State read(UUID uuid) {
@@ -259,6 +276,7 @@ public final class PlayerPlayedMarker {
         state.seenDimensionVariants = parseKeySet(props.getProperty(KEY_SEEN_DIMENSION));
         state.readCursedStories = parseKeySet(props.getProperty(KEY_READ_CURSED_STORIES));
         state.readWelcomeBooks = parseKeySet(props.getProperty(KEY_READ_WELCOME_BOOKS));
+        state.flowerBooksTaken = parseKeySet(props.getProperty(KEY_FLOWER_BOOKS_TAKEN));
         return state;
     }
 
@@ -270,6 +288,7 @@ public final class PlayerPlayedMarker {
         props.setProperty(KEY_SEEN_DIMENSION, String.join(",", state.seenDimensionVariants));
         props.setProperty(KEY_READ_CURSED_STORIES, String.join(",", state.readCursedStories));
         props.setProperty(KEY_READ_WELCOME_BOOKS, String.join(",", state.readWelcomeBooks));
+        props.setProperty(KEY_FLOWER_BOOKS_TAKEN, String.join(",", state.flowerBooksTaken));
         try {
             Files.createDirectories(path.getParent());
             try (OutputStream out = Files.newOutputStream(path)) {

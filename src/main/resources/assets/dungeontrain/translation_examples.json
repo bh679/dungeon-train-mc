@@ -18771,6 +18771,32 @@
       ]
     }
   },
+  "book.dungeontrain.flower_tribute.cover": {
+    "1": {
+      "label": "the dead player the flowers were planted for",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "book.dungeontrain.flower_tribute.count.one": {
+    "1": {
+      "label": "how many flowers were planted",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "book.dungeontrain.flower_tribute.count.other": {
+    "1": {
+      "label": "how many flowers were planted",
+      "examples": [
+        "2",
+        "14"
+      ]
+    }
+  },
   "chat.dungeontrain.live_honour.hover": {
     "1": {
       "label": "the Minecraft player name of someone who just died in the stream's chat",
