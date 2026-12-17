@@ -118,6 +118,7 @@ public final class RunIntegrity {
             || CheatModIntegrity.isSessionFreePlay()
             || UnapprovedModIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
+            || EditorContentIntegrity.isWorldFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
@@ -214,6 +215,7 @@ public final class RunIntegrity {
         return AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
+            || EditorContentIntegrity.isWorldFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
@@ -389,6 +391,8 @@ public final class RunIntegrity {
         }
         if (EditorContentIntegrity.isSessionFreePlay()) {
             causes.add(sessionCause("custom_content", EditorContentIntegrity.contentPackageNames()));
+        } else if (EditorContentIntegrity.isWorldFreePlay()) {
+            causes.add(sessionCause("custom_content_played", List.of()));
         }
         if (OperatorIntegrity.isSessionFreePlay()) {
             // Names the operators, which matters most here: this is the one taint a player can be
