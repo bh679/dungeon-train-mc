@@ -1341,6 +1341,7 @@ public final class AchievementEvents {
         if (AdvancementProfiles.record(player, advancement)) {
             LOGGER.info("[DungeonTrain] Wrote global achievement {} for {}",
                 id, player.getName().getString());
+            games.brennan.dungeontrain.backup.PlayerBackupEvents.progressChanged(player);
         }
         // A genuine (non-replay) Dungeon Train gameplay-advancement earn. Scoped to
         // dungeontrain:* (persistence above covers every namespace; without this guard

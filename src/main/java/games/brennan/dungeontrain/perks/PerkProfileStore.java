@@ -28,8 +28,9 @@ import java.util.UUID;
  * <p>A partition's tag holds its unlock levels, plus the active ranks and apple points parked there
  * while the player is on another difficulty (see {@link PerkProfiles#swap}).</p>
  *
- * <p>Nothing is cached: the file is tiny and only touched on a login, a purchase or a difficulty
- * change. Server thread only. A file that won't parse is moved aside, not overwritten.</p>
+ * <p>Every read and write goes to the file, which is tiny and only touched on a login, a purchase or a
+ * difficulty change. Backups run more often, so they use the copy the last read or write left
+ * ({@link #allUnlocks}). Server thread only. A file that won't parse is moved aside, not overwritten.</p>
  */
 final class PerkProfileStore {
 
@@ -67,6 +68,29 @@ final class PerkProfileStore {
 
     static Map<String, Integer> unlocks(UUID uuid, String partition) {
         return unlocksIn(read(uuid), partition);
+    }
+
+    /** Last contents seen per player, for {@link #allUnlocks} only. Never mutated: every write makes a new root. */
+    private static final Map<UUID, CompoundTag> LAST_SEEN = new java.util.HashMap<>();
+
+    /** Every profile's unlock levels, for a backup. Reads the file once per player, then answers from memory. */
+    static Map<String, Map<String, Integer>> allUnlocks(UUID uuid) {
+        CompoundTag root = LAST_SEEN.get(uuid);
+        return allUnlocksIn(root != null ? root : read(uuid));
+    }
+
+    /** Raise each profile to the higher of its levels and {@code restored}'s; returns how many perks went up. */
+    static int mergeUnlocks(UUID uuid, Map<String, Map<String, Integer>> restored) {
+        CompoundTag root = read(uuid);
+        CompoundTag next = withHigherUnlocks(root, restored);
+        int raised = raisedBetween(root, next);
+        if (raised > 0) write(uuid, next);
+        return raised;
+    }
+
+    /** Server stopped: the title screen's tools may change the files before the next world. */
+    static void forgetSeen() {
+        LAST_SEEN.clear();
     }
 
     static void setUnlockLevel(UUID uuid, String partition, String perkId, int level) {
@@ -186,6 +210,35 @@ final class PerkProfileStore {
         return next;
     }
 
+    static Map<String, Map<String, Integer>> allUnlocksIn(CompoundTag root) {
+        Map<String, Map<String, Integer>> out = new LinkedHashMap<>();
+        for (String partition : root.getAllKeys()) {
+            Map<String, Integer> levels = unlocksIn(root, partition);
+            if (!levels.isEmpty()) out.put(partition, levels);
+        }
+        return out;
+    }
+
+    static CompoundTag withHigherUnlocks(CompoundTag root, Map<String, Map<String, Integer>> restored) {
+        CompoundTag next = root;
+        for (Map.Entry<String, Map<String, Integer>> e : restored.entrySet()) {
+            next = withUnlocks(next, e.getKey(), PerkProfiles.higherOf(unlocksIn(next, e.getKey()), e.getValue()));
+        }
+        return next;
+    }
+
+    /** How many perks stand higher in {@code after} than in {@code before}, over every profile. */
+    static int raisedBetween(CompoundTag before, CompoundTag after) {
+        int raised = 0;
+        for (Map.Entry<String, Map<String, Integer>> e : allUnlocksIn(after).entrySet()) {
+            Map<String, Integer> was = unlocksIn(before, e.getKey());
+            for (Map.Entry<String, Integer> perk : e.getValue().entrySet()) {
+                if (perk.getValue() > was.getOrDefault(perk.getKey(), 0)) raised++;
+            }
+        }
+        return raised;
+    }
+
     static Map<String, Integer> unlocksIn(CompoundTag root, String partition) {
         return readInts(root.getCompound(partition).getCompound(TAG_UNLOCKS));
     }
@@ -240,6 +293,12 @@ final class PerkProfileStore {
     // ---- disk ----
 
     private static CompoundTag read(UUID uuid) {
+        CompoundTag root = readFile(uuid);
+        LAST_SEEN.put(uuid, root);
+        return root;
+    }
+
+    private static CompoundTag readFile(UUID uuid) {
         Path path = file(uuid);
         if (!Files.isRegularFile(path)) return new CompoundTag();
         try {
@@ -261,6 +320,7 @@ final class PerkProfileStore {
 
     /** Write beside the file and move over it, so a crash mid-write can't cost the player every unlock. */
     private static void write(UUID uuid, CompoundTag root) {
+        LAST_SEEN.put(uuid, root);
         Path path = file(uuid);
         try {
             Files.createDirectories(path.getParent());

@@ -195,4 +195,22 @@ final class InventoryRestoreClientTest {
         org.junit.jupiter.api.Assertions.assertTrue(a.matches("[0-9a-f]{32}"));
         org.junit.jupiter.api.Assertions.assertNotEquals(a, InventoryRestoreClient.newNonce());
     }
+
+    @Test
+    @DisplayName("a progress-only restore is usable, an older answer has none, and the ack carries the counts")
+    void progress() {
+        InventoryRestoreClient.Restore r = InventoryRestoreClient.parse(
+            "{\"ok\":true,\"restore\":{\"id\":\"r1\",\"progress\":{\"v\":1,\"perks\":{\"normal\":{\"health\":2}}}}}");
+        assertEquals(2, r.progress().perks().get("normal").get("health"));
+        org.junit.jupiter.api.Assertions.assertFalse(r.hasItems());
+        InventoryRestoreClient.Restore old = InventoryRestoreClient.parse("{\"ok\":true,\"restore\":{\"id\":\"r\",\"xpLevels\":3}}");
+        assertNull(old.progress());
+        org.junit.jupiter.api.Assertions.assertTrue(old.hasItems());
+        assertNull(InventoryRestoreClient.parse("{\"ok\":true,\"restore\":{\"id\":\"r\",\"progress\":{\"v\":1}}}"));
+        String ack = InventoryRestoreClient.ackBody(java.util.UUID.randomUUID(), "r1",
+            new InventoryRestoreClient.Outcome(true, null, 0, 0, 0).withProgress(4, 1));
+        com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(ack).getAsJsonObject();
+        assertEquals(4, o.get("advancementsAdded").getAsInt());
+        assertEquals(1, o.get("perksRaised").getAsInt());
+    }
 }

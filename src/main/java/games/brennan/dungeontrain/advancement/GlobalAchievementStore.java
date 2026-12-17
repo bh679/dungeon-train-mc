@@ -26,11 +26,13 @@ import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -128,6 +130,8 @@ public final class GlobalAchievementStore {
 
         Profile withGranted(Set<ResourceLocation> ids) { return new Profile(ids, absorbed, tainted); }
         Profile withAbsorbed(Set<ResourceLocation> ids) { return new Profile(granted, ids, tainted); }
+        /** The same ids, none of them vouched for. */
+        Profile onTrust() { return new Profile(Set.of(), all(), false); }
         Profile asTainted() { return new Profile(granted, absorbed, true); }
     }
 
@@ -267,26 +271,35 @@ public final class GlobalAchievementStore {
     }
 
     static Read readJudged(Path path, UUID uuid, String partition) {
-        if (!Files.isRegularFile(path)) return Read.NONE;
+        Parsed parsed = parse(path, uuid, partition);
+        if (parsed == null) return Read.NONE;
+        Profile profile = judged(parsed.profile(), parsed.verdict(), uuid, path);
+        return new Read(profile, profile.tainted() || (parsed.verdict().verified() && parsed.verdict().unsealed()));
+    }
+
+    /** A file's contents and what its seal says, before anything is done about it. */
+    private record Parsed(Profile profile, SealedJson.Verdict verdict) {}
+
+    /** Read one file; null when it is missing or malformed. Marks and changes nothing. */
+    private static Parsed parse(Path path, UUID uuid, String partition) {
+        if (!Files.isRegularFile(path)) return null;
         JsonElement element;
         try (Reader reader = Files.newBufferedReader(path)) {
             element = JsonParser.parseReader(reader);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] GlobalAchievementStore: I/O error reading {}: {}", path, e.getMessage());
-            return Read.NONE;
+            return null;
         }
         var result = Data.CODEC.parse(JsonOps.INSTANCE, element);
         if (result.error().isPresent() || !element.isJsonObject()) {
             LOGGER.warn("[DungeonTrain] GlobalAchievementStore: failed to parse {}: {}",
                 path, result.error().map(e -> e.message()).orElse("not an object"));
-            return Read.NONE;
+            return null;
         }
         Data data = result.result().orElse(Data.EMPTY);
         SealedJson.Verdict verdict = SealedJson.verify(element.getAsJsonObject(),
             SealedJson.scope(SEAL_STORE, uuid, partition), path);
-        Profile profile = judged(new Profile(new LinkedHashSet<>(data.granted()), new LinkedHashSet<>(data.absorbed()), false),
-            verdict, uuid, path);
-        return new Read(profile, profile.tainted() || (verdict.verified() && verdict.unsealed()));
+        return new Parsed(new Profile(new LinkedHashSet<>(data.granted()), new LinkedHashSet<>(data.absorbed()), false), verdict);
     }
 
     /** Apply a read's verdict to the profile it read. Package-private for tests. */
@@ -303,9 +316,7 @@ public final class GlobalAchievementStore {
                 LOGGER.error("[DungeonTrain] GlobalAchievementStore: {} for {} has no seal and was written after "
                     + "this install began sealing; its {} advancement(s) are kept but not vouched for.",
                     path.getFileName(), uuid, profile.granted().size());
-                Set<ResourceLocation> absorbed = new LinkedHashSet<>(profile.absorbed());
-                absorbed.addAll(profile.granted());
-                return new Profile(Set.of(), absorbed, false);
+                return profile.onTrust();
             }
             default -> {
                 if (verdict.tainted()) {
@@ -459,6 +470,41 @@ public final class GlobalAchievementStore {
             }
         }
         return removed;
+    }
+
+    // ---------------- Backup ----------------
+
+    /** Is {@code key} a partition a player can have a file for? */
+    static boolean isPartition(String key) {
+        return ALL_PARTITIONS.contains(key);
+    }
+
+    /**
+     * Every non-empty partition {@code playerUuid} has, for a backup. Runs on the writer thread, behind
+     * every write queued so far, so it can't collide with one. Judges a file's seal as a normal read does
+     * but marks, caches and writes nothing: it also runs after logout has dropped the player.
+     */
+    static CompletableFuture<Map<String, Profile>> snapshot(UUID playerUuid) {
+        return CompletableFuture.supplyAsync(() -> {
+            Map<String, Profile> out = new LinkedHashMap<>();
+            for (String partition : ALL_PARTITIONS) {
+                Profile profile = peek(new Key(playerUuid, partition));
+                if (!profile.all().isEmpty()) out.put(partition, profile);
+            }
+            return out;
+        }, WRITER);
+    }
+
+    private static Profile peek(Key key) {
+        Profile pending = PENDING.get(key);
+        if (pending != null) return pending;
+        Parsed parsed = parse(resolver.apply(key.uuid(), key.partition()), key.uuid(), key.partition());
+        if (parsed == null) return Profile.EMPTY;
+        return switch (parsed.verdict().provenance()) {
+            case TAMPERED -> parsed.profile().asTainted();
+            case UNVERIFIED -> parsed.profile().onTrust();
+            default -> parsed.verdict().tainted() ? parsed.profile().asTainted() : parsed.profile();
+        };
     }
 
     // ---------------- Cache + background writer ----------------

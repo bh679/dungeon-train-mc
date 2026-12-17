@@ -828,6 +828,7 @@
       "item.dungeontrain.restore_chest",
       "chat.dungeontrain.restore.waiting",
       "chat.dungeontrain.restore.applied",
+      "chat.dungeontrain.restore.progress",
       "chat.dungeontrain.restore.applied_with_chest",
       "item.dungeontrain.player_album.name",
       "item.dungeontrain.player_album.name_numbered",
