@@ -5,6 +5,8 @@ import games.brennan.dungeontrain.data.PlayerDataPaths;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import org.slf4j.Logger;
 
@@ -36,6 +38,8 @@ final class PerkProfileStore {
     static final String TAG_UNLOCKS = "Unlocks";
     static final String TAG_PARKED_ACTIVE = "ParkedActive";
     static final String TAG_PARKED_POINTS = "ParkedPoints";
+    /** The parked perks in the order they were activated, which the {@link #TAG_PARKED_ACTIVE} compound forgets. */
+    static final String TAG_PARKED_ORDER = "ParkedOrder";
     /** The perks each past life activated ({@link PerkLifeHistory}): at the root for real play, inside a partition for tests. */
     static final String TAG_PAST_LIVES = "PastLives";
     /** Set once the player has taken a Cosmic Apple from a chest, in any life ({@link FirstAppleBoost}). */
@@ -188,7 +192,9 @@ final class PerkProfileStore {
 
     static Parked parkedIn(CompoundTag root, String partition) {
         CompoundTag tag = root.getCompound(partition);
-        return new Parked(readInts(tag.getCompound(TAG_PARKED_ACTIVE)), tag.getInt(TAG_PARKED_POINTS));
+        ListTag order = tag.getList(TAG_PARKED_ORDER, Tag.TAG_STRING);
+        return new Parked(PerkState.ordered(readInts(tag.getCompound(TAG_PARKED_ACTIVE)),
+            order.stream().map(Tag::getAsString).toList()), tag.getInt(TAG_PARKED_POINTS));
     }
 
     static CompoundTag withUnlockLevel(CompoundTag root, String partition, String perkId, int level) {
@@ -209,6 +215,9 @@ final class PerkProfileStore {
         CompoundTag next = root.copy();
         CompoundTag tag = next.getCompound(partition);
         tag.put(TAG_PARKED_ACTIVE, writeInts(parked.active()));
+        ListTag order = new ListTag();
+        parked.active().keySet().forEach(id -> order.add(StringTag.valueOf(id)));
+        tag.put(TAG_PARKED_ORDER, order);
         tag.putInt(TAG_PARKED_POINTS, parked.points());
         next.put(partition, tag);
         return next;
