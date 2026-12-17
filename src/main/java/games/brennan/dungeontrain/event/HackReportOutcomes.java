@@ -197,6 +197,8 @@ public final class HackReportOutcomes {
                     if (online == null) return;
                     HackReports.offerHeld(online);
                     HackRemovals.set(uuid, removals, System.currentTimeMillis() + ORDERS_LAPSE_MS);
+                    // An earlier keep still waiting for its item must not protect what is now to be removed.
+                    for (HackRemovals.Order order : removals) HackKeepMarks.forget(online, order.fingerprint());
                     if (!outcomes.isEmpty()) deliver(online, outcomes);
                 });
             });

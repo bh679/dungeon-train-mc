@@ -34,6 +34,11 @@ public final class HackKeepMarks {
         add(persisted(player), keep);
     }
 
+    /** Drop a remembered keep: Brennan has since decided otherwise. */
+    public static void forget(ServerPlayer player, String fingerprint) {
+        if (hasPending(player)) remove(persisted(player), fingerprint);
+    }
+
     /** Whether {@code player} has a keep still waiting for its item. */
     public static boolean hasPending(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
