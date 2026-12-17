@@ -195,4 +195,14 @@ final class EnderChestCommitTest {
         Map<UUID, CompoundTag> contents = Map.of(a, holding("dirt"));
         assertStacks(live, EnderChestCommit.steady(fileOf(live, contents), "survival", live, registries, world(contents)));
     }
+
+    @Test
+    @DisplayName("what another chest holds is not also this one's; the rest is")
+    void ownItemsOnly() {
+        CompoundTag root = fileOf(List.of(sword(), new ItemStack(Items.DIAMOND, 4)), Map.of());
+        assertStacks(List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 6), new ItemStack(Items.DIRT, 2)),
+            EnderChestCommit.own(root, List.of(sword(), new ItemStack(Items.DIAMOND, 10), new ItemStack(Items.DIRT, 2)),
+                registries));
+        assertStacks(List.of(sword()), EnderChestCommit.own(new CompoundTag(), List.of(sword()), registries));
+    }
 }

@@ -62,14 +62,38 @@ public final class EnderChestCommit {
         SLOTS.put(player.getUUID(), EnderChestLockBridge.effectiveSlotKey(player));
     }
 
-    /** The live chest may be about to be swapped, which writes it: save the player first if it will be. */
-    public static void beforeSwap(ServerPlayer player) {
-        beforeSwap(player, EnderChestLockBridge.effectiveSlotKey(player));
+    /**
+     * Run {@code swap}, which may put another chest in the live one's place and write both. If it will, the
+     * player is saved first; and once more after, as that save said which chest they get next time while
+     * still holding the last one's items.
+     */
+    public static void swap(ServerPlayer player, Runnable swap) {
+        boolean saved = saveBeforeSwap(player, EnderChestLockBridge.effectiveSlotKey(player));
+        swap.run();
+        settled(player);
+        if (saved) MarketSave.now(player);
     }
 
-    private static void beforeSwap(ServerPlayer player, String next) {
+    private static boolean saveBeforeSwap(ServerPlayer player, String next) {
         String slot = SLOTS.get(player.getUUID());
-        if (slot != null && !slot.equals(next) && changed(player)) MarketSave.now(player);
+        return slot != null && !slot.equals(next) && changed(player) && MarketSave.now(player);
+    }
+
+    /**
+     * {@code player} has just joined on a Free Play chest that was never written, so what it shows came from
+     * the world's own save: take out whatever their other chests hold, which is where it belongs.
+     */
+    public static void joined(ServerPlayer player) {
+        String slot = EnderChestLockBridge.effectiveSlotKey(player);
+        if (!EnderChestLockBridge.FREE_PLAY_SLOT.equals(slot) || !OwnerSave.isOwner(player)) return;
+        CompoundTag root = file(player);
+        if (root == null || root.contains(slot, Tag.TAG_LIST)) return;
+        Container chest = player.getEnderChestInventory();
+        List<ItemStack> live = stacks(chest), own = own(root, live, player.registryAccess());
+        if (ItemStack.listMatches(live, own)) return;
+        for (int i = 0; i < own.size(); i++) chest.setItem(i, own.get(i));
+        LOGGER.info("[DungeonTrain] Ender Chest: {} item(s) {} joined with are in their other chests; left there",
+            count(live) - count(own), player.getGameProfile().getName());
     }
 
     // ---- events ------------------------------------------------------------------------------------
@@ -102,7 +126,7 @@ public final class EnderChestCommit {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onGameMode(PlayerEvent.PlayerChangeGameModeEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            beforeSwap(player, EnderChestLockBridge.slotKey(player, event.getNewGameMode()));
+            saveBeforeSwap(player, EnderChestLockBridge.slotKey(player, event.getNewGameMode()));
         }
     }
 
@@ -180,21 +204,46 @@ public final class EnderChestCommit {
      * sorted chest is kept whole.
      */
     static List<ItemStack> kept(List<ItemStack> stored, List<ItemStack> live) {
-        List<ItemStack> left = new ArrayList<>();
-        for (ItemStack stack : stored) left.add(stack.copy());
+        List<ItemStack> left = copies(stored);
         List<ItemStack> out = new ArrayList<>(live.size());
         for (ItemStack stack : live) {
-            int had = 0;
-            for (ItemStack other : left) {
-                if (stack.isEmpty() || had == stack.getCount()) break;
-                if (!ItemStack.isSameItemSameComponents(stack, other)) continue;
-                int n = Math.min(stack.getCount() - had, other.getCount());
-                other.shrink(n);
-                had += n;
-            }
+            int had = take(left, stack);
             out.add(had == 0 ? ItemStack.EMPTY : stack.copyWithCount(had));
         }
         return out;
+    }
+
+    /** {@code live} without anything a chest in {@code root} holds. */
+    static List<ItemStack> own(CompoundTag root, List<ItemStack> live, HolderLookup.Provider registries) {
+        List<ItemStack> others = new ArrayList<>();
+        for (String slot : root.getAllKeys()) {
+            if (root.contains(slot, Tag.TAG_LIST)) others.addAll(parse(root.getList(slot, Tag.TAG_COMPOUND), 256, registries));
+        }
+        List<ItemStack> out = new ArrayList<>(live.size());
+        for (ItemStack stack : live) {
+            int theirs = take(others, stack);
+            out.add(theirs == 0 ? stack : stack.copyWithCount(stack.getCount() - theirs));
+        }
+        return out;
+    }
+
+    private static List<ItemStack> copies(List<ItemStack> stacks) {
+        List<ItemStack> out = new ArrayList<>(stacks.size());
+        for (ItemStack stack : stacks) out.add(stack.copy());
+        return out;
+    }
+
+    /** Take as many of {@code stack} as {@code from} has, up to its count; answers how many that was. */
+    private static int take(List<ItemStack> from, ItemStack stack) {
+        int taken = 0;
+        for (ItemStack other : from) {
+            if (stack.isEmpty() || taken == stack.getCount()) break;
+            if (!ItemStack.isSameItemSameComponents(stack, other)) continue;
+            int n = Math.min(stack.getCount() - taken, other.getCount());
+            other.shrink(n);
+            taken += n;
+        }
+        return taken;
     }
 
     /**

@@ -62,7 +62,7 @@ public final class EnderChestLockBridge {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** The ECP slot key a Free Play run is locked onto (the creative chest). */
-    private static final String FREE_PLAY_SLOT = GameType.CREATIVE.getSerializedName();
+    public static final String FREE_PLAY_SLOT = GameType.CREATIVE.getSerializedName();
 
     /** True once the provider is registered against a seam-capable ECP build. */
     private static volatile boolean active = false;
@@ -156,9 +156,7 @@ public final class EnderChestLockBridge {
             return;
         }
         ReopenedEnderChest.beforeSwap(player);
-        EnderChestCommit.beforeSwap(player);
-        EnderChestStore.refreshSlot(player);
-        EnderChestCommit.settled(player);
+        EnderChestCommit.swap(player, () -> EnderChestStore.refreshSlot(player));
         ReopenedEnderChest.rebase(player);
     }
 
@@ -178,6 +176,8 @@ public final class EnderChestLockBridge {
     static void settle(ServerPlayer player) {
         SETTLED.add(player.getUUID());
         engage(player);
+        // Only now: before the swap the live chest could still be another slot's own.
+        if (active) EnderChestCommit.joined(player);
     }
 
     /** {@code uuid} is logging out: ECP is about to save and evict them, so no more swaps. */
