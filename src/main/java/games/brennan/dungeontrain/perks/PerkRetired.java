@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perks;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -13,7 +14,7 @@ public final class PerkRetired {
 
     private PerkRetired() {}
 
-    /** The ranks still on known perks, and the active points the dropped ranks cost. */
+    /** The ranks still on known perks (in the order given), and the active points the dropped ranks cost. */
     public record Result(Map<String, Integer> kept, int refund) {
         public boolean changed() {
             return refund > 0;
@@ -37,7 +38,7 @@ public final class PerkRetired {
             }
         }
         int refund = PerkRankCost.totalCost(all) - PerkRankCost.totalCost(keptRanks);
-        return new Result(Map.copyOf(kept), Math.max(0, refund));
+        return new Result(Collections.unmodifiableMap(kept), Math.max(0, refund));
     }
 
     /** {@link #retire} against the live registry. */

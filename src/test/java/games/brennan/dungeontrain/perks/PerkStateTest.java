@@ -105,6 +105,44 @@ final class PerkStateTest {
         assertEquals(0, s.rank("health"));
     }
 
+    /** Enough perks that a hash map would shuffle them. */
+    private static final java.util.List<String> ORDER = java.util.List.of(
+        "speed", "health", "damage", "cook-time", "armour", "looting", "totem", "aura");
+
+    private static PerkState inOrder() {
+        PerkState s = PerkState.empty();
+        for (String id : ORDER) s = s.withUnlocked(id).withActive(id, 1);
+        return s;
+    }
+
+    @Test
+    @DisplayName("the order perks were activated survives a save, the sync and a new rank")
+    void activeOrderKept() {
+        PerkState s = inOrder().withUnlockLevel("speed", 2).withActive("speed", 2);
+        assertEquals(ORDER, java.util.List.copyOf(s.active().keySet()));
+        Tag tag = PerkState.CODEC.encodeStart(NbtOps.INSTANCE, s).getOrThrow();
+        assertEquals(ORDER, java.util.List.copyOf(PerkState.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow().active().keySet()));
+        io.netty.buffer.ByteBuf buf = io.netty.buffer.Unpooled.buffer();
+        PerkState.STREAM_CODEC.encode(buf, s);
+        assertEquals(ORDER, java.util.List.copyOf(PerkState.STREAM_CODEC.decode(buf).active().keySet()));
+        assertEquals(ORDER, java.util.List.copyOf(PerkRetired.retire(s.active(), id -> true).kept().keySet()));
+    }
+
+    @Test
+    @DisplayName("a save from before the order was kept loads every active perk")
+    void noOrderSaved() {
+        CompoundTag tag = (CompoundTag) PerkState.CODEC.encodeStart(NbtOps.INSTANCE, inOrder()).getOrThrow();
+        tag.remove("activeOrder");
+        assertEquals(inOrder(), PerkState.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow());
+    }
+
+    @Test
+    @DisplayName("perks parked by a difficulty change keep their order")
+    void parkedOrderKept() {
+        CompoundTag root = PerkProfileStore.withParked(new CompoundTag(), "hard", new PerkProfileStore.Parked(inOrder().active(), 3));
+        assertEquals(ORDER, java.util.List.copyOf(PerkProfileStore.parkedIn(root, "hard").active().keySet()));
+    }
+
     @Test
     @DisplayName("stream codec round-trips")
     void streamCodecRoundTrip() {

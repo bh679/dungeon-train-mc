@@ -23,6 +23,8 @@ import org.joml.Matrix4f;
 final class SkyDraw {
 
     private static final int SEGMENTS = 28;
+    /** Pieces a solid curve is drawn in: chords bend so little that this is smooth at any zoom. */
+    private static final int CURVE_STEPS = 24;
     /** First size of the batch buffer; it grows as needed and is kept for the next frame. */
     private static final int BATCH_BYTES = 1 << 18;
 
@@ -306,6 +308,30 @@ final class SkyDraw {
         // the quad as Minecraft's quad index buffer splits it: (0, 1, 2) and (2, 3, 0)
         tri(m, ax, ay, colourA, bx, by, colourA, cx, cy, colourB);
         tri(m, cx, cy, colourB, dx2, dy2, colourB, ax, ay, colourA);
+        close(own);
+    }
+
+    /** A solid quadratic curve of width {@code w} (an active chord): one strip, so its joints neither gap nor overlap. */
+    static void curve(GuiGraphics g, double x1, double y1, double cx, double cy, double x2, double y2, double w, int colour) {
+        if (w <= 0 || (colour >>> 24) == 0) return;
+        Matrix4f m = g.pose().last().pose();
+        boolean own = open();
+        float pax = 0, pay = 0, pbx = 0, pby = 0; // the previous point's two edges
+        boolean started = false;
+        for (int i = 0; i <= CURVE_STEPS; i++) {
+            double t = (double) i / CURVE_STEPS, u = 1 - t;
+            double x = u * u * x1 + 2 * u * t * cx + t * t * x2, y = u * u * y1 + 2 * u * t * cy + t * t * y2;
+            double dx = u * (cx - x1) + t * (x2 - cx), dy = u * (cy - y1) + t * (y2 - cy), len = Math.hypot(dx, dy);
+            if (len < 1e-6) continue;
+            double nx = -dy / len * w / 2, ny = dx / len * w / 2;
+            float ax = (float) (x + nx), ay = (float) (y + ny), bx = (float) (x - nx), by = (float) (y - ny);
+            if (started) {
+                tri(m, pax, pay, colour, pbx, pby, colour, ax, ay, colour);
+                tri(m, pbx, pby, colour, ax, ay, colour, bx, by, colour);
+            }
+            pax = ax; pay = ay; pbx = bx; pby = by;
+            started = true;
+        }
         close(own);
     }
 
