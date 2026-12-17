@@ -13,10 +13,12 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -71,7 +73,7 @@ public final class LiveOptionsCommand {
     private static void openAt(List<String> args) {
         ClientOptionsTab tab = args.isEmpty() ? null : ClientOptionsTab.tabNamed(args.get(0));
         ClientOptionsTab.Row row = args.size() < 2 ? null : ClientOptionsTab.rowNamed(args.get(1));
-        if (tab == null || row == null) {
+        if (tab == null || (row == null && args.size() > 1)) {
             LOGGER.warn("[DungeonTrain] Options link to unknown setting {}", args);
         }
         if (tab != null) {
@@ -91,8 +93,23 @@ public final class LiveOptionsCommand {
             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, linkValue(tab, row))));
     }
 
-    /** The click value of a link to {@code row} on {@code tab}. */
-    public static String linkValue(ClientOptionsTab tab, ClientOptionsTab.Row row) {
-        return ChatClick.value(OPTIONS_ACTION, tab.name(), row.name());
+    /**
+     * "Options / Dungeon Train / General / Difficulty" in the reader's language, as a link over {@code style} that
+     * opens {@code tab} at {@code row} (the tab alone when null). Built from the screen's own names, so every
+     * setting has one. A hover already on {@code style} is kept.
+     */
+    public static MutableComponent settingLink(ClientOptionsTab tab, @Nullable ClientOptionsTab.Row row, Style style) {
+        MutableComponent path = Component.empty().withStyle(style.withUnderlined(true).withColor(ChatFormatting.AQUA)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, linkValue(tab, row))))
+            .append(Component.translatable("options.title"))
+            .append(" / Dungeon Train / ")
+            .append(Component.translatable(tab.titleKey()));
+        return row == null ? path : path.append(" / ").append(Component.translatable(row.captionKey()));
+    }
+
+    /** The click value of a link to {@code row} on {@code tab}, or to the tab alone when {@code row} is null. */
+    public static String linkValue(ClientOptionsTab tab, @Nullable ClientOptionsTab.Row row) {
+        return row == null ? ChatClick.value(OPTIONS_ACTION, tab.name())
+            : ChatClick.value(OPTIONS_ACTION, tab.name(), row.name());
     }
 }
