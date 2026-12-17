@@ -49,11 +49,10 @@ public final class TributeRoomPlacement {
         if (!blob.hasReport()) return;
         net.minecraft.world.level.levelgen.structure.BoundingBox room = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
             roomOrigin, roomOrigin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1));
-        List<BlockPos> screen = new java.util.ArrayList<>();
-        net.minecraft.core.Direction facing = TributeRoomVisitService.screenBlocks(level, room, screen);
-        if (screen.isEmpty()) return;
+        TributeMainScreen.Screen screen = TributeMainScreen.find(level, room).orElse(null);
+        if (screen == null) return;
         games.brennan.dungeontrain.net.DungeonTrainNet.sendTo(player, games.brennan.dungeontrain.net.TributeRoomReportPacket.of(
-            TributeRoomVisitService.boxOf(screen), facing, blob.ownerName(), blob.reportMessage(), blob.report()));
+            screen.box(), screen.facing(), blob.ownerName(), blob.reportMessage(), blob.report()));
     }
 
     /** {@code planned} with a saved room attached when it is a home pair with a room to show; unchanged otherwise. */
