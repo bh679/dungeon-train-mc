@@ -174,6 +174,7 @@ if want_job localization-checks; then
   step "Every locale carries every English key"           python3 scripts/localization/check-lang-parity.py
   step "No lang file or provenance sidecar repeats a key" python3 scripts/localization/check-lang-duplicates.py
   step "AI Policy exports for the website"                ai_policy_check
+  step "Approved-mods list reaches the relay"             python3 scripts/relay/test_sync_approved_mods_catalog.py
   step "Locale trees are structurally intact"             locale_tree_check
   # Not run here: build.yml's "Regenerate translation counts" step
   # (python3 scripts/localization/stamp-provenance.py --refresh) runs on pushes to main only and

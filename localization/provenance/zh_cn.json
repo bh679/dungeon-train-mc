@@ -3768,7 +3768,7 @@
   "gui.dungeontrain.options.stream_gui.tip": {"author": "老本願", "reviewer": "老本願", "source_hash": "5668019215015b11"},
   "gui.dungeontrain.options.stream_chat": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "da4b55e91fe29c52"},
   "gui.dungeontrain.options.stream_chat.hint": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "465a93d2f253490f"},
-  "gui.dungeontrain.options.stream_chat.tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "47807cc78d1fa10f"},
+  "gui.dungeontrain.options.stream_chat.tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2f044b34ae3096a2"},
   "gui.dungeontrain.options.stream_chat.kid_tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "09f0c5ef0aedf1f9"},
   "gui.dungeontrain.options.stream_chat.live_chat_off_tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "98abec7fc64ce62b"},
   "gui.dungeontrain.options.stream_audio": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "34194778f8e38094"},

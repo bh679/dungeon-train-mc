@@ -25,6 +25,8 @@ final class LivePostMortem {
         "games.brennan.dungeontrain.client.DeathMomentScreen",
         "games.brennan.dungeontrain.client.NarrativeDeathScreen");
 
+    private static final String PERKS_SCREEN = "games.brennan.dungeontrain.client.perks.PerksScreen";
+
     private boolean active;
     private int ticks;
     private boolean sawDeathScreen;
@@ -60,6 +62,15 @@ final class LivePostMortem {
     static boolean shouldEnd(int ticksSinceDeath, boolean sawDeathScreen, boolean sawDead, boolean playerAlive) {
         if (!sawDeathScreen && ticksSinceDeath >= SCREEN_GRACE_TICKS) return true;
         return sawDead && playerAlive;
+    }
+
+    /**
+     * A screen a post-mortem stream shows even with Show GUI to viewers off: the death screens, and the
+     * perks menu that opens between the moment and the recap. Not in {@link #DEATH_SCREENS}, which also
+     * puts the stream's chat on the page ({@link LiveDeathChat}).
+     */
+    static boolean alwaysShown(@Nullable String className) {
+        return isDeathScreen(className) || PERKS_SCREEN.equals(className);
     }
 
     static boolean isDeathScreen(@Nullable String className) {
