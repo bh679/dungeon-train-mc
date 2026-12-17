@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,5 +58,13 @@ final class NapSlotTest {
         assertFalse(NapSlot.matches(testSlot, nap(false, "hard")), "live nap into a test slot");
         assertFalse(NapSlot.matches(testSlot, nap(true, test)), "a Free Play test nap keeps to its own kind");
         assertTrue(NapSlot.matches(testSlot, nap(false, test), false), "kind unchecked still matches");
+    }
+
+    @Test
+    @DisplayName("an empty Survival slot gives way to the Free Play one only when an installed mod made the session Free Play")
+    void whenEmpty() {
+        assertEquals("freeplay-hard", NapSlot.whenEmpty("survival-hard", true));
+        assertEquals("survival-hard", NapSlot.whenEmpty("survival-hard", false));
+        assertEquals("freeplay-hard", NapSlot.whenEmpty("freeplay-hard", true));
     }
 }
