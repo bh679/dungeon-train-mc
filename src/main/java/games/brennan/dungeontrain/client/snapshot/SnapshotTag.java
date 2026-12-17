@@ -26,5 +26,10 @@ public enum SnapshotTag {
      * Taken once the player is confirmed inside a Train Dimension — a hallway portal's room
      * body, not the corridor through it. Cued by the server; see {@code net.SnapshotCue#THRESHOLD}.
      */
-    THRESHOLD
+    THRESHOLD,
+    /**
+     * Taken when the player's flower for someone who died in the Live chat has been told to the room:
+     * the player, with what they planted in front of them. Cued by {@code client.live.LiveHonourChat}.
+     */
+    TRIBUTE
 }
