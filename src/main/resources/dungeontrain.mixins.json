@@ -302,6 +302,7 @@
     "client.SlotPositionAccessor",
     "client.IntegratedServerPublishGameModeMixin",
     "client.LevelRendererWeatherSlantMixin",
+    "client.ParticleAgeAccessor",
     "client.ParticleEngineWindDriftMixin",
     "client.ParticleWindDriftMixin",
     "client.IntegratedServerPauseSaveThrottleMixin",

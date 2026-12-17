@@ -48,7 +48,7 @@ class CommandAllowlistDebugTreeTest {
         "live-moderation strike", "live-eye-boost stream start", "live-eye-boost stream stop", "lod-lite auto", "lod-lite force", "lod-lite off", "lost-city-memo off",
         "lost-city-memo on", "lost-city-templates legacy", "lost-city-templates reach",
         "lost-city-templates reset", "lucky-gear #", "lucky-gear # #", "lucky-gear # # #", "mailbox clear",
-        "mailbox goto", "mailbox goto #", "mailbox mail add #", "mailbox mail clear", "mailbox mail note",
+        "mailbox goto", "mailbox goto #", "mailbox mail add #", "mailbox mail clear", "mailbox mail flowers #", "mailbox mail note",
         "mailbox mail note #", "mailbox mail note # #", "mailbox mine", "mailbox mine #", "mailbox place",
         "mailbox press", "market accept #", "market buy #", "market cancel #", "market collect",
         "market offer #", "market reject #", "market report #", "market sell-ask # #",

@@ -32,7 +32,8 @@ import org.slf4j.Logger;
  * it, because it draws the overworld's LODs at the real coordinates the room occupies — so the
  * room's sky arrives with the surface world's horizon behind it. A {@code CHUNK_DIMENSION} room is
  * the worst of it: the room <em>is</em> a sampled slice of terrain, and DH draws the unrelated
- * surface behind that slice.</p>
+ * surface behind that slice. The same goes for the space around the room: anywhere under the bedrock
+ * row the {@link ClientPortalSeal} hides the real world overhead, so DH's copy of it is hidden too.</p>
  *
  * <p><b>The void bands.</b> The chuncks (scattered floating chunks), the spheres (floating spheres of
  * terrain) and the stacks (towers in the void): DT carves each out of normal overworld chunks, so DH's
@@ -93,9 +94,12 @@ public final class DistantHorizonsSuppression {
         Vec3 pos = camera.getPosition();
 
         // The structure box is a real box, so this needs the camera's Y as well — unlike the band,
-        // which is a slab of world X and asks about that alone.
+        // which is a slab of world X and asks about that alone. The box stops at the room's roof, so a
+        // camera that climbed out on top is asked of the seal instead: under the bedrock row, the
+        // ordinary chunks overhead are already hidden, and DH's copy of them has to go with them.
         if (ClientDisplayConfig.PORTAL_ROOM_HIDE_DISTANT_HORIZONS.get()
-                && ClientPortalRoomDepth.isInsideStructure(pos.x, pos.y, pos.z)) {
+                && (ClientPortalRoomDepth.isInsideStructure(pos.x, pos.y, pos.z)
+                    || ClientPortalSeal.cut().hidesWorldAbove())) {
             return true;
         }
 

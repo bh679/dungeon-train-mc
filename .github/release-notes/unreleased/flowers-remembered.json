@@ -1,0 +1,17 @@
+{
+  "id": "flowers-remembered",
+  "version": "0.2514.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "books"
+  ],
+  "title": "Flowers remembered",
+  "summary": "Die while you're in the Live chat, and the flowers people plant for you are no longer lost. A little while later, word of them finds you on the train.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

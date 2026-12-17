@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
  * <ul>
  *   <li>{@code mail add <n>}: queue n made-up letters for you (dev builds: installs the stub source).</li>
  *   <li>{@code mail clear}: drop them.</li>
+ *   <li>{@code mail flowers <n>}: queue a made-up book of n flowers (dev builds; leaves no trace).</li>
  *   <li>{@code mail note [death|love] [outcome]}: queue a made-up story of one of your notes (dev builds;
  *       reading it leaves no trace, locally or on the relay).</li>
  *   <li>{@code place}: deliver your mailbox now (needs mail and a carriage).</li>
@@ -39,6 +40,9 @@ final class MailboxDebugCommand {
                     .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
                         .executes(ctx -> addMail(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count")))))
                 .then(Commands.literal("clear").executes(ctx -> clearMail(ctx.getSource())))
+                .then(Commands.literal("flowers")
+                    .then(Commands.argument("count", IntegerArgumentType.integer(1, 200))
+                        .executes(ctx -> addFlowers(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count")))))
                 .then(Commands.literal("note")
                     .executes(ctx -> addNote(ctx.getSource(), "death", ""))
                     .then(Commands.argument("kind", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -129,6 +133,17 @@ final class MailboxDebugCommand {
         return now;
     }
 
+    private static int addFlowers(CommandSourceStack source, int flowers) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!DungeonTrain.isDevBuild()) {
+            source.sendFailure(Component.literal("Test mail is for dev builds only."));
+            return 0;
+        }
+        int now = games.brennan.dungeontrain.narrative.FlowerTributePool.addDevStub(player, flowers);
+        source.sendSuccess(() -> Component.literal("Queued a book of " + flowers + " flowers (" + now + " books waiting)."), false);
+        return now;
+    }
+
     private static int clearMail(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         DevStubMailSource.INSTANCE.clear(player.getUUID());
@@ -158,7 +173,9 @@ final class MailboxDebugCommand {
         String spot = MailboxDelivery.describe(player);
         String reply = games.brennan.dungeontrain.narrative.reply.ReplyMail.describe(player);
         int stories = NoteStoryMailSource.pending(player);
+        int flowers = games.brennan.dungeontrain.narrative.FlowerTributePool.waiting(player.getUUID()).size();
         source.sendSuccess(() -> Component.literal("Mail source: " + src + ", note stories waiting: " + stories
+            + ", flower books waiting: " + flowers
             + ", unheld mail: " + has + " (" + reply + "), mailbox: " + spot), false);
         return has ? 1 : 0;
     }
