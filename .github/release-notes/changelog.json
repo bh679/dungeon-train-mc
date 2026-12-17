@@ -48036,6 +48036,101 @@
       "released": true,
       "released_in": "v0.2518.0",
       "released_at": "2026-12-17T13:05:21Z"
+    },
+    {
+      "id": "advancement-fix-shove",
+      "version": "0.2520.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Advancement fix",
+      "summary": "One of the train advancements is now awarded more fairly, and echo stories got another accuracy fix.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2524.0",
+      "released_at": "2026-12-17T13:56:11Z"
+    },
+    {
+      "id": "anvil-on-stream",
+      "version": "0.2521.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Anvils show on your Live stream",
+      "summary": "When you stream with the Live Eye and Show GUI to viewers is on, viewers now see the anvil while you repair, combine and rename your gear. What you type in chat still never goes out.",
+      "highlights": [],
+      "pr": 3443,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2524.0",
+      "released_at": "2026-12-17T13:56:11Z"
+    },
+    {
+      "id": "relay-catalog-sync-path",
+      "version": "0.2519.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Release step fix",
+      "summary": "Releases update the relay's approved mods list by themselves again.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2524.0",
+      "released_at": "2026-12-17T13:56:11Z"
+    },
+    {
+      "id": "sky-fix-follow-up",
+      "version": "0.2524.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Sky fix",
+      "summary": "Another sky fix.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2524.0",
+      "released_at": "2026-12-17T13:56:11Z"
+    },
+    {
+      "id": "something-secret-3446",
+      "version": "0.2523.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret that slips by",
+      "summary": "Something secret now finds the gaps.",
+      "highlights": [],
+      "pr": 3446,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2524.0",
+      "released_at": "2026-12-17T13:56:11Z"
+    },
+    {
+      "id": "soul-campfires-start-unlit",
+      "version": "0.2522.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "balance"
+      ],
+      "title": "Soul campfires need lighting",
+      "summary": "Soul campfires you place now start unlit, so bring something to light them with.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2524.0",
+      "released_at": "2026-12-17T13:56:11Z"
     }
   ]
 }
