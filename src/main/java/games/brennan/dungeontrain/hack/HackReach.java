@@ -1,0 +1,67 @@
+package games.brennan.dungeontrain.hack;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Every stack a player can reach right now: their inventory, cursor, ender chest and the menu they have open.
+ * Shared by Brennan's verdicts that act on an item in game ({@link HackKeepMarks}, {@link HackRemovals}).
+ */
+final class HackReach {
+
+    /** Works on one stack in place (and whatever it holds). Returns how many items it changed. */
+    @FunctionalInterface
+    interface Action {
+        int apply(ItemStack stack);
+    }
+
+    /** How many items changed, and whether any of them were in the ender chest. */
+    record Changed(int total, boolean enderChest) {}
+
+    private HackReach() {}
+
+    /** Run {@code action} on everything {@code player} can reach now. Server thread. */
+    static Changed forEach(ServerPlayer player, Action action) {
+        int ender = in(player.getEnderChestInventory(), action);
+        int n = ender + in(player.getInventory(), action);
+        ItemStack carried = player.containerMenu.getCarried();
+        int cursor = on(carried, action);
+        if (cursor > 0) player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+        n += cursor;
+        if (player.containerMenu != player.inventoryMenu) {
+            for (Slot slot : player.containerMenu.slots) {
+                // A result slot only previews what the menu would make; it is nobody's item yet.
+                if (slot.container == player.getInventory() || slot.container == player.getEnderChestInventory()
+                    || slot.container instanceof ResultContainer) continue;
+                ItemStack stack = slot.getItem();
+                int changed = on(stack, action);
+                if (changed > 0) {
+                    slot.set(stack.isEmpty() ? ItemStack.EMPTY : stack);
+                    n += changed;
+                }
+            }
+        }
+        return new Changed(n, ender > 0);
+    }
+
+    private static int in(Container container, Action action) {
+        int n = 0;
+        for (int i = 0; i < container.getContainerSize(); i++) {
+            ItemStack stack = container.getItem(i);
+            int changed = on(stack, action);
+            if (changed > 0) {
+                container.setItem(i, stack.isEmpty() ? ItemStack.EMPTY : stack);
+                container.setChanged();
+                n += changed;
+            }
+        }
+        return n;
+    }
+
+    private static int on(ItemStack stack, Action action) {
+        return stack == null || stack.isEmpty() ? 0 : action.apply(stack);
+    }
+}
