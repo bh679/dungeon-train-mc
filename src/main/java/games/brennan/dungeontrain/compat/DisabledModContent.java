@@ -34,7 +34,8 @@ import java.util.regex.Pattern;
  * blocks ({@link #DISABLED_BLOCKS}) — BetterEnd's respawn obelisk, ritual pedestal, anvils and the gear chain's smelter.
  *
  * <p>BetterNether's ores and its cincinnasite ingot are the exception ({@link #ORE_KEPT_NAMESPACES}): they generate and
- * craft as the mod ships them, so cincinnasite and every block made from it are in the game. Its gear is still off.</p>
+ * craft as the mod ships them, so cincinnasite and every block made from it are in the game. Its gear is still off.
+ * So are BetterEnd's amber ore, raw amber and dragon bone ({@link #KEPT_ORE_IDS}).</p>
  *
  * <p>Single source of truth for five enforcement points: recipes ({@code RecipeManagerDisableMixin}),
  * loot ({@link StripDisabledItemsLootModifier}), ore placement ({@code ChunkGeneratorDecorationMixin})
@@ -90,6 +91,14 @@ public final class DisabledModContent {
      */
     static final Set<String> ORE_KEPT_NAMESPACES = Set.of("betternether");
 
+    /**
+     * Ores of a disabled mod kept one by one, by id (placed feature, block or item): BetterEnd's amber ore and its
+     * raw amber drop (four craft an amber gem), and its {@code dragon_bone_ore} feature, which places Dragon Bone
+     * Blocks in the Dragon Graveyards. Thallasium and ender ore, and the thallasium ingot and nugget, stay off.
+     */
+    static final Set<String> KEPT_ORE_IDS =
+        Set.of("betterend:amber_ore", "betterend:raw_amber", "betterend:dragon_bone_ore");
+
     /** Ore blocks and ore placed features: {@code cincinnasite_ore}, {@code nether_ruby_large_ore}, … */
     private static final Pattern ORE = Pattern.compile("(?:^|.*_)ore$");
 
@@ -99,7 +108,7 @@ public final class DisabledModContent {
         Pattern.compile(".*_(?:axe|hammer|hoe|pickaxe|shovel)_head$|.*_sword_(?:blade|handle)$");
 
     /** Gear metals: ingots, nuggets and raw ore drops ({@code cincinnasite_ingot}, {@code thallasium_nugget},
-     *  {@code raw_amber}). Gems (nether ruby, amber) are kept — decorative blocks are made from them. */
+     *  {@code raw_thallasium}). Gems (nether ruby, amber) are kept — decorative blocks are made from them. */
     private static final Pattern METAL = Pattern.compile(".*_(?:ingot|nugget)$|^raw_.*");
 
     /** Smithing templates — the mods' templates only upgrade or assemble their gear. */
@@ -200,6 +209,7 @@ public final class DisabledModContent {
         return placedFeature != null
             && NAMESPACES.contains(placedFeature.getNamespace())
             && !ORE_KEPT_NAMESPACES.contains(placedFeature.getNamespace())
+            && !KEPT_ORE_IDS.contains(placedFeature.toString())
             && ORE.matcher(placedFeature.getPath()).matches();
     }
 
@@ -340,6 +350,7 @@ public final class DisabledModContent {
             return true;
         }
         return !ORE_KEPT_NAMESPACES.contains(id.getNamespace())
+            && !KEPT_ORE_IDS.contains(id.toString())
             && (ORE.matcher(path).matches() || METAL.matcher(path).matches());
     }
 
