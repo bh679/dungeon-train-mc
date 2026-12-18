@@ -2501,7 +2501,8 @@ public final class NarrativeDeathScreen extends Screen {
         // where Shift means nothing (see runEndLabel).
         boolean shiftHeld = Screen.hasShiftDown();
         // Before the tribute room the big button is Done, into the room, and Exit is the top bar's alone.
-        boolean beforeRoom = beforeRoom();
+        // Before the tribute room and in it the big button is Done: no new run from the recap itself.
+        boolean beforeRoom = beforeRoom() || inRoom();
         boolean shiftReboard = shiftHeld && !remote() && !beforeRoom;
         int baW = 180, baH = 22;
         // Out of date on this launcher: an "Update to vX" button rides beside Board anew.
@@ -2704,10 +2705,12 @@ public final class NarrativeDeathScreen extends Screen {
         // A wide gap from Leave: aimed through a TV from across a room, a chip is a coarse target.
         int leaveX = this.width - 10 - leaveW - (onTv ? fsW + 14 : 0);
         int reboardX = leaveX - 6 - reboardW;
-        leaveRect = foreign ? null : shiftHeld
+        // In the tribute room the recap has no way out of its own: the room's tubes and the pause menu are.
+        boolean inRoom = inRoom();
+        leaveRect = foreign || inRoom ? null : shiftHeld
                 ? drawChip(g, leaveX, 8, leave, CHIP_LV_QUIT_BG, CHIP_LV_QUIT_BORDER, CHIP_LV_QUIT_TEXT)
                 : drawChip(g, leaveX, 8, leave, CHIP_LV_BORDER, CHIP_LV_TEXT);
-        reboardRect = foreign || beforeRoom ? null : shiftReboard
+        reboardRect = foreign || beforeRoom || inRoom ? null : shiftReboard
                 ? drawChip(g, reboardX, 8, reboard, CHIP_RB_SHIFT_BORDER, CHIP_RB_SHIFT_TEXT)
                 : drawChip(g, reboardX, 8, reboard, CHIP_RB_BORDER, CHIP_RB_TEXT);
 
@@ -2722,10 +2725,11 @@ public final class NarrativeDeathScreen extends Screen {
         // the modifier.
         // Left edge of the leftmost chip so far — what the photos / "$" chips hang off, so they
         // close the gap themselves when the trash toggle isn't drawn.
-        int chipLeftX = beforeRoom ? leaveX : reboardX;
+        int chipLeftX = inRoom ? (fullscreenRect != null ? fullscreenRect.x() - 8 : this.width - 4)
+                : beforeRoom ? leaveX : reboardX;
         deleteWorldRect = null;
         boolean deleteOn = ClientDisplayConfig.isDeleteWorldOnReboard();
-        if (!foreign && !beforeRoom && !remote() && (shiftHeld || !deleteOn)) {
+        if (!foreign && !beforeRoom && !inRoom && !remote() && (shiftHeld || !deleteOn)) {
             int trashW = 14;
             chipLeftX = reboardX - 6 - trashW;
             deleteWorldRect = drawTrashChip(g, chipLeftX, 8, deleteOn);
@@ -3306,6 +3310,11 @@ public final class NarrativeDeathScreen extends Screen {
             enterRoom(UiAnalytics.TARGET_BOARD_ANEW);
             return;
         }
+        if (inRoom()) {
+            // Done on the TV: back to the start, the perks menu, as the TV's button does from here.
+            games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showPerks();
+            return;
+        }
         if (!foreign) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_BOARD_ANEW);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
         boolean keepMode = Screen.hasShiftDown();
@@ -3520,6 +3529,11 @@ public final class NarrativeDeathScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.player.isDeadOrDying()) return false;
         return mc.level == null || !mc.level.getLevelData().isHardcore();
+    }
+
+    /** Our own recap on the tribute room's TV (or lifted from it): Done only, no reboard or leave. */
+    private boolean inRoom() {
+        return !foreign && games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showsPage(this);
     }
 
     /** Exit or Done before the room: into it, this page going onto the games.brennan.dungeontrain.client.tributeroom.TributeTvVisit. */
