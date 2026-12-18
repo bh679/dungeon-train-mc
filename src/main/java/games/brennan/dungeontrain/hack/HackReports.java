@@ -7,6 +7,8 @@ import games.brennan.dungeontrain.market.MarketWire;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.HackPromptPacket;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -40,7 +42,7 @@ import java.util.function.Predicate;
  *       {@code /liveappeal}.</li>
  *   <li>{@link #onDetected}: the game spotted a hacked item ({@link HackDetectionListener}, on the detection's event). The
  *       relay post is gated on network consent like other telemetry; the holder is shown the "[Report]" chat
- *       prompt ({@link #offer}) once per item.</li>
+ *       prompt ({@link #offer}) once per item, which starts their hour to report it.</li>
  * </ul>
  *
  * <p>{@link #incidentKey} names an item the same way on every path, so a detection and later reports of the
@@ -237,46 +239,86 @@ public final class HackReports {
         DungeonTrainNet.sendTo(player, new HackPromptPacket(slot));
     }
 
-    /** {@link #offer(ServerPlayer, int)} for a stack, found by identity in the player's inventory. */
-    public static void offer(ServerPlayer player, ItemStack stack) {
-        if (player == null || stack == null || stack.isEmpty()) return;
+    /** {@link #offer(ServerPlayer, int)} for a stack, found by identity in the player's inventory. False: not there. */
+    public static boolean offer(ServerPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) return false;
         var inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             if (inv.getItem(i) == stack) {
                 offer(player, i);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /**
      * The hacked-item detection's one call (after it flags the stack): report the detection to the relay, and
-     * show the holder the report prompt once per item (remembered in the player's persistent data). The
-     * detection only calls this for fair-play holders. {@code absurd} asks the relay to @mention Brennan.
+     * {@link #warn} the holder once per item (remembered in the player's persistent data). The detection only
+     * calls this for fair-play holders. {@code absurd} asks the relay to @mention Brennan.
      */
     public static void onDetected(ServerPlayer player, ItemStack stack, String detail, boolean absurd) {
         if (player == null || stack == null || stack.isEmpty() || reporting) return;
         try {
-            if (networkAllowed(player)) {
-                JsonObject body = base(player);
-                body.addProperty("detail", clip(detail, 200));
-                body.addProperty("absurd", absurd);
-                JsonObject context = HackContext.context(player);
-                if (context != null) body.add("context", context);
-                JsonObject item = itemJson(stack, player.registryAccess());
-                if (item != null) {
-                    body.add("item", item);
-                    RelayOutbox.get().enqueue(DETECT_PATH, body.toString());
-                }
-            }
-            if (relayLive) {
-                if (firstPromptFor(player, incidentKey(stack))) offer(player, stack);
-            } else {
-                holdPrompt(player.getUUID(), incidentKey(stack));
-            }
+            boolean warned = relayLive && warn(player, stack);
+            if (!warned && !relayLive) holdPrompt(player.getUUID(), incidentKey(stack));
+            sendDetection(player, stack, detail, absurd, warned);
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] Hack detection could not be handled: {}", t.toString());
         }
+    }
+
+    /**
+     * The sweep found {@code stack}, flagged earlier, on {@code player}: someone handed it over, or it was flagged
+     * before the relay answered. Warn them too and start their own hour. Once per player and item; never for a
+     * flag from before the one-hour rule ({@link #HOUR_RULE_SINCE}) or an item Brennan has verified.
+     */
+    public static void onHeld(ServerPlayer player, ItemStack stack) {
+        if (player == null || reporting || !relayLive || flaggedAt(stack) < HOUR_RULE_SINCE) return;
+        if (HackVerified.isVerified(stack) || wasPrompted(player, incidentKey(stack))) return;
+        try {
+            if (warn(player, stack)) sendDetection(player, stack, "flagged earlier, now with this player", false, true);
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] Held hacked item could not be handled: {}", t.toString());
+        }
+    }
+
+    /** Flags older than this never start anyone's hour: they were made before players were told about it. */
+    static final long HOUR_RULE_SINCE = 1797552000000L; // 2026-12-18T00:00:00Z
+
+    /**
+     * Post one detection. {@code warned}: the holder was just told that the item goes unless they report it within
+     * an hour, so the relay starts their clock (dp-relay {@code hack-auto-remove.js}).
+     */
+    private static void sendDetection(ServerPlayer player, ItemStack stack, String detail, boolean absurd, boolean warned) {
+        if (!networkAllowed(player)) return;
+        JsonObject body = base(player);
+        body.addProperty("detail", clip(detail, 200));
+        body.addProperty("absurd", absurd);
+        if (warned) body.addProperty("autoRemove", true);
+        JsonObject context = HackContext.context(player);
+        if (context != null) body.add("context", context);
+        JsonObject item = itemJson(stack, player.registryAccess());
+        if (item == null) return;
+        body.add("item", item);
+        RelayOutbox.get().enqueue(DETECT_PATH, body.toString());
+    }
+
+    /**
+     * Tell {@code player} about the hacked item, once per item: the report prompt when it lies in their inventory,
+     * else (a shulker box, the ender chest, the cursor) the same words without the buttons, which need a slot.
+     * Returns whether they were told now.
+     */
+    private static boolean warn(ServerPlayer player, ItemStack stack) {
+        if (!firstPromptFor(player, incidentKey(stack))) return false;
+        if (!offer(player, stack)) player.sendSystemMessage(plainWarning(stack.getDisplayName()));
+        return true;
+    }
+
+    static Component plainWarning(Component item) {
+        return Component.translatable("chat.dungeontrain.hack_report.prompt", item).withStyle(ChatFormatting.YELLOW)
+            .append("\n").append(Component.translatable("chat.dungeontrain.hack_report.grace").withStyle(ChatFormatting.GRAY))
+            .append(" ").append(HackPolicyLink.link());
     }
 
     /**
@@ -321,7 +363,7 @@ public final class HackReports {
             if (s.isEmpty() || !keys.contains(incidentKey(s))) continue;
             String key = incidentKey(s);
             keys.remove(key);
-            if (firstPromptFor(player, key)) offer(player, i);
+            if (warn(player, s)) sendDetection(player, s, "warned once the relay answered", false, true);
         }
     }
 

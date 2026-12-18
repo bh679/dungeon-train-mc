@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.hack.HackContainerCheck;
+import games.brennan.dungeontrain.hack.HackReports;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -116,7 +117,11 @@ public final class HackSweep {
      * self-test ({@code /dungeontrain debug hack-check}).
      */
     public static void check(FlagSink flags, ServerPlayer holder, ItemStack stack) {
-        if (!HackCheck.worthChecking(stack) || flags.isHacked(stack)) return;
+        if (flags.isHacked(stack)) {
+            HackReports.onHeld(holder, stack);
+            return;
+        }
+        if (!HackCheck.worthChecking(stack)) return;
         Optional<HackRule.Verdict> verdict = HackCheck.verdict(stack);
         if (verdict.isEmpty()) return;
         Optional<String> id = flags.markHacked(stack, verdict.get().reason().code(), holder.getUUID());
