@@ -263,6 +263,34 @@
     {
       "id": "tas_archive_01",
       "weight": 4
+    },
+    {
+      "id": "newbuildxox",
+      "weight": 4
+    },
+    {
+      "id": "anewbuildhehe",
+      "weight": 4,
+      "minLevel": 30
+    },
+    {
+      "id": "fakehouse",
+      "weight": 4
+    },
+    {
+      "id": "bridgeofdoom",
+      "weight": 3,
+      "minLevel": 10
+    },
+    {
+      "id": "wardencave",
+      "weight": 2,
+      "minLevel": 40
+    },
+    {
+      "id": "normallookinghouse",
+      "weight": 2,
+      "minLevel": 60
     }
   ]
 }

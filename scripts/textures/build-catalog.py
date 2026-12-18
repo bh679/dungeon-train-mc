@@ -4,7 +4,8 @@
 Reads the modpack's pinned mods (modpack/modpack.config.json), the vanilla client jar and a built
 Dungeon Train jar (its jarJar'd siblings included), and writes:
 
-  <out>/catalog.json   every texture as [path, width, height, animated, editor], grouped by mod
+  <out>/catalog.json   every texture as [path, width, height, animated, editor, used], grouped by mod;
+                       used is a bit mask from usage.py: 1 on the train, 2 in the biomes it passes
   <out>/ours/<path>    the pictures of OUR mods only (DT, its jarJar'd siblings, the five sibling
                        mods with "modrinth_pin": false). Mojang's and other authors' pictures are
                        never written: the page lists their paths and sizes and shows the pictures
@@ -33,13 +34,17 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import usage  # noqa: E402  (needs HERE on sys.path)
+
 REPO_ROOT = HERE.parents[1]
 DEFAULT_CONFIG = REPO_ROOT / "modpack" / "modpack.config.json"
 EDITOR_PATTERNS = HERE / "editor-textures.json"
 NOT_HOSTED_PATTERNS = HERE / "not-hosted.json"
+TRAIN_BANDS = HERE / "train-bands.json"
 MINECRAFT = "1.21.1"
 VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"  # 1.1: each texture row gained a sixth field, "used"
 TEXTURE = re.compile(r"^assets/([^/]+/textures/.+\.png)$")
 TOML_NAMES = ("META-INF/neoforge.mods.toml", "META-INF/mods.toml")
 # Libraries DT carries in jarJar that are not mods and have no textures worth listing.
@@ -179,6 +184,18 @@ def vanilla_entry(mods, cache):
     return entry, z
 
 
+def add_usage(pairs, bands):
+    """Appends each texture row's "used" bit mask (usage.TRAIN | usage.BIOMES, 0 when neither).
+
+    An editor-only texture is never "used": the stage blocks in DT's templates are swapped for the
+    band's own blocks before a player sees them."""
+    keys = {t[0] for entry, _ in pairs for t in entry["textures"]}
+    masks = usage.usage_masks([z for _, z in pairs], keys, bands)
+    for entry, _ in pairs:
+        entry["textures"] = [row[:5] + [0 if row[4] else masks.get(row[0], 0)] for row in entry["textures"]]
+    return masks
+
+
 def write_output(out, pairs, not_hosted=None):
     """catalog.json plus ours/ pictures. Replaces whatever was in out/ours.
 
@@ -225,6 +242,7 @@ def build(dt_jar, out, config_path, cache):
     config = json.loads(Path(config_path).read_text())
     pairs = ours[:1] + [vanilla_entry(mods, cache)] + ours[1:] + pinned_entries(config, cache, nested_ids, mods)
     not_hosted = editor_regex(json.loads(NOT_HOSTED_PATTERNS.read_text())["patterns"])
+    add_usage(pairs, json.loads(TRAIN_BANDS.read_text()))
     return write_output(out, pairs, not_hosted)
 
 
@@ -237,8 +255,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     cache = args.cache or load_mod_ids_module().DEFAULT_CACHE
     catalog, pictures = build(args.dt_jar, args.out, args.config, cache)
-    total = sum(len(m["textures"]) for m in catalog["mods"])
-    print(f"{total} textures in {len(catalog['mods'])} mods; {pictures} of ours written to {args.out}/ours")
+    rows = [t for m in catalog["mods"] for t in m["textures"]]
+    train = sum(1 for t in rows if t[5] & usage.TRAIN)
+    biomes = sum(1 for t in rows if t[5] & usage.BIOMES)
+    print(f"{len(rows)} textures in {len(catalog['mods'])} mods; {pictures} of ours written to {args.out}/ours; "
+          f"used: {train} on the train, {biomes} in the biomes it passes")
     return 0
 
 
