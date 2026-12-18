@@ -148,7 +148,35 @@ public final class AdvancementProfiles {
         return !replaying
             && shouldPersist(advancement)
             && persists(player, advancement, partitionFor(player, advancement.id()))
+            // Finished on a tree that took part of it in Free Play: not a live-run earn.
+            && !touchedInFreePlay(player, advancement.id())
             && GlobalAchievementStore.append(player.getUUID(), partitionFor(player, advancement.id()), advancement.id());
+    }
+
+    /**
+     * Remember that {@code id} moved on this world's tree during Free Play (an earn or a criterion), so
+     * {@link #absorb} and {@link #absorbCriteria} never bank it from this tree later. Replays and swaps
+     * move what is already banked, so they are not noted.
+     */
+    public static void noteFreePlay(ServerPlayer player, AdvancementHolder holder) {
+        if (replaying || clearing || !shouldPersist(holder)) return;
+        if (!RunIntegrity.isCheated(player) || GlobalAchievementStore.isShared(holder.id())) return;
+        List<ResourceLocation> noted = player.getData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get());
+        List<ResourceLocation> next = withNoted(noted, holder.id());
+        if (next != noted) player.setData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get(), next);
+    }
+
+    /** {@code noted} plus {@code id}, or {@code noted} itself when it already holds it. */
+    static List<ResourceLocation> withNoted(List<ResourceLocation> noted, ResourceLocation id) {
+        if (noted.contains(id)) return noted;
+        List<ResourceLocation> next = new ArrayList<>(noted);
+        next.add(id);
+        return List.copyOf(next);
+    }
+
+    /** Did {@code id} move on this world's tree during Free Play ({@link #noteFreePlay})? */
+    static boolean touchedInFreePlay(ServerPlayer player, ResourceLocation id) {
+        return player.getData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get()).contains(id);
     }
 
     /**
@@ -190,6 +218,8 @@ public final class AdvancementProfiles {
             // cross-world profile; editor/* authoring still flows through.
             String into = GlobalAchievementStore.isShared(holder.id()) ? GlobalAchievementStore.SHARED : profileKey;
             if (!persists(player, holder, into)) continue;
+            // Earned here in Free Play: the tree has it, the record must not.
+            if (touchedInFreePlay(player, holder.id())) continue;
             if (!player.getAdvancements().getOrStartProgress(holder).isDone()) continue;
             (GlobalAchievementStore.isShared(holder.id()) ? shared : profile).add(holder.id());
         }
@@ -299,16 +329,27 @@ public final class AdvancementProfiles {
         UUID uuid = player.getUUID();
         String partition = partitionFor(player, holder.id());
         boolean persists = persists(player, holder, partition);
+        if (granted && !persists) noteFreePlay(player, holder);
         if (progress.isDone()) {
             // Only once the finished advancement itself is banked: a cheated finish isn't, so the
             // honest progress behind it stays.
-            if (persists) GlobalCriteriaProgress.removeAdvancement(uuid, partition, holder.id());
+            // A finish that took part of it in Free Play isn't banked ({@link #record}): its clean
+            // criteria stay, this last one with them, so another world can finish it honestly.
+            if (persists && touchedInFreePlay(player, holder.id())) {
+                if (granted) GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), List.of(criterion));
+            } else if (persists) {
+                GlobalCriteriaProgress.removeAdvancement(uuid, partition, holder.id());
+            }
             return;
         }
         if (persists) {
             // Everything this world holds, not just the new criterion, so a revoke from a finished
-            // advancement leaves the rest of it banked rather than nothing.
-            GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), completedCriteria(progress));
+            // advancement leaves the rest of it banked rather than nothing. Not when part of it came in
+            // Free Play: then only this clean criterion is banked.
+            List<String> held = touchedInFreePlay(player, holder.id())
+                ? (granted ? List.of(criterion) : List.of())
+                : completedCriteria(progress);
+            if (!held.isEmpty()) GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), held);
         }
         if (!granted) GlobalCriteriaProgress.removeCriterion(uuid, partition, holder.id(), criterion);
     }
@@ -327,6 +368,8 @@ public final class AdvancementProfiles {
             if (!tracksCriteria(holder)) continue;
             String partition = GlobalAchievementStore.isShared(holder.id()) ? GlobalAchievementStore.SHARED : profileKey;
             if (!persists(player, holder, partition)) continue;
+            // Criteria gained here in Free Play stay off the record; ones from clean play were banked when earned.
+            if (touchedInFreePlay(player, holder.id())) continue;
             AdvancementProgress progress = player.getAdvancements().getOrStartProgress(holder);
             if (progress.isDone()) continue;
             List<String> held = completedCriteria(progress);

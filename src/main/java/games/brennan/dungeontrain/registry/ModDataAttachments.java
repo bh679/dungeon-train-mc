@@ -559,6 +559,20 @@ public final class ModDataAttachments {
      * <p>{@code copyOnDeath}: the advancement tree belongs to the player, not the body, so it survives a
      * respawn and so must the note of whose tree it is.</p>
      */
+    /**
+     * Advancements this player earned, or gained a criterion of, on this world's tree during Free Play.
+     * Free Play never banks them, but the tree keeps them, so a later clean session's login absorb
+     * ({@code AdvancementProfiles#absorb}) would bank them on trust; it skips these instead. Written
+     * by {@code AdvancementProfiles#noteFreePlay}; never cleared, since the tree never forgets them.
+     */
+    public static final Supplier<AttachmentType<java.util.List<net.minecraft.resources.ResourceLocation>>> FREE_PLAY_ADVANCEMENTS =
+        TYPES.register("free_play_advancements",
+            () -> AttachmentType.<java.util.List<net.minecraft.resources.ResourceLocation>>builder(() -> java.util.List.of())
+                .serialize(net.minecraft.resources.ResourceLocation.CODEC.listOf())
+                .copyOnDeath()
+                .build()
+        );
+
     public static final Supplier<AttachmentType<String>> ADVANCEMENT_PARTITION =
         TYPES.register("advancement_partition",
             () -> AttachmentType.<String>builder(() -> "")

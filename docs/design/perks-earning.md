@@ -44,20 +44,28 @@ unlocks read each unlocked perk as level 1.
 
 `editor/*` and tab-head copies (`TabGateways.isLinked`) count for nothing.
 
-**Derived, not accumulated.** `earned` is recomputed from the advancements the player has done
-right now (`perks/PerkPointEvents#recompute`), and `available = max(0, earned - spent)`, where
-`spent` is the tier cost of every unlocked perk (the foundation installs it through
-`perks/PerkSpend#setSpentFunction`). So:
+**Derived, not accumulated.** `earned` is recounted from the advancements Dungeon Train has
+banked for the player (`advancement/AdvancementCredit`, Dungeon Perks' `PerksHost#creditedAdvancements`),
+never from the world's own tree, and `available = earned - spent`, where `spent` is the tier cost of
+every unlocked perk (`perks/PerkSpend#setSpentFunction`). The rule: what is spent plus what is left
+always equals what live runs earned. So:
 
-- relogging, the login replay from `GlobalAchievementStore` and a difficulty-partition swap can
-  never credit an advancement twice;
-- existing players are credited for everything they already earned, on their first login after
-  this ships, silently (no chat line);
-- a revoked advancement lowers `earned`; the balance clamps at 0 and no unlocked perk is taken back;
-- each difficulty keeps its own advancement profile, so each shows its own total, and its own
-  unlocks: `perks/PerkProfiles` saves them per difficulty in `dungeontrain/perks/<uuid>.dat`, across
-  worlds. A difficulty change also parks active ranks and apple points until the player switches back.
-  Free Play purchases are not saved, like Free Play advancements.
+- only live runs count: `GlobalAchievementStore` banks nothing in Free Play, and a Free Play earn on a
+  world's tree is noted (`FREE_PLAY_ADVANCEMENTS`) so a later clean session's login absorb never banks
+  it either;
+- each advancement pays once: every difficulty's profile is counted, as one set, and one set of unlocks
+  serves every difficulty (`perks/PerkProfiles` saves them under `all` in `dungeontrain/perks/<uuid>.dat`).
+  Saves from before that held one set per difficulty; the first login folds them together, each perk at
+  its highest level. A difficulty change still parks active ranks and apple points until the player
+  switches back;
+- relogging, the login replay and a difficulty swap can never change the count;
+- existing players are credited for everything they already banked, on their first login after perks
+  launch, silently (no chat line);
+- unlocks the points no longer cover (a revoked advancement, a perk whose tier cost rose, a restored
+  backup) are taken back after the recount, outermost tier first, then the highest level; the ranks on
+  them come off and their active points are refunded (`perks/PerkOverspend`). Not in Free Play (its
+  unlocks never reach the live save), and not while a profile file won't read;
+- a perks test world counts only the test profile, and keeps its own unlocks.
 
 Earns only mark the player dirty; the next player tick recomputes once, so a login replay of
 hundreds of earns costs one pass. A genuine earn prints `+N Advancement Points (M unspent)`.
