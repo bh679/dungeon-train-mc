@@ -16694,6 +16694,22 @@
       ]
     }
   },
+  "chat.dungeontrain.editor_bar.clipboard.weighted_placed": {
+    "1": {
+      "label": "number of blocks placed",
+      "examples": [
+        "8",
+        "24"
+      ]
+    },
+    "2": {
+      "label": "outside-plot suffix (may be empty)",
+      "examples": [
+        "",
+        " — 2 outside plot"
+      ]
+    }
+  },
   "chat.dungeontrain.first_ever": {
     "1": {
       "label": "the advancement's title",
