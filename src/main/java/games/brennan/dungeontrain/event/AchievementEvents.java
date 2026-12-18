@@ -1338,6 +1338,8 @@ public final class AchievementEvents {
         // hidden display-less recipe tree is filtered out by shouldPersist.
         // Cheated runs earn live but don't write to the cross-world profile
         // (editor/* authoring stays exempt) — see RunIntegrity.
+        // A Free Play earn stays on this world's tree: note it so a later clean login can't bank it.
+        AdvancementProfiles.noteFreePlay(player, advancement);
         if (AdvancementProfiles.record(player, advancement)) {
             LOGGER.info("[DungeonTrain] Wrote global achievement {} for {}",
                 id, player.getName().getString());

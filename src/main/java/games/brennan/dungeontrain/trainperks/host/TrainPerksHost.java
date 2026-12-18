@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.trainperks.host;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.advancement.AdvancementCredit;
 import games.brennan.dungeontrain.advancement.AdvancementProfiles;
 import games.brennan.dungeontrain.advancement.BandAdvancements;
 import games.brennan.dungeontrain.advancement.CompletionistAdvancement;
@@ -121,6 +122,12 @@ public final class TrainPerksHost implements PerksHost {
         String path = id.getPath();
         if (path.startsWith("editor/")) return false;
         return !TabGateways.isLinked(id);
+    }
+
+    /** Banked live-run advancements across every difficulty, each once (see {@link AdvancementCredit}). */
+    @Override
+    public Credited creditedAdvancements(ServerPlayer player) {
+        return AdvancementCredit.of(player);
     }
 
     /** Everything Burrito, It's Not That Simple and every tab-complete advancement: 10 points each. */

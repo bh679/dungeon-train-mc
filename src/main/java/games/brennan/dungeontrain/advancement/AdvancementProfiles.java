@@ -152,6 +152,32 @@ public final class AdvancementProfiles {
     }
 
     /**
+     * Remember that {@code id} moved on this world's tree during Free Play (an earn or a criterion), so
+     * {@link #absorb} and {@link #absorbCriteria} never bank it from this tree later. Replays and swaps
+     * move what is already banked, so they are not noted.
+     */
+    public static void noteFreePlay(ServerPlayer player, AdvancementHolder holder) {
+        if (replaying || clearing || !shouldPersist(holder)) return;
+        if (!RunIntegrity.isCheated(player) || GlobalAchievementStore.isShared(holder.id())) return;
+        List<ResourceLocation> noted = player.getData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get());
+        List<ResourceLocation> next = withNoted(noted, holder.id());
+        if (next != noted) player.setData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get(), next);
+    }
+
+    /** {@code noted} plus {@code id}, or {@code noted} itself when it already holds it. */
+    static List<ResourceLocation> withNoted(List<ResourceLocation> noted, ResourceLocation id) {
+        if (noted.contains(id)) return noted;
+        List<ResourceLocation> next = new ArrayList<>(noted);
+        next.add(id);
+        return List.copyOf(next);
+    }
+
+    /** Did {@code id} move on this world's tree during Free Play ({@link #noteFreePlay})? */
+    static boolean touchedInFreePlay(ServerPlayer player, ResourceLocation id) {
+        return player.getData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get()).contains(id);
+    }
+
+    /**
      * Login, before anything is granted: if this world's tree mirrors a different profile from the one
      * the player is on, bank it into its own profile and swap it for theirs. Must run before any login
      * grant so a fresh world's tree is still empty — otherwise the first earn would be banked into the
@@ -190,6 +216,8 @@ public final class AdvancementProfiles {
             // cross-world profile; editor/* authoring still flows through.
             String into = GlobalAchievementStore.isShared(holder.id()) ? GlobalAchievementStore.SHARED : profileKey;
             if (!persists(player, holder, into)) continue;
+            // Earned here in Free Play: the tree has it, the record must not.
+            if (touchedInFreePlay(player, holder.id())) continue;
             if (!player.getAdvancements().getOrStartProgress(holder).isDone()) continue;
             (GlobalAchievementStore.isShared(holder.id()) ? shared : profile).add(holder.id());
         }
@@ -299,6 +327,7 @@ public final class AdvancementProfiles {
         UUID uuid = player.getUUID();
         String partition = partitionFor(player, holder.id());
         boolean persists = persists(player, holder, partition);
+        if (granted && !persists) noteFreePlay(player, holder);
         if (progress.isDone()) {
             // Only once the finished advancement itself is banked: a cheated finish isn't, so the
             // honest progress behind it stays.
@@ -327,6 +356,8 @@ public final class AdvancementProfiles {
             if (!tracksCriteria(holder)) continue;
             String partition = GlobalAchievementStore.isShared(holder.id()) ? GlobalAchievementStore.SHARED : profileKey;
             if (!persists(player, holder, partition)) continue;
+            // Criteria gained here in Free Play stay off the record; ones from clean play were banked when earned.
+            if (touchedInFreePlay(player, holder.id())) continue;
             AdvancementProgress progress = player.getAdvancements().getOrStartProgress(holder);
             if (progress.isDone()) continue;
             List<String> held = completedCriteria(progress);

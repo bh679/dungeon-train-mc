@@ -137,6 +137,11 @@ public final class GlobalAchievementStore {
 
     /** Each loaded partition's own file contents. */
     private static final Map<Key, Profile> CACHE = new ConcurrentHashMap<>();
+    /**
+     * Partitions whose file is there but would not read (I/O error or malformed), so the cached empty
+     * profile is not the truth. Cleared once the partition is written again or forgotten.
+     */
+    private static final java.util.Set<Key> UNREADABLE = ConcurrentHashMap.newKeySet();
     /** The newest snapshot of each partition still waiting to be written. */
     private static final Map<Key, Profile> PENDING = new ConcurrentHashMap<>();
     private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(runnable -> {
@@ -235,6 +240,16 @@ public final class GlobalAchievementStore {
         Set<ResourceLocation> own = cached(new Key(playerUuid, partitionKey)).all();
         if (!SHARED.equals(partitionKey)) return own;
         return sharedView(own, cached(new Key(playerUuid, DifficultyPartition.LEGACY_KEY)).all());
+    }
+
+    /**
+     * Is {@code partitionKey}'s file there but unreadable, so {@link #read} answered an empty profile
+     * that may not be the truth? Loads the partition if it isn't yet.
+     */
+    public static synchronized boolean isUnreadable(UUID playerUuid, String partitionKey) {
+        Key key = new Key(playerUuid, partitionKey);
+        cached(key);
+        return UNREADABLE.contains(key);
     }
 
     /** The ids in {@code partitionKey} the store took on trust rather than saw earned. */
@@ -514,7 +529,9 @@ public final class GlobalAchievementStore {
         return CACHE.computeIfAbsent(key, k -> {
             Profile pending = PENDING.get(k);
             if (pending != null) return pending;
-            Read read = readJudged(resolver.apply(k.uuid(), k.partition()), k.uuid(), k.partition());
+            Path path = resolver.apply(k.uuid(), k.partition());
+            Read read = readJudged(path, k.uuid(), k.partition());
+            if (read == Read.NONE && Files.isRegularFile(path)) UNREADABLE.add(k); else UNREADABLE.remove(k);
             Profile loaded = read.profile();
             // A freshly caught edit is written straight back with the taint under the seal, so the
             // mark survives even if nothing else is ever earned on this profile; an unsealed file
@@ -530,6 +547,7 @@ public final class GlobalAchievementStore {
     /** Make {@code profile} the partition's contents now, and queue it for disk. */
     private static void store(Key key, Profile profile) {
         CACHE.put(key, profile);
+        UNREADABLE.remove(key);
         // Only the newest snapshot is kept: a burst of earns queues several tasks, the first writes
         // the final state and the rest find nothing left to do.
         PENDING.put(key, profile);
@@ -568,6 +586,7 @@ public final class GlobalAchievementStore {
      */
     public static void evict(UUID playerUuid) {
         CACHE.keySet().removeIf(key -> key.uuid().equals(playerUuid));
+        UNREADABLE.removeIf(key -> key.uuid().equals(playerUuid));
     }
 
     /**
@@ -578,6 +597,7 @@ public final class GlobalAchievementStore {
     public static void flushAndClearAll() {
         flush();
         CACHE.clear();
+        UNREADABLE.clear();
     }
 
     /** Tests only: read and write profiles under {@code dir} instead of the game directory. */
