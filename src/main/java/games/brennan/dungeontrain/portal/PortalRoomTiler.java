@@ -15,7 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -158,8 +160,11 @@ public final class PortalRoomTiler {
         // already out of sight. When the budget is spent this finds nothing, and the retire below
         // frees a slot only for tiles that have fallen a whole tile past the window — so a player
         // genuinely walking still slides it, and a player shifting between two tiles moves nothing.
+        // Measured once for the tick, not once per candidate: in a crowded lane most of the window is
+        // refused, and each claim walks the other pair's corridor masks.
+        List<BoundingBox> otherClaims = claimsOf(level, dims, structure, neighbours);
         Tile next = tiling.nextToAdd(standingIn, radius, budget,
-            candidate -> canStamp(level, dims, structure, candidate, neighbours));
+            candidate -> canStamp(level, dims, structure, candidate, otherClaims));
         if (next != null) {
             // Same stage as the base room for the stage placeholders — PortalCarriageBuilder#stageIdFor.
             return StagePlacementScope.with(PortalCarriageBuilder.stageIdFor(level, pairKey, dims),
@@ -856,8 +861,19 @@ public final class PortalRoomTiler {
 
     // ---------- whether a copy may be built at all ----------
 
+    /** Every other pair's claim, as {@link #canStamp} tests against it. */
+    private static List<BoundingBox> claimsOf(ServerLevel level, CarriageDims dims, PortalStructure structure,
+                                              Collection<PortalStructure> neighbours) {
+        List<BoundingBox> claims = new ArrayList<>(neighbours.size());
+        for (PortalStructure other : neighbours) {
+            if (other == structure) continue;
+            claims.add(PortalCarriageBuilder.claimOf(level, other, dims));
+        }
+        return claims;
+    }
+
     private static boolean canStamp(ServerLevel level, CarriageDims dims, PortalStructure structure,
-                                    Tile tile, Collection<PortalStructure> neighbours) {
+                                    Tile tile, List<BoundingBox> otherClaims) {
         BoundingBox box = tileBox(dims, structure, tile);
         if (!chunksLoaded(level, box)) return false;
         // The whole area the copies would then span, not just this copy's own box. The fog is the
@@ -866,9 +882,8 @@ public final class PortalRoomTiler {
         // sight (bug F09M6DEK). The other side's claim already spans its own copies (footprintOf reads
         // the tiled bounds), so whichever room grows second stops at the first.
         BoundingBox grown = grownTiledArea(dims, structure, tile);
-        for (PortalStructure other : neighbours) {
-            if (other == structure) continue;
-            if (growthConflicts(grown, PortalCarriageBuilder.claimOf(level, other, dims))) {
+        for (BoundingBox otherClaim : otherClaims) {
+            if (growthConflicts(grown, otherClaim)) {
                 long skipped = SKIPPED_OVERLAP_LOG.record().orElse(0L);
                 if (skipped > 0) {
                     LOGGER.debug("[DungeonTrain] Portal room copies skipped — would reach another pair: {} in last {}s (latest at {})",
