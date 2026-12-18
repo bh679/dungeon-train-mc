@@ -48131,6 +48131,166 @@
       "released": true,
       "released_in": "v0.2524.0",
       "released_at": "2026-12-17T13:56:11Z"
+    },
+    {
+      "id": "channeling-lightning-kills",
+      "version": "0.2525.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Lightning kills are yours",
+      "summary": "Mobs killed by your trident's Channeling lightning now count as your kills, even ones you never hit yourself.",
+      "highlights": [
+        "They give XP and count towards your run's kills, and so do mobs that burn to death from the strike."
+      ],
+      "pr": 3448,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "crash-message-fix-1217",
+      "version": "0.2528.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Crash message fix",
+      "summary": "After a crash, the message and the Reboard button now agree: you only see Reboard when your saved run is ready to go.",
+      "highlights": [],
+      "pr": 3450,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "something-secret-3442",
+      "version": "0.2526.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A longer arm",
+      "summary": "Something secret can now touch what used to be too far away.",
+      "highlights": [],
+      "pr": 3442,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "something-secret-3448",
+      "version": "0.2525.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret that knows whose doing it was",
+      "summary": "The developer settled a small question of credit, quietly.",
+      "highlights": [],
+      "pr": 3448,
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "soul-campfires-burn-out",
+      "version": "0.2527.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Soul campfires burn out",
+      "summary": "A soul campfire now goes out after healing 15 hearts. Light it again to keep healing.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2528.0",
+      "released_at": "2026-12-17T14:37:24Z"
+    },
+    {
+      "id": "event-reminder-12-hours",
+      "version": "0.2534.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Event reminders 12 hours before",
+      "summary": "Community events are now also announced in chat 12 hours before they start, and players in Kid mode hear about them too.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2534.0",
+      "released_at": "2026-12-18T01:31:50Z"
+    },
+    {
+      "id": "small-sweep-1217",
+      "version": "0.2529.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Broom work",
+      "summary": "A quick sweep in a quiet corner.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2534.0",
+      "released_at": "2026-12-18T01:31:50Z"
+    },
+    {
+      "id": "small-upkeep-1217b",
+      "version": "0.2530.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fix to fair play.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2534.0",
+      "released_at": "2026-12-18T01:31:50Z"
+    },
+    {
+      "id": "small-upkeep-1217c",
+      "version": "0.2533.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play upkeep",
+      "summary": "A small fair play fix.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2534.0",
+      "released_at": "2026-12-18T01:31:50Z"
+    },
+    {
+      "id": "soul-campfires-steady-heal",
+      "version": "0.2531.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "balance"
+      ],
+      "title": "Soul campfires heal slower, and everywhere",
+      "summary": "Bug fixed so soul campfires now heal 1 heart every 4 seconds, as originally designed in every dimension. Removing other balancing solutions before this bug was identified. They no longer go out after healing. They are also lit when you place them again.",
+      "highlights": [],
+      "date": "2026-12-17",
+      "released": true,
+      "released_in": "v0.2534.0",
+      "released_at": "2026-12-18T01:31:50Z"
     }
   ]
 }

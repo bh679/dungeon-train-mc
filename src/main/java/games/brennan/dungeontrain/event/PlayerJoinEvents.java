@@ -342,6 +342,7 @@ public final class PlayerJoinEvents {
             NetworkConsentMirror.forget(player.getUUID());
             PoliticalFilterMirror.forget(player.getUUID());
             ReadingLanguagesMirror.forget(player.getUUID());
+            games.brennan.dungeontrain.discord.WorldInfoReporter.onLeave(player); // reads the mode, so before it goes
             ContentModeMirror.forget(player.getUUID());
             BookAuthorChatMirror.forget(player.getUUID());
             PetProtectionMirror.forget(player.getUUID());

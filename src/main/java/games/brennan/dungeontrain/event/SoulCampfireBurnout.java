@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A soul campfire goes out once it has healed {@link #HEAL_LIMIT} health in total, whoever it
+ * Off for now ({@link #BURNS_OUT}). A soul campfire goes out once it has healed {@link #HEAL_LIMIT} health in total, whoever it
  * healed. Relighting it starts a fresh allowance.
  *
  * <p>Only health actually restored counts. The running total lives in the campfire's block entity,
@@ -35,6 +35,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class SoulCampfireBurnout {
 
+    /** Whether soul campfires run out at all. Off: nothing is counted and no fire goes out. */
+    private static final boolean BURNS_OUT = false;
     /** 15 hearts: one and a half full heals of an ordinary player. */
     static final float HEAL_LIMIT = 30.0F;
     /** Block entity key holding the health this campfire has restored since it was last spent. */
@@ -47,6 +49,7 @@ public final class SoulCampfireBurnout {
 
     /** The campfire at {@code pos} (a world or carriage plot position) is about to heal {@code player}. */
     static void warmedBy(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if (!BURNS_OUT) return;
         WARMED_BY.put(player.getUUID(), GlobalPos.of(level.dimension(), pos.immutable()));
     }
 

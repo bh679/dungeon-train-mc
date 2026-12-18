@@ -4,14 +4,17 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.hack.HackKeepMarks;
 import games.brennan.dungeontrain.hack.HackOutcome;
 import games.brennan.dungeontrain.hack.HackPolicyLink;
+import games.brennan.dungeontrain.hack.HackRemovals;
 import games.brennan.dungeontrain.hack.HackReplyLine;
 import games.brennan.dungeontrain.hack.HackReports;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
 import games.brennan.dungeontrain.net.relay.RequestProof;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
+import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -29,7 +32,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -40,6 +45,10 @@ import java.util.UUID;
  * so its hacked label turns green "Hacked, Verified". A keep for an item only detected on the player (never
  * reported by them) marks it the same way, without a chat line. An outcome may carry Brennan's written reply
  * ({@link HackReplyLine}), shown under its verdict line; a reply-only one shows the reply alone.
+ *
+ * <p>The same answer carries the player's standing removal orders ({@link HackRemovals}): once a second every
+ * ordered item they can reach is deleted, said in chat and recorded with the relay. Never off the record (Free
+ * Play, Test worlds).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class HackReportOutcomes {
@@ -48,8 +57,11 @@ public final class HackReportOutcomes {
 
     static final String OUTCOMES_PATH = "/hacks/outcomes";
     static final String ACK_PATH = "/hacks/outcomes/ack";
+    static final String REMOVED_PATH = "/hacks/removed";
     /** Five minutes. */
     static final int POLL_TICKS = 20 * 60 * 5;
+    /** Removal orders lapse this long after the relay last gave them: three missed polls. */
+    static final long ORDERS_LAPSE_MS = 15L * 60L * 1000L;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .version(HttpClient.Version.HTTP_1_1)
@@ -69,14 +81,19 @@ public final class HackReportOutcomes {
     }
 
     @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        HackRemovals.forget(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        if (event.getServer().getTickCount() % KEEP_CHECK_TICKS == 0) applyKeeps(event.getServer());
+        if (event.getServer().getTickCount() % KEEP_CHECK_TICKS == 0) applyVerdicts(event.getServer());
         if (++ticks < POLL_TICKS) return;
         ticks = 0;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) poll(player);
     }
 
-    private static void applyKeeps(MinecraftServer server) {
+    private static void applyVerdicts(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             try {
                 int marked = HackKeepMarks.apply(player);
@@ -87,7 +104,52 @@ public final class HackReportOutcomes {
             } catch (RuntimeException ex) {
                 LOGGER.warn("[DungeonTrain] hack keep check failed for {}: {}", player.getGameProfile().getName(), ex.toString());
             }
+            try {
+                if (!RunIntegrity.isOffRecord(player)) applyRemovals(player);
+            } catch (RuntimeException ex) {
+                LOGGER.warn("[DungeonTrain] hack removal check failed for {}: {}", player.getGameProfile().getName(), ex.toString());
+            }
         }
+    }
+
+    /** Delete the ordered items {@code player} can reach, record each with the relay, and say so once per item. */
+    static void applyRemovals(ServerPlayer player) {
+        long now = System.currentTimeMillis();
+        HackRemovals.Result result = HackRemovals.apply(player, now);
+        if (result.removed().isEmpty()) return;
+        RelayOutbox.get().runBatched(() -> {
+            long ts = now;
+            // The relay keeps one record per player, item and time, so two copies gone at once need their own times.
+            for (HackRemovals.Removed r : result.removed()) {
+                RelayOutbox.get().enqueue(REMOVED_PATH, removedBody(player.getUUID(), r, ts++), player.getUUID());
+            }
+        });
+        if (result.enderChest()) {
+            try {
+                EnderChestStore.checkpoint(player);
+            } catch (RuntimeException | LinkageError e) {
+                // ECP saves again at logout; this only makes the removal crash-proof sooner.
+                LOGGER.warn("[DungeonTrain] hack removal: ECP checkpoint failed: {}", e.toString());
+            }
+        }
+        Set<Long> said = new HashSet<>();
+        for (HackRemovals.Removed r : result.removed()) {
+            LOGGER.info("[DungeonTrain] Removed {} x{} from {} (hack incident {})", r.name().getString(), r.count(),
+                player.getGameProfile().getName(), r.order().incidentId());
+            if (!said.add(r.order().incidentId())) continue;
+            player.sendSystemMessage(Component.translatable("chat.dungeontrain.hack_report.removed", r.name())
+                .withStyle(ChatFormatting.GRAY).append(" ").append(HackPolicyLink.link()));
+        }
+    }
+
+    static String removedBody(UUID player, HackRemovals.Removed r, long ts) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", player.toString().replace("-", ""));
+        body.addProperty("ts", ts);
+        body.addProperty("incidentId", r.order().incidentId());
+        body.addProperty("count", r.count());
+        body.addProperty("snbt", r.snbt());
+        return body.toString();
     }
 
     public static void poll(ServerPlayer player) {
@@ -105,7 +167,9 @@ public final class HackReportOutcomes {
             // This mod shows reply-only outcomes; the relay holds them back from mods that can't.
             + "&replies=1"
             // ...and outcomes for items only detected on the player (applied silently); held back from older mods.
-            + "&detected=1";
+            + "&detected=1"
+            // ...and the items to take off them.
+            + "&removals=1";
         return RequestProof.addTo(HttpRequest.newBuilder(URI.create(url)), proof)
             .timeout(Duration.ofSeconds(10))
             .header("Accept", "application/json")
@@ -118,10 +182,12 @@ public final class HackReportOutcomes {
             HTTP.sendAsync(request(uuid, base, proof), HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
                 if (err != null || resp == null || resp.statusCode() / 100 != 2) return;
                 List<HackOutcome> outcomes;
+                List<HackRemovals.Order> removals;
                 try {
                     if (!HackOutcome.isReply(resp.body())) return;
                     HackReports.markRelayLive();
                     outcomes = HackOutcome.parse(resp.body());
+                    removals = HackRemovals.parse(resp.body());
                 } catch (RuntimeException ex) {
                     LOGGER.debug("[DungeonTrain] hack outcomes parse failed: {}", ex.toString());
                     return;
@@ -130,6 +196,9 @@ public final class HackReportOutcomes {
                     ServerPlayer online = server.getPlayerList().getPlayer(uuid);
                     if (online == null) return;
                     HackReports.offerHeld(online);
+                    HackRemovals.set(uuid, removals, System.currentTimeMillis() + ORDERS_LAPSE_MS);
+                    // An earlier keep still waiting for its item must not protect what is now to be removed.
+                    for (HackRemovals.Order order : removals) HackKeepMarks.forget(online, order.fingerprint());
                     if (!outcomes.isEmpty()) deliver(online, outcomes);
                 });
             });
