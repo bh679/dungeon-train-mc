@@ -89,6 +89,7 @@ public final class HackReportOutcomes {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         HackRemovals.forget(event.getEntity().getUUID());
+        HackKeepMarks.forgetStanding(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -104,7 +105,7 @@ public final class HackReportOutcomes {
             try {
                 int marked = HackKeepMarks.apply(player);
                 if (marked > 0) {
-                    LOGGER.info("[DungeonTrain] {} item(s) of {} marked verified from a remembered keep",
+                    LOGGER.info("[DungeonTrain] {} item(s) of {} marked verified from a keep",
                         marked, player.getGameProfile().getName());
                 }
             } catch (RuntimeException ex) {
@@ -177,7 +178,9 @@ public final class HackReportOutcomes {
             // ...and the items to take off them.
             + "&removals=1"
             // ...the one-hour rule's among them: this mod warns about it, and this ask counts as play time.
-            + "&autoremove=1";
+            + "&autoremove=1"
+            // ...and every keep standing for them, marked in whatever world the item turns up.
+            + "&keeps=1";
         return RequestProof.addTo(HttpRequest.newBuilder(URI.create(url)), proof)
             .timeout(Duration.ofSeconds(10))
             .header("Accept", "application/json")
@@ -191,11 +194,13 @@ public final class HackReportOutcomes {
                 if (err != null || resp == null || resp.statusCode() / 100 != 2) return;
                 List<HackOutcome> outcomes;
                 List<HackRemovals.Order> removals;
+                List<HackKeepMarks.Keep> keeps;
                 try {
                     if (!HackOutcome.isReply(resp.body())) return;
                     HackReports.markRelayLive();
                     outcomes = HackOutcome.parse(resp.body());
                     removals = HackRemovals.parse(resp.body());
+                    keeps = HackKeepMarks.parse(resp.body());
                 } catch (RuntimeException ex) {
                     LOGGER.debug("[DungeonTrain] hack outcomes parse failed: {}", ex.toString());
                     return;
@@ -205,6 +210,7 @@ public final class HackReportOutcomes {
                     if (online == null) return;
                     HackReports.offerHeld(online);
                     HackRemovals.set(uuid, removals, System.currentTimeMillis() + ORDERS_LAPSE_MS);
+                    HackKeepMarks.setStanding(uuid, keeps, System.currentTimeMillis() + ORDERS_LAPSE_MS);
                     // An earlier keep still waiting for its item must not protect what is now to be removed.
                     for (HackRemovals.Order order : removals) HackKeepMarks.forget(online, order.fingerprint());
                     if (!outcomes.isEmpty()) deliver(online, outcomes);
