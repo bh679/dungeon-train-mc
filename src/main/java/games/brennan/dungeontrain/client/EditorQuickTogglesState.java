@@ -11,6 +11,7 @@ public final class EditorQuickTogglesState {
     /** Set on the main client thread from the packet handler; read from the render thread. */
     private static volatile boolean mirrorOn = true;
     private static volatile boolean frameOn = true;
+    private static volatile boolean weightedPlace = false;
 
     private EditorQuickTogglesState() {}
 
@@ -22,8 +23,14 @@ public final class EditorQuickTogglesState {
         return frameOn;
     }
 
-    public static void set(boolean mirror, boolean frame) {
+    /** Settings → Place by Weight: Effortless Building clipboard shapes place plain blocks by weight. */
+    public static boolean weightedPlaceOn() {
+        return weightedPlace;
+    }
+
+    public static void set(boolean mirror, boolean frame, boolean weighted) {
         mirrorOn = mirror;
         frameOn = frame;
+        weightedPlace = weighted;
     }
 }

@@ -97,6 +97,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_HELP_PANEL_DISMISSED = "editorHelpPanelDismissed";
     private static final String TAG_PORTAL_TEST_RESEED = "portalTestReseed";
     private static final String TAG_EDITOR_MIRROR_ON = "editorMirrorOn";
+    private static final String TAG_EDITOR_WEIGHTED_PLACE = "editorWeightedPlace";
     private static final String TAG_EDITOR_FRAME_ON = "editorFrameOn";
     private static final String TAG_DEBUG_GRANTS = "DebugGrants";
     private static final String TAG_EDITOR_PLOTS_STAMPED = "editorPlotsStamped";
@@ -404,6 +405,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private boolean editorMirrorOn = true;
     /** X menu quick toggle / Settings → Frame. Off clears the carriage shell round Contents plots. */
     private boolean editorFrameOn = true;
+    /** Settings → Place by Weight. On: Effortless Building clipboard shapes place plain blocks rolled by weight. */
+    private boolean editorWeightedPlace = false;
     /**
      * The editor Settings that keep an editing value and a test value — Observers, Redstone, TNT,
      * Fluid flow, Auto fly, Mobs. See {@code EditorModeSetting}; go through
@@ -773,6 +776,9 @@ public final class DungeonTrainWorldData extends SavedData {
         if (tag.contains(TAG_EDITOR_FRAME_ON)) {
             data.editorFrameOn = tag.getBoolean(TAG_EDITOR_FRAME_ON);
         }
+        if (tag.contains(TAG_EDITOR_WEIGHTED_PLACE)) {
+            data.editorWeightedPlace = tag.getBoolean(TAG_EDITOR_WEIGHTED_PLACE);
+        }
         if (tag.contains(TAG_HELP_PANEL_DISMISSED)) {
             net.minecraft.nbt.ListTag dismissed =
                     tag.getList(TAG_HELP_PANEL_DISMISSED, net.minecraft.nbt.Tag.TAG_STRING);
@@ -913,6 +919,7 @@ public final class DungeonTrainWorldData extends SavedData {
         editorModeSettings.save(tag);
         if (!editorMirrorOn) tag.putBoolean(TAG_EDITOR_MIRROR_ON, false);
         if (!editorFrameOn) tag.putBoolean(TAG_EDITOR_FRAME_ON, false);
+        if (editorWeightedPlace) tag.putBoolean(TAG_EDITOR_WEIGHTED_PLACE, true);
         return tag;
     }
 
@@ -947,6 +954,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void setEditorFrameOn(boolean on) {
         if (editorFrameOn == on) return;
         editorFrameOn = on;
+        setDirty();
+    }
+
+    /** True when Settings → Place by Weight is On: Effortless Building clipboard shapes place plain blocks by weight. */
+    public boolean isEditorWeightedPlace() {
+        return editorWeightedPlace;
+    }
+
+    /** Settings → Place by Weight On / Off. Go through {@code EditorQuickToggles.setWeightedPlace}, which tells every client. */
+    public void setEditorWeightedPlace(boolean on) {
+        if (editorWeightedPlace == on) return;
+        editorWeightedPlace = on;
         setDirty();
     }
 
