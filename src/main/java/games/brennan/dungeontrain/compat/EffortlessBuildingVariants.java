@@ -7,6 +7,8 @@ import games.brennan.dungeontrain.editor.EditorQuickToggles;
 import games.brennan.dungeontrain.editor.VariantState;
 import games.brennan.dungeontrain.editor.EditorEditRecorder;
 import games.brennan.dungeontrain.item.VariantClipboardItem;
+import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.VariantHoverPacket;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.ChatFormatting;
@@ -167,7 +169,19 @@ public final class EffortlessBuildingVariants {
         int[] weights = new int[states.size()];
         for (int i = 0; i < weights.length; i++) weights[i] = states.get(i).weight();
 
-        EditorEditRecorder.notePendingSidecar(player, "Weighted place");
+        // Effortless Building's own handler is cancelled, so its undo capture never opens: open one
+        // here over the plot's blocks and sidecar, so one Ctrl+Z takes back the blocks and any
+        // variant cells they replaced.
+        EffortlessBuildingHistory.begin(player, EffortlessBuildingHistory.PLACE, plot.key());
+        try {
+            placeCellsByWeight(player, level, plot, states, weights, cells);
+        } finally {
+            EffortlessBuildingHistory.end(player);
+        }
+    }
+
+    private static void placeCellsByWeight(ServerPlayer player, ServerLevel level, BlockVariantPlot plot,
+                                           List<VariantState> states, int[] weights, List<BlockPos> cells) {
         Random random = new Random();
         int placed = 0;
         int skipped = 0;
@@ -198,6 +212,7 @@ public final class EffortlessBuildingVariants {
                     e.getClass().getSimpleName()), ChatFormatting.RED);
                 return;
             }
+            DungeonTrainNet.sendTo(player, VariantHoverPacket.empty());
         }
         Component skippedSuffix = skipped > 0
             ? Component.translatable("chat.dungeontrain.editor_bar.clipboard.paste_outside_plot_suffix", skipped)
