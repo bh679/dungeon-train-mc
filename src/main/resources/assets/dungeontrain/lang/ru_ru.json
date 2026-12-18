@@ -5020,6 +5020,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "Стенка",
   "gui.dungeontrain.editor_menu.palette.column.button": "Кнопка",
   "gui.dungeontrain.editor_menu.palette.column.plate": "Нажим.",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "Пьедестал",
   "gui.dungeontrain.editor_menu.palette.column.fence": "Забор",
   "gui.dungeontrain.editor_menu.palette.column.gate": "Калитка",
   "gui.dungeontrain.editor_menu.palette.column.door": "Дверь",

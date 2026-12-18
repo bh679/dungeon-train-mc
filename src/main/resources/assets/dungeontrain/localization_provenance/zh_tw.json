@@ -4893,6 +4893,7 @@
       "gui.dungeontrain.editor_menu.palette.column.wall",
       "gui.dungeontrain.editor_menu.palette.column.button",
       "gui.dungeontrain.editor_menu.palette.column.plate",
+      "gui.dungeontrain.editor_menu.palette.column.pedestal",
       "gui.dungeontrain.editor_menu.palette.column.fence",
       "gui.dungeontrain.editor_menu.palette.column.gate",
       "gui.dungeontrain.editor_menu.palette.column.door",

@@ -5015,6 +5015,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "Murek",
   "gui.dungeontrain.editor_menu.palette.column.button": "Przycisk",
   "gui.dungeontrain.editor_menu.palette.column.plate": "Płytka",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "Piedestał",
   "gui.dungeontrain.editor_menu.palette.column.fence": "Płot",
   "gui.dungeontrain.editor_menu.palette.column.gate": "Furtka",
   "gui.dungeontrain.editor_menu.palette.column.door": "Drzwi",

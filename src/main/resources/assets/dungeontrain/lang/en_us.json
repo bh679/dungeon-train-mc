@@ -5723,6 +5723,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "Wall",
   "gui.dungeontrain.editor_menu.palette.column.button": "Button",
   "gui.dungeontrain.editor_menu.palette.column.plate": "Plate",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "Pedestal",
   "gui.dungeontrain.editor_menu.palette.column.fence": "Fence",
   "gui.dungeontrain.editor_menu.palette.column.gate": "Gate",
   "gui.dungeontrain.editor_menu.palette.column.door": "Door",

@@ -4889,6 +4889,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "塀",
   "gui.dungeontrain.editor_menu.palette.column.button": "ボタン",
   "gui.dungeontrain.editor_menu.palette.column.plate": "感圧板",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "台座",
   "gui.dungeontrain.editor_menu.palette.column.fence": "フェンス",
   "gui.dungeontrain.editor_menu.palette.column.gate": "ゲート",
   "gui.dungeontrain.editor_menu.palette.column.door": "ドア",

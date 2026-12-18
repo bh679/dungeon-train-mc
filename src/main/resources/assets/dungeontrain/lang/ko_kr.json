@@ -4889,6 +4889,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "담장",
   "gui.dungeontrain.editor_menu.palette.column.button": "버튼",
   "gui.dungeontrain.editor_menu.palette.column.plate": "감압판",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "받침대",
   "gui.dungeontrain.editor_menu.palette.column.fence": "울타리",
   "gui.dungeontrain.editor_menu.palette.column.gate": "울타리문",
   "gui.dungeontrain.editor_menu.palette.column.door": "문",

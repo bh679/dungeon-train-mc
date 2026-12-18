@@ -458,7 +458,9 @@ public final class ContainerContentsRoller {
         }
         // A BetterEnd pedestal holds one item on top, saved under its own "active_item" key.
         if (isEndPedestal(state)) {
-            return rollEndPedestal(pool, totalWeight, localPos, worldSeed, carriageIndex, diffIndex, baseNbt, registries);
+            CompoundTag pedestal = rollEndPedestal(pool, totalWeight, localPos, worldSeed, carriageIndex, diffIndex,
+                baseNbt, registries);
+            return withPedestalPreview(pedestal, isStagePedestal(state) ? pool : null);
         }
         int slots = containerSlotsFor(state);
         if (slots <= 0) return baseNbt;
@@ -777,6 +779,32 @@ public final class ContainerContentsRoller {
         net.minecraft.resources.ResourceLocation id =
             net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return isEndPedestalId(id.getNamespace(), id.getPath());
+    }
+
+    /** Key of the Stage Pedestal's preview list: every item its pool can roll, which the editor cycles on top. */
+    public static final String NBT_PEDESTAL_PREVIEW = "dt_preview";
+
+    /** The Stage Pedestal placeholder (not a real BetterEnd pedestal). */
+    public static boolean isStagePedestal(BlockState state) {
+        net.minecraft.resources.ResourceLocation id =
+            net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return "dungeontrain".equals(id.getNamespace()) && "stage_pedestal".equals(id.getPath());
+    }
+
+    /**
+     * {@code tag} with the preview list set to each distinct item of {@code pool}, in pool order, or removed when
+     * {@code pool} is null, so a real pedestal stamped from a Stage Pedestal never keeps the editor-only list.
+     */
+    static CompoundTag withPedestalPreview(CompoundTag tag, @Nullable ContainerContentsPool pool) {
+        tag.remove(NBT_PEDESTAL_PREVIEW);
+        if (pool == null) return tag;
+        ListTag ids = new ListTag();
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        for (ContainerContentsEntry e : pool.entries()) {
+            if (seen.add(e.itemId().toString())) ids.add(net.minecraft.nbt.StringTag.valueOf(e.itemId().toString()));
+        }
+        if (!ids.isEmpty()) tag.put(NBT_PEDESTAL_PREVIEW, ids);
+        return tag;
     }
 
     static boolean isEndPedestalId(String namespace, String path) {

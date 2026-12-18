@@ -4889,6 +4889,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "Dinding",
   "gui.dungeontrain.editor_menu.palette.column.button": "Butang",
   "gui.dungeontrain.editor_menu.palette.column.plate": "Plat",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "Alas",
   "gui.dungeontrain.editor_menu.palette.column.fence": "Pagar",
   "gui.dungeontrain.editor_menu.palette.column.gate": "Get",
   "gui.dungeontrain.editor_menu.palette.column.door": "Pintu",

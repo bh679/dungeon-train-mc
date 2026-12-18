@@ -4952,6 +4952,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "Muur",
   "gui.dungeontrain.editor_menu.palette.column.button": "Knop",
   "gui.dungeontrain.editor_menu.palette.column.plate": "Drukpl.",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "Sokkel",
   "gui.dungeontrain.editor_menu.palette.column.fence": "Hek",
   "gui.dungeontrain.editor_menu.palette.column.gate": "Poort",
   "gui.dungeontrain.editor_menu.palette.column.door": "Deur",

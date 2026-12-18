@@ -4952,6 +4952,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "Muro",
   "gui.dungeontrain.editor_menu.palette.column.button": "Botón",
   "gui.dungeontrain.editor_menu.palette.column.plate": "Placa",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "Pedestal",
   "gui.dungeontrain.editor_menu.palette.column.fence": "Valla",
   "gui.dungeontrain.editor_menu.palette.column.gate": "Puerta v.",
   "gui.dungeontrain.editor_menu.palette.column.door": "Puerta",

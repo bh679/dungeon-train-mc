@@ -4889,6 +4889,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "Tường",
   "gui.dungeontrain.editor_menu.palette.column.button": "Nút",
   "gui.dungeontrain.editor_menu.palette.column.plate": "Tấm",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "Bệ",
   "gui.dungeontrain.editor_menu.palette.column.fence": "Rào",
   "gui.dungeontrain.editor_menu.palette.column.gate": "Cổng",
   "gui.dungeontrain.editor_menu.palette.column.door": "Cửa",

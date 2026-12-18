@@ -4889,6 +4889,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "กำแพง",
   "gui.dungeontrain.editor_menu.palette.column.button": "ปุ่ม",
   "gui.dungeontrain.editor_menu.palette.column.plate": "แป้น",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "แท่น",
   "gui.dungeontrain.editor_menu.palette.column.fence": "รั้ว",
   "gui.dungeontrain.editor_menu.palette.column.gate": "ประตูรั้ว",
   "gui.dungeontrain.editor_menu.palette.column.door": "ประตู",

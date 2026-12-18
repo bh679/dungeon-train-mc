@@ -76,4 +76,15 @@ final class ContainerContentsRollerEndPedestalTest {
         CompoundTag stamped = RolledItemsFingerprint.stamp(out, registries);
         assertTrue(RolledItemsFingerprint.isPristine(stamped, registries));
     }
+
+    @Test
+    @DisplayName("a Stage Pedestal lists its pool's items for the preview; a real pedestal drops the list")
+    void stagePedestalPreview() {
+        CompoundTag stage = ContainerContentsRoller.withPedestalPreview(new CompoundTag(), pool());
+        ListTag ids = stage.getList(ContainerContentsRoller.NBT_PEDESTAL_PREVIEW, net.minecraft.nbt.Tag.TAG_STRING);
+        assertEquals(List.of("minecraft:arrow", "minecraft:bread"), List.of(ids.getString(0), ids.getString(1)));
+        assertEquals(2, ids.size());
+        CompoundTag real = ContainerContentsRoller.withPedestalPreview(stage.copy(), null);
+        assertFalse(real.contains(ContainerContentsRoller.NBT_PEDESTAL_PREVIEW));
+    }
 }

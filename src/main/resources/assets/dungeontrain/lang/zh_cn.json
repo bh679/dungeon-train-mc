@@ -4903,6 +4903,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": "墙",
   "gui.dungeontrain.editor_menu.palette.column.button": "按钮",
   "gui.dungeontrain.editor_menu.palette.column.plate": "压力板",
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": "基座",
   "gui.dungeontrain.editor_menu.palette.column.fence": "栅栏",
   "gui.dungeontrain.editor_menu.palette.column.gate": "栅栏门",
   "gui.dungeontrain.editor_menu.palette.column.door": "门",

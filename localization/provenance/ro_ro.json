@@ -5791,6 +5791,7 @@
   "gui.dungeontrain.editor_menu.palette.column.wall": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "f76ea921edc2e55d"},
   "gui.dungeontrain.editor_menu.palette.column.button": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "707eab0c23ecbf6e"},
   "gui.dungeontrain.editor_menu.palette.column.plate": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "a7cd5d8f8422554b"},
+  "gui.dungeontrain.editor_menu.palette.column.pedestal": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1aaf64e11962cbac"},
   "gui.dungeontrain.editor_menu.palette.column.fence": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "96c0727e4b1222ae"},
   "gui.dungeontrain.editor_menu.palette.column.gate": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "fa77a5252d38a04c"},
   "gui.dungeontrain.editor_menu.palette.column.door": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "fbf247e43d3745e5"},
