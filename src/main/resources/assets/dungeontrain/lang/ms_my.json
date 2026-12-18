@@ -228,6 +228,8 @@
   "command.dungeontrain.report_carriage.not_shared": "Berdiri di atas gerabak hanyut untuk melaporkannya.",
   "command.dungeontrain.report_carriage.not_on_relay": "Gerabak ini belum dikongsi ke relay, jadi tiada apa yang boleh dilaporkan.",
   "command.dungeontrain.report_carriage.player_only": "Hanya pemain yang berdiri di atas gerabak boleh melaporkannya.",
+  "command.dungeontrain.socials.unknown": "Media sosial itu tiada. Pilih daripada: %s",
+  "command.dungeontrain.socials.wait": "Cuba /socials sekali lagi dalam %s",
   "effect.dungeontrain.free_play": "Main Bebas",
   "effect.dungeontrain.free_play.desc.1": "Pencapaian & statistik tidak akan disimpan.",
   "gui.dungeontrain.free_play.confirm.title": "Masuk Main Bebas?",

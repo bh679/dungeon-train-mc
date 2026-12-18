@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.links;
 
+import games.brennan.dungeontrain.chat.OfficialSocials;
 import games.brennan.dungeontrain.client.live.LiveChatFlip;
 import games.brennan.dungeontrain.client.live.LiveOptionsCommand;
 import net.minecraft.ChatFormatting;
@@ -15,8 +16,10 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * What becomes a link in a chat line: our own addresses ({@link OwnAddresses}), and the path of an Options
- * setting ({@link SettingsPath}), which opens it. Chat text can come from anyone, so everything else stays text.
+ * What becomes a link in a chat line: our own addresses ({@link OwnAddresses}), the path of an Options
+ * setting ({@link SettingsPath}), which opens it, and our social accounts' {@code Platform@handle} labels
+ * ({@link OfficialSocials}, what {@code /socials} sends), which open that account. Chat text can come from
+ * anyone, so everything else stays text.
  */
 public final class ChatLinks {
 
@@ -37,13 +40,33 @@ public final class ChatLinks {
             SettingsPath.Entry setting = SettingsPath.at(text, words);
             if (setting != null) out.add(new Span(at, words + setting.words().length(), null, setting.target()));
         }
-        out.sort(Comparator.comparingInt(Span::start)); // neither kind can hold the other, so they never overlap
+        for (OfficialSocials.Span social : OfficialSocials.find(text)) {
+            out.add(new Span(social.start(), social.end(), socialUrl(social.social()), null));
+        }
+        out.sort(Comparator.comparingInt(Span::start));
+        return withoutOverlaps(out);
+    }
+
+    /** A social's address; Discord's is the invite the relay keeps current ({@link OfficialLinks#discord()}). */
+    private static String socialUrl(OfficialSocials.Social social) {
+        return "discord".equals(social.id()) ? OfficialLinks.discord() : social.url();
+    }
+
+    /** The spans in order, each one that starts inside an earlier one dropped (no kind should ever hold another). */
+    private static List<Span> withoutOverlaps(List<Span> sorted) {
+        List<Span> out = new ArrayList<>(sorted.size());
+        int end = -1;
+        for (Span span : sorted) {
+            if (span.start() < end) continue;
+            out.add(span);
+            end = span.end();
+        }
         return List.copyOf(out);
     }
 
     /** Whether {@code text} could hold a link: cheap, for lines that have none. */
     public static boolean mayContain(String text) {
-        return text.contains(SettingsPath.PREFIX) || OwnAddresses.mayContain(text);
+        return text.contains(SettingsPath.PREFIX) || OwnAddresses.mayContain(text) || OfficialSocials.mayContain(text);
     }
 
     /**

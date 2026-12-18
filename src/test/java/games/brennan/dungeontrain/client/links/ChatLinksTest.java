@@ -115,4 +115,22 @@ class ChatLinksTest {
         assertNull(spans.get(0).url());
         assertEquals("https://dungeon.training/faq", spans.get(1).url());
     }
+
+    @Test
+    @DisplayName("/socials labels link to their own accounts, beside our addresses, never overlapping")
+    void socials() {
+        String text = "Bluesky@dungeon.training · TikTok@dungeontrain on dungeon.training";
+        List<ChatLinks.Span> spans = ChatLinks.find(text);
+        assertEquals(3, spans.size());
+        assertEquals("https://bsky.app/profile/dungeon.training", spans.get(0).url());
+        assertEquals("Bluesky@dungeon.training", text.substring(spans.get(0).start(), spans.get(0).end()));
+        assertEquals("https://www.tiktok.com/@dungeontrain", spans.get(1).url());
+        assertEquals("https://dungeon.training", spans.get(2).url());
+    }
+
+    @Test
+    @DisplayName("a look-alike social label stays plain")
+    void socialLookAlike() {
+        assertEquals(List.of(), ChatLinks.find("TikTok@evil and tiktok@dungeontrain"));
+    }
 }

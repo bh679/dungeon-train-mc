@@ -320,6 +320,8 @@
   "command.dungeontrain.report_carriage.not_shared": "Stai pe un vagon în derivă ca să îl raportezi.",
   "command.dungeontrain.report_carriage.not_on_relay": "Acest vagon nu a fost încă partajat pe relay, deci nu e nimic de raportat.",
   "command.dungeontrain.report_carriage.player_only": "Doar un jucător aflat pe un vagon îl poate raporta.",
+  "command.dungeontrain.socials.unknown": "Nu există această rețea. Alege dintre: %s",
+  "command.dungeontrain.socials.wait": "Încearcă /socials din nou peste %s",
   "effect.dungeontrain.free_play": "Joc Liber",
   "effect.dungeontrain.free_play.desc.1": "Progresele și statisticile nu vor fi salvate.",
   "effect.dungeontrain.free_play.trigger.detail": "(%s)",

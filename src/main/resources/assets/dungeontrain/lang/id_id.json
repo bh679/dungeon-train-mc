@@ -228,6 +228,8 @@
   "command.dungeontrain.report_carriage.not_shared": "Berdirilah di atas gerbong hanyut untuk melaporkannya.",
   "command.dungeontrain.report_carriage.not_on_relay": "Gerbong ini belum dibagikan ke relay, jadi tidak ada yang bisa dilaporkan.",
   "command.dungeontrain.report_carriage.player_only": "Hanya pemain yang berdiri di atas gerbong yang bisa melaporkannya.",
+  "command.dungeontrain.socials.unknown": "Media sosial itu tidak ada. Pilih dari: %s",
+  "command.dungeontrain.socials.wait": "Coba /socials lagi dalam %s",
   "effect.dungeontrain.free_play": "Main Bebas",
   "effect.dungeontrain.free_play.desc.1": "Kemajuan & statistik tidak akan disimpan.",
   "gui.dungeontrain.free_play.confirm.title": "Masuk Main Bebas?",

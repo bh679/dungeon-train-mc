@@ -251,6 +251,8 @@
   "command.dungeontrain.report_carriage.not_shared": "Place-toi sur un wagon à la dérive pour le signaler.",
   "command.dungeontrain.report_carriage.not_on_relay": "Ce wagon n'a pas encore été partagé sur le relais, il n'y a donc rien à signaler.",
   "command.dungeontrain.report_carriage.player_only": "Seul un joueur debout sur un wagon peut le signaler.",
+  "command.dungeontrain.socials.unknown": "Ce réseau n'existe pas. Choisis parmi : %s",
+  "command.dungeontrain.socials.wait": "Réessaie /socials dans %s",
   "effect.dungeontrain.free_play": "Jeu Libre",
   "effect.dungeontrain.free_play.desc.1": "Les progrès et les statistiques ne seront pas enregistrés.",
   "gui.dungeontrain.free_play.confirm.title": "Passer en Jeu Libre ?",

@@ -228,6 +228,8 @@
   "command.dungeontrain.report_carriage.not_shared": "请站在需要举报的漂流车厢内。",
   "command.dungeontrain.report_carriage.not_on_relay": "这节车厢尚未上传至共享中继，因此无法举报。",
   "command.dungeontrain.report_carriage.player_only": "只有站在车厢内的玩家才能举报它。",
+  "command.dungeontrain.socials.unknown": "没有这个社交平台。可选：%s",
+  "command.dungeontrain.socials.wait": "请在 %s 后再试 /socials",
   "effect.dungeontrain.free_play": "自由模式",
   "effect.dungeontrain.free_play.desc.1": "进度与统计数据不会保存。",
   "gui.dungeontrain.free_play.confirm.title": "进入自由模式？",
