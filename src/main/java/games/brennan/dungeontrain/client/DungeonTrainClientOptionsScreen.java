@@ -1457,6 +1457,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                     games.brennan.dungeontrain.compat.TrashSlotToggle::setShown);
             case TRASH_SLOT_KEYS -> keysLink(key, ModKeysLink.Target.TRASH_SLOT, "TrashSlot");
             case WEAPON_MASTER_KEY -> keysLink(key, ModKeysLink.Target.WEAPON_MASTER, "YDM's Weapon Master");
+            case RAGDOLL_KEY -> modToggle(key, RagdollKeybindDefault.isInstalled(), "Sable: Ragdolls",
+                    ClientDisplayConfig.isRagdollKeyEnabled(), RagdollKeybindDefault::setEnabled);
             case MOD_SETTINGS -> throw new IllegalStateException("MOD_SETTINGS is expanded, not built");
             case DISCORD_ACCOUNT -> throw new IllegalStateException("DISCORD_ACCOUNT is expanded, not built");
             case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,

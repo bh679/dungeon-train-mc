@@ -145,7 +145,10 @@ public final class CarriagePets {
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.bySubLevel(ship.subLevelId())) {
             // A lease whose own mobs have not spawned yet stands empty; that is not a change.
             if (inst.isHoldingRelayEnts() || inst.isHoldingSwept()) continue;
-            if (inst.petsDiffer(livePets(level, ship, inst))) inst.enqueue(inst.shipyardOrigin);
+            if (inst.petsDiffer(livePets(level, ship, inst))) {
+                inst.enqueue(inst.shipyardOrigin);
+                inst.timing().sendNow(); // the carriage is about to unload
+            }
         }
     }
 

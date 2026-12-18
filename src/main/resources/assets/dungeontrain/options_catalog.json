@@ -345,6 +345,10 @@
               "name": "Weapon Master key"
             },
             {
+              "id": "ragdoll-key",
+              "name": "Ragdoll key"
+            },
+            {
               "id": "other-advancement-tabs",
               "name": "Other advancement tabs"
             },
