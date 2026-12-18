@@ -1692,6 +1692,7 @@
   "chat.dungeontrain.public_posts.photo.plain.two": "당신의 사진이 우리 %s, %s 스토리에 올라갔어요!",
   "chat.dungeontrain.public_posts.view": "보기",
   "gui.dungeontrain.discord_button": "Discord",
+  "gui.dungeontrain.socials.button": "SNS",
   "gui.dungeontrain.bilibili_button": "Bilibili",
   "gui.dungeontrain.support.button": "1인 개발자 후원",
   "gui.dungeontrain.support.button.tooltip": "Brennan 후원하기",

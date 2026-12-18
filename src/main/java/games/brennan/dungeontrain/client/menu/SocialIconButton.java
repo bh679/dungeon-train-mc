@@ -37,28 +37,32 @@ public final class SocialIconButton extends Button {
             // Kick's mark is its green on black, as on its own site.
             "kick", new Look(0xFF1A1A1A, 0xFF3A3A3A, 0xFF53FC18));
 
-    private final ResourceLocation sprite;
-    private final Look look;
+    private final Social social;
 
     public SocialIconButton(Social social, int size, Component narration, OnPress onPress) {
         super(0, 0, size, size, narration, onPress, DEFAULT_NARRATION);
-        this.sprite = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID,
-                "textures/gui/social/" + social.id() + ".png");
-        this.look = LOOKS.getOrDefault(social.id(), DARK);
+        this.social = social;
     }
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int x = getX();
-        int y = getY();
-        int w = getWidth();
-        int h = getHeight();
+        draw(g, social.id(), getX(), getY(), getWidth(), getHeight(), isHoveredOrFocused());
+    }
+
+    /**
+     * One platform's icon in the given box: its tile colour, corners nipped, and its mark centred
+     * on top. Shared with {@link SocialsToggleButton}, which cycles through them.
+     */
+    static void draw(GuiGraphics g, String id, int x, int y, int w, int h, boolean hovered) {
+        Look look = LOOKS.getOrDefault(id, DARK);
         int s = Math.min(w, h);
-        int body = isHoveredOrFocused() ? look.hover() : look.tile();
+        int body = hovered ? look.hover() : look.tile();
         int inset = Math.max(1, Math.round(s * 0.08F));
         g.fill(x + inset, y, x + w - inset, y + h, body);
         g.fill(x, y + inset, x + w, y + h - inset, body);
 
+        ResourceLocation sprite = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID,
+                "textures/gui/social/" + id + ".png");
         int mark = Math.max(8, Math.round(s * 2 / 3F));
         int mx = x + (w - mark) / 2;
         int my = y + (h - mark) / 2;

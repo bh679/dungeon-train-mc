@@ -1740,6 +1740,7 @@
   "chat.dungeontrain.public_posts.photo.plain.two": "Ta photo est dans nos stories %s et %s !",
   "chat.dungeontrain.public_posts.view": "Voir",
   "gui.dungeontrain.discord_button": "Discord",
+  "gui.dungeontrain.socials.button": "Réseaux sociaux",
   "gui.dungeontrain.bilibili_button": "Bilibili",
   "gui.dungeontrain.support.button": "Soutenir le dev solo",
   "gui.dungeontrain.support.button.tooltip": "Soutenir Brennan",

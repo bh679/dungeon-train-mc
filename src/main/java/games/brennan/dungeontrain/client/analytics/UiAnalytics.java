@@ -138,6 +138,9 @@ public final class UiAnalytics {
     public static final String TARGET_BLUESKY = "bluesky";
     public static final String TARGET_TWITCH = "twitch";
     public static final String TARGET_KICK = "kick";
+    // The cycling Socials icon beside Discord, which shows or hides that row. Same whitelist caveat.
+    public static final String TARGET_SOCIALS_SHOW = "socials_show";
+    public static final String TARGET_SOCIALS_HIDE = "socials_hide";
     // "Reset Everything" on the Video Tools page — opening the confirm screen, not the wipe itself.
     // Same whitelist caveat as above: until the relay knows "video_tools_reset" this 400s silently,
     // which costs a funnel row and nothing else.

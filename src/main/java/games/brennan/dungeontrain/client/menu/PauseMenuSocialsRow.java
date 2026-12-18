@@ -30,7 +30,9 @@ import java.util.List;
  * A row of Dungeon Train's social accounts under the pause menu's last button: YouTube, TikTok,
  * Instagram, X, Facebook, Threads, Bluesky, Twitch and Kick ({@link SocialLinks}). Each opens its
  * profile through vanilla's confirm-link screen and comes back here; hovering names the account,
- * e.g. "TikTok @dungeontrain".
+ * e.g. "TikTok @dungeontrain". The row starts hidden; the cycling Socials icon beside Discord
+ * ({@link SocialsToggleButton}, placed by {@link PauseMenuIconRow}) shows and hides it, and the
+ * choice holds for the rest of the session.
  *
  * <p>Runs at {@link EventPriority#LOWEST} so every other pause-menu handler has already placed its
  * rows (Perks, My Builds, Abandon, the Shift pair, the multiplayer layout), and anchors on whatever
@@ -54,6 +56,8 @@ public final class PauseMenuSocialsRow {
     private static final int MIN_ROW_WIDTH = 40;
 
     private static boolean loggedTooShort;
+    /** Whether the row is showing; flipped by the Socials icon, kept for the session. */
+    private static boolean shown;
 
     private PauseMenuSocialsRow() {}
 
@@ -87,6 +91,7 @@ public final class PauseMenuSocialsRow {
                 Component label = Component.literal(social.label());
                 SocialIconButton icon = new SocialIconButton(social, SIZE, label, b -> open(pauseScreen, social));
                 icon.setTooltip(Tooltip.create(label));
+                icon.visible = shown;
                 event.addListener(icon);
                 icons.add(icon);
             }
@@ -131,6 +136,21 @@ public final class PauseMenuSocialsRow {
     private static void removeIcons(ScreenEvent.Init.Post event) {
         for (SocialIconButton icon : existingIcons(event)) {
             event.removeListener(icon);
+        }
+    }
+
+    /**
+     * Show or hide the row on {@code screen} (the Socials icon's click). The icons are always there,
+     * hidden or not, so this only flips their visibility.
+     */
+    public static void toggle(Screen screen) {
+        shown = !shown;
+        UiAnalytics.click(UiAnalytics.SURFACE_PAUSE_MENU, shown ? UiAnalytics.TARGET_SOCIALS_SHOW
+                : UiAnalytics.TARGET_SOCIALS_HIDE);
+        for (GuiEventListener listener : screen.children()) {
+            if (listener instanceof SocialIconButton icon) {
+                icon.visible = shown;
+            }
         }
     }
 

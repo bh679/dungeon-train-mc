@@ -36,7 +36,8 @@ import java.util.function.Supplier;
 
 /**
  * The pause menu's icon strip: the title screen's icon column, laid flat on the right end of the
- * <b>Mods | Shaders</b> row — <b>Discord</b> and, when there is a language to
+ * <b>Mods | Shaders</b> row — <b>Discord</b>, <b>Socials</b> (cycles through the social logos and
+ * shows or hides {@link PauseMenuSocialsRow}) and, when there is a language to
  * translate into, the <b>Help Translate</b> pencil. Mods and Shaders keep their labels and split
  * what is left of the row.
  *
@@ -60,6 +61,7 @@ public final class PauseMenuIconRow {
     private static final Component MODS_KEY = Component.translatable("fml.menu.mods");
     private static final Component SHADERS_LABEL = Component.translatable("gui.dungeontrain.shaders.button");
     private static final Component DISCORD_NARRATION = Component.translatable("gui.dungeontrain.discord_button");
+    private static final Component SOCIALS_LABEL = Component.translatable("gui.dungeontrain.socials.button");
     private static final Component TRANSLATE_LABEL = Component.translatable("gui.dungeontrain.translate.button");
     /** Same spacing {@code PauseMenuLayoutHandler} uses between Mods and Shaders. */
     private static final int GAP = 4;
@@ -101,14 +103,20 @@ public final class PauseMenuIconRow {
         OfficialLinks.ensureFetched();
 
         // Init.Post fires again on every window resize; re-place existing icons rather than
-        // stacking twins on them. Left to right: Discord, Translate. (Videos was here until the socials
-        // row took its place under the menu, PauseMenuSocialsRow; it is still on the title screen.)
+        // stacking twins on them. Left to right: Discord, Socials, Translate. (Socials took Videos'
+        // place; Videos is still on the title screen.)
         List<AbstractWidget> icons = new ArrayList<>();
         icons.add(reuseOrAdd(event, DISCORD_NARRATION, () -> {
             DiscordIconButton discord = new DiscordIconButton(0, 0, size, DISCORD_NARRATION,
                 b -> openDiscord(pauseScreen));
             discord.setTooltip(Tooltip.create(DISCORD_NARRATION));
             return discord;
+        }));
+        icons.add(reuseOrAdd(event, SOCIALS_LABEL, () -> {
+            SocialsToggleButton socials = new SocialsToggleButton(size, SOCIALS_LABEL,
+                b -> PauseMenuSocialsRow.toggle(pauseScreen));
+            socials.setTooltip(Tooltip.create(SOCIALS_LABEL));
+            return socials;
         }));
         String target = TranslationTarget.resolveForClient();
         if (!target.isEmpty()) {
