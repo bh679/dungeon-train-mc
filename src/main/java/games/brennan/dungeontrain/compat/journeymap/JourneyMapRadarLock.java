@@ -157,8 +157,16 @@ public final class JourneyMapRadarLock {
         }
     }
 
-    /** JourneyMap's own check for who may change its server settings. */
+    /**
+     * Who may turn the radar on: whoever JourneyMap lets change its server settings. JourneyMap's
+     * {@code canServerAdmin} is false for a singleplayer world's owner (its save handler lets them
+     * through because the server runs in the client), so the owner is accepted here too. A LAN guest
+     * is not: their radar-on save is held at None.
+     */
     public static boolean canServerAdmin(ServerPlayer player) {
+        if (!player.server.isDedicatedServer() && player.server.isSingleplayerOwner(player.getGameProfile())) {
+            return true;
+        }
         try {
             return PermissionsManager.getInstance().canServerAdmin(player);
         } catch (Throwable t) {
