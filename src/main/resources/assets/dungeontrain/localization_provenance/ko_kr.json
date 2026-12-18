@@ -3090,6 +3090,7 @@
       "chat.dungeontrain.hack_report.outcome_reviewed_item",
       "chat.dungeontrain.hack_report.outcome_reviewed_items",
       "chat.dungeontrain.hack_report.removed",
+      "chat.dungeontrain.hack_report.removed_unreported",
       "chat.dungeontrain.hack_report.reply",
       "chat.dungeontrain.hack_report.reply_only",
       "screen.dungeontrain.hack_report_picker.title",

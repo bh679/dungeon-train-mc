@@ -51,7 +51,8 @@ import java.util.UUID;
  * reported by them) marks it the same way, without a chat line. An outcome may carry Brennan's written reply
  * ({@link HackReplyLine}), shown under its verdict line; a reply-only one shows the reply alone.
  *
- * <p>The same answer carries the player's standing removal orders ({@link HackRemovals}): once a second every
+ * <p>The same answer carries the player's standing removal orders ({@link HackRemovals}), Brennan's and those of the
+ * one-hour rule for items nobody reported: once a second every
  * ordered item they can reach is deleted, said in chat and recorded with the relay. Never off the record (Free
  * Play, Test worlds).</p>
  */
@@ -142,7 +143,7 @@ public final class HackReportOutcomes {
             LOGGER.info("[DungeonTrain] Removed {} x{} from {} (hack incident {})", r.name().getString(), r.count(),
                 player.getGameProfile().getName(), r.order().incidentId());
             if (!said.add(r.order().incidentId())) continue;
-            player.sendSystemMessage(Component.translatable("chat.dungeontrain.hack_report.removed", r.name())
+            player.sendSystemMessage(Component.translatable(r.order().messageKey(), r.name())
                 .withStyle(ChatFormatting.GRAY).append(" ").append(HackPolicyLink.link()));
         }
     }
@@ -174,7 +175,9 @@ public final class HackReportOutcomes {
             // ...and outcomes for items only detected on the player (applied silently); held back from older mods.
             + "&detected=1"
             // ...and the items to take off them.
-            + "&removals=1";
+            + "&removals=1"
+            // ...the one-hour rule's among them: this mod warns about it, and this ask counts as play time.
+            + "&autoremove=1";
         return RequestProof.addTo(HttpRequest.newBuilder(URI.create(url)), proof)
             .timeout(Duration.ofSeconds(10))
             .header("Accept", "application/json")
