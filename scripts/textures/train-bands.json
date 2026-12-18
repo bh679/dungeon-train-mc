@@ -1,0 +1,12 @@
+{
+  "_comment": "What scripts/textures/usage.py counts as 'used'. train: DT data the train is built from (bundled templates, their *.variants.json sidecars, stage palettes). biomes: the mods whose biomes the train runs through; every biome, placed and configured feature, surface rule (noise_settings) and biome modifier they ship is read. structures: mods whose structure templates stand in those biomes. DT's own Lost City buildings (data/dungeontrain/structure/) stand in the world, so they count as biomes, not train. Dimensional rooms (portals/room) are on the train; the chunk dimensions' frames (chunk_frames) are not.",
+  "train": {
+    "templates": "^data/dungeontrain/(contents|parts|portals|tracks|tunnels|pillars|whole|templates)/.+\\.nbt$",
+    "sidecars": "^data/dungeontrain/(contents|parts|portals|tracks|tunnels|pillars|whole|templates)/.+\\.variants\\.json$",
+    "palettes": ["data/dungeontrain/stages.json", "data/dungeontrain/track_stages.json"],
+    "_blocks": "Train blocks DT places from code, so no template holds them.",
+    "blocks": ["dungeontrain:drifting_engine_block", "dungeontrain:mailbox", "dungeontrain:dungeon_chest"]
+  },
+  "biomes": ["minecraft", "biomesoplenty", "wwoo", "betternether", "betterend", "deeperdarker", "vanillabackport", "dungeontrain"],
+  "structures": ["minecraft", "betternether", "betterend", "deeperdarker", "big_lost_city", "dungeontrain"]
+}

@@ -181,5 +181,27 @@ class WriteOutput(unittest.TestCase):
             self.assertEqual((out / "ours/dungeontrain/textures/block/glow.png.mcmeta").read_bytes(), meta)
 
 
+class AddUsage(unittest.TestCase):
+    def test_sixth_field_and_editor_textures_never_used(self):
+        files = {
+            "assets/dungeontrain/textures/block/stage_planks.png": png(16, 16),
+            "assets/dungeontrain/textures/block/engine.png": png(16, 16),
+            "assets/dungeontrain/blockstates/stage_planks.json": b'{"variants":{"":{"model":"dungeontrain:block/stage_planks"}}}',
+            "assets/dungeontrain/models/block/stage_planks.json": b'{"textures":{"all":"dungeontrain:block/stage_planks"}}',
+            "assets/dungeontrain/blockstates/engine.json": b'{"variants":{"":{"model":"dungeontrain:block/engine"}}}',
+            "assets/dungeontrain/models/block/engine.json": b'{"textures":{"all":"dungeontrain:block/engine"}}',
+            "data/dungeontrain/stages.json": b'{"x":{"solid":["dungeontrain:stage_planks"]}}',
+        }
+        z = open_jar(jar(files, "dungeontrain"))
+        pair = bc.mod_entry(z, "dungeontrain", "ours", bc.editor_regex(["dungeontrain/textures/block/stage_"]))
+        bands = {"train": {"templates": "^$", "sidecars": "^$", "palettes": ["data/dungeontrain/stages.json"],
+                           "blocks": ["dungeontrain:engine"]}, "biomes": [], "structures": []}
+        bc.add_usage([pair], bands)
+        rows = {r[0]: r for r in pair[0]["textures"]}
+        self.assertEqual(rows["dungeontrain/textures/block/engine.png"][5], 1)
+        self.assertEqual(rows["dungeontrain/textures/block/stage_planks.png"][5], 0)
+        self.assertTrue(all(len(r) == 6 for r in rows.values()))
+
+
 if __name__ == "__main__":
     unittest.main()

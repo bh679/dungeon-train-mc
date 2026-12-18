@@ -1,0 +1,17 @@
+{
+  "id": "textures-used-filter",
+  "version": "0.2546.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "compatibility"
+  ],
+  "title": "Texture pack helper: see what's used",
+  "summary": "The textures page can now show only the textures you see on the train, or in the lands it passes, so you can start a texture pack with what matters most.",
+  "highlights": [],
+  "pr": 3470,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
