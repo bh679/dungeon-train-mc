@@ -283,10 +283,12 @@ public final class PerksScreen extends Screen {
         // drain, brings the rest of it up instead — the room comes after the perks, never during.
         // Already on the tribute TV: Next Screen pressed on the picture swaps the TV to the recap.
         if (death != null && games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showRecap(this)) return;
-        // On death there is no game to go back to: Next moves on to the tribute room at once, the TV
-        // there carrying on with this menu wherever it is in its build-up (the room already stands).
+        // On death Next brings the recap up on the window; its Exit or Done moves into the tribute room
+        // (standing ready behind it), the TV carrying on with that page. The menu is kept for the TV's ✦.
         if (death != null && mc.player != null && mc.player.isDeadOrDying()) {
-            games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.begin(this, death::next);
+            games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.holdPerks(this);
+            PerksHud.onMenuClosed();
+            mc.setScreen(death.next());
             return;
         }
         // Not before the menu is finished: a close while it still builds up, or while the points

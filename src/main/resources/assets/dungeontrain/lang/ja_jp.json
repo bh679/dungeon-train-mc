@@ -1564,6 +1564,7 @@
   "gui.dungeontrain.death.discarding_world_10": "世界を虚空へ還しています…",
   "gui.dungeontrain.death.discarding_world_11": "Dungeon Train は土産を持たない…",
   "gui.dungeontrain.death.leave": "去る",
+  "gui.dungeontrain.death.exit": "出口",
   "gui.dungeontrain.death.continue": "次の画面",
   "gui.dungeontrain.death.board_anew": "新たに乗車",
   "gui.dungeontrain.abandon_run": "この旅を放棄",

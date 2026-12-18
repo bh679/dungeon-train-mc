@@ -1609,6 +1609,7 @@
   "gui.dungeontrain.death.discarding_world_10": "Die Welt kehrt zurück in die Leere…",
   "gui.dungeontrain.death.discarding_world_11": "Der Dungeon Train sammelt keine Andenken…",
   "gui.dungeontrain.death.leave": "verlassen",
+  "gui.dungeontrain.death.exit": "ausgang",
   "gui.dungeontrain.death.continue": "Nächster Bildschirm",
   "gui.dungeontrain.death.board_anew": "Neu einsteigen",
   "gui.dungeontrain.abandon_run": "Diese Partie aufgeben",

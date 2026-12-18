@@ -1659,6 +1659,7 @@
   "gui.dungeontrain.death.discarding_world_10": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "d9087b10a73d0332"},
   "gui.dungeontrain.death.discarding_world_11": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "d47075f81712e5dd"},
   "gui.dungeontrain.death.leave": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "af193190b8d3cd14"},
+  "gui.dungeontrain.death.exit": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "e596899f114b5162"},
   "gui.dungeontrain.death.continue": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "44edff7ccedf638c"},
   "gui.dungeontrain.death.board_anew": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "66b974a814d4500e"},
   "gui.dungeontrain.abandon_run": {"author": "helluvaboy", "reviewer": "helluvaboy", "source_hash": "2dda93d368b60542"},
