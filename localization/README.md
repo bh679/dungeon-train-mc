@@ -37,23 +37,22 @@ player-visible counterparts are the [manifests](#shipped-manifests) and
 - three GENERATED count fields — `total_keys` / `ai_authored` / `ai_unreviewed` —
   summarizing this directory's sidecars, which drive the **blue AI-fraction ring**
   around that logo (filled circumference = `1 − (total_keys − ai_unreviewed) / counted_keys`,
-  never below 0). Every
-  `stamp-provenance.py` run refreshes them, and `check-provenance.py` **hard-fails**
-  (exit 1, in CI) when they drift from the sidecars — never hand-edit them. A fourth,
+  never below 0). **A branch never edits them**: the build generates the jar's copies
+  (`generateTranslationCounts` in `build.gradle` runs `stamp-provenance.py --refresh` into
+  `build/generated/`), `version-bump.yml` refreshes main's committed copy after each merge
+  (the relay reads that copy), and `check-generated-untouched.py` fails a PR that changes
+  them. `--sync` and stamps leave them alone. A fourth,
   `counted_keys`, is `total_keys` less the editor/creator-tool lines listed in
   `assets/dungeontrain/translation_editor_keys.json`: the denominator of every
   "% translated" a player sees (Credits, the website). A translator's own count still
   includes the editor lines they did, so their share can pass 100%.
 
-  **Two PRs adding keys at once.** Each branch's `--sync` moves every count by the same
-  amount, so when both merge git keeps that identical edit once and main's counts fall short
-  (#2541). Nothing to do by hand: `version-bump.yml` runs `stamp-provenance.py --refresh`
-  after every merge and commits the regenerated counts with the bump, and on `main`
-  `build.yml` judges the counts as that refresh leaves them. `--refresh` rewrites only the
-  generated files (credit counts, `translation_contributors.json`, the manifests), never a
-  sidecar, so no author or reviewer can move. PRs stay strict. To see it happen,
-  `python3 scripts/localization/repro-collapsed-counts.py` merges two key-adding branches in
-  both orders in a throwaway clone.
+  **Why branches leave them alone.** Every PR that added a key rewrote the same numbers in ~21
+  files, so any two such PRs conflicted and each conflict re-ran CI (8 of 11 re-runs on 40 PRs,
+  Dec 2026); when both merged cleanly git kept the identical edit once and main's counts fell
+  short (#2541). `--refresh` rewrites only the generated files (credit counts,
+  `translation_contributors.json`, the manifests), never a sidecar, so no author or reviewer
+  can move. If the guard trips, `git checkout origin/main -- <the files it names>`.
 
 ## Schema
 
@@ -113,16 +112,14 @@ part of this per-line system that enters the jar:
   paths. `"*"` is what keeps these small: 17 locales are wholly machine-translated, so their
   `lang` collapses to a few hundred bytes; only zh_cn and zh_tw carry real lists there.
 - **Editing `en_us.json` (or an English book) changes the manifests** even though it changes
-  no sidecar — so after an English edit, re-run `stamp-provenance.py --sync` (no `--author`
-  needed when no key is new) and commit the refreshed manifests, or `check-provenance.py`
-  fails on drift. `import-english-edits.yml` does this itself before its checks.
+  no sidecar. Nothing to commit: the build regenerates them, and main's copy follows on the
+  next version bump.
 - A body with **no sidecar** for that locale is omitted entirely, so "absent" (DiscordPresence
   has no `zh_cn` here) stays distinguishable from "nothing needs review".
-- Generated, like the credit counts — **never hand-edit**. Both `stamp-provenance.py` and
-  `stamp-narrative-provenance.py` rebuild every manifest on every run, whatever their
-  `--locale`/`--namespace` filter, and `check-provenance.py` **hard-fails** on drift, a
-  missing manifest, or an orphan. It checks both bodies (`check-narrative-provenance.py`
-  has no view of the lang namespaces, so it cannot be the one to do it).
+- Generated, like the credit counts: **never hand-edit, never commit from a branch**. Only
+  `stamp-provenance.py --refresh` (the build, version-bump) writes them, always every locale
+  across both bodies. `check-provenance.py --check-generated` compares a set of them with the
+  sidecars (drift, missing manifest, orphan).
 - Build/compact rules are tested in `scripts/localization/test_provenance_io.py`.
 
 ## Author registry — `authors.json`
