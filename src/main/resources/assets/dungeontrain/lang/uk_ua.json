@@ -320,6 +320,8 @@
   "command.dungeontrain.report_carriage.not_shared": "Стань на мандрівний вагон, щоб поскаржитися на нього.",
   "command.dungeontrain.report_carriage.not_on_relay": "Цей вагон ще не передано на сервер обміну, тож скаржитися нема на що.",
   "command.dungeontrain.report_carriage.player_only": "Поскаржитися на вагон може лише гравець, який стоїть на ньому.",
+  "command.dungeontrain.socials.unknown": "Такої соцмережі немає. Обери з: %s",
+  "command.dungeontrain.socials.wait": "Спробуй /socials знову через %s",
   "effect.dungeontrain.free_play": "Вільна гра",
   "effect.dungeontrain.free_play.desc.1": "Досягнення й статистика не зберігатимуться.",
   "effect.dungeontrain.free_play.trigger.detail": "(%s)",

@@ -251,6 +251,8 @@
   "command.dungeontrain.report_carriage.not_shared": "Mettiti su un vagone alla deriva per segnalarlo.",
   "command.dungeontrain.report_carriage.not_on_relay": "Questo vagone non è ancora stato condiviso sul relay, quindi non c'è nulla da segnalare.",
   "command.dungeontrain.report_carriage.player_only": "Solo un giocatore che si trova su un vagone può segnalarlo.",
+  "command.dungeontrain.socials.unknown": "Questo social non esiste. Scegli tra: %s",
+  "command.dungeontrain.socials.wait": "Riprova /socials tra %s",
   "effect.dungeontrain.free_play": "Gioco Libero",
   "effect.dungeontrain.free_play.desc.1": "Progressi e statistiche non verranno salvati.",
   "gui.dungeontrain.free_play.confirm.title": "Entrare in Gioco Libero?",

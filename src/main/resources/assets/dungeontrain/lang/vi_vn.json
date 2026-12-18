@@ -228,6 +228,8 @@
   "command.dungeontrain.report_carriage.not_shared": "Hãy đứng trên một toa tàu trôi dạt để báo cáo nó.",
   "command.dungeontrain.report_carriage.not_on_relay": "Toa này chưa được chia sẻ lên relay, nên chưa có gì để báo cáo.",
   "command.dungeontrain.report_carriage.player_only": "Chỉ người chơi đang đứng trên một toa mới có thể báo cáo nó.",
+  "command.dungeontrain.socials.unknown": "Không có mạng xã hội đó. Chọn trong: %s",
+  "command.dungeontrain.socials.wait": "Thử lại /socials sau %s",
   "effect.dungeontrain.free_play": "Chơi Tự do",
   "effect.dungeontrain.free_play.desc.1": "Thành tựu và thống kê sẽ không được lưu.",
   "gui.dungeontrain.free_play.confirm.title": "Vào chế độ Chơi Tự do?",

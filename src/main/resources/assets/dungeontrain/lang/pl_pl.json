@@ -274,6 +274,8 @@
   "command.dungeontrain.report_carriage.not_shared": "Stań na dryfującym wagonie, aby go zgłosić.",
   "command.dungeontrain.report_carriage.not_on_relay": "Ten wagon nie został jeszcze udostępniony na relayu, więc nie ma czego zgłaszać.",
   "command.dungeontrain.report_carriage.player_only": "Zgłosić wagon może tylko gracz, który na nim stoi.",
+  "command.dungeontrain.socials.unknown": "Nie ma takiego serwisu. Wybierz z: %s",
+  "command.dungeontrain.socials.wait": "Spróbuj /socials ponownie za %s",
   "effect.dungeontrain.free_play": "Swobodna Gra",
   "effect.dungeontrain.free_play.desc.1": "Osiągnięcia i statystyki nie zostaną zapisane.",
   "gui.dungeontrain.free_play.confirm.title": "Wejść w Swobodną Grę?",

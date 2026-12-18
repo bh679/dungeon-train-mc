@@ -228,6 +228,8 @@
   "command.dungeontrain.report_carriage.not_shared": "請站在一節漂流車廂上再舉報。",
   "command.dungeontrain.report_carriage.not_on_relay": "這節車廂還沒有共享出去，所以沒有可舉報的內容。",
   "command.dungeontrain.report_carriage.player_only": "只有站在車廂上的玩家才能舉報它。",
+  "command.dungeontrain.socials.unknown": "沒有這個社群平台。可選：%s",
+  "command.dungeontrain.socials.wait": "請在 %s 後再試 /socials",
   "effect.dungeontrain.free_play": "自由模式",
   "effect.dungeontrain.free_play.desc.1": "進度與統計不會被儲存。",
   "gui.dungeontrain.free_play.confirm.title": "進入自由模式？",

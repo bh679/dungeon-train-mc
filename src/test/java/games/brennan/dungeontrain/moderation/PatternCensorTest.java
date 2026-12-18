@@ -98,4 +98,11 @@ final class PatternCensorTest {
             assertFalse(out.contains(c[1]), c[0] + " gave " + out);
         }
     }
+
+    @Test
+    @DisplayName("/socials' line stays readable on air: every Platform@handle label survives")
+    void socialsLineSurvives() {
+        String line = games.brennan.dungeontrain.chat.OfficialSocials.line(games.brennan.dungeontrain.chat.OfficialSocials.ALL);
+        assertFalse(PatternCensor.censor(line).changed(), PatternCensor.censor(line).text());
+    }
 }
