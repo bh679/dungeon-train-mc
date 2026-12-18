@@ -121,6 +121,8 @@ public final class SharedRoomEvents {
         if (inst.isCulled() || inst.isCallInFlight() || inst.isDetached()) return false;
         boolean playerSaved = inst.timing().takeSaved();
         if (inst.isOnRelay() && inst.needsRebaseline()) return inst.timing().due(now, playerSaved);
+        // A saved player has what they took for good: the relay's copy must lose it.
+        if (playerSaved && inst.hasParked()) inst.releaseParked();
         if (inst.hasPending()) {
             if (!inst.timing().due(now, playerSaved)) return false;
             if (inst.isOnRelay() || firstConsentingPlayer(inst.level) != null) return true;
@@ -138,7 +140,10 @@ public final class SharedRoomEvents {
     private static void flush(SharedRoomRegistry.Instance inst, boolean send, boolean entitiesEdited, long now) {
         if (inst.isCulled()) return;
         if (inst.isCallInFlight()) {
-            if (send && inst.hasPending()) inst.timing().soon(now);
+            if (!send) return;
+            // The players are on disk with what they took, so this has to follow the upload on its way.
+            if (inst.hasParked()) inst.releaseParked();
+            if (inst.hasPending()) inst.timing().soon(now);
             return;
         }
         if (inst.isDetached()) {
@@ -150,6 +155,7 @@ public final class SharedRoomEvents {
                 SharedUploadFlow.saveFull(inst, captureOf(inst));
                 return;
             }
+            if (inst.hasParked()) inst.releaseParked();
             if (inst.hasPending()) {
                 if (inst.isOnRelay()) {
                     SharedUploadFlow.flushDelta(inst, captureOf(inst), inst.drainPending(), false);
@@ -357,6 +363,10 @@ public final class SharedRoomEvents {
 
     /** Final flush + lease return for a room about to go away — see the carriage twin. */
     public static boolean finalFlushAndReturn(SharedRoomRegistry.Instance inst, boolean allowCapture) {
+        // Storage changed but not yet sent, also in a container somebody still has open: queue it while the
+        // room is still standing, so the capture below carries it.
+        inst.level.getServer().getPlayerList().getPlayers().forEach(p -> SharedRoomContainerEvents.parkOpen(p, inst));
+        inst.releaseParked();
         boolean capture = allowCapture && inst.isOnRelay() && inst.hasPending() && SaveBeforeUpload.ensure(inst.level);
         return SharedUploadFlow.finalFlushAndReturn(inst, captureOf(inst), capture);
     }
