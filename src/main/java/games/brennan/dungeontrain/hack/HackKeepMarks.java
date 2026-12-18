@@ -7,8 +7,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * Brennan's "keep" verdicts a player was told about, until the item turns up. A verdict marks the item
@@ -16,6 +26,10 @@ import java.util.List;
  * then; so each verdict is remembered on the player (under {@link Player#PERSISTED_NBT_TAG}, surviving death) and
  * checked once a second against their inventory, cursor, ender chest and the menu they have open, until it has
  * marked something. The mark then travels with the item.
+ *
+ * <p>Those remembered keeps live in one world's save. The relay also sends every keep standing for the player on
+ * each ask ({@code keeps} of {@code /hacks/outcomes}), held here in memory like {@link HackRemovals}' orders and
+ * checked the same way, so a kept item that turns up in another world (a new run, a restore) is marked too.</p>
  */
 public final class HackKeepMarks {
 
@@ -27,7 +41,58 @@ public final class HackKeepMarks {
     /** One remembered keep verdict. */
     public record Keep(String fingerprint, long incidentId) {}
 
+    /** The item's hacked id. The 40-hex fallback of an item the game never flagged is never a standing keep. */
+    private static final Pattern HACKED_ID = Pattern.compile("[0-9a-f]{32}");
+
+    private record Standing(Map<String, Long> byFingerprint, long until) {}
+
+    private static final Map<UUID, Standing> STANDING = new ConcurrentHashMap<>();
+
     private HackKeepMarks() {}
+
+    /**
+     * Replace {@code player}'s standing keeps with the relay's newest answer. They lapse at {@code until} (epoch ms)
+     * unless renewed, so a verdict changed while the relay can't be reached stops being acted on.
+     */
+    public static void setStanding(UUID player, List<Keep> keeps, long until) {
+        Map<String, Long> map = new HashMap<>();
+        for (Keep k : keeps) {
+            if (k != null && HACKED_ID.matcher(k.fingerprint()).matches()) map.putIfAbsent(k.fingerprint(), k.incidentId());
+        }
+        if (map.isEmpty()) STANDING.remove(player);
+        else STANDING.put(player, new Standing(Map.copyOf(map), until));
+    }
+
+    public static void forgetStanding(UUID player) {
+        STANDING.remove(player);
+    }
+
+    /** {@code player}'s standing keeps, fingerprint to incident; empty once lapsed. */
+    static Map<String, Long> standing(UUID player, long now) {
+        Standing s = STANDING.get(player);
+        return s == null || now >= s.until() ? Map.of() : s.byFingerprint();
+    }
+
+    /** The {@code keeps} of a {@code /hacks/outcomes} answer. A malformed entry never hides the others. */
+    public static List<Keep> parse(String body) {
+        List<Keep> out = new ArrayList<>();
+        if (body == null || body.isBlank()) return out;
+        JsonElement root = JsonParser.parseString(body);
+        if (!root.isJsonObject()) return out;
+        JsonElement arr = root.getAsJsonObject().get("keeps");
+        if (arr == null || !arr.isJsonArray()) return out;
+        for (JsonElement el : (JsonArray) arr) {
+            try {
+                JsonObject o = el.getAsJsonObject();
+                long incident = o.get("incidentId").getAsLong();
+                String fp = o.get("fingerprint").getAsString();
+                if (incident > 0 && HACKED_ID.matcher(fp).matches()) out.add(new Keep(fp, incident));
+            } catch (RuntimeException ignored) {
+                // skip it
+            }
+        }
+        return out;
+    }
 
     /** Remember {@code keep} for {@code player}, unless its fingerprint is empty. */
     public static void remember(ServerPlayer player, Keep keep) {
@@ -51,6 +116,17 @@ public final class HackKeepMarks {
      * Returns how many stacks were marked. Server thread.
      */
     public static int apply(ServerPlayer player) {
+        return applyStanding(player, System.currentTimeMillis()) + applyRemembered(player);
+    }
+
+    /** Mark every item matching one of {@code player}'s standing keeps, in one pass. Returns how many. */
+    static int applyStanding(ServerPlayer player, long now) {
+        Map<String, Long> keeps = standing(player.getUUID(), now);
+        if (keeps.isEmpty()) return 0;
+        return HackReach.forEach(player, stack -> markWithInside(stack, keeps)).total();
+    }
+
+    private static int applyRemembered(ServerPlayer player) {
         if (!hasPending(player)) return 0;
         CompoundTag data = persisted(player);
         int total = 0;
@@ -68,6 +144,28 @@ public final class HackKeepMarks {
     public static int markReachable(ServerPlayer player, Keep keep) {
         if (keep.fingerprint().isEmpty()) return 0;
         return HackReach.forEach(player, stack -> markWithInside(stack, keep)).total();
+    }
+
+    /** {@code stack} itself and whatever it holds, against several keeps (fingerprint to incident). */
+    static int markWithInside(ItemStack stack, Map<String, Long> keeps) {
+        if (stack == null || stack.isEmpty()) return 0;
+        int n = markIfMatch(stack, keeps) ? 1 : 0;
+        int[] inside = {0};
+        HackContainerCheck.forEachInside(stack, inner -> {
+            if (!markIfMatch(inner, keeps)) return false;
+            inside[0]++;
+            return true;
+        });
+        return n + inside[0];
+    }
+
+    /** Marks {@code stack} verified when it is one of {@code keeps}' items and not yet marked. */
+    static boolean markIfMatch(ItemStack stack, Map<String, Long> keeps) {
+        if (stack == null || stack.isEmpty() || HackVerified.isVerified(stack)) return false;
+        Long incident = keeps.get(HackReports.incidentKey(stack));
+        if (incident == null) return false;
+        HackVerified.mark(stack, incident);
+        return true;
     }
 
     /** {@code stack} itself and whatever it holds (shulker boxes, bundles, backpacks). */
