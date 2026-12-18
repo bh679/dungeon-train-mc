@@ -995,6 +995,11 @@ tasks.named('test', Test).configure {
     // The JUnit launcher boots the full mod set; with BetterEnd + BCLib's registries on top, Gradle's
     // 512 MB default heap runs out partway through the suite (OutOfMemoryError in the test worker).
     maxHeapSize = '2g'
+    // Two test JVMs where there are 4+ cores (GitHub's ubuntu-latest has 4 vCPU / 16 GB: 2 x 2 GB heap
+    // plus the 3 GB daemon fits). Forks share no static state; tests that write files use temp dirs or
+    // their own fixed path. -PtestForks=1 runs the suite in one JVM again.
+    maxParallelForks = (project.findProperty('testForks')
+            ?: Math.max(1, Math.min(2, Runtime.runtime.availableProcessors().intdiv(2)))) as int
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat 'full'
