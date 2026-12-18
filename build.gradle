@@ -1252,6 +1252,7 @@ tasks.register('generateModMetadata', ProcessResources) {
         keeptrim_version                 : keeptrim_version,
         keeptrim_min_version             : keeptrim_min_version,
         dungeontotems_min_version       : dungeontotems_min_version,
+        sablemobpaths_min_version       : sablemobpaths_min_version,
         dungeonperks_min_version        : dungeonperks_min_version,
         pigmanvillagers_min_version      : pigmanvillagers_min_version,
         streamdetect_min_version         : streamdetect_min_version,

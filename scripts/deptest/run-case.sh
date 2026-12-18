@@ -15,6 +15,7 @@
 #   wwoo cristel bop tb glitch  WWOO + Cristel Lib, Biomes O' Plenty + TerraBlender + GlitchCore
 #   blc                         Big Lost City
 #   lctf       Lost City Terrain Fit (hybrid: jarJar'd AND a CurseForge sibling)
+#   smp        Sable Mob Paths (hybrid: jarJar'd AND a CurseForge sibling)
 #   vb pf      VanillaBackport + its Platform library (third-party required deps)
 #   dd         Deeper Darker (third-party required dep — the Deeper Dark pass's Otherside)
 #   ppro       Piglin Proliferation (third-party required dep — carriage piglins)
@@ -143,6 +144,9 @@ resolve() {
     # Dungeon Totems — jarJar'd inside the DT jar and not yet listed anywhere. Present (Case A) it models
     # the future CurseForge-app install (top-level copy wins); every other case loads the nested copy.
     bt)       cached "bh679/dungeontotems"          "$(prop dungeontotems_version)" ;;
+    # Sable Mob Paths — hybrid like bt: jarJar'd inside the DT jar; present (Cases A/O/S/T) models the
+    # CurseForge-app install (top-level copy wins), absent the nested copy loads.
+    smp)      cached "bh679/sablemobpaths"          "$(prop sablemobpaths_version)" ;;
     # At the declared floor — the oldest build DT claims to support.
     pmob)     cached "bh679/playermob"               "$(prop playermob_min_version)" ;;
     # Above the floor: whatever the cascade has moved playermob_version to. When those two

@@ -857,6 +857,24 @@
       "curseforge_only": true
     },
     {
+      "name": "Sable Mob Paths",
+      "slug": "sable-mob-paths",
+      "mod_ids": [
+        "sablemobpaths"
+      ],
+      "sha1": "76d480850ddfbe05520e420c2dcad4c980d169dd",
+      "packages": [
+        "games.brennan"
+      ],
+      "project_id": 1789415,
+      "file_id": 9538987,
+      "required": true,
+      "dependency_type": "required",
+      "version": "0.4.1",
+      "gradle_property": "sablemobpaths_min_version",
+      "curseforge_only": true
+    },
+    {
       "name": "AppleSkin",
       "slug": "appleskin",
       "mod_ids": [

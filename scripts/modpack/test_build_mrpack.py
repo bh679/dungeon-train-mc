@@ -358,7 +358,7 @@ def test_real_config_every_mod_has_modrinth_pins():
         "discord-presence", "dpi-bypass-detect", "dungeon-totems", "dungeon-train-backup",
         "dungeon-train-mod-verification", "edible-backpacks", "keep-trim",
         "lost-city-terrain-fit-wwoo-and-vanilla", "mc-java-safety-check", "pigman-villagers",
-        "sable-fence-trapdoor-fix", "stream-detect",
+        "sable-fence-trapdoor-fix", "sable-mob-paths", "stream-detect",
     ], cf_only
     for opt in cf_only:
         assert opt.get("dependency_type") == "required" and opt.get("gradle_property"), opt
