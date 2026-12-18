@@ -2086,7 +2086,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "De chat in het spel: als je @dev tagt, hoor je het rechtstreeks van mij, of helemaal niet. Op Discord net zo.",
   "gui.dungeontrain.ai_policy.not_ai.3": "De spelermobs zijn botgedrag dat door code wordt aangestuurd, geen AI. Het is een complex systeem van gedragingen met 0%% machinaal leren of LLM's.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Ik train geen LLM's, AI of machinaal leren met jouw gegevens of met gegevens uit het spel.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "De artwork. Die heb ik zelf gemaakt.",
   "gui.dungeontrain.ai_policy.not_ai.6": "Het naamsysteem: namen worden door een programma gegenereerd, niet door AI.",
   "gui.dungeontrain.ai_policy.not_ai.7": "De verhalen in het passagiersboek zijn NIET door AI gegenereerd.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Er draait geen AI op jouw computer.",

@@ -2086,7 +2086,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "O chat dentro do jogo: se marcares @dev, ou falas diretamente comigo, ou não falas de todo. O mesmo no Discord.",
   "gui.dungeontrain.ai_policy.not_ai.3": "Os mobs jogadores têm comportamento de bot feito por código, não por IA. São um sistema complexo de comportamentos que envolve 0%% de aprendizagem automática ou de LLM.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Não estou a treinar LLM, IA nem aprendizagem automática com os teus dados nem com dados do jogo.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "A arte. Fui eu que fiz a arte.",
   "gui.dungeontrain.ai_policy.not_ai.6": "O sistema de nomes: os nomes são gerados por um programa, não por IA.",
   "gui.dungeontrain.ai_policy.not_ai.7": "As histórias do diário de bordo dos passageiros NÃO são geradas por IA.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Não corre nenhuma IA no teu computador.",
