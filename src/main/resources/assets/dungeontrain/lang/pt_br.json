@@ -1609,6 +1609,7 @@
   "gui.dungeontrain.death.discarding_world_10": "Devolvendo o mundo ao vazio…",
   "gui.dungeontrain.death.discarding_world_11": "O Dungeon Train não guarda lembranças…",
   "gui.dungeontrain.death.leave": "sair",
+  "gui.dungeontrain.death.exit": "saída",
   "gui.dungeontrain.death.continue": "Próxima Tela",
   "gui.dungeontrain.death.board_anew": "Embarcar de novo",
   "gui.dungeontrain.abandon_run": "Abandonar Esta Jornada",

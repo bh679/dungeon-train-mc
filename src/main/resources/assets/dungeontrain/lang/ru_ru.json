@@ -1659,6 +1659,7 @@
   "gui.dungeontrain.death.discarding_world_10": "Возвращаем мир в пустоту…",
   "gui.dungeontrain.death.discarding_world_11": "Dungeon Train не хранит сувениров…",
   "gui.dungeontrain.death.leave": "выйти",
+  "gui.dungeontrain.death.exit": "выход",
   "gui.dungeontrain.death.continue": "Следующий экран",
   "gui.dungeontrain.death.board_anew": "Сесть заново",
   "gui.dungeontrain.abandon_run": "Бросить забег",

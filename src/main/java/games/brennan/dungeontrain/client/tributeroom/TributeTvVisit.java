@@ -65,6 +65,12 @@ public final class TributeTvVisit {
     @Nullable private static NarrativeDeathScreen recapScreen;
     /** The perks menu the visit opened on, kept so the TV can go back to it from the recap's last page. */
     @Nullable private static Screen perksScreen;
+    /** The death perks menu, held while the recap is on the window before the room ({@link #holdPerks}). */
+    @Nullable private static Screen heldPerks;
+    /** This visit began from the recap on the window (Exit / Done), not from the perks menu. */
+    private static boolean recapFirst;
+    /** The room did not come for this death: the recap on the window keeps its own ways out. */
+    private static boolean roomRefused;
     @Nullable private static BoundingBox screenBox;
     private static List<BoundingBox> tubes = List.of();
     /** How black the tube walk has the view, 0..1; held at 1 once a far end has ended the visit. */
@@ -104,6 +110,45 @@ public final class TributeTvVisit {
         setPhase(Phase.AWAITING_ROOM);
         mc.setScreen(new TributeArrivalScreen());
         DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
+    }
+
+    /**
+     * Next pressed on the death perks menu: the recap comes up on the window, and the menu is kept so
+     * the TV can go back to it once the player is in the room ({@link #beginFromRecap}).
+     */
+    public static void holdPerks(Screen perks) {
+        heldPerks = perks;
+        roomRefused = false;
+    }
+
+    /**
+     * Exit or Done on the recap while dead: into the tribute room, the TV carrying on with the very page
+     * the window showed. As {@link #begin}, nothing goes black: the page dissolves into the TV.
+     */
+    public static void beginFromRecap(NarrativeDeathScreen page) {
+        Minecraft mc = Minecraft.getInstance();
+        Screen perks = heldPerks;
+        reset();
+        perksScreen = perks;
+        recapScreen = page;
+        recapFirst = true;
+        recap = () -> page;
+        texture = new ScreenToTexture(games.brennan.dungeontrain.client.perks.PerksScreen.SKY_BG);
+        texture.attach(page);
+        setPhase(Phase.AWAITING_ROOM);
+        mc.setScreen(new TributeArrivalScreen());
+        DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
+    }
+
+    /** Whether {@code screen} is the recap whose Exit or Done is moving the player into the room right now. */
+    public static boolean arrivingFrom(Screen screen) {
+        return recapFirst && recapScreen != null && recapScreen == screen
+            && (phase == Phase.AWAITING_ROOM || phase == Phase.FADING_IN);
+    }
+
+    /** Whether the room was refused this death, so the recap keeps its old ways out. */
+    public static boolean roomRefused() {
+        return roomRefused;
     }
 
     /**
@@ -678,8 +723,16 @@ public final class TributeTvVisit {
     private static void fallBack(String why) {
         LOGGER.warn("[DungeonTrain] tribute room: falling back to the recap — {}", why);
         Supplier<Screen> next = recap;
+        boolean fromRecap = recapFirst;
+        NarrativeDeathScreen page = recapScreen;
         reset();
         PerksHud.onMenuClosed();
+        if (fromRecap && page != null) {
+            // Back to the same page on the window, with Board anew and Leave as before the room existed.
+            roomRefused = true;
+            Minecraft.getInstance().setScreen(page);
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (next != null) mc.setScreen(next.get());
         else if (mc.screen instanceof TributeArrivalScreen) mc.setScreen(null);
@@ -695,6 +748,8 @@ public final class TributeTvVisit {
         recap = null;
         recapScreen = null;
         perksScreen = null;
+        heldPerks = null;
+        recapFirst = false;
         screenBox = null;
         tubes = List.of();
         tubeBlack = 0f;

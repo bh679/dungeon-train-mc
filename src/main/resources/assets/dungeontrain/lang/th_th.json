@@ -1564,6 +1564,7 @@
   "gui.dungeontrain.death.discarding_world_10": "กำลังคืนโลกสู่ความว่างเปล่า…",
   "gui.dungeontrain.death.discarding_world_11": "Dungeon Train ไม่เก็บของที่ระลึก…",
   "gui.dungeontrain.death.leave": "ออก",
+  "gui.dungeontrain.death.exit": "ทางออก",
   "gui.dungeontrain.death.continue": "หน้าจอถัดไป",
   "gui.dungeontrain.death.board_anew": "ขึ้นรถใหม่",
   "gui.dungeontrain.abandon_run": "ละทิ้งการเดินทางนี้",

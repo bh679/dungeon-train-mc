@@ -1538,6 +1538,7 @@
       "gui.dungeontrain.death.discarding_world_10",
       "gui.dungeontrain.death.discarding_world_11",
       "gui.dungeontrain.death.leave",
+      "gui.dungeontrain.death.exit",
       "gui.dungeontrain.death.continue",
       "gui.dungeontrain.death.board_anew",
       "gui.dungeontrain.abandon_run",

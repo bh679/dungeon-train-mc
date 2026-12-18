@@ -1564,6 +1564,7 @@
   "gui.dungeontrain.death.discarding_world_10": "正在將世界歸還虛空…",
   "gui.dungeontrain.death.discarding_world_11": "地牢列車不留紀念品…",
   "gui.dungeontrain.death.leave": "離開",
+  "gui.dungeontrain.death.exit": "出口",
   "gui.dungeontrain.death.continue": "下一畫面",
   "gui.dungeontrain.death.board_anew": "重新登車",
   "gui.dungeontrain.abandon_run": "放棄本趟旅程",
