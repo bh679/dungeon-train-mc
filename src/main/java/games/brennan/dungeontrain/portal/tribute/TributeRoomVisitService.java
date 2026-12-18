@@ -523,8 +523,11 @@ public final class TributeRoomVisitService {
         // this is a visit (RespawnDimensionEvents, StartingBookEvents) and the body's pins let go.
         DeathBodyRagdoll.release(dead);
         DeadRiderServerCarry.release(dead);
+        // A bed on the train must not pull them back out of the room the tick after (TributeRespawnPoint).
         ServerPlayer fresh = dead.isDeadOrDying()
-            ? server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED) : dead;
+            ? TributeRespawnPoint.respawnWithoutShipPull(dead,
+                d -> server.getPlayerList().respawn(d, false, Entity.RemovalReason.KILLED))
+            : dead;
         // Vanilla's respawn handler points the connection at the new player itself; done here or the
         // teleport below moves the dead body and every packet keeps landing on it.
         fresh.connection.player = fresh;
