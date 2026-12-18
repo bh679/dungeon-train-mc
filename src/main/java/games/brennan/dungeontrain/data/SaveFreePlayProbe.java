@@ -79,8 +79,8 @@ public final class SaveFreePlayProbe {
      * also catches the ones that live only in the running game and leave nothing else in the save:
      * custom editor content, a changed config, an unapproved mod. Reads both copies of the player.
      *
-     * <p>Kept out of {@link #wasFreePlay}: the Salvage card reopens the same world, where those causes
-     * are judged again. Only a run moving to a new world ({@code CrashNapBuilder}) needs this.</p>
+     * <p>Kept out of {@link #wasFreePlay} because a world reopened unfinished always wears the badge,
+     * whatever its run was: ask {@code UncleanWorld#wasFreePlayRun} where that matters.</p>
      */
     public static boolean hadFreePlayBadge(Path levelDir, UUID player) {
         return eitherPlayerCopy(levelDir, player, SaveFreePlayProbe::wearsFreePlayBadge);

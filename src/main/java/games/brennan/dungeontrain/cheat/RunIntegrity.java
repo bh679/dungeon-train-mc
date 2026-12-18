@@ -108,9 +108,12 @@ public final class RunIntegrity {
      * Free Play for any reason other than a world that never finished saving ({@link UncleanWorld}). That
      * one leaves the player's own Ender Chest in place, so everything deciding which Ender Chest they have
      * asks this ({@code EnderChestLockBridge#usesFreePlayChest}); everything else asks {@link #isCheated}.
+     * A reopened world whose run was Free Play already does count here
+     * ({@link UncleanWorld#startedAsFreePlay}).
      */
     public static boolean isFreePlayApartFromUncleanWorld(ServerPlayer player) {
-        return AisDataIntegrity.isSessionFreePlay()
+        return UncleanWorld.startedAsFreePlay()
+            || AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || CheatModIntegrity.isSessionFreePlay()
             || UnapprovedModIntegrity.isSessionFreePlay()

@@ -55,14 +55,24 @@ public final class ContentModeMirror {
      */
     private static final Map<UUID, Boolean> EVENT_REMINDERS = new ConcurrentHashMap<>();
 
-    /** Seed / update the mirror from the client's sync packet. Server thread. */
-    public static void set(ServerPlayer player, ContentMode mode, boolean livestream, boolean publicPosts,
+    /**
+     * Seed / update the mirror from the client's sync packet. Server thread. Returns whether the mode
+     * now differs from what {@link #get} answered before.
+     */
+    public static boolean set(ServerPlayer player, ContentMode mode, boolean livestream, boolean publicPosts,
                            boolean eventReminders) {
-        if (player == null || mode == null) return;
+        if (player == null || mode == null) return false;
+        boolean changed = get(player) != mode;
         MODES.put(player.getUUID(), mode);
         LIVESTREAM.put(player.getUUID(), livestream);
         PUBLIC_POSTS.put(player.getUUID(), publicPosts);
         EVENT_REMINDERS.put(player.getUUID(), eventReminders);
+        return changed;
+    }
+
+    /** Whether {@code playerId}'s client has said its mode, so {@link #get} is its answer and not the fail-safe. */
+    public static boolean isKnown(UUID playerId) {
+        return playerId != null && MODES.containsKey(playerId);
     }
 
     /** Whether {@code playerId}'s deaths and photos may be posted publicly; on for an unknown player. */

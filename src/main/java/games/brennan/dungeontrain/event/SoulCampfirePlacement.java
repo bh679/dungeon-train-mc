@@ -5,10 +5,13 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Soul campfires a player puts down start unlit. A lit one heals ({@link SoulCampfireHealEvents}), so it
+ * Off for now ({@link #STARTS_UNLIT}). Soul campfires a player puts down start unlit. A lit one heals ({@link SoulCampfireHealEvents}), so it
  * has to be lit by hand first. Creative players still place them lit, which keeps room building as it was.
  */
 public final class SoulCampfirePlacement {
+
+    /** Whether the rule applies at all. Off: soul campfires are placed lit, as in vanilla. */
+    public static final boolean STARTS_UNLIT = false;
 
     private SoulCampfirePlacement() {}
 
