@@ -348,6 +348,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue BOOK_COPY_BUTTON;
     /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
     public static final ModConfigSpec.BooleanValue PROTECT_OWN_PETS;
+    /** Sable: Ragdolls' own "Ragdoll" key. Off (unassigned) by default — see {@code client.RagdollKeybindDefault}. */
+    public static final ModConfigSpec.BooleanValue RAGDOLL_KEY;
     /** The wait on the red buttons that end a run or lose items. See {@link #isConfirmCountdowns()}. */
     public static final ModConfigSpec.BooleanValue CONFIRM_COUNTDOWNS;
     /** Chat line when a new Dungeon Train release lands mid-session — see {@code LiveUpdateNotice}. */
@@ -539,6 +541,7 @@ public final class ClientDisplayConfig {
         BOOK_AUTHOR_BURN_CHAT = pair.getLeft().bookAuthorBurnChat;
         BOOK_COPY_BUTTON = pair.getLeft().bookCopyButton;
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
+        RAGDOLL_KEY = pair.getLeft().ragdollKey;
         CONFIRM_COUNTDOWNS = pair.getLeft().confirmCountdowns;
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
         EVENT_REMINDERS = pair.getLeft().eventReminders;
@@ -1045,6 +1048,13 @@ public final class ClientDisplayConfig {
                 .define("protectOwnPets", true);
         b.pop();
 
+        b.push("ragdoll");
+        ModConfigSpec.BooleanValue ragdollKey = b
+                .comment("Sable: Ragdolls' key that ragdolls yourself. Off by default: the key stays unassigned.",
+                         "On assigns H (or keep your own key from Controls). Toggle in-game via Options > Dungeon Train > Mods.")
+                .define("ragdollKey", false);
+        b.pop();
+
         b.push("confirmations");
         ModConfigSpec.BooleanValue confirmCountdowns = b
                 .comment("Make the red buttons that end your run or lose your items (Step off and die, Lose it all and board)",
@@ -1163,7 +1173,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, confirmCountdowns, updateNoticeChat, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1651,6 +1661,17 @@ public final class ClientDisplayConfig {
      */
     public static boolean isProtectOwnPetsEnabled() {
         return !isLoaded() || PROTECT_OWN_PETS.get();
+    }
+
+    /** Is Sable: Ragdolls' self-ragdoll key on? Off by default; unloaded reads as off. */
+    public static boolean isRagdollKeyEnabled() {
+        return isLoaded() && RAGDOLL_KEY.get();
+    }
+
+    public static void setRagdollKeyEnabled(boolean value) {
+        if (!isLoaded()) return;
+        RAGDOLL_KEY.set(value);
+        RAGDOLL_KEY.save();
     }
 
     public static void setProtectOwnPets(boolean value) {
@@ -2753,6 +2774,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue bookAuthorBurnChat,
             ModConfigSpec.BooleanValue bookCopyButton,
             ModConfigSpec.BooleanValue protectOwnPets,
+            ModConfigSpec.BooleanValue ragdollKey,
             ModConfigSpec.BooleanValue confirmCountdowns,
             ModConfigSpec.BooleanValue updateNoticeChat,
             ModConfigSpec.BooleanValue eventReminders,

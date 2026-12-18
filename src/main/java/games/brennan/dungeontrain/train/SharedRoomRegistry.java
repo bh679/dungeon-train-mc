@@ -67,6 +67,7 @@ public final class SharedRoomRegistry {
         private volatile String leaseToken;
         /** Pending changed cells as room-local offsets, deduped (last-write-wins; the flush re-reads). */
         private final Set<BlockPos> outbox = ConcurrentHashMap.newKeySet();
+        private final UploadTiming timing = new UploadTiming();
         private final AtomicInteger seq;
         private volatile boolean culled;
         /** Coal in this build's Drifting Engine Block; -1 until something reports it. See {@link SharedBuild#fuel}. */
@@ -162,16 +163,27 @@ public final class SharedRoomRegistry {
         @Override public boolean hasPending() { return !outbox.isEmpty(); }
 
         /** Record a changed room-local offset for the next delta flush (no-op once culled). */
-        public void enqueue(BlockPos offset) { if (!culled) outbox.add(offset.immutable()); }
+        public void enqueue(BlockPos offset) {
+            if (culled) return;
+            outbox.add(offset.immutable());
+            timing.changed(System.currentTimeMillis());
+        }
+
+        @Override public UploadTiming timing() { return timing; }
 
         @Override
         public Set<BlockPos> drainPending() {
             Set<BlockPos> snap = new HashSet<>(outbox);
             outbox.removeAll(snap);
+            timing.sent();
             return snap;
         }
 
-        @Override public void reenqueue(Collection<BlockPos> offsets) { outbox.addAll(offsets); }
+        @Override
+        public void reenqueue(Collection<BlockPos> offsets) {
+            outbox.addAll(offsets);
+            timing.retryLater(System.currentTimeMillis());
+        }
         @Override public boolean isCulled() { return culled; }
         @Override public void markCulled() { this.culled = true; }
         @Override public boolean needsRebaseline() { return rebaseline; }

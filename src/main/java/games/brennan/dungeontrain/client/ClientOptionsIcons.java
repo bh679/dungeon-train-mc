@@ -141,6 +141,7 @@ final class ClientOptionsIcons {
             case TRASH_SLOT -> Icon.item(Items.CAULDRON);
             case TRASH_SLOT_KEYS -> Icon.item(Items.BARRIER);
             case WEAPON_MASTER_KEY -> Icon.item(Items.IRON_SWORD);
+            case RAGDOLL_KEY -> Icon.item(Items.ARMOR_STAND);
             case JEI -> Icon.item(Items.KNOWLEDGE_BOOK);
 
             case DISCORD_STATUS -> DISCORD_LINK;

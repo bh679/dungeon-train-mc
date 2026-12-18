@@ -109,6 +109,7 @@ public final class SharedCarriageRegistry {
          * the flusher can send only the changed cells as a delta.
          */
         private final Set<BlockPos> outbox = ConcurrentHashMap.newKeySet();
+        private final UploadTiming timing = new UploadTiming();
         /**
          * Monotonic per-carriage delta sequence, tied to the RELAY carriage identity — seeded from
          * {@code max(baseSeq, maxDeltaSeq)} on a pooled lease and NEVER reset to 0 across the cull→
@@ -208,7 +209,13 @@ public final class SharedCarriageRegistry {
         public boolean hasPending() { return !outbox.isEmpty(); }
 
         /** Record a changed shipyard-space position for the next delta flush (no-op once culled). */
-        public void enqueue(BlockPos pos) { if (!culled) outbox.add(pos.immutable()); }
+        public void enqueue(BlockPos pos) {
+            if (culled) return;
+            outbox.add(pos.immutable());
+            timing.changed(System.currentTimeMillis());
+        }
+
+        @Override public UploadTiming timing() { return timing; }
 
         /**
          * Snapshot the pending positions and remove exactly those (positions enqueued concurrently
@@ -218,11 +225,15 @@ public final class SharedCarriageRegistry {
         public Set<BlockPos> drainPending() {
             Set<BlockPos> snap = new HashSet<>(outbox);
             outbox.removeAll(snap);
+            timing.sent();
             return snap;
         }
 
         /** Re-queue positions whose upload failed so the next flush re-captures them. */
-        public void reenqueue(Collection<BlockPos> positions) { outbox.addAll(positions); }
+        public void reenqueue(Collection<BlockPos> positions) {
+            outbox.addAll(positions);
+            timing.retryLater(System.currentTimeMillis());
+        }
 
         /** Allocate the next strictly-increasing delta sequence (tied to the relay carriage). */
         public int nextSeq() { return seq.incrementAndGet(); }
@@ -241,8 +252,8 @@ public final class SharedCarriageRegistry {
          * Storage blocks whose contents a player changed without it being a gift (taking, swapping,
          * rearranging), mapped to the contents signature from BEFORE the first such change. Flagged
          * locally only — nothing is sent until {@link #releaseParked} runs, which happens when the player
-         * leaves the carriage or a block edit (or a gift) is flushed — so a visit costs at most one relay
-         * delta however many containers were looted.
+         * leaves the carriage, a player is saved, or a block edit (or a gift) is flushed — so a visit costs
+         * few relay deltas however many containers were looted.
          */
         private final Map<BlockPos, Long> parkedContainers = new ConcurrentHashMap<>();
         /**
