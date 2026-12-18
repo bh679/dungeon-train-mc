@@ -23,6 +23,15 @@ class HackOutcomeTest {
     }
 
     @Test
+    void parsesTheItemNameWhenTheRelaySendsOne() {
+        List<HackOutcome> out = HackOutcome.parse("{\"outcomes\":["
+            + "{\"id\":3,\"incidentId\":9,\"decision\":\"keep\",\"fingerprint\":\"ab\",\"itemName\":\"Elytra\"},"
+            + "{\"id\":4,\"incidentId\":9,\"decision\":\"keep\",\"fingerprint\":\"ab\",\"itemName\":null}]}");
+        assertEquals("Elytra", out.get(0).itemName());
+        assertEquals("", out.get(1).itemName());
+    }
+
+    @Test
     void emptyOrOddBodiesGiveNothing() {
         assertTrue(HackOutcome.parse(null).isEmpty());
         assertTrue(HackOutcome.parse("").isEmpty());

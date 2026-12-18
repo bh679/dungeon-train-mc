@@ -13,7 +13,7 @@ class HackReportOutcomesRequestTest {
 
     private static final UUID ALEX = UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5");
     private static final String URL =
-        "https://relay.test/hacks/outcomes?uuid=069a79f444e94726a5befca90e38aaf5&replies=1&detected=1&removals=1";
+        "https://relay.test/hacks/outcomes?uuid=069a79f444e94726a5befca90e38aaf5&replies=1&detected=1&removals=1&autoremove=1";
 
     @Test
     void theUrlIsTheSameWithAndWithoutAProof() {
