@@ -264,6 +264,7 @@ public final class SharedCarriageEnterEvents {
             if (inst.pIdx != pIdx || inst.isCulled() || !inst.hasParked()) continue;
             int queued = inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
             if (queued > 0) {
+                inst.timing().sendNow();
                 LOGGER.debug("[DungeonTrain] player left drifting carriage pIdx={} — released {} storage cell(s) for upload.",
                         inst.pIdx, queued);
             }
