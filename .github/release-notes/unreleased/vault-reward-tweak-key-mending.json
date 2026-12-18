@@ -1,0 +1,17 @@
+{
+  "id": "vault-reward-tweak-key-mending",
+  "version": "0.2555.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "loot",
+    "balance"
+  ],
+  "title": "Vault reward tweak",
+  "summary": "Ominous vaults hand out Dungeon Trial Keys more often, and the green vault's best reward is more often a Mending book.",
+  "highlights": [],
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
