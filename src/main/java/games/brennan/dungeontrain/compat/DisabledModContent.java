@@ -108,7 +108,7 @@ public final class DisabledModContent {
         Pattern.compile(".*_(?:axe|hammer|hoe|pickaxe|shovel)_head$|.*_sword_(?:blade|handle)$");
 
     /** Gear metals: ingots, nuggets and raw ore drops ({@code cincinnasite_ingot}, {@code thallasium_nugget},
-     *  {@code raw_thallasium}). Gems (nether ruby, amber) are kept — decorative blocks are made from them. */
+     *  any {@code raw_*} drop). Gems (nether ruby, amber) are kept — decorative blocks are made from them. */
     private static final Pattern METAL = Pattern.compile(".*_(?:ingot|nugget)$|^raw_.*");
 
     /** Smithing templates — the mods' templates only upgrade or assemble their gear. */

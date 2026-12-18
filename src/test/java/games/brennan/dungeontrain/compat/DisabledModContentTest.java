@@ -112,7 +112,7 @@ final class DisabledModContentTest {
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:terminite_nugget"), false));
         assertFalse(DisabledModContent.isDisabledItem(id("betterend:raw_amber"), false));
         assertFalse(DisabledModContent.isDisabledItem(id("betterend:amber_ore"), false));
-        assertTrue(DisabledModContent.isDisabledItem(id("betterend:raw_thallasium"), false));
+        assertTrue(DisabledModContent.isDisabledItem(id("betterend:raw_terminite"), false));
 
         assertFalse(DisabledModContent.isDisabledItem(id("betternether:nether_ruby"), false));
         assertFalse(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_block"), false));
