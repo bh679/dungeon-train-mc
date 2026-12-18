@@ -1,0 +1,16 @@
+{
+  "id": "socials-chat-command",
+  "version": "0.2559.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "/socials",
+  "summary": "Type /socials to share Dungeon Train's official socials as clickable links: in game, in Live chat, on the website and in Discord. Add a name like /socials tiktok to share just that one.",
+  "highlights": [],
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
