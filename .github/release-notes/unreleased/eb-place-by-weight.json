@@ -1,0 +1,20 @@
+{
+  "id": "eb-place-by-weight",
+  "version": "0.2549.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor"
+  ],
+  "title": "Place by Weight in the editor",
+  "summary": "A new editor setting, Place by Weight, turns Effortless Building shapes made with a variant clipboard into a random block brush: every block is picked on its own from the clipboard's weights as it is placed.",
+  "highlights": [
+    "Find it in the X menu under Settings, off by default",
+    "One undo takes the whole shape back"
+  ],
+  "pr": 3472,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
