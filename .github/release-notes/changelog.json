@@ -48542,6 +48542,22 @@
       "released": true,
       "released_in": "v0.2550.0",
       "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "end-amber-dragon-bone-ores",
+      "version": "0.2551.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world"
+      ],
+      "title": "New finds in the stone",
+      "summary": "Some of the stranger stretches of the journey now hide new veins worth digging into.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2551.0",
+      "released_at": "2026-12-18T09:41:48Z"
     }
   ]
 }
