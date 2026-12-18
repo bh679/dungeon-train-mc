@@ -1,0 +1,16 @@
+{
+  "id": "event-reminder-12-hours",
+  "version": "0.2534.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Event reminders 12 hours before",
+  "summary": "Community events are now also announced in chat 12 hours before they start, and players in Kid mode hear about them too.",
+  "highlights": [],
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
