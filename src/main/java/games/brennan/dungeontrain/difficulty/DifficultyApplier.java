@@ -161,12 +161,7 @@ public final class DifficultyApplier {
         // The tier feeding the per-tier AIS stat bonus: 0 = none (baseline), full tier
         // (PlayerMobs), or the post-material-cap tier (regular hostiles keep scaling
         // past the netherite plateau — 0 at/below level 58, then climbing).
-        int statScalingTier = switch (statScaling) {
-            case NONE -> 0;
-            case FULL -> tierIndex;
-            case PAST_MATERIAL_CAP ->
-                    ItemStatLevelScaling.pastCapTier(tierIndex, ProceduralTiers.MATERIAL_CAP_LEVEL);
-        };
+        int statScalingTier = statScalingTier(statScaling, tierIndex);
 
         int heldBowStatTier = ItemStatLevelScaling.heldBowTier(statScaling != StatScaling.NONE, tierIndex);
 
@@ -203,6 +198,16 @@ public final class DifficultyApplier {
 
         mob.addTag(APPLIED_TAG);
         return true;
+    }
+
+    /** The tier feeding the per-tier AIS stat bonus for {@code statScaling}; 0 = no bonus. */
+    static int statScalingTier(StatScaling statScaling, int tierIndex) {
+        return switch (statScaling) {
+            case NONE -> 0;
+            case FULL -> tierIndex;
+            case PAST_MATERIAL_CAP ->
+                    ItemStatLevelScaling.pastCapTier(tierIndex, ProceduralTiers.MATERIAL_CAP_LEVEL);
+        };
     }
 
     /**
@@ -275,7 +280,7 @@ public final class DifficultyApplier {
         return lo == max ? max : lo + rng.nextInt(max - lo + 1);
     }
 
-    private static void applyArmorSlot(Mob mob, EquipmentSlot slot,
+    static void applyArmorSlot(Mob mob, EquipmentSlot slot,
                                        List<DifficultyTier.WeightedItem> pool,
                                        double slotChance,
                                        DifficultyTier.EnchantSpec enchant,
@@ -305,7 +310,7 @@ public final class DifficultyApplier {
      * pre-existing mainhand (melee default, author-baked) is left untouched — the
      * same "empty slots only" contract the armor slots honour.
      */
-    private static void applyWeaponSlot(Mob mob,
+    static void applyWeaponSlot(Mob mob,
                                         List<DifficultyTier.WeightedItem> pool,
                                         double chance,
                                         DifficultyTier.EnchantSpec enchant,
@@ -450,7 +455,7 @@ public final class DifficultyApplier {
     }
 
     /** Bow or crossbow — the ranged weapons a mob's default equipment supplies. */
-    private static boolean isRangedWeapon(ItemStack stack) {
+    static boolean isRangedWeapon(ItemStack stack) {
         return stack.getItem() instanceof ProjectileWeaponItem;
     }
 

@@ -13,6 +13,7 @@ import games.brennan.dungeontrain.compat.vista.TvItems;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.difficulty.DifficultyApplier;
+import games.brennan.dungeontrain.difficulty.MinionGear;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.difficulty.ItemStatLevelScaling;
 import games.brennan.dungeontrain.difficulty.VillagerOfferRoll;
@@ -174,14 +175,17 @@ public final class TrainPerksHost implements PerksHost {
         return ItemStatLevelScaling.maxDurabilityFactor(stack, tier);
     }
 
-    /** The gear a carriage mob of this kind would roll at the train's current level; no potion effects. */
+    /**
+     * A summoned minion's gear: a carriage mob's pools at the train's current level, with a fixed number of
+     * pieces for that level ({@link MinionGear}); no potion effects.
+     */
     @Override
     public void rollGear(ServerLevel level, Mob mob) {
         if (!DungeonTrainConfig.getDifficultyEnabled()) return;
         DifficultyApplier.StatScaling scaling = mob instanceof PlayerMobEntity ? DifficultyApplier.StatScaling.FULL
             : DungeonTrainConfig.getDifficultyScaleHostileGearPastCap() ? DifficultyApplier.StatScaling.PAST_MATERIAL_CAP
             : DifficultyApplier.StatScaling.NONE;
-        DifficultyApplier.apply(mob, DifficultyProgression.maxTravelledCarriageIndex(level), mob.getRandom(), false, scaling);
+        MinionGear.apply(mob, DifficultyProgression.maxTravelledCarriageIndex(level), mob.getRandom(), scaling);
     }
 
     @Override
