@@ -1,0 +1,15 @@
+{
+  "id": "hack-verdict-item-names",
+  "version": "0.2537.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Clearer report replies",
+  "summary": "Replies to your reports now say which items they are about, and you can read them again later in the menu chat.",
+  "highlights": [],
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
