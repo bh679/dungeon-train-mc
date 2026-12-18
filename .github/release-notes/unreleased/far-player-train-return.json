@@ -1,0 +1,20 @@
+{
+  "id": "far-player-train-return",
+  "version": "0.2564.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "The train finds you again",
+  "summary": "If you wandered far from the train, it could vanish and never come back. Now it returns once you are back by the tracks.",
+  "highlights": [],
+  "addresses": [
+    "train_vanished"
+  ],
+  "pr": 3489,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
