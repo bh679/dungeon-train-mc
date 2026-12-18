@@ -1,0 +1,17 @@
+{
+  "id": "riding-trader-night-invisibility",
+  "version": "0.2567.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Riding Traders hide at night",
+  "summary": "Riding Traders now drink an invisibility potion at night and a bucket of milk at dawn, just like wandering traders.",
+  "highlights": [],
+  "pr": 3492,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
