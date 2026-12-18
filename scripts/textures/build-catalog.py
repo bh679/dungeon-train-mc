@@ -183,7 +183,9 @@ def write_output(out, pairs, not_hosted=None):
     """catalog.json plus ours/ pictures. Replaces whatever was in out/ours.
 
     A texture in one of our jars that is not our artwork (Twemoji's emoji, other brands' logos) is
-    listed in its mod's "unhosted" list and its picture is not written."""
+    listed in its mod's "unhosted" list and its picture is not written.
+
+    An animated texture's .mcmeta goes next to its picture, so the page can play it at the game's speed."""
     out.mkdir(parents=True, exist_ok=True)
     ours_dir = out / "ours"
     if ours_dir.exists():
@@ -196,12 +198,14 @@ def write_output(out, pairs, not_hosted=None):
         unhosted = [t[0] for t in entry["textures"] if not_hosted and not_hosted.match(t[0])]
         if unhosted:
             entry["unhosted"] = unhosted
-        for key, *_ in entry["textures"]:
+        for key, _w, _h, animated, *_ in entry["textures"]:
             if key in written or key in unhosted:
                 continue
             target = ours_dir / key
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(z.read("assets/" + key))
+            if animated:
+                (ours_dir / (key + ".mcmeta")).write_bytes(z.read("assets/" + key + ".mcmeta"))
             written.add(key)
     catalog = {"schemaVersion": SCHEMA_VERSION, "minecraft": MINECRAFT, "mods": [e for e, _ in pairs]}
     (out / "catalog.json").write_text(json.dumps(catalog, separators=(",", ":"), ensure_ascii=False) + "\n")

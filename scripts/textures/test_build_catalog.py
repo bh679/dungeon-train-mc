@@ -171,6 +171,15 @@ class WriteOutput(unittest.TestCase):
             self.assertEqual(catalog["mods"][0]["unhosted"], ["dungeontrain/textures/font/emoji/sheet_0.png"])
             self.assertEqual(len(catalog["mods"][0]["textures"]), 2)
 
+    def test_animated_pictures_ship_with_their_mcmeta(self):
+        meta = b'{"animation":{"frametime":2}}'
+        ours = open_jar(jar({"assets/dungeontrain/textures/block/glow.png": png(16, 64),
+                             "assets/dungeontrain/textures/block/glow.png.mcmeta": meta}, "dungeontrain"))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            bc.write_output(out, [bc.mod_entry(ours, "dungeontrain", "ours")])
+            self.assertEqual((out / "ours/dungeontrain/textures/block/glow.png.mcmeta").read_bytes(), meta)
+
 
 if __name__ == "__main__":
     unittest.main()
