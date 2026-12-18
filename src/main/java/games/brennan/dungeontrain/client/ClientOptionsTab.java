@@ -25,7 +25,7 @@ import java.util.List;
  *   <li>{@link #EDITOR} — the three display-scale channels the in-world editor menus and HUD
  *       render at, plus where each of the four editor menus (X/V/C/Z) draws itself.</li>
  *   <li>{@link #MODS} — Dungeon Train's switches for other mods: JEI, TrashSlot and its keys, the Weapon
- *       Master key, the biome mods' creative tabs,
+ *       Master key, the Ragdoll key, the biome mods' creative tabs,
  *       other mods' advancements, Scribble's book buttons, then a button to each bundled mod's own
  *       settings screen.</li>
  *   <li>{@link #PERFORMANCE} — the low-memory and low-storage warnings, the Live Feed switches that cost frame rate
@@ -322,6 +322,8 @@ public enum ClientOptionsTab {
         TRASH_SLOT_KEYS("gui.dungeontrain.options.trash_slot_keys"),
         /** Opens Controls at YDM's Weapon Master settings key, which DT ships unassigned; see {@link ModKeysLink}. */
         WEAPON_MASTER_KEY("gui.dungeontrain.options.weapon_master_key"),
+        /** Sable: Ragdolls' self-ragdoll key. Off (unassigned) by default; see {@link RagdollKeybindDefault}. */
+        RAGDOLL_KEY("gui.dungeontrain.options.ragdoll_key"),
         /** Stands for the "Mod settings" list: one button per installed mod with a settings screen ({@link ModSettingsButtons}). */
         MOD_SETTINGS(null),
 
@@ -577,6 +579,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.TRASH_SLOT);
                 rows.add(Row.TRASH_SLOT_KEYS);
                 rows.add(Row.WEAPON_MASTER_KEY);
+                rows.add(Row.RAGDOLL_KEY);
                 // The biome mods' creative tabs (also in the editor's X menu): only in Creative,
                 // the one mode with a creative inventory to change.
                 if (creative) {
