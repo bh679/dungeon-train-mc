@@ -15115,6 +15115,21 @@
       ]
     }
   },
+  "gui.dungeontrain.journeymap_radar.body": {
+    "1": {
+      "label": "the shared Free Play explanation (translated once, under gui.dungeontrain.free_play.explained)",
+      "examples": [
+        {
+          "key": "effect.dungeontrain.free_play.desc.1",
+          "args": []
+        },
+        {
+          "key": "gui.dungeontrain.free_play.safe_space",
+          "args": []
+        }
+      ]
+    }
+  },
   "gui.dungeontrain.death.update_button": {
     "1": {
       "label": "the newest version on any launcher, without the leading v",

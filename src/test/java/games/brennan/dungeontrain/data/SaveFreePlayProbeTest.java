@@ -169,6 +169,11 @@ class SaveFreePlayProbeTest {
     }
 
     @Test
+    void customContentPlayedFlagIsFreePlay(@TempDir Path dir) throws Exception {
+        assertWorldFlagIsFreePlay(dir, DungeonTrainWorldData::markCustomContentPlayed);
+    }
+
+    @Test
     void serverCommandFlagIsFreePlay(@TempDir Path dir) throws Exception {
         assertWorldFlagIsFreePlay(dir, w -> w.markServerCommandFreePlay("/give"));
     }

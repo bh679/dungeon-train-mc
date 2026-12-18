@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -118,6 +119,7 @@ public final class RunIntegrity {
             || CheatModIntegrity.isSessionFreePlay()
             || UnapprovedModIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
+            || EditorContentIntegrity.isWorldFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
@@ -214,6 +216,7 @@ public final class RunIntegrity {
         return AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
+            || EditorContentIntegrity.isWorldFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
@@ -389,6 +392,8 @@ public final class RunIntegrity {
         }
         if (EditorContentIntegrity.isSessionFreePlay()) {
             causes.add(sessionCause("custom_content", EditorContentIntegrity.contentPackageNames()));
+        } else if (EditorContentIntegrity.isWorldFreePlay()) {
+            causes.add(sessionCause("custom_content_played", List.of()));
         }
         if (OperatorIntegrity.isSessionFreePlay()) {
             // Names the operators, which matters most here: this is the one taint a player can be
@@ -419,7 +424,12 @@ public final class RunIntegrity {
             causes.add(new FreePlayCause(ProfileIntegrity.cause(), null));
         }
         if (isPermanentlyCheated(player)) {
-            causes.add(new FreePlayCause(recordedCause(player), null));
+            Component recorded = recordedCause(player);
+            // The player who confirmed "/customcontent on" has it recorded too. The world's own line
+            // above already says it, and stays right once the content is off.
+            if (!EditorContentIntegrity.isWorldFreePlay() || !isCustomContentCause(recorded)) {
+                causes.add(new FreePlayCause(recorded, null));
+            }
         }
         return List.copyOf(causes);
     }
@@ -427,6 +437,12 @@ public final class RunIntegrity {
     /** Push the current answer to {@link #freePlayCauses} to this player's tooltip. */
     private static void syncCauses(ServerPlayer player) {
         DungeonTrainNet.sendTo(player, new FreePlayCausePacket(freePlayCauses(player)));
+    }
+
+    /** Is this the "custom content is in use" line? Package-private for unit tests. */
+    static boolean isCustomContentCause(Component cause) {
+        return cause.getContents() instanceof TranslatableContents text
+            && "chat.dungeontrain.free_play.cause.custom_content".equals(text.getKey());
     }
 
     /** One of the session/world taints, whose cause phrase is a bare {@code cause.<key>} line. */
