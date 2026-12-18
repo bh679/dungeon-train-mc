@@ -87,6 +87,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_KEEP_INVENTORY_USED = "keepInventoryUsed";
     private static final String TAG_SERVER_COMMAND_FREE_PLAY = "serverCommandFreePlay";
     private static final String TAG_WORLD_SETTING_FREE_PLAY = "worldSettingFreePlay";
+    private static final String TAG_JOURNEYMAP_RADAR_ON = "journeyMapRadarOn";
     private static final String TAG_PLAYER_FREE_PLAY = "playerFreePlay";
     private static final String TAG_PERKS_TEST = "perksTest";
     private static final String TAG_PLAYER_FREE_PLAY_NAME = "playerFreePlayName";
@@ -334,6 +335,14 @@ public final class DungeonTrainWorldData extends SavedData {
      * {@code WorldSettingsIntegrity}. <b>One-way.</b>
      */
     private String worldSettingFreePlay = "";
+
+    /**
+     * True once a player on this world said yes to turning JourneyMap's entity radar on. Until then
+     * DT holds the radar off ({@code compat.journeymap.JourneyMapRadarLock}); after it the world is
+     * Free Play and the radar is left as the player sets it. Read through
+     * {@code JourneyMapRadarIntegrity}. <b>One-way.</b>
+     */
+    private boolean journeyMapRadarOn = false;
 
     /**
      * True once any player on this world has gone Free Play for good (their {@code RUN_CHEATED}
@@ -642,6 +651,7 @@ public final class DungeonTrainWorldData extends SavedData {
         // with an easier setting latches again within a second of loading.
         data.serverCommandFreePlay = tag.getString(TAG_SERVER_COMMAND_FREE_PLAY);
         data.worldSettingFreePlay = tag.getString(TAG_WORLD_SETTING_FREE_PLAY);
+        data.journeyMapRadarOn = tag.getBoolean(TAG_JOURNEYMAP_RADAR_ON);
         // Absent on every world saved before Free Play went world-wide → false, and the backfill
         // flag false too, so PlayerFreePlayIntegrity scans that world's players once on load.
         data.playerFreePlay = tag.getBoolean(TAG_PLAYER_FREE_PLAY);
@@ -804,6 +814,7 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putBoolean(TAG_KEEP_INVENTORY_USED, keepInventoryUsed);
         tag.putString(TAG_SERVER_COMMAND_FREE_PLAY, serverCommandFreePlay);
         tag.putString(TAG_WORLD_SETTING_FREE_PLAY, worldSettingFreePlay);
+        tag.putBoolean(TAG_JOURNEYMAP_RADAR_ON, journeyMapRadarOn);
         tag.putBoolean(TAG_PLAYER_FREE_PLAY, playerFreePlay);
         tag.putBoolean(TAG_PERKS_TEST, perksTest);
         tag.putString(TAG_PLAYER_FREE_PLAY_NAME, playerFreePlayName);
@@ -1333,6 +1344,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markWorldSettingFreePlay(String label) {
         if (!worldSettingFreePlay.isEmpty() || label == null || label.isEmpty()) return;
         worldSettingFreePlay = label;
+        setDirty();
+    }
+
+    /** True once JourneyMap's entity radar was turned on here — see {@link #journeyMapRadarOn}. */
+    public boolean isJourneyMapRadarOn() {
+        return journeyMapRadarOn;
+    }
+
+    /** Record the yes. One-way: there is no path back to false. */
+    public void markJourneyMapRadarOn() {
+        if (journeyMapRadarOn) return;
+        journeyMapRadarOn = true;
         setDirty();
     }
 
