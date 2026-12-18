@@ -1,0 +1,18 @@
+{
+  "id": "star-frame-follows-packs",
+  "version": "0.2557.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility",
+    "advancements",
+    "ui"
+  ],
+  "title": "Advancement frames follow resource packs",
+  "summary": "Every advancement frame now takes on your resource pack's colours, so dark menu packs no longer leave one frame bright.",
+  "highlights": [],
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
