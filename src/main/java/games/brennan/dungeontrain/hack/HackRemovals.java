@@ -20,7 +20,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * Brennan's "remove" verdicts: the items the relay says to take off a player ({@code removals} of
+ * Brennan's "remove" verdicts and the one-hour rule: the items the relay says to take off a player ({@code removals} of
  * {@code /hacks/outcomes}). A standing order, not a one-time message: while it stands, every copy the player can
  * reach is deleted, so one in another world or a chest opened later goes too.
  *
@@ -35,8 +35,18 @@ public final class HackRemovals {
     /** The item's hacked id. The 40-hex fallback of an item the game never flagged is never an order. */
     private static final Pattern HACKED_ID = Pattern.compile("[0-9a-f]{32}");
 
-    /** Delete the item with this hacked id. */
-    public record Order(long incidentId, String fingerprint) {}
+    /** Delete the item with this hacked id. {@code auto}: nobody reported it within an hour; Brennan never judged it. */
+    public record Order(long incidentId, String fingerprint, boolean auto) {
+
+        public Order(long incidentId, String fingerprint) {
+            this(incidentId, fingerprint, false);
+        }
+
+        /** The chat line that tells the player it is gone. */
+        public String messageKey() {
+            return auto ? "chat.dungeontrain.hack_report.removed_unreported" : "chat.dungeontrain.hack_report.removed";
+        }
+    }
 
     /** One deleted stack, as it was. {@code name} is in square brackets and hoverable, like the report prompt's. */
     public record Removed(Order order, Component name, int count, String snbt) {}
@@ -168,7 +178,8 @@ public final class HackRemovals {
                 JsonObject o = el.getAsJsonObject();
                 long incident = o.get("incidentId").getAsLong();
                 String fp = o.get("fingerprint").getAsString();
-                if (incident > 0 && HACKED_ID.matcher(fp).matches()) out.add(new Order(incident, fp));
+                boolean auto = o.has("auto") && o.get("auto").getAsBoolean();
+                if (incident > 0 && HACKED_ID.matcher(fp).matches()) out.add(new Order(incident, fp, auto));
             } catch (RuntimeException ignored) {
                 // a malformed entry never hides the others
             }

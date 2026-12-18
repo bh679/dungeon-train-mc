@@ -18,6 +18,9 @@
   "chat.dungeontrain.hack_report.removed": {
     "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
   },
+  "chat.dungeontrain.hack_report.removed_unreported": {
+    "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
+  },
   "chat.dungeontrain.editor.test_setting_value": {
     "1": { "label": "an editor Settings row's name, as the X menu shows it", "examples": ["Redstone", "Fluid flow"] },
     "2": { "label": "that row's new value, as its cell shows it", "examples": ["On", "Live"] }
@@ -83,6 +86,9 @@
     "1": { "label": "the saved video's file name, a clickable link; never translated", "examples": ["death-2026-11-21_23-58-04.mp4"] }
   },
   "chat.dungeontrain.event.in_24h": {
+    "1": { "label": "the event's name, from the website, never translated; shown in bold", "examples": ["AshSeven goes for Everything Burrito"] }
+  },
+  "chat.dungeontrain.event.in_12h": {
     "1": { "label": "the event's name, from the website, never translated; shown in bold", "examples": ["AshSeven goes for Everything Burrito"] }
   },
   "chat.dungeontrain.event.in_1h": {

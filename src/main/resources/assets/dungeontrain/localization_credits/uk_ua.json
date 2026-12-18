@@ -2,8 +2,15 @@
   "locale": "uk_ua",
   "name": "ШІ без перевірки людиною",
   "human_reviewed": false,
+<<<<<<< HEAD
   "total_keys": 7446,
   "ai_authored": 7300,
   "ai_unreviewed": 7300,
   "counted_keys": 5364
+=======
+  "total_keys": 7447,
+  "ai_authored": 7301,
+  "ai_unreviewed": 7301,
+  "counted_keys": 5365
+>>>>>>> origin/main
 }

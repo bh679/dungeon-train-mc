@@ -23,6 +23,7 @@ class EventCountdownTest {
     @Test
     void eachStageFiresAtItsMoment() {
         assertEquals(List.of(Stage.DAY), stagesAt(START - 24 * 3600, Set.of()));
+        assertEquals(List.of(Stage.HALF_DAY), stagesAt(START - 12 * 3600, Set.of()));
         assertEquals(List.of(Stage.HOUR), stagesAt(START - 3600, Set.of()));
         assertEquals(List.of(Stage.TEN_MIN), stagesAt(START - 600, Set.of()));
         assertEquals(List.of(Stage.NOW), stagesAt(START, Set.of()));
@@ -40,6 +41,8 @@ class EventCountdownTest {
     void stageStillSaidInsideGraceButNotAfter() {
         assertEquals(List.of(Stage.HOUR), stagesAt(START - 3600 + 4 * 60, Set.of()));
         assertTrue(stagesAt(START - 3600 + 5 * 60, Set.of()).isEmpty());
+        assertEquals(List.of(Stage.HALF_DAY), stagesAt(START - 12 * 3600 + 29 * 60, Set.of()));
+        assertTrue(stagesAt(START - 12 * 3600 + 30 * 60, Set.of()).isEmpty());
         assertEquals(List.of(Stage.NOW), stagesAt(START + 9 * 60, Set.of()));
         assertTrue(stagesAt(START + 10 * 60, Set.of()).isEmpty(), "silent once the event is well under way");
     }
@@ -87,6 +90,22 @@ class EventCountdownTest {
         assertEquals(1, events.size());
         assertEquals("c", events.get(0).id());
         assertNull(events.get(0).url());
+    }
+
+    @Test
+    void audienceDecidesWhoHears() {
+        String json = """
+            {"events":[{"id":"a","title":"A","unix":5},{"id":"b","title":"B","unix":5,"audience":"both"},
+              {"id":"c","title":"C","unix":5,"audience":"kids"},{"id":"d","title":"D","unix":5,"audience":"Adults"},
+              {"id":"e","title":"E","unix":5,"audience":"grown-ups"}]}
+            """;
+        List<UpcomingEvent> events = UpcomingEvent.parseAll(json);
+        assertEquals(List.of("a", "b", "c"), heardBy(events, true));
+        assertEquals(List.of("a", "b", "d", "e"), heardBy(events, false), "an unknown word never reaches a kid");
+    }
+
+    private static List<String> heardBy(List<UpcomingEvent> events, boolean kid) {
+        return events.stream().filter(e -> e.audience().includes(kid)).map(UpcomingEvent::id).toList();
     }
 
     @Test

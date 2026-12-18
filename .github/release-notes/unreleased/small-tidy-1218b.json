@@ -1,6 +1,6 @@
 {
-  "id": "small-upkeep-1217b",
-  "version": "0.2530.0",
+  "id": "small-tidy-1218b",
+  "version": "0.2536.0",
   "type": "fix",
   "tags": [
     "fix"
@@ -8,7 +8,7 @@
   "title": "Fair play fix",
   "summary": "A small fix to fair play.",
   "highlights": [],
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "released": false,
   "released_in": null,
   "released_at": null

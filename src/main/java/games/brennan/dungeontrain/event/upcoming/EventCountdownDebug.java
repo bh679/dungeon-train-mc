@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.List;
 
 /**
- * {@code /dungeontrain debug event-countdown}: sends you all four countdown lines at once, for the
+ * {@code /dungeontrain debug event-countdown}: sends you every countdown line at once, for the
  * next event the update page lists (or a sample one), without waiting for the real moments.
  */
 public final class EventCountdownDebug {
@@ -28,7 +28,7 @@ public final class EventCountdownDebug {
         source.sendSuccess(() -> Component.literal("Countdown preview for '" + event.id() + "' ("
             + UpcomingEventsClient.events().size() + " event(s) read):"), false);
         for (EventCountdown.Stage stage : EventCountdown.Stage.values()) {
-            EventCountdownTicker.send(player, EventCountdownText.line(event, stage), stage);
+            EventCountdownTicker.send(player, event, EventCountdownText.line(event, stage), stage);
         }
         return 1;
     }
