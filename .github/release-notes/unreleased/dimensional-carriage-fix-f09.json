@@ -1,0 +1,16 @@
+{
+  "id": "dimensional-carriage-fix-f09",
+  "version": "0.2560.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Dimensional carriage fix",
+  "summary": "Dimensional carriage fix.",
+  "highlights": [],
+  "pr": 3486,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
