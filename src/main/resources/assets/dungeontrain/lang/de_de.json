@@ -2087,7 +2087,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "Der Chat im Spiel: wenn du @dev markierst, hörst du entweder direkt von mir oder gar nicht. Auf Discord genauso.",
   "gui.dungeontrain.ai_policy.not_ai.3": "Die Spielermobs sind Bot-Verhalten aus Code, keine KI. Sie sind ein komplexes System von Verhaltensweisen mit 0%% maschinellem Lernen oder LLMs.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Ich trainiere keine LLMs, keine KI und kein maschinelles Lernen mit deinen Daten oder mit Daten aus dem Spiel.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "Die Grafiken. Ich habe die Grafiken selbst gemacht.",
   "gui.dungeontrain.ai_policy.not_ai.6": "Das Namenssystem: Namen werden von einem Programm erzeugt, nicht von KI.",
   "gui.dungeontrain.ai_policy.not_ai.7": "Die Geschichten im Passagierprotokoll sind NICHT KI-generiert.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Auf deinem Rechner läuft keine KI.",

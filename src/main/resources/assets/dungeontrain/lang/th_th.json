@@ -2036,7 +2036,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "แชทในเกม: ถ้าคุณแท็ก @dev คุณจะได้ยินจากผมโดยตรง หรือไม่ก็ไม่ได้ยินเลย บน Discord ก็เช่นกัน",
   "gui.dungeontrain.ai_policy.not_ai.3": "ม็อบผู้เล่นคือพฤติกรรมบอตที่ทำงานด้วยโค้ด ไม่ใช่ AI พวกมันเป็นระบบพฤติกรรมที่ซับซ้อนซึ่งมีแมชชีนเลิร์นนิงหรือ LLM อยู่ 0%%",
   "gui.dungeontrain.ai_policy.not_ai.4": "ผมไม่ได้ฝึก LLM, AI หรือแมชชีนเลิร์นนิงด้วยข้อมูลของคุณหรือข้อมูลจากเกม",
-  "gui.dungeontrain.ai_policy.not_ai.5": "งานศิลป์ ผมทำงานศิลป์ทั้งหมดด้วยตัวเอง",
   "gui.dungeontrain.ai_policy.not_ai.6": "ระบบตั้งชื่อ: ชื่อถูกสร้างจากโปรแกรม ไม่ใช่ AI",
   "gui.dungeontrain.ai_policy.not_ai.7": "เรื่องราวในบันทึกผู้โดยสารไม่ได้สร้างด้วย AI",
   "gui.dungeontrain.ai_policy.not_ai.8": "ไม่มี AI ทำงานบนเครื่องของคุณ",

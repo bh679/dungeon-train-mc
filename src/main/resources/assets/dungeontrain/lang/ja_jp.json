@@ -2036,7 +2036,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "ゲーム内チャット：@dev を付ければ、私から直接返事が来るか、まったく来ないかのどちらかです。Discord でも同じです。",
   "gui.dungeontrain.ai_policy.not_ai.3": "プレイヤーモブは、AIではなくコードで動くボットの挙動です。機械学習もLLMも0%%使わない、複雑な挙動の集まりです。",
   "gui.dungeontrain.ai_policy.not_ai.4": "あなたのデータやゲームのデータで、LLM・AI・機械学習を学習させることはありません。",
-  "gui.dungeontrain.ai_policy.not_ai.5": "アートワーク。アートワークは私自身が描きました。",
   "gui.dungeontrain.ai_policy.not_ai.6": "命名システム：名前はAIではなく、プログラムで生成しています。",
   "gui.dungeontrain.ai_policy.not_ai.7": "乗客記録に載っている物語はAI生成ではありません。",
   "gui.dungeontrain.ai_policy.not_ai.8": "あなたのマシン上でAIは一切動きません。",

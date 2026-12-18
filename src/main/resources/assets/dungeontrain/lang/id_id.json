@@ -2036,7 +2036,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "Obrolan dalam game: kalau kamu menandai @dev, kamu akan mendengar langsung dari saya, atau tidak sama sekali. Begitu juga di Discord.",
   "gui.dungeontrain.ai_policy.not_ai.3": "Mob pemain adalah perilaku bot yang dijalankan oleh kode, bukan AI. Mereka sistem perilaku rumit yang melibatkan 0%% machine learning atau LLM.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Saya tidak melatih LLM, AI, atau Machine Learning dengan datamu atau data dari game ini.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "Karya seni. Saya membuat karya seninya sendiri.",
   "gui.dungeontrain.ai_policy.not_ai.6": "Sistem penamaan: nama dihasilkan oleh sebuah program, bukan AI.",
   "gui.dungeontrain.ai_policy.not_ai.7": "Kisah-kisah di catatan penumpang TIDAK dihasilkan AI.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Tidak ada AI yang berjalan di mesinmu.",

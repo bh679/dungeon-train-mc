@@ -2036,7 +2036,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "게임 내 채팅: @dev를 태그하면 저에게서 직접 답이 오거나, 아무 답도 오지 않습니다. Discord에서도 마찬가지입니다.",
   "gui.dungeontrain.ai_policy.not_ai.3": "플레이어 몹은 AI가 아니라 코드로 돌아가는 봇 행동입니다. 기계 학습이나 LLM이 0%% 들어간 복잡한 행동 체계입니다.",
   "gui.dungeontrain.ai_policy.not_ai.4": "저는 여러분의 데이터나 게임의 데이터로 LLM, AI, 기계 학습을 학습시키지 않습니다.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "아트워크. 아트워크는 제가 직접 만들었습니다.",
   "gui.dungeontrain.ai_policy.not_ai.6": "이름 짓기 시스템: 이름은 AI가 아니라 프로그램이 생성합니다.",
   "gui.dungeontrain.ai_policy.not_ai.7": "승객 기록에 담긴 이야기는 AI가 생성한 것이 아닙니다.",
   "gui.dungeontrain.ai_policy.not_ai.8": "여러분의 기기에서는 어떤 AI도 실행되지 않습니다.",
