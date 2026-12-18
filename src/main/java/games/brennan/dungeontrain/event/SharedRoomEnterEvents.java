@@ -67,12 +67,13 @@ public final class SharedRoomEnterEvents {
         }
         if (inst == null) {
             int off = OFF_POLLS.merge(id, 1, (a, b) -> Math.min(a + b, OFF_GRACE_POLLS));
-            if (off >= OFF_GRACE_POLLS) LAST_PAIR.remove(id);
+            if (off >= OFF_GRACE_POLLS) releaseParkedStorage(LAST_PAIR.remove(id));
             return;
         }
         OFF_POLLS.remove(id);
         Integer last = LAST_PAIR.put(id, inst.pairKey);
         if (last != null && last == inst.pairKey) return; // still in the same room
+        releaseParkedStorage(last); // walked straight into another drifting room
 
         // A room whose engines have all been carried off can't drift on: nothing to announce, and no
         // rate-limit slot spent on it.
@@ -127,6 +128,18 @@ public final class SharedRoomEnterEvents {
         for (int i = 0; i < sent; i++) player.sendSystemMessage(pending.get(i).line());
         if (sent >= pending.size()) PENDING.remove(id);
         else PENDING.put(id, List.copyOf(pending.subList(sent, pending.size())));
+    }
+
+    /**
+     * A player just left the room of pair {@code pairKey} (null when they weren't in one): send whichever
+     * storage they changed in it, as a carriage does when its rider steps off (see
+     * {@code SharedRoomRegistry.Instance#releaseParked} for when a fresh room holds them back).
+     */
+    private static void releaseParkedStorage(Integer pairKey) {
+        if (pairKey == null) return;
+        SharedRoomRegistry.Instance inst = SharedRoomRegistry.byPair(pairKey);
+        if (inst == null || inst.isCulled() || !inst.hasParked()) return;
+        if (inst.releaseParked() > 0) inst.timing().sendNow();
     }
 
     /** Test/reset seam. */

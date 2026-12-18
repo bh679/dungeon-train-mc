@@ -255,7 +255,7 @@ public final class SharedCarriageRegistry {
          * leaves the carriage, a player is saved, or a block edit (or a gift) is flushed — so a visit costs
          * few relay deltas however many containers were looted.
          */
-        private final Map<BlockPos, Long> parkedContainers = new ConcurrentHashMap<>();
+        private final ParkedContainers parkedContainers = new ParkedContainers();
         /**
          * Set once a real block edit lands on this carriage in this session (see
          * {@code SableBlockChangeGuardMixin}). Only matters for a fresh carriage: it is what lets parked
@@ -288,7 +288,7 @@ public final class SharedCarriageRegistry {
          * contents before this carriage's edits however many times the container is reopened.
          */
         public void parkContainer(BlockPos pos, long sigBefore) {
-            if (!culled) parkedContainers.putIfAbsent(pos.immutable(), sigBefore);
+            if (!culled) parkedContainers.park(pos, sigBefore);
         }
 
         /**
@@ -296,7 +296,7 @@ public final class SharedCarriageRegistry {
          * a later withdrawal must be measured from what was just sent, not from before it.
          */
         public void unparkContainer(BlockPos pos) {
-            parkedContainers.remove(pos);
+            parkedContainers.unpark(pos);
         }
 
         /**
@@ -315,17 +315,7 @@ public final class SharedCarriageRegistry {
          * @return how many cells were queued
          */
         public int releaseParked(Function<BlockPos, StorageContents.Snapshot> live) {
-            if (parkedContainers.isEmpty()) return 0;
-            if (!isOnRelay() && !blockEditedThisSession) return 0;
-            int queued = 0;
-            for (Map.Entry<BlockPos, Long> e : Map.copyOf(parkedContainers).entrySet()) {
-                parkedContainers.remove(e.getKey());
-                StorageContents.Snapshot snap = live.apply(e.getKey());
-                if (snap == null || snap.sig() == e.getValue()) continue;
-                enqueue(e.getKey());
-                queued++;
-            }
-            return queued;
+            return parkedContainers.release(isOnRelay(), blockEditedThisSession, live, this::enqueue);
         }
 
         /**
