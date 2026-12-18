@@ -139,6 +139,7 @@ jobs:
           python3 scripts/listing/test_listing.py
           python3 scripts/release-notes/test_preview_update_page.py
           python3 scripts/textures/test_build_catalog.py
+          python3 scripts/textures/test_usage.py
           python3 scripts/release-notes/test_preview_social_posts.py
           python3 scripts/release-notes/test_mirror_images_r2.py
           python3 scripts/release-notes/test_notify_perks_channel.py
