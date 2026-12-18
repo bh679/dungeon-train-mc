@@ -5,11 +5,15 @@
   "plugin": "games.brennan.dungeontrain.mixin.JourneyMapMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "refmap": "dungeontrain.refmap.json",
-  "mixins": [],
+  "mixins": [
+    "journeymap.JmPropertiesManagerMixin",
+    "journeymap.JmServerAdminSaveMixin"
+  ],
   "client": [
     "client.journeymap.JmBlockMDSealMixin",
     "client.journeymap.JmChunkHeightSealMixin",
-    "client.journeymap.JmLocationFormatMixin"
+    "client.journeymap.JmLocationFormatMixin",
+    "client.journeymap.JmServerOptionsSaveMixin"
   ],
   "server": [],
   "injectors": {

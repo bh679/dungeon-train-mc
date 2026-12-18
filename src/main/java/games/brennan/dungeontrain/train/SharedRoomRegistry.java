@@ -144,6 +144,27 @@ public final class SharedRoomRegistry {
         public void markBlockEdited() { this.blockEditedThisSession = true; }
         public boolean isBlockEditedThisSession() { return blockEditedThisSession; }
 
+        /** Storage cells (room-local offsets) a player changed, not sent yet; see {@link ParkedContainers}. */
+        private final ParkedContainers parkedContainers = new ParkedContainers();
+
+        public boolean hasParked() { return !parkedContainers.isEmpty(); }
+
+        /** Flag a storage cell (room-local offset) as changed locally; the first baseline wins. */
+        public void parkContainer(BlockPos offset, long sigBefore) {
+            if (!culled) parkedContainers.park(offset, sigBefore);
+        }
+
+        /**
+         * Queue every parked cell whose contents really changed, read live where the room now stands. Same
+         * rule as a carriage: always on a room already on the relay, a fresh one only once block-edited.
+         *
+         * @return how many cells were queued
+         */
+        public int releaseParked() {
+            return parkedContainers.release(isOnRelay(), blockEditedThisSession,
+                    offset -> StorageContents.read(level, roomOrigin.offset(offset)), this::enqueue);
+        }
+
         // ---- SharedBuild ----
 
         @Override public Integer relayId() { return relayId; }
@@ -185,7 +206,11 @@ public final class SharedRoomRegistry {
             timing.retryLater(System.currentTimeMillis());
         }
         @Override public boolean isCulled() { return culled; }
-        @Override public void markCulled() { this.culled = true; }
+        @Override
+        public void markCulled() {
+            this.culled = true;
+            parkedContainers.clear(); // release them first (finalFlushAndReturn) or they are lost with the room
+        }
         @Override public boolean needsRebaseline() { return rebaseline; }
         @Override public void markRebaseline() { this.rebaseline = true; }
         @Override public void clearRebaseline() { this.rebaseline = false; }

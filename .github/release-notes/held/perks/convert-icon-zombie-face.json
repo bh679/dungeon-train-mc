@@ -1,0 +1,17 @@
+{
+  "id": "convert-icon-zombie-face",
+  "version": "0.2541.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Convert shows a zombie",
+  "summary": "The Convert perk's icon is now a zombie face: grey while it recharges, green once it's ready.",
+  "highlights": [],
+  "pr": 3465,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
