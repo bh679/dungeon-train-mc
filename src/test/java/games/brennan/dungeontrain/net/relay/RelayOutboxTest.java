@@ -398,9 +398,13 @@ class RelayOutboxTest {
 
         box.enqueue("/hacks/report", "{\"early\":1}", honest);
         box.enqueue("/telemetry/run-summary", "{\"run\":1}");
-        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
-            box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
-        }
+        // Batched so the flood flushes once: per-item flushes re-send the whole queue each time (minutes of test
+        // time). Eviction still runs on every enqueue, which is what this checks.
+        box.runBatched(() -> {
+            for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+                box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
+            }
+        });
         box.enqueue("/books/report", "{\"late\":1}", honest);
 
         assertEquals(1, box.pendingCount("/hacks/report"), "an earlier report of another kind survives the flood");
@@ -416,9 +420,13 @@ class RelayOutboxTest {
         java.util.UUID flooder = java.util.UUID.randomUUID();
 
         box.enqueue("/photos/report", "{\"honest\":1}", honest);
-        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
-            box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
-        }
+        // Batched so the flood flushes once: per-item flushes re-send the whole queue each time (minutes of test
+        // time). Eviction still runs on every enqueue, which is what this checks.
+        box.runBatched(() -> {
+            for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+                box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
+            }
+        });
         box.enqueue("/photos/report", "{\"honest\":2}", honest);
 
         long honestLeft = pendingBodies(dir.resolve("outbox.json")).stream().filter(b -> b.contains("honest")).count();
