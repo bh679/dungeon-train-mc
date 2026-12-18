@@ -139,7 +139,8 @@ public final class GlobalAchievementStore {
     private static final Map<Key, Profile> CACHE = new ConcurrentHashMap<>();
     /**
      * Partitions whose file is there but would not read (I/O error or malformed), so the cached empty
-     * profile is not the truth. Cleared once the partition is written again or forgotten.
+     * profile is not the truth. Kept until the player's profiles are forgotten (logout, server stop): a
+     * write after the failed read holds only what was earned since, which is no truer.
      */
     private static final java.util.Set<Key> UNREADABLE = ConcurrentHashMap.newKeySet();
     /** The newest snapshot of each partition still waiting to be written. */
@@ -547,7 +548,6 @@ public final class GlobalAchievementStore {
     /** Make {@code profile} the partition's contents now, and queue it for disk. */
     private static void store(Key key, Profile profile) {
         CACHE.put(key, profile);
-        UNREADABLE.remove(key);
         // Only the newest snapshot is kept: a burst of earns queues several tasks, the first writes
         // the final state and the rest find nothing left to do.
         PENDING.put(key, profile);

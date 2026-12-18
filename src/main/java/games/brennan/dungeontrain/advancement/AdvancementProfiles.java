@@ -148,6 +148,8 @@ public final class AdvancementProfiles {
         return !replaying
             && shouldPersist(advancement)
             && persists(player, advancement, partitionFor(player, advancement.id()))
+            // Finished on a tree that took part of it in Free Play: not a live-run earn.
+            && !touchedInFreePlay(player, advancement.id())
             && GlobalAchievementStore.append(player.getUUID(), partitionFor(player, advancement.id()), advancement.id());
     }
 
@@ -331,13 +333,23 @@ public final class AdvancementProfiles {
         if (progress.isDone()) {
             // Only once the finished advancement itself is banked: a cheated finish isn't, so the
             // honest progress behind it stays.
-            if (persists) GlobalCriteriaProgress.removeAdvancement(uuid, partition, holder.id());
+            // A finish that took part of it in Free Play isn't banked ({@link #record}): its clean
+            // criteria stay, this last one with them, so another world can finish it honestly.
+            if (persists && touchedInFreePlay(player, holder.id())) {
+                if (granted) GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), List.of(criterion));
+            } else if (persists) {
+                GlobalCriteriaProgress.removeAdvancement(uuid, partition, holder.id());
+            }
             return;
         }
         if (persists) {
             // Everything this world holds, not just the new criterion, so a revoke from a finished
-            // advancement leaves the rest of it banked rather than nothing.
-            GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), completedCriteria(progress));
+            // advancement leaves the rest of it banked rather than nothing. Not when part of it came in
+            // Free Play: then only this clean criterion is banked.
+            List<String> held = touchedInFreePlay(player, holder.id())
+                ? (granted ? List.of(criterion) : List.of())
+                : completedCriteria(progress);
+            if (!held.isEmpty()) GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), held);
         }
         if (!granted) GlobalCriteriaProgress.removeCriterion(uuid, partition, holder.id(), criterion);
     }
