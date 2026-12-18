@@ -1694,6 +1694,7 @@
   "chat.dungeontrain.public_posts.photo.plain.two": "君の写真が私たちの%sと%sのストーリーに載ったよ！",
   "chat.dungeontrain.public_posts.view": "見る",
   "gui.dungeontrain.discord_button": "Discord",
+  "gui.dungeontrain.socials.button": "SNS",
   "gui.dungeontrain.bilibili_button": "Bilibili",
   "gui.dungeontrain.support.button": "個人開発者を支援",
   "gui.dungeontrain.support.button.tooltip": "Brennanを支援",

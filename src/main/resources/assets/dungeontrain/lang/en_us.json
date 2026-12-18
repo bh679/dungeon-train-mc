@@ -1945,6 +1945,7 @@
   "chat.dungeontrain.public_posts.photo.plain.two": "Your photo is on our %s and %s stories!",
   "chat.dungeontrain.public_posts.view": "View it",
   "gui.dungeontrain.discord_button": "Discord",
+  "gui.dungeontrain.socials.button": "Socials",
   "gui.dungeontrain.bilibili_button": "Bilibili",
   "gui.dungeontrain.support.button": "Support the solo-dev",
   "gui.dungeontrain.support.button.tooltip": "Support Brennan",
