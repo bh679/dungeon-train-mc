@@ -30,7 +30,7 @@ import java.util.Map;
 /**
  * Draws the perk cooldown effects' icons from Minecraft's own textures, read from the loaded resource
  * packs and composed once per resource reload: the Totem of Undying; two vanilla hearts turned pink, a
- * small one behind; the creeper's face in the Warlock purple; the chest's front. Each comes in colour,
+ * small one behind; the zombie villager's face beside the villager's; the chest's front. Each comes in colour,
  * for a ready perk, and in greyscale while it recharges. A ready perk's row shows
  * "Totem Ready" and no timer. Nothing of
  * Minecraft's is copied into the mod, and a resource pack's versions are what get drawn.
@@ -43,7 +43,6 @@ public final class PerkCooldownIcons {
     /** Side of the composed texture; it is drawn at the effect icon's 18 GUI pixels. */
     static final int SIZE = 72;
     private static final int ICON = 18;
-    private static final int WARLOCK_PURPLE = 0xA07CFF;
     private static final int HEART_PINK = 0xFF7AA8;
     private static final int BACK_HEART_PINK = 0xD0608A;
     /** A recharging icon goes fully grey (no colour left) and keeps this much of its opacity. */
@@ -163,9 +162,10 @@ public final class PerkCooldownIcons {
                 }
             }
             case CONVERT -> {
-                try (NativeImage creeper = read(resources, "textures/entity/creeper/creeper.png")) {
-                    int unit = creeper.getWidth() / 64; // the face is 8x8 at (8, 8) on a 64-wide skin
-                    paste(canvas, creeper, 8 * unit, 8 * unit, 8 * unit, 8 * unit, 4, 4, 64, Tint.TINT, WARLOCK_PURPLE);
+                try (NativeImage zombie = read(resources, "textures/entity/zombie_villager/zombie_villager.png");
+                     NativeImage villager = read(resources, "textures/entity/villager/villager.png")) {
+                    villagerHalf(canvas, zombie, true);
+                    villagerHalf(canvas, villager, false);
                 }
             }
             case CHEST_SENSE -> {
@@ -201,12 +201,47 @@ public final class PerkCooldownIcons {
         paste(canvas, chest, 1 * u, 1 * u, 2 * u, 4 * u, left + 6 * scale, top + 3 * scale, 2 * scale, 4 * scale, true, Tint.NONE, 0);
     }
 
+    /** A villager face is 8 wide and, with the nose hanging below the chin, 11 tall; drawn 6x, centred. */
+    private static final int FACE_W = 8;
+    private static final int FACE_H = 11;
+    private static final int FACE_SCALE = 6;
+
+    /**
+     * One side of the Convert icon: a villager-model face (the 8x10 front at (8, 8) of a 64-wide skin, with
+     * the nose's 2x4 front at (26, 2) over it from (3, 7), as the model hangs it), cut by a line that leans
+     * one face pixel from the top to the bottom. {@code left} draws what lies left of the line.
+     */
+    private static void villagerHalf(NativeImage canvas, NativeImage skin, boolean left) {
+        int u = skin.getWidth() / 64;
+        int dx = (SIZE - FACE_W * FACE_SCALE) / 2;
+        int dy = (SIZE - FACE_H * FACE_SCALE) / 2;
+        for (int oy = 0; oy < FACE_H * FACE_SCALE; oy++) {
+            int fy = oy / FACE_SCALE;
+            double split = FACE_W / 2.0 + 0.5 - (fy + 0.5) / FACE_H;
+            for (int ox = 0; ox < FACE_W * FACE_SCALE; ox++) {
+                int fx = ox / FACE_SCALE;
+                if ((fx + 0.5 < split) != left) continue;
+                int subX = (ox % FACE_SCALE) * u / FACE_SCALE;
+                int subY = (oy % FACE_SCALE) * u / FACE_SCALE;
+                int argb = 0;
+                if (fx >= 3 && fx <= 4 && fy >= 7) {
+                    argb = abgrToArgb(skin.getPixelRGBA((26 + fx - 3) * u + subX, (2 + fy - 7) * u + subY));
+                }
+                if ((argb >>> 24) == 0 && fy < 10) {
+                    argb = abgrToArgb(skin.getPixelRGBA((8 + fx) * u + subX, (8 + fy) * u + subY));
+                }
+                if ((argb >>> 24) == 0) continue;
+                canvas.blendPixel(dx + ox, dy + oy, argbToAbgr(argb));
+            }
+        }
+    }
+
     private static void heart(NativeImage canvas, NativeImage frame, NativeImage fill, int x, int y, int size, int pink) {
         paste(canvas, frame, 0, 0, frame.getWidth(), frame.getHeight(), x, y, size, Tint.NONE, 0);
         paste(canvas, fill, 0, 0, fill.getWidth(), fill.getHeight(), x, y, size, Tint.RECOLOUR, pink);
     }
 
-    private enum Tint { NONE, TINT, RECOLOUR }
+    private enum Tint { NONE, RECOLOUR }
 
     /** Nearest-neighbour copy of a source square into a {@code size} square, blended over what's there. */
     private static void paste(NativeImage canvas, NativeImage src, int sx, int sy, int sw, int sh,
@@ -224,7 +259,6 @@ public final class PerkCooldownIcons {
                 if ((argb >>> 24) == 0) continue;
                 argb = switch (tint) {
                     case NONE -> argb;
-                    case TINT -> CooldownIconTint.tint(argb, rgb);
                     case RECOLOUR -> CooldownIconTint.recolour(argb, rgb);
                 };
                 canvas.blendPixel(dx + x, dy + y, argbToAbgr(argb));

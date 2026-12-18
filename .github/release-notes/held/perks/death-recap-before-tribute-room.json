@@ -1,0 +1,17 @@
+{
+  "id": "death-recap-before-tribute-room",
+  "version": "0.2546.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Your recap comes first, then the tribute room",
+  "summary": "After the perks menu, your death recap now opens on your screen instead of sending you straight to your tribute room. Read it at your own pace, then press Exit, or Done on the last page, to walk into the room, where the TV carries on from the page you left. Your next run starts from the room. Hold Shift on Exit to quit the game instead.",
+  "highlights": [],
+  "pr": 3473,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

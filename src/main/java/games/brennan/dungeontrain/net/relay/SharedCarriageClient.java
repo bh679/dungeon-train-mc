@@ -1511,9 +1511,19 @@ public final class SharedCarriageClient {
      */
     public static CompletableFuture<DeltaResult> delta(int id, String token, int seq, String cellsBase64, String text,
                                                        int fuel, JsonArray photos) {
+        return delta(id, token, seq, cellsBase64, text, fuel, photos, null);
+    }
+
+    /**
+     * As above, saying which pool the holder's world is in ({@code mode}, null says nothing). A
+     * {@code freeplay} upload moves a live-pool carriage into the Free Play pool on the relay for good.
+     */
+    public static CompletableFuture<DeltaResult> delta(int id, String token, int seq, String cellsBase64, String text,
+                                                       int fuel, JsonArray photos, String mode) {
         JsonObject body = new JsonObject();
         addFuel(body, fuel);
         addPhotos(body, photos);
+        addMode(body, mode);
         body.addProperty("id", id);
         body.addProperty("token", token);
         body.addProperty("seq", seq);
@@ -1562,7 +1572,13 @@ public final class SharedCarriageClient {
     /** As above, carrying the community {@code photos} the build holds (null says nothing). */
     public static CompletableFuture<CallStatus> saveWithFuel(int id, String token, String blocksBase64, String text,
                                                              int baseSeq, int fuel, JsonArray photos) {
-        return save(id, token, blocksBase64, text, baseSeq, null, null, fuel, photos);
+        return saveWithFuel(id, token, blocksBase64, text, baseSeq, fuel, photos, null);
+    }
+
+    /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
+    public static CompletableFuture<CallStatus> saveWithFuel(int id, String token, String blocksBase64, String text,
+                                                             int baseSeq, int fuel, JsonArray photos, String mode) {
+        return save(id, token, blocksBase64, text, baseSeq, null, null, fuel, photos, mode);
     }
 
     /**
@@ -1579,15 +1595,16 @@ public final class SharedCarriageClient {
     /** As above, with the loot prefabs the build's chests link to — see {@link #submitBuild}. */
     public static CompletableFuture<CallStatus> save(int id, String token, String blocksBase64, String text,
                                                      int baseSeq, String sidecars, String lootPrefabs) {
-        return save(id, token, blocksBase64, text, baseSeq, sidecars, lootPrefabs, -1, null);
+        return save(id, token, blocksBase64, text, baseSeq, sidecars, lootPrefabs, -1, null, null);
     }
 
     private static CompletableFuture<CallStatus> save(int id, String token, String blocksBase64, String text,
                                                       int baseSeq, String sidecars, String lootPrefabs, int fuel,
-                                                      JsonArray photos) {
+                                                      JsonArray photos, String mode) {
         JsonObject body = new JsonObject();
         addFuel(body, fuel);
         addPhotos(body, photos);
+        addMode(body, mode);
         body.addProperty("id", id);
         body.addProperty("token", token);
         body.addProperty("blocks", blocksBase64);
@@ -1602,6 +1619,11 @@ public final class SharedCarriageClient {
      * The {@code fuel} field: the coal left in all the build's Drifting Engine Blocks together. Sent only for a
      * real count; -1 means this world knows nothing about it, and the relay then keeps what it has.
      */
+    /** The holder world's pool ({@code normal}/{@code freeplay}); null or empty says nothing. */
+    static void addMode(JsonObject body, String mode) {
+        if (mode != null && !mode.isEmpty()) body.addProperty("mode", mode);
+    }
+
     private static void addFuel(JsonObject body, int fuel) {
         if (fuel >= 0 && fuel <= games.brennan.dungeontrain.train.engine.DriftEngine.MAX_STORED) {
             body.addProperty("fuel", fuel);
@@ -1698,9 +1720,16 @@ public final class SharedCarriageClient {
      */
     public static CompletableFuture<CallStatus> heartbeat(int id, String token, String holderUuid, String holderName,
                                                           int fuel, String nameId) {
+        return heartbeat(id, token, holderUuid, holderName, fuel, nameId, null);
+    }
+
+    /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
+    public static CompletableFuture<CallStatus> heartbeat(int id, String token, String holderUuid, String holderName,
+                                                          int fuel, String nameId, String mode) {
         JsonObject body = new JsonObject();
         addFuel(body, fuel);
         addNameId(body, nameId);
+        addMode(body, mode);
         body.addProperty("id", id);
         body.addProperty("token", token);
         // Carries the host uuid so the relay can backfill a lease claimed before any player was in the
@@ -1729,8 +1758,15 @@ public final class SharedCarriageClient {
     /** As above; {@code photos} (null says nothing) rides only with final blocks, like {@code text}. */
     public static CompletableFuture<CallStatus> returnLease(int id, String token, String blocksBase64, String text,
                                                             int baseSeq, int fuel, JsonArray photos) {
+        return returnLease(id, token, blocksBase64, text, baseSeq, fuel, photos, null);
+    }
+
+    /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
+    public static CompletableFuture<CallStatus> returnLease(int id, String token, String blocksBase64, String text,
+                                                            int baseSeq, int fuel, JsonArray photos, String mode) {
         JsonObject body = new JsonObject();
         addFuel(body, fuel);
+        addMode(body, mode);
         body.addProperty("id", id);
         body.addProperty("token", token);
         if (blocksBase64 == null || blocksBase64.isEmpty()) return statusPost("/carriages/return", body);

@@ -29,7 +29,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "257"; // 257: CometPacket hitTrain
+    public static final String PROTOCOL_VERSION = "259"; // 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
 
     private DungeonTrainNet() {}
 
@@ -312,6 +312,8 @@ public final class DungeonTrainNet {
         // confirmed/canceled (the "don't show again" pref lives client-side).
         registrar.playToClient(ShowFreePlayConfirmPacket.TYPE, ShowFreePlayConfirmPacket.STREAM_CODEC, ShowFreePlayConfirmPacket::handle);
         registrar.playToServer(FreePlayConfirmResponsePacket.TYPE, FreePlayConfirmResponsePacket.STREAM_CODEC, FreePlayConfirmResponsePacket::handle);
+        registrar.playToServer(JourneyMapRadarConsentPacket.TYPE, JourneyMapRadarConsentPacket.STREAM_CODEC, JourneyMapRadarConsentPacket::handle);
+        registrar.playToClient(JourneyMapRadarStatePacket.TYPE, JourneyMapRadarStatePacket.STREAM_CODEC, JourneyMapRadarStatePacket::handle);
         registrar.playToClient(ShowCustomContentPromptPacket.TYPE, ShowCustomContentPromptPacket.STREAM_CODEC, ShowCustomContentPromptPacket::handle);
         registrar.playToServer(CustomContentChoicePacket.TYPE, CustomContentChoicePacket.STREAM_CODEC, CustomContentChoicePacket::handle);
         registrar.playToClient(ShowDifficultyConfirmPacket.TYPE, ShowDifficultyConfirmPacket.STREAM_CODEC, ShowDifficultyConfirmPacket::handle);

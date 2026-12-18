@@ -69,7 +69,6 @@ public final class AiPolicyContent {
                     new Bullet("gui.dungeontrain.ai_policy.not_ai.3", Items.PLAYER_HEAD),
                     // A barrier for the flat "no": nothing here is trained on your data.
                     new Bullet("gui.dungeontrain.ai_policy.not_ai.4", Items.BARRIER),
-                    new Bullet("gui.dungeontrain.ai_policy.not_ai.5", Items.PAINTING),
                     new Bullet("gui.dungeontrain.ai_policy.not_ai.6", Items.NAME_TAG),
                     new Bullet("gui.dungeontrain.ai_policy.not_ai.7", Items.WRITABLE_BOOK),
                     new Bullet("gui.dungeontrain.ai_policy.not_ai.8", Items.COMPARATOR))),

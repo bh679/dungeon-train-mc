@@ -125,7 +125,9 @@ public final class TrainPerksClientHost implements PerksClientHost {
 
     @Override
     public void beginAfterDeath(Screen menu, Supplier<Screen> next) {
-        TributeTvVisit.begin(menu, next);
+        TributeTvVisit.holdPerks(menu);
+        games.brennan.dungeontrain.client.perks.PerksHud.onMenuClosed();
+        net.minecraft.client.Minecraft.getInstance().setScreen(next.get());
     }
 
     @Override

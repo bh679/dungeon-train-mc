@@ -151,7 +151,7 @@ public final class SharedUploadFlow {
         build.setCallInFlight(true);
         long now = System.currentTimeMillis();
         SharedCarriageClient.delta(build.relayId(), build.leaseToken(), seq, blob.base64(), blob.text(), build.fuel(),
-                        blob.photos())
+                        blob.photos(), SharedCarriageMode.uploadMode())
                 .whenComplete((res, err) -> {
                     try {
                         if (err != null || res == null) {
@@ -177,6 +177,8 @@ public final class SharedUploadFlow {
 
     /** Full save of a leased build — re-baselines the relay (clears its delta log, advances baseSeq). */
     public static void saveFull(SharedBuild build, Capture capture) {
+        long now = System.currentTimeMillis();
+        build.timing().startOver(now); // whatever waits is in this save too; a failed one is tried after the hold
         CapturedBlob blob = capture.full();
         if (blob == null) return;
         if (blob.base64().length() > MAX_BLOB_CHARS) {
@@ -187,9 +189,8 @@ public final class SharedUploadFlow {
         }
         int baseSeq = build.currentSeq();
         build.setCallInFlight(true);
-        long now = System.currentTimeMillis();
         SharedCarriageClient.saveWithFuel(build.relayId(), build.leaseToken(), blob.base64(), blob.text(), baseSeq,
-                        build.fuel(), blob.photos())
+                        build.fuel(), blob.photos(), SharedCarriageMode.uploadMode())
                 .whenComplete((status, err) -> {
                     try {
                         if (status == CallStatus.OK) {
@@ -219,7 +220,8 @@ public final class SharedUploadFlow {
         build.setCallInFlight(true);
         long now = System.currentTimeMillis();
         SharedCarriageClient.heartbeat(build.relayId(), build.leaseToken(),
-                        SharedCarriagePool.hostUuid(), SharedCarriagePool.hostName(), build.fuel(), build.nameId())
+                        SharedCarriagePool.hostUuid(), SharedCarriagePool.hostName(), build.fuel(), build.nameId(),
+                        SharedCarriageMode.uploadMode())
                 .whenComplete((status, err) -> {
                     try {
                         build.setRelayFailing(status != CallStatus.OK);
@@ -259,7 +261,8 @@ public final class SharedUploadFlow {
                 captured = true;
             }
         }
-        SharedCarriageClient.returnLease(id, token, blocks, text, baseSeq, build.fuel(), photos);
+        SharedCarriageClient.returnLease(id, token, blocks, text, baseSeq, build.fuel(), photos,
+                SharedCarriageMode.uploadMode());
         return captured;
     }
 }

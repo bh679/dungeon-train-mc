@@ -1,0 +1,14 @@
+{
+  "_comment": "Dungeon Train textures players never see in a run: the editor's stage blocks and doors, placeholder blocks that roll into something else, the builder menu's pictures and the editor's tool icons. dungeon.training/textures/ hides these unless 'DT editor textures' is ticked. Each pattern is a Python regex matched from the start of the texture's path after 'assets/'. build-catalog.py fails if a pattern matches nothing, so a renamed folder is noticed.",
+  "patterns": [
+    "dungeontrain/textures/block/stage_",
+    "dungeontrain/textures/block/trackstage_",
+    "dungeontrain/textures/block/flag_",
+    "dungeontrain/textures/block/variant_placeholder",
+    "dungeontrain/textures/block/forced_air",
+    "dungeontrain/textures/item/stage_door",
+    "dungeontrain/textures/item/trackstage_door",
+    "dungeontrain/textures/gui/builder/",
+    "dungeontrain/textures/gui/sprites/icon/(flip|offset|quick_|bake|apply|test_|default_train|duplicate|group|reroll)"
+  ]
+}

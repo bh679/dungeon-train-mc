@@ -48291,6 +48291,288 @@
       "released": true,
       "released_in": "v0.2534.0",
       "released_at": "2026-12-18T01:31:50Z"
+    },
+    {
+      "id": "hack-verdict-item-names",
+      "version": "0.2537.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Clearer report replies",
+      "summary": "Replies to your reports now say which items they are about, and you can read them again later in the menu chat.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2539.0",
+      "released_at": "2026-12-18T03:15:38Z"
+    },
+    {
+      "id": "housekeeping-1218",
+      "version": "0.2539.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Housekeeping",
+      "summary": "A bit of housekeeping behind the scenes.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2539.0",
+      "released_at": "2026-12-18T03:15:38Z"
+    },
+    {
+      "id": "mined-mailbox-leaves-gap",
+      "version": "0.2536.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Mailbox mining fix",
+      "summary": "Mining your mailbox now leaves a gap in the carriage instead of turning back into a wall block.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2539.0",
+      "released_at": "2026-12-18T03:15:38Z"
+    },
+    {
+      "id": "ragdoll-key-option",
+      "version": "0.2538.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Ragdoll key setting",
+      "summary": "The key that ragdolls you is now off by default. Turn it on in Options > Dungeon Train > Mods > Ragdoll key, or set your own key in Controls.",
+      "highlights": [],
+      "pr": 3460,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2539.0",
+      "released_at": "2026-12-18T03:15:38Z"
+    },
+    {
+      "id": "small-upkeep-1218",
+      "version": "0.2535.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2539.0",
+      "released_at": "2026-12-18T03:15:38Z"
+    },
+    {
+      "id": "fair-play-upkeep-1218b",
+      "version": "0.2541.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2542.0",
+      "released_at": "2026-12-18T04:21:29Z"
+    },
+    {
+      "id": "small-tidy-1218b",
+      "version": "0.2540.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fix to fair play.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2542.0",
+      "released_at": "2026-12-18T04:21:29Z"
+    },
+    {
+      "id": "something-secret-3465",
+      "version": "0.2542.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A new face for something secret",
+      "summary": "Something secret now wears a different face.",
+      "highlights": [],
+      "pr": 3465,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2542.0",
+      "released_at": "2026-12-18T04:21:29Z"
+    },
+    {
+      "id": "small-upkeep-1218-b",
+      "version": "0.2543.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "Another small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2544.0",
+      "released_at": "2026-12-18T05:54:18Z"
+    },
+    {
+      "id": "something-secret-3468",
+      "version": "0.2544.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret with two sides",
+      "summary": "Something secret now shows both of its faces.",
+      "highlights": [],
+      "pr": 3468,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2544.0",
+      "released_at": "2026-12-18T05:54:18Z"
+    },
+    {
+      "id": "eb-place-by-weight",
+      "version": "0.2549.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Place by Weight in the editor",
+      "summary": "A new editor setting, Place by Weight, turns Effortless Building shapes made with a variant clipboard into a random block brush: every block is picked on its own from the clipboard's weights as it is placed.",
+      "highlights": [
+        "Find it in the X menu under Settings, off by default",
+        "One undo takes the whole shape back"
+      ],
+      "pr": 3472,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "house-rooms-community-dec18",
+      "version": "0.2548.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "community",
+        "train"
+      ],
+      "title": "Six new house rooms",
+      "summary": "Six new rooms built by Little Detective Antony (AntonioMacarely in game) join the house set, some waiting for the later levels.",
+      "highlights": [
+        "Six new community-built house rooms by Little Detective Antony (AntonioMacarely in game)",
+        "Some only turn up from level 10, 30 or 60"
+      ],
+      "pr": 3471,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "modpack-textures-page",
+      "version": "0.2545.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility"
+      ],
+      "title": "Make your own texture pack",
+      "summary": "A new page at dungeon.training/textures lists every texture in the modpack. Add your texture packs and it shows what they already cover and what is still missing.",
+      "highlights": [
+        "Add several packs at once and see each mod's progress",
+        "Download the list of textures still missing",
+        "Animated textures play, next to their whole sprite sheet",
+        "Works on Windows, Mac and Linux, and your files never leave your computer"
+      ],
+      "pr": 3467,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "something-secret-3473",
+      "version": "0.2550.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A door left ajar",
+      "summary": "Something new waits a little further along, for those who stop to look.",
+      "highlights": [],
+      "pr": 3473,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "textures-used-filter",
+      "version": "0.2547.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility"
+      ],
+      "title": "Texture pack helper: see what's used",
+      "summary": "The textures page can now show only the textures you see on the train, or in the lands it passes, so you can start a texture pack with what matters most.",
+      "highlights": [],
+      "pr": 3470,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "end-amber-dragon-bone-ores",
+      "version": "0.2551.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world"
+      ],
+      "title": "New finds in the stone",
+      "summary": "Some of the stranger stretches of the journey now hide new veins worth digging into.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2551.0",
+      "released_at": "2026-12-18T09:41:48Z"
+    },
+    {
+      "id": "item-review-every-world",
+      "version": "0.2552.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Item review fix",
+      "summary": "Items cleared after review now show as verified in every world.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2553.0",
+      "released_at": "2026-12-18T09:56:00Z"
     }
   ]
 }

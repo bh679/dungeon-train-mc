@@ -64,6 +64,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_PLAYER_MOB_SPAWN_OVERRIDE = "playerMobSpawnOneInOverride";
     private static final String TAG_PLAYER_MOB_BEHIND_SPAWN_OVERRIDE = "playerMobBehindSpawnPercentOverride";
     private static final String TAG_JOIN_REPORT_POSTED = "joinReportPosted";
+    private static final String TAG_CARRIAGE_POOL_FREE_PLAY = "carriagePoolFreePlay";
     private static final String TAG_BREAK_BLOCKS_ON_CONTACT_OVERRIDE = "breakBlocksOnContactOverride";
     private static final String TAG_USED_CARRIAGE_IDS = "usedSharedCarriageIds";
     private static final String TAG_OWN_SHELF_PAIRS = "ownShelfPairs";
@@ -85,8 +86,10 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_CUSTOM_CONTENT_CHOICE = "customContentChoice";
     private static final String TAG_PORTAL_RATE_TUNED = "portalRateTuned";
     private static final String TAG_KEEP_INVENTORY_USED = "keepInventoryUsed";
+    private static final String TAG_CUSTOM_CONTENT_PLAYED = "customContentPlayed";
     private static final String TAG_SERVER_COMMAND_FREE_PLAY = "serverCommandFreePlay";
     private static final String TAG_WORLD_SETTING_FREE_PLAY = "worldSettingFreePlay";
+    private static final String TAG_JOURNEYMAP_RADAR_ON = "journeyMapRadarOn";
     private static final String TAG_PLAYER_FREE_PLAY = "playerFreePlay";
     private static final String TAG_PERKS_TEST = "perksTest";
     private static final String TAG_PLAYER_FREE_PLAY_NAME = "playerFreePlayName";
@@ -95,6 +98,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_HELP_PANEL_DISMISSED = "editorHelpPanelDismissed";
     private static final String TAG_PORTAL_TEST_RESEED = "portalTestReseed";
     private static final String TAG_EDITOR_MIRROR_ON = "editorMirrorOn";
+    private static final String TAG_EDITOR_WEIGHTED_PLACE = "editorWeightedPlace";
     private static final String TAG_EDITOR_FRAME_ON = "editorFrameOn";
     private static final String TAG_DEBUG_GRANTS = "DebugGrants";
     private static final String TAG_EDITOR_PLOTS_STAMPED = "editorPlotsStamped";
@@ -275,6 +279,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private Boolean breakBlocksOnContactOverride;
     /** Per-world one-shot: true once the join-info report (DT version + train seed + mods) has been posted to Discord. */
     private boolean joinReportPosted;
+    /** Per-world, never cleared: true once a Free Play player has been seen here (see SharedCarriageMode). */
+    private boolean carriagePoolFreePlay;
     /**
      * Per-world admin difficulty travelled-offset (carriages) — the authoritative copy of
      * {@code DungeonTrainConfig.DIFFICULTY_TRAVELLED_OFFSET}, which is a GLOBAL server-config
@@ -321,6 +327,15 @@ public final class DungeonTrainWorldData extends SavedData {
     private boolean keepInventoryUsed = false;
 
     /**
+     * Has this world been played with custom Train Editor content? Read through
+     * {@code EditorContentIntegrity}, which mirrors it into a static.
+     *
+     * <p><b>One-way.</b> What was collected on the custom train is in the save, so turning the content off
+     * or removing it does not make the world Ranked again.</p>
+     */
+    private boolean customContentPlayed = false;
+
+    /**
      * The first tainting command run on this world from the <b>server side</b> (console, RCON, a
      * command block) — e.g. {@code "/give"} — or empty when there has been none. Non-empty means the
      * whole world is Free Play. Read through {@code ServerCommandIntegrity}. <b>One-way.</b>
@@ -334,6 +349,14 @@ public final class DungeonTrainWorldData extends SavedData {
      * {@code WorldSettingsIntegrity}. <b>One-way.</b>
      */
     private String worldSettingFreePlay = "";
+
+    /**
+     * True once a player on this world said yes to turning JourneyMap's entity radar on. Until then
+     * DT holds the radar off ({@code compat.journeymap.JourneyMapRadarLock}); after it the world is
+     * Free Play and the radar is left as the player sets it. Read through
+     * {@code JourneyMapRadarIntegrity}. <b>One-way.</b>
+     */
+    private boolean journeyMapRadarOn = false;
 
     /**
      * True once any player on this world has gone Free Play for good (their {@code RUN_CHEATED}
@@ -385,6 +408,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private boolean editorMirrorOn = true;
     /** X menu quick toggle / Settings → Frame. Off clears the carriage shell round Contents plots. */
     private boolean editorFrameOn = true;
+    /** Settings → Place by Weight. On: Effortless Building clipboard shapes place plain blocks rolled by weight. */
+    private boolean editorWeightedPlace = false;
     /**
      * The editor Settings that keep an editing value and a test value — Observers, Redstone, TNT,
      * Fluid flow, Auto fly, Mobs. See {@code EditorModeSetting}; go through
@@ -619,6 +644,8 @@ public final class DungeonTrainWorldData extends SavedData {
         if (tag.contains(TAG_JOIN_REPORT_POSTED)) {
             data.joinReportPosted = tag.getBoolean(TAG_JOIN_REPORT_POSTED);
         }
+        // Absent on worlds saved before it existed → false: they taint the next time a Free Play player is seen.
+        data.carriagePoolFreePlay = tag.getBoolean(TAG_CARRIAGE_POOL_FREE_PLAY);
         // Absent on worlds saved before the offset became per-world → 0 → fully automatic,
         // which is exactly the reset those worlds should get.
         if (tag.contains(TAG_DIFFICULTY_TRAVELLED_OFFSET)) {
@@ -638,10 +665,14 @@ public final class DungeonTrainWorldData extends SavedData {
         // Absent on every world saved before this was tracked → false. Those worlds latch on the
         // next tick anyway if the rule is still on, so nothing is missed.
         data.keepInventoryUsed = tag.getBoolean(TAG_KEEP_INVENTORY_USED);
+        // Absent on every world saved before this was tracked → false: one whose content is already gone
+        // keeps the Ranked run it was given back, one still running with it latches as it loads.
+        data.customContentPlayed = tag.getBoolean(TAG_CUSTOM_CONTENT_PLAYED);
         // Absent on every world saved before these were tracked → "" (clean). A world still running
         // with an easier setting latches again within a second of loading.
         data.serverCommandFreePlay = tag.getString(TAG_SERVER_COMMAND_FREE_PLAY);
         data.worldSettingFreePlay = tag.getString(TAG_WORLD_SETTING_FREE_PLAY);
+        data.journeyMapRadarOn = tag.getBoolean(TAG_JOURNEYMAP_RADAR_ON);
         // Absent on every world saved before Free Play went world-wide → false, and the backfill
         // flag false too, so PlayerFreePlayIntegrity scans that world's players once on load.
         data.playerFreePlay = tag.getBoolean(TAG_PLAYER_FREE_PLAY);
@@ -750,6 +781,9 @@ public final class DungeonTrainWorldData extends SavedData {
         if (tag.contains(TAG_EDITOR_FRAME_ON)) {
             data.editorFrameOn = tag.getBoolean(TAG_EDITOR_FRAME_ON);
         }
+        if (tag.contains(TAG_EDITOR_WEIGHTED_PLACE)) {
+            data.editorWeightedPlace = tag.getBoolean(TAG_EDITOR_WEIGHTED_PLACE);
+        }
         if (tag.contains(TAG_HELP_PANEL_DISMISSED)) {
             net.minecraft.nbt.ListTag dismissed =
                     tag.getList(TAG_HELP_PANEL_DISMISSED, net.minecraft.nbt.Tag.TAG_STRING);
@@ -795,6 +829,7 @@ public final class DungeonTrainWorldData extends SavedData {
             tag.putBoolean(DungeonTrainSave.PRESET_MARKER_TAG, dungeonTrainPreset);
         }
         tag.putBoolean(TAG_JOIN_REPORT_POSTED, joinReportPosted);
+        tag.putBoolean(TAG_CARRIAGE_POOL_FREE_PLAY, carriagePoolFreePlay);
         tag.putBoolean(TAG_EDITOR_PLOTS_STAMPED, editorPlotsStamped);
         tag.putString(TAG_EDITOR_STAMPED_CATEGORY, editorStampedCategory);
         tag.putString(TAG_EDITOR_CONTENTS_SIZE, editorContentsSize);
@@ -802,8 +837,10 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putString(TAG_CUSTOM_CONTENT_CHOICE, customContentChoice.nbtId());
         tag.putBoolean(TAG_PORTAL_RATE_TUNED, portalRateTuned);
         tag.putBoolean(TAG_KEEP_INVENTORY_USED, keepInventoryUsed);
+        tag.putBoolean(TAG_CUSTOM_CONTENT_PLAYED, customContentPlayed);
         tag.putString(TAG_SERVER_COMMAND_FREE_PLAY, serverCommandFreePlay);
         tag.putString(TAG_WORLD_SETTING_FREE_PLAY, worldSettingFreePlay);
+        tag.putBoolean(TAG_JOURNEYMAP_RADAR_ON, journeyMapRadarOn);
         tag.putBoolean(TAG_PLAYER_FREE_PLAY, playerFreePlay);
         tag.putBoolean(TAG_PERKS_TEST, perksTest);
         tag.putString(TAG_PLAYER_FREE_PLAY_NAME, playerFreePlayName);
@@ -888,6 +925,7 @@ public final class DungeonTrainWorldData extends SavedData {
         editorModeSettings.save(tag);
         if (!editorMirrorOn) tag.putBoolean(TAG_EDITOR_MIRROR_ON, false);
         if (!editorFrameOn) tag.putBoolean(TAG_EDITOR_FRAME_ON, false);
+        if (editorWeightedPlace) tag.putBoolean(TAG_EDITOR_WEIGHTED_PLACE, true);
         return tag;
     }
 
@@ -922,6 +960,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void setEditorFrameOn(boolean on) {
         if (editorFrameOn == on) return;
         editorFrameOn = on;
+        setDirty();
+    }
+
+    /** True when Settings → Place by Weight is On: Effortless Building clipboard shapes place plain blocks by weight. */
+    public boolean isEditorWeightedPlace() {
+        return editorWeightedPlace;
+    }
+
+    /** Settings → Place by Weight On / Off. Go through {@code EditorQuickToggles.setWeightedPlace}, which tells every client. */
+    public void setEditorWeightedPlace(boolean on) {
+        if (editorWeightedPlace == on) return;
+        editorWeightedPlace = on;
         setDirty();
     }
 
@@ -1278,11 +1328,12 @@ public final class DungeonTrainWorldData extends SavedData {
     /**
      * Does a saved {@code data} compound of this SavedData carry any of the world's permanent Free Play
      * flags? Read from disk when the world itself isn't open (crash recovery), so the keys and their
-     * types stay here, next to {@link #save}. Two of the five are labels: set means non-empty.
+     * types stay here, next to {@link #save}. Two of the six are labels: set means non-empty.
      */
     public static boolean isFreePlayFlagged(CompoundTag data) {
         return data.getBoolean(TAG_PORTAL_RATE_TUNED)
             || data.getBoolean(TAG_KEEP_INVENTORY_USED)
+            || data.getBoolean(TAG_CUSTOM_CONTENT_PLAYED)
             || !data.getString(TAG_SERVER_COMMAND_FREE_PLAY).isEmpty()
             || !data.getString(TAG_WORLD_SETTING_FREE_PLAY).isEmpty()
             || data.getBoolean(TAG_PLAYER_FREE_PLAY);
@@ -1312,6 +1363,18 @@ public final class DungeonTrainWorldData extends SavedData {
         setDirty();
     }
 
+    /** True once this world has been played with custom content — see {@link #customContentPlayed}. */
+    public boolean isCustomContentPlayed() {
+        return customContentPlayed;
+    }
+
+    /** Record that custom content was in play. One-way: there is no path back to false. */
+    public void markCustomContentPlayed() {
+        if (customContentPlayed) return;
+        customContentPlayed = true;
+        setDirty();
+    }
+
     /** The first server-side tainting command, or empty — see {@link #serverCommandFreePlay}. */
     public String serverCommandFreePlay() {
         return serverCommandFreePlay;
@@ -1333,6 +1396,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markWorldSettingFreePlay(String label) {
         if (!worldSettingFreePlay.isEmpty() || label == null || label.isEmpty()) return;
         worldSettingFreePlay = label;
+        setDirty();
+    }
+
+    /** True once JourneyMap's entity radar was turned on here — see {@link #journeyMapRadarOn}. */
+    public boolean isJourneyMapRadarOn() {
+        return journeyMapRadarOn;
+    }
+
+    /** Record the yes. One-way: there is no path back to false. */
+    public void markJourneyMapRadarOn() {
+        if (journeyMapRadarOn) return;
+        journeyMapRadarOn = true;
         setDirty();
     }
 
@@ -1554,6 +1629,21 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markJoinReportPosted() {
         if (joinReportPosted) return;
         joinReportPosted = true;
+        setDirty();
+    }
+
+    /**
+     * True once a Free Play player has been in this world: from then on it draws from and contributes to
+     * the Free Play shared-carriage pool for good, even after that player leaves (see SharedCarriageMode).
+     */
+    public boolean carriagePoolFreePlay() {
+        return carriagePoolFreePlay;
+    }
+
+    /** Taint this world's shared-carriage pool for good. Never cleared. */
+    public void markCarriagePoolFreePlay() {
+        if (carriagePoolFreePlay) return;
+        carriagePoolFreePlay = true;
         setDirty();
     }
 

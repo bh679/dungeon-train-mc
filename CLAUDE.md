@@ -159,6 +159,13 @@ to the relay's `public/dungeontrain/items/catalog.json`. For the icons, `./gradl
 -PtradeValueIcons` renders every item at the title screen to `run/trade-values-icons/` and quits
 (`client/TradeValueIconDump`); copy that folder to `public/dungeontrain/items/icons/`.
 
+### Textures page (dungeon.training/textures/)
+
+Lists every texture in the modpack so players can make texture packs; their packs and mod jars are read in
+the browser. `scripts/textures/build-catalog.py` writes the list plus OUR mods' pictures only (never Mojang's
+or other authors'); `release.yml` refreshes it on the relay via `scripts/relay/sync-textures-catalog.sh`
+(one PR on `auto/textures-catalog`). New editor-only DT textures go in `scripts/textures/editor-textures.json`.
+
 ### Perks page (dungeon.training/perks/) follows tree.json
 
 `src/main/resources/data/dungeontrain/perks/tree.json` is the one store for perk ids, names, descriptions,
@@ -224,6 +231,9 @@ rule:** feature branches do NOT bump `mod_version` per commit.
 that also edits that line conflicts with every merge, and on GitHub a conflicting PR gets no CI
 run at all, so each conflict cost a manual sync plus a full re-run. Same reason the changelog keeps
 one file per unreleased entry (`.github/release-notes/unreleased/`).
+Same reason branches never edit the generated translation counts (`localization_credits/*` count
+fields, `translation_contributors.json`, `localization_provenance/`): the build generates the jar's
+copies and `version-bump.yml` refreshes main's; `check-generated-untouched.py` fails a PR that edits them.
 
 **Tagging is NOT done manually.** Tags exist only when a release is shipped — see
 "Releasing (post-Gate 3)" below. The global versioning rule's `git tag && git push`

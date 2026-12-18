@@ -76,10 +76,9 @@ public final class CommandAllowlist {
      * — putting the config back the way it shipped is the opposite of cheating, so
      * the fix must never taint the run it repairs.
      * {@code /playanimation} and {@code /stopsound} (cosmetic, no gameplay
-     * effect) are exempt too. {@code /customcontent} is exempt for the same
-     * reason as {@code /fixaisconfig}: it is what the Free Play notice links to
-     * for turning custom editor content OFF, and tainting a player for clicking
-     * the way <em>out</em> of Free Play would be exactly backwards. {@code /weather} is deliberately <b>not</b>
+     * effect) are exempt too. {@code /customcontent} is exempt because
+     * turning custom editor content OFF gives a player nothing, and turning it ON
+     * asks its own Free Play question ({@code CustomContentCommand}). {@code /weather} is deliberately <b>not</b>
      * exempt — unlike a dedicated server, DT's Free Play system relies on
      * cheat commands actually reaching a normal player (see the class
      * javadoc), so weather changes still need to gate behind the Free Play

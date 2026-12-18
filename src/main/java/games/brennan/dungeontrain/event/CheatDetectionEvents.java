@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.cheat.AisDataIntegrity;
 import games.brennan.dungeontrain.cheat.CheatModIntegrity;
 import games.brennan.dungeontrain.cheat.CommandAllowlist;
 import games.brennan.dungeontrain.cheat.DtConfigIntegrity;
+import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.cheat.KeepInventoryIntegrity;
 import games.brennan.dungeontrain.cheat.OperatorIntegrity;
 import games.brennan.dungeontrain.cheat.PlayerFreePlayIntegrity;
@@ -384,6 +385,13 @@ public final class CheatDetectionEvents {
                 Component.translatable("chat.dungeontrain.free_play.cause.keep_inventory"));
             player.sendSystemMessage(Component.translatable("chat.dungeontrain.free_play.keep_inventory_on")
                 .withStyle(ChatFormatting.GRAY));
+        }
+        if (EditorContentIntegrity.isWorldFreePlay() && !EditorContentIntegrity.isSessionFreePlay()) {
+            // Played with custom content once, and it is off or gone now. While it is in play,
+            // CustomContentPromptEvents explains it instead.
+            RunIntegrity.applyFreePlayEffect(player);
+            RunIntegrity.sendFreePlayNotice(player,
+                Component.translatable("chat.dungeontrain.free_play.cause.custom_content_played"));
         }
         if (UncleanWorld.isWorldFreePlay()) {
             // World-level: the game was closed without saving this world. Permanent, and no fix to offer.

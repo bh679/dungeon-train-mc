@@ -132,6 +132,8 @@ if want_job modpack-checks; then
     scripts/modpack/test_catch_up.py \
     scripts/listing/test_listing.py \
     scripts/release-notes/test_preview_update_page.py \
+    scripts/textures/test_build_catalog.py \
+    scripts/textures/test_usage.py \
     scripts/release-notes/test_preview_social_posts.py \
     scripts/release-notes/test_mirror_images_r2.py \
     scripts/release-notes/test_notify_perks_channel.py \
@@ -151,6 +153,8 @@ if want_job net-checks; then
   job net-checks
   step "Packet layout change bumps PROTOCOL_VERSION"      python3 scripts/net/check-protocol-version.py --base "$BASE_REF"
   step "Protocol-version check tests"                     python3 scripts/net/test_check_protocol_version.py
+  step "Generated translation counts untouched (tests)"   python3 scripts/localization/test_check_generated_untouched.py
+  step "PR leaves the generated translation counts alone" python3 scripts/localization/check-generated-untouched.py --base "$BASE_REF"
 fi
 
 # --- localization-checks --------------------------------------------------------------------
@@ -176,9 +180,6 @@ if want_job localization-checks; then
   step "AI Policy exports for the website"                ai_policy_check
   step "Approved-mods list reaches the relay"             python3 scripts/relay/test_sync_approved_mods_catalog.py
   step "Locale trees are structurally intact"             locale_tree_check
-  # Not run here: build.yml's "Regenerate translation counts" step
-  # (python3 scripts/localization/stamp-provenance.py --refresh) runs on pushes to main only and
-  # rewrites files; a local run mirrors a PR, which skips it.
   step "Per-line translation provenance aligned"          python3 scripts/localization/check-provenance.py
   step "Per-book narrative provenance aligned"            python3 scripts/localization/check-narrative-provenance.py
   step "Translated books keep every {placeholder}"        python3 scripts/localization/check-book-placeholders.py
