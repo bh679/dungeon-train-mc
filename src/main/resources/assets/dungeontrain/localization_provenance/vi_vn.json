@@ -1666,6 +1666,7 @@
       "chat.dungeontrain.public_posts.photo.plain.two",
       "chat.dungeontrain.public_posts.view",
       "gui.dungeontrain.discord_button",
+      "gui.dungeontrain.socials.button",
       "gui.dungeontrain.bilibili_button",
       "gui.dungeontrain.support.button",
       "gui.dungeontrain.support.button.tooltip",
