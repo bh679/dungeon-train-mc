@@ -2349,7 +2349,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "Chatul din joc: dacă scrii @dev, ori primești răspuns direct de la mine, ori deloc. La fel și pe Discord.",
   "gui.dungeontrain.ai_policy.not_ai.3": "PlayerMob-urile sunt comportament de bot rulat de cod, nu AI. Sunt un sistem complex de comportamente care implică 0%% machine learning sau LLM-uri.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Nu antrenez LLM-uri, AI sau Machine Learning cu datele tale sau cu datele din joc.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "Grafica. Am făcut-o eu însumi.",
   "gui.dungeontrain.ai_policy.not_ai.6": "Sistemul de nume: numele sunt generate de un program, nu de AI.",
   "gui.dungeontrain.ai_policy.not_ai.7": "Poveștile din jurnalul pasagerilor NU sunt generate de AI.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Pe calculatorul tău nu rulează niciun AI.",

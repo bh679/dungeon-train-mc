@@ -2035,7 +2035,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "游戏内聊天：如果你 @dev，回复你的要么是我本人，要么就没有回复。Discord 上也一样。",
   "gui.dungeontrain.ai_policy.not_ai.3": "乘客的行为由代码控制，不是机器学习 AI。这套复杂的行为系统对机器学习和大语言模型的依赖为 0%%。",
   "gui.dungeontrain.ai_policy.not_ai.4": "我不会用你的数据或游戏中的数据训练大语言模型、AI 或机器学习。",
-  "gui.dungeontrain.ai_policy.not_ai.5": "美术。美术是我亲手做的。",
   "gui.dungeontrain.ai_policy.not_ai.6": "命名系统：名字由程序生成，不是 AI。",
   "gui.dungeontrain.ai_policy.not_ai.7": "乘客日志里的故事不是 AI 生成的。",
   "gui.dungeontrain.ai_policy.not_ai.8": "你的电脑上不会运行任何 AI。",

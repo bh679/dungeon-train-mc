@@ -2035,7 +2035,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "Ang chat sa loob ng laro: kapag nag-tag ka ng @dev, direkta mo akong maririnig, o wala talaga. Ganoon din sa Discord.",
   "gui.dungeontrain.ai_policy.not_ai.3": "Ang mga player mob ay kilos ng bot na pinapatakbo ng code, hindi AI. Isa itong masalimuot na sistema ng mga kilos na 0%% machine learning o LLM ang laman.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Hindi ako nagsasanay ng LLM, AI o Machine Learning gamit ang datos mo o ang datos ng laro.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "Ang artwork. Ako mismo ang gumawa ng artwork.",
   "gui.dungeontrain.ai_policy.not_ai.6": "Ang sistema ng pagpapangalan: mula sa isang programa ang mga pangalan, hindi sa AI.",
   "gui.dungeontrain.ai_policy.not_ai.7": "HINDI AI ang gumagawa ng mga kuwento sa tala ng mga pasahero.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Walang AI na tumatakbo sa makina mo.",
