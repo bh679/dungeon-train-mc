@@ -30,7 +30,7 @@ import java.util.Map;
 /**
  * Draws the perk cooldown effects' icons from Minecraft's own textures, read from the loaded resource
  * packs and composed once per resource reload: the Totem of Undying; two vanilla hearts turned pink, a
- * small one behind; the creeper's face in the Warlock purple; the chest's front. Each comes in colour,
+ * small one behind; the zombie's face; the chest's front. Each comes in colour,
  * for a ready perk, and in greyscale while it recharges. A ready perk's row shows
  * "Totem Ready" and no timer. Nothing of
  * Minecraft's is copied into the mod, and a resource pack's versions are what get drawn.
@@ -43,7 +43,6 @@ public final class PerkCooldownIcons {
     /** Side of the composed texture; it is drawn at the effect icon's 18 GUI pixels. */
     static final int SIZE = 72;
     private static final int ICON = 18;
-    private static final int WARLOCK_PURPLE = 0xA07CFF;
     private static final int HEART_PINK = 0xFF7AA8;
     private static final int BACK_HEART_PINK = 0xD0608A;
     /** A recharging icon goes fully grey (no colour left) and keeps this much of its opacity. */
@@ -163,9 +162,10 @@ public final class PerkCooldownIcons {
                 }
             }
             case CONVERT -> {
-                try (NativeImage creeper = read(resources, "textures/entity/creeper/creeper.png")) {
-                    int unit = creeper.getWidth() / 64; // the face is 8x8 at (8, 8) on a 64-wide skin
-                    paste(canvas, creeper, 8 * unit, 8 * unit, 8 * unit, 8 * unit, 4, 4, 64, Tint.TINT, WARLOCK_PURPLE);
+                try (NativeImage zombie = read(resources, "textures/entity/zombie/zombie.png")) {
+                    int unit = zombie.getWidth() / 64; // on a 64-wide skin the face is 8x8 at (8, 8), its hat layer at (40, 8)
+                    paste(canvas, zombie, 8 * unit, 8 * unit, 8 * unit, 8 * unit, 4, 4, 64, Tint.NONE, 0);
+                    paste(canvas, zombie, 40 * unit, 8 * unit, 8 * unit, 8 * unit, 4, 4, 64, Tint.NONE, 0);
                 }
             }
             case CHEST_SENSE -> {
@@ -206,7 +206,7 @@ public final class PerkCooldownIcons {
         paste(canvas, fill, 0, 0, fill.getWidth(), fill.getHeight(), x, y, size, Tint.RECOLOUR, pink);
     }
 
-    private enum Tint { NONE, TINT, RECOLOUR }
+    private enum Tint { NONE, RECOLOUR }
 
     /** Nearest-neighbour copy of a source square into a {@code size} square, blended over what's there. */
     private static void paste(NativeImage canvas, NativeImage src, int sx, int sy, int sw, int sh,
@@ -224,7 +224,6 @@ public final class PerkCooldownIcons {
                 if ((argb >>> 24) == 0) continue;
                 argb = switch (tint) {
                     case NONE -> argb;
-                    case TINT -> CooldownIconTint.tint(argb, rgb);
                     case RECOLOUR -> CooldownIconTint.recolour(argb, rgb);
                 };
                 canvas.blendPixel(dx + x, dy + y, argbToAbgr(argb));
