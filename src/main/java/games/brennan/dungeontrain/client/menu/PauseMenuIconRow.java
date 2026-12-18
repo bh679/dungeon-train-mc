@@ -11,7 +11,6 @@ import games.brennan.dungeontrain.client.localization.edit.TranslationOutbox;
 import games.brennan.dungeontrain.client.localization.edit.TranslationReviewNotes;
 import games.brennan.dungeontrain.client.localization.edit.TranslationScreen;
 import games.brennan.dungeontrain.client.localization.edit.TranslationTarget;
-import games.brennan.dungeontrain.client.videos.VideosScreen;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -37,7 +36,7 @@ import java.util.function.Supplier;
 
 /**
  * The pause menu's icon strip: the title screen's icon column, laid flat on the right end of the
- * <b>Mods | Shaders</b> row — <b>Discord</b>, <b>Videos</b> and, when there is a language to
+ * <b>Mods | Shaders</b> row — <b>Discord</b> and, when there is a language to
  * translate into, the <b>Help Translate</b> pencil. Mods and Shaders keep their labels and split
  * what is left of the row.
  *
@@ -61,7 +60,6 @@ public final class PauseMenuIconRow {
     private static final Component MODS_KEY = Component.translatable("fml.menu.mods");
     private static final Component SHADERS_LABEL = Component.translatable("gui.dungeontrain.shaders.button");
     private static final Component DISCORD_NARRATION = Component.translatable("gui.dungeontrain.discord_button");
-    private static final Component VIDEOS_NARRATION = Component.translatable("gui.dungeontrain.videos.button");
     private static final Component TRANSLATE_LABEL = Component.translatable("gui.dungeontrain.translate.button");
     /** Same spacing {@code PauseMenuLayoutHandler} uses between Mods and Shaders. */
     private static final int GAP = 4;
@@ -103,19 +101,14 @@ public final class PauseMenuIconRow {
         OfficialLinks.ensureFetched();
 
         // Init.Post fires again on every window resize; re-place existing icons rather than
-        // stacking twins on them. Left to right: Discord, Videos, Translate.
+        // stacking twins on them. Left to right: Discord, Translate. (Videos was here until the socials
+        // row took its place under the menu, PauseMenuSocialsRow; it is still on the title screen.)
         List<AbstractWidget> icons = new ArrayList<>();
         icons.add(reuseOrAdd(event, DISCORD_NARRATION, () -> {
             DiscordIconButton discord = new DiscordIconButton(0, 0, size, DISCORD_NARRATION,
                 b -> openDiscord(pauseScreen));
             discord.setTooltip(Tooltip.create(DISCORD_NARRATION));
             return discord;
-        }));
-        icons.add(reuseOrAdd(event, VIDEOS_NARRATION, () -> {
-            VideosIconButton videos = new VideosIconButton(0, 0, size, VIDEOS_NARRATION,
-                b -> openVideos(pauseScreen));
-            videos.setTooltip(Tooltip.create(VIDEOS_NARRATION));
-            return videos;
         }));
         String target = TranslationTarget.resolveForClient();
         if (!target.isEmpty()) {
@@ -210,12 +203,6 @@ public final class PauseMenuIconRow {
             }
             Minecraft.getInstance().setScreen(parent);
         }, discordUrl, true));
-    }
-
-    /** Open the Videos page — in-game, no link to confirm. */
-    private static void openVideos(Screen parent) {
-        UiAnalytics.click(UiAnalytics.SURFACE_PAUSE_MENU, UiAnalytics.TARGET_VIDEOS);
-        Minecraft.getInstance().setScreen(new VideosScreen(parent));
     }
 
     private static void openTranslate(Screen parent, String target) {
