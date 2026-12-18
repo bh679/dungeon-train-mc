@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock.minion;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
  * Nothing on the owner's side can hurt anything else on it once a minion is involved. Its death is
  * cancelled and it simply vanishes, which is what keeps it from dropping or crediting anything.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class MinionCombat {
 
     static final String KEY_FALLEN = "gui.dungeontrain.warlock.minion.fallen";

@@ -1,7 +1,8 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.brigadier.arguments.FloatArgumentType;
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -16,7 +17,7 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
  * constellation patch's crack opening plays (1 is the designed pace, 0.5 half speed); with no number it
  * says the current speed. Client-side, not persisted; a restart is back on 1.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationCrackCommand {
 
     public static final String ROOT = "dungeontrain-debug-constellation-crack-speed";
@@ -25,7 +26,7 @@ public final class ConstellationCrackCommand {
 
     @SubscribeEvent
     public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
-        if (!DungeonTrain.isDevBuild()) return;
+        if (!PerksHost.get().isDevBuild()) return;
         event.getDispatcher().register(Commands.literal(ROOT)
             .executes(ctx -> report(ctx.getSource()))
             .then(Commands.argument("speed", FloatArgumentType.floatArg(0.05f, 20f))

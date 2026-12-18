@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.trader;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
@@ -22,7 +22,7 @@ import java.util.Optional;
  * vanilla's own {@link Villager#restock()}, which also raises demand-based prices and counts as
  * one of the villager's restocks for the day, exactly as a work-station restock would.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class TraderPerkEvents {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TraderPerkEvents.class);

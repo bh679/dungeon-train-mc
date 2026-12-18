@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.data.PlayerDataPaths;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -22,8 +22,8 @@ import java.util.UUID;
  * Each player's perk unlocks, one set per difficulty profile, kept outside the world save because
  * Dungeon Train throws its world away on every death. Stored at
  * {@code <gameDir>/dungeontrain/perks/<uuid>.dat}, one tag per
- * {@link games.brennan.dungeontrain.player.DifficultyPartition} key, the same layout as
- * {@link games.brennan.dungeontrain.player.LoadoutStore}.
+ * {@code DifficultyPartition} key, the same layout as
+ * {@code player/LoadoutStore}.
  *
  * <p>A partition's tag holds its unlock levels, plus the active ranks and apple points parked there
  * while the player is on another difficulty (see {@link PerkProfiles#swap}).</p>
@@ -43,7 +43,7 @@ final class PerkProfileStore {
     static final String TAG_PARKED_ORDER = "ParkedOrder";
     /** The perks each past life activated ({@link PerkLifeHistory}): at the root for real play, inside a partition for tests. */
     static final String TAG_PAST_LIVES = "PastLives";
-    /** Set once the player has taken a Cosmic Apple from a chest, in any life ({@link FirstAppleBoost}). */
+    /** Set once the player has taken a Cosmic Apple from a chest, in any life ({@code trainperks/FirstAppleBoost}). */
     static final String TAG_FIRST_APPLE_FOUND = "FirstAppleFound";
     /** How apples show the perks ({@link PerkDisplay}): {@code Mode} and {@code Lives}, at the root. */
     static final String TAG_PERK_DISPLAY = "PerkDisplay";
@@ -58,7 +58,7 @@ final class PerkProfileStore {
     }
 
     private static Path file(UUID uuid) {
-        return PlayerDataPaths.dir(PlayerDataPaths.PERKS).resolve(uuid + ".dat");
+        return PerksHost.get().perksDir().resolve(uuid + ".dat");
     }
 
     /** Whether this player has any saved unlocks at all, on any difficulty. */

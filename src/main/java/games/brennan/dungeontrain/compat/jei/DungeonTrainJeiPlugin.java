@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.compat.jei;
 
+import games.brennan.dungeontrain.trainperks.PerksLaunch;
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.DisabledModContent;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -55,11 +57,11 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         // JEI starts with its overlays on; DT's setting (off by default) decides. See JeiGate.
         JeiGate.applySetting();
-        if (games.brennan.dungeontrain.perks.PerksGate.LAUNCHED) return;
+        if (PerksLaunch.LAUNCHED) return;
         List<ItemStack> perkItems = List.of(
-            new ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()),
-            new ItemStack(games.brennan.dungeontrain.registry.ModItems.CELESTIAL_BITE.get()),
-            new ItemStack(games.brennan.dungeontrain.registry.ModItems.VIOLET_CORE.get()),
+            new ItemStack(PerkItems.COSMIC_APPLE.get()),
+            new ItemStack(PerkItems.CELESTIAL_BITE.get()),
+            new ItemStack(PerkItems.VIOLET_CORE.get()),
             new ItemStack(games.brennan.dungeontrain.registry.ModItems.TRIBUTE_CASSETTE.get()),
             new ItemStack(games.brennan.dungeontrain.registry.ModBlocks.TRIBUTE_CHEST_ITEM.get()));
         runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, perkItems);

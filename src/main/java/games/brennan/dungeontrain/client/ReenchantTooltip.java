@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterRank;
 import games.brennan.dungeontrain.perks.effects.crafter.Reenchant;
@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
  * against the viewer's {@code 1 + rank / 5}. Hidden for a viewer without the perk (or with perks off),
  * where "of 0" would mean nothing.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ReenchantTooltip {
 
     private ReenchantTooltip() {}

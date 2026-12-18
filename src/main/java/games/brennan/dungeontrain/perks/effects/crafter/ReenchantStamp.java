@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.crafter;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEnchantItemEvent;
@@ -10,7 +10,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEnchantItemEvent;
  * menu mixin marks the click (it sees the item before vanilla enchants it); this handler, on
  * NeoForge's after-enchant event, takes the mark and counts the re-enchant on the item.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class ReenchantStamp {
 
     private ReenchantStamp() {}

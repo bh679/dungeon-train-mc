@@ -1,12 +1,12 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -35,7 +35,7 @@ import java.util.UUID;
  * yet starts with every class hidden even when this computer saved a choice (another world, say).
  */
 @OnlyIn(Dist.CLIENT)
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ClassChoiceStore {
 
     private static final Logger LOGGER = LogUtils.getLogger();

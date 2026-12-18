@@ -13,7 +13,7 @@ import games.brennan.dungeontrain.client.localization.edit.TranslatorOwnNames;
 import games.brennan.dungeontrain.client.localization.edit.TranslatorRenames;
 import games.brennan.dungeontrain.template.BuilderCredit;
 import games.brennan.dungeontrain.client.menu.AiPolicyIconButton;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.policy.AiPolicyScreen;
 import games.brennan.dungeontrain.client.support.ContributeScreen;
 import games.brennan.dungeontrain.client.ui.CardCanvas;

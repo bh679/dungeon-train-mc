@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.TierOnePerks;
 import games.brennan.dungeontrain.perks.tier1.SeeTradeValues;
@@ -22,7 +22,7 @@ import java.util.Optional;
  * in emeralds and sixteenths), but only while that value is at most the rank's ceiling
  * ({@link SeeTradeValues#ceilingEmeralds}).
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class TradeValueTooltip {
 
     private static final Boolean[] TE_LOADED = new Boolean[1];

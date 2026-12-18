@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record SacrificialBoltPacket(double x, double y, double z, float damageHp, long seed) implements CustomPacketPayload {
 
     public static final Type<SacrificialBoltPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "sacrificial_bolt"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "sacrificial_bolt"));
 
     public static final StreamCodec<FriendlyByteBuf, SacrificialBoltPacket> STREAM_CODEC = StreamCodec.of(
         (buf, p) -> {

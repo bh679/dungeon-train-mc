@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.promote;
 
 import games.brennan.dungeontrain.advancement.AdvancementPromotion;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.net.relay.AdvancementPromoteClient;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import net.minecraft.ChatFormatting;

@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.narrative.PluralRules;
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
 import games.brennan.dungeontrain.perks.PerkRegistry;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkUnlocks;
@@ -206,7 +206,7 @@ final class PerkCard {
     /** "1 Advancement Point" / "5 Advancement Points", in the reader's plural forms. */
     static Component ap(int n) {
         String locale = Minecraft.getInstance().getLanguageManager().getSelected();
-        return PluralRules.clause(locale, "gui.dungeontrain.perks.ap", n);
+        return PerksClientHost.get().plural(locale, "gui.dungeontrain.perks.ap", n);
     }
 
     private List<FormattedCharSequence> descLines(PerkTree.Perk p, int inner) {

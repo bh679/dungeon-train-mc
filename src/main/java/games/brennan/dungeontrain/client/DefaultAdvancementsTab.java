@@ -155,7 +155,7 @@ public final class DefaultAdvancementsTab {
         }
     }
 
-    static boolean isAdvancementsScreen(Screen screen) {
+    public static boolean isAdvancementsScreen(Screen screen) {
         return screen instanceof AdvancementsScreen
                 || (screen != null && BETTER_ADVANCEMENTS_SCREEN.equals(screen.getClass().getName()));
     }

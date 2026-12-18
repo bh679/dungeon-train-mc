@@ -14,7 +14,7 @@ import java.util.function.Supplier;
  *
  * <p>The menu takes no input until the build-up is done; a click, Enter or Space during it brings
  * everything up at once, except the first time the story plays on this computer
- * ({@link games.brennan.dungeontrain.client.SeenOnceMarker#deathPerksStory}), which can't be cut short.
+ * ({@link games.brennan.dungeontrain.client.perks.host.PerksClientHost#deathStory}), which can't be cut short.
  * A player who has never unlocked a perk gets the guided first time ({@link MenuReveal}): input as soon
  * as the tree is there, and the classes list waits for their first unlock. The points shown are the
  * ones held at death, frozen when the screen opens; unlocks are read live, so ones made in the menu

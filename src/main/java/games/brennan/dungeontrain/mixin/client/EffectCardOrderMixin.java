@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.mixin.client;
 
-import games.brennan.dungeontrain.client.EffectCardTooltip;
+import games.brennan.dungeontrain.client.perks.draw.EffectCardTooltip;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;

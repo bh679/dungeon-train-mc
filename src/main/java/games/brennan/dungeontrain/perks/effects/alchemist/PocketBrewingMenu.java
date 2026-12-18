@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.perks.effects.alchemist;
 
+import games.brennan.dungeontrain.perks.registry.PerkMenus;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
 import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
-import games.brennan.dungeontrain.registry.ModMenuTypes;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -50,7 +50,7 @@ public final class PocketBrewingMenu extends AbstractContainerMenu {
     private int page;
 
     public PocketBrewingMenu(int containerId, Inventory inventory, Container stand, int bottles, ContainerData data) {
-        super(ModMenuTypes.POCKET_BREWING.get(), containerId);
+        super(PerkMenus.POCKET_BREWING.get(), containerId);
         this.stand = stand;
         this.data = data;
         this.bottles = Math.max(1, bottles);
@@ -191,7 +191,7 @@ public final class PocketBrewingMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player p) {
         return p.isAlive() && Perks.rank(p, AlchemistPerks.STANDLESS_BREWING) > 0
-            && (p.level().isClientSide || p.hasData(ModDataAttachments.POCKET_BREWING.get()));
+            && (p.level().isClientSide || p.hasData(PerkAttachments.POCKET_BREWING.get()));
     }
 
     private boolean isBottle(ItemStack stack) {

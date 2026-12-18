@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.mixin;
 
-import games.brennan.dungeontrain.item.CosmicAppleHoldings;
+import games.brennan.dungeontrain.perks.item.CosmicAppleHoldings;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.inventory.Slot;

@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.hoarder;
 
+import games.brennan.dungeontrain.perks.host.CarriageHost;
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -8,10 +10,7 @@ import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import games.brennan.dungeontrain.perks.BuiltPerks;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.PerkStats.Unit;
-import games.brennan.dungeontrain.editor.ContainerContentsRoller;
-import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.mixin.VaultServerDataInvoker;
-import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
@@ -52,7 +51,7 @@ import java.util.UUID;
  * id; the client places them with the sub-level's render pose so they ride a moving train.</p>
  *
  * <p><b>Not through the dimensional barrier</b> (Brennan, 2026-11-30): a player in a dimensional room
- * (twin space, {@link PortalTwinSpace#isInside}) senses only containers in twin space, and a player in
+ * (twin space, {@link CarriageHost#isHiddenRoom}) senses only containers in twin space, and a player in
  * the world only containers in the world, so the rooms and the world above or below them stay apart.</p>
  */
 public final class ChestSense {
@@ -135,7 +134,7 @@ public final class ChestSense {
     }
 
     static boolean isVase(BlockEntity be) {
-        return be instanceof DecoratedPotBlockEntity || ContainerContentsRoller.isGloomslatePot(be.getBlockState());
+        return be instanceof DecoratedPotBlockEntity || PerksHost.get().isVase(be.getBlockState());
     }
 
     /**
@@ -157,7 +156,7 @@ public final class ChestSense {
     static List<Sensed> scan(ServerLevel level, Player player, Vec3 centre, double range) {
         List<Sensed> found = new ArrayList<>();
         double rangeSq = range * range;
-        boolean playerInTwin = PortalTwinSpace.isInside(level, Mth.floor(centre.x), centre.y);
+        boolean playerInTwin = CarriageHost.get().isHiddenRoom(level, Mth.floor(centre.x), centre.y);
         int minCx = (int) Math.floor(centre.x - range) >> 4;
         int maxCx = (int) Math.floor(centre.x + range) >> 4;
         int minCz = (int) Math.floor(centre.z - range) >> 4;
@@ -201,13 +200,13 @@ public final class ChestSense {
 
     /** Whether world position {@code (x, y)} is on the same side of the dimensional barrier as the player. */
     static boolean sameSide(ServerLevel level, boolean playerInTwin, double x, double y) {
-        return PortalTwinSpace.isInside(level, Mth.floor(x), y) == playerInTwin;
+        return CarriageHost.get().isHiddenRoom(level, Mth.floor(x), y) == playerInTwin;
     }
 
     private static Sensed sensed(UUID subLevel, BlockEntity be) {
         if (be instanceof VaultBlockEntity) {
             Map<ResourceLocation, ChestSenseRarity.Tier> tiers = new LinkedHashMap<>();
-            VaultLoot.chanceByItem(be).forEach((id, pct) -> tiers.put(id, ChestSenseRarity.tierFor(pct)));
+            PerksHost.get().vaultChances(be).forEach((id, pct) -> tiers.put(id, ChestSenseRarity.tierFor(pct)));
             return new Sensed(subLevel, be.getBlockPos(), ChestSenseRarity.Tier.UNKNOWN, tiers);
         }
         return new Sensed(subLevel, be.getBlockPos(), ChestSenseRarity.tierOf(be), Map.of());

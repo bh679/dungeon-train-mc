@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.constellation;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -17,7 +18,7 @@ import java.util.Locale;
  * the constellation look ({@link ConstellationClouds.Look}); with no argument it says the current one.
  * Client-side, not persisted; a restart is back on night_fade.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationCloudsCommand {
 
     public static final String ROOT = "dungeontrain-debug-constellation-clouds";
@@ -26,7 +27,7 @@ public final class ConstellationCloudsCommand {
 
     @SubscribeEvent
     public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
-        if (!DungeonTrain.isDevBuild()) return;
+        if (!PerksHost.get().isDevBuild()) return;
         var root = Commands.literal(ROOT).executes(ctx -> report(ctx.getSource()));
         for (ConstellationClouds.Look look : ConstellationClouds.Look.values()) {
             root.then(Commands.literal(look.name().toLowerCase(Locale.ROOT)).executes(ctx -> {

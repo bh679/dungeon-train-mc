@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.perks.draw.DeathScreenText;
+import games.brennan.dungeontrain.client.perks.state.PerkClientLives;
 import games.brennan.discordpresence.client.SurveyClientState;
 import games.brennan.discordpresence.network.DPNetwork;
 import games.brennan.discordpresence.network.SurveyQuestionPayload;

@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.tank;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * A per-player tick counter runs only while the perk is active and the player is alive; it is not
  * persisted, so a relog restarts the wait.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class TankHealingPerk {
 
     private static final Map<UUID, Integer> TICKS_WAITED = new ConcurrentHashMap<>();

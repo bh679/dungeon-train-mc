@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.version.compare;
 
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.shaders.ShaderDetailPane;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

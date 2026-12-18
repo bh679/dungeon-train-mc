@@ -9,7 +9,7 @@ import games.brennan.dungeontrain.client.menu.AbandonConfirmScreen;
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.shaders.ShaderMenuScreen;
 import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.menu.PauseMenuActionButton;
 import games.brennan.dungeontrain.client.version.VersionCheckState;
 import games.brennan.dungeontrain.client.version.VersionStatusButton;

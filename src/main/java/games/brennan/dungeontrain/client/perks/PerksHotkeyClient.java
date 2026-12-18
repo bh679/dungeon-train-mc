@@ -1,8 +1,9 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.platform.InputConstants;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.client.TemplateBlocksHotkeyClient;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -15,16 +16,16 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
  * {@code P} opens the perks constellation. Vanilla stops polling bindings while a Screen is up, so
  * {@link PerksScreen} matches the binding itself to close on a second press.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class PerksHotkeyClient {
 
-    public static final String NAME = "key." + DungeonTrain.MOD_ID + ".perks";
+    public static final String NAME = "key." + PerksMod.NAMESPACE + ".perks";
 
     private static final KeyMapping KEY = new KeyMapping(
         NAME,
         InputConstants.Type.KEYSYM,
         InputConstants.KEY_P,
-        TemplateBlocksHotkeyClient.CATEGORY
+        PerksClientHost.get().keyCategory()
     );
 
     private PerksHotkeyClient() {}
@@ -37,7 +38,7 @@ public final class PerksHotkeyClient {
     public static void onRegister(RegisterKeyMappingsEvent event) {
         // Kept out of the Controls list until perks launch (PerksGate). An unregistered mapping still
         // fires (vanilla keys clicks off every constructed mapping), so P works in a perks test world.
-        if (!games.brennan.dungeontrain.perks.PerksGate.LAUNCHED) return;
+        if (!PerksHost.get().launched()) return;
         event.register(KEY);
     }
 

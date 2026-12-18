@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -154,7 +155,7 @@ final class UnlockTab extends Button {
             g.pose().pushPose();
             g.pose().translate(cx, iy, 0);
             g.pose().scale(ICON / 16F, ICON / 16F, 1F);
-            g.renderItem(new net.minecraft.world.item.ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()), 0, 0);
+            g.renderItem(new net.minecraft.world.item.ItemStack(PerkItems.COSMIC_APPLE.get()), 0, 0);
             g.pose().popPose();
         } else {
             g.setColor(1F, 1F, 1F, alpha * (on ? 1F : 0.5F));

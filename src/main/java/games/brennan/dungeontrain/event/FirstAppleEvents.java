@@ -1,8 +1,9 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.event.LuckyLootEvents;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.AppleCleanup;
-import games.brennan.dungeontrain.perks.FirstAppleBoost;
+import games.brennan.dungeontrain.trainperks.AppleCleanup;
+import games.brennan.dungeontrain.trainperks.FirstAppleBoost;
 import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,7 +55,7 @@ public final class FirstAppleEvents {
         if (event.getServer().getTickCount() % CHECK_EVERY_TICKS != 0) return;
         AppleCleanup.tick(event.getServer()); // first: restored apples count before backfill and the timed apple
         FirstAppleBoost.backfillIfArmed(event.getServer());
-        games.brennan.dungeontrain.perks.TimedPotApple.tick(event.getServer());
+        games.brennan.dungeontrain.trainperks.TimedPotApple.tick(event.getServer());
         FirstAppleBoost.tick(event.getServer());
     }
 }

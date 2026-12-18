@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.hoarder;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * left behind by a throw never reaches a later read. While no hold is set anywhere, an enchantment read
  * costs one atomic read here.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class HoarderLootingEvents {
 
     /** Extra Looting for {@code player}'s main hand during one loot roll at {@code gameTime}. */

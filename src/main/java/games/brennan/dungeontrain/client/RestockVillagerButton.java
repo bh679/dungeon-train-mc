@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.perks.feature.TradeChargeButton;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.mixin.client.MerchantScreenSelectionAccessor;
 import games.brennan.dungeontrain.perks.effects.trader.RerollTradesClientState;
 import games.brennan.dungeontrain.perks.effects.trader.RerollTradesRequestPacket;
@@ -25,7 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * centred over the right pane. Each draws nothing until the server says its perk is active for this
  * menu.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class RestockVillagerButton {
 
     private static final String RESTOCK_LABEL_KEY = "perk.dungeontrain.restock_villager.button";

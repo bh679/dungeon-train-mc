@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.alchemist;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.PerkEffect;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.PerksGate;
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * a stack holding more than one potion is never stamped below its own count, so a dropped stack of five
  * stays a valid stack of five and only stacks back down as it is used.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PotionStacking implements PerkEffect {
 
     /** The game's own ceiling: the max-stack-size component only encodes 1..99. Not a design cap. */

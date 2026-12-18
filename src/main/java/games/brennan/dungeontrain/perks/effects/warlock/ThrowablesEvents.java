@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.compat.DungeonTotemsMorphBridge;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.compat.DungeonTotemsMorphBridge;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowEffect;
@@ -55,7 +55,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * <p>Every thrown item also flies further with points ({@link #throwSpeedFactor}), and a pearl can swap its
  * thrower with a weakened mob ({@link PearlSwapEvents}).</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class ThrowablesEvents {
 
     private static final float THROW_VELOCITY = 1.5f;

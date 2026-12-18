@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.effects.MobTargets;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * nothing, and the mark goes when the effect does. Loaded ones are also in {@link #ACTIVE} for the tick
  * pass, for a target that walks out of reach and mobs that skip {@link LivingChangeTargetEvent}.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class BlindedMobs {
 
     private static final String TAG = "dungeontrain:blinded";

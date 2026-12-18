@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.registry.ModItems;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -24,7 +25,7 @@ final class PerkCounters {
 
     /** The web page's Advancement Points icon (a gold advancement frame), 26 px square. */
     static final ResourceLocation ADVANCEMENT_ICON =
-        ResourceLocation.fromNamespaceAndPath(games.brennan.dungeontrain.DungeonTrain.MOD_ID, "textures/gui/perks/advancement_points.png");
+        ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "textures/gui/perks/advancement_points.png");
     static final int ICON_TEX = 26;
     private static final int ICON = 16, PAD_X = 5, PAD_Y = 3, GAP = 6, MARGIN = 8;
     private static final long SHAKE_MS = 400;
@@ -104,7 +105,7 @@ final class PerkCounters {
             if (k == Kind.UNLOCK) {
                 g.blit(ADVANCEMENT_ICON, ix - 1, iy - 1, ICON + 2, ICON + 2, 0, 0, ICON_TEX, ICON_TEX, ICON_TEX, ICON_TEX);
             } else {
-                g.renderItem(new ItemStack(ModItems.COSMIC_APPLE.get()), ix, iy);
+                g.renderItem(new ItemStack(PerkItems.COSMIC_APPLE.get()), ix, iy);
             }
             g.drawString(font, String.valueOf(counts[i]), ix + ICON + 4, by + (bh - font.lineHeight) / 2 + 1, (a << 24) | (SkyPalette.FG & 0xFFFFFF), true);
         }

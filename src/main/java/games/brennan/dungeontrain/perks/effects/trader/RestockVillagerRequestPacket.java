@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.trader;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record RestockVillagerRequestPacket(int containerId) implements CustomPacketPayload {
 
     public static final Type<RestockVillagerRequestPacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "restock_villager_request"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "restock_villager_request"));
 
     public static final StreamCodec<FriendlyByteBuf, RestockVillagerRequestPacket> STREAM_CODEC =
         StreamCodec.of((buf, p) -> buf.writeVarInt(p.containerId), buf -> new RestockVillagerRequestPacket(buf.readVarInt()));

@@ -1,13 +1,14 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.client.EffectCardTooltip;
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.registry.PerkMobEffects;
+import games.brennan.dungeontrain.perks.registry.PerkItems;
+import games.brennan.dungeontrain.client.perks.draw.EffectCardTooltip;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.PerksEffectLines;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
-import games.brennan.dungeontrain.registry.ModItems;
-import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.Font;
@@ -28,10 +29,9 @@ import com.google.common.collect.Ordering;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.perks.PerkEffectIcons;
 import games.brennan.dungeontrain.perks.PerkEffectsView;
-import games.brennan.dungeontrain.registry.effect.SinglePerkEffect;
+import games.brennan.dungeontrain.perks.registry.effect.SinglePerkEffect;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
@@ -43,7 +43,7 @@ import java.util.List;
  * effect list, the name alone in its inventory row (it lasts as long as the perks do), and a hover panel
  * of what each held perk does at its rank, as the perks menu's stat chips.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class PerksEffectClient {
 
     /** Centres a 16-pixel item in vanilla's 24-pixel HUD effect box. */
@@ -68,7 +68,7 @@ public final class PerksEffectClient {
     private PerksEffectClient() {}
 
     private static ItemStack apple() {
-        if (apple == null) apple = new ItemStack(ModItems.COSMIC_APPLE.get());
+        if (apple == null) apple = new ItemStack(PerkItems.COSMIC_APPLE.get());
         return apple;
     }
 
@@ -106,8 +106,8 @@ public final class PerksEffectClient {
             public boolean isVisibleInGui(MobEffectInstance instance) {
                 return !showEach();
             }
-        }, ModMobEffects.PERKS.get());
-        ModMobEffects.PERK_EFFECTS.forEach((perkId, holder) -> event.registerMobEffect(single(perkId), holder.get()));
+        }, PerkMobEffects.PERKS.get());
+        PerkMobEffects.PERK_EFFECTS.forEach((perkId, holder) -> event.registerMobEffect(single(perkId), holder.get()));
     }
 
     /**
@@ -115,7 +115,7 @@ public final class PerksEffectClient {
      * or each until they hold {@link PerkEffectsView#COLLAPSE_AT} perks (counted from their per-perk effects).
      */
     private static boolean showEach() {
-        String view = ClientDisplayConfig.getPerkEffects();
+        String view = PerksClientHost.get().perkEffectsView();
         if (!PerkEffectsView.FEW.equals(view)) return PerkEffectsView.showEach(view, 0);
         var player = Minecraft.getInstance().player;
         int held = 0;
@@ -186,7 +186,7 @@ public final class PerksEffectClient {
     }
 
     private static boolean isPerksEffect(MobEffectInstance instance) {
-        return instance.getEffect().is(ModMobEffects.PERKS.getId()) || perkOf(instance) != null;
+        return instance.getEffect().is(PerkMobEffects.PERKS.getId()) || perkOf(instance) != null;
     }
 
     /** The perks effects' tooltip is {@link #onScreenRender}'s panel: vanilla's text tooltip is emptied. */

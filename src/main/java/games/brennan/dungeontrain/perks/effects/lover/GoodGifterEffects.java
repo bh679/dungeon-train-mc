@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.lover;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.TierOnePerks;
 import games.brennan.dungeontrain.perks.tier1.Friendliness;
@@ -29,7 +29,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * where the perk raises the odds. Server side only; the client sees the usual swing and the
  * server's hearts/smoke particles.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class GoodGifterEffects {
 
     /** Entity event bytes the client turns into heart (tamed) or smoke (not yet) particles. */

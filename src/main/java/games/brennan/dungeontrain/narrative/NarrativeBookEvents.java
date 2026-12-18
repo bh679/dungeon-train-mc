@@ -718,7 +718,7 @@ public final class NarrativeBookEvents {
         long seed = seedFor(ow, uuid, stack);
         // Favourite Author: a share of books come from the authors this player follows, while any are unread.
         Optional<SharedBookPool.PoolBook> chosen =
-            games.brennan.dungeontrain.perks.effects.archivist.follow.FavouriteAuthorBooks.pick(player, ctx, seed);
+            games.brennan.dungeontrain.trainperks.follow.FavouriteAuthorBooks.pick(player, ctx, seed);
         // Book replies: sometimes the next reply in a chain this player has been reading.
         if (chosen.isEmpty()) chosen = games.brennan.dungeontrain.narrative.reply.ReplyLoot.pick(uuid, ctx, seed);
         if (chosen.isEmpty()) chosen = SharedBookSelector.select(pool, fallbackFamily, fallback, ctx, seed);
@@ -766,7 +766,7 @@ public final class NarrativeBookEvents {
         }
         run.markServed(book.id(), run.travelledCarriageIndex()); // per-life dedup + far-behind escape
         // Favourite Author: counted for this life's finds, and the writer offered to the Follow box.
-        games.brennan.dungeontrain.perks.effects.archivist.follow.FollowService.recordFound(
+        games.brennan.dungeontrain.trainperks.follow.FollowService.recordFound(
             player, book.authorToken(), book.author());
         LOGGER.info("[DungeonTrain] PlayerBook: resolved pending placeholder to community book {} (for {})",
             book.id(), player.getName().getString());

@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.perks.effects.warlock.minion;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.train.HeadProfiles;
+import games.brennan.dungeontrain.perks.util.HeadProfiles;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;

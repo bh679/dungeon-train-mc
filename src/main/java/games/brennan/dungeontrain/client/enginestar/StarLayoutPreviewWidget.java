@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.enginestar;
 
-import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
 import net.minecraft.Util;
@@ -41,7 +41,7 @@ public final class StarLayoutPreviewWidget extends AbstractWidget {
         g.fill(x0, y0, x0 + w, y0 + h, BORDER);
         g.fill(x0 + 1, y0 + 1, x0 + w - 1, y0 + h - 1, BACKGROUND);
         PerkTree tree = PerkTreeLoader.get();
-        String choice = ClientDisplayConfig.getStarLayout();
+        String choice = PerksClientHost.get().starLayout();
         if (!choice.equals(builtFor) || layout == null) {
             layout = EngineStarLayout.of(tree, EngineStarLayouts.points(choice));
             builtFor = choice;

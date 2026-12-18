@@ -558,9 +558,9 @@ public final class TrainAssembler {
      * testing aid — {@link FullCarriageSettings#force}), else the seeded draw on the layout weights.
      */
     /** The {@code carriages}-long box at {@code origin} where first-find extras may go. */
-    private static games.brennan.dungeontrain.perks.FirstAppleBoost.Box appleBox(BlockPos origin, CarriageDims dims,
+    private static games.brennan.dungeontrain.trainperks.FirstAppleBoost.Box appleBox(BlockPos origin, CarriageDims dims,
                                                                                int carriages, int pIdx) {
-        return new games.brennan.dungeontrain.perks.FirstAppleBoost.Box(
+        return new games.brennan.dungeontrain.trainperks.FirstAppleBoost.Box(
             net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
                 origin, origin.offset(dims.length() * carriages - 1, dims.height(), dims.width())), pIdx,
             dims.length());
@@ -571,7 +571,7 @@ public final class TrainAssembler {
                                     CarriageGenerationConfig genCfg, int pIdx) {
         net.minecraft.world.level.levelgen.structure.BoundingBox box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
             origin, origin.offset(dims.length() * carriages - 1, dims.height(), dims.width()));
-        return games.brennan.dungeontrain.perks.CosmicAppleDrops.place(level, box, genCfg.seed(), pIdx);
+        return games.brennan.dungeontrain.trainperks.CosmicAppleDrops.place(level, box, genCfg.seed(), pIdx);
     }
 
     private static CarriageLayout layoutFor(ServerLevel level, int anchorPIdx, int groupSize, long seed) {
@@ -712,7 +712,7 @@ public final class TrainAssembler {
         // A rebuild never leases: the relay pool has moved on, so it stands the carriage generated here.
         final boolean groupDrifts = groupBox != null && transitionGroup == null && rebuild == null
             && SharedGroupDrift.drifts(anchorPIdx, groupSize, genCfg.seed(), fullStage,
-                games.brennan.dungeontrain.perks.tier1.DriftChance.bestRank(level));
+                games.brennan.dungeontrain.trainperks.DriftChance.bestRank(level));
         SharedGroupDrift.Pick groupLease = null;
         net.minecraft.nbt.ListTag groupLeaseEnts = null;
         int groupLeaseFuelValue = -1;
@@ -952,17 +952,17 @@ public final class TrainAssembler {
         // containers (-1 = none here). A drawn slot with no free container (or no contents pass) hands the
         // apple on to the next carriage of the group that has one. None until someone has unlocked a perk
         // (CosmicAppleDrops.open), and none while nobody online has a rank left to spend one on (AppleNeed).
-        int appleSlot = games.brennan.dungeontrain.perks.CosmicAppleDrops.open(level.getServer())
-                && games.brennan.dungeontrain.perks.AppleNeed.needed(level.getServer())
-            ? games.brennan.dungeontrain.perks.CosmicAppleDrops.slotFor(genCfg.seed(), anchorPIdx, groupSize) : -1;
+        int appleSlot = games.brennan.dungeontrain.trainperks.CosmicAppleDrops.open(level.getServer())
+                && games.brennan.dungeontrain.trainperks.AppleNeed.needed(level.getServer())
+            ? games.brennan.dungeontrain.trainperks.CosmicAppleDrops.slotFor(genCfg.seed(), anchorPIdx, groupSize) : -1;
         boolean appleOwed = appleSlot >= 0;
         // First apple (FirstAppleBoost): while nobody on the server has taken one, the group is topped up to
         // two apples, in the unshared boxes that ran a contents pass, after the loop.
-        games.brennan.dungeontrain.perks.FirstAppleBoost.Owed firstAppleOwed =
-            games.brennan.dungeontrain.perks.FirstAppleBoost.owed(level.getServer());
-        boolean firstAppleSeeking = firstAppleOwed != games.brennan.dungeontrain.perks.FirstAppleBoost.Owed.NONE;
+        games.brennan.dungeontrain.trainperks.FirstAppleBoost.Owed firstAppleOwed =
+            games.brennan.dungeontrain.trainperks.FirstAppleBoost.owed(level.getServer());
+        boolean firstAppleSeeking = firstAppleOwed != games.brennan.dungeontrain.trainperks.FirstAppleBoost.Owed.NONE;
         // The unshared boxes that ran a contents pass: where a pot apple or a first-find extra may go after the loop.
-        java.util.List<games.brennan.dungeontrain.perks.FirstAppleBoost.Box> appleBoxes = new java.util.ArrayList<>();
+        java.util.List<games.brennan.dungeontrain.trainperks.FirstAppleBoost.Box> appleBoxes = new java.util.ArrayList<>();
         for (int slot = 0; slot < groupSize; slot++) {
             int carriagePIdx = anchorPIdx + slot;
             BlockPos carriageShipyardOrigin = shipyardOrigin.offset(enclosedStartOffset + slot * length, 0, 0);
@@ -1142,14 +1142,14 @@ public final class TrainAssembler {
         }
         if (appleOwed && !appleBoxes.isEmpty()) {
             // No chest took it by the group's last carriage: an empty decorated pot may.
-            appleOwed = !games.brennan.dungeontrain.perks.CosmicAppleDrops.placeInPot(level,
-                appleBoxes.stream().map(games.brennan.dungeontrain.perks.FirstAppleBoost.Box::box).toList(),
+            appleOwed = !games.brennan.dungeontrain.trainperks.CosmicAppleDrops.placeInPot(level,
+                appleBoxes.stream().map(games.brennan.dungeontrain.trainperks.FirstAppleBoost.Box::box).toList(),
                 genCfg.seed(), anchorPIdx);
         }
         if (firstAppleSeeking) {
-            games.brennan.dungeontrain.perks.FirstAppleBoost.placeExtras(level, appleBoxes,
+            games.brennan.dungeontrain.trainperks.FirstAppleBoost.placeExtras(level, appleBoxes,
                 appleSlot >= 0 && !appleOwed, groupSize,
-                firstAppleOwed == games.brennan.dungeontrain.perks.FirstAppleBoost.Owed.MARKERS);
+                firstAppleOwed == games.brennan.dungeontrain.trainperks.FirstAppleBoost.Owed.MARKERS);
         }
         long tAfterContents = AppenderPhases.add(AppenderPhases.Phase.CONTENTS, tAfterAssemble);
         long cAfterContents = AppenderPhases.addCpu(AppenderPhases.Phase.CONTENTS, cPhase);

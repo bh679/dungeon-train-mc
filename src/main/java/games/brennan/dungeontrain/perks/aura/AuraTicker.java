@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.perks.aura;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.net.DungeonTrainNet;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
 import games.brennan.dungeontrain.perks.PerkEffect;
 import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -28,7 +28,7 @@ import java.util.Optional;
  * (Regeneration's heal beat, Absorption's refill) runs at its normal pace rather than restarting each
  * second. A target already holding a stronger or longer copy keeps it.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class AuraTicker {
 
     private static final int PERIOD = 20;
@@ -60,7 +60,7 @@ public final class AuraTicker {
         AuraLadder.Shape shape = def.ladder().shape(rank);
         if (shape.count() == 0) return;
         AuraDraws draws = ensureDraws(player, def, shape);
-        var off = player.getData(ModDataAttachments.PERK_AURA_TOGGLES.get()).off(def.perkId());
+        var off = player.getData(PerkAttachments.PERK_AURA_TOGGLES.get()).off(def.perkId());
 
         int count = Math.min(shape.count(), draws.effects().size());
         int maxRange = 0;
@@ -99,12 +99,12 @@ public final class AuraTicker {
 
     /** Roll the player's draws forward to {@code shape}; stores and syncs only when something new was rolled. */
     private static AuraDraws ensureDraws(ServerPlayer player, AuraDef def, AuraLadder.Shape shape) {
-        AuraState.Draws all = player.getData(ModDataAttachments.PERK_AURA_DRAWS.get());
+        AuraState.Draws all = player.getData(PerkAttachments.PERK_AURA_DRAWS.get());
         AuraDraws before = all.of(def.perkId());
-        var off = player.getData(ModDataAttachments.PERK_AURA_TOGGLES.get()).off(def.perkId());
+        var off = player.getData(PerkAttachments.PERK_AURA_TOGGLES.get()).off(def.perkId());
         AuraDraws after = AuraRoller.extend(def, before, shape, off, bound -> player.getRandom().nextInt(bound));
         if (!after.equals(before)) {
-            player.setData(ModDataAttachments.PERK_AURA_DRAWS.get(), all.with(def.perkId(), after));
+            player.setData(PerkAttachments.PERK_AURA_DRAWS.get(), all.with(def.perkId(), after));
             sync(player);
         }
         return after;
@@ -113,15 +113,15 @@ public final class AuraTicker {
     /** A switched-on/off request from the player's menu. Only an effect they have drawn can flip. */
     public static void toggle(ServerPlayer player, String auraId, ResourceLocation effect) {
         if (Auras.of(auraId) == null) return;
-        if (!player.getData(ModDataAttachments.PERK_AURA_DRAWS.get()).of(auraId).effects().contains(effect)) return;
-        AuraState.Toggles toggles = player.getData(ModDataAttachments.PERK_AURA_TOGGLES.get());
-        player.setData(ModDataAttachments.PERK_AURA_TOGGLES.get(), toggles.flipped(auraId, effect));
+        if (!player.getData(PerkAttachments.PERK_AURA_DRAWS.get()).of(auraId).effects().contains(effect)) return;
+        AuraState.Toggles toggles = player.getData(PerkAttachments.PERK_AURA_TOGGLES.get());
+        player.setData(PerkAttachments.PERK_AURA_TOGGLES.get(), toggles.flipped(auraId, effect));
         sync(player);
     }
 
     public static void sync(ServerPlayer player) {
-        DungeonTrainNet.sendTo(player, new AuraSyncPacket(
-            player.getData(ModDataAttachments.PERK_AURA_DRAWS.get()),
-            player.getData(ModDataAttachments.PERK_AURA_TOGGLES.get())));
+        PacketDistributor.sendToPlayer(player, new AuraSyncPacket(
+            player.getData(PerkAttachments.PERK_AURA_DRAWS.get()),
+            player.getData(PerkAttachments.PERK_AURA_TOGGLES.get())));
     }
 }

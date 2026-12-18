@@ -1,9 +1,8 @@
 package games.brennan.dungeontrain.perks.effects.lover;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.cheat.RunIntegrity;
-import games.brennan.dungeontrain.net.AbandonRunPacket;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.tank.TankTotemPerk;
 import net.minecraft.nbt.CompoundTag;
@@ -29,12 +28,12 @@ import org.slf4j.Logger;
  *
  * <p>HIGH priority, so a saved death is cancelled before DT's death reporters see it.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class SaveAllyEffects {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    static final String READY_AT_TAG = DungeonTrain.MOD_ID + ":perk_save_ally_ready_at";
+    static final String READY_AT_TAG = PerksMod.NAMESPACE + ":perk_save_ally_ready_at";
     private static final byte TOTEM_ENTITY_EVENT = 35;
     private static final float SAVED_HEALTH = 2.0F;
     private static final int REGEN_TICKS = 900;
@@ -67,7 +66,7 @@ public final class SaveAllyEffects {
     /** What a real totem also refuses: void and {@code /kill}, and every DT abandon cause. */
     static boolean canSave(DamageSource source) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        return !AbandonRunPacket.isAbandonCause(source);
+        return !PerksHost.get().isAbandonedRun(source);
     }
 
     private static ServerPlayer nearestReadyLover(ServerLevel level, LivingEntity victim, long now) {
@@ -80,7 +79,7 @@ public final class SaveAllyEffects {
             int range = SaveAllyMath.range(rank);
             double dist = p.distanceToSqr(victim);
             if (dist > (double) range * range || dist >= bestDist) continue;
-            if (!isReady(p.getPersistentData(), now) || RunIntegrity.isCheated(p)) continue;
+            if (!isReady(p.getPersistentData(), now) || PerksHost.get().isFreePlay(p)) continue;
             if (!LoverFriends.isFriendKind(p, victim)) continue;
             best = p;
             bestDist = dist;

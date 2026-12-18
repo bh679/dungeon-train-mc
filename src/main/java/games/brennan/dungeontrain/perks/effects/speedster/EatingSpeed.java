@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.speedster;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
  * <p>{@code LivingEntityUseItemEvent.Start} fires on both sides when the use begins, and the rank is the
  * synced one on the client, so the hand animation and the server's finish keep in step.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class EatingSpeed {
 
     private EatingSpeed() {}

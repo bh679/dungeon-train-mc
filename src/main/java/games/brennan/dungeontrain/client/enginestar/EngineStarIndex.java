@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The Engine Stars loaded on this client, by block position (plot position for one on a carriage). Fed by
- * {@link games.brennan.dungeontrain.block.entity.EngineStarBlockEntity} as it loads and goes, read by the
+ * {@code block/entity/EngineStarBlockEntity} as it loads and goes, read by the
  * renderer and the star picker. Free of client-only imports, so a stray server-side class load is harmless.
  */
 public final class EngineStarIndex {

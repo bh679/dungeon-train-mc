@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.client.PerkClientState;
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkStatePacket;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
+import games.brennan.dungeontrain.client.perks.state.PerkClientState;
+import games.brennan.dungeontrain.perks.net.PerkStatePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -39,7 +39,7 @@ public final class Perks {
     /** The whole state, for menus and the command. Never null; empty while perks are off ({@link PerksGate}). */
     public static PerkState state(Player player) {
         if (player == null || !PerksGate.isOn(player)) return PerkState.EMPTY;
-        if (player instanceof ServerPlayer sp) return sp.getData(ModDataAttachments.PERK_STATE.get());
+        if (player instanceof ServerPlayer sp) return sp.getData(PerkAttachments.PERK_STATE.get());
         if (player.level().isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
             return PerkClientState.stateFor(player);
         }
@@ -97,7 +97,7 @@ public final class Perks {
 
     /** Push the current state to the owning client. */
     public static void sync(ServerPlayer player) {
-        DungeonTrainNet.sendTo(player, new PerkStatePacket(state(player), PerksGate.isOn()));
+        PacketDistributor.sendToPlayer(player, new PerkStatePacket(state(player), PerksGate.isOn()));
     }
 
     /** Called by the lifecycle once a fresh player entity has its state synced. */
@@ -110,7 +110,7 @@ public final class Perks {
         if (!PerksGate.isOn()) return;
         PerkState prev = state(player);
         if (prev.equals(next)) return;
-        player.setData(ModDataAttachments.PERK_STATE.get(), next);
+        player.setData(PerkAttachments.PERK_STATE.get(), next);
         sync(player);
         fireChanges(player, prev, next);
     }

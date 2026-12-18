@@ -236,7 +236,7 @@ public final class CarriageBlockSnapshot {
                         BlockState state = uploadable(section.get(abs.getX() & 15, abs.getY() & 15, abs.getZ() & 15));
                         if (state.isAir()) continue;
                         CompoundTag beTag = blockEntities.get(abs.asLong());
-                        if (games.brennan.dungeontrain.perks.effects.builder.BonusBlocksChest.isBonusChestTag(beTag)) continue;
+                        if (games.brennan.dungeontrain.trainperks.builder.BonusBlocksChest.isBonusChestTag(beTag)) continue;
                         CompoundTag cell = new CompoundTag();
                         cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                         cell.put("s", NbtUtils.writeBlockState(state));
@@ -708,7 +708,7 @@ public final class CarriageBlockSnapshot {
      */
     static BlockState uploadable(BlockState state, java.util.function.Supplier<BlockEntity> entity) {
         if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
-                && games.brennan.dungeontrain.perks.effects.builder.BonusBlocksChest.isBonusChest(entity.get())) {
+                && games.brennan.dungeontrain.trainperks.builder.BonusBlocksChest.isBonusChest(entity.get())) {
             return Blocks.AIR.defaultBlockState(); // a Bonus Blocks chest is the players', never the build's
         }
         if (state.getBlock() instanceof games.brennan.dungeontrain.block.mail.MailboxBlock) {

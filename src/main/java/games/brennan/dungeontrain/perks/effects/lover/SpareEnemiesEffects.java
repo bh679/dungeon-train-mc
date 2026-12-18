@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.lover;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.PerkOverflow;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.playermob.entity.PlayerMobEntity;
@@ -52,11 +52,11 @@ import java.util.UUID;
  * <p>The spared mark is on the mob's persistent data, so a mob saved and reloaded mid-flight vanishes
  * when it loads, and a spared mob killed while fleeing drops no XP a second time.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class SpareEnemiesEffects {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    static final String SPARED_TAG = DungeonTrain.MOD_ID + ":spared_by";
+    static final String SPARED_TAG = PerksMod.NAMESPACE + ":spared_by";
 
     /** A mob in flight: who spared it and the game time it vanishes. */
     private record Flight(Mob mob, UUID sparer, long vanishAt) {}

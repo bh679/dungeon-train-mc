@@ -8,7 +8,7 @@ import games.brennan.dungeontrain.narrative.BookCopy;
 import games.brennan.dungeontrain.narrative.BookVoteTag;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.archivist.ArchivistPerks;
-import games.brennan.dungeontrain.perks.effects.archivist.VoteWeight;
+import games.brennan.dungeontrain.trainperks.VoteWeight;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;

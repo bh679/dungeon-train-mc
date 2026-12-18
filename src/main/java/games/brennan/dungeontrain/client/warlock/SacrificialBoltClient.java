@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.client.warlock;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.effects.warlock.SacrificialBoltPacket;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
 import net.minecraft.client.Minecraft;
@@ -29,7 +29,7 @@ import java.util.Random;
  * in pitch as the bolt thickens; the sky flashes longer for more bolts. Client only: nothing in the world
  * is touched.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class SacrificialBoltClient {
 
     /** How long a bolt shows, in ticks; it flickers through new shapes as vanilla's does. */

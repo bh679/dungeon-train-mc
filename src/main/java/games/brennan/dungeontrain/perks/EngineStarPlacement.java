@@ -1,11 +1,11 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.perks.block.OwnedStar;
+import games.brennan.dungeontrain.perks.block.PerkBlocks;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.registry.ModBlocks;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +35,7 @@ import java.util.UUID;
  * logout. On a carriage it goes
  * into the carriage's plot, so it rides with the train. One per player: a new apple moves it.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class EngineStarPlacement {
 
     private static final Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
@@ -71,7 +71,7 @@ public final class EngineStarPlacement {
         BlockPos cell = cellOf(frame, player);
         BlockState here = level.getBlockState(cell);
         EngineStarSpot old = spot(player);
-        if (here.is(ModBlocks.ENGINE_STAR.get())) {
+        if (here.is(PerkBlocks.ENGINE_STAR.get())) {
             // Already standing on one (this player's last, or anyone's): it is theirs now, unspent.
             if (old.placed() && !sameSpot(old, level, frameId, cell)) remove(player);
             remember(player, level, frameId, cell);
@@ -87,7 +87,7 @@ public final class EngineStarPlacement {
             return false;
         }
         remove(player);
-        if (!level.setBlock(target, ModBlocks.ENGINE_STAR.get().defaultBlockState(), Block.UPDATE_ALL)) {
+        if (!level.setBlock(target, PerkBlocks.ENGINE_STAR.get().defaultBlockState(), Block.UPDATE_ALL)) {
             LOGGER.info("[DungeonTrain] Could not set an Engine Star at {} for {}", target, player.getGameProfile().getName());
             return false;
         }
@@ -160,7 +160,7 @@ public final class EngineStarPlacement {
     }
 
     private static void tagOwner(ServerLevel level, BlockPos cell, ServerPlayer player) {
-        if (level.getBlockEntity(cell) instanceof games.brennan.dungeontrain.block.entity.EngineStarBlockEntity be) {
+        if (level.getBlockEntity(cell) instanceof OwnedStar be) {
             be.setOwner(player.getUUID());
         }
     }
@@ -202,17 +202,17 @@ public final class EngineStarPlacement {
     }
 
     private static void remember(ServerPlayer player, ServerLevel level, UUID frameId, BlockPos cell) {
-        player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.at(level.dimension(), frameId, cell.asLong()));
+        player.setData(PerkAttachments.ENGINE_STAR.get(), EngineStarSpot.at(level.dimension(), frameId, cell.asLong()));
     }
 
     static EngineStarSpot spot(ServerPlayer player) {
-        return player.getData(ModDataAttachments.ENGINE_STAR.get());
+        return player.getData(PerkAttachments.ENGINE_STAR.get());
     }
 
     /** A perk point went in: the star goes once the player walks off. */
     public static void markSpent(ServerPlayer player) {
         EngineStarSpot s = spot(player);
-        if (s.placed() && !s.spent()) player.setData(ModDataAttachments.ENGINE_STAR.get(), s.withSpent());
+        if (s.placed() && !s.spent()) player.setData(PerkAttachments.ENGINE_STAR.get(), s.withSpent());
     }
 
     /** Take the star away (if it is still there) and forget it. */
@@ -226,7 +226,7 @@ public final class EngineStarPlacement {
                 && level.isLoaded(BlockPos.of(s.pos())) && isStar(level, s)) {
             level.setBlock(BlockPos.of(s.pos()), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
-        player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
+        player.setData(PerkAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
     }
 
     @SubscribeEvent
@@ -244,11 +244,11 @@ public final class EngineStarPlacement {
         if (s.subLevel().isPresent() && sub == null || !level.isLoaded(pos)) {
             // its carriage has gone, or it is out of loaded range: forget it (the block, if any is left,
             // clears itself when it next loads)
-            player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
+            player.setData(PerkAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
             return;
         }
         if (!isStar(level, s)) { // replaced by something else: nothing left to take away
-            player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
+            player.setData(PerkAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
             return;
         }
         if (EngineStarSpot.shouldRemove(s, distanceFromCell(player, sub, pos), worldDistance(player, sub, pos),
@@ -277,12 +277,12 @@ public final class EngineStarPlacement {
             remove(player);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Could not remove {}'s Engine Star", player.getGameProfile().getName(), e);
-            player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
+            player.setData(PerkAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
         }
     }
 
     private static boolean isStar(ServerLevel level, EngineStarSpot s) {
-        return level.getBlockState(BlockPos.of(s.pos())).is(ModBlocks.ENGINE_STAR.get());
+        return level.getBlockState(BlockPos.of(s.pos())).is(PerkBlocks.ENGINE_STAR.get());
     }
 
     /** The player's feet to the cell's bottom centre, in the carriage's frame when it has one. */

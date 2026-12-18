@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.ThrowableItems;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
@@ -35,7 +35,7 @@ import java.util.Optional;
  * so it follows a resource pack, and is built once per resource reload; a skull has none, so its is
  * {@link SkullShape}'s. Drawn before the item, under it.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ThrowableOutline {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -103,7 +103,7 @@ public final class ThrowableOutline {
         for (int i = 0; i < alphas.length; i++) {
             glow.setPixelRGBA(i % side, i / side, Math.round(alphas[i] * 255f) << 24 | PURPLE_BGR);
         }
-        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dynamic/throwable_outline/" + id.getPath());
+        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "dynamic/throwable_outline/" + id.getPath());
         Minecraft.getInstance().getTextureManager().register(texture, new DynamicTexture(glow));
         return new Glow(texture, side);
     }

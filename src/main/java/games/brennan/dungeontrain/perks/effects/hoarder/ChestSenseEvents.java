@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.perks.effects.hoarder;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.registry.PerkMobEffects;
 import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -32,7 +32,7 @@ import java.util.List;
  * <p>It also stamps {@link ChestSense#OPENED_KEY} on any container a player right-clicks, for anyone,
  * perk or not, so an opened container stops glowing for everyone.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class ChestSenseEvents {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ChestSenseEvents.class);
@@ -106,7 +106,7 @@ public final class ChestSenseEvents {
         List<ChestSense.Sensed> found = ChestSense.scan(player.serverLevel(), player, player.getEyePosition(), range);
         PacketDistributor.sendToPlayer(player, new ChestSensePacket(ChestSense.glowTicks(), (float) range, found));
         // Shown for as long as the outlines glow: ambient, no swirl, icon on.
-        player.addEffect(new MobEffectInstance(ModMobEffects.CHEST_SENSE, ChestSense.glowTicks(), 0, true, false, true));
+        player.addEffect(new MobEffectInstance(PerkMobEffects.CHEST_SENSE, ChestSense.glowTicks(), 0, true, false, true));
         player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6F, 1.4F);
     }
 }

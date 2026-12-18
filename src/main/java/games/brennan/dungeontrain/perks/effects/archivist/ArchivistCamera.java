@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.perks.effects.archivist;
 
-import games.brennan.dungeontrain.compat.FineInstantSlide;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
+import games.brennan.dungeontrain.perks.compat.FineInstantSlide;
 import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
 import io.github.mortuusars.exposure_polaroid.world.item.camera.InstantCameraAttachment;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -29,9 +29,9 @@ public final class ArchivistCamera {
         if (!games.brennan.dungeontrain.perks.PerksGate.isOn()) return;
         if (tag(camera).contains(NBT_EXTRA_SHOTS, Tag.TAG_INT)) return;
         int rank = Perks.rank(player, ArchivistPerks.EXTRA_CAM_SHOTS);
-        int used = player.getData(ModDataAttachments.PERK_CAMERAS_USED);
+        int used = player.getData(PerkAttachments.PERK_CAMERAS_USED);
         int extra = ExtraCamShots.extraShots(rank, used);
-        player.setData(ModDataAttachments.PERK_CAMERAS_USED, used + 1);
+        player.setData(PerkAttachments.PERK_CAMERAS_USED, used + 1);
         CustomData.update(DataComponents.CUSTOM_DATA, camera, t -> t.putInt(NBT_EXTRA_SHOTS, extra));
     }
 

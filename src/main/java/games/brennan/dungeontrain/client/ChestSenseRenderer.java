@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.client.ChestSenseGlow;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -7,7 +9,6 @@ import dev.ryanhcode.sable.api.sublevel.ClientSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.effects.hoarder.ChestSense;
 import games.brennan.dungeontrain.perks.effects.hoarder.ChestSenseClientState;
 import games.brennan.dungeontrain.perks.effects.hoarder.ChestSenseRarity;
@@ -56,7 +57,7 @@ import java.util.UUID;
  * {@link ClientSubLevel#renderPose(float)}, the pose Sable draws the carriage with, so the glow rides a
  * moving train exactly.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ChestSenseRenderer {
 
     /** Particles in the ring, spread evenly around the player. */

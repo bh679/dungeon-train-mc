@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.knight;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
  * skeleton's hit is not) is cut to leave the mob at half a heart. The aura itself runs in
  * {@link games.brennan.dungeontrain.perks.aura.AuraTicker}.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class DebuffAuraEvents {
 
     /** Health the aura's Wither never takes a mob below: half a heart. */

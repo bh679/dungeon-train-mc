@@ -7,7 +7,7 @@ import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
  * no {@code ThrowKind} because the perk adds no damage or effect to its hit, only the swap ({@link PearlSwapEvents}).
  *
  * <p>The names are saved ({@link GlobalThrowsSeen}) and the order is sent
- * ({@link games.brennan.dungeontrain.net.ThrowsSeenSyncPacket}): don't rename one.</p>
+ * ({@link games.brennan.dungeontrain.perks.net.ThrowsSeenSyncPacket}): don't rename one.</p>
  */
 public enum PerkThrow {
     SNOWBALL(ThrowKind.SNOWBALL),

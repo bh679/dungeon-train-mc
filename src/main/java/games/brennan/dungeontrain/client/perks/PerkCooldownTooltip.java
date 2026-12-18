@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.registry.effect.PerkCooldownEffect;
+import games.brennan.dungeontrain.perks.PerksMod;
+import games.brennan.dungeontrain.perks.registry.effect.PerkCooldownEffect;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.event.GatherEffectScreenTooltipsEvent;
  * While the perk recharges: vanilla's name and time left, plus the {@code .description} line saying what
  * the end of the cooldown brings back. Once ready: "Totem Ready" and the {@code .ready.description} line.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class PerkCooldownTooltip {
 
     private PerkCooldownTooltip() {}

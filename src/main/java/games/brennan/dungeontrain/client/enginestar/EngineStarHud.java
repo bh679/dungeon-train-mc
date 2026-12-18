@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.enginestar;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.EngineStarDetails;
 import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.Util;
@@ -18,11 +18,11 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * The details bar over the hotbar while an Engine Star's star is looked at (or kept by a first click),
  * fading in and out like the constellation carpet's.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class EngineStarHud {
 
     private static final ResourceLocation LAYER =
-        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "engine_star_details_bar");
+        ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "engine_star_details_bar");
     /** How long the bar takes to fade in or out. */
     static final long FADE_MS = 180;
 

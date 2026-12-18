@@ -26,7 +26,7 @@ one reader: `scripts/release-notes/notify-perks-channel.py` (a release.yml step)
 Discord channel only Value Adders can see (`DISCORD_PERKS_WEBHOOK_URL` secret; unset → skipped). `scripts/release-notes/held.py launch <batch>` (in the PR that
 switches the feature on) moves them into `unreleased/`, restamped to the launch version, and
 deletes `batch.json`; `version-bump.yml` then bumps main once per owed bump. Today:
-`held/perks/` (21 entries, 21 bumps), launched by also flipping `PerksGate.LAUNCHED`.
+`held/perks/` (21 entries, 21 bumps), launched by also flipping `PerksLaunch.LAUNCHED`.
 
 Every script reads and writes through `changelog_io.load_changelog` / `save_changelog`, which
 present one merged `entries` list (ledger first, then the unreleased files ordered by `date`, `id`)

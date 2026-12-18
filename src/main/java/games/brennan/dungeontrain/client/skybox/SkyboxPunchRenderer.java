@@ -492,7 +492,7 @@ public final class SkyboxPunchRenderer {
 
         double height = heightOf(sky);
         int quads = emitMainWorld(builder, frustumMatrix, frustum, cam, snapshot.main().get(sky), height,
-            games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.appliesTo(sky));
+            sky.sinksOntoShortBlocks());
         quads += emitSubLevels(builder, frustumMatrix, frustum, cam, snapshot, subLevels, sky, partialTick, height);
         // The sunk zone's lid reveals the live sky over the attic; it gates itself per frame.
         if (sky == SkyboxSky.LIVE) quads += SunkLidSkyPlane.emit(builder, frustumMatrix, frustum, cam);
@@ -511,7 +511,7 @@ public final class SkyboxPunchRenderer {
     /** How tall a variant's hole is, in blocks: the constellation window is carpet-thin. */
     static double heightOf(SkyboxSky sky) {
         return switch (sky) {
-            case CONSTELLATION -> games.brennan.dungeontrain.block.ConstellationBlocks.WINDOW_HEIGHT;
+            case CONSTELLATION -> games.brennan.dungeontrain.perks.block.ConstellationBlocks.WINDOW_HEIGHT;
             case ENGINE_STAR -> SkyboxSky.ENGINE_STAR_HEIGHT;
             default -> 1.0;
         };
@@ -595,7 +595,7 @@ public final class SkyboxPunchRenderer {
                 int bx = BlockPos.getX(positions[i]);
                 int by = BlockPos.getY(positions[i]);
                 int bz = BlockPos.getZ(positions[i]);
-                double sink = games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.appliesTo(sky)
+                double sink = sky.sinksOntoShortBlocks()
                     ? games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.sink(positions[i], sub) : 0;
 
                 double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;

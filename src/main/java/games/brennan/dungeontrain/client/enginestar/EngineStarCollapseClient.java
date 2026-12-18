@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.enginestar;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.registry.ModBlocks;
+import games.brennan.dungeontrain.perks.block.PerkBlocks;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * on every other one that sees it go, but never for the plain take-away (walking off after spending, a
  * logout), which still just ends the view.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class EngineStarCollapseClient {
 
     /** One fall: where, when it began, and the cluster's turn then (it stops turning). */
@@ -41,7 +41,7 @@ public final class EngineStarCollapseClient {
                 start(pos);
                 return false; // the glass break particles still play
             }
-        }, ModBlocks.ENGINE_STAR.get());
+        }, PerkBlocks.ENGINE_STAR.get());
     }
 
     static void start(BlockPos pos) {

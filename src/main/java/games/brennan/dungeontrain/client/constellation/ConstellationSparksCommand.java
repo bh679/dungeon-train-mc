@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.constellation;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -17,7 +18,7 @@ import java.util.Locale;
  * the sparks along the constellation's tear move ({@link ConstellationCrack.Flow}); with no argument
  * it says the current one. Client-side, not persisted; a restart is back on outward.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationSparksCommand {
 
     public static final String ROOT = "dungeontrain-debug-constellation-sparks";
@@ -26,7 +27,7 @@ public final class ConstellationSparksCommand {
 
     @SubscribeEvent
     public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
-        if (!DungeonTrain.isDevBuild()) return;
+        if (!PerksHost.get().isDevBuild()) return;
         var root = Commands.literal(ROOT).executes(ctx -> report(ctx.getSource()));
         for (ConstellationCrack.Flow flow : ConstellationCrack.Flow.values()) {
             root.then(Commands.literal(flow.name().toLowerCase(Locale.ROOT)).executes(ctx -> {

@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.client.DeathScreenText;
+import games.brennan.dungeontrain.client.perks.draw.DeathScreenText;
 import games.brennan.dungeontrain.perks.PerkTree;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.perks.PerkRegistry;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.PerkTree;
@@ -412,13 +414,13 @@ final class PerkDetailsBar {
         g.pose().pushPose();
         g.pose().translate(x, y3 - 1, 0);
         g.pose().scale(0.5F, 0.5F, 1F);
-        g.renderItem(new net.minecraft.world.item.ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()), 0, 0);
+        g.renderItem(new net.minecraft.world.item.ItemStack(PerkItems.COSMIC_APPLE.get()), 0, 0);
         g.pose().popPose();
         g.drawString(font, Component.translatable(KEY + "engine.apples"), tx, y3, ((int) (a * 0.85) << 24) | (SkyPalette.FG & 0xFFFFFF), false);
     }
 
     /** Favourite Author's "Following N (M active)" button, where it was last drawn; null when not shown. */
-    private FollowingChip.Hit followingHit;
+    private DetailChip.Hit followingHit;
     /** The perk's second screen, in the details' place while open. */
     private final PerkPaneHost panes = new PerkPaneHost();
 
@@ -554,11 +556,11 @@ final class PerkDetailsBar {
         int chipsEnd = stats.isEmpty() && icons.isEmpty() ? x
             : renderStats(g, stats, icons, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
         followingHit = null;
-        if (FollowingChip.shows(p.id(), snap.unlockLevel(p.id()))) {
+        if (PerksClientHost.get().showsCardButton(p.id(), snap.unlockLevel(p.id()))) {
             // on the free line under the description when there is one, else after the chips
             boolean lineFree = shown < room;
             int fy = lineFree ? dy + shown * LINE - 1 : chipY;
-            followingHit = FollowingChip.render(g, font, lineFree ? x : chipsEnd, fy, lineFree ? contentRight : chipRight,
+            followingHit = PerksClientHost.get().drawCardButton(g, font, lineFree ? x : chipsEnd, fy, lineFree ? contentRight : chipRight,
                 CHIP_H, CHIP_PAD, a, mouseX, mouseY);
         }
         panes.renderButton(g, font, pane, contentRight, chipY, CHIP_H, CHIP_PAD, a, mouseX, mouseY);
@@ -694,7 +696,7 @@ final class PerkDetailsBar {
         if (paneShown()) return false;
         if (perk != null && AuraChips.click(perk.id(), mx, my)) return true;
         if (followingHit != null && followingHit.contains(mx, my)) {
-            FollowingChip.open();
+            PerksClientHost.get().openCardButton();
             return true;
         }
         if (unlockOnly || !overGraph(mx, my)) return false;

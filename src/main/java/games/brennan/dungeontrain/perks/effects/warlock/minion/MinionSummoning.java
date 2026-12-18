@@ -1,13 +1,11 @@
 package games.brennan.dungeontrain.perks.effects.warlock.minion;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import games.brennan.adventureitemnames.api.NameComposer;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.config.DungeonTrainConfig;
-import games.brennan.dungeontrain.difficulty.DifficultyApplier;
-import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
 import games.brennan.playermob.entity.PlayerMobEntity;
@@ -49,7 +47,7 @@ import java.util.regex.Pattern;
  * the head and summons its owner as a minion. Runs after the clicked block has had its say, so chests
  * and doors still open, and after every guard that refuses the click outright.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class MinionSummoning {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -132,7 +130,7 @@ public final class MinionSummoning {
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(pos)), MobSpawnType.COMMAND, group);
         mob.setBaby(false);
         if (mob instanceof PlayerMobEntity player) dress(player, profile);
-        rollGear(level, mob);
+        PerksHost.get().rollGear(level, mob);
         return mob;
     }
 
@@ -159,15 +157,6 @@ public final class MinionSummoning {
     private static void wear(PlayerMobEntity mob, MinionHeads.Skin skin) {
         mob.setSkinTextureUrl(skin.url());
         mob.setSkinSlim(skin.slim());
-    }
-
-    /** The gear a carriage mob of this kind would roll at the train's current level; no potion effects. */
-    private static void rollGear(ServerLevel level, Mob mob) {
-        if (!DungeonTrainConfig.getDifficultyEnabled()) return;
-        DifficultyApplier.StatScaling scaling = mob instanceof PlayerMobEntity ? DifficultyApplier.StatScaling.FULL
-            : DungeonTrainConfig.getDifficultyScaleHostileGearPastCap() ? DifficultyApplier.StatScaling.PAST_MATERIAL_CAP
-            : DifficultyApplier.StatScaling.NONE;
-        DifficultyApplier.apply(mob, DifficultyProgression.maxTravelledCarriageIndex(level), mob.getRandom(), false, scaling);
     }
 
     /** A made-up name from Adventure Item Names; the mob's own kind if that fails. */

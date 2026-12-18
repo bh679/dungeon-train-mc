@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.enginestar;
 
+import games.brennan.dungeontrain.perks.block.PerkBlocks;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
@@ -39,7 +40,7 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
         Pose3dc pose = sub == null ? null : sub.renderPose(partialTick);
         double turn = spin + rise.spin(); // whirling as it spreads out
         double cos = Math.cos(turn), sin = Math.sin(turn);
-        double floor = games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR_HEIGHT;
+        double floor = PerkBlocks.STAR_HEIGHT;
         // the cell's bottom as drawn: down on a carpet or slab the star was put on top of, so the whole
         // scene (window top, rise, eye height, the fall's floor) sits on it rather than over it
         double base = block.getY()

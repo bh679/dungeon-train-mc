@@ -1,8 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -16,23 +15,20 @@ import org.slf4j.Logger;
 
 /**
  * Whether perks are switched on. Perks are soft launched: off for everyone, on only in a perks test
- * world ({@link DungeonTrainWorldData#isPerksTest}), which approved testers start from the title
+ * world ({@link PerksHost#isPerksTestWorld}), which approved testers start from the title
  * screen. Every perk surface asks here: perk effects ({@link Perks#state}), buying, the points chat
  * line, the perks menu and its buttons, the perks death screen, cosmic apples and tribute rooms.
  *
- * <p>Launch day flips {@link #LAUNCHED} to {@code true} and perks are on in every world.</p>
+ * <p>Launch day flips {@link PerksHost#launched} to {@code true} and perks are on in every world.</p>
  *
  * <p>The server side mirrors the world flag into a static at overworld load (as
  * {@code KeepInventoryIntegrity} does), so the hot paths never touch SavedData. The client side
- * learns it with every {@link games.brennan.dungeontrain.net.PerkStatePacket}.</p>
+ * learns it with every {@link games.brennan.dungeontrain.perks.net.PerkStatePacket}.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PerksGate {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-
-    /** Perks are live for everyone. False until the launch. */
-    public static final boolean LAUNCHED = false;
 
     /**
      * The save profile perks test worlds use for both perk unlocks and advancements, apart from every
@@ -51,7 +47,7 @@ public final class PerksGate {
 
     /** Server side: are perks on in the loaded world? */
     public static boolean isOn() {
-        return LAUNCHED || testWorld;
+        return PerksHost.get().launched() || testWorld;
     }
 
     /** Server side: is the loaded world a perks test world (Test mode: perks on, off the record, its own profile)? */
@@ -68,7 +64,7 @@ public final class PerksGate {
 
     /** Client side: did the server say perks are on in this world? */
     public static boolean isOnClient() {
-        return LAUNCHED || clientOn;
+        return PerksHost.get().launched() || clientOn;
     }
 
     /** Client side: the server's answer, from a {@code PerkStatePacket}. */
@@ -83,7 +79,7 @@ public final class PerksGate {
 
     /** Called by {@code WorldLifecycleEvents} once it has made this new world a perks test world. */
     public static void markTestWorld(ServerLevel overworld) {
-        DungeonTrainWorldData.get(overworld).markPerksTest();
+        PerksHost.get().markPerksTestWorld(overworld);
         testWorld = true;
         LOGGER.info("[DungeonTrain] New perks test world: Test mode (perks on, off the record).");
     }
@@ -93,7 +89,7 @@ public final class PerksGate {
         if (!(event.getLevel() instanceof ServerLevel overworld)) return;
         if (!overworld.dimension().equals(Level.OVERWORLD)) return;
         // Never lowers it: WorldLifecycleEvents may have marked this new world first.
-        if (DungeonTrainWorldData.get(overworld).isPerksTest()) testWorld = true;
+        if (PerksHost.get().isPerksTestWorld(overworld)) testWorld = true;
         if (testWorld) LOGGER.info("[DungeonTrain] Perks test world: Test mode (perks on, off the record).");
     }
 

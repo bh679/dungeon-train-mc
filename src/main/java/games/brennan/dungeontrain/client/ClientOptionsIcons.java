@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.SettingsRowList.Icon;
 import games.brennan.dungeontrain.registry.ModItems;
@@ -91,7 +92,7 @@ final class ClientOptionsIcons {
             case CATCH_UP_BURST -> Icon.item(Items.MINECART);
             case DROP_UNTOUCHED_WORLD_GEN -> Icon.item(Items.GRASS_BLOCK);
             case STAR_LAYOUT -> Icon.item(Items.NETHER_STAR);
-            case PERK_EFFECTS -> Icon.item(ModItems.COSMIC_APPLE.get());
+            case PERK_EFFECTS -> Icon.item(PerkItems.COSMIC_APPLE.get());
 
             case LIVESTREAM -> Icon.item(ModItems.LIVE_HEADPIECE.get());
             case FFMPEG -> Icon.item(Items.HOPPER);

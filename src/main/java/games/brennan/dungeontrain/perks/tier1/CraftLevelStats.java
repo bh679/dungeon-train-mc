@@ -1,15 +1,12 @@
 package games.brennan.dungeontrain.perks.tier1;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
 import games.brennan.adventureitemstats.api.StatsModifier;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.difficulty.DifficultyProgression;
-import games.brennan.dungeontrain.difficulty.ItemStatLevelScaling;
-import games.brennan.dungeontrain.net.CraftLevelTierPacket;
+import games.brennan.dungeontrain.perks.net.CraftLevelTierPacket;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.TierOnePerks;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
-import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -63,7 +60,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * the way found gear does: between vanilla and {@code ItemStatLevelScaling.maxDurabilityFactor}. A
  * combine needs nothing here, as vanilla already gives it the higher max of the two.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class CraftLevelStats {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -178,10 +175,7 @@ public final class CraftLevelStats {
 
     /** The difficulty tier of the carriage the player stands in, falling back to their travelled tier. */
     public static int levelTierFor(ServerPlayer player) {
-        Integer pIdx = TrainCarriageAppender.lastCarriageIndex(player.getUUID());
-        if (pIdx != null) return DifficultyProgression.positionTier(pIdx);
-        int travelled = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).travelledCarriageIndex();
-        return DifficultyProgression.tierForTravelled(DifficultyProgression.effectiveTravelled(travelled));
+        return PerksHost.get().levelTier(player);
     }
 
     /** Stamp {@code stack} as if looted at {@code tier}, never below vanilla. Returns the tier applied (0 = untouched). */
@@ -193,7 +187,7 @@ public final class CraftLevelStats {
         // BakedItemStats rerolls). Setting them rather than removing the component matters: a
         // sword keeps its stats only in that component, and AIS reads nothing once it is gone.
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, vanilla);
-        StatsModifier.applyStats(stack, rng, ItemStatLevelScaling.primaryStatBonus(stack, tier));
+        StatsModifier.applyStats(stack, rng, PerksHost.get().statBonus(stack, tier));
         ItemAttributeModifiers rolled = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, vanilla);
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, floored(vanilla, rolled));
         return tier;
@@ -206,7 +200,7 @@ public final class CraftLevelStats {
      */
     public static void rollMaxDurability(ItemStack stack, int tier, RandomSource rng) {
         if (tier <= 0) return;
-        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(stack, tier));
+        StatsModifier.applyMaxDurability(stack, rng, PerksHost.get().maxDurabilityFactor(stack, tier));
     }
 
     /** Whether the craft only changes an item already in the grid (dyeing, a banner on a shield, a combine). */
@@ -343,7 +337,7 @@ public final class CraftLevelStats {
         if (rank <= 0 || !isGear(stack)) return out;
         int tier = maxTier(levelTier, rank);
         if (tier <= 0) return out;
-        double bonus = ItemStatLevelScaling.primaryStatBonus(stack, tier);
+        double bonus = PerksHost.get().statBonus(stack, tier);
         for (ItemAttributeModifiers.Entry e : vanillaModifiers(stack).modifiers()) {
             Holder<Attribute> attr = e.attribute();
             if (!isRolledStat(attr) || e.modifier().operation() != AttributeModifier.Operation.ADD_VALUE) continue;
@@ -363,7 +357,7 @@ public final class CraftLevelStats {
         if (rank <= 0 || stack.isEmpty() || !stack.isDamageableItem()) return null;
         int vanilla = stack.getItem().components().getOrDefault(DataComponents.MAX_DAMAGE, 0);
         if (vanilla <= 0 || stack.getMaxDamage() != vanilla) return null;
-        int top = maxDurabilityTop(vanilla, ItemStatLevelScaling.maxDurabilityFactor(stack, maxTier(levelTier, rank)));
+        int top = maxDurabilityTop(vanilla, PerksHost.get().maxDurabilityFactor(stack, maxTier(levelTier, rank)));
         return top > vanilla ? new StatRange(vanilla, top) : null;
     }
 

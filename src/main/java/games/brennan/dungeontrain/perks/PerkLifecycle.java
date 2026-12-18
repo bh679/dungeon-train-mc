@@ -1,9 +1,8 @@
 package games.brennan.dungeontrain.perks;
 
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkLivesPacket;
+import games.brennan.dungeontrain.perks.net.PerkLivesPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,7 +25,7 @@ import org.slf4j.Logger;
  *       re-apply (attribute modifiers move with the entity, so re-applying is idempotent).</li>
  * </ul>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PerkLifecycle {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -99,6 +98,6 @@ public final class PerkLifecycle {
     /** Send the past lives' perks; nothing while perks are off (the client then keeps the plain sky). */
     private static void syncLives(ServerPlayer player) {
         if (!PerksGate.isOn()) return;
-        DungeonTrainNet.sendTo(player, new PerkLivesPacket(PerkProfiles.pastLives(player)));
+        PacketDistributor.sendToPlayer(player, new PerkLivesPacket(PerkProfiles.pastLives(player)));
     }
 }

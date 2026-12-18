@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import games.brennan.dungeontrain.client.perks.host.SkyHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -11,10 +13,7 @@ import dev.ryanhcode.sable.api.sublevel.ClientSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.block.ConstellationBlocks;
-import games.brennan.dungeontrain.block.SkyboxSky;
-import games.brennan.dungeontrain.client.skybox.SkyboxBlockIndex;
+import games.brennan.dungeontrain.perks.block.ConstellationBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
@@ -34,7 +33,7 @@ import java.util.UUID;
  * A soft glow of the carpet's own night rising off each cosmic carpet, a vertical gradient: strongest at the
  * carpet, gone {@link #HEIGHT} blocks up.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationWindowGlow {
 
     static final float HEIGHT = 0.5f;
@@ -48,8 +47,8 @@ public final class ConstellationWindowGlow {
         // cover a glow drawn there, since it writes no depth.
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
         if (!ConstellationBlocks.active()) return; // half a block tall: under the eye even standing in it
-        SkyboxBlockIndex.Snapshot snapshot = SkyboxBlockIndex.snapshot();
-        if (snapshot.isEmpty()) return;
+        SkyHost.Cubes cubes = SkyHost.get().windows();
+        if (cubes.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Vec3 cam = event.getCamera().getPosition();
@@ -58,16 +57,14 @@ public final class ConstellationWindowGlow {
 
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         int quads = 0;
-        SkyboxBlockIndex.CubeSet main = snapshot.main().get(SkyboxSky.CONSTELLATION);
-        if (main != null) for (long pos : main.positions()) quads += column(bb, view, cam, pos, null, null);
-        if (!snapshot.subLevels().isEmpty()) {
+        for (long pos : cubes.world()) quads += column(bb, view, cam, pos, null, null);
+        if (!cubes.carriages().isEmpty()) {
             Map<UUID, ClientSubLevel> subs = subLevels(mc);
-            for (SkyboxBlockIndex.SubLevelCubes entry : snapshot.subLevels()) {
-                SkyboxBlockIndex.CubeSet cubes = entry.byVariant().get(SkyboxSky.CONSTELLATION);
-                ClientSubLevel sub = cubes == null ? null : subs.get(entry.subLevelId());
+            for (SkyHost.CarriageCubes entry : cubes.carriages()) {
+                ClientSubLevel sub = subs.get(entry.subLevelId());
                 Pose3dc pose = sub == null ? null : sub.renderPose(partial);
                 if (pose == null) continue;
-                for (long pos : cubes.positions()) quads += column(bb, view, cam, pos, pose, sub);
+                for (long pos : entry.positions()) quads += column(bb, view, cam, pos, pose, sub);
             }
         }
         MeshData mesh = bb.build();

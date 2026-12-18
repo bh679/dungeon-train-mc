@@ -199,7 +199,7 @@ public final class DevQuickWorldHandler {
                 spX + wideW + GAP, spY, iconW, spH, titleScreen);
 
         // Approved perks testers only, and only while Shift is held: a perks test world.
-        games.brennan.dungeontrain.client.perks.PerkTesterStatus.refresh();
+        games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
         // Dark red, so a tester can tell it apart from the ordinary New World buttons at a glance.
         Button perksTest = new games.brennan.dungeontrain.client.menu.ColorTintedButton(
                 survivalX, spY, iconW, spH, PERKS_TEST_LABEL,
@@ -262,7 +262,7 @@ public final class DevQuickWorldHandler {
         boolean shift = Screen.hasShiftDown();
         // Holding Shift is asking for the perks square: check again if the answer is due (it is rate
         // limited, so most frames do nothing). A player who linked Discord here sees it appear.
-        if (shift) games.brennan.dungeontrain.client.perks.PerkTesterStatus.refresh();
+        if (shift) games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
         applyVisibility(currentMode(shift), shift);
     }
 
@@ -524,7 +524,7 @@ public final class DevQuickWorldHandler {
      */
     private static boolean perksTestAllowed() {
         return games.brennan.dungeontrain.DungeonTrain.isDevBuild()
-            || games.brennan.dungeontrain.client.perks.PerkTesterStatus.isTester();
+            || games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.isTester();
     }
 
     /**
@@ -610,7 +610,7 @@ public final class DevQuickWorldHandler {
     private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
                                      ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean perksTest) {
         // Every New World says whether it is a perks test world, so a stale answer never carries.
-        games.brennan.dungeontrain.perks.PendingPerksTest.set(perksTest);
+        games.brennan.dungeontrain.trainperks.PendingPerksTest.set(perksTest);
         Minecraft mc = Minecraft.getInstance();
         mc.options.tutorialStep = TutorialSteps.NONE;
         mc.options.save();

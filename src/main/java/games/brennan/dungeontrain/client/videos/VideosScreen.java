@@ -4,7 +4,7 @@ import games.brennan.dungeontrain.compat.StreamDetectBridge;
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
 import games.brennan.dungeontrain.client.menu.BilibiliIconButton;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.menu.DiscordIconButton;
 import games.brennan.dungeontrain.client.menu.InstagramIconButton;
 import games.brennan.dungeontrain.client.menu.PulseBorder;

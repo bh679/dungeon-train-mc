@@ -1,8 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.perks.host.PerksHost;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.advancement.AdvancementProfiles;
-import games.brennan.dungeontrain.cheat.RunIntegrity;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
@@ -12,7 +11,7 @@ import java.util.UUID;
 
 /**
  * Keeps a player's live perk unlocks in step with their save for the current difficulty
- * ({@link PerkProfileStore}), the way {@link AdvancementProfiles} does for the advancement tree: each
+ * ({@link PerkProfileStore}), the way {@code AdvancementProfiles} does for the advancement tree: each
  * difficulty has its own unlocks, because Advancement Points are earned per difficulty and an unlock
  * carried across would spend points that difficulty never earned.
  *
@@ -39,12 +38,12 @@ public final class PerkProfiles {
 
     /** The partition this player's unlocks are saved to right now. */
     private static String key(ServerPlayer player) {
-        return PerksGate.isTestWorld() ? TEST_KEY : AdvancementProfiles.currentKey(player);
+        return PerksGate.isTestWorld() ? TEST_KEY : PerksHost.get().currentProfile(player);
     }
 
     /** Free Play keeps its unlocks apart from the profile's. Test mode is not Free Play: it saves to {@link #TEST_KEY}. */
     private static boolean skipsSave(ServerPlayer player) {
-        return RunIntegrity.isCheated(player);
+        return PerksHost.get().isFreePlay(player);
     }
 
     /** Where Free Play keeps {@code key}'s unlocks: next to that profile, never in it. */
@@ -134,7 +133,7 @@ public final class PerkProfiles {
         if (!PerksGate.isOn()) return;
         String key = skipsSave(player) ? freePlayKey(key(player)) : key(player);
         PerkProfileStore.setUnlockLevel(player.getUUID(), key, perkId, level);
-        games.brennan.dungeontrain.backup.PlayerBackupEvents.progressChanged(player);
+        PerksHost.get().progressChanged(player);
     }
 
     /** Every profile's unlock levels, Free Play's and the test profile's included, for a player backup. Server thread. */
@@ -168,7 +167,7 @@ public final class PerkProfiles {
     static boolean isProfile(String key) {
         if (TEST_KEY.equals(key) || freePlayKey(TEST_KEY).equals(key)) return true;
         for (net.minecraft.world.Difficulty d : net.minecraft.world.Difficulty.values()) {
-            String profile = games.brennan.dungeontrain.player.DifficultyPartition.keyFor(d);
+            String profile = PerksHost.get().profileFor(d);
             if (profile.equals(key) || freePlayKey(profile).equals(key)) return true;
         }
         return false;
@@ -207,9 +206,9 @@ public final class PerkProfiles {
 
     /**
      * True when {@code player}'s profile says they have taken a Cosmic Apple in some past life
-     * ({@link FirstAppleBoost}). A test world never reads the profile: its finds live in the world.
+     * ({@code trainperks/FirstAppleBoost}). A test world never reads the profile: its finds live in the world.
      */
-    static boolean firstAppleFound(ServerPlayer player) {
+    public static boolean firstAppleFound(ServerPlayer player) {
         if (!PerksGate.isOn() || PerksGate.isTestWorld()) return false;
         return PerkProfileStore.firstAppleFound(player.getUUID());
     }
@@ -218,7 +217,7 @@ public final class PerkProfiles {
      * Remember for good that the player {@code uuid} has taken a Cosmic Apple. Free Play saves it too: the
      * find was real. A test world keeps its finds in the world instead.
      */
-    static void markFirstAppleFound(java.util.UUID uuid) {
+    public static void markFirstAppleFound(java.util.UUID uuid) {
         if (!PerksGate.isOn() || PerksGate.isTestWorld()) return;
         PerkProfileStore.markFirstAppleFound(uuid);
     }
@@ -235,7 +234,7 @@ public final class PerkProfiles {
      * the inventory does, and {@code to}'s unlocks and anything parked there come back.
      *
      * <p>Takes explicit keys because the level still reports the old difficulty during
-     * {@code DifficultyChangeEvent}. Call after {@link AdvancementProfiles#swap}: the swap revokes the old
+     * {@code DifficultyChangeEvent}. Call after {@code AdvancementProfiles.swap}: the swap revokes the old
      * tree without firing an earn event, so the Advancement Point total is marked for a recount here.</p>
      */
     public static void swap(ServerPlayer player, String from, String to) {

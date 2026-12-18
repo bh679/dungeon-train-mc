@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.trader;
 
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.difficulty.VillagerOfferRoll;
+import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
@@ -21,9 +21,9 @@ import java.util.Optional;
  * Reroll Trades, server side. Opening a villager's trade menu with the perk active sends the charges
  * left on that villager and the next price ({@link RerollTradesStatusPacket}); the menu's Reroll button asks for one
  * ({@link RerollTradesRequestPacket}) and {@link #tryReroll} takes the price in emeralds (none for a free one) and spends a reroll on a fresh
- * {@link VillagerOfferRoll} at the villager's current level, then refreshes the open menu.
+ * {@link games.brennan.dungeontrain.perks.host.PerksHost#rollTrades} at the villager's current level, then refreshes the open menu.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class RerollTradesEvents {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RerollTradesEvents.class);
@@ -61,7 +61,7 @@ public final class RerollTradesEvents {
             }
 
             int level = villager.getVillagerData().getLevel();
-            Optional<MerchantOffers> rolled = VillagerOfferRoll.roll(villager, player.serverLevel(), level, true);
+            Optional<MerchantOffers> rolled = PerksHost.get().rollTrades(villager, player.serverLevel(), level);
             if (rolled.isEmpty() || rolled.get().isEmpty()) return;
             if (price > 0) takeEmeralds(player, price);
             villager.setOffers(rolled.get());

@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.aura;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record AuraTogglePacket(String auraId, ResourceLocation effect) implements CustomPacketPayload {
 
     public static final Type<AuraTogglePacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_aura_toggle"));
+        new Type<>(ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk_aura_toggle"));
 
     public static final StreamCodec<FriendlyByteBuf, AuraTogglePacket> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.stringUtf8(64), AuraTogglePacket::auraId,

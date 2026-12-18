@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,7 +18,7 @@ public final class PerkAttributeModifiers {
     private PerkAttributeModifiers() {}
 
     public static ResourceLocation idFor(String perkId) {
-        return ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk/" + perkId);
+        return ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "perk/" + perkId);
     }
 
     /**

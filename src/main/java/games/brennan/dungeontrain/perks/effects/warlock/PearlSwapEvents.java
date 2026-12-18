@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.perks.Perks;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
  * <p>The event fires once the pearl has landed and just before the player moves, so the player is still
  * at the spot the mob goes to. Last in line, so a pearl another handler cancels swaps nobody.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class PearlSwapEvents {
 
     private static final int SPARKS = 32;

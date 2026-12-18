@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.net.ThrowsSeenSyncPacket;
+import games.brennan.dungeontrain.perks.net.ThrowsSeenSyncPacket;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.DisplayName;

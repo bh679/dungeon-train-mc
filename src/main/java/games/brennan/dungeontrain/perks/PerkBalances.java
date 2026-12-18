@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkBalancesPacket;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.net.PerkBalancesPacket;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -23,7 +23,7 @@ public final class PerkBalances {
     }
 
     public static void sync(ServerPlayer player) {
-        DungeonTrainNet.sendTo(player, new PerkBalancesPacket(PerkPoints.unlockAvailable(player), PerkPoints.active(player),
+        PacketDistributor.sendToPlayer(player, new PerkBalancesPacket(PerkPoints.unlockAvailable(player), PerkPoints.active(player),
             PerkDisplay.appleOpensSky(player)));
     }
 }

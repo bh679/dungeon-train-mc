@@ -1,8 +1,11 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkSpendPacket;
-import games.brennan.dungeontrain.net.PerkUnlockPacket;
+import games.brennan.dungeontrain.client.perks.host.SeenOnce;
+import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.registry.PerkItems;
+import games.brennan.dungeontrain.perks.net.PerkSpendPacket;
+import games.brennan.dungeontrain.perks.net.PerkUnlockPacket;
 import games.brennan.dungeontrain.perks.PerkRegistry;
 import games.brennan.dungeontrain.perks.PerkSolidLinks;
 import games.brennan.dungeontrain.perks.PerkTree;
@@ -229,14 +232,12 @@ public final class PerksScreen extends Screen {
             return;
         }
         PerkMenuSnapshot atDeath = PerkMenuSnapshot.current();
-        games.brennan.dungeontrain.net.DeathStatsPacket stats = games.brennan.dungeontrain.client.DeathStatsCache.get();
-        int[] life = stats == null ? null : new int[] {stats.lifeUnlockAdvancements(), stats.lifeUnlockPoints()};
+        int[] life = PerksClientHost.get().lifeEarnings();
         DeathStory story = DeathStory.of(life, atDeath, mc.options.languageCode);
-        games.brennan.dungeontrain.client.SeenOnceMarker storySeen = games.brennan.dungeontrain.client.SeenOnceMarker.deathPerksStory();
+        SeenOnce storySeen = PerksClientHost.get().deathStory();
         mc.setScreen(new PerksScreen(false, new DeathPerksPhase(atDeath, story, next, Util.getMillis(),
             storySeen.isFirstEver(), storySeen::markSeen)));
-        // The tribute room stands behind this menu while it plays, so Next Screen moves straight in.
-        games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.prepare();
+        PerksClientHost.get().prepareAfterDeath();
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 0.4F));
     }
 
@@ -282,13 +283,11 @@ public final class PerksScreen extends Screen {
         // Not before the menu is finished: a close while it still builds up, or while the points
         // drain, brings the rest of it up instead — the room comes after the perks, never during.
         // Already on the tribute TV: Next Screen pressed on the picture swaps the TV to the recap.
-        if (death != null && games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showRecap(this)) return;
+        if (death != null && PerksClientHost.get().showNextInDeathRoom(this)) return;
         // On death Next brings the recap up on the window; its Exit or Done moves into the tribute room
         // (standing ready behind it), the TV carrying on with that page. The menu is kept for the TV's ✦.
         if (death != null && mc.player != null && mc.player.isDeadOrDying()) {
-            games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.holdPerks(this);
-            PerksHud.onMenuClosed();
-            mc.setScreen(death.next());
+            PerksClientHost.get().beginAfterDeath(this, death::next);
             return;
         }
         // Not before the menu is finished: a close while it still builds up, or while the points
@@ -458,7 +457,7 @@ public final class PerksScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(x + CHIP_PAD, y + 1 + (CHIP_H - 1 - CHIP_ICON) / 2f, 0);
         g.pose().scale(CHIP_ICON / 16F, CHIP_ICON / 16F, 1F);
-        g.renderItem(new net.minecraft.world.item.ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()), 0, 0);
+        g.renderItem(new net.minecraft.world.item.ItemStack(PerkItems.COSMIC_APPLE.get()), 0, 0);
         g.pose().popPose();
         g.drawString(font, n, x + CHIP_PAD + CHIP_ICON + CHIP_GAP, y + (CHIP_H - 8) / 2 + 1, (a << 24) | 0xFFFFFF, false);
     }
@@ -493,7 +492,7 @@ public final class PerksScreen extends Screen {
                     tree.perk(e.getKey()).ifPresent(p -> PerksHud.show(
                         Component.translatable("gui.dungeontrain.perks.hud_points", card.name(p), e.getValue()), colourOf(e.getKey())));
                     spentAt = ms;
-                    games.brennan.dungeontrain.client.SeenOnceMarker.firstPerkActivation().markSeen();
+                    PerksClientHost.get().firstActivation().markSeen();
                 }
             }
         }
@@ -614,7 +613,7 @@ public final class PerksScreen extends Screen {
             refused(p.id(), "gui.dungeontrain.perks.refused.points");
             return;
         }
-        DungeonTrainNet.sendToServer(new PerkUnlockPacket(p.id()));
+        PacketDistributor.sendToServer(new PerkUnlockPacket(p.id()));
     }
 
     /** Put one point into {@code p}. */
@@ -631,7 +630,7 @@ public final class PerksScreen extends Screen {
             refused(p.id(), "gui.dungeontrain.perks.refused.no_active");
             return;
         }
-        DungeonTrainNet.sendToServer(new PerkSpendPacket(p.id()));
+        PacketDistributor.sendToServer(new PerkSpendPacket(p.id()));
     }
 
     // ---- render ----------------------------------------------------------------------------------------
@@ -852,7 +851,7 @@ public final class PerksScreen extends Screen {
             y = Math.min((int) Math.round(lowestStar) + STORY_GAP, top - block - 4);
             x = (int) Math.round(cx);
         }
-        games.brennan.dungeontrain.client.LoadingScreenTheme.drawTip(g, font, line, x, y, width - 40, (float) alpha);
+        PerksClientHost.get().drawTip(g, font, line, x, y, width - 40, (float) alpha);
     }
 
     @Override
@@ -962,7 +961,7 @@ public final class PerksScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (deathPage()) {
-            if (games.brennan.dungeontrain.client.RefocusClickGuard.swallow()) return true;
+            if (PerksClientHost.get().swallowRefocusClick()) return true;
             advanceDeath();
             return true;
         }
@@ -1142,7 +1141,7 @@ public final class PerksScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         // Lifted off the tribute TV: Esc puts the menu back on it rather than closing it.
         if (keyCode == GLFW.GLFW_KEY_ESCAPE
-            && games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.leaveZoom(this)) return true;
+            && PerksClientHost.get().leaveDeathRoomZoom(this)) return true;
         if (deathPage()) {
             // Space too, but only a fresh press: it is the jump key, and may still be held (repeating)
             // from the death scene

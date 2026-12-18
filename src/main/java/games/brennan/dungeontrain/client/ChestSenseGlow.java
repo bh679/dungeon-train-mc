@@ -1,12 +1,12 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.mixin.client.LevelRendererEntityTargetAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -30,12 +30,12 @@ import org.slf4j.Logger;
  * <p>Outline render types always draw into {@code LevelRenderer#entityTarget}, so between
  * {@link #begin} and {@link #endDraw} that field points at this pass's target; {@link #endDraw} puts it back.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ChestSenseGlow {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation CHAIN =
-        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "shaders/post/chest_sense_outline.json");
+        ResourceLocation.fromNamespaceAndPath(PerksMod.NAMESPACE, "shaders/post/chest_sense_outline.json");
 
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
 
@@ -53,7 +53,7 @@ public final class ChestSenseGlow {
      * Readies the pass and points outline drawing at it; false (and nothing changed) when the effect
      * can't load. Every true must be followed by {@link #endDraw}, then {@link #present}.
      */
-    static boolean begin(Minecraft mc) {
+    public static boolean begin(Minecraft mc) {
         LevelRendererEntityTargetAccessor lr = (LevelRendererEntityTargetAccessor) mc.levelRenderer;
         if (lr.dungeontrain$entityTarget() == null || !ensureChain(mc)) return false;
         target.clear(Minecraft.ON_OSX);
@@ -64,7 +64,7 @@ public final class ChestSenseGlow {
     }
 
     /** Where to draw a silhouette glowing {@code rgb}: outline render types only, everything else dropped. */
-    static MultiBufferSource source(int rgb) {
+    public static MultiBufferSource source(int rgb) {
         int argb = FastColor.ARGB32.color(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
         return type -> {
             RenderType outline = type.isOutline() ? type : type.outline().orElse(null);
@@ -73,7 +73,7 @@ public final class ChestSenseGlow {
     }
 
     /** Draws what was queued (under the caller's camera matrix) and puts the outline target back. */
-    static void endDraw(Minecraft mc) {
+    public static void endDraw(Minecraft mc) {
         LevelRendererEntityTargetAccessor lr = (LevelRendererEntityTargetAccessor) mc.levelRenderer;
         try {
             BUFFERS.endBatch();
@@ -85,7 +85,7 @@ public final class ChestSenseGlow {
     }
 
     /** Runs the edge pass and lays the glow over the screen, as vanilla lays its entity glow. */
-    static void present(Minecraft mc, float partialTick) {
+    public static void present(Minecraft mc, float partialTick) {
         chain.process(partialTick);
         mc.getMainRenderTarget().bindWrite(false);
         RenderSystem.enableBlend();

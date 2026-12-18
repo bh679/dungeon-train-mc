@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * brings it back. A time further off than a chick ever lasts can only be another world's clock (a nap):
  * it has run out.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class ThrowableChicks {
 
     private static final Logger LOGGER = LogUtils.getLogger();

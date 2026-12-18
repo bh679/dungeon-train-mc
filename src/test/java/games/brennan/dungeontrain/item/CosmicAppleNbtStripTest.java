@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.item;
 
+import games.brennan.dungeontrain.perks.item.CosmicAppleItem;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -139,10 +140,10 @@ class CosmicAppleNbtStripTest {
         assertFalse(out.getList("ents", Tag.TAG_COMPOUND).getCompound(0).getCompound("n").contains("Item"));
     }
 
-    /** Every CosmicAppleItem tier ModItems registers is one the id match knows, so a new tier can't slip past the strip. */
+    /** Every CosmicAppleItem tier PerkItems registers is one the id match knows, so a new tier can't slip past the strip. */
     @Test
     void everyRegisteredAppleTierIsInTheIdSet() throws IOException {
-        String source = Files.readString(games.brennan.dungeontrain.RepoPaths.root().resolve("src/main/java/games/brennan/dungeontrain/registry/ModItems.java"));
+        String source = Files.readString(games.brennan.dungeontrain.RepoPaths.root().resolve("src/main/java/games/brennan/dungeontrain/perks/registry/PerkItems.java"));
         Matcher m = Pattern.compile("register\\(\\s*\"([a-z0-9_]+)\",\\s*\\(\\)\\s*->\\s*new\\s+[\\w.]*CosmicAppleItem\\(")
             .matcher(source);
         Set<String> registered = new HashSet<>();

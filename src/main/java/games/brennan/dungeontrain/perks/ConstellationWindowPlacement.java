@@ -1,12 +1,11 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeontrain.perks.block.PerkBlocks;
+import games.brennan.dungeontrain.perks.registry.PerkAttachments;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.registry.ModBlocks;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,7 +30,7 @@ import java.util.UUID;
  * time they step out of it after putting a perk point in (from the sky or the menu), and on death or
  * logout. On a carriage it goes into the carriage's plot, so it rides with the train.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class ConstellationWindowPlacement {
 
     private static final Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
@@ -54,7 +53,7 @@ public final class ConstellationWindowPlacement {
         UUID frameId = frame == null ? null : frame.getUniqueId();
         BlockState here = level.getBlockState(cell);
         ConstellationWindowSpot old = spot(player);
-        if (here.is(ModBlocks.CONSTELLATION_WINDOW.get())) {
+        if (here.is(PerkBlocks.CONSTELLATION_WINDOW.get())) {
             // Already standing on a window (this apple's last one, or any other): it is this one now.
             boolean same = old.placed() && old.pos() == cell.asLong()
                 && old.dimension().equals(level.dimension())
@@ -81,7 +80,7 @@ public final class ConstellationWindowPlacement {
             }
         }
         remove(player);
-        if (!level.setBlock(cell, ModBlocks.CONSTELLATION_WINDOW.get().defaultBlockState(), Block.UPDATE_ALL)) {
+        if (!level.setBlock(cell, PerkBlocks.CONSTELLATION_WINDOW.get().defaultBlockState(), Block.UPDATE_ALL)) {
             LOGGER.info("[DungeonTrain] Could not set a constellation window at {} for {}", cell, player.getGameProfile().getName());
             return false;
         }
@@ -176,14 +175,14 @@ public final class ConstellationWindowPlacement {
     }
 
     private static void remember(ServerPlayer player, ServerLevel level, UUID frameId, BlockPos cell, BlockState replaced) {
-        player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(),
+        player.setData(PerkAttachments.CONSTELLATION_WINDOW.get(),
             ConstellationWindowSpot.at(level.dimension(), frameId, cell.asLong(), replaced));
     }
 
     /** A perk point went in: the window goes once the player steps out. */
     public static void markSpent(ServerPlayer player) {
         ConstellationWindowSpot s = spot(player);
-        if (s.placed() && !s.spent()) player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), s.withSpent());
+        if (s.placed() && !s.spent()) player.setData(PerkAttachments.CONSTELLATION_WINDOW.get(), s.withSpent());
     }
 
     /** Take the window away (if it is still there) and forget it. */
@@ -208,14 +207,14 @@ public final class ConstellationWindowPlacement {
             // put back what it stood in for (a pressure plate, say), else air
             level.setBlock(pos, s.replaced().orElse(Blocks.AIR.defaultBlockState()), Block.UPDATE_ALL);
         } else if (keepIfUnloaded && level != null && !level.isLoaded(pos)) {
-            player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), s.withSpent());
+            player.setData(PerkAttachments.CONSTELLATION_WINDOW.get(), s.withSpent());
             return;
         }
-        player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
+        player.setData(PerkAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
     }
 
     static ConstellationWindowSpot spot(ServerPlayer player) {
-        return player.getData(ModDataAttachments.CONSTELLATION_WINDOW.get());
+        return player.getData(PerkAttachments.CONSTELLATION_WINDOW.get());
     }
 
     @SubscribeEvent
@@ -229,13 +228,13 @@ public final class ConstellationWindowPlacement {
             return;
         }
         if (s.subLevel().isPresent() && subLevel(level, s.subLevel().get()) == null) {
-            player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
+            player.setData(PerkAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
             return;
         }
         if (!level.isLoaded(BlockPos.of(s.pos()))) return; // out of loaded range: wait, never load it for this
         if (!isWindow(level, s)) { // broken or replaced: nothing left to take away
             restoreIfMined(level, s);
-            player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
+            player.setData(PerkAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
             return;
         }
         if (ConstellationWindowSpot.shouldRemove(s, inCell(player, s))) remove(player);
@@ -273,20 +272,20 @@ public final class ConstellationWindowPlacement {
             remove(player, keepIfUnloaded);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Could not remove {}'s constellation window", player.getGameProfile().getName(), e);
-            player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
+            player.setData(PerkAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
         }
     }
 
     private static boolean isWindow(ServerLevel level, ConstellationWindowSpot s) {
-        return level.getBlockState(BlockPos.of(s.pos())).is(ModBlocks.CONSTELLATION_WINDOW.get());
+        return level.getBlockState(BlockPos.of(s.pos())).is(PerkBlocks.CONSTELLATION_WINDOW.get());
     }
 
     /**
-     * The body as the carpet counts it: widened by {@link games.brennan.dungeontrain.block.ConstellationBlocks#CARPET_REACH}
+     * The body as the carpet counts it: widened by {@link games.brennan.dungeontrain.perks.block.ConstellationBlocks#CARPET_REACH}
      * on X and Z, so the carpet stays while the player is anywhere in the 2x2 square centred on it.
      */
     static AABB reachOf(AABB body) {
-        double r = games.brennan.dungeontrain.block.ConstellationBlocks.CARPET_REACH;
+        double r = games.brennan.dungeontrain.perks.block.ConstellationBlocks.CARPET_REACH;
         return body.inflate(r, 0, r).deflate(1.0e-3);
     }
 

@@ -1,11 +1,10 @@
 package games.brennan.dungeontrain.perks.effects.warlock.minion;
 
+import games.brennan.dungeontrain.perks.host.CarriageHost;
+import games.brennan.dungeontrain.perks.PerksMod;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
-import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
-import games.brennan.dungeontrain.train.CarriagePets;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -39,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * swept it) is rebuilt beside its owner from its last saved state, under a new id, so the lost copy is
  * turned away if it ever loads.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+@EventBusSubscriber(modid = PerksMod.MOD_ID)
 public final class MinionKeeper {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -146,19 +145,19 @@ public final class MinionKeeper {
         if (mob.level() != owner.level()) return true;
         boolean fighting = mob.getTarget() != null;
         return MinionFollowMath.teleports(mob.distanceToSqr(owner), fighting)
-            || MinionFollowMath.fellOffTrain(mob.getY(), owner.getY(), CarriagePets.ridingDeck(owner),
-                SableEntityCarry.carrier(mob) != null, fighting);
+            || MinionFollowMath.fellOffTrain(mob.getY(), owner.getY(), CarriageHost.get().ridingDeck(owner),
+                CarriageHost.get().isCarried(mob), fighting);
     }
 
     /** Somewhere a minion can stand: not mid-air, gliding or spectating. */
     private static boolean settled(ServerPlayer owner) {
         return !owner.isSpectator() && !owner.isFallFlying()
-            && (owner.onGround() || owner.isInWater() || CarriagePets.ridingDeck(owner));
+            && (owner.onGround() || owner.isInWater() || CarriageHost.get().ridingDeck(owner));
     }
 
     private static void bring(ServerPlayer owner, Mob mob) {
         MinionBrain.fight(mob, null);
-        CarriagePets.bringTo(mob, owner);
+        CarriageHost.get().bringTo(mob, owner);
     }
 
     private static void restoreIfLost(ServerPlayer owner, MinionRoster.Entry entry) {
@@ -176,7 +175,7 @@ public final class MinionKeeper {
         }
         mob.setUUID(UUID.randomUUID());
         Minions.mark(mob, owner.getUUID());
-        Vec3 at = CarriagePets.landingAmong(owner);
+        Vec3 at = CarriageHost.get().landingAmong(owner);
         mob.moveTo(at.x, at.y, at.z, owner.getYRot(), 0f);
         mob.setDeltaMovement(Vec3.ZERO);
         mob.resetFallDistance();

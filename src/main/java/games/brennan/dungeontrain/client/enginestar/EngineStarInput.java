@@ -1,11 +1,11 @@
 package games.brennan.dungeontrain.client.enginestar;
 
-import games.brennan.dungeontrain.DungeonTrain;
+import net.neoforged.neoforge.network.PacketDistributor;
+import games.brennan.dungeontrain.perks.PerksMod;
 import games.brennan.dungeontrain.client.perks.EngineStarDetails;
 import games.brennan.dungeontrain.client.perks.PathDenial;
 import games.brennan.dungeontrain.client.perks.PerkMenuSnapshot;
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.PerkSpendPacket;
+import games.brennan.dungeontrain.perks.net.PerkSpendPacket;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
 import net.minecraft.Util;
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
  * blocks away or looking away only hides its bar ({@link EngineStarKeep}, judged by the renderer). Holding a button repeats
  * the click every few ticks: only a fresh press counts, and the repeats are swallowed.
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PerksMod.MOD_ID, value = Dist.CLIENT)
 public final class EngineStarInput {
 
     /** Has each button been let go since the last click that counted? */
@@ -102,7 +102,7 @@ public final class EngineStarInput {
             else mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
             return;
         }
-        DungeonTrainNet.sendToServer(new PerkSpendPacket(p.id()));
+        PacketDistributor.sendToServer(new PerkSpendPacket(p.id()));
         mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.2F);
     }
 }
