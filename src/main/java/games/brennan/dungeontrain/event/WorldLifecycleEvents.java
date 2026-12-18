@@ -84,7 +84,7 @@ public final class WorldLifecycleEvents {
         // stale value can't reach an existing save, written only into a brand-new world.
         boolean perksTest = games.brennan.dungeontrain.trainperks.PendingPerksTest.take();
         if (newWorld && perksTest) {
-            games.brennan.dungeontrain.perks.PerksGate.markTestWorld(overworld);
+            games.brennan.dungeonperks.perks.PerksGate.markTestWorld(overworld);
         }
 
         // Starting dimension is published unconditionally by the World-Type

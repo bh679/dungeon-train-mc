@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.trainperks;
 
-import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.perks.effects.archivist.ArchivistPerks;
+import games.brennan.dungeonperks.perks.Perks;
+import games.brennan.dungeonperks.perks.effects.archivist.ArchivistPerks;
 import games.brennan.dungeontrain.trainperks.follow.FavouriteAuthor;
 import games.brennan.dungeontrain.trainperks.follow.FollowsClientState;
 import net.minecraft.client.Minecraft;

@@ -66,7 +66,7 @@ public final class TributeRoomEvents {
     public static void onLivingDeathPrepare(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.isCanceled()) return;
         net.minecraft.server.MinecraftServer server = player.getServer();
-        if (server == null || server.isHardcore() || !games.brennan.dungeontrain.perks.PerksGate.isOn()) return;
+        if (server == null || server.isHardcore() || !games.brennan.dungeonperks.perks.PerksGate.isOn()) return;
         if (TributeRoomVisitSessions.isVisiting(player.getUUID())) return;
         server.execute(() -> {
             if (player.hasDisconnected() || !player.isDeadOrDying()) return;

@@ -7,7 +7,7 @@ import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import games.brennan.dungeontrain.editor.ContainerContentsRoller;
 import games.brennan.dungeontrain.editor.VaultLoot;
-import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeonperks.perks.Perks;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;

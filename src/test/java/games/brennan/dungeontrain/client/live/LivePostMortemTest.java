@@ -23,7 +23,7 @@ class LivePostMortemTest {
 
     @Test
     void thePerksMenuAfterDeathAlwaysShowsButTakesNoChat() {
-        String perks = games.brennan.dungeontrain.client.perks.PerksScreen.class.getName();
+        String perks = games.brennan.dungeonperks.client.perks.PerksScreen.class.getName();
         assertTrue(LivePostMortem.alwaysShown(perks));
         assertTrue(LivePostMortem.alwaysShown(NarrativeDeathScreen.class.getName()));
         assertFalse(LivePostMortem.isDeathScreen(perks));

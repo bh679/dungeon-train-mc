@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
-import games.brennan.dungeontrain.client.perks.draw.ScreenToTexture;
-import games.brennan.dungeontrain.client.perks.draw.TvRedrawPolicy;
+import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
+import games.brennan.dungeonperks.client.perks.draw.TvRedrawPolicy;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.DeathScreenLayoutHandler;
-import games.brennan.dungeontrain.client.perks.PerksHud;
+import games.brennan.dungeonperks.client.perks.PerksHud;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.TributeRoomVisitEndPacket;
 import games.brennan.dungeontrain.net.TributeRoomVisitPacket;
@@ -106,7 +106,7 @@ public final class TributeTvVisit {
         Minecraft mc = Minecraft.getInstance();
         reset();
         recap = next;
-        texture = new ScreenToTexture(games.brennan.dungeontrain.client.perks.PerksScreen.SKY_BG);
+        texture = new ScreenToTexture(games.brennan.dungeonperks.client.perks.PerksScreen.SKY_BG);
         texture.attach(perks);
         perksScreen = perks;
         setPhase(Phase.AWAITING_ROOM);
@@ -135,7 +135,7 @@ public final class TributeTvVisit {
         recapScreen = page;
         recapFirst = true;
         recap = () -> page;
-        texture = new ScreenToTexture(games.brennan.dungeontrain.client.perks.PerksScreen.SKY_BG);
+        texture = new ScreenToTexture(games.brennan.dungeonperks.client.perks.PerksScreen.SKY_BG);
         texture.attach(page);
         setPhase(Phase.AWAITING_ROOM);
         mc.setScreen(new TributeArrivalScreen());
@@ -571,7 +571,7 @@ public final class TributeTvVisit {
 
     /** Whether {@code screen} is this visit's own recap with the perks menu to go back to: the ✦ chip. */
     public static boolean canShowPerks(Screen screen) {
-        return games.brennan.dungeontrain.perks.PerksGate.isOnClient() && perksScreen != null
+        return games.brennan.dungeonperks.perks.PerksGate.isOnClient() && perksScreen != null
             && recapScreen != null && recapScreen == screen && phase == Phase.WATCHING;
     }
 

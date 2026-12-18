@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.perks.registry.PerkItems;
+import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.SettingsRowList.Icon;
 import games.brennan.dungeontrain.registry.ModItems;

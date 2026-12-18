@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.trainperks;
 
-import games.brennan.dungeontrain.perks.PerkState;
-import games.brennan.dungeontrain.perks.PerkTree;
-import games.brennan.dungeontrain.perks.PerkTreeLoader;
+import games.brennan.dungeonperks.perks.PerkState;
+import games.brennan.dungeonperks.perks.PerkTree;
+import games.brennan.dungeonperks.perks.PerkTreeLoader;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

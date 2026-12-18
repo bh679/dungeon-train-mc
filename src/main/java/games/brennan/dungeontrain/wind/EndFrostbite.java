@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.wind;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.effects.speedster.SpeedsterPerks;
+import games.brennan.dungeonperks.perks.effects.speedster.SpeedsterPerks;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;

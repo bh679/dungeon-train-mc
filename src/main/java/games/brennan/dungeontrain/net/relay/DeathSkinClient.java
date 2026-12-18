@@ -110,11 +110,11 @@ public final class DeathSkinClient {
             JsonObject e = el.getAsJsonObject();
             if (!e.has("url") || !e.get("url").isJsonPrimitive()) continue;
             String url = e.get("url").getAsString();
-            if (!games.brennan.dungeontrain.perks.util.HeadProfiles.isTextureUrl(url)) continue;
+            if (!games.brennan.dungeonperks.perks.util.HeadProfiles.isTextureUrl(url)) continue;
             boolean slim = e.has("model") && e.get("model").isJsonPrimitive()
                     && "slim".equals(e.get("model").getAsString());
             String name = e.has("name") && e.get("name").isJsonPrimitive() ? e.get("name").getAsString() : "";
-            if (!games.brennan.dungeontrain.perks.util.HeadProfiles.isPlayerName(name)) name = "";
+            if (!games.brennan.dungeonperks.perks.util.HeadProfiles.isPlayerName(name)) name = "";
             out.add(new Skin(url, slim, name));
         }
         return List.copyOf(out);

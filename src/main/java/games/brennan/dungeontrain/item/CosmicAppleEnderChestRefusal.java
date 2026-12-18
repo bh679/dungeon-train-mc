@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.item;
 
-import games.brennan.dungeontrain.perks.item.CosmicAppleHoldings;
+import games.brennan.dungeonperks.perks.item.CosmicAppleHoldings;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;

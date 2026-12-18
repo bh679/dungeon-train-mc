@@ -11,7 +11,7 @@ import games.brennan.dungeontrain.compat.EchoIdentity;
 import games.brennan.dungeontrain.ship.CarriageDeck;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
-import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
+import games.brennan.dungeonperks.perks.effects.warlock.minion.Minions;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.util.Mth;
 import net.minecraft.core.component.DataComponents;

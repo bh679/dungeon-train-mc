@@ -22,7 +22,7 @@ import games.brennan.dungeontrain.event.KillCredit;
 import games.brennan.dungeontrain.event.LiveEyeHoldings;
 import games.brennan.dungeontrain.event.RunStatsEvents;
 import games.brennan.dungeontrain.net.AbandonRunPacket;
-import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeonperks.perks.host.PerksHost;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.provenance.PerkAllowanceStamp;
@@ -228,5 +228,14 @@ public final class TrainPerksHost implements PerksHost {
     @Override
     public void declarePerks(Slot slot) {
         TrainPerks.declare(slot);
+    }
+
+    /**
+     * Dungeon Train keeps its own perk tree and Engine Star layouts (the perks site edits them here), so
+     * Dungeon Perks reads these copies, not the ones in its jar.
+     */
+    @Override
+    public java.io.InputStream bundledResource(String path) {
+        return TrainPerksHost.class.getResourceAsStream(path);
     }
 }

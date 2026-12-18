@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.event;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.editor.LuckyBonusRoller;
-import games.brennan.dungeontrain.perks.effects.hoarder.HoarderLuck;
+import games.brennan.dungeonperks.perks.effects.hoarder.HoarderLuck;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;

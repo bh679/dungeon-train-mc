@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.trainperks.builder;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeonperks.perks.Perks;
 import games.brennan.dungeontrain.train.SharedCarriageLookup;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import net.minecraft.core.BlockPos;

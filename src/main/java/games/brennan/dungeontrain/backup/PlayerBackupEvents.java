@@ -7,7 +7,7 @@ import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.client.VersionInfo;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
-import games.brennan.dungeontrain.perks.PerkProfiles;
+import games.brennan.dungeonperks.perks.PerkProfiles;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;

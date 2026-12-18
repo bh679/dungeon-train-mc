@@ -9,9 +9,9 @@ import games.brennan.dungeontrain.client.LoadingStories;
 import games.brennan.dungeontrain.client.RefocusClickGuard;
 import games.brennan.dungeontrain.client.SeenOnceMarker;
 import games.brennan.dungeontrain.client.TemplateBlocksHotkeyClient;
-import games.brennan.dungeontrain.client.perks.DetailChip;
-import games.brennan.dungeontrain.client.perks.host.PerksClientHost;
-import games.brennan.dungeontrain.client.perks.host.SeenOnce;
+import games.brennan.dungeonperks.client.perks.DetailChip;
+import games.brennan.dungeonperks.client.perks.host.PerksClientHost;
+import games.brennan.dungeonperks.client.perks.host.SeenOnce;
 import games.brennan.dungeontrain.client.trainperks.FollowingChip;
 import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -126,7 +126,7 @@ public final class TrainPerksClientHost implements PerksClientHost {
     @Override
     public void beginAfterDeath(Screen menu, Supplier<Screen> next) {
         TributeTvVisit.holdPerks(menu);
-        games.brennan.dungeontrain.client.perks.PerksHud.onMenuClosed();
+        games.brennan.dungeonperks.client.perks.PerksHud.onMenuClosed();
         net.minecraft.client.Minecraft.getInstance().setScreen(next.get());
     }
 

@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.perks.registry.PerkMobEffects;
+import games.brennan.dungeonperks.perks.registry.PerkMobEffects;
 import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Gui;

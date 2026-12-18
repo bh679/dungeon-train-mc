@@ -26,7 +26,7 @@ public final class TributeRoomKeys {
         boolean freePlay = player != null ? RunIntegrity.isCheated(player) : RunIntegrity.isVisiblySessionFreePlay();
         if (freePlay) return FREE_PLAY;
         // Test mode keeps its own tribute rooms, as a difficulty does.
-        return games.brennan.dungeontrain.perks.PerksGate.isTestWorld() ? games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE : DifficultyPartition.keyFor(level);
+        return games.brennan.dungeonperks.perks.PerksGate.isTestWorld() ? games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE : DifficultyPartition.keyFor(level);
     }
 
     /** True for a key this class could have produced; a file name is never trusted further than that. */

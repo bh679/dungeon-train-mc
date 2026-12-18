@@ -18,7 +18,7 @@ import java.nio.file.Path;
  *
  * <p>Never throws: a failed write is logged and the flag stays set in memory for the session.</p>
  */
-public final class SeenOnceMarker implements games.brennan.dungeontrain.client.perks.host.SeenOnce {
+public final class SeenOnceMarker implements games.brennan.dungeonperks.client.perks.host.SeenOnce {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     static final String DEATH_CUTSCENE_FILE = "death-cutscene-seen.json";

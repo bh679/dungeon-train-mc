@@ -74,7 +74,7 @@ class CommandAllowlistTest {
     @DisplayName("the clean display words are exactly the PerkDisplayMode ids")
     void displayWordsMatchModes() {
         java.util.Set<String> ids = new java.util.HashSet<>();
-        for (games.brennan.dungeontrain.perks.PerkDisplayMode m : games.brennan.dungeontrain.perks.PerkDisplayMode.values()) {
+        for (games.brennan.dungeonperks.perks.PerkDisplayMode m : games.brennan.dungeonperks.perks.PerkDisplayMode.values()) {
             ids.add(m.id());
         }
         org.junit.jupiter.api.Assertions.assertEquals(ids, CommandAllowlist.PERK_DISPLAY_WORDS);

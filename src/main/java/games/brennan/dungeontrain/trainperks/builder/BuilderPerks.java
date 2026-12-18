@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.trainperks.builder;
 
-import games.brennan.dungeontrain.perks.BuiltPerks;
-import games.brennan.dungeontrain.perks.PerkStats;
-import games.brennan.dungeontrain.perks.PerkStats.Unit;
+import games.brennan.dungeonperks.perks.BuiltPerks;
+import games.brennan.dungeonperks.perks.PerkStats;
+import games.brennan.dungeonperks.perks.PerkStats.Unit;
 import net.minecraft.network.chat.Component;
 
 /**

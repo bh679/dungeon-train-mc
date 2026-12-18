@@ -101,7 +101,7 @@ public final class AbandonConfirmScreen extends Screen {
                 .text(new ItemStack(Items.RED_BED), SAVE_TITLE, GOLD)
                 .text(ItemStack.EMPTY, SAVE_BODY, LIGHT);
         if (grid != null) {
-            if (games.brennan.dungeontrain.perks.PerksGate.isOnClient()) {
+            if (games.brennan.dungeonperks.perks.PerksGate.isOnClient()) {
                 keep.text(new ItemStack(games.brennan.dungeontrain.registry.ModBlocks.DUNGEON_CHEST_ITEM.get()), DUNGEON_CHEST, GREY);
             } else {
                 keep.text(new ItemStack(Items.ENDER_CHEST), ENDER_CHEST, GREY);

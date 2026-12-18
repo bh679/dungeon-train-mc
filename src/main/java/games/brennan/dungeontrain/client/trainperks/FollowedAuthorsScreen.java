@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.client.trainperks;
 
-import games.brennan.dungeontrain.client.perks.SkyPalette;
+import games.brennan.dungeonperks.client.perks.SkyPalette;
 import games.brennan.dungeontrain.client.support.RecipientFaces;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.perks.effects.archivist.ArchivistPerks;
+import games.brennan.dungeonperks.perks.Perks;
+import games.brennan.dungeonperks.perks.effects.archivist.ArchivistPerks;
 import games.brennan.dungeontrain.trainperks.follow.FavouriteAuthor;
 import games.brennan.dungeontrain.trainperks.follow.FollowRequestPacket;
 import games.brennan.dungeontrain.trainperks.follow.FollowsClientState;

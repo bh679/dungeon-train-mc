@@ -511,7 +511,7 @@ public final class SkyboxPunchRenderer {
     /** How tall a variant's hole is, in blocks: the constellation window is carpet-thin. */
     static double heightOf(SkyboxSky sky) {
         return switch (sky) {
-            case CONSTELLATION -> games.brennan.dungeontrain.perks.block.ConstellationBlocks.WINDOW_HEIGHT;
+            case CONSTELLATION -> games.brennan.dungeonperks.perks.block.ConstellationBlocks.WINDOW_HEIGHT;
             case ENGINE_STAR -> SkyboxSky.ENGINE_STAR_HEIGHT;
             default -> 1.0;
         };
@@ -547,7 +547,7 @@ public final class SkyboxPunchRenderer {
             int bz = BlockPos.getZ(positions[i]);
             // a cosmic carpet drops onto a short block under it (a slab, a pressure plate);
             // cull with the box it is drawn in, not its cell
-            double sink = carpet ? games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.sink(positions[i], null) : 0;
+            double sink = carpet ? games.brennan.dungeonperks.client.constellation.ConstellationCarpetSink.sink(positions[i], null) : 0;
             if (!frustum.isVisible(new AABB(bx, by - sink, bz, bx + 1.0, by - sink + 1.0, bz + 1.0))) continue;
             for (int corner = 0; corner < 8; corner++) {
                 cx[corner] = bx + SkyboxGeometry.cornerDx(corner);
@@ -596,7 +596,7 @@ public final class SkyboxPunchRenderer {
                 int by = BlockPos.getY(positions[i]);
                 int bz = BlockPos.getZ(positions[i]);
                 double sink = sky.sinksOntoShortBlocks()
-                    ? games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.sink(positions[i], sub) : 0;
+                    ? games.brennan.dungeonperks.client.constellation.ConstellationCarpetSink.sink(positions[i], sub) : 0;
 
                 double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
                 double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;

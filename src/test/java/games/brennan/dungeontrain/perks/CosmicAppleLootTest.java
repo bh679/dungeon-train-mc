@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeonperks.perks.*;
+
 import games.brennan.dungeontrain.trainperks.CosmicAppleDrops;
 import games.brennan.dungeontrain.RepoPaths;
 import org.junit.jupiter.api.DisplayName;

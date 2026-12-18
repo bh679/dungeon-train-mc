@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.train;
 
-import games.brennan.dungeontrain.perks.util.HeadProfiles;
+import games.brennan.dungeonperks.perks.util.HeadProfiles;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.relay.DeathSkinClient;
 import games.brennan.playermob.skin.PlayerMobSkin;

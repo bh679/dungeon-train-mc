@@ -49,7 +49,7 @@ public abstract class MinecraftFramerateThrottleMixin {
 
         // The perks menu pauses the game but is a live, pannable sky: it keeps its full rate.
         boolean paused = isPaused()
-                && !(((Minecraft) (Object) this).screen instanceof games.brennan.dungeontrain.client.perks.PerksScreen);
+                && !(((Minecraft) (Object) this).screen instanceof games.brennan.dungeonperks.client.perks.PerksScreen);
         boolean focused = isWindowActive();
         boolean enabled = ClientDisplayConfig.isFramerateThrottleEnabled();
         boolean vr = VrCompat.isVivecraftPresent();

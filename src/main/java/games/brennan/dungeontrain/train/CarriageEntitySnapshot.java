@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.perks.effects.warlock.ConvertMobEvents;
+import games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.template.TemplateDecor;

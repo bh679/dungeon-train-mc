@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import games.brennan.dungeontrain.player.LoadoutStore;
 import games.brennan.dungeontrain.player.ProfileKey;

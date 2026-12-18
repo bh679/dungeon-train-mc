@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.wind;
 
-import games.brennan.dungeontrain.perks.effects.speedster.SpeedsterPerks;
+import games.brennan.dungeonperks.perks.effects.speedster.SpeedsterPerks;
 import games.brennan.dungeontrain.util.ProjectilePush;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;

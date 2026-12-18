@@ -7,7 +7,6 @@
   "refmap": "dungeontrain.refmap.json",
   "mixins": [],
   "client": [
-    "client.nemo.NemoButtonsClearBrewMixin",
     "client.nemo.NemoButtonsClearTributeHelpMixin"
   ],
   "server": [],

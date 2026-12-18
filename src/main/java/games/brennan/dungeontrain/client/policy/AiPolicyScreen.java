@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.policy;
 
-import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.ui.CardCanvas;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;

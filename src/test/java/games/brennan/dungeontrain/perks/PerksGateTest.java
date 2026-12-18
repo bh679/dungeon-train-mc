@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeonperks.perks.*;
+
 import games.brennan.dungeontrain.trainperks.PerksLaunch;
 import games.brennan.dungeontrain.trainperks.PendingPerksTest;
 import org.junit.jupiter.api.AfterEach;

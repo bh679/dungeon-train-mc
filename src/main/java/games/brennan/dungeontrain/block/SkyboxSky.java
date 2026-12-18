@@ -66,7 +66,7 @@ public enum SkyboxSky implements StringRepresentable {
 
     /**
      * The constellation sky: night, with the perks constellation hung 45 degrees up — from
-     * {@link games.brennan.dungeontrain.client.constellation.ConstellationSky}. Shown only by
+     * {@link games.brennan.dungeonperks.client.constellation.ConstellationSky}. Shown only by
      * {@link ConstellationWindowBlock}, which you walk into rather than against.
      */
     CONSTELLATION("constellation_window", 8, true),
@@ -80,7 +80,7 @@ public enum SkyboxSky implements StringRepresentable {
     ENGINE_STAR("engine_star", 9, true);
 
     /** How tall the Engine Star's hole is, in blocks: carpet-thin. */
-    public static final double ENGINE_STAR_HEIGHT = games.brennan.dungeontrain.perks.block.PerkBlocks.STAR_HEIGHT;
+    public static final double ENGINE_STAR_HEIGHT = games.brennan.dungeonperks.perks.block.PerkBlocks.STAR_HEIGHT;
 
     /**
      * Does this sky's window draw down onto a short block under it? The cosmic carpet and the Engine Star

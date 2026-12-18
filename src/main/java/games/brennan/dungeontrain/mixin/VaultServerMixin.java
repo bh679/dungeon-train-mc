@@ -8,7 +8,7 @@ import games.brennan.dungeontrain.difficulty.VaultStatBoost;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.editor.VaultLuck;
 import games.brennan.dungeontrain.loot.VaultFinds;
-import games.brennan.dungeontrain.perks.effects.hoarder.HoarderLuck;
+import games.brennan.dungeonperks.perks.effects.hoarder.HoarderLuck;
 import games.brennan.dungeontrain.tribute.TributeVaultOpen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;

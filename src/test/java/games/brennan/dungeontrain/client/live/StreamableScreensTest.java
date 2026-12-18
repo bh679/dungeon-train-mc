@@ -55,7 +55,7 @@ class StreamableScreensTest {
     @Test
     void thePerksMenuIsShown() {
         // The class itself, so a rename or a move fails here rather than dropping it off the stream.
-        Set<String> perks = StreamableScreens.lineage(games.brennan.dungeontrain.client.perks.PerksScreen.class);
+        Set<String> perks = StreamableScreens.lineage(games.brennan.dungeonperks.client.perks.PerksScreen.class);
         assertTrue(shown(perks, false));
     }
 

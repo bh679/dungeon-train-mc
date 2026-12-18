@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.trainperks.host;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
-import games.brennan.dungeontrain.perks.host.CarriageHost;
+import games.brennan.dungeonperks.perks.host.CarriageHost;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.ship.CarriageDeck;
 import games.brennan.dungeontrain.ship.sable.SableEntityCarry;

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.item;
 
-import games.brennan.dungeontrain.perks.item.CosmicAppleHoldings;
-import games.brennan.dungeontrain.perks.item.CosmicAppleItem;
+import games.brennan.dungeonperks.perks.item.CosmicAppleHoldings;
+import games.brennan.dungeonperks.perks.item.CosmicAppleItem;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BundleContents;

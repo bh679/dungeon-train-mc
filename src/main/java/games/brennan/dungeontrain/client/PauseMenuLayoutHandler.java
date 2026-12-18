@@ -9,7 +9,7 @@ import games.brennan.dungeontrain.client.menu.AbandonConfirmScreen;
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.shaders.ShaderMenuScreen;
 import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
-import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.menu.PauseMenuActionButton;
 import games.brennan.dungeontrain.client.version.VersionCheckState;
 import games.brennan.dungeontrain.client.version.VersionStatusButton;
@@ -272,14 +272,14 @@ public final class PauseMenuLayoutHandler {
      * their first look at it is the guided one on death. The P key still opens it.
      */
     private static boolean showPerksRow() {
-        return games.brennan.dungeontrain.perks.PerksGate.isOnClient()
-            && !games.brennan.dungeontrain.client.perks.PerkMenuSnapshot.current().unlocks().isEmpty();
+        return games.brennan.dungeonperks.perks.PerksGate.isOnClient()
+            && !games.brennan.dungeonperks.client.perks.PerkMenuSnapshot.current().unlocks().isEmpty();
     }
 
-    /** The perks constellation ({@link games.brennan.dungeontrain.client.perks.PerksScreen}), a full-slot row. */
+    /** The perks constellation ({@link games.brennan.dungeonperks.client.perks.PerksScreen}), a full-slot row. */
     private static void addPerksRow(ScreenEvent.Init.Post event, int slotX, int slotY, int slotW, int slotH) {
         event.addListener(new DarkTintedButton(slotX, slotY, slotW, slotH, PERKS_LABEL,
-                b -> games.brennan.dungeontrain.client.perks.PerksScreen.open(false),
+                b -> games.brennan.dungeonperks.client.perks.PerksScreen.open(false),
                 PERKS_TINT_R, PERKS_TINT_G, PERKS_TINT_B));
     }
 

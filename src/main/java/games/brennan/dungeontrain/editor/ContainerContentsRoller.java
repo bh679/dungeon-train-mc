@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.editor;
 
-import games.brennan.dungeontrain.perks.effects.hoarder.ChestSenseRarity;
+import games.brennan.dungeonperks.perks.effects.hoarder.ChestSenseRarity;
 import games.brennan.dungeontrain.provenance.ItemProvenance;
 import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import net.minecraft.core.BlockPos;

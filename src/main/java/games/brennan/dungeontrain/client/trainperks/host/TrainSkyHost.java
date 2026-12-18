@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.client.trainperks.host;
 
 import games.brennan.dungeontrain.block.SkyboxSky;
 import games.brennan.dungeontrain.client.ShaderCompat;
-import games.brennan.dungeontrain.client.perks.host.SkyHost;
+import games.brennan.dungeonperks.client.perks.host.SkyHost;
 import games.brennan.dungeontrain.client.skybox.SkyboxBlockIndex;
 import games.brennan.dungeontrain.client.skybox.SkyboxStencil;
 import java.util.ArrayList;

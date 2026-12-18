@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
-import games.brennan.dungeontrain.client.perks.draw.ScreenToTexture;
+import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
 import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.compat.jei;
 
 import games.brennan.dungeontrain.trainperks.PerksLaunch;
-import games.brennan.dungeontrain.perks.registry.PerkItems;
+import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.DisabledModContent;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.player;
 
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
