@@ -481,6 +481,9 @@ public final class EditorMenuScreen implements MenuScreen {
         // Frame — whether Contents plots stand inside their carriage shell. World state like
         // Observers; also one of the X menu's quick toggles (the ▼ beside Settings).
         out.add(frameRow());
+        // Place by Weight — an Effortless Building shape made with a variant clipboard places plain
+        // blocks, each cell rolled from the clipboard's weights. World state, Off by default.
+        out.add(weightedPlaceRow());
         // Auto fly — falling below the plots' bedrock frame turns flying on. World state, on by
         // default; deliberately not one of the X menu's quick toggles.
         out.add(modeRow(EditorModeSetting.AUTO_FLY, MenuLang.t("editor.auto_fly")));
@@ -684,6 +687,16 @@ public final class EditorMenuScreen implements MenuScreen {
             new CommandMenuEntry.Label(MenuLang.t("editor.frame")),
             new CommandMenuEntry.Stay(MenuLang.t("common.on"), "dungeontrain editor frame on", on),
             new CommandMenuEntry.Stay(MenuLang.t("common.off"), "dungeontrain editor frame off", !on),
+            0.46, 0.73);
+    }
+
+    /** Place by Weight | On | Off — same shape as {@link #frameRow}, one value for the world. */
+    public static CommandMenuEntry weightedPlaceRow() {
+        boolean on = games.brennan.dungeontrain.client.EditorQuickTogglesState.weightedPlaceOn();
+        return new CommandMenuEntry.Triple(
+            new CommandMenuEntry.Label(MenuLang.t("editor.weighted_place")),
+            new CommandMenuEntry.Stay(MenuLang.t("common.on"), "dungeontrain editor weightedplace on", on),
+            new CommandMenuEntry.Stay(MenuLang.t("common.off"), "dungeontrain editor weightedplace off", !on),
             0.46, 0.73);
     }
 
