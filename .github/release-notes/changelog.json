@@ -48558,6 +48558,21 @@
       "released": true,
       "released_in": "v0.2551.0",
       "released_at": "2026-12-18T09:41:48Z"
+    },
+    {
+      "id": "item-review-every-world",
+      "version": "0.2552.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Item review fix",
+      "summary": "Items cleared after review now show as verified in every world.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2553.0",
+      "released_at": "2026-12-18T09:56:00Z"
     }
   ]
 }
