@@ -159,6 +159,18 @@ class WriteOutput(unittest.TestCase):
             bc.write_output(out, pairs())
             self.assertEqual((out / "catalog.json").read_bytes(), first)
 
+    def test_not_our_artwork_is_listed_but_not_written(self):
+        ours = open_jar(jar({"assets/dungeontrain/textures/font/emoji/sheet_0.png": png(16, 16),
+                             "assets/dungeontrain/textures/a.png": png(16, 16)}, "dungeontrain"))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            catalog, written = bc.write_output(out, [bc.mod_entry(ours, "dungeontrain", "ours")],
+                                               bc.editor_regex(["dungeontrain/textures/font/emoji/"]))
+            self.assertEqual(written, 1)
+            self.assertFalse((out / "ours/dungeontrain/textures/font").exists())
+            self.assertEqual(catalog["mods"][0]["unhosted"], ["dungeontrain/textures/font/emoji/sheet_0.png"])
+            self.assertEqual(len(catalog["mods"][0]["textures"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

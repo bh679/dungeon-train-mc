@@ -36,6 +36,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 DEFAULT_CONFIG = REPO_ROOT / "modpack" / "modpack.config.json"
 EDITOR_PATTERNS = HERE / "editor-textures.json"
+NOT_HOSTED_PATTERNS = HERE / "not-hosted.json"
 MINECRAFT = "1.21.1"
 VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 SCHEMA_VERSION = "1.0"
@@ -178,8 +179,11 @@ def vanilla_entry(mods, cache):
     return entry, z
 
 
-def write_output(out, pairs):
-    """catalog.json plus ours/ pictures. Replaces whatever was in out/ours."""
+def write_output(out, pairs, not_hosted=None):
+    """catalog.json plus ours/ pictures. Replaces whatever was in out/ours.
+
+    A texture in one of our jars that is not our artwork (Twemoji's emoji, other brands' logos) is
+    listed in its mod's "unhosted" list and its picture is not written."""
     out.mkdir(parents=True, exist_ok=True)
     ours_dir = out / "ours"
     if ours_dir.exists():
@@ -189,8 +193,11 @@ def write_output(out, pairs):
         entry["preview"] = entry["source"] == "ours"
         if not entry["preview"]:
             continue
+        unhosted = [t[0] for t in entry["textures"] if not_hosted and not_hosted.match(t[0])]
+        if unhosted:
+            entry["unhosted"] = unhosted
         for key, *_ in entry["textures"]:
-            if key in written:
+            if key in written or key in unhosted:
                 continue
             target = ours_dir / key
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -213,7 +220,8 @@ def build(dt_jar, out, config_path, cache):
     nested_ids = {e["id"] for e, _ in ours[1:]}
     config = json.loads(Path(config_path).read_text())
     pairs = ours[:1] + [vanilla_entry(mods, cache)] + ours[1:] + pinned_entries(config, cache, nested_ids, mods)
-    return write_output(out, pairs)
+    not_hosted = editor_regex(json.loads(NOT_HOSTED_PATTERNS.read_text())["patterns"])
+    return write_output(out, pairs, not_hosted)
 
 
 def main(argv=None):
