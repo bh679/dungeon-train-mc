@@ -12,9 +12,8 @@ import org.slf4j.Logger;
 /**
  * One INFO line at server start saying whether <b>Sable Pathfinder</b> is installed.
  *
- * <p>Sable Pathfinder is {@code optional} in {@code neoforge.mods.toml}: no longer required anywhere
- * (until Dec 2026 it was required on Modrinth), but older Modrinth installs still carry it. So two
- * player populations run different mob-pathing code: with it,
+ * <p>Sable Pathfinder is {@code optional} in {@code neoforge.mods.toml} — required on Modrinth but
+ * not listed on CurseForge — so two player populations run different mob-pathing code: with it,
  * every path node that reads as air asks Sable which sub-level (carriage) contains it, and the
  * villager POI / sleep / golem / raid brain logic runs in sub-level coordinates; without it, our
  * jarJar'd Sable Mob Paths carries mobs across carriages, and the villager logic stays vanilla.

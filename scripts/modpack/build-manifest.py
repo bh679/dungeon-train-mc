@@ -72,7 +72,7 @@ def load_config(path: Path) -> dict:
     # Each becomes a CurseForge manifest file whose "required" flag is taken from the entry's
     # own "required" field (default False): True => bundled & ENABLED by default; False =>
     # bundled but DISABLED by default (CurseForge's opt-in "Include"). See modpack/README.md.
-    # A ``modrinth_only`` entry (not listed on CurseForge, e.g. Sable: Ragdoll - Patch) has no CF ids
+    # A ``modrinth_only`` entry (not listed on CurseForge, e.g. Sable Pathfinder) has no CF ids
     # and is left out of this manifest entirely.
     for i, opt in enumerate(config.get("optional_mods", [])):
         if "modrinth_only" in opt and not isinstance(opt["modrinth_only"], bool):
