@@ -1,12 +1,12 @@
 {
-  "id": "housekeeping-1218",
-  "version": "0.2539.0",
+  "id": "small-tidy-1218b",
+  "version": "0.2540.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Housekeeping",
-  "summary": "A bit of housekeeping behind the scenes.",
+  "title": "Fair play fix",
+  "summary": "A small fix to fair play.",
   "highlights": [],
   "date": "2026-12-18",
   "released": false,

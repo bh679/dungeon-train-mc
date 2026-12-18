@@ -85,6 +85,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_CUSTOM_CONTENT_CHOICE = "customContentChoice";
     private static final String TAG_PORTAL_RATE_TUNED = "portalRateTuned";
     private static final String TAG_KEEP_INVENTORY_USED = "keepInventoryUsed";
+    private static final String TAG_CUSTOM_CONTENT_PLAYED = "customContentPlayed";
     private static final String TAG_SERVER_COMMAND_FREE_PLAY = "serverCommandFreePlay";
     private static final String TAG_WORLD_SETTING_FREE_PLAY = "worldSettingFreePlay";
     private static final String TAG_JOURNEYMAP_RADAR_ON = "journeyMapRadarOn";
@@ -320,6 +321,15 @@ public final class DungeonTrainWorldData extends SavedData {
      * back off does not give the world its stats back.</p>
      */
     private boolean keepInventoryUsed = false;
+
+    /**
+     * Has this world been played with custom Train Editor content? Read through
+     * {@code EditorContentIntegrity}, which mirrors it into a static.
+     *
+     * <p><b>One-way.</b> What was collected on the custom train is in the save, so turning the content off
+     * or removing it does not make the world Ranked again.</p>
+     */
+    private boolean customContentPlayed = false;
 
     /**
      * The first tainting command run on this world from the <b>server side</b> (console, RCON, a
@@ -647,6 +657,9 @@ public final class DungeonTrainWorldData extends SavedData {
         // Absent on every world saved before this was tracked → false. Those worlds latch on the
         // next tick anyway if the rule is still on, so nothing is missed.
         data.keepInventoryUsed = tag.getBoolean(TAG_KEEP_INVENTORY_USED);
+        // Absent on every world saved before this was tracked → false: one whose content is already gone
+        // keeps the Ranked run it was given back, one still running with it latches as it loads.
+        data.customContentPlayed = tag.getBoolean(TAG_CUSTOM_CONTENT_PLAYED);
         // Absent on every world saved before these were tracked → "" (clean). A world still running
         // with an easier setting latches again within a second of loading.
         data.serverCommandFreePlay = tag.getString(TAG_SERVER_COMMAND_FREE_PLAY);
@@ -812,6 +825,7 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putString(TAG_CUSTOM_CONTENT_CHOICE, customContentChoice.nbtId());
         tag.putBoolean(TAG_PORTAL_RATE_TUNED, portalRateTuned);
         tag.putBoolean(TAG_KEEP_INVENTORY_USED, keepInventoryUsed);
+        tag.putBoolean(TAG_CUSTOM_CONTENT_PLAYED, customContentPlayed);
         tag.putString(TAG_SERVER_COMMAND_FREE_PLAY, serverCommandFreePlay);
         tag.putString(TAG_WORLD_SETTING_FREE_PLAY, worldSettingFreePlay);
         tag.putBoolean(TAG_JOURNEYMAP_RADAR_ON, journeyMapRadarOn);
@@ -1289,11 +1303,12 @@ public final class DungeonTrainWorldData extends SavedData {
     /**
      * Does a saved {@code data} compound of this SavedData carry any of the world's permanent Free Play
      * flags? Read from disk when the world itself isn't open (crash recovery), so the keys and their
-     * types stay here, next to {@link #save}. Two of the five are labels: set means non-empty.
+     * types stay here, next to {@link #save}. Two of the six are labels: set means non-empty.
      */
     public static boolean isFreePlayFlagged(CompoundTag data) {
         return data.getBoolean(TAG_PORTAL_RATE_TUNED)
             || data.getBoolean(TAG_KEEP_INVENTORY_USED)
+            || data.getBoolean(TAG_CUSTOM_CONTENT_PLAYED)
             || !data.getString(TAG_SERVER_COMMAND_FREE_PLAY).isEmpty()
             || !data.getString(TAG_WORLD_SETTING_FREE_PLAY).isEmpty()
             || data.getBoolean(TAG_PLAYER_FREE_PLAY);
@@ -1320,6 +1335,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markKeepInventoryUsed() {
         if (keepInventoryUsed) return;
         keepInventoryUsed = true;
+        setDirty();
+    }
+
+    /** True once this world has been played with custom content — see {@link #customContentPlayed}. */
+    public boolean isCustomContentPlayed() {
+        return customContentPlayed;
+    }
+
+    /** Record that custom content was in play. One-way: there is no path back to false. */
+    public void markCustomContentPlayed() {
+        if (customContentPlayed) return;
+        customContentPlayed = true;
         setDirty();
     }
 
