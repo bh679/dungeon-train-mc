@@ -273,7 +273,7 @@ final class VaultLootTest {
         ContainerContentsPool ominous = VaultLoot.defaultPool(VaultLoot.OMINOUS_KEY);
         assertEquals(2, ominous.fillMin());
         assertEquals(4, ominous.fillMax());
-        assertEquals(2322, ominous.totalWeight()); // 2345 less the Mirror (weight 1, 2026-11-12), less 63 from the camera/backpack cut (2026-11-22), plus 43 for the diamond spear (2026-11-25), less 18 in the 2026-12-03 tier pass (mace, trident, key, heavy core), plus 10 for the Zombification and Morphing potions (5 each, 2026-12-04), plus 25 for the tribute key (2026-12-09), less those 25 when it was removed (2026-12-14)
+        assertEquals(2327, ominous.totalWeight()); // 2345 less the Mirror (weight 1, 2026-11-12), less 63 from the camera/backpack cut (2026-11-22), plus 43 for the diamond spear (2026-11-25), less 18 in the 2026-12-03 tier pass (mace, trident, key, heavy core), plus 10 for the Zombification and Morphing potions (5 each, 2026-12-04), plus 25 for the tribute key (2026-12-09), less those 25 when it was removed (2026-12-14), plus 5 for the green key (10 -> 15, 2026-12-18)
         assertEquals(0.0013, expectedPerUnlock(ominous, "heavy_core"), 0.0005);
 
         Set<ResourceLocation> removed = Set.of(
