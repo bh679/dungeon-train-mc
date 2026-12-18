@@ -20,7 +20,7 @@
 #   ppro       Piglin Proliferation (third-party required dep — carriage piglins)
 #   exp expp   Exposure + its Polaroid add-on (third-party required deps)
 #              (second-lap overworld mods, third-party required deps)
-#   sp         Sable Pathfinder (no longer required; `optional` in mods.toml for older Modrinth installs)
+#   sp         Sable Pathfinder (Modrinth-required, `optional` in mods.toml — absent on CurseForge)
 #   pmob-new   PlayerMob ABOVE the declared floor (uses playermob_version)
 #   pmob-old   PlayerMob BELOW the declared floor (downloaded, see README)
 #   watut coro What Are They Up To + its CoroUtil library (modpack companions, downloaded by
