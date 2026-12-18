@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -13,8 +14,8 @@ import java.util.List;
  * Gear for a summoned minion (Dungeon Perks' Summon Mob, through {@code TrainPerksHost#rollGear}): the same
  * pools, enchants and item stats as a carriage mob at the train's level, but no luck in how many pieces it
  * gets. Every minion summoned at one level carries the same number of items, all of that level: vanilla's
- * own spawn gear is taken off first (a held bow or crossbow stays, upgraded, so a skeleton can still shoot).
- * No digging tool, no potion effects, no lucky gear.
+ * own spawn armor is taken off first (see {@link #takeOffSpawnGear} for the main hand). No digging tool,
+ * no potion effects, no lucky gear.
  */
 public final class MinionGear {
 
@@ -41,17 +42,19 @@ public final class MinionGear {
     /**
      * Gears {@code mob} for {@code carriageIndex} (live player progress, as for carriage mobs).
      *
-     * @return false when the level has no tier (nothing changed)
+     * @return false for a mob that wears no armor (nothing changed)
      */
     public static boolean apply(Mob mob, int carriageIndex, RandomSource rng, DifficultyApplier.StatScaling statScaling) {
+        if (!DifficultyApplier.supportsArmor(mob)) return false;
         int tierIndex = DifficultyProgression.tierForTravelled(carriageIndex);
         DifficultyTier tier = ProceduralTiers.tierFor(tierIndex);
-        if (tier == null) return false;
-        if (!DifficultyApplier.supportsArmor(mob)) {
+        boolean armed = tier != null && hasWeapon(tier.weapon().chance());
+        // Before the tier check: a level-0 minion carries nothing, not vanilla's chance armor.
+        takeOffSpawnGear(mob, armed);
+        if (tier == null) {
             mob.addTag(DifficultyApplier.APPLIED_TAG);
             return true;
         }
-        takeOffSpawnGear(mob);
 
         int statTier = DifficultyApplier.statScalingTier(statScaling, tierIndex);
         int heldBowTier = ItemStatLevelScaling.heldBowTier(statScaling != DifficultyApplier.StatScaling.NONE, tierIndex);
@@ -64,18 +67,25 @@ public final class MinionGear {
                 registries, rng, statTier, tierIndex, false);
         }
         DifficultyTier.WeaponSet weapon = tier.weapon();
-        double weaponChance = hasWeapon(weapon.chance()) ? ALWAYS : 0.0;
-        DifficultyApplier.applyWeaponSlot(mob, weapon.mainhand(), weaponChance, tier.enchant(),
-            registries, rng, statTier, heldBowTier, tierIndex, false);
+        if (armed || DifficultyApplier.isRangedWeapon(mob.getMainHandItem())) {
+            DifficultyApplier.applyWeaponSlot(mob, weapon.mainhand(), armed ? ALWAYS : 0.0, tier.enchant(),
+                registries, rng, statTier, heldBowTier, tierIndex, false);
+        }
         mob.addTag(DifficultyApplier.APPLIED_TAG);
         return true;
     }
 
-    /** Vanilla's random spawn armor and melee weapon, so none of the minion's gear sits below the stage. */
-    private static void takeOffSpawnGear(Mob mob) {
+    /**
+     * Vanilla's spawn armor, so none of the minion's armor sits below the stage. The main hand: from the
+     * weapon stage a melee weapon makes way for the stage's (a bow or crossbow stays, upgraded); below it a
+     * mob keeps the weapon its kind always spawns with (a wither skeleton's sword, a piglin's), and only a
+     * zombie's chance weapon goes, so the count stays the same for every minion of a kind.
+     */
+    private static void takeOffSpawnGear(Mob mob, boolean armed) {
         for (EquipmentSlot slot : ARMOR_ORDER) mob.setItemSlot(slot, ItemStack.EMPTY);
-        if (!DifficultyApplier.isRangedWeapon(mob.getMainHandItem())) mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-        mob.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        ItemStack held = mob.getMainHandItem();
+        boolean dropHeld = armed ? !DifficultyApplier.isRangedWeapon(held) : mob instanceof Zombie;
+        if (dropHeld) mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     }
 
     private static List<DifficultyTier.WeightedItem> poolFor(DifficultyTier.ArmorSet armor, EquipmentSlot slot) {
