@@ -159,6 +159,13 @@ to the relay's `public/dungeontrain/items/catalog.json`. For the icons, `./gradl
 -PtradeValueIcons` renders every item at the title screen to `run/trade-values-icons/` and quits
 (`client/TradeValueIconDump`); copy that folder to `public/dungeontrain/items/icons/`.
 
+### Textures page (dungeon.training/textures/)
+
+Lists every texture in the modpack so players can make texture packs; their packs and mod jars are read in
+the browser. `scripts/textures/build-catalog.py` writes the list plus OUR mods' pictures only (never Mojang's
+or other authors'); `release.yml` refreshes it on the relay via `scripts/relay/sync-textures-catalog.sh`
+(one PR on `auto/textures-catalog`). New editor-only DT textures go in `scripts/textures/editor-textures.json`.
+
 ### Perks page (dungeon.training/perks/) follows tree.json
 
 `src/main/resources/data/dungeontrain/perks/tree.json` is the one store for perk ids, names, descriptions,

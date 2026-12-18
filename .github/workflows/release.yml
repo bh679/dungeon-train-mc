@@ -800,6 +800,35 @@ jobs:
           bash scripts/relay/sync-approved-mods-catalog.sh "$MAIN_JAR" \
             || echo "::warning::relay approved-mods catalog PR not opened — see the log; run scripts/relay/sync-approved-mods-catalog.sh by hand."
 
+      # dungeon.training/textures/ lists every texture in the modpack so players can make texture
+      # packs for it. scripts/textures/build-catalog.py reads this release's jar and every pinned
+      # mod, and the sync opens or updates ONE dp-relay PR (branch auto/textures-catalog) when the
+      # list changed. Restore-only cache: build.yml on main saves the pinned jars under this key.
+      # Never blocks a release; a miss is a warning, re-run the script by hand.
+      - name: Restore pinned modpack jars (textures list)
+        if: ${{ always() && steps.gh_release.outcome == 'success' && inputs.test_release == false }}
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/dungeontrain-modpack-jars
+          key: modpack-jars-${{ hashFiles('modpack/modpack.config.json') }}
+          restore-keys: modpack-jars-
+
+      - name: Open the relay textures-list PR
+        if: ${{ always() && steps.gh_release.outcome == 'success' && inputs.test_release == false }}
+        continue-on-error: true
+        env:
+          RELAY_REPO_TOKEN: ${{ secrets.RELAY_REPO_TOKEN }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          MAIN_JAR: ${{ steps.jars.outputs.main }}
+        run: |
+          if [ -z "$RELAY_REPO_TOKEN" ]; then
+            echo "::warning::RELAY_REPO_TOKEN is not set — relay textures-list PR not opened."
+            exit 0
+          fi
+          bash scripts/relay/sync-textures-catalog.sh "$MAIN_JAR" \
+            || echo "::warning::relay textures-list PR not opened — see the log; run scripts/relay/sync-textures-catalog.sh by hand."
+
       # A balancing release retires the current one-life leaderboard era on the relay and opens the
       # next at this version (relay: leaderboard-eras.js). Operator-dispatched only: the cascade never
       # sets the input, and a test release is not a real one. Idempotent on the relay, so a re-run is
