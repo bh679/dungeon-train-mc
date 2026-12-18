@@ -48446,6 +48446,102 @@
       "released": true,
       "released_in": "v0.2544.0",
       "released_at": "2026-12-18T05:54:18Z"
+    },
+    {
+      "id": "eb-place-by-weight",
+      "version": "0.2549.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Place by Weight in the editor",
+      "summary": "A new editor setting, Place by Weight, turns Effortless Building shapes made with a variant clipboard into a random block brush: every block is picked on its own from the clipboard's weights as it is placed.",
+      "highlights": [
+        "Find it in the X menu under Settings, off by default",
+        "One undo takes the whole shape back"
+      ],
+      "pr": 3472,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "house-rooms-community-dec18",
+      "version": "0.2548.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "community",
+        "train"
+      ],
+      "title": "Six new house rooms",
+      "summary": "Six new rooms built by Little Detective Antony (AntonioMacarely in game) join the house set, some waiting for the later levels.",
+      "highlights": [
+        "Six new community-built house rooms by Little Detective Antony (AntonioMacarely in game)",
+        "Some only turn up from level 10, 30 or 60"
+      ],
+      "pr": 3471,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "modpack-textures-page",
+      "version": "0.2545.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility"
+      ],
+      "title": "Make your own texture pack",
+      "summary": "A new page at dungeon.training/textures lists every texture in the modpack. Add your texture packs and it shows what they already cover and what is still missing.",
+      "highlights": [
+        "Add several packs at once and see each mod's progress",
+        "Download the list of textures still missing",
+        "Animated textures play, next to their whole sprite sheet",
+        "Works on Windows, Mac and Linux, and your files never leave your computer"
+      ],
+      "pr": 3467,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "something-secret-3473",
+      "version": "0.2550.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A door left ajar",
+      "summary": "Something new waits a little further along, for those who stop to look.",
+      "highlights": [],
+      "pr": 3473,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "textures-used-filter",
+      "version": "0.2547.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility"
+      ],
+      "title": "Texture pack helper: see what's used",
+      "summary": "The textures page can now show only the textures you see on the train, or in the lands it passes, so you can start a texture pack with what matters most.",
+      "highlights": [],
+      "pr": 3470,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
     }
   ]
 }
