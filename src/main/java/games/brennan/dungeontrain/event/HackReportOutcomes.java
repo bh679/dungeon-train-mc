@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.hack.HackItemNames;
 import games.brennan.dungeontrain.hack.HackKeepMarks;
 import games.brennan.dungeontrain.hack.HackOutcome;
 import games.brennan.dungeontrain.hack.HackPolicyLink;
@@ -17,6 +18,7 @@ import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -32,8 +34,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -209,25 +214,44 @@ public final class HackReportOutcomes {
 
     static void deliver(ServerPlayer player, List<HackOutcome> outcomes) {
         JsonArray ids = new JsonArray();
+        // One verdict line per kind of verdict, naming every item it covers: a batch report reads as one line.
+        Map<String, List<String>> verdicts = new LinkedHashMap<>();
+        List<MutableComponent> replies = new ArrayList<>();
         for (HackOutcome o : outcomes) {
             int marked = o.keep() ? markVerified(player, o) : 0;
             // A detected item's player never reported anything: the label turning green is the whole message.
             if (!o.isReplyOnly() && !o.detected()) {
-                String key = !o.keep() ? "chat.dungeontrain.hack_report.outcome_reviewed"
-                    : marked > 0 ? "chat.dungeontrain.hack_report.outcome_keep"
-                    : "chat.dungeontrain.hack_report.outcome_keep_later";
-                player.sendSystemMessage(Component.translatable(key).withStyle(o.keep() ? ChatFormatting.GREEN : ChatFormatting.GRAY)
-                    .append(" ").append(HackPolicyLink.link()));
+                verdicts.computeIfAbsent(verdictKey(o.keep(), marked), k -> new ArrayList<>()).add(o.itemName());
             }
-            if (!o.detected()) HackReplyLine.of(o).ifPresent(player::sendSystemMessage);
+            if (!o.detected()) HackReplyLine.of(o).ifPresent(replies::add);
             LOGGER.info("[DungeonTrain] Hack report outcome {} ({}) for {}; {} item(s) marked verified",
                 o.id(), o.decision(), player.getGameProfile().getName(), marked);
             ids.add(o.id());
         }
+        verdicts.forEach((key, names) -> player.sendSystemMessage(verdictLine(key, names)));
+        replies.forEach(player::sendSystemMessage);
         JsonObject ack = new JsonObject();
         ack.addProperty("uuid", player.getUUID().toString().replace("-", ""));
         ack.add("ids", ids);
         RelayOutbox.get().enqueue(ACK_PATH, ack.toString());
+    }
+
+    static String verdictKey(boolean keep, int marked) {
+        return !keep ? "chat.dungeontrain.hack_report.outcome_reviewed"
+            : marked > 0 ? "chat.dungeontrain.hack_report.outcome_keep"
+            : "chat.dungeontrain.hack_report.outcome_keep_later";
+    }
+
+    /**
+     * The verdict line for {@code key}, naming {@code names} ({@link HackItemNames}): {@code <key>_item} for one,
+     * {@code <key>_items} for several. With no names (an older relay) the line says the verdict alone, as before.
+     */
+    static MutableComponent verdictLine(String key, List<String> names) {
+        String list = HackItemNames.list(names);
+        boolean keep = !key.endsWith("outcome_reviewed");
+        MutableComponent line = list.isEmpty() ? Component.translatable(key)
+            : Component.translatable(key + (names.size() > 1 ? "_items" : "_item"), Component.literal(list));
+        return line.withStyle(keep ? ChatFormatting.GREEN : ChatFormatting.GRAY).append(" ").append(HackPolicyLink.link());
     }
 
     /**
