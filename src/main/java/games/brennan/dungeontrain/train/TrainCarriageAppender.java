@@ -2268,7 +2268,7 @@ public final class TrainCarriageAppender {
         AppenderPhases.add(AppenderPhases.Phase.UPDATE, tUpdate);
         wakeRemoteTrains(level, players, trainsById.keySet());
         // A player on the line but past the catch-up cap of every group: restart the train by them.
-        if (!MANUAL_MODE) seedFarPlayers(level, players);
+        if (!MANUAL_MODE) seedFarPlayers(level, players, trainsById);
         // Consume the manual-spawn request only if a spawn actually
         // happened. Otherwise the request stays queued for the next tick
         // (next chance to clear Sable lag, etc.) so J presses can't be
@@ -6136,10 +6136,11 @@ public final class TrainCarriageAppender {
 
     /**
      * How far (in groups) from the nearest registered anchor a remote player may still pull the
-     * train to them. Intermediate groups must be spawned sequentially (every consumer of the
-     * registry assumes one contiguous lattice), so this bounds the catch-up run: 64 groups is
-     * ~2,400 blocks, about 20 minutes of train travel. Beyond it the player is not near and the
-     * train stays culled, exactly as before this feature.
+     * train to them. Intermediate groups must be spawned sequentially (each new group is
+     * placed against its neighbour), so this bounds the catch-up run: 64 groups is ~1,900 blocks, about 16
+     * minutes of train travel. Beyond it the train is restarted next to the player instead, as a
+     * second run of the same train on the same line ({@link #seedFarPlayers}); the lanes then grow
+     * the run each player is in, so the registry may hold more than one run.
      */
     static final int REMOTE_CATCH_UP_MAX_GROUPS = 64;
 
@@ -6163,13 +6164,15 @@ public final class TrainCarriageAppender {
      * @param gameTick         when it was read
      * @param frozenTicksAtFix {@link TrainMotionFreeze#frozenTicks} at that moment
      * @param velX             the train's +X velocity (blocks per second)
+     * @param originX          world X of the group's sub-level origin at that tick: what a new group is
+     *                         placed by. The AABB face above is only near it, close enough to read an index
      * @param originY          world Y of the group's sub-level origin (constant along the line)
      * @param originZ          world Z of the group's sub-level origin (constant along the line)
      */
     record LineFix(int anchor, double backPadMinX, long gameTick, long frozenTicksAtFix, double velX,
-                   double originY, double originZ) {
+                   double originX, double originY, double originZ) {
         LineFix(int anchor, double backPadMinX, long gameTick, long frozenTicksAtFix, double velX) {
-            this(anchor, backPadMinX, gameTick, frozenTicksAtFix, velX, Double.NaN, Double.NaN);
+            this(anchor, backPadMinX, gameTick, frozenTicksAtFix, velX, Double.NaN, Double.NaN, Double.NaN);
         }
     }
 
@@ -6654,7 +6657,7 @@ public final class TrainCarriageAppender {
         Vector3d worldOrigin = new Vector3d(o.getX(), o.getY(), o.getZ());
         best.ship().shipToWorld(worldOrigin);
         LineFix fresh = new LineFix(best.provider().getPIdx(), best.ship().worldAABB().minX(), now,
-            TrainMotionFreeze.frozenTicks(trainId), velocity.x(), worldOrigin.y, worldOrigin.z);
+            TrainMotionFreeze.frozenTicks(trainId), velocity.x(), worldOrigin.x, worldOrigin.y, worldOrigin.z);
         LINE_FIX.put(trainId, fresh);
         return fresh;
     }
@@ -6767,7 +6770,7 @@ public final class TrainCarriageAppender {
                 ? new RemoteWake(now, 1)
                 : new RemoteWake(now, budget.wakes() + 1, budget.tried());
             REMOTE_WAKES.put(trainId, next);
-            wakeOneGroup(level, trainId, groups, bestEst, next.tried());
+            wakeOneGroup(level, trainId, groups, bestEst, next.tried(), REMOTE_CATCH_UP_MAX_GROUPS, groupSize);
         }
     }
 
@@ -6780,7 +6783,8 @@ public final class TrainCarriageAppender {
      * is within the cap of it and the usual lanes rebuild the train around them. Before this, such
      * a player never saw the train again: it keeps moving away along +X while culled.
      */
-    private static void seedFarPlayers(ServerLevel level, List<ServerPlayer> players) {
+    private static void seedFarPlayers(ServerLevel level, List<ServerPlayer> players,
+                                       Map<UUID, List<Trains.Carriage>> visibleTrains) {
         Set<UUID> registered = Trains.registeredTrainIds();
         if (registered.isEmpty()) return;
         long now = level.getGameTime();
@@ -6788,7 +6792,7 @@ public final class TrainCarriageAppender {
         for (UUID trainId : registered) {
             Map<Integer, ManagedShip> groups = Trains.knownGroups(trainId);
             LineFix fix = LINE_FIX.get(trainId);
-            if (groups.isEmpty() || fix == null || Double.isNaN(fix.originY())) {
+            if (groups.isEmpty() || fix == null || Double.isNaN(fix.originX())) {
                 FAR_SIGHTINGS.remove(trainId);
                 continue;
             }
@@ -6812,8 +6816,10 @@ public final class TrainCarriageAppender {
             int dueEst = 0;
             int dueGroups = 0;
             for (ServerPlayer player : players) {
-                if (player.isSpectator()) continue;
+                if (player.isSpectator() || inDimensionalCarriage(level, player)) continue;
                 Vec3 at = DeadRiderAnchors.anchorPos(player);
+                // Near ANY visible group (of this or another train): the lanes already serve them.
+                if (nearAnyVisibleGroup(visibleTrains, at)) continue;
                 if (!isCorridorNear(at.y, at.z, corridor.railY() + 1, corridor.trackCenterZ())) continue;
                 int est = estimatePIdx(fix.anchor(), minXNow, at.x, groupSize, dims.length(), halfPadLen, TARGET_GAP_BLOCKS);
                 Integer nearestAnchor = nearestRegisteredAnchor(anchors, est);
@@ -6839,6 +6845,15 @@ public final class TrainCarriageAppender {
         }
     }
 
+    /** Whether {@code at} is within {@link #NEAR_RADIUS} of a visible group of any train. */
+    private static boolean nearAnyVisibleGroup(Map<UUID, List<Trains.Carriage>> visibleTrains, Vec3 at) {
+        for (List<Trains.Carriage> train : visibleTrains.values()) {
+            NearestGroup nearest = nearestGroup(train, at.x, at.y, at.z);
+            if (nearest != null && nearest.distSq() <= NEAR_RADIUS_SQ) return true;
+        }
+        return false;
+    }
+
     /**
      * Spawn the group holding carriage {@code est} on {@code fix}'s line. Returns false (retry on a
      * later tick) when the anchor is already registered or the footprint is still generating.
@@ -6849,7 +6864,9 @@ public final class TrainCarriageAppender {
         int anchor = RemoteSeed.seedAnchor(est, fix.anchor(), groupSize);
         if (Trains.knownAnchors(trainId).contains(anchor)) return false;
         int subLevelStride = (groupSize > 1) ? (groupSize * dims.length() + 2 * halfPadLen) : dims.length();
-        double originX = RemoteSeed.originX(minXNow, fix.anchor(), anchor, groupSize, subLevelStride, TARGET_GAP_BLOCKS);
+        // The reference's ORIGIN now (its AABB face is only near the origin): moved as far as the face has.
+        double refOriginXNow = fix.originX() + (minXNow - fix.backPadMinX());
+        double originX = RemoteSeed.originX(refOriginXNow, fix.anchor(), anchor, groupSize, subLevelStride, TARGET_GAP_BLOCKS);
         int placeX = (int) Math.floor(originX);
         BlockPos origin = new BlockPos(placeX, (int) Math.round(fix.originY()), (int) Math.round(fix.originZ()));
         Plan plan = new Plan(origin, subLevelStride, dims.height(), dims.width(), originX, Double.NaN,
@@ -6869,13 +6886,18 @@ public final class TrainCarriageAppender {
      * attempt moves along the train rather than asking the same one again.
      */
     private static boolean wakeOneGroup(ServerLevel level, UUID trainId, Map<Integer, ManagedShip> groups,
-                                        int est, Set<UUID> tried) {
+                                        int est, Set<UUID> tried, int maxGroups, int groupSize) {
         Shipyard shipyard = Shipyards.of(level);
         List<Map.Entry<Integer, ManagedShip>> byDistance = new ArrayList<>(groups.entrySet());
         byDistance.sort(Comparator.comparingInt(e -> Math.abs(e.getKey() - est)));
         for (Map.Entry<Integer, ManagedShip> e : byDistance) {
             ManagedShip ship = e.getValue();
             if (ship == null) continue;
+            // Sorted by distance: past the cap, so is everything after it. (A train restarted next
+            // to a far player still has its old groups registered hundreds of groups away; waking
+            // one of those would start the lanes from the wrong end of the line.)
+            if (maxGroups != Integer.MAX_VALUE
+                && !withinRemoteCap(e.getKey(), est, groupSize, maxGroups)) break;
             UUID uuid = ship.subLevelId();
             if (tried.contains(uuid)) continue;
             // Held first: a stale handle still answers isResident() from its last-known state.
@@ -6909,7 +6931,7 @@ public final class TrainCarriageAppender {
     public static boolean wakeHeldGroup(ServerLevel level, UUID trainId, int est, Set<UUID> tried) {
         Map<Integer, ManagedShip> groups = Trains.knownGroups(trainId);
         if (groups.isEmpty()) return false;
-        return wakeOneGroup(level, trainId, groups, est, tried);
+        return wakeOneGroup(level, trainId, groups, est, tried, Integer.MAX_VALUE, 1);
     }
 
     /**
