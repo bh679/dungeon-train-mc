@@ -1755,6 +1755,8 @@ public final class TrainCarriageAppender {
         FILL_RUN_BACKWARD.clear();
         LINE_FIX.clear();
         REMOTE_WAKES.clear();
+        FAR_SIGHTINGS.clear();
+        LAST_SEED_TICK.clear();
         RANGE_RELOAD_ISSUED.clear();
         HeldGroupWakeVeto.clear();
         lastSyncGenTick = Long.MIN_VALUE;
@@ -2265,6 +2267,8 @@ public final class TrainCarriageAppender {
         // loaded sub-levels). If a player is on the line near one, ask Sable for a group back.
         AppenderPhases.add(AppenderPhases.Phase.UPDATE, tUpdate);
         wakeRemoteTrains(level, players, trainsById.keySet());
+        // A player on the line but past the catch-up cap of every group: restart the train by them.
+        if (!MANUAL_MODE) seedFarPlayers(level, players);
         // Consume the manual-spawn request only if a spawn actually
         // happened. Otherwise the request stays queued for the next tick
         // (next chance to clear Sable lag, etc.) so J presses can't be
@@ -2371,6 +2375,9 @@ public final class TrainCarriageAppender {
         int halfPadLen = CarriagePlacer.halfPadLen(dims);
         Set<Integer> registeredAnchors = Trains.knownAnchors(trainId);
         boolean anyTooFar = false;
+        // Carriage index of the player whose window reaches highest: where the forward lane's
+        // run is read from (see forwardRunTop). Only meaningful once a player is counted.
+        int maxDriverPIdx = 0;
         boolean minDriverRemote = false;
         int minDriverEst = 0;
         int remoteCount = 0;
@@ -2450,7 +2457,10 @@ public final class TrainCarriageAppender {
             int pHalfFront = pTargetCount - pHalfBack - 1;
             int pMaxNeeded = pIdx + pHalfFront;
             int pMinNeeded = pIdx - pHalfBack;
-            if (pMaxNeeded > globalMaxNeededPIdx) globalMaxNeededPIdx = pMaxNeeded;
+            if (pMaxNeeded > globalMaxNeededPIdx) {
+                globalMaxNeededPIdx = pMaxNeeded;
+                maxDriverPIdx = pIdx;
+            }
             if (pMinNeeded < globalMinNeededPIdx) {
                 globalMinNeededPIdx = pMinNeeded;
                 // A remote driver has no occupied group: the trace gets no player (its
@@ -2637,9 +2647,16 @@ public final class TrainCarriageAppender {
         // instead of after 60 clean ticks), so without the symmetric
         // needs-check the appender would spawn unboundedly forward when
         // a far-ahead carriage gets repeatedly culled.
+        // The forward lane extends the run of registered groups the furthest-ahead player is in,
+        // not the registry's maximum: a train restarted next to a player far from it (see
+        // seedFarPlayers) is a second run below or above the first, and growing it from the
+        // registry max would never reach that player. With one unbroken run (the normal case)
+        // the run's top IS the registry max, so nothing changes there.
+        int forwardEdgeAnchor = MANUAL_MODE ? trainMaxAnchor
+            : forwardRunTop(knownAnchors, maxDriverPIdx, groupSize, trainMaxAnchor);
         boolean needsForward = MANUAL_MODE
             || (globalMaxNeededPIdx != Integer.MIN_VALUE
-                && globalMaxNeededPIdx > trainMaxAnchor);
+                && globalMaxNeededPIdx > forwardEdgeAnchor);
 
         // Backward is decided against what the player can SEE, not the registry:
         // the first needed anchor below the player's own group that has no
@@ -2658,7 +2675,7 @@ public final class TrainCarriageAppender {
             : backwardFrontier(frontierStartAnchor, globalMinNeededPIdx, visibleAnchors, groupSize);
         boolean needsBackward = frontier != null;
 
-        int forwardAnchor = trainMaxAnchor + groupSize;
+        int forwardAnchor = forwardEdgeAnchor + groupSize;
         int backwardAnchor = (frontier != null) ? frontier : trainMinAnchor - groupSize;
 
         // How far each lane is BEHIND the players' needed window, in carriage
@@ -2670,7 +2687,7 @@ public final class TrainCarriageAppender {
         // the frontier is frontier + groupSize, so the deficit is measured from
         // there — the same quantity the registry-edge form measured.
         int forwardDeficitPIdx = (MANUAL_MODE || globalMaxNeededPIdx == Integer.MIN_VALUE)
-            ? 0 : (globalMaxNeededPIdx - trainMaxAnchor);
+            ? 0 : (globalMaxNeededPIdx - forwardEdgeAnchor);
         int backwardDeficitPIdx = (frontier == null)
             ? 0 : (frontier + groupSize - globalMinNeededPIdx);
 
@@ -2703,7 +2720,7 @@ public final class TrainCarriageAppender {
         Trains.Carriage forwardRef = lead;
         Trains.Carriage backwardRef = tail;
         if (needsForward) {
-            EdgeReference er = resolveEdgeReference(level, trainId, train, trainMaxAnchor, true, lead);
+            EdgeReference er = resolveEdgeReference(level, trainId, train, forwardEdgeAnchor, true, lead);
             if (er.reference() == null) needsForward = false;
             else forwardRef = er.reference();
         }
@@ -6146,8 +6163,15 @@ public final class TrainCarriageAppender {
      * @param gameTick         when it was read
      * @param frozenTicksAtFix {@link TrainMotionFreeze#frozenTicks} at that moment
      * @param velX             the train's +X velocity (blocks per second)
+     * @param originY          world Y of the group's sub-level origin (constant along the line)
+     * @param originZ          world Z of the group's sub-level origin (constant along the line)
      */
-    record LineFix(int anchor, double backPadMinX, long gameTick, long frozenTicksAtFix, double velX) {}
+    record LineFix(int anchor, double backPadMinX, long gameTick, long frozenTicksAtFix, double velX,
+                   double originY, double originZ) {
+        LineFix(int anchor, double backPadMinX, long gameTick, long frozenTicksAtFix, double velX) {
+            this(anchor, backPadMinX, gameTick, frozenTicksAtFix, velX, Double.NaN, Double.NaN);
+        }
+    }
 
     /**
      * Wake budget for one fully-culled train: last attempt tick, attempts this episode, and the
@@ -6170,6 +6194,12 @@ public final class TrainCarriageAppender {
 
     /** Per-train wake budget; reset when the train becomes visible again. */
     private static final Map<UUID, RemoteWake> REMOTE_WAKES = new ConcurrentHashMap<>();
+
+    /** Per train, per player: how long they have been on the line but past the catch-up cap (see {@link RemoteSeed}). */
+    private static final Map<UUID, Map<UUID, RemoteSeed.Sighting>> FAR_SIGHTINGS = new ConcurrentHashMap<>();
+
+    /** Per train: the tick it was last restarted next to a far player. */
+    private static final Map<UUID, Long> LAST_SEED_TICK = new ConcurrentHashMap<>();
 
     /**
      * Whether a point is within {@link #NEAR_RADIUS} of the track line in the Y/Z plane. X is
@@ -6620,8 +6650,11 @@ public final class TrainCarriageAppender {
             if (best == null || c.provider().getPIdx() < best.provider().getPIdx()) best = c;
         }
         if (best == null) return LINE_FIX.get(trainId);
+        BlockPos o = best.provider().getShipyardOrigin();
+        Vector3d worldOrigin = new Vector3d(o.getX(), o.getY(), o.getZ());
+        best.ship().shipToWorld(worldOrigin);
         LineFix fresh = new LineFix(best.provider().getPIdx(), best.ship().worldAABB().minX(), now,
-            TrainMotionFreeze.frozenTicks(trainId), velocity.x());
+            TrainMotionFreeze.frozenTicks(trainId), velocity.x(), worldOrigin.y, worldOrigin.z);
         LINE_FIX.put(trainId, fresh);
         return fresh;
     }
@@ -6738,6 +6771,97 @@ public final class TrainCarriageAppender {
         }
     }
 
+
+    /**
+     * For every registered train: a player on its line (corridor-near) but past the catch-up cap
+     * of every group it has gets the train restarted next to them, once they have stayed there
+     * {@link RemoteSeed#SEED_DELAY_TICKS}. The new group is the same train (same id, the anchor of
+     * the player's own carriage index, placed on the line fix), so from the next tick the player
+     * is within the cap of it and the usual lanes rebuild the train around them. Before this, such
+     * a player never saw the train again: it keeps moving away along +X while culled.
+     */
+    private static void seedFarPlayers(ServerLevel level, List<ServerPlayer> players) {
+        Set<UUID> registered = Trains.registeredTrainIds();
+        if (registered.isEmpty()) return;
+        long now = level.getGameTime();
+        TrackGeometry corridor = null;
+        for (UUID trainId : registered) {
+            Map<Integer, ManagedShip> groups = Trains.knownGroups(trainId);
+            LineFix fix = LINE_FIX.get(trainId);
+            if (groups.isEmpty() || fix == null || Double.isNaN(fix.originY())) {
+                FAR_SIGHTINGS.remove(trainId);
+                continue;
+            }
+            TrainTransformProvider any = null;
+            for (ManagedShip ship : groups.values()) {
+                if (ship != null && ship.getKinematicDriver() instanceof TrainTransformProvider p) { any = p; break; }
+            }
+            if (any == null || !level.dimension().equals(any.getDimensionKey())) continue;
+            if (corridor == null) corridor = corridorGeometry(level);
+            if (corridor == null) return;
+
+            CarriageDims dims = any.dims();
+            int groupSize = any.getGroupSize();
+            int halfPadLen = CarriagePlacer.halfPadLen(dims);
+            double minXNow = extrapolatedMinX(fix, now, TrainMotionFreeze.frozenTicks(trainId));
+            Set<Integer> anchors = groups.keySet();
+            Map<UUID, RemoteSeed.Sighting> sightings =
+                FAR_SIGHTINGS.computeIfAbsent(trainId, k -> new ConcurrentHashMap<>());
+            Set<UUID> farNow = new HashSet<>();
+            ServerPlayer duePlayer = null;
+            int dueEst = 0;
+            int dueGroups = 0;
+            for (ServerPlayer player : players) {
+                if (player.isSpectator()) continue;
+                Vec3 at = DeadRiderAnchors.anchorPos(player);
+                if (!isCorridorNear(at.y, at.z, corridor.railY() + 1, corridor.trackCenterZ())) continue;
+                int est = estimatePIdx(fix.anchor(), minXNow, at.x, groupSize, dims.length(), halfPadLen, TARGET_GAP_BLOCKS);
+                Integer nearestAnchor = nearestRegisteredAnchor(anchors, est);
+                if (nearestAnchor == null) continue;
+                if (withinRemoteCap(est, nearestAnchor, groupSize, REMOTE_CATCH_UP_MAX_GROUPS)) continue;
+                UUID id = player.getUUID();
+                farNow.add(id);
+                RemoteSeed.Sighting s = RemoteSeed.observe(sightings.get(id), now);
+                sightings.put(id, s);
+                if (duePlayer == null && RemoteSeed.isDue(s, now)) {
+                    duePlayer = player;
+                    dueEst = est;
+                    dueGroups = Math.ceilDiv(Math.abs(est - nearestAnchor), groupSize);
+                }
+            }
+            sightings.keySet().retainAll(farNow);
+            if (duePlayer == null || !RemoteSeed.cooldownElapsed(LAST_SEED_TICK.get(trainId), now)) continue;
+            if (seedGroupAt(level, trainId, any, fix, minXNow, dueEst, dims, groupSize, halfPadLen, now)) {
+                LAST_SEED_TICK.put(trainId, now);
+                LOGGER.info("[DungeonTrain][remote] {} is on the line {} groups from every carriage of trainId={} (past the {}-group catch-up cap) — started the train again next to them at carriage {}",
+                    duePlayer.getGameProfile().getName(), dueGroups, trainId, REMOTE_CATCH_UP_MAX_GROUPS, dueEst);
+            }
+        }
+    }
+
+    /**
+     * Spawn the group holding carriage {@code est} on {@code fix}'s line. Returns false (retry on a
+     * later tick) when the anchor is already registered or the footprint is still generating.
+     */
+    private static boolean seedGroupAt(ServerLevel level, UUID trainId, TrainTransformProvider any, LineFix fix,
+                                       double minXNow, int est, CarriageDims dims, int groupSize,
+                                       int halfPadLen, long now) {
+        int anchor = RemoteSeed.seedAnchor(est, fix.anchor(), groupSize);
+        if (Trains.knownAnchors(trainId).contains(anchor)) return false;
+        int subLevelStride = (groupSize > 1) ? (groupSize * dims.length() + 2 * halfPadLen) : dims.length();
+        double originX = RemoteSeed.originX(minXNow, fix.anchor(), anchor, groupSize, subLevelStride, TARGET_GAP_BLOCKS);
+        int placeX = (int) Math.floor(originX);
+        BlockPos origin = new BlockPos(placeX, (int) Math.round(fix.originY()), (int) Math.round(fix.originZ()));
+        Plan plan = new Plan(origin, subLevelStride, dims.height(), dims.width(), originX, Double.NaN,
+            false, 0, fix.anchor(), fix.backPadMinX(), 0, placeX, placeX, Integer.MIN_VALUE, false,
+            originX - placeX);
+        ManagedShip ship = spawnPlannedGroup(level, plan, null, anchor, groupSize, dims,
+            any.getTargetVelocity(), trainId, List.of());
+        if (ship == null) return false;
+        recordSpawnedGroup(level, trainId, ship, anchor, List.of(), now, false);
+        return true;
+    }
+
     /**
      * Reload the held group nearest {@code est} that has not been asked for this episode, and
      * adopt it. A snatch can "succeed" at the API and still load nothing (Sable: "wasn't present
@@ -6797,6 +6921,32 @@ public final class TrainCarriageAppender {
     public static Integer lastFixedAnchor(UUID trainId) {
         LineFix fix = LINE_FIX.get(trainId);
         return fix == null ? null : fix.anchor();
+    }
+
+    /**
+     * The top anchor of the unbroken run of registered groups that carriage {@code pIdx} is in
+     * (or, below every group, the run just above it): where the forward lane extends from. The
+     * run starts at the highest registered anchor at or below {@code pIdx} (else the lowest one
+     * above it) and climbs while the next anchor up is registered. With one unbroken registry
+     * that is its maximum; with a second run restarted next to a far player it is that run's top.
+     * {@code fallback} for an empty registry. Pure; package-private for unit tests.
+     */
+    static int forwardRunTop(Set<Integer> registered, int pIdx, int groupSize, int fallback) {
+        if (groupSize <= 0) throw new IllegalArgumentException("groupSize must be > 0, got " + groupSize);
+        Integer below = null;
+        Integer above = null;
+        for (int a : registered) {
+            if (a <= pIdx) {
+                if (below == null || a > below) below = a;
+            } else if (above == null || a < above) {
+                above = a;
+            }
+        }
+        Integer start = (below != null) ? below : above;
+        if (start == null) return fallback;
+        int top = start;
+        while (registered.contains(top + groupSize)) top += groupSize;
+        return top;
     }
 
     // ---- Backward frontier: fill the needed range outward from the player ----
