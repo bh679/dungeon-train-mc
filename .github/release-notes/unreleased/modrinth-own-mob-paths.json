@@ -1,0 +1,18 @@
+{
+  "id": "modrinth-own-mob-paths",
+  "version": "0.2563.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "compatibility",
+    "mobs"
+  ],
+  "title": "One less mod to install on Modrinth",
+  "summary": "Mobs now find their way onto and around the train with Dungeon Train's own pathing on Modrinth too, so Sable Pathfinder is no longer needed.",
+  "highlights": [],
+  "pr": 3487,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
