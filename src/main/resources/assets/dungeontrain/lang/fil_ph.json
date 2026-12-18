@@ -1692,6 +1692,7 @@
   "chat.dungeontrain.public_posts.photo.plain.two": "Ang litrato mo ay nasa aming %s at %s stories!",
   "chat.dungeontrain.public_posts.view": "Tingnan",
   "gui.dungeontrain.discord_button": "Discord",
+  "gui.dungeontrain.socials.button": "Social media",
   "gui.dungeontrain.bilibili_button": "Bilibili",
   "gui.dungeontrain.support.button": "Suportahan ang solo-dev",
   "gui.dungeontrain.support.button.tooltip": "Suportahan si Brennan",

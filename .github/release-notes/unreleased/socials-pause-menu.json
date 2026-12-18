@@ -1,0 +1,17 @@
+{
+  "id": "socials-pause-menu",
+  "version": "0.2558.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Socials in the pause menu",
+  "summary": "The pause menu has a new Socials button next to Discord. Click it to show links to Dungeon Train on YouTube, TikTok, Instagram, X, Facebook, Threads, Bluesky, Twitch and Kick. Videos is still on the title screen.",
+  "highlights": [],
+  "pr": 3484,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -1692,6 +1692,7 @@
   "chat.dungeontrain.public_posts.photo.plain.two": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "99875522c7637993"},
   "chat.dungeontrain.public_posts.view": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "57e5c0af45217963"},
   "gui.dungeontrain.discord_button": {"author": "老本願", "reviewer": "老本願", "source_hash": "053bc65874ad6098"},
+  "gui.dungeontrain.socials.button": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "b9c8cad475b1b321"},
   "gui.dungeontrain.bilibili_button": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "f78bebf244069209"},
   "gui.dungeontrain.support.button": {"author": "阿世xAsh", "reviewer": "阿世xAsh", "source_hash": "ba2ee4f5aa9ba553"},
   "gui.dungeontrain.support.button.tooltip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a2bf74920a36e8be"},
