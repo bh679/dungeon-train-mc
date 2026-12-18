@@ -833,11 +833,11 @@ dependencies {
     implementation "maven.modrinth:fast-paintings:${fastpaintings_version}"
     implementation "maven.modrinth:moonlight:${moonlight_version}"
 
-    // Sable Pathfinder — third-party mob pathing across Sable sub-levels (see gradle.properties).
-    // Nothing compiles against it; on the dev classpath so runClient/runServer behave like players.
-    // A/B seam: ./gradlew runServer -PnoSablePathfinder boots without it, matching a player who
-    // never installed it (mods.toml marks it optional), so its per-node cost can be measured.
-    if (!project.hasProperty('noSablePathfinder')) {
+    // Sable Pathfinder — third-party mob pathing across Sable sub-levels (see gradle.properties). No
+    // longer required anywhere: our jarJar'd Sable Mob Paths does the job. Nothing compiles against it.
+    // Opt-in seam: ./gradlew runServer -PsablePathfinder adds it, matching an older Modrinth install
+    // that still has it (mods.toml marks it optional; Sable Mob Paths then turns itself off).
+    if (project.hasProperty('sablePathfinder')) {
         implementation "maven.modrinth:sable-pathfinder:${sablepathfinder_version}"
     }
 
@@ -850,7 +850,7 @@ dependencies {
     // Nothing compiles against it; on the dev classpath so runClient behaves like a Modrinth player.
     runtimeOnly "maven.modrinth:sableragdoll-patch:${sableragdollpatch_version}"
     // Sable Mob Paths — our clean-room mob pathing across sub-levels (see gradle.properties). Yields to
-    // Sable Pathfinder at load, so -PnoSablePathfinder is what exercises it in dev. Shared bh679 Ivy repo.
+    // Sable Pathfinder at load, so only -PsablePathfinder turns it off in dev. Shared bh679 Ivy repo.
     implementation "bh679:sablemobpaths:${sablemobpaths_version}"
     jarJar(group: 'bh679', name: 'sablemobpaths', version: sablemobpaths_version)
 

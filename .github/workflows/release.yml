@@ -379,7 +379,6 @@ jobs:
             terrablender(required)
             glitchcore(required)
             big-lost-city(required)
-            sable-pathfinder(required)
             windy(required)
             # keep-trim + dungeon-train-backup + sable-fence-trapdoor-fix are ABSENT by design:
             # on Modrinth they stay jarJar'd inside the DT jar; only CurseForge treats them as
