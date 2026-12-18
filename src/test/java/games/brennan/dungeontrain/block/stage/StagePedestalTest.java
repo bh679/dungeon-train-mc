@@ -1,0 +1,45 @@
+package games.brennan.dungeontrain.block.stage;
+
+import games.brennan.dungeontrain.template.StagePalette;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The Stage Pedestal: which BetterEnd pedestal each stone family gets, and that only the carriage set has it. */
+final class StagePedestalTest {
+
+    private static String pedestalFor(StageStoneFamily family) {
+        return StagePalette.DEFAULT.withStone(family).pedestal();
+    }
+
+    @Test
+    @DisplayName("a stone family with its own pedestal gets it; the rest get quartz")
+    void pedestalByStoneFamily() {
+        assertEquals("betterend:andesite_pedestal", pedestalFor(StageStoneFamily.ANDESITE));
+        assertEquals("betterend:diorite_pedestal", pedestalFor(StageStoneFamily.DIORITE));
+        assertEquals("betterend:granite_pedestal", pedestalFor(StageStoneFamily.GRANITE));
+        assertEquals("betterend:quartz_pedestal", pedestalFor(StageStoneFamily.QUARTZ));
+        assertEquals("betterend:purpur_pedestal", pedestalFor(StageStoneFamily.PURPUR));
+        assertEquals("betterend:purpur_pedestal", pedestalFor(StageStoneFamily.END_STONE));
+        assertEquals("betterend:quartz_pedestal", pedestalFor(StageStoneFamily.DEEPSLATE));
+        assertEquals("betterend:quartz_pedestal", pedestalFor(StageStoneFamily.STONE));
+    }
+
+    @Test
+    @DisplayName("a per-stage override wins over the derived pedestal")
+    void overrideWins() {
+        StagePalette pal = StagePalette.DEFAULT.withOverride(StagePlaceholderBlocks.PEDESTAL, "betterend:flavolite_pedestal");
+        PlaceholderBlockSet.Placeholder p = StagePlaceholderBlocks.placeholders().stream()
+            .filter(x -> x.name().equals(StagePlaceholderBlocks.PEDESTAL)).findFirst().orElseThrow();
+        assertEquals("betterend:flavolite_pedestal", StagePlaceholderBlocks.effectiveTarget(p, pal));
+    }
+
+    @Test
+    @DisplayName("only the carriage Stage set has a pedestal")
+    void carriageSetOnly() {
+        assertTrue(StagePlaceholderBlocks.names().contains(StagePlaceholderBlocks.PEDESTAL));
+        assertTrue(TrackStagePlaceholderBlocks.names().stream().noneMatch(n -> n.endsWith("pedestal")));
+    }
+}

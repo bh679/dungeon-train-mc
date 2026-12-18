@@ -50,6 +50,7 @@ final class ContainerContentsRollerEndPedestalTest {
         assertFalse(ContainerContentsRoller.isEndPedestalId("betterend", "eternal_pedestal"));
         assertFalse(ContainerContentsRoller.isEndPedestalId("minecraft", "quartz_pedestal"));
         assertFalse(ContainerContentsRoller.isEndPedestalId("betterend", "quartz_pillar"));
+        assertTrue(ContainerContentsRoller.isEndPedestalId("dungeontrain", "stage_pedestal"));
     }
 
     @Test

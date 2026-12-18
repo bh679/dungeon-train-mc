@@ -202,6 +202,20 @@ public record StagePalette(List<String> solid, List<String> stairs, List<String>
         return "minecraft:" + StageAccentColour.accent(concrete, 0) + "_glazed_terracotta";
     }
 
+    /**
+     * The BetterEnd pedestal a {@code stage_pedestal} becomes: the stone family's own pedestal where
+     * BetterEnd has one (andesite, diorite, granite, quartz; purpur for purpur and end stone), else quartz.
+     */
+    public String pedestal() {
+        return switch (stoneFamily()) {
+            case ANDESITE -> "betterend:andesite_pedestal";
+            case DIORITE -> "betterend:diorite_pedestal";
+            case GRANITE -> "betterend:granite_pedestal";
+            case PURPUR, END_STONE -> "betterend:purpur_pedestal";
+            default -> "betterend:quartz_pedestal";
+        };
+    }
+
     /** The wood family, never null (the constructor already fell back). */
     public StageWoodFamily woodFamily() {
         return StageWoodFamily.byId(wood).orElse(StageWoodFamily.FALLBACK);

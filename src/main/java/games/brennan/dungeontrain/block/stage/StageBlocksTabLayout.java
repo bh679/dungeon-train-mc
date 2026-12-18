@@ -128,7 +128,8 @@ public final class StageBlocksTabLayout {
         List<String> glass = new ArrayList<>();
         for (String role : StagePlaceholderBlocks.GLASS_ROLES) glass.add(px + "glass_" + role);
         for (String role : StagePlaceholderBlocks.GLASS_ROLES) glass.add(px + "glass_pane_" + role);
-        rows.add(glass);
+        // Only the carriage set has a pedestal; it sits after the glass.
+        rows.add(px.equals("stage_") ? pair(glass, List.of(StagePlaceholderBlocks.PEDESTAL)) : glass);
 
         // The numbered blocks and their shapes last, along the bottom of the tab.
         for (int from = 0; from < numbered.size(); from += COLUMNS) {

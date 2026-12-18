@@ -780,6 +780,8 @@ public final class ContainerContentsRoller {
     }
 
     static boolean isEndPedestalId(String namespace, String path) {
+        // The Stage Pedestal placeholder holds its item the same way, so a pool links to it in the editor.
+        if ("dungeontrain".equals(namespace) && "stage_pedestal".equals(path)) return true;
         return "betterend".equals(namespace) && path.endsWith("_pedestal")
             && !"infusion_pedestal".equals(path) && !"eternal_pedestal".equals(path);
     }

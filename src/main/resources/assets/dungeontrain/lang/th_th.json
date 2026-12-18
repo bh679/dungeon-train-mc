@@ -2931,6 +2931,7 @@
   "block.dungeontrain.stage_concrete_secondary": "คอนกรีตด่าน (รอง)",
   "block.dungeontrain.stage_concrete_background": "คอนกรีตด่าน (พื้นหลัง)",
   "block.dungeontrain.stage_glazed_terracotta": "ดินเผาเคลือบด่าน",
+  "block.dungeontrain.stage_pedestal": "แท่นด่าน",
   "block.dungeontrain.stage_glass_primary": "กระจกสีด่าน (หลัก)",
   "block.dungeontrain.stage_glass_secondary": "กระจกสีด่าน (รอง)",
   "block.dungeontrain.stage_glass_pane_primary": "บานกระจกสีด่าน (หลัก)",
