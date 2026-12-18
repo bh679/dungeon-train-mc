@@ -2,15 +2,8 @@
   "locale": "vi_vn",
   "name": "AI không có sự kiểm duyệt của con người",
   "human_reviewed": false,
-<<<<<<< HEAD
-  "total_keys": 7299,
-  "ai_authored": 7269,
-  "ai_unreviewed": 7269,
-  "counted_keys": 5224
-=======
-  "total_keys": 7300,
-  "ai_authored": 7270,
-  "ai_unreviewed": 7270,
-  "counted_keys": 5225
->>>>>>> origin/main
+  "total_keys": 7301,
+  "ai_authored": 7271,
+  "ai_unreviewed": 7271,
+  "counted_keys": 5226
 }
