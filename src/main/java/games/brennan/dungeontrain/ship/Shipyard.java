@@ -98,7 +98,10 @@ public interface Shipyard {
         TRAILING_SEGMENT,
 
         /** A portal pair's carriage group, held while somebody is inside its room. */
-        PORTAL_ROOM
+        PORTAL_ROOM,
+
+        /** A carriage group a player can still see, held while it is within their view distance. */
+        IN_VIEW
     }
 
     /** Force-load {@code ship} on behalf of {@code hold}. See {@link #forceLoad(ManagedShip)}. */

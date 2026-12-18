@@ -82,9 +82,23 @@ public final class SableShipyard implements Shipyard {
             ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "portal_room"),
             Unit.CODEC);
 
+    /**
+     * The in-view hold: a carriage group a player can still see from off the train. Its own ticket
+     * for the same reason as the portal rooms' (the trailing window must not revoke it); swept by
+     * {@link #releaseAllForceLoads} with the others.
+     */
+    private static final SubLevelLoadingTicketType<Unit> DT_IN_VIEW_TICKET =
+        SubLevelLoadingTicketType.create(
+            ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "in_view"),
+            Unit.CODEC);
+
     /** The ticket that carries {@code hold}. */
     private static SubLevelLoadingTicketType<Unit> ticketFor(Shipyard.Hold hold) {
-        return hold == Shipyard.Hold.PORTAL_ROOM ? DT_PORTAL_ROOM_TICKET : DT_TRAILING_TICKET;
+        return switch (hold) {
+            case PORTAL_ROOM -> DT_PORTAL_ROOM_TICKET;
+            case IN_VIEW -> DT_IN_VIEW_TICKET;
+            case TRAILING_SEGMENT -> DT_TRAILING_TICKET;
+        };
     }
 
     private final ServerLevel level;
@@ -235,14 +249,17 @@ public final class SableShipyard implements Shipyard {
         Collection<ServerSubLevel> forceLoaded = container.collectForceLoadedSubLevels();
         int removed = 0;
         for (ServerSubLevel sub : forceLoaded) {
-            // Both of Dungeon Train's ticket types, because this is the session-boundary sweep and
-            // neither may survive it — Sable persists tickets and resurrects what they hold. A
+            // Every one of Dungeon Train's ticket types, because this is the session-boundary sweep and
+            // none may survive it — Sable persists tickets and resurrects what they hold. A
             // sub-level can carry both at once (a trailing carriage whose group is also a portal
             // pair), so these are two independent removals rather than an either/or.
             if (container.removeForceLoadTicket(sub, DT_TRAILING_TICKET, Unit.INSTANCE)) {
                 removed++;
             }
             if (container.removeForceLoadTicket(sub, DT_PORTAL_ROOM_TICKET, Unit.INSTANCE)) {
+                removed++;
+            }
+            if (container.removeForceLoadTicket(sub, DT_IN_VIEW_TICKET, Unit.INSTANCE)) {
                 removed++;
             }
         }

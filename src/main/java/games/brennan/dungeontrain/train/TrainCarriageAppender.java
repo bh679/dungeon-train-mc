@@ -2483,7 +2483,9 @@ public final class TrainCarriageAppender {
             // Player left the train's vicinity — normally drop any trailing force-loads
             // so Sable can cull the now-unneeded train. The train stays iterable (and thus
             // releasable) until released, because the force-load is the only thing keeping
-            // it resident.
+            // it resident. Groups a player off the train can still SEE are held separately by
+            // TrainViewResidency (its own IN_VIEW ticket), so this release never culls a train
+            // that is still on someone's screen.
             //
             // EXCEPTION — singleplayer resume grace: a pause/resume transiently flings the
             // (frozen) rider off the moving train, so they read as "not near" for a few
