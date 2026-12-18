@@ -75,7 +75,6 @@ public final class MailboxDelivery {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        MailboxBlock.clearPutBack();
         if (event.getServer().getTickCount() % CHECK_TICKS != 0) return;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             try {
