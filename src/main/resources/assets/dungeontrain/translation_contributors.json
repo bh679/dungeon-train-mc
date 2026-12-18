@@ -8,7 +8,7 @@
         {
           "locale": "zh_cn",
           "contributed": 1511,
-          "total": 5238
+          "total": 5241
         }
       ]
     },
@@ -18,7 +18,7 @@
         {
           "locale": "ru_ru",
           "contributed": 963,
-          "total": 5364
+          "total": 5367
         }
       ]
     },
@@ -28,7 +28,7 @@
         {
           "locale": "uk_ua",
           "contributed": 146,
-          "total": 5364
+          "total": 5367
         }
       ]
     },
@@ -38,7 +38,7 @@
         {
           "locale": "ru_ru",
           "contributed": 39,
-          "total": 5364
+          "total": 5367
         }
       ]
     },
@@ -48,7 +48,7 @@
         {
           "locale": "vi_vn",
           "contributed": 30,
-          "total": 5224
+          "total": 5227
         }
       ]
     },
@@ -58,12 +58,12 @@
         {
           "locale": "zh_tw",
           "contributed": 14,
-          "total": 5238
+          "total": 5241
         },
         {
           "locale": "zh_cn",
           "contributed": 12,
-          "total": 5238
+          "total": 5241
         }
       ]
     },
@@ -73,7 +73,7 @@
         {
           "locale": "ru_ru",
           "contributed": 3,
-          "total": 5364
+          "total": 5367
         }
       ]
     },
@@ -83,7 +83,7 @@
         {
           "locale": "ko_kr",
           "contributed": 1,
-          "total": 5224
+          "total": 5227
         }
       ]
     },
@@ -93,7 +93,7 @@
         {
           "locale": "zh_cn",
           "contributed": 1,
-          "total": 5238
+          "total": 5241
         }
       ]
     },
@@ -103,7 +103,7 @@
         {
           "locale": "zh_cn",
           "contributed": 1,
-          "total": 5238
+          "total": 5241
         }
       ]
     },
@@ -113,7 +113,7 @@
         {
           "locale": "ru_ru",
           "contributed": 1,
-          "total": 5364
+          "total": 5367
         }
       ]
     }

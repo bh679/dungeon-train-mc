@@ -124,11 +124,11 @@ final class ClientOptionsTabTest {
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: ninety-five rows (five repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: ninety-six rows (five repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(95, rows.size());
+        assertEquals(96, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -261,7 +261,7 @@ final class ClientOptionsTabTest {
 
         // 92 rows (section titles and the perks-only Perk effects and Star layout included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(105, rows.size());
+        assertEquals(106, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -546,5 +546,16 @@ final class ClientOptionsTabTest {
         assertFalse(survival.contains(ClientOptionsTab.Row.BETTER_NETHER_TABS));
         assertTrue(creative.contains(ClientOptionsTab.Row.BETTER_NETHER_TABS));
         assertEquals(survival.size() + 3, creative.size());
+    }
+
+    @Test
+    @DisplayName("Mods tab: the Ragdoll key switch follows the Weapon Master key")
+    void ragdollKeyRow() {
+        for (boolean creative : new boolean[] {false, true}) {
+            List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true, false, false, creative);
+            int wm = rows.indexOf(ClientOptionsTab.Row.WEAPON_MASTER_KEY);
+            assertTrue(wm >= 0);
+            assertEquals(ClientOptionsTab.Row.RAGDOLL_KEY, rows.get(wm + 1));
+        }
     }
 }
