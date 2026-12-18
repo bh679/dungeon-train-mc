@@ -14,25 +14,33 @@ class TrainViewResidencyTest {
 
     @Test
     void playerAboveOrInsideTheGroupIsInView() {
-        assertTrue(TrainViewResidency.inView(GROUP, 15, 3, 2));
+        assertTrue(TrainViewResidency.inView(GROUP, 15, 3, 32));
     }
 
     @Test
     void exactlyAtTheViewEdgeIsInView() {
-        // 10 chunks = 160 blocks beyond the back end of the group.
-        assertTrue(TrainViewResidency.inView(GROUP, -160, 3, 10));
+        // 160 blocks beyond the back end of the group.
+        assertTrue(TrainViewResidency.inView(GROUP, -160, 3, 160));
     }
 
     @Test
     void justBeyondTheViewEdgeIsNotInView() {
-        assertFalse(TrainViewResidency.inView(GROUP, -160.5, 3, 10));
+        assertFalse(TrainViewResidency.inView(GROUP, -160.5, 3, 160));
     }
 
     @Test
     void distanceIsMeasuredToTheNearestCorner() {
-        // 120 back and 120 aside: ~170 blocks, inside 12 chunks (192), outside 10 (160).
-        assertTrue(TrainViewResidency.inView(GROUP, -120, 127, 12));
-        assertFalse(TrainViewResidency.inView(GROUP, -120, 127, 10));
+        // 120 back and 120 aside: ~170 blocks, inside 192, outside 160.
+        assertTrue(TrainViewResidency.inView(GROUP, -120, 127, 192));
+        assertFalse(TrainViewResidency.inView(GROUP, -120, 127, 160));
+    }
+
+    @Test
+    void reachIsCappedAtSableTrackingRange() {
+        // 32 chunks = 512 blocks, but Sable sends nothing past 320.
+        assertEquals(320.0, TrainViewResidency.reachBlocks(32, 320.0));
+        assertEquals(160.0, TrainViewResidency.reachBlocks(10, 320.0));
+        assertEquals(512.0, TrainViewResidency.reachBlocks(32, 0.0));
     }
 
     @Test

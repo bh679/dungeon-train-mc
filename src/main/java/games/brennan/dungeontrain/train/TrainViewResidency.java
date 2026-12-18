@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.ship.Shipyard;
 import games.brennan.dungeontrain.ship.Shipyards;
 import games.brennan.dungeontrain.ship.sable.DeadRiderAnchors;
 import games.brennan.dungeontrain.util.ThrottledLog;
+import dev.ryanhcode.sable.SableConfig;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,7 +39,7 @@ import java.util.UUID;
  *
  * <h2>What it does, and does not, do</h2>
  * <p>Every {@link #PERIOD_TICKS} it holds each live group within a player's view distance
- * (horizontal, {@link #viewChunks}) with its own {@link Shipyard.Hold#IN_VIEW} ticket, and releases
+ * (horizontal, {@link #viewChunks}, capped at Sable's tracking range by {@link #reachBlocks}) with its own {@link Shipyard.Hold#IN_VIEW} ticket, and releases
  * the rest. It never spawns or extends anything: the train drives on and leaves view by itself, at
  * which point it is released and culled as before. A hold only keeps a live sub-level live, so a
  * group already culled stays culled.</p>
@@ -92,12 +93,13 @@ public final class TrainViewResidency {
         Shipyard shipyard = Shipyards.of(level);
         Map<UUID, ManagedShip> inView = new HashMap<>();
         boolean anyNearTrain = false;
+        double trackingRange = SableConfig.SUB_LEVEL_TRACKING_RANGE.getAsDouble();
         for (Trains.Carriage c : Trains.allCarriages(level)) {
             ManagedShip ship = c.ship();
             if (!ship.isResident()) continue;
             AABBdc aabb = ship.worldAABB();
             for (ServerPlayer p : players) {
-                if (inView(aabb, p.getX(), p.getZ(), viewChunks(level, p))) {
+                if (inView(aabb, p.getX(), p.getZ(), reachBlocks(viewChunks(level, p), trackingRange))) {
                     inView.put(ship.subLevelId(), ship);
                     if (horizontalDistSq(aabb, p.getX(), p.getZ()) <= NEAR_RADIUS * NEAR_RADIUS) anyNearTrain = true;
                     break;
@@ -152,9 +154,18 @@ public final class TrainViewResidency {
         return FALLBACK_VIEW_CHUNKS;
     }
 
-    /** Is {@code aabb} within {@code viewChunks} chunks of the point, horizontally? Height is ignored. */
-    static boolean inView(AABBdc aabb, double px, double pz, int viewChunks) {
-        double reach = viewChunks * 16.0;
+    /**
+     * How far a player can see a carriage: their view distance, but never past Sable's
+     * {@code sub_level_tracking_range} (320 by default), beyond which Sable stops sending sub-levels to
+     * that client at all, so holding one further out would cost physics and show nothing.
+     */
+    static double reachBlocks(int viewChunks, double trackingRange) {
+        double view = viewChunks * 16.0;
+        return trackingRange > 0 ? Math.min(view, trackingRange) : view;
+    }
+
+    /** Is {@code aabb} within {@code reach} blocks of the point, horizontally? Height is ignored. */
+    static boolean inView(AABBdc aabb, double px, double pz, double reach) {
         return horizontalDistSq(aabb, px, pz) <= reach * reach;
     }
 
