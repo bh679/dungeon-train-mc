@@ -39,20 +39,22 @@ final class DisabledModContentTest {
     }
 
     @Test
-    @DisplayName("every BetterEnd ore placed feature is vetoed; BetterNether's ores generate")
+    @DisplayName("BetterEnd's metal ores are vetoed; its amber and dragon bone and BetterNether's ores generate")
     void oreFeaturesVetoed() {
-        List<String> ores = List.of(
-            "betterend:amber_ore", "betterend:dragon_bone_ore", "betterend:ender_ore", "betterend:thallasium_ore");
+        List<String> ores = List.of("betterend:ender_ore", "betterend:thallasium_ore");
         for (String ore : ores) {
             assertTrue(DisabledModContent.isDisabledOreFeature(id(ore)), ore);
         }
         List<String> kept = List.of(
             "betternether:cincinnasite_ore", "betternether:nether_lapis_ore", "betternether:nether_redstone_ore",
             "betternether:nether_ruby_ore", "betternether:nether_ruby_rare_ore",
-            "betternether:nether_ruby_large_ore", "betternether:nether_ruby_soul_ore");
+            "betternether:nether_ruby_large_ore", "betternether:nether_ruby_soul_ore",
+            "betterend:amber_ore", "betterend:dragon_bone_ore");
         for (String ore : kept) {
             assertFalse(DisabledModContent.isDisabledOreFeature(id(ore)), ore);
         }
+        assertFalse(DisabledModContent.isDisabledOreBlock(id("betterend:amber_ore")));
+        assertTrue(DisabledModContent.isDisabledOreBlock(id("betterend:thallasium_ore")));
     }
 
     @Test
@@ -108,7 +110,9 @@ final class DisabledModContentTest {
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:aeternium_ingot"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:thallasium_nugget"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:terminite_nugget"), false));
-        assertTrue(DisabledModContent.isDisabledItem(id("betterend:raw_amber"), false));
+        assertFalse(DisabledModContent.isDisabledItem(id("betterend:raw_amber"), false));
+        assertFalse(DisabledModContent.isDisabledItem(id("betterend:amber_ore"), false));
+        assertTrue(DisabledModContent.isDisabledItem(id("betterend:raw_terminite"), false));
 
         assertFalse(DisabledModContent.isDisabledItem(id("betternether:nether_ruby"), false));
         assertFalse(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_block"), false));
