@@ -1,0 +1,15 @@
+{
+  "id": "death-flow-fix-1219",
+  "version": "0.2566.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Death screen fix",
+  "summary": "After a death you now carry on where you should, instead of waking up somewhere else.",
+  "highlights": [],
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
