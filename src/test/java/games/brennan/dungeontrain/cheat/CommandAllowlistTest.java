@@ -405,6 +405,8 @@ class CommandAllowlistTest {
         assertFalse(CommandAllowlist.taints("dtrebuild"));
         assertFalse(CommandAllowlist.taints("dtrebuild backups"));
         assertFalse(CommandAllowlist.taints("dungeonbackup backup"));
+        assertFalse(CommandAllowlist.taints("socials"));
+        assertFalse(CommandAllowlist.taints("socials tiktok twitch"));
     }
 
     // ---- Server-side (console / RCON / command block) -------------------

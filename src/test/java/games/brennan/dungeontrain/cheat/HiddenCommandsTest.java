@@ -31,6 +31,7 @@ class HiddenCommandsTest {
     @Test
     @DisplayName("Hidden roots vanish from children and from suggestions; the rest stay")
     void prunesHiddenRoots() throws Exception {
+        assertTrue(HiddenCommands.HIDDEN_ROOTS.contains("socials"), "/socials stays out of tab completion");
         CommandDispatcher<Object> d = tree("bug", "fixconfig", "streamer", "give", "liveappeal");
         assertEquals(3, HiddenCommands.prune(d.getRoot()));
         assertNull(d.getRoot().getChild("fixconfig"));
