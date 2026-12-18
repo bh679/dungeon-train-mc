@@ -132,6 +132,8 @@ if want_job modpack-checks; then
     scripts/modpack/test_catch_up.py \
     scripts/listing/test_listing.py \
     scripts/release-notes/test_preview_update_page.py \
+    scripts/textures/test_build_catalog.py \
+    scripts/textures/test_usage.py \
     scripts/release-notes/test_preview_social_posts.py \
     scripts/release-notes/test_mirror_images_r2.py \
     scripts/release-notes/test_notify_perks_channel.py \
