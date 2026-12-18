@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.live.deathpages;
 
-import games.brennan.dungeontrain.client.perks.draw.DeathScreenText;
+import games.brennan.dungeonperks.client.perks.draw.DeathScreenText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 

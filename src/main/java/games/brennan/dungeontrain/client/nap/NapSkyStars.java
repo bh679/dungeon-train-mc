@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.nap;
 
-import games.brennan.dungeontrain.perks.PerkTree;
+import games.brennan.dungeonperks.perks.PerkTree;
 
 import java.util.Collection;
 import java.util.HashMap;

@@ -53,7 +53,7 @@ public final class StreamableScreens {
         "net.minecraft.client.gui.screens.inventory.BookViewScreen",
         BOOK_EDIT,
         // The perks constellation, opened in play or after death
-        "games.brennan.dungeontrain.client.perks.PerksScreen",
+        "games.brennan.dungeonperks.client.perks.PerksScreen",
         // A photograph held up to view, or one opened full size from an album (ChildPhotographScreen)
         "io.github.mortuusars.exposure.client.gui.screen.PhotographScreen",
         // A signed album, or one on a lectern (LecternAlbumScreen); the album itself is a container

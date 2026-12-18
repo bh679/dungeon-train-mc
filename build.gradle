@@ -859,6 +859,11 @@ dependencies {
     implementation "bh679:dungeontotems:${dungeontotems_version}"
     jarJar(group: 'bh679', name: 'dungeontotems', version: dungeontotems_version)
 
+    // Dungeon Perks: the perk system as its own mod (see gradle.properties). DT supplies its hosts
+    // (META-INF/services) and compiles against the mod's perk classes. Shared bh679 Ivy repo.
+    implementation "bh679:dungeonperks:${dungeonperks_version}"
+    jarJar(group: 'bh679', name: 'dungeonperks', version: dungeonperks_version)
+
     // Second-lap overworld mods (WWOO + Biomes O' Plenty) and their libraries — REQUIRED third-party
     // deps (see gradle.properties). Not bundled. DT names their biomes/features only by registry id,
     // except TerraBlender, whose Regions API builds the BoP-only biome source.
@@ -1247,6 +1252,7 @@ tasks.register('generateModMetadata', ProcessResources) {
         keeptrim_version                 : keeptrim_version,
         keeptrim_min_version             : keeptrim_min_version,
         dungeontotems_min_version       : dungeontotems_min_version,
+        dungeonperks_min_version        : dungeonperks_min_version,
         pigmanvillagers_min_version      : pigmanvillagers_min_version,
         streamdetect_min_version         : streamdetect_min_version,
         dtmodverify_min_version          : dtmodverify_min_version,

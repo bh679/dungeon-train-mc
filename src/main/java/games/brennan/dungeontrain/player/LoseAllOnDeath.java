@@ -3,8 +3,8 @@ package games.brennan.dungeontrain.player;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.BackpackContents;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
-import games.brennan.dungeontrain.perks.PerksGate;
-import games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewing;
+import games.brennan.dungeonperks.perks.PerksGate;
+import games.brennan.dungeonperks.perks.effects.alchemist.PocketBrewing;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 

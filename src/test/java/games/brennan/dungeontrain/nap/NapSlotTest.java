@@ -50,7 +50,7 @@ final class NapSlotTest {
     @Test
     @DisplayName("a Test mode nap wakes only in a test slot, and only a Test mode nap wakes there")
     void testModeNapsKeptApart() {
-        String test = games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE;
+        String test = games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE;
         String testSlot = NapSlot.keyFor(false, Difficulty.HARD, true);
         assertTrue(NapSlot.matches(testSlot, nap(false, test)));
         assertFalse(NapSlot.matches(NapSlot.key(false, Difficulty.HARD), nap(false, test)), "test nap into a live slot");

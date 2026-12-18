@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.config;
 
 import games.brennan.dungeontrain.narrative.ReadingLanguages;
-import games.brennan.dungeontrain.perks.PerkEffectsView;
+import games.brennan.dungeonperks.perks.PerkEffectsView;
 import games.brennan.dungeontrain.client.BookAuthorChatSyncClient;
 import games.brennan.dungeontrain.client.moty.ModOfTheYear;
 import games.brennan.dungeontrain.client.PetProtectionSyncClient;

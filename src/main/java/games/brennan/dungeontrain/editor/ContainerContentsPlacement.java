@@ -237,7 +237,7 @@ public final class ContainerContentsPlacement {
      */
     private static boolean tributeAllowed(ContainerContentsPool pool) {
         if (!VaultLoot.isTributeKey(pool.vaultKey())) return true;
-        if (!games.brennan.dungeontrain.perks.PerksGate.isOn()) return false;
+        if (!games.brennan.dungeonperks.perks.PerksGate.isOn()) return false;
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return false;
         String key = games.brennan.dungeontrain.portal.tribute.TributeRoomKeys.keyFor(server.overworld(), null);

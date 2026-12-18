@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.advancement;
 
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

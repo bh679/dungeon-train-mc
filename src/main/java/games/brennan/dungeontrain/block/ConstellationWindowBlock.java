@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.block;
 
-import games.brennan.dungeontrain.perks.block.ConstellationWindow;
-import games.brennan.dungeontrain.perks.block.ConstellationBlocks;
+import games.brennan.dungeonperks.perks.block.ConstellationWindow;
+import games.brennan.dungeonperks.perks.block.ConstellationBlocks;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.client.perks.draw.DeathScreenText;
-import games.brennan.dungeontrain.client.perks.state.PerkClientLives;
+import games.brennan.dungeonperks.client.perks.draw.DeathScreenText;
+import games.brennan.dungeonperks.client.perks.state.PerkClientLives;
 import games.brennan.discordpresence.client.SurveyClientState;
 import games.brennan.discordpresence.network.DPNetwork;
 import games.brennan.discordpresence.network.SurveyQuestionPayload;
@@ -1877,15 +1877,15 @@ public final class NarrativeDeathScreen extends Screen {
      * sky ({@link NapSkyLives#NONE}) while perks are off.
      */
     private NapSkyLives napSkyLives(NapSky sky) {
-        boolean on = games.brennan.dungeontrain.perks.PerksGate.isOnClient();
+        boolean on = games.brennan.dungeonperks.perks.PerksGate.isOnClient();
         if (!on || this.minecraft == null || this.minecraft.player == null) {
             return NapSkyLives.NONE;
         }
         NapSkyStars stars = NapSkyStars.match(sky,
-            games.brennan.dungeontrain.perks.PerkTreeLoader.get());
+            games.brennan.dungeonperks.perks.PerkTreeLoader.get());
         return NapSkyLives.of(sky, stars,
             PerkClientLives.get().lives(),
-            games.brennan.dungeontrain.perks.Perks.state(this.minecraft.player).active().keySet(), true);
+            games.brennan.dungeonperks.perks.Perks.state(this.minecraft.player).active().keySet(), true);
     }
 
     /** The six lifetime text tiles and the 3×3 icon grid, shared by "all your lives" and "a life ongoing". */
@@ -3526,7 +3526,7 @@ public final class NarrativeDeathScreen extends Screen {
     private boolean beforeRoom() {
         if (foreign || farewell()) return false;
         if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.arrivingFrom(this)) return true;
-        if (!games.brennan.dungeontrain.perks.PerksGate.isOnClient()) return false;
+        if (!games.brennan.dungeonperks.perks.PerksGate.isOnClient()) return false;
         if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.isActive() || games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.roomRefused() || onTv()) return false;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.player.isDeadOrDying()) return false;

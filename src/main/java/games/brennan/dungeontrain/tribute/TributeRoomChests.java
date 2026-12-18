@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.PortalRoomTemplateStore;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomCamera;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitService;
 import games.brennan.dungeontrain.portal.tribute.TributeRooms;

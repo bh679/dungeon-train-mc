@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeonperks.perks.*;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.DisplayName;

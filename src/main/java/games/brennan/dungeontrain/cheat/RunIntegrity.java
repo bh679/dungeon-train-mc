@@ -132,7 +132,7 @@ public final class RunIntegrity {
 
     /**
      * Is this run kept off the live record? True in Free Play ({@link #isCheated}) and in Test mode
-     * (a perks test world, {@link games.brennan.dungeontrain.perks.PerksGate#isTestWorld}).
+     * (a perks test world, {@link games.brennan.dungeonperks.perks.PerksGate#isTestWorld}).
      *
      * <p>Test mode is live play plus perks: none of Free Play's behaviour (commands, prompts, the
      * Free Play badge or chest), but like Free Play nothing it does may reach the live record. So
@@ -146,7 +146,7 @@ public final class RunIntegrity {
 
     /** The world-only half of {@link #isOffRecord}, for callers with no player (relay queue, config gates). */
     public static boolean isOffRecordWorld() {
-        return games.brennan.dungeontrain.perks.PerksGate.isTestWorld();
+        return games.brennan.dungeonperks.perks.PerksGate.isTestWorld();
     }
 
     /**

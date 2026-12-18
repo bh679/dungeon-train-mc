@@ -1,15 +1,15 @@
 package games.brennan.dungeontrain.trainperks;
 
-import games.brennan.dungeontrain.perks.PerkPoints;
-import games.brennan.dungeontrain.perks.PerkRankCost;
-import games.brennan.dungeontrain.perks.PerkRegistry;
-import games.brennan.dungeontrain.perks.PerkSpend;
-import games.brennan.dungeontrain.perks.PerkState;
-import games.brennan.dungeontrain.perks.PerkTree;
-import games.brennan.dungeontrain.perks.PerkTreeLoader;
-import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.perks.PerksGate;
-import games.brennan.dungeontrain.perks.item.CosmicAppleHoldings;
+import games.brennan.dungeonperks.perks.PerkPoints;
+import games.brennan.dungeonperks.perks.PerkRankCost;
+import games.brennan.dungeonperks.perks.PerkRegistry;
+import games.brennan.dungeonperks.perks.PerkSpend;
+import games.brennan.dungeonperks.perks.PerkState;
+import games.brennan.dungeonperks.perks.PerkTree;
+import games.brennan.dungeonperks.perks.PerkTreeLoader;
+import games.brennan.dungeonperks.perks.Perks;
+import games.brennan.dungeonperks.perks.PerksGate;
+import games.brennan.dungeonperks.perks.item.CosmicAppleHoldings;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;

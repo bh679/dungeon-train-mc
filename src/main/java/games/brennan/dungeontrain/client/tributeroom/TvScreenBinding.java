@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
-import games.brennan.dungeontrain.client.perks.draw.ScreenToTexture;
+import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

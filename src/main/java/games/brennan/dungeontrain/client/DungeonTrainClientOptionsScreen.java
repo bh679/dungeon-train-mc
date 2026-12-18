@@ -31,7 +31,7 @@ import games.brennan.dungeontrain.client.sound.MicBalanceOption;
 import games.brennan.dungeontrain.client.sound.StreamVolumeOption;
 import games.brennan.dungeontrain.client.sound.TrainVolumeOption;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
-import games.brennan.dungeontrain.client.enginestar.StarLayoutPreviewWidget;
+import games.brennan.dungeonperks.client.enginestar.StarLayoutPreviewWidget;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.TributeWebhookClientConfig;
 import games.brennan.dungeontrain.config.ContentMode;
@@ -199,7 +199,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         this.tabs.clear();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
             List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
-                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient(),
+                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeonperks.perks.PerksGate.isOnClient(),
                     creative);
             // No FFmpeg, no stream: its button leads the Stream tab until it is installed.
             if (tab == ClientOptionsTab.STREAM && FfmpegSetupButton.needed()) rows = ClientOptionsTab.ffmpegFirst(rows);
@@ -1223,7 +1223,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // shown from the next frame.
             case PERK_EFFECTS -> Setting.of(
                     CycleButton.<String>builder(id -> Component.translatable(key + "." + id))
-                            .withValues(games.brennan.dungeontrain.perks.PerkEffectsView.IDS)
+                            .withValues(games.brennan.dungeonperks.perks.PerkEffectsView.IDS)
                             .withInitialValue(ClientDisplayConfig.getPerkEffects())
                             .displayOnlyValue()
                             .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),

@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.trainperks;
 
-import games.brennan.dungeontrain.perks.registry.PerkItems;
-import games.brennan.dungeontrain.perks.PerkSpend;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.registry.PerkItems;
+import games.brennan.dungeonperks.perks.PerkSpend;
+import games.brennan.dungeonperks.perks.PerksGate;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;

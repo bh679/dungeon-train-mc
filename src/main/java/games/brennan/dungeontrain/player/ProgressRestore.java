@@ -4,7 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.advancement.ProgressBackup;
 import games.brennan.dungeontrain.backup.PlayerProgressSnapshot;
 import games.brennan.dungeontrain.net.relay.InventoryRestoreClient.Outcome;
-import games.brennan.dungeontrain.perks.PerkProfiles;
+import games.brennan.dungeonperks.perks.PerkProfiles;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 

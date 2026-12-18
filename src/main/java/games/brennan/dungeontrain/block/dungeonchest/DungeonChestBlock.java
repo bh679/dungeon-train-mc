@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
 import com.mojang.serialization.MapCodec;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;

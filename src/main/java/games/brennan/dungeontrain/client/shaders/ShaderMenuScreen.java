@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.shaders;
 
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
-import games.brennan.dungeontrain.client.perks.draw.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.shader.IrisPackControl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.block.entity;
 
-import games.brennan.dungeontrain.perks.block.OwnedStar;
-import games.brennan.dungeontrain.client.enginestar.EngineStarIndex;
-import games.brennan.dungeontrain.perks.EngineStarPlacement;
+import games.brennan.dungeonperks.perks.block.OwnedStar;
+import games.brennan.dungeonperks.client.enginestar.EngineStarIndex;
+import games.brennan.dungeonperks.perks.EngineStarPlacement;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;

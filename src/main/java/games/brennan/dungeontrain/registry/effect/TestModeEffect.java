@@ -5,7 +5,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 
 /**
  * "Test" — a permanent marker effect shown in a perks test world ({@link
- * games.brennan.dungeontrain.perks.PerksGate#isTestWorld}). Test mode is live play with perks on, kept
+ * games.brennan.dungeonperks.perks.PerksGate#isTestWorld}). Test mode is live play with perks on, kept
  * off the live record ({@link games.brennan.dungeontrain.cheat.RunIntegrity#isOffRecord}) and saved to
  * its own profile. Purely cosmetic, like {@link FreePlayEffect}: it tells the player which mode they
  * are in, and doubles as the client's signal that the run is off the record (the live-stream gates).

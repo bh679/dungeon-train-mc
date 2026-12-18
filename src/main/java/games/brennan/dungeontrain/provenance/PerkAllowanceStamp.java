@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.provenance;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
-import games.brennan.dungeontrain.perks.effects.crafter.CrafterRank;
-import games.brennan.dungeontrain.perks.effects.crafter.EnchantGroups;
+import games.brennan.dungeonperks.perks.effects.crafter.CrafterPerks;
+import games.brennan.dungeonperks.perks.effects.crafter.CrafterRank;
+import games.brennan.dungeonperks.perks.effects.crafter.EnchantGroups;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;

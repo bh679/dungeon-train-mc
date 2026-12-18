@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.trainperks;
 
-import games.brennan.dungeontrain.perks.registry.PerkItems;
-import games.brennan.dungeontrain.perks.PerkProfiles;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.registry.PerkItems;
+import games.brennan.dungeonperks.perks.PerkProfiles;
+import games.brennan.dungeonperks.perks.PerksGate;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.perks.item.CosmicAppleItem;
+import games.brennan.dungeonperks.perks.item.CosmicAppleItem;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import games.brennan.dungeontrain.train.Trains;
 import net.minecraft.core.BlockPos;

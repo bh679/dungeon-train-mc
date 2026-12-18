@@ -4,7 +4,7 @@ import games.brennan.dungeontrain.event.LuckyLootEvents;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.trainperks.AppleCleanup;
 import games.brennan.dungeontrain.trainperks.FirstAppleBoost;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;

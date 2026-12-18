@@ -1120,7 +1120,7 @@ public final class DungeonTrainConfig {
     public static boolean isWorldInfoToRelay() {
         // Test mode (a perks test world) is off the record: none of its telemetry, claims or
         // leaderboard traffic reaches the relay, whatever the config says.
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) return false;
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) return false;
         return isLoaded() ? WORLD_INFO_TO_RELAY.get() : DEFAULT_WORLD_INFO_TO_RELAY;
     }
 

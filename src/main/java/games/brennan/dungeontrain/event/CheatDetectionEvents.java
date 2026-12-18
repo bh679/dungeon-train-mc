@@ -411,7 +411,7 @@ public final class CheatDetectionEvents {
             RunIntegrity.applyFreePlayEffect(player);
             RunIntegrity.sendFreePlayNotice(player, WorldSettingsIntegrity.cause());
         }
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             // Test mode, not Free Play: live play with perks on, saved to its own profile and kept off
             // the live record (RunIntegrity.isOffRecord). Its own badge and one line saying so.
             RunIntegrity.applyTestModeEffect(player);
@@ -473,7 +473,7 @@ public final class CheatDetectionEvents {
         if (RunIntegrity.isCheated(player)) {
             RunIntegrity.applyFreePlayEffect(player); // death cleared the effect; re-apply
         }
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             RunIntegrity.applyTestModeEffect(player);
         }
     }
@@ -487,7 +487,7 @@ public final class CheatDetectionEvents {
     public static void onEffectRemove(MobEffectEvent.Remove event) {
         if (event.getEffect().is(ModMobEffects.TEST_MODE.getId())) {
             // Test mode lasts as long as the world is a perks test world.
-            if (event.getEntity() instanceof ServerPlayer && games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+            if (event.getEntity() instanceof ServerPlayer && games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
                 event.setCanceled(true);
             }
             return;

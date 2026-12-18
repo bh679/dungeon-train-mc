@@ -6,7 +6,7 @@ import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.event.BoardingProgressEvents;
 import games.brennan.dungeontrain.event.PlayerActivityTracker;
 import games.brennan.dungeontrain.event.PortalCarriageEvents;
-import games.brennan.dungeontrain.perks.item.CosmicAppleItem;
+import games.brennan.dungeonperks.perks.item.CosmicAppleItem;
 import games.brennan.dungeontrain.ship.PlotWorldPositions;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriagePlacer;

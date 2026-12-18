@@ -1,12 +1,12 @@
 package games.brennan.dungeontrain.trainperks;
 
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
-import games.brennan.dungeontrain.perks.BuiltPerks;
-import games.brennan.dungeontrain.perks.PerkStats;
-import games.brennan.dungeontrain.perks.PerkStats.Unit;
-import games.brennan.dungeontrain.perks.TierOnePerks;
-import games.brennan.dungeontrain.perks.effects.archivist.ArchivistPerks;
-import games.brennan.dungeontrain.perks.host.PerksHost;
+import games.brennan.dungeonperks.perks.BuiltPerks;
+import games.brennan.dungeonperks.perks.PerkStats;
+import games.brennan.dungeonperks.perks.PerkStats.Unit;
+import games.brennan.dungeonperks.perks.TierOnePerks;
+import games.brennan.dungeonperks.perks.effects.archivist.ArchivistPerks;
+import games.brennan.dungeonperks.perks.host.PerksHost;
 import games.brennan.dungeontrain.trainperks.builder.BuilderPerks;
 import games.brennan.dungeontrain.trainperks.follow.FavouriteAuthor;
 import games.brennan.dungeontrain.trainperks.follow.FollowsClientState;

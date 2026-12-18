@@ -150,7 +150,7 @@ public final class DifficultyChangeConfirmScreen extends Screen {
         lossLines = List.copyOf(loss);
 
         // Perks are only named while they are on (PerksGate): the soft launch keeps them quiet.
-        String perks = games.brennan.dungeontrain.perks.PerksGate.isOnClient() ? "_perks" : "";
+        String perks = games.brennan.dungeonperks.perks.PerksGate.isOnClient() ? "_perks" : "";
         noteLines = isolated && singleplayer && runWorld
             ? this.font.split(
                 Component.translatable("gui.dungeontrain.difficulty_confirm.kept" + perks, from.getDisplayName()), innerW)

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.trainperks;
 
-import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.perks.TierOnePerks;
+import games.brennan.dungeonperks.perks.Perks;
+import games.brennan.dungeonperks.perks.TierOnePerks;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 

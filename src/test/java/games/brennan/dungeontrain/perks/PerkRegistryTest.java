@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeonperks.perks.*;
+
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.command.PerkDebug;
 import org.junit.jupiter.api.DisplayName;

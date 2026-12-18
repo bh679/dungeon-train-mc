@@ -25,7 +25,7 @@ final class LivePostMortem {
         "games.brennan.dungeontrain.client.DeathMomentScreen",
         "games.brennan.dungeontrain.client.NarrativeDeathScreen");
 
-    private static final String PERKS_SCREEN = "games.brennan.dungeontrain.client.perks.PerksScreen";
+    private static final String PERKS_SCREEN = "games.brennan.dungeonperks.client.perks.PerksScreen";
 
     private boolean active;
     private int ticks;

@@ -2,9 +2,9 @@ package games.brennan.dungeontrain.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.ArgumentBuilder;
-import games.brennan.dungeontrain.perks.PerkDisplay;
-import games.brennan.dungeontrain.perks.PerkDisplayMode;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerkDisplay;
+import games.brennan.dungeonperks.perks.PerkDisplayMode;
+import games.brennan.dungeonperks.perks.PerksGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

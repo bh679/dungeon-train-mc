@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * On the Tribute Chest screen, closes Nemo's Inventory Sorting's five title-row buttons up to make room for
  * the "?" at the end of the row, which covered Sort Z-A ({@link TributeChestHelpEvents#nemoX}). Hooks in where
- * {@link NemoButtonsClearBrewMixin} does, for the same reason: Nemo places each button again every frame.
+ * Dungeon Perks' {@code NemoButtonsClearBrewMixin} does, for the same reason: Nemo places each button again every frame.
  * {@code require = 0}: a Nemo build that changes this keeps its buttons as shipped.
  */
 @Pseudo

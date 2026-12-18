@@ -1301,7 +1301,7 @@ public final class TrainTickEvents {
                 // discard them on contact. See isTrainPassenger.
                 && !isTrainPassenger(e)
                 // A summoned minion catches its owner up by itself.
-                && !games.brennan.dungeontrain.perks.effects.warlock.minion.Minions.isMinion(e)
+                && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(e)
         );
         for (Entity e : victims) {
             e.discard();

@@ -332,6 +332,15 @@ logoFile="logo.png"
     ordering="AFTER"
     side="BOTH"
 
+# Dungeon Perks: the perk system, jarJar'd INSIDE this jar. DT hosts it (META-INF/services) and loads AFTER
+# it, so DT's own perk resources (lang, textures, tags) override the mod's copies. BOTH sides: perk packets.
+[[dependencies.${mod_id}]]
+    modId="dungeonperks"
+    type="required"
+    versionRange="[${dungeonperks_min_version},)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Pigman Villagers — hybrid sibling: jarJar'd INSIDE this jar (Modrinth / manual installs) AND a
 # required external download on CurseForge, where the CF app's top-level copy replaces the nested one. Adds a synced entity-data flag to Villager, so it must be on BOTH sides. Range keys off the
 # FLOOR so a separately installed copy is checked like the other siblings.

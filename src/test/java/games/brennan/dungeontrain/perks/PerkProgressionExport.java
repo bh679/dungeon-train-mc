@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
+import games.brennan.dungeonperks.perks.*;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -46,7 +48,7 @@ final class PerkProgressionExport {
     static String render() throws Exception {
         BuiltPerks.bootstrap();
         PerkTree tree;
-        try (InputStream in = PerkTreeLoader.class.getResourceAsStream(PerkTreeLoader.RESOURCE)) {
+        try (InputStream in = games.brennan.dungeontrain.trainperks.host.TrainPerksHost.class.getResourceAsStream("/data/dungeontrain/perks/tree.json")) {
             tree = PerkTreeLoader.parse(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
         Language previous = Language.getInstance();

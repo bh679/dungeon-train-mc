@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.portal.tribute;
 
-import games.brennan.dungeontrain.perks.registry.PerkAttachments;
+import games.brennan.dungeonperks.perks.registry.PerkAttachments;
 import games.brennan.dungeontrain.compat.BackpackContents;
-import games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewStand;
-import games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewing;
+import games.brennan.dungeonperks.perks.effects.alchemist.PocketBrewStand;
+import games.brennan.dungeonperks.perks.effects.alchemist.PocketBrewing;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;

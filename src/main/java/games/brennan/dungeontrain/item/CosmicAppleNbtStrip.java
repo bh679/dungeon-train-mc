@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.item;
 
-import games.brennan.dungeontrain.perks.item.CosmicAppleItem;
+import games.brennan.dungeonperks.perks.item.CosmicAppleItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
