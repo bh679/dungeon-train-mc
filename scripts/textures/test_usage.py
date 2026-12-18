@@ -165,6 +165,10 @@ class UsageMasks(unittest.TestCase):
             usage.re.compile(pattern)
         self.assertIn("minecraft", bands["biomes"])
         self.assertTrue(all(isinstance(b, str) and ":" in b for b in bands["train"]["blocks"]))
+        train = usage.re.compile(bands["train"]["templates"])
+        self.assertTrue(train.match("data/dungeontrain/portals/room/abandonedroom.nbt"), "dimensional rooms ride the train")
+        self.assertFalse(train.match("data/dungeontrain/chunk_frames/stone_frame.nbt"), "chunk dimensions are not the train")
+        self.assertFalse(train.match("data/dungeontrain/structure/lost_city/office.nbt"))
 
 
 if __name__ == "__main__":
