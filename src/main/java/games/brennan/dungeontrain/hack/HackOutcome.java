@@ -13,9 +13,16 @@ import java.util.List;
  * returns it. {@code decision} is keep, remove, warn, dismiss, or reply (his written reply with no verdict);
  * {@code fingerprint} and {@code message} (his written reply, if any) may be empty. {@code detected}: the player
  * never reported it, the item was only detected on them, so the outcome only marks the item, silently.
+ * {@code itemName}: the reported item's display name as the relay stored it, or empty (an older relay, or a report
+ * of no particular item); shown in the verdict line so the player knows which item it is about.
  */
 public record HackOutcome(long id, long incidentId, String decision, String fingerprint, String message,
-                          boolean detected) {
+                          boolean detected, String itemName) {
+
+    public HackOutcome(long id, long incidentId, String decision, String fingerprint, String message,
+                       boolean detected) {
+        this(id, incidentId, decision, fingerprint, message, detected, "");
+    }
 
     public HackOutcome(long id, long incidentId, String decision, String fingerprint, String message) {
         this(id, incidentId, decision, fingerprint, message, false);
@@ -65,7 +72,11 @@ public record HackOutcome(long id, long incidentId, String decision, String fing
                 String message = o.has("message") && !o.get("message").isJsonNull() ? o.get("message").getAsString() : "";
                 boolean detected = o.has("detected") && o.get("detected").isJsonPrimitive()
                     && o.get("detected").getAsBoolean();
-                if (id > 0 && !decision.isEmpty()) out.add(new HackOutcome(id, incident, decision, fp, message, detected));
+                String itemName = o.has("itemName") && o.get("itemName").isJsonPrimitive()
+                    ? o.get("itemName").getAsString() : "";
+                if (id > 0 && !decision.isEmpty()) {
+                    out.add(new HackOutcome(id, incident, decision, fp, message, detected, itemName));
+                }
             } catch (RuntimeException ignored) {
                 // a malformed entry never hides the others
             }
