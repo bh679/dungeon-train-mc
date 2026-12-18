@@ -1479,8 +1479,58 @@ tasks.register('generateMobPhotoCollections', Exec) {
     commandLine 'python3', 'scripts/advancements/generate-mob-photo-collections.py'
 }
 
+// The translation counts (localization_credits/*.json count fields), translation_contributors.json and
+// the localization_provenance/ manifests are derived from the provenance sidecars. Every PR that added
+// a lang key used to rewrite the same numbers in ~21 files, so parallel PRs conflicted and re-ran CI.
+// Branches no longer edit them (scripts/localization/check-generated-untouched.py); this task writes
+// the jar's copies fresh from the sidecars, and version-bump.yml refreshes main's committed copy (the
+// relay reads it). It reads lang files, sidecars and the English narrative books across the whole
+// resources tree, so it runs every build (~1 s) rather than risk a stale up-to-date check;
+// processResources stays up to date when the output bytes are unchanged.
+def translationCountsDir = layout.buildDirectory.dir('generated/translationCounts')
+def translationCountsAssets = 'assets/dungeontrain'
+def translationCountsGenerated = [
+    "${translationCountsAssets}/translation_contributors.json".toString(),
+]
+tasks.register('generateTranslationCounts', Exec) {
+    group = 'build'
+    description = 'Generates the shipped translation counts, contributors file and provenance manifests.'
+    def out = translationCountsDir.get().asFile
+    def assetsOut = new File(out, translationCountsAssets)
+    outputs.dir(out)
+    outputs.upToDateWhen { false }
+    doFirst {
+        project.delete(out)
+        // The credit files' hand-edited fields (name, locale, human_reviewed) come from the source tree;
+        // stamp-provenance.py writes the counts into these copies.
+        project.copy {
+            from('src/main/resources/assets/dungeontrain/localization_credits') { include '*.json' }
+            into(new File(assetsOut, 'localization_credits'))
+        }
+    }
+    commandLine 'python3', 'scripts/localization/stamp-provenance.py', '--refresh',
+            '--credits-dir', new File(assetsOut, 'localization_credits').path,
+            '--contributors-file', new File(assetsOut, 'translation_contributors.json').path,
+            '--manifest-dir', new File(assetsOut, 'localization_provenance').path
+    standardOutput = new ByteArrayOutputStream() // one line per locale; failures still reach stderr
+}
+neoForge.ideSyncTask tasks.named('generateTranslationCounts')
+
 // The legacy world-gen bands adapt MIT-licensed code from Moderner Beta; its notice must ship in the jar.
 tasks.named('processResources', ProcessResources) {
     dependsOn 'generateMobPhotoCollections'
     from(rootProject.file('THIRD_PARTY_NOTICES.md')) { into 'META-INF' }
+    // The generated translation files replace the source tree's committed copies (main's, which lag
+    // a branch's sidecars by design).
+    def srcResources = file('src/main/resources').toPath()
+    eachFile { FileCopyDetails d ->
+        def p = d.relativePath.pathString
+        def generated = p in translationCountsGenerated \
+                || (p.startsWith("${translationCountsAssets}/localization_credits/") && p.endsWith('.json')) \
+                || p.startsWith("${translationCountsAssets}/localization_provenance/")
+        if (generated && d.file.toPath().startsWith(srcResources)) {
+            d.exclude()
+        }
+    }
+    from(tasks.named('generateTranslationCounts'))
 }

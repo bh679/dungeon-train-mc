@@ -90,4 +90,46 @@ class HackKeepMarksTest {
         ItemStack inside = box.get(DataComponents.CONTAINER).nonEmptyItems().iterator().next();
         assertTrue(HackVerified.isVerified(inside));
     }
+
+    @Test
+    @DisplayName("Standing keeps parse from the relay's answer; fallback ids and bad entries are skipped")
+    void parseStanding() {
+        String body = "{\"outcomes\":[],\"keeps\":[{\"incidentId\":23,\"fingerprint\":\"" + KEY + "\"},"
+            + "{\"incidentId\":24,\"fingerprint\":\"" + KEY + "deadbeef\"},{\"incidentId\":0,\"fingerprint\":\"" + KEY + "\"},"
+            + "{\"oops\":1},7]}";
+        assertEquals(List.of(new HackKeepMarks.Keep(KEY, 23)), HackKeepMarks.parse(body));
+        assertEquals(List.of(), HackKeepMarks.parse("{\"outcomes\":[]}"), "an older relay sends none");
+        assertEquals(List.of(), HackKeepMarks.parse(""));
+    }
+
+    @Test
+    @DisplayName("Standing keeps are replaced by each answer, lapse unless renewed, and are forgotten at logout")
+    void standingLapses() {
+        java.util.UUID p = java.util.UUID.randomUUID();
+        HackKeepMarks.setStanding(p, List.of(new HackKeepMarks.Keep(KEY, 23)), 1_000L);
+        assertEquals(java.util.Map.of(KEY, 23L), HackKeepMarks.standing(p, 999L));
+        assertEquals(java.util.Map.of(), HackKeepMarks.standing(p, 1_000L), "lapsed");
+        HackKeepMarks.setStanding(p, List.of(new HackKeepMarks.Keep(KEY, 23)), 5_000L);
+        HackKeepMarks.setStanding(p, List.of(), 9_000L);
+        assertEquals(java.util.Map.of(), HackKeepMarks.standing(p, 0L), "an empty answer clears them");
+        HackKeepMarks.setStanding(p, List.of(new HackKeepMarks.Keep(KEY, 23)), 5_000L);
+        HackKeepMarks.forgetStanding(p);
+        assertEquals(java.util.Map.of(), HackKeepMarks.standing(p, 0L));
+    }
+
+    @Test
+    @DisplayName("A standing keep marks its item and what is inside a box, once, and leaves other items alone")
+    void standingMarks() {
+        java.util.Map<String, Long> keeps = java.util.Map.of(KEY, 23L);
+        ItemStack kept = flagged(KEY);
+        assertEquals(1, HackKeepMarks.markWithInside(kept, keeps));
+        assertTrue(HackVerified.isVerified(kept));
+        assertEquals(0, HackKeepMarks.markWithInside(kept, keeps), "already verified");
+        ItemStack other = flagged("ffffeeeeddddccccbbbbaaaa99998888");
+        assertEquals(0, HackKeepMarks.markWithInside(other, keeps));
+        assertFalse(HackVerified.isVerified(other));
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(flagged(KEY), flagged("ffffeeeeddddccccbbbbaaaa99998888"))));
+        assertEquals(1, HackKeepMarks.markWithInside(box, keeps));
+    }
 }
