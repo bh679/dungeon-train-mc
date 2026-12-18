@@ -98,10 +98,11 @@ public final class SharedCarriageEvents {
         if (!SharedCarriageGate.canDiscover()) return;     // feature master off → nothing to do
         long t = level.getGameTime();
 
-        if (t % PREFETCH_INTERVAL_TICKS == 0) {
-            detectModeFlip(level);
-            prefetch(level);
-        }
+        // The pool is re-read on every flush tick, before anything uploads: a switch to Free Play hands
+        // held leases back within half a second, and SharedCarriageMode.uploadMode() is current for
+        // every upload that follows (the relay moves a carriage a Free Play upload touches).
+        if (t % FLUSH_INTERVAL_TICKS == 0) detectModeFlip(level);
+        if (t % PREFETCH_INTERVAL_TICKS == 0) prefetch(level);
         if (t % FLUSH_INTERVAL_TICKS == 0) {
             flushAll(level);
         }
@@ -592,5 +593,6 @@ public final class SharedCarriageEvents {
         SharedGroupPool.clear();
         games.brennan.dungeontrain.train.engine.EngineConversion.clear();
         lastMode = null; // the next world decides its own pool from scratch
+        SharedCarriageMode.resetUploadMode();
     }
 }

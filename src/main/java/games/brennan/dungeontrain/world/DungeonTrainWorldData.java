@@ -64,6 +64,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_PLAYER_MOB_SPAWN_OVERRIDE = "playerMobSpawnOneInOverride";
     private static final String TAG_PLAYER_MOB_BEHIND_SPAWN_OVERRIDE = "playerMobBehindSpawnPercentOverride";
     private static final String TAG_JOIN_REPORT_POSTED = "joinReportPosted";
+    private static final String TAG_CARRIAGE_POOL_FREE_PLAY = "carriagePoolFreePlay";
     private static final String TAG_BREAK_BLOCKS_ON_CONTACT_OVERRIDE = "breakBlocksOnContactOverride";
     private static final String TAG_USED_CARRIAGE_IDS = "usedSharedCarriageIds";
     private static final String TAG_OWN_SHELF_PAIRS = "ownShelfPairs";
@@ -278,6 +279,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private Boolean breakBlocksOnContactOverride;
     /** Per-world one-shot: true once the join-info report (DT version + train seed + mods) has been posted to Discord. */
     private boolean joinReportPosted;
+    /** Per-world, never cleared: true once a Free Play player has been seen here (see SharedCarriageMode). */
+    private boolean carriagePoolFreePlay;
     /**
      * Per-world admin difficulty travelled-offset (carriages) — the authoritative copy of
      * {@code DungeonTrainConfig.DIFFICULTY_TRAVELLED_OFFSET}, which is a GLOBAL server-config
@@ -641,6 +644,8 @@ public final class DungeonTrainWorldData extends SavedData {
         if (tag.contains(TAG_JOIN_REPORT_POSTED)) {
             data.joinReportPosted = tag.getBoolean(TAG_JOIN_REPORT_POSTED);
         }
+        // Absent on worlds saved before it existed → false: they taint the next time a Free Play player is seen.
+        data.carriagePoolFreePlay = tag.getBoolean(TAG_CARRIAGE_POOL_FREE_PLAY);
         // Absent on worlds saved before the offset became per-world → 0 → fully automatic,
         // which is exactly the reset those worlds should get.
         if (tag.contains(TAG_DIFFICULTY_TRAVELLED_OFFSET)) {
@@ -824,6 +829,7 @@ public final class DungeonTrainWorldData extends SavedData {
             tag.putBoolean(DungeonTrainSave.PRESET_MARKER_TAG, dungeonTrainPreset);
         }
         tag.putBoolean(TAG_JOIN_REPORT_POSTED, joinReportPosted);
+        tag.putBoolean(TAG_CARRIAGE_POOL_FREE_PLAY, carriagePoolFreePlay);
         tag.putBoolean(TAG_EDITOR_PLOTS_STAMPED, editorPlotsStamped);
         tag.putString(TAG_EDITOR_STAMPED_CATEGORY, editorStampedCategory);
         tag.putString(TAG_EDITOR_CONTENTS_SIZE, editorContentsSize);
@@ -1623,6 +1629,21 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markJoinReportPosted() {
         if (joinReportPosted) return;
         joinReportPosted = true;
+        setDirty();
+    }
+
+    /**
+     * True once a Free Play player has been in this world: from then on it draws from and contributes to
+     * the Free Play shared-carriage pool for good, even after that player leaves (see SharedCarriageMode).
+     */
+    public boolean carriagePoolFreePlay() {
+        return carriagePoolFreePlay;
+    }
+
+    /** Taint this world's shared-carriage pool for good. Never cleared. */
+    public void markCarriagePoolFreePlay() {
+        if (carriagePoolFreePlay) return;
+        carriagePoolFreePlay = true;
         setDirty();
     }
 
