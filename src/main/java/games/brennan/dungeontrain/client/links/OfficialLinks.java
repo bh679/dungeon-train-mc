@@ -94,6 +94,12 @@ public final class OfficialLinks {
     public static String instagram() { return resolve("instagram", FALLBACK_INSTAGRAM); }
     public static String modWhitelist() { return resolve("mod_whitelist", FALLBACK_MOD_WHITELIST); }
 
+    /**
+     * One of Dungeon Train's social accounts ({@link SocialLinks}): the relay's {@code social_<id>}
+     * if it served a valid one, else {@code bakedUrl}.
+     */
+    public static String social(String id, String bakedUrl) { return resolve("social_" + id, bakedUrl); }
+
     /** The China payment link, or {@code null} when the relay has not served a valid one. */
     public static String paymentCn() { return resolve("payment_cn", null); }
 

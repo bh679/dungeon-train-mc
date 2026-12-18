@@ -1,4 +1,6 @@
 {
+  "command.dungeontrain.socials.unknown": { "1": { "label": "the words /socials takes, comma separated (never translated)", "examples": ["youtube, tiktok, instagram, x, threads, bluesky, twitch, kick, facebook, discord"] } },
+  "command.dungeontrain.socials.wait": { "1": { "label": "how long until /socials can be used again", "examples": ["40s", "4m 20s"] } },
   "chat.dungeontrain.hack_report.sent_many": {
     "1": { "label": "how many items the report carried", "examples": ["3", "12"] }
   },
