@@ -1,0 +1,19 @@
+{
+  "id": "sky-selected-star-previews-next-point",
+  "version": "0.2564.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The sky shows your next point",
+  "summary": "In the sky, look at a star you've already picked and the bar over your hotbar lights up Activate and shows what your next point gives, in gold, before you click to put it in.",
+  "highlights": [
+    "Look at the picked star: the next point is previewed",
+    "Look away: the preview goes"
+  ],
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
