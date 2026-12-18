@@ -1,0 +1,17 @@
+{
+  "id": "sablemobpaths-hybrid-sibling",
+  "version": "0.2564.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "compatibility"
+  ],
+  "title": "Sable Mob Paths installs as its own mod on CurseForge",
+  "summary": "On CurseForge, the mod that lets mobs find their way onto and around the train now installs from its own page alongside Dungeon Train. Nothing changes in game.",
+  "highlights": [],
+  "pr": 3488,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
