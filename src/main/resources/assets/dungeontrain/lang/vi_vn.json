@@ -2035,7 +2035,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "Trò chuyện trong game: nếu bạn gắn thẻ @dev thì hoặc bạn nghe trực tiếp từ tôi, hoặc không có hồi âm nào cả. Trên Discord cũng vậy.",
   "gui.dungeontrain.ai_policy.not_ai.3": "Các player mob là hành vi bot chạy bằng mã, không phải AI. Chúng là một hệ thống hành vi phức tạp với 0%% học máy hay LLM.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Tôi không huấn luyện LLM, AI hay Học máy bằng dữ liệu của bạn hay dữ liệu từ trò chơi.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "Tranh vẽ. Tôi tự tay làm phần tranh vẽ.",
   "gui.dungeontrain.ai_policy.not_ai.6": "Hệ thống đặt tên: tên được sinh ra từ một chương trình, không phải AI.",
   "gui.dungeontrain.ai_policy.not_ai.7": "Các câu chuyện trong nhật ký hành khách KHÔNG do AI tạo ra.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Không có AI nào chạy trên máy của bạn.",

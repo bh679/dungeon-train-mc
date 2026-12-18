@@ -2137,7 +2137,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "Czat w grze: jeśli oznaczysz @dev, odezwę się do ciebie osobiście albo wcale. Tak samo na Discordzie.",
   "gui.dungeontrain.ai_policy.not_ai.3": "PlayerMob to zachowania botów napędzane kodem, nie AI. To złożony system zachowań, w którym jest 0%% uczenia maszynowego i modeli językowych.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Nie trenuję modeli językowych, AI ani uczenia maszynowego na twoich danych ani na danych z gry.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "Grafika. Grafikę wykonałem sam.",
   "gui.dungeontrain.ai_policy.not_ai.6": "System nazw: imiona generuje program, nie AI.",
   "gui.dungeontrain.ai_policy.not_ai.7": "Opowieści w dzienniku pasażerów NIE są generowane przez AI.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Na twoim komputerze nie działa żadne AI.",

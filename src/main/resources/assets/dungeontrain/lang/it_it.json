@@ -2086,7 +2086,6 @@
   "gui.dungeontrain.ai_policy.not_ai.2": "La chat nel gioco: se tagghi @dev, o senti direttamente me, o non senti nessuno. Lo stesso vale su Discord.",
   "gui.dungeontrain.ai_policy.not_ai.3": "I mob giocatore sono comportamenti da bot gestiti dal codice, non IA. Sono un sistema complesso di comportamenti con lo 0%% di machine learning o LLM.",
   "gui.dungeontrain.ai_policy.not_ai.4": "Non addestro LLM, IA o machine learning con i tuoi dati né con i dati del gioco.",
-  "gui.dungeontrain.ai_policy.not_ai.5": "Le illustrazioni. Le ho realizzate io.",
   "gui.dungeontrain.ai_policy.not_ai.6": "Il sistema dei nomi: i nomi sono generati da un programma, non dall'IA.",
   "gui.dungeontrain.ai_policy.not_ai.7": "Le storie nel registro dei passeggeri NON sono generate dall'IA.",
   "gui.dungeontrain.ai_policy.not_ai.8": "Sulla tua macchina non gira nessuna IA.",
