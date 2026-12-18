@@ -142,6 +142,8 @@
       "chat.dungeontrain.difficulty_profile.swapped",
       "chat.dungeontrain.difficulty_profile.swapped_perks",
       "chat.dungeontrain.difficulty_profile.world_loot_cleared",
+      "command.dungeontrain.socials.unknown",
+      "command.dungeontrain.socials.wait",
       "gui.dungeontrain.free_play.confirm.everyone",
       "gui.dungeontrain.free_play.trigger.cheats",
       "gui.dungeontrain.free_play.trigger.world_gamemode",

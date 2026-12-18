@@ -231,6 +231,8 @@
       "command.dungeontrain.report_carriage.not_shared",
       "command.dungeontrain.report_carriage.not_on_relay",
       "command.dungeontrain.report_carriage.player_only",
+      "command.dungeontrain.socials.unknown",
+      "command.dungeontrain.socials.wait",
       "effect.dungeontrain.free_play",
       "effect.dungeontrain.free_play.desc.1",
       "gui.dungeontrain.free_play.confirm.title",
