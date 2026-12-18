@@ -1618,24 +1618,6 @@
       "modrinth_version": "H2YXCYUY"
     },
     {
-      "name": "Sable Pathfinder",
-      "slug": "sable-pathfinder",
-      "mod_ids": [
-        "sable_pathfinder"
-      ],
-      "sha1": "1c3a333ae444e2117903344d4630af64d4660ab4",
-      "packages": [
-        "b34tingh34rt.sable_pathfinder"
-      ],
-      "required": true,
-      "dependency_type": "required",
-      "version": "1.4.0",
-      "gradle_property": "sablepathfinder_min_version",
-      "modrinth_only": true,
-      "modrinth_project": "sable-pathfinder",
-      "modrinth_version": "U5bZr5zH"
-    },
-    {
       "name": "Sable: Ragdolls",
       "slug": "sable-ragdolls",
       "mod_ids": [

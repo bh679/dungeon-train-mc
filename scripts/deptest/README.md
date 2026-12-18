@@ -59,7 +59,7 @@ The NeoForge version follows `neo_version` for the same reason.
 | **I** | minus BetterNether (its libraries present) | Fails — names `betternether` with its `[x,)` floor |
 | **J** | minus BetterEnd (libraries present) | Fails — names `betterend` with its `[x,)` floor |
 | **K** | minus WWOO + Biomes O' Plenty (their libraries present) | Fails — names `wwoo` and `biomesoplenty` with their `[x,)` floors |
-| **L** | Case A minus Sable Pathfinder (CurseForge layout — it isn't listed there) | Server starts cleanly (`optional` in mods.toml), and the log says `[SableMobPaths] active`. A, D and G include Pathfinder, proving its mixins apply against production bytecode, and log `[SableMobPaths] off` |
+| **L** | Case A plus Sable Pathfinder (an older Modrinth install that still has it; no longer required anywhere) | Server starts cleanly (`optional` in mods.toml) and the log says `[SableMobPaths] off`. Every other case runs without Pathfinder and logs `[SableMobPaths] active` |
 | **M** | minus VanillaBackport (Platform present) | Fails — names `vanillabackport` with its `[x,)` floor |
 | **A/O (`dmv`)** | top-level DT Mod Verify (`dtmodverify`, the Free Play file-verification engine; jarJar'd like the hybrid trio, so G runs on the nested copy) | Server starts cleanly; `JarJar: nested copy skipped` for `dtmodverify` too |
 | **A/O/S (`jsc`)** | top-level MC Java Safety Check (`mcjavasafetycheck`, the Java4Shell warning; jarJar'd, so G runs on the nested copy) | Server starts cleanly; `JarJar: nested copy skipped` for `mcjavasafetycheck`, and the log has a `[MC Java Safety Check] CVE-2026-114938` line |
@@ -68,7 +68,7 @@ The NeoForge version follows `neo_version` for the same reason.
 | **P** | WATUT without CoroUtil | Fails — names `coroutil`, requested by `watut`, with its `[1.21.0-1.3.7,)` floor |
 | **Q** | minus Exposure + its Polaroid add-on (the only case without them) | Fails — names `exposure` and `exposure_polaroid` with their `[x,)` floors |
 | **R** | Case A minus TerraBlender (the only case without it) | Fails — names `terrablender` with DT's own `[x,)` floor (Biomes O' Plenty asks for it too) |
-| **S** | **CurseForge jar** + Case L's set (CurseForge-app layout: top-level StreamDetect/DpiBypassDetect, no Sable Pathfinder) | Server starts cleanly; the two add-ons load from `mods/` (nothing nested to skip) |
+| **S** | **CurseForge jar** + Case A's set (CurseForge-app layout: top-level StreamDetect/DpiBypassDetect) | Server starts cleanly; the two add-ons load from `mods/` (nothing nested to skip) |
 | **T** | **CurseForge jar**, Case S minus StreamDetect + DpiBypassDetect (manual CurseForge download that skipped them) | Server starts cleanly (both `optional`); `streamdetect` / `dpibypassdetect` absent from the mod list |
 | **U** | minus Deeper Darker (the only case without it) | Fails — names `deeperdarker` with its `[x,)` floor |
 | **V** | minus Luminous Monsters (the only case without it) | Fails — names `luminous_monsters` with its `[x,)` floor |
