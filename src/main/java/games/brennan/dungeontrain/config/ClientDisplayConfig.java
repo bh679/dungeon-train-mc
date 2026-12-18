@@ -1060,7 +1060,7 @@ public final class ClientDisplayConfig {
                          "every 10 minutes while you are in a world; nothing about you is sent. On by default.")
                 .define("updateNoticeChat", true);
         ModConfigSpec.BooleanValue eventReminders = b
-                .comment("Event reminders: chat lines 24 hours, 1 hour and 10 minutes before a community event on",
+                .comment("Event reminders: chat lines 24 hours, 12 hours, 1 hour and 10 minutes before a community event on",
                          "dungeon.training/update, and when it starts. Synced to the server, which skips you when",
                          "this is off. On by default.")
                 .define("eventReminders", true);

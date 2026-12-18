@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Which countdown lines are due: 24 hours, 1 hour, 10 minutes before an event, and as it starts.
+ * Which countdown lines are due: 24 hours, 12 hours, 1 hour, 10 minutes before an event, and as it starts.
  * Each stage is said once, and only shortly after its moment ({@link Stage#graceSec}), so a server
  * that starts 20 hours out never claims "in 24 hours" and a missed stage is skipped, not sent late.
  * Pure, so it is unit-tested.
@@ -14,6 +14,7 @@ public final class EventCountdown {
 
     public enum Stage {
         DAY(24 * 3600, 30 * 60, "in_24h"),
+        HALF_DAY(12 * 3600, 30 * 60, "in_12h"),
         HOUR(3600, 5 * 60, "in_1h"),
         TEN_MIN(10 * 60, 2 * 60, "in_10m"),
         NOW(0, 10 * 60, "now");
