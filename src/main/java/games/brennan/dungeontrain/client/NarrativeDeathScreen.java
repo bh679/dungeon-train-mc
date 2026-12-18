@@ -2500,7 +2500,10 @@ public final class NarrativeDeathScreen extends Screen {
         // button turns blue to signal that. On a server it is vanilla's Respawn instead,
         // where Shift means nothing (see runEndLabel).
         boolean shiftHeld = Screen.hasShiftDown();
-        boolean shiftReboard = shiftHeld && !remote();
+        // Before the tribute room the big button is Done, into the room, and Exit is the top bar's alone.
+        // Before the tribute room and in it the big button is Done: no new run from the recap itself.
+        boolean beforeRoom = beforeRoom() || inRoom();
+        boolean shiftReboard = shiftHeld && !remote() && !beforeRoom;
         int baW = 180, baH = 22;
         // Out of date on this launcher: an "Update to vX" button rides beside Board anew.
         Optional<FullSemver> update = updateTarget();
@@ -2509,7 +2512,8 @@ public final class NarrativeDeathScreen extends Screen {
         int upW = updateLabel != null ? this.font.width(updateLabel) + 20 : 0;
         int gap = updateLabel != null ? 6 : 0;
         int bx = cx - (baW + gap + upW) / 2;
-        boardAnewRect = foreign ? null : drawBevel(g, bx, y, baW, baH, runEndLabel(false),
+        boardAnewRect = foreign ? null : drawBevel(g, bx, y, baW, baH,
+                beforeRoom ? Component.translatable("gui.done") : runEndLabel(false),
                 shiftReboard ? BTN_PRI_SHIFT_BG : BTN_PRI_BG,
                 shiftReboard ? BTN_PRI_SHIFT_LIGHT : BTN_PRI_LIGHT,
                 BTN_DARK, 0xFFFFFFFF);
@@ -2519,8 +2523,15 @@ public final class NarrativeDeathScreen extends Screen {
         }
         // Another player's recap on a tribute TV: none of the ways out are the viewer's. Leave the
         // line would take them out of their own world, so the page ends at the epitaph.
-        if (foreign) {
+        if (foreign || beforeRoom) {
             platformLeaveRect = null;
+            if (beforeRoom) y += baH + 6;
+            if (beforeRoom && updateLabel != null) {
+                int behind = releasesBehind();
+                y = drawCentered(g, Component.translatable(
+                        "gui.dungeontrain.death.update_sub." + PluralRules.category(ClientLanguage.selected(), behind),
+                        UpdatePage.SITE_NAME, behind), cx, w, y, SUBLINE);
+            }
             return y;
         }
         y += baH + 8;
@@ -2679,7 +2690,10 @@ public final class NarrativeDeathScreen extends Screen {
         // Shift's reboard meaning (preserve the current game mode) belongs to launchWorld, which
         // only runs locally — on a server the chip respawns and Shift must not restyle it.
         boolean shiftReboard = shiftHeld && !remote();
-        Component leave = Component.translatable(shiftHeld ? "menu.quit" : "gui.dungeontrain.death.leave");
+        // Before the tribute room: one way on, "exit", into the room; the new run starts from there.
+        boolean beforeRoom = beforeRoom();
+        Component leave = Component.translatable(shiftHeld ? "menu.quit"
+                : beforeRoom ? "gui.dungeontrain.death.exit" : "gui.dungeontrain.death.leave");
         Component reboard = runEndLabel(true);
         int leaveW = this.font.width(leave) + 16;
         int reboardW = this.font.width(reboard) + 16;
@@ -2691,10 +2705,12 @@ public final class NarrativeDeathScreen extends Screen {
         // A wide gap from Leave: aimed through a TV from across a room, a chip is a coarse target.
         int leaveX = this.width - 10 - leaveW - (onTv ? fsW + 14 : 0);
         int reboardX = leaveX - 6 - reboardW;
-        leaveRect = foreign ? null : shiftHeld
+        // In the tribute room the recap has no way out of its own: the room's tubes and the pause menu are.
+        boolean inRoom = inRoom();
+        leaveRect = foreign || inRoom ? null : shiftHeld
                 ? drawChip(g, leaveX, 8, leave, CHIP_LV_QUIT_BG, CHIP_LV_QUIT_BORDER, CHIP_LV_QUIT_TEXT)
                 : drawChip(g, leaveX, 8, leave, CHIP_LV_BORDER, CHIP_LV_TEXT);
-        reboardRect = foreign ? null : shiftReboard
+        reboardRect = foreign || beforeRoom || inRoom ? null : shiftReboard
                 ? drawChip(g, reboardX, 8, reboard, CHIP_RB_SHIFT_BORDER, CHIP_RB_SHIFT_TEXT)
                 : drawChip(g, reboardX, 8, reboard, CHIP_RB_BORDER, CHIP_RB_TEXT);
 
@@ -2709,10 +2725,11 @@ public final class NarrativeDeathScreen extends Screen {
         // the modifier.
         // Left edge of the leftmost chip so far — what the photos / "$" chips hang off, so they
         // close the gap themselves when the trash toggle isn't drawn.
-        int chipLeftX = reboardX;
+        int chipLeftX = inRoom ? (fullscreenRect != null ? fullscreenRect.x() - 8 : this.width - 4)
+                : beforeRoom ? leaveX : reboardX;
         deleteWorldRect = null;
         boolean deleteOn = ClientDisplayConfig.isDeleteWorldOnReboard();
-        if (!foreign && !remote() && (shiftHeld || !deleteOn)) {
+        if (!foreign && !beforeRoom && !inRoom && !remote() && (shiftHeld || !deleteOn)) {
             int trashW = 14;
             chipLeftX = reboardX - 6 - trashW;
             deleteWorldRect = drawTrashChip(g, chipLeftX, 8, deleteOn);
@@ -3289,6 +3306,15 @@ public final class NarrativeDeathScreen extends Screen {
      */
     private void boardAnew() {
         if (!runEndReady() || foreign) return;
+        if (beforeRoom()) {
+            enterRoom(UiAnalytics.TARGET_BOARD_ANEW);
+            return;
+        }
+        if (inRoom()) {
+            // Done on the TV: back to the start, the perks menu, as the TV's button does from here.
+            games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showPerks();
+            return;
+        }
         if (!foreign) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_BOARD_ANEW);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
         boolean keepMode = Screen.hasShiftDown();
@@ -3335,9 +3361,14 @@ public final class NarrativeDeathScreen extends Screen {
             leaveNap();
             return;
         }
+        boolean quit = Screen.hasShiftDown();
+        // Before the room, Exit goes into it (the recap carries on there); Shift's Quit Game still quits.
+        if (!quit && beforeRoom()) {
+            enterRoom(UiAnalytics.TARGET_LEAVE);
+            return;
+        }
         UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_LEAVE);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
-        boolean quit = Screen.hasShiftDown();
         // In the tribute room the player is alive, so the plain exit would neither save the room nor close
         // the run: leave the way the pause menu's Main Menu does (it asks first, the same as below).
         if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.isActive()) {
@@ -3484,6 +3515,33 @@ public final class NarrativeDeathScreen extends Screen {
     // ---- the tribute TV's fullscreen toggle --------------------------------------------------
 
     /** Whether this page is showing on a tribute TV (the visit's, or one on the train). */
+    /**
+     * Perks on, our own death, the room not entered yet: the ways out (Exit, and Done on the last page)
+     * lead into the tribute room, the TV carrying on with this page. Also true while that move plays, so
+     * the picture dissolving into the TV is the page as it was left. Hardcore (no room) and a room the
+     * server refused keep Board anew and Leave.
+     */
+    private boolean beforeRoom() {
+        if (foreign || farewell()) return false;
+        if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.arrivingFrom(this)) return true;
+        if (!games.brennan.dungeontrain.perks.PerksGate.isOnClient()) return false;
+        if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.isActive() || games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.roomRefused() || onTv()) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.player.isDeadOrDying()) return false;
+        return mc.level == null || !mc.level.getLevelData().isHardcore();
+    }
+
+    /** Our own recap on the tribute room's TV (or lifted from it): Done only, no reboard or leave. */
+    private boolean inRoom() {
+        return !foreign && games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showsPage(this);
+    }
+
+    /** Exit or Done before the room: into it, this page going onto the games.brennan.dungeontrain.client.tributeroom.TributeTvVisit. */
+    private void enterRoom(String target) {
+        UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, target);
+        games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.beginFromRecap(this);
+    }
+
     private boolean onTv() {
         return games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showsPage(this)
             || games.brennan.dungeontrain.client.tributeroom.TributeTvShowcase.showsPage(this);
