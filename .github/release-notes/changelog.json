@@ -48606,6 +48606,103 @@
       "released_in": "v0.2556.0",
       "released_at": "2026-12-18T10:32:18Z",
       "pr": 3480
+    },
+    {
+      "id": "dimensional-carriage-fix-f09",
+      "version": "0.2560.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Dimensional carriage fix",
+      "summary": "Dimensional carriage fix.",
+      "highlights": [],
+      "pr": 3486,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "socials-chat-command",
+      "version": "0.2559.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "/socials",
+      "summary": "Type /socials to share Dungeon Train's official socials as clickable links: in game, in Live chat, on the website and in Discord. Add a name like /socials tiktok to share just that one.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "socials-pause-menu",
+      "version": "0.2558.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Socials in the pause menu",
+      "summary": "The pause menu has a new Socials button next to Discord. Click it to show links to Dungeon Train on YouTube, TikTok, Instagram, X, Facebook, Threads, Bluesky, Twitch and Kick. Videos is still on the title screen.",
+      "highlights": [],
+      "pr": 3484,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "something-secret-3464",
+      "version": "0.2561.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "A secret packs its own bags",
+      "summary": "The developer moved a few secret things into their own corner.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "something-secret-perks-bundle",
+      "version": "0.2562.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "A secret moves in next door",
+      "summary": "The developer gave a secret its own room, then invited it back.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "star-frame-follows-packs",
+      "version": "0.2557.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "advancements",
+        "ui"
+      ],
+      "title": "Advancement frames follow resource packs",
+      "summary": "Every advancement frame now takes on your resource pack's colours, so dark menu packs no longer leave one frame bright.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
     }
   ]
 }
