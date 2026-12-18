@@ -44,9 +44,10 @@ import java.util.Set;
  *   <li><b>Its chunks are not loaded.</b> Checked, never forced: a forced load here would be a
  *       {@code getChunk(FULL, true)} on the server tick, which is the shape of the Sable worldgen
  *       deadlock. A wide room simply stops tiling at the edge of what is loaded.</li>
- *   <li><b>It would land on another pair's structure.</b> X tiling reaches far enough to meet a pair
- *       sharing the same Y lane, and two structures overwriting each other is the bug the lanes
- *       exist to prevent — so the candidate is tested against every other live structure first.</li>
+ *   <li><b>It would carry the room up to another pair's structure.</b> X tiling reaches far enough to
+ *       meet a pair sharing the same Y lane. The test is the room's <i>whole</i> tiled rectangle with
+ *       the copy added, not the copy's own box: the fog covers that rectangle, so a room allowed to
+ *       grow around another pair would show it, open walls and all, in the middle of its fog.</li>
  * </ul>
  * <p>None of them can be seen, because the fog is clamped to what has actually been built rather
  * than to what was asked for.</p>
@@ -859,18 +860,52 @@ public final class PortalRoomTiler {
                                     Tile tile, Collection<PortalStructure> neighbours) {
         BoundingBox box = tileBox(dims, structure, tile);
         if (!chunksLoaded(level, box)) return false;
+        // The whole area the copies would then span, not just this copy's own box. The fog is the
+        // bounding rectangle of what stands, so a room that grew around another pair — refused only
+        // in the one row the other pair sits in — had that pair inside its fog, walls open, in plain
+        // sight (bug F09M6DEK). The other side's claim already spans its own copies (footprintOf reads
+        // the tiled bounds), so whichever room grows second stops at the first.
+        BoundingBox grown = grownTiledArea(dims, structure, tile);
         for (PortalStructure other : neighbours) {
             if (other == structure) continue;
-            if (box.intersects(PortalCarriageBuilder.footprintOf(level, other, dims))) {
+            if (growthConflicts(grown, PortalCarriageBuilder.claimOf(level, other, dims))) {
                 long skipped = SKIPPED_OVERLAP_LOG.record().orElse(0L);
                 if (skipped > 0) {
-                    LOGGER.debug("[DungeonTrain] Portal room copies skipped — would land on another pair: {} in last {}s (latest at {})",
+                    LOGGER.debug("[DungeonTrain] Portal room copies skipped — would reach another pair: {} in last {}s (latest at {})",
                         skipped, SKIPPED_OVERLAP_LOG.intervalSeconds(), tile);
                 }
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * The box the room's copies would span with {@code tile} added: the bounding rectangle of every
+     * tile, one block of skin around it, one row under the floor and one over the top — measured the
+     * way {@link PortalCarriageBuilder#footprintOf} measures the tiled part of a footprint.
+     *
+     * <p>No level: tiling modes never sweep a void halo, so for them the claim is the footprint, and
+     * the corridors and base room were already cleared against every other pair when it was stamped.</p>
+     */
+    static BoundingBox grownTiledArea(CarriageDims dims, PortalStructure structure, Tile tile) {
+        PortalStructure grown = structure.withTiling(structure.tiling().with(tile));
+        PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, grown.kind());
+        BlockPos roomOrigin = grown.roomOrigin(dims, layout);
+        return new BoundingBox(
+            grown.tiledMinX(dims, layout) - 1, roomOrigin.getY() - 1, grown.tiledMinZ(dims, layout) - 1,
+            grown.tiledMaxX(dims, layout) + 1, roomOrigin.getY() + grown.roomSize().getY(),
+            grown.tiledMaxZ(dims, layout) + 1);
+    }
+
+    /**
+     * Whether a room grown to {@code grownArea} would reach another pair's claim.
+     *
+     * <p>{@link PortalCarriageBuilder#claimsConflict} rather than a plain intersect: neighbouring
+     * lanes share one skin row, and that must not stop a room in the lane below from growing.</p>
+     */
+    static boolean growthConflicts(BoundingBox grownArea, BoundingBox otherClaim) {
+        return PortalCarriageBuilder.claimsConflict(grownArea, otherClaim);
     }
 
     /** A copy's world box, with the block of margin its closed faces and skin occupy. */
