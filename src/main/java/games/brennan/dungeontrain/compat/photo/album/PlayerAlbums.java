@@ -254,6 +254,7 @@ public final class PlayerAlbums {
             player.setItemSlot(slot, found.isEmpty() ? newAlbum(player) : found);
             return;
         }
+        StashPhotos.showInHand(player.server, held);
         if (!held.is(Exposure.Items.ALBUM.get())) return;
         Optional<AlbumOwnership.Owner> owner = AlbumOwnership.owner(held);
         if (owner.isEmpty()) {
@@ -495,6 +496,7 @@ public final class PlayerAlbums {
         asked.clear();
         AlbumDonors.clear();
         AlbumWorldBridge.forgetLent();
+        AlbumPictureRescue.clear();
         AlbumStore.get().flush();
     }
 }

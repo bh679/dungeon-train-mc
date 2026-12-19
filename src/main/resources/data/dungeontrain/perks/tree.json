@@ -807,7 +807,7 @@
    "id": "convert-mob",
    "cls": "cwarlock",
    "name": "Convert Mob",
-   "desc": "Sneak and use an empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10) with +20% max health per rank. One at a time; 2 min cooldown, easing towards 20 s with each rank. Not bosses, Wardens or PlayerMobs.",
+   "desc": "Shift and right click with empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10) with +20% max health per rank. One at a time; 2 min cooldown, easing towards 20 s with each rank. Not bosses, Wardens or PlayerMobs.",
    "x": 581.1,
    "y": 365.0,
    "at3d": [
