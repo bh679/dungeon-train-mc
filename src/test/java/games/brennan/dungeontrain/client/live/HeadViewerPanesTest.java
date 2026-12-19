@@ -57,8 +57,8 @@ final class HeadViewerPanesTest {
         int between = caption + HeadViewerPanes.CAPTION_GAP; // the caption fills the plain gap, plus a little
         assertEquals(first.y() + first.h() + 2 * LiveHeadViewer.BORDER + between, panes.get(1).box().y());
         int extra = between - HeadViewerPanes.GAP + caption;
-        assertTrue(HeadViewerPanes.twoFit(480, 222 + extra, 160, false, 16f / 9f, 16f / 9f, caption));
-        assertFalse(HeadViewerPanes.twoFit(480, 221 + extra, 160, false, 16f / 9f, 16f / 9f, caption));
+        assertTrue(HeadViewerPanes.twoFit(480, 217 + extra, 160, false, 16f / 9f, 16f / 9f, caption));
+        assertFalse(HeadViewerPanes.twoFit(480, 216 + extra, 160, false, 16f / 9f, 16f / 9f, caption));
         assertTrue(HeadViewerPanes.twoFit(480, 240, 160, false, 16f / 9f, 16f / 9f, caption),
             "normal size still stacks both, captions and all, on a 240-tall GUI");
     }
@@ -248,16 +248,28 @@ final class HeadViewerPanesTest {
     @Test
     @DisplayName("a window too short for two panes and the takeover button: one pane, the chosen or the first")
     void shortWindowShowsOnePane() {
-        // 160 wide: 90 tall each; second pane ends at 8+90+2+8+90 = 198, button to 198+1+3+20 = 222.
-        assertTrue(HeadViewerPanes.twoFit(480, 222, 160, false, 16f / 9f, 16f / 9f));
-        assertFalse(HeadViewerPanes.twoFit(480, 221, 160, false, 16f / 9f, 16f / 9f));
+        // 160 wide: 90 tall each; lifted to y 5, the second ends at 5+90+4+3+90 = 192, button to 192+2+3+20 = 217.
+        assertTrue(HeadViewerPanes.twoFit(480, 217, 160, false, 16f / 9f, 16f / 9f));
+        assertFalse(HeadViewerPanes.twoFit(480, 216, 160, false, 16f / 9f, 16f / 9f));
         assertFalse(HeadViewerPanes.twoFit(480, 2000, 160, true, 16f / 9f, 16f / 9f), "largest size never stacks");
-        List<HeadViewerPanes.Pane> shortBoth = HeadViewerPanes.panes(480, 221, 160, true, false, BOTH);
+        List<HeadViewerPanes.Pane> shortBoth = HeadViewerPanes.panes(480, 216, 160, true, false, BOTH);
         assertEquals(List.of(new HeadViewerPanes.Pane(false, LiveHeadViewer.layout(480, 160))), shortBoth);
-        List<HeadViewerPanes.Pane> shortSecond = HeadViewerPanes.panes(480, 221, 160, true, false, SECOND_ONLY);
+        List<HeadViewerPanes.Pane> shortSecond = HeadViewerPanes.panes(480, 216, 160, true, false, SECOND_ONLY);
         assertEquals(List.of(new HeadViewerPanes.Pane(true, LiveHeadViewer.layout(480, 160))), shortSecond);
-        for (HeadViewerPanes.Pane pane : HeadViewerPanes.panes(480, 222, 160, true, false, BOTH)) {
-            assertTrue(pane.box().y() + pane.box().h() <= 222);
+        for (HeadViewerPanes.Pane pane : HeadViewerPanes.panes(480, 217, 160, true, false, BOTH)) {
+            assertTrue(pane.box().y() + pane.box().h() <= 217);
+        }
+    }
+
+    @Test
+    @DisplayName("a short window lifts both panes together, and only as far as they need")
+    void shortWindowLiftsThePair() {
+        for (int guiH = 217; guiH <= 240; guiH++) {
+            List<HeadViewerPanes.Pane> panes = HeadViewerPanes.panes(480, guiH, 160, true, false, BOTH);
+            assertEquals(2, panes.size());
+            LiveHeadViewer.Box first = panes.get(0).box(), second = panes.get(1).box();
+            assertEquals(LiveHeadViewer.EDGE - Math.max(0, 228 - guiH), first.y(), "at " + guiH);
+            assertEquals(first.y() + first.h() + 2 * LiveHeadViewer.BORDER + HeadViewerPanes.GAP, second.y());
         }
     }
 

@@ -60,13 +60,18 @@ import java.util.Random;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class LiveHeadViewer {
 
-    /** Gap from the screen edge; the viewfinder's badge is top-left, so the top-right is free. */
-    static final int EDGE = 8;
-    static final int BORDER = 1;
+    /** Gap from the screen edge, level with the viewfinder's status line and inside its corners. */
+    static final int EDGE = 16;
+    static final int BORDER = 2;
     /** Viewers run one to two segments behind; this is the far end, plus upload slack. */
     static final int SEGMENTS_BEHIND = 2;
     static final long UPLOAD_SLACK_MS = 2_000;
     static final float NUMBER_SCALE = 3f;
+    /** The countdown's number where the larger one leaves no room. */
+    static final float NUMBER_SCALE_SMALL = 2f;
+    /** From the picture's edge to the countdown's text. */
+    static final int COUNTDOWN_PAD = 6;
+    private static final int COUNTDOWN_MIN_H = 40;
     static final int NOISE_CELL = 3;
     static final int DOT = 3;
     static final int DOT_GAP = 2;
@@ -75,7 +80,6 @@ public final class LiveHeadViewer {
     private static final Component COUNTDOWN = Component.translatable("gui.dungeontrain.live.countdown");
     private static final Component DOWNLOADING = Component.translatable("gui.dungeontrain.live.downloading");
     private static final int LABEL_PAD = 3;
-    private static final int BORDER_COLOR = 0xFF101010;
     private static final int DARK = 0xFF181818;
     private static final int BLACKOUT = 0xC8000000;
     private static final Random NOISE = new Random();
@@ -108,6 +112,12 @@ public final class LiveHeadViewer {
         long due = startedMs + SEGMENTS_BEHIND * segmentSeconds * 1000L + UPLOAD_SLACK_MS;
         long left = due - nowMs;
         return (int) Math.max(1, (left + 999) / 1000);
+    }
+
+    /** How much of the countdown has run, 0 to 1. */
+    static float countdownProgress(long startedMs, int segmentSeconds, long nowMs) {
+        float whole = SEGMENTS_BEHIND * segmentSeconds * 1000L + UPLOAD_SLACK_MS;
+        return Math.max(0f, Math.min(1f, (nowMs - startedMs) / whole));
     }
 
     /** True for the camcorder and for any Vista TV worn as a hat. */
@@ -146,6 +156,14 @@ public final class LiveHeadViewer {
         if (panes.isEmpty()) return 0;
         Box lowest = HeadViewerCaption.withCaption(panes.get(panes.size() - 1).box());
         return lowest.y() + lowest.h() + BORDER;
+    }
+
+    /** The left edge of the streamer's pinned box, or the screen's width when none is up. */
+    static int streamerBoxLeft(Minecraft mc) {
+        int guiWidth = mc.getWindow().getGuiScaledWidth();
+        if (!shown(mc)) return guiWidth;
+        var panes = streamerPanes(mc);
+        return panes.isEmpty() ? guiWidth : panes.get(0).box().x();
     }
 
     /** Watching: a HUD layer, under every screen and toast. */
@@ -198,9 +216,6 @@ public final class LiveHeadViewer {
         // In the inventory the box sits behind the inventory's parts unless the cursor is on it (StreamerBoxOcclusion).
         var behind = behindInventory(mc, panes);
         LiveRecOverlay.guiPass(g -> {
-            // The screen's depth is still in the buffer: without clearing it, its higher layers (the effect
-            // list's text) would show through the box even when the box is meant to be on top.
-            com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             for (int i = 0; i < frames.length; i++) {
                 HeadViewerPanes.Pane pane = panes.get(i);
                 LiveFeedSource source = pane.second() ? other : own;
@@ -245,10 +260,13 @@ public final class LiveHeadViewer {
     /** The streamer's panes: their own stream first, the other under it, as {@link StreamerBoxPanes} says. */
     private static java.util.List<HeadViewerPanes.Pane> streamerPanes(Minecraft mc) {
         LiveFeedSource own = ownSource();
-        return StreamerBoxPanes.current(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(),
+        var panes = StreamerBoxPanes.current(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(),
             LiveFeedClientConfig.headViewerWidth(true), secondLive(), LiveFeedClientConfig.headViewerAtMaxSize(true),
             LiveStreamController.get().streamStartedMs(), LiveFeedClientConfig.streamerBoxStreams(),
             own.ratio(), otherThan(own).ratio());
+        int inset = LiveHudStyle.topInset(mc);
+        return inset == 0 ? panes : panes.stream().map(p -> new HeadViewerPanes.Pane(p.second(),
+            new Box(p.box().x(), p.box().y() + inset, p.box().w(), p.box().h()))).toList();
     }
 
     /** The stream that is not {@code own}. */
@@ -316,7 +334,8 @@ public final class LiveHeadViewer {
                 return;
             }
         }
-        if (!contains(b, event.getMouseX(), event.getMouseY())) return;
+        Box drawn = panes(guiWidth, guiHeight, b.w(), secondLive(), LiveFeedClientConfig.headViewerAtMaxSize(false)).get(0).box();
+        if (!contains(drawn, event.getMouseX(), event.getMouseY())) return;
         event.setCanceled(true);
         LiveFeedClientConfig.cycleHeadViewerSize(false);
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
@@ -384,7 +403,7 @@ public final class LiveHeadViewer {
         boolean streaming = streamer.streaming();
         Font font = Minecraft.getInstance().font;
 
-        g.fill(b.x() - BORDER, b.y() - BORDER, b.x() + b.w() + BORDER, b.y() + b.h() + BORDER, BORDER_COLOR);
+        LiveHudStyle.pictureFrame(g, b);
         switch (frame.kind()) {
             case PICTURE -> {
                 LiveFeedSource.Picture whole = source.fullPicture(tick, partial);
@@ -410,7 +429,8 @@ public final class LiveHeadViewer {
         if (streaming && !showingOwnBroadcast(frame, streamer.playlistUrl())) {
             int n = countdownSeconds(streamer.streamStartedMs(), streamer.segmentSeconds(),
                 System.currentTimeMillis());
-            countdown(g, b, font, n);
+            countdown(g, b, font, n, countdownProgress(streamer.streamStartedMs(), streamer.segmentSeconds(),
+                System.currentTimeMillis()));
         }
         voteBanner(g, b, font);
     }
@@ -473,22 +493,37 @@ public final class LiveHeadViewer {
             && ownPlaylist != null && Objects.equals(frame.url(), ownPlaylist);
     }
 
-    /** Black the picture out and centre "Live in" over a bigger number. */
-    private static void countdown(GuiGraphics g, Box b, Font font, int seconds) {
+    /**
+     * Blacks the picture out: the seconds big in the bottom-right corner, "Live in" beside them (or along
+     * the top where the box is too narrow for the translation), and a red line along the bottom that
+     * fills as the wait runs.
+     */
+    private static void countdown(GuiGraphics g, Box b, Font font, int seconds, float progress) {
         g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), BLACKOUT);
         String num = Integer.toString(seconds);
         int labelW = font.width(COUNTDOWN);
-        int numW = Math.round(font.width(num) * NUMBER_SCALE);
-        int numH = Math.round(font.lineHeight * NUMBER_SCALE);
-        int gap = 3;
-        int blockH = font.lineHeight + gap + numH;
-        int top = b.y() + (b.h() - blockH) / 2;
-        int cx = b.x() + b.w() / 2;
-        g.drawString(font, COUNTDOWN, cx - labelW / 2, top, 0xFFFFFFFF, true);
+        boolean beside = labelRoom(b.w(), font.width("22"), NUMBER_SCALE_SMALL) >= labelW;
+        boolean big = b.h() >= COUNTDOWN_MIN_H && (!beside || labelRoom(b.w(), font.width(num), NUMBER_SCALE) >= labelW);
+        float scale = big ? NUMBER_SCALE : NUMBER_SCALE_SMALL;
+        int baseline = b.y() + b.h() - COUNTDOWN_PAD;
+        float labelScale = beside ? 1f : fitScale(labelW, b.w(), COUNTDOWN_PAD);
+        text(g, font, COUNTDOWN, b.x() + COUNTDOWN_PAD, beside ? baseline - 7 : b.y() + 5, labelScale, LiveHudStyle.SOFT_WHITE);
+        text(g, font, Component.literal(num), b.x() + b.w() - COUNTDOWN_PAD - (font.width(num) - 1) * scale,
+            baseline - 7 * scale, scale, LiveHudStyle.WHITE);
+        g.fill(b.x(), b.y() + b.h() - 1, b.x() + b.w(), b.y() + b.h(), 0x50FFFFFF);
+        g.fill(b.x(), b.y() + b.h() - 1, b.x() + Math.round(b.w() * progress), b.y() + b.h(), LiveHudStyle.RED);
+    }
+
+    /** The width left for "Live in" beside a number {@code numW} wide drawn at {@code scale}. Pure. */
+    static int labelRoom(int boxWidth, int numW, float scale) {
+        return boxWidth - 2 * COUNTDOWN_PAD - Math.round(numW * scale) - 2;
+    }
+
+    private static void text(GuiGraphics g, Font font, Component text, float x, float y, float scale, int color) {
         g.pose().pushPose();
-        g.pose().translate(cx - numW / 2f, top + font.lineHeight + gap, 0);
-        g.pose().scale(NUMBER_SCALE, NUMBER_SCALE, 1f);
-        g.drawString(font, num, 0, 0, 0xFFFFFFFF, true);
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1f);
+        g.drawString(font, text, 0, 0, color, true);
         g.pose().popPose();
     }
 

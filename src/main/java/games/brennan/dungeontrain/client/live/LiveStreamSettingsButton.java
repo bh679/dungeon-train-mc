@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.client.live;
 
-import com.mojang.blaze3d.platform.Window;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.ClientOptionsTab;
 import games.brennan.dungeontrain.client.DungeonTrainClientOptionsScreen;
@@ -25,23 +24,21 @@ import org.jetbrains.annotations.Nullable;
  */
 final class LiveStreamSettingsButton {
 
-    /** A square vanilla-height button. */
-    static final int SIZE = 20;
+    /** A square thin-outlined button ({@link LiveHudStyle#button}). */
+    static final int SIZE = 18;
     static final int ICON = 16;
     /** Space between the preview's bottom border and the button. */
-    static final int GAP = 2;
+    static final int GAP = 3;
 
     /** Hover tooltip; the button itself is just the cog. */
     private static final Component LABEL = Component.translatable("gui.dungeontrain.live.stream_settings");
-    private static final ResourceLocation SPRITE = ResourceLocation.withDefaultNamespace("widget/button");
-    private static final ResourceLocation SPRITE_HOVER = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
     private static final ResourceLocation COG = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "icon/stream_settings");
 
     private LiveStreamSettingsButton() {}
 
-    /** Under the preview's bottom border, flush with its right edge. */
+    /** Under the preview's bottom border, flush with the border's right edge. */
     static LiveHeadViewer.Box layout(LiveHeadViewer.Box preview) {
-        int right = preview.x() + preview.w();
+        int right = preview.x() + preview.w() + LiveHeadViewer.BORDER;
         int top = preview.y() + preview.h() + LiveHeadViewer.BORDER + GAP;
         return new LiveHeadViewer.Box(right - SIZE, top, SIZE, SIZE);
     }
@@ -65,14 +62,12 @@ final class LiveStreamSettingsButton {
         Minecraft mc = Minecraft.getInstance();
         if (!showsOn(mc.screen)) return;
         LiveHeadViewer.Box b = layout(preview);
-        Window window = mc.getWindow();
-        double mx = mc.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
-        double my = mc.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight();
-        boolean hover = contains(b, mx, my);
-        g.blitSprite(hover ? SPRITE_HOVER : SPRITE, b.x(), b.y(), b.w(), b.h());
+        double[] mouse = LiveHudStyle.mouse(mc);
+        boolean hover = contains(b, mouse[0], mouse[1]);
+        LiveHudStyle.button(g, b, hover, false);
         int inset = (SIZE - ICON) / 2;
         g.blitSprite(COG, b.x() + inset, b.y() + inset, ICON, ICON);
-        if (hover) g.renderTooltip(mc.font, LABEL, (int) mx, (int) my);
+        if (hover) g.renderTooltip(mc.font, LABEL, (int) mouse[0], (int) mouse[1]);
     }
 
     /** True (and the settings page opened) if the click landed on the button. */

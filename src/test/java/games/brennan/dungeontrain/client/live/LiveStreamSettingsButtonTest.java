@@ -13,7 +13,7 @@ class LiveStreamSettingsButtonTest {
         for (int w : new int[] {80, 120, 160, 240}) {
             LiveHeadViewer.Box preview = LiveHeadViewer.layout(480, w);
             LiveHeadViewer.Box b = LiveStreamSettingsButton.layout(preview);
-            assertEquals(preview.x() + preview.w(), b.x() + b.w(), "flush with the preview's right edge at " + w);
+            assertEquals(preview.x() + preview.w() + LiveHeadViewer.BORDER, b.x() + b.w(), "flush with the preview's border at " + w);
             assertEquals(preview.y() + preview.h() + LiveHeadViewer.BORDER + LiveStreamSettingsButton.GAP, b.y(),
                 "just under the preview's bottom border at " + w);
         }

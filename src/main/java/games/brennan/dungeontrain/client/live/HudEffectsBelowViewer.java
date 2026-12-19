@@ -26,6 +26,9 @@ public final class HudEffectsBelowViewer {
     /** Vanilla draws the first row this far down; the shift replaces it with {@link #GAP} under the box. */
     private static final int VANILLA_TOP = 1;
 
+    /** How far the layer moves sideways, so the icons' right edge (vanilla: 1 from the screen's) meets the box's border. */
+    static final int OFFSET_X = -(LiveHeadViewer.EDGE - LiveHeadViewer.BORDER - ICON_SPACING);
+
     /** Whether the pose was pushed for this frame's effects layer (render thread). */
     private static boolean shifted;
 
@@ -38,7 +41,7 @@ public final class HudEffectsBelowViewer {
         int bottom = LiveHeadViewer.hudBottom(Minecraft.getInstance());
         if (bottom <= 0) return;
         event.getGuiGraphics().pose().pushPose();
-        event.getGuiGraphics().pose().translate(0, offset(bottom), 0);
+        event.getGuiGraphics().pose().translate(OFFSET_X, offset(bottom), 0);
         shifted = true;
     }
 
