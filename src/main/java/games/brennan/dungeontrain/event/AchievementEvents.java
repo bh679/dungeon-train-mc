@@ -376,7 +376,7 @@ public final class AchievementEvents {
      *
      * <p>{@link PacifistAdvancement} (100 / 250 / 1000 tiers) uses the same
      * travelled-carriage counter as {@code carts_100}, gated on
-     * {@link PlayerRunState#damageDealt()} being exactly zero — both reset
+     * {@link PlayerRunState#harmedNobody()} — both reset
      * together on death, so a fresh life always has a clean shot at the chain.</p>
      */
     public static void notifyCartAdvance(ServerPlayer player, int delta) {
@@ -398,8 +398,8 @@ public final class AchievementEvents {
         // starting book. Gated cheaply, so the inventory scan only runs past the threshold.
         FarStartAdvancement.checkAndGrant(player, effectiveTravelled);
         // "Pacifist" chain — same travelled-carriage counter as carts_100 but
-        // requires zero damage dealt this life at each threshold.
-        PacifistAdvancement.checkAndGrant(player, effectiveTravelled, run.damageDealt());
+        // requires having harmed nobody this life at each threshold.
+        PacifistAdvancement.checkAndGrant(player, effectiveTravelled, run.harmedNobody());
         // Apple / melon / naked challenges: same counter, each gated by its per-life flag.
         LifeChallengeAdvancements.checkAndGrant(player, effectiveTravelled);
         // "All at Once" / "The Challenge": the same counter with every one of those rules held at once.
@@ -864,7 +864,8 @@ public final class AchievementEvents {
             // when a Death Note or Love Note this player signed lands in someone else's world, so
             // requiring them would make a solo player's grand slam depend on other people's lives.
             // They are collectible, just not part of this set.
-            if (ctx.isNoteStory()) continue;
+            // The perk book is skipped too: only players with perks are ever given it.
+            if (!ctx.countsTowardGrandSlam()) continue;
             List<RandomBookFile> books = StartingBookRegistry.booksIn(ctx);
             if (books.isEmpty()) continue;
             anyBook = true;

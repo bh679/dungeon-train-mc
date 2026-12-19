@@ -504,11 +504,15 @@ public final class LiveFeedClientConfig {
     /** Hotkey: flip the pinned viewer and persist it. Returns the new value. */
     public static boolean toggleHeadViewer() {
         boolean next = !headViewerEnabled();
-        if (loaded()) {
-            HEAD_VIEWER_ENABLED.set(next);
-            HEAD_VIEWER_ENABLED.save();
-        }
+        setHeadViewerEnabled(next);
         return next;
+    }
+
+    /** Options row: show or hide the pinned viewer, the same switch as the hotkey; persisted. */
+    public static void setHeadViewerEnabled(boolean value) {
+        if (!loaded() || HEAD_VIEWER_ENABLED.get() == value) return;
+        HEAD_VIEWER_ENABLED.set(value);
+        HEAD_VIEWER_ENABLED.save();
     }
 
     /** The pinned feed's size index for the current mode. */

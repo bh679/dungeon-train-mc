@@ -38,6 +38,7 @@ STARTING_CONTEXTS = [
     "", "new_world", "joined_world", "respawn", "nether", "end",
     "cursed", "cursed_fulfilled", "cursed_defied",
     "loved", "loved_betrayed", "loved_turned",
+    "perks",
 ]
 
 #: Directories inside a corpus that hold drafts / retired content the mod does not load.

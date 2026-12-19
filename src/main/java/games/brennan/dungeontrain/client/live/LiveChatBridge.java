@@ -178,12 +178,15 @@ public final class LiveChatBridge {
         }
         LiveFeedClient.Status status = LiveStatusPoller.current();
         if (status.second() == null) LiveChatRoom.reset();
-        LiveChatRoom.Pick pick = LiveChatRoom.pick(status, role(), LiveStreamController.get().onSecondChannel(),
+        LiveChatRoom.Role role = role();
+        LiveChatRoom.Pick pick = LiveChatRoom.pick(status, role, LiveStreamController.get().onSecondChannel(),
             HeadViewerPanes.choice(), LiveChatRoom.chosen());
         if (!connected) {
             connect(mc, wearingTv, pick);
-        } else if (!Objects.equals(LiveChatRoom.roomOf(pick), room)) {
+        } else if (!LiveChatRoom.sameRoom(room, LiveChatRoom.roomOf(pick), role)) {
             switchRoom(mc, pick);
+        } else {
+            room = LiveChatRoom.roomOf(pick); // the same room, maybe named now: the cursor and any vote carry on
         }
         long now = System.currentTimeMillis();
         LiveChatSources.refresh(base(streaming), now); // the relay's look for sources this build doesn't know
@@ -281,8 +284,9 @@ public final class LiveChatBridge {
         Component connectedLine = Component.translatable(LiveChatRules.CONNECTED_KEY,
             LiveOptionsCommand.pathLink(LiveChatRules.PATH_KEY, ClientOptionsTab.STREAM, ClientOptionsTab.Row.LIVE_CHAT)).withStyle(ChatFormatting.GRAY);
         // [Report streamer] rides on the last line: the room line when there is one.
-        mc.gui.getChat().addMessage(pick == null ? withReport(connectedLine, pick) : connectedLine);
-        if (pick != null) mc.gui.getChat().addMessage(withReport(roomLine(pick), pick));
+        boolean roomLine = LiveChatRoom.announces(pick, role());
+        mc.gui.getChat().addMessage(roomLine ? connectedLine : withReport(connectedLine, pick));
+        if (roomLine) mc.gui.getChat().addMessage(withReport(roomLine(pick), pick));
         channelLink.reset();
         if (viaTv) {
             join(mc);
@@ -307,7 +311,7 @@ public final class LiveChatBridge {
         LiveBotReport.forget();
         LiveHonourChat.forget();
         LiveStreamerDelete.forget();
-        if (pick != null) mc.gui.getChat().addMessage(withReport(roomLine(pick), pick));
+        if (LiveChatRoom.announces(pick, role())) mc.gui.getChat().addMessage(withReport(roomLine(pick), pick));
         channelLink.reset();
         if (joinedViaTv) {
             join(mc);
@@ -323,7 +327,7 @@ public final class LiveChatBridge {
         return line.copy().withStyle(ChatFormatting.GRAY);
     }
 
-    /** {@code line} with {@link LiveReportButton}'s [Report streamer] while someone else is on air. */
+    /** {@code line} with {@link LiveReportButton}'s [Report streamer] for a viewer while someone is on air. */
     private static Component withReport(Component line, @Nullable LiveChatRoom.Pick pick) {
         return LiveReportButton.append(line, LiveStatusPoller.current(), role(), pick);
     }

@@ -1,0 +1,21 @@
+{
+  "id": "minion-kills-end-pacifist",
+  "version": "0.2587.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "advancements"
+  ],
+  "title": "Your minions' kills count against Pacifist",
+  "summary": "Converting or summoning a mob still keeps you a pacifist, but the first time one of them kills something for you, Pacifist is lost for that life, along with All at Once and The Challenge. The message names the mob that did it and what it killed, and so does Pacifist on the advancements screen.",
+  "highlights": [
+    "Your mobs can still follow you and fight without killing",
+    "Your own kill and damage totals don't change"
+  ],
+  "pr": 3515,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

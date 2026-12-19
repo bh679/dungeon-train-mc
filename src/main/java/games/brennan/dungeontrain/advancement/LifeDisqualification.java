@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.advancement;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.LifeDisqualifiedPacket;
+import games.brennan.dungeontrain.player.MinionKill;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -31,7 +33,7 @@ import java.util.stream.Stream;
  * line to their hint; a player who has chosen to track one is told the moment it is lost.</p>
  *
  * <p>Nothing here is stored. Every rule reads the per-life state the game already persists
- * ({@link PlayerRunState#damageDealt()}, {@link ModDataAttachments#OPENED_ENDER_CHEST_THIS_LIFE},
+ * ({@link PlayerRunState#harmedNobody()}, {@link ModDataAttachments#OPENED_ENDER_CHEST_THIS_LIFE},
  * {@link ModDataAttachments#STARTING_BOOK_BURNED_THIS_LIFE}), so a relog mid-life re-derives the
  * same answer and respawn clears it for free. The client only ever holds a mirror, pushed by
  * {@link #sync} / {@link #notify}.</p>
@@ -89,10 +91,10 @@ public final class LifeDisqualification {
 
     private static Map<ResourceLocation, Predicate<ServerPlayer>> buildRules() {
         Map<ResourceLocation, Predicate<ServerPlayer>> rules = new LinkedHashMap<>();
-        Predicate<ServerPlayer> dealtDamage = p -> runState(p).damageDealt() > 0.0;
-        rules.put(PacifistAdvancement.ID_100, dealtDamage);
-        rules.put(PacifistAdvancement.ID_250, dealtDamage);
-        rules.put(PacifistAdvancement.ID_1000, dealtDamage);
+        Predicate<ServerPlayer> harmedSomeone = p -> !runState(p).harmedNobody();
+        rules.put(PacifistAdvancement.ID_100, harmedSomeone);
+        rules.put(PacifistAdvancement.ID_250, harmedSomeone);
+        rules.put(PacifistAdvancement.ID_1000, harmedSomeone);
         rules.put(CONTAINED_LOOP,
             p -> p.getData(ModDataAttachments.OPENED_ENDER_CHEST_THIS_LIFE.get()));
         rules.put(FarStartAdvancement.ID,
@@ -130,7 +132,7 @@ public final class LifeDisqualification {
             .filter(id -> !isEarned(player, id))
             .toList();
         if (fresh.isEmpty()) return;
-        PacketDistributor.sendToPlayer(player, new LifeDisqualifiedPacket(current(player), List.of(), fresh));
+        PacketDistributor.sendToPlayer(player, new LifeDisqualifiedPacket(current(player), List.of(), fresh, minionKill(player)));
     }
 
     /** Ids ruled out for {@code player}'s current life that the player has not already earned. */
@@ -166,7 +168,7 @@ public final class LifeDisqualification {
         }
     }
 
-    /** The pacifist tiers, as a list — the set the first damage dealt this life rules out together. */
+    /** The pacifist tiers, as a list — the set the first harm done this life rules out together. */
     public static List<ResourceLocation> pacifistTiers() {
         return List.of(PacifistAdvancement.ID_100, PacifistAdvancement.ID_250, PacifistAdvancement.ID_1000);
     }
@@ -177,7 +179,25 @@ public final class LifeDisqualification {
     }
 
     private static void send(ServerPlayer player, List<ResourceLocation> all, List<ResourceLocation> fresh) {
-        PacketDistributor.sendToPlayer(player, new LifeDisqualifiedPacket(all, fresh, List.of()));
+        PacketDistributor.sendToPlayer(player, new LifeDisqualifiedPacket(all, fresh, List.of(), minionKill(player)));
+    }
+
+    /** The kill that ended this life's pacifism, when a summoned or converted mob made it. */
+    private static Optional<MinionKill> minionKill(ServerPlayer player) {
+        return isPaused(player) ? Optional.empty() : runState(player).minionKill();
+    }
+
+    /**
+     * Is {@code id} one a minion's kill rules out: the pacifist tiers, and All at Once with them? When the
+     * client is told of such a kill and one of these is newly lost, that kill is why: after it, neither
+     * family can be lost again this life.
+     */
+    public static boolean lostToMinionKill(ResourceLocation id) {
+        return isPacifistTier(id) || AllAtOnceAdvancement.TIERS.contains(id);
+    }
+
+    public static boolean isPacifistTier(ResourceLocation id) {
+        return pacifistTiers().contains(id);
     }
 
     private static boolean isEarned(ServerPlayer player, ResourceLocation id) {

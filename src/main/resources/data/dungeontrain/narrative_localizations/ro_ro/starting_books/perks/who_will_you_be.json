@@ -1,0 +1,10 @@
+{
+  "id": "who_will_you_be",
+  "title": "Cine vei fi?",
+  "author": "Brennan Hatton",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "O lume nouă? Un nou tu?\nCine vei fi?\nPoți alege\nLasă cosmosul să te ajute\n%PAGE%\nLasă vidul cosmic să te ghideze\nSpre cine vei fi\nSau spre măr?\nhabar n-am, glhf"
+  ]
+}
