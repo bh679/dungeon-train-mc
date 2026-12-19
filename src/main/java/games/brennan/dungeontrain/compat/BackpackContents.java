@@ -12,8 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What sits in the player's Edible Backpacks slots. Edible Backpacks is jarJar'd into every DT jar,
- * so it is always loaded.
+ * What sits in the player's unlocked Edible Backpacks slots. The slots ride the player's
+ * {@code InventoryMenu}, so the client sees the same contents the server holds. Edible Backpacks is
+ * jarJar'd into every DT jar, so it is always loaded.
  */
 public final class BackpackContents {
 
@@ -22,7 +23,20 @@ public final class BackpackContents {
 
     private BackpackContents() {}
 
-    /** Every non-empty stack in the backpack slots of a player file that isn't loaded. Locked slots can't hold anything. */
+    /** Copies of every non-empty stack in the unlocked backpack slots, in slot order. */
+    public static List<ItemStack> stacks(Player player) {
+        BackpackData backpack = player.getData(ModAttachments.BACKPACK);
+        ItemStackHandler items = backpack.items();
+        int usable = Math.min(backpack.unlocked(), items.getSlots());
+        List<ItemStack> out = new ArrayList<>();
+        for (int slot = 0; slot < usable; slot++) {
+            ItemStack stack = items.getStackInSlot(slot);
+            if (!stack.isEmpty()) out.add(stack.copy());
+        }
+        return List.copyOf(out);
+    }
+
+    /** {@link #stacks} from a player file that isn't loaded. Locked slots can't hold anything. */
     public static List<ItemStack> savedStacks(CompoundTag playerTag, HolderLookup.Provider registries) {
         CompoundTag saved = playerTag.getCompound("neoforge:attachments").getCompound(KEY);
         ItemStackHandler items = new ItemStackHandler();
