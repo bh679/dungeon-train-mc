@@ -3242,6 +3242,7 @@
   "container.dungeontrain.tribute_chest": "Скриня данини",
   "gui.dungeontrain.tribute_chest.help": "Сховища данини в потягу беруть речі з цієї скрині",
   "chat.dungeontrain.tribute_chest.not_yours": "Ця скриня не ваша",
+  "chat.dungeontrain.tribute_chest.run_only": "Звідси можна забрати лише те, що ти поклав у цьому забігу",
   "chat.dungeontrain.tribute_chest.deposit_only": "Звідси можна лише класти предмети",
   "chat.dungeontrain.tribute_chest.look_only": "Звідси можна лише дивитися",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Яйце призову пігліна-громили з баклером",
