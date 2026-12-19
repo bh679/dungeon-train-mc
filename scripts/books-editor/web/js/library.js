@@ -112,7 +112,7 @@ async function newBookDialog(books, onCreated) {
   if (corpusKey === 'starting') {
     folder = (prompt('Context folder (blank = DEFAULT):\n'
       + 'new_world, joined_world, respawn, nether, end,\n'
-      + 'cursed, cursed_fulfilled, cursed_defied, loved, loved_betrayed, loved_turned', '') || '').trim();
+      + 'cursed, cursed_fulfilled, cursed_defied, loved, loved_betrayed, loved_turned, perks', '') || '').trim();
   }
   const path = [dir, folder, `${id}.json`].filter(Boolean).join('/');
   if (books.some((b) => b.path === path)) { alert(`${path} already exists.`); return; }
