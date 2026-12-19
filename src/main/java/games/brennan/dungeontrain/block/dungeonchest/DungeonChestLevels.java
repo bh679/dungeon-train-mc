@@ -36,10 +36,8 @@ public final class DungeonChestLevels {
 
     /** A find is free at least this many levels before the level it was found at. */
     private static final int MIN_HEAD_START = 2;
-    /** The head start grows with the square of the found level, over this: 3 levels at 40, 30 at 150... */
-    private static final int HEAD_START_CURVE = 750;
-    /** ...and is never more than one part in this many of it (20%, reached at 150). */
-    private static final int MAX_HEAD_START_PART = 5;
+    /** The share of a find's level its head start takes is level / (level + this): 20% at 150, 33% at 300, 50% at 600. */
+    private static final int HEAD_START_HALF = 600;
 
     private DungeonChestLevels() {}
 
@@ -59,8 +57,8 @@ public final class DungeonChestLevels {
 
     /** The level something found at {@code level} is free at: 2 is free at 0, 40 at 37, 150 at 120. */
     static int freeFrom(int level) {
-        long curve = Math.ceilDiv((long) level * level, HEAD_START_CURVE);
-        long headStart = Math.max(MIN_HEAD_START, Math.min(curve, level / MAX_HEAD_START_PART));
+        long curve = Math.ceilDiv((long) level * level, level + HEAD_START_HALF);
+        long headStart = Math.max(MIN_HEAD_START, curve);
         return (int) Math.max(0, level - headStart);
     }
 
