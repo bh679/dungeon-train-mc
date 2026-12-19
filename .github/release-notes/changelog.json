@@ -48887,6 +48887,22 @@
       "released": true,
       "released_in": "v0.2575.0",
       "released_at": "2026-12-19T06:03:01Z"
+    },
+    {
+      "id": "live-chat-streamer-line",
+      "version": "0.2576.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Quieter Live chat for streamers",
+      "summary": "When someone else goes live alongside you, your Live chat carries on as normal, with no extra messages.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2576.0",
+      "released_at": "2026-12-19T06:16:41Z"
     }
   ]
 }
