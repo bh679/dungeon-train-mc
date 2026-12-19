@@ -461,6 +461,12 @@ public final class ContainerContentsRoller {
         if (VaultLoot.isVault(state)) {
             return VaultLoot.writeVault(pool, localPos, worldSeed, carriageIndex, diffIndex, baseNbt, registries);
         }
+        // A BetterEnd pedestal holds one item on top, saved under its own "active_item" key.
+        if (isEndPedestal(state)) {
+            CompoundTag pedestal = rollEndPedestal(pool, totalWeight, localPos, worldSeed, carriageIndex, diffIndex,
+                baseNbt, registries);
+            return withPedestalPreview(pedestal, isStagePedestal(state) ? pool : null);
+        }
         int slots = containerSlotsFor(state);
         if (slots <= 0) return baseNbt;
 
@@ -723,6 +729,7 @@ public final class ContainerContentsRoller {
     public static int slotsForContainer(BlockState state) {
         if (isBrushable(state)) return 1;
         if (VaultLoot.isVault(state)) return VaultLoot.VAULT_SLOTS;
+        if (isEndPedestal(state)) return 1;
         return containerSlotsFor(state);
     }
 
@@ -731,6 +738,7 @@ public final class ContainerContentsRoller {
      * casts to {@link Container}. Returns 0 for non-container BEs.
      */
     private static int containerSlotsFor(BlockState state) {
+        if (isEndPedestal(state)) return 1;
         // A Vista TV's block entity is a one-slot container, but the slot is its tuner: loot rolled
         // into it hid there and spilled when the TV broke. No pool ever fills a TV.
         if (games.brennan.dungeontrain.compat.vista.TvBlocks.isTelevision(state)) return 0;
@@ -762,6 +770,69 @@ public final class ContainerContentsRoller {
      */
     public static boolean isGloomslatePot(BlockState state) {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(GLOOMSLATE_POT);
+    }
+
+    /** BetterEnd pedestal block entity's key for the one stack it shows on top. */
+    public static final String NBT_PEDESTAL_ITEM = "active_item";
+
+    /**
+     * A BetterEnd pedestal (quartz, purpur, flavolite, jadestone…): a one-slot container that shows its item on
+     * top. Matched by id, so DT needs no BetterEnd class. The Infusion Pedestal (disabled ritual crafting) and the
+     * Eternal Pedestal (its portal) are left out.
+     */
+    public static boolean isEndPedestal(BlockState state) {
+        net.minecraft.resources.ResourceLocation id =
+            net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return isEndPedestalId(id.getNamespace(), id.getPath());
+    }
+
+    /** Key of the Stage Pedestal's preview list: every item its pool can roll, which the editor cycles on top. */
+    public static final String NBT_PEDESTAL_PREVIEW = "dt_preview";
+
+    /** The Stage Pedestal placeholder (not a real BetterEnd pedestal). */
+    public static boolean isStagePedestal(BlockState state) {
+        net.minecraft.resources.ResourceLocation id =
+            net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return "dungeontrain".equals(id.getNamespace()) && "stage_pedestal".equals(id.getPath());
+    }
+
+    /**
+     * {@code tag} with the preview list set to each distinct item of {@code pool}, in pool order, or removed when
+     * {@code pool} is null, so a real pedestal stamped from a Stage Pedestal never keeps the editor-only list.
+     */
+    static CompoundTag withPedestalPreview(CompoundTag tag, @Nullable ContainerContentsPool pool) {
+        tag.remove(NBT_PEDESTAL_PREVIEW);
+        if (pool == null) return tag;
+        ListTag ids = new ListTag();
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        for (ContainerContentsEntry e : pool.entries()) {
+            if (seen.add(e.itemId().toString())) ids.add(net.minecraft.nbt.StringTag.valueOf(e.itemId().toString()));
+        }
+        if (!ids.isEmpty()) tag.put(NBT_PEDESTAL_PREVIEW, ids);
+        return tag;
+    }
+
+    static boolean isEndPedestalId(String namespace, String path) {
+        // The Stage Pedestal placeholder holds its item the same way, so a pool links to it in the editor.
+        if ("dungeontrain".equals(namespace) && "stage_pedestal".equals(path)) return true;
+        return "betterend".equals(namespace) && path.endsWith("_pedestal")
+            && !"infusion_pedestal".equals(path) && !"eternal_pedestal".equals(path);
+    }
+
+    /**
+     * Pedestal roll path: the vase's single-item roll written under {@link #NBT_PEDESTAL_ITEM}, at a count of
+     * one (a pedestal only ever takes one item), with no Luck-potion bonus.
+     */
+    static CompoundTag rollEndPedestal(ContainerContentsPool pool, int totalWeight,
+                                               BlockPos localPos, long worldSeed, int carriageIndex,
+                                               int diffIndex,
+                                               @Nullable CompoundTag baseNbt,
+                                               HolderLookup.Provider registries) {
+        CompoundTag out = baseNbt == null ? new CompoundTag() : baseNbt.copy();
+        out.remove(NBT_PEDESTAL_ITEM);
+        out.remove("Items");
+        return putSingleItem(out, pool, totalWeight, localPos, worldSeed, carriageIndex, diffIndex, registries,
+            NBT_PEDESTAL_ITEM, /*maxCount*/ 1);
     }
 
     private static final net.minecraft.resources.ResourceLocation GLOOMSLATE_POT =
@@ -830,6 +901,15 @@ public final class ContainerContentsRoller {
     private static CompoundTag putSingleItem(CompoundTag out, ContainerContentsPool pool, int totalWeight,
                                              BlockPos localPos, long worldSeed, int carriageIndex,
                                              int diffIndex, HolderLookup.Provider registries) {
+        return putSingleItem(out, pool, totalWeight, localPos, worldSeed, carriageIndex, diffIndex, registries,
+            NBT_POT_ITEM, Integer.MAX_VALUE);
+    }
+
+    /** As above, under {@code key}, the stack capped at {@code maxCount}. */
+    private static CompoundTag putSingleItem(CompoundTag out, ContainerContentsPool pool, int totalWeight,
+                                             BlockPos localPos, long worldSeed, int carriageIndex,
+                                             int diffIndex, HolderLookup.Provider registries,
+                                             String key, int maxCount) {
         int effectiveMax = pool.fillMax() == ContainerContentsPool.FILL_ALL
             ? 1 : Math.min(pool.fillMax(), 1);
         int effectiveMin = Math.max(0, Math.min(pool.fillMin(), effectiveMax));
@@ -842,8 +922,9 @@ public final class ContainerContentsRoller {
         int rolledCount = rollItemCount(picked.minCount(), picked.count(), localPos, worldSeed, carriageIndex, /*slot*/ 0);
         ItemStack stack = rollItemStack(picked, rolledCount, localPos, worldSeed, carriageIndex, diffIndex, /*slot*/ 0, registries);
         if (stack.isEmpty()) return out;
+        if (stack.getCount() > maxCount) stack = stack.copyWithCount(maxCount);
         CompoundTag stackTag = (CompoundTag) stack.save(registries, new CompoundTag());
-        out.put(NBT_POT_ITEM, stackTag);
+        out.put(key, stackTag);
         return ChestSenseRarity.withRarestPct(out, ChestSenseRarity.pctOf(picked.weight(), totalWeight));
     }
 

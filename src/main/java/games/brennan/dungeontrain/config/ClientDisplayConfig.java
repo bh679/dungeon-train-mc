@@ -805,7 +805,7 @@ public final class ClientDisplayConfig {
                 .define("modBlockTabs", DEFAULT_CREATIVE_MOD_BLOCK_TABS);
         ModConfigSpec.BooleanValue creativeModBlocksInSearch = b
                 .comment("List the contents of those biome-mod tabs in the creative search tab. Off by default.",
-                         "Independent of modBlockTabs. Set in-game from Options > Dungeon Train > Mods.")
+                         "Always on while modBlockTabs is on. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlocksInSearch", DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH);
         ModConfigSpec.BooleanValue betterNetherTabs = b
                 .comment("Show BetterNether's creative tabs and list their contents in the creative search. On by default.",
