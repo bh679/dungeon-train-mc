@@ -9,6 +9,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -42,12 +44,18 @@ public final class ChestFileRecord {
     /** Players with a write since their note was last narrowed. */
     private static final Set<UUID> PENDING = ConcurrentHashMap.newKeySet();
 
+    /** The contents last fingerprinted for each player, so a save of an unchanged chest costs a comparison. */
+    private static final Map<UUID, Printed> LAST = new ConcurrentHashMap<>();
+
+    private record Printed(List<ItemStack> stacks, String print) {}
+
     private ChestFileRecord() {}
 
     /** The ranked slots of {@code player}'s file that changed since we last wrote it, with what they hold now. */
     static Map<String, ListTag> check(UUID player) {
         NOTES.remove(player);
         PENDING.remove(player);
+        LAST.remove(player);
         if (!EnderChestLockBridge.isActive()) return Map.of();
         try {
             Path file = EnderChestStore.file(player);
@@ -95,7 +103,7 @@ public final class ChestFileRecord {
         if (slot == null) return;
         Map<String, Set<String>> note = NOTES.get(player.getUUID());
         if (note == null) return;
-        String next = ChestSeal.fingerprint(player.getEnderChestInventory().createTag(player.registryAccess()));
+        String next = print(player);
         Set<String> known = note.getOrDefault(slot, Set.of(ChestSeal.fingerprint(new ListTag())));
         if (known.contains(next)) return;
         Map<String, Set<String>> wider = new HashMap<>(note);
@@ -104,6 +112,15 @@ public final class ChestFileRecord {
         wider.put(slot, Set.copyOf(both));
         PENDING.add(player.getUUID());
         write(player.getUUID(), wider);
+    }
+
+    private static String print(ServerPlayer player) {
+        List<ItemStack> live = player.getEnderChestInventory().getItems();
+        Printed last = LAST.get(player.getUUID());
+        if (last != null && ItemStack.listMatches(last.stacks(), live)) return last.print();
+        String print = ChestSeal.fingerprint(player.getEnderChestInventory().createTag(player.registryAccess()));
+        LAST.put(player.getUUID(), new Printed(ChestDiff.copies(live), print));
+        return print;
     }
 
     /** Whatever was to be written is: the note goes back to exactly what the file holds. */
@@ -152,5 +169,6 @@ public final class ChestFileRecord {
     static void forgetAll() {
         NOTES.clear();
         PENDING.clear();
+        LAST.clear();
     }
 }
