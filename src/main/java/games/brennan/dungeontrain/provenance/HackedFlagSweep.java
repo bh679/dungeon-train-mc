@@ -3,10 +3,12 @@ package games.brennan.dungeontrain.provenance;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.hack.HackContainerCheck;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -49,7 +51,7 @@ public final class HackedFlagSweep {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (!fairPlay(player)) continue;
                 recogniseAll(player.getInventory(), player.getUUID());
-                recogniseAll(player.getEnderChestInventory(), player.getUUID());
+                ChestWrites.write(player, "flag sweep", () -> recogniseAll(player.getEnderChestInventory(), player.getUUID()));
                 recogniseDeep(player.containerMenu.getCarried(), player.getUUID());
             }
         } catch (Throwable t) {
@@ -62,13 +64,17 @@ public final class HackedFlagSweep {
     public static void onContainerOpen(PlayerContainerEvent.Open event) {
         try {
             if (!(event.getEntity() instanceof ServerPlayer player) || !fairPlay(player)) return;
-            for (Slot slot : event.getContainer().slots) {
-                if (slot.container == player.getInventory()) continue;
-                // The stack was edited in place: mark the container dirty so it saves and syncs.
-                if (recogniseDeep(slot.getItem(), player.getUUID())) slot.setChanged();
-            }
+            ChestWrites.write(player, "flag sweep", () -> recogniseMenu(event.getContainer(), player));
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] hacked flag container check failed: {}", t.toString());
+        }
+    }
+
+    private static void recogniseMenu(AbstractContainerMenu menu, ServerPlayer player) {
+        for (Slot slot : menu.slots) {
+            if (slot.container == player.getInventory()) continue;
+            // The stack was edited in place: mark the container dirty so it saves and syncs.
+            if (recogniseDeep(slot.getItem(), player.getUUID())) slot.setChanged();
         }
     }
 

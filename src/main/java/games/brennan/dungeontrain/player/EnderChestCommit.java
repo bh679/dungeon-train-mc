@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestDiff;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
@@ -92,7 +94,9 @@ public final class EnderChestCommit {
         Container chest = player.getEnderChestInventory();
         List<ItemStack> live = stacks(chest), own = own(root, live, player.registryAccess());
         if (ItemStack.listMatches(live, own)) return;
-        for (int i = 0; i < own.size(); i++) chest.setItem(i, own.get(i));
+        ChestWrites.write(player, "joined", () -> {
+            for (int i = 0; i < own.size(); i++) chest.setItem(i, own.get(i));
+        });
         LOGGER.info("[DungeonTrain] Ender Chest: {} item(s) {} joined with are in their other chests; left there",
             count(live) - count(own), player.getGameProfile().getName());
     }
@@ -109,7 +113,7 @@ public final class EnderChestCommit {
         List<ItemStack> live = stacks(chest);
         if (ItemStack.listMatches(stored, live)) return;
         List<ItemStack> kept = kept(stored, live);
-        if (count(kept) < count(stored)) writeAs(chest, kept, () -> EnderChestStore.checkpoint(player));
+        if (count(kept) < count(stored)) writeAs(chest, kept, () -> ChestWrites.checkpoint(player));
         if (!OwnerSave.write(player)) {
             LOGGER.warn("[DungeonTrain] Ender Chest: {}'s inventory didn't reach level.dat first", player.getGameProfile().getName());
         }
@@ -202,10 +206,10 @@ public final class EnderChestCommit {
      * sorted chest is kept whole.
      */
     static List<ItemStack> kept(List<ItemStack> stored, List<ItemStack> live) {
-        List<ItemStack> left = copies(stored);
+        List<ItemStack> left = ChestDiff.copies(stored);
         List<ItemStack> out = new ArrayList<>(live.size());
         for (ItemStack stack : live) {
-            int had = take(left, stack);
+            int had = ChestDiff.take(left, stack);
             out.add(had == 0 ? ItemStack.EMPTY : stack.copyWithCount(had));
         }
         return out;
@@ -219,29 +223,10 @@ public final class EnderChestCommit {
         }
         List<ItemStack> out = new ArrayList<>(live.size());
         for (ItemStack stack : live) {
-            int theirs = take(others, stack);
+            int theirs = ChestDiff.take(others, stack);
             out.add(theirs == 0 ? stack : stack.copyWithCount(stack.getCount() - theirs));
         }
         return out;
-    }
-
-    private static List<ItemStack> copies(List<ItemStack> stacks) {
-        List<ItemStack> out = new ArrayList<>(stacks.size());
-        for (ItemStack stack : stacks) out.add(stack.copy());
-        return out;
-    }
-
-    /** Take as many of {@code stack} as {@code from} has, up to its count; answers how many that was. */
-    private static int take(List<ItemStack> from, ItemStack stack) {
-        int taken = 0;
-        for (ItemStack other : from) {
-            if (stack.isEmpty() || taken == stack.getCount()) break;
-            if (!ItemStack.isSameItemSameComponents(stack, other)) continue;
-            int n = Math.min(stack.getCount() - taken, other.getCount());
-            other.shrink(n);
-            taken += n;
-        }
-        return taken;
     }
 
     static int count(List<ItemStack> stacks) {

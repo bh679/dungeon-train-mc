@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.tribute;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModBlocks;
@@ -51,7 +52,8 @@ public final class TributeHopperCapabilities {
     @Nullable
     private static IItemHandler enderChestAt(@Nullable Level level, BlockPos pos) {
         ServerPlayer visitor = visitorAt(level, pos);
-        return visitor == null ? null : new EnderChestHopperOutput(visitor.getEnderChestInventory());
+        return visitor == null ? null : new EnderChestHopperOutput(visitor.getEnderChestInventory(),
+            take -> ChestWrites.write(visitor, "hopper", take));
     }
 
     @Nullable

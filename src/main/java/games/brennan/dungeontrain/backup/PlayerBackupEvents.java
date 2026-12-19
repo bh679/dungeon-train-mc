@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.ProgressBackup;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.chest.ChestGuard;
 import games.brennan.dungeontrain.client.VersionInfo;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
@@ -206,6 +207,7 @@ public final class PlayerBackupEvents {
     }
 
     private static PlayerBackupSnapshot.Captured capture(ServerPlayer player, String trigger) {
+        ChestGuard.verify(player, "backup");
         MinecraftServer server = player.getServer();
         String world = server != null ? server.getWorldData().getLevelName() : null;
         PlayerBackupSnapshot.Meta meta = new PlayerBackupSnapshot.Meta(

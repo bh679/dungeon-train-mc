@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.chest.ChestReports;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.hack.HackItemNames;
 import games.brennan.dungeontrain.hack.HackKeepMarks;
 import games.brennan.dungeontrain.hack.HackOutcome;
@@ -15,7 +17,6 @@ import games.brennan.dungeontrain.hack.HackReports;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
 import games.brennan.dungeontrain.net.relay.RequestProof;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
-import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -39,6 +40,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -133,7 +135,7 @@ public final class HackReportOutcomes {
         });
         if (result.enderChest()) {
             try {
-                EnderChestStore.checkpoint(player);
+                ChestWrites.checkpoint(player);
             } catch (RuntimeException | LinkageError e) {
                 // ECP saves again at logout; this only makes the removal crash-proof sooner.
                 LOGGER.warn("[DungeonTrain] hack removal: ECP checkpoint failed: {}", e.toString());
@@ -180,7 +182,9 @@ public final class HackReportOutcomes {
             // ...the one-hour rule's among them: this mod warns about it, and this ask counts as play time.
             + "&autoremove=1"
             // ...and every keep standing for them, marked in whatever world the item turns up.
-            + "&keeps=1";
+            + "&keeps=1"
+            // ...and whether a chest changed outside its screen is put back or only told about.
+            + "&guard=1";
         return RequestProof.addTo(HttpRequest.newBuilder(URI.create(url)), proof)
             .timeout(Duration.ofSeconds(10))
             .header("Accept", "application/json")
@@ -195,12 +199,14 @@ public final class HackReportOutcomes {
                 List<HackOutcome> outcomes;
                 List<HackRemovals.Order> removals;
                 List<HackKeepMarks.Keep> keeps;
+                Optional<Boolean> chestReportOnly;
                 try {
                     if (!HackOutcome.isReply(resp.body())) return;
                     HackReports.markRelayLive();
                     outcomes = HackOutcome.parse(resp.body());
                     removals = HackRemovals.parse(resp.body());
                     keeps = HackKeepMarks.parse(resp.body());
+                    chestReportOnly = ChestReports.readMode(resp.body(), uuid, System.currentTimeMillis());
                 } catch (RuntimeException ex) {
                     LOGGER.debug("[DungeonTrain] hack outcomes parse failed: {}", ex.toString());
                     return;
@@ -209,6 +215,7 @@ public final class HackReportOutcomes {
                     ServerPlayer online = server.getPlayerList().getPlayer(uuid);
                     if (online == null) return;
                     HackReports.offerHeld(online);
+                    chestReportOnly.ifPresent(only -> ChestReports.setReportOnly(uuid, only));
                     HackRemovals.set(uuid, removals, System.currentTimeMillis() + ORDERS_LAPSE_MS);
                     HackKeepMarks.setStanding(uuid, keeps, System.currentTimeMillis() + ORDERS_LAPSE_MS);
                     // An earlier keep still waiting for its item must not protect what is now to be removed.

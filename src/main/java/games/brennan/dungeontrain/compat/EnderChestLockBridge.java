@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.compat;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import games.brennan.dungeontrain.player.EnderChestCommit;
@@ -155,9 +156,11 @@ public final class EnderChestLockBridge {
                 player.getName().getString());
             return;
         }
-        ReopenedEnderChest.beforeSwap(player);
-        EnderChestCommit.swap(player, () -> EnderChestStore.refreshSlot(player));
-        ReopenedEnderChest.rebase(player);
+        ChestWrites.swap(player, () -> {
+            ReopenedEnderChest.beforeSwap(player);
+            EnderChestCommit.swap(player, () -> EnderChestStore.refreshSlot(player));
+            ReopenedEnderChest.rebase(player);
+        });
     }
 
     /**
@@ -177,7 +180,10 @@ public final class EnderChestLockBridge {
         SETTLED.add(player.getUUID());
         engage(player);
         // Only now: before the swap the live chest could still be another slot's own.
-        if (active) EnderChestCommit.joined(player);
+        if (active) {
+            EnderChestCommit.joined(player);
+            ChestWrites.joined(player);
+        }
     }
 
     /** {@code uuid} is logging out: ECP is about to save and evict them, so no more swaps. */

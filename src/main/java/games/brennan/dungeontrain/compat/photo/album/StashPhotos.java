@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.compat.photo.album;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.photo.PhotoPngCodec;
 import io.github.mortuusars.exposure.Exposure;
 import io.github.mortuusars.exposure.ExposureServer;
@@ -106,13 +107,17 @@ public final class StashPhotos {
     /** Before ECP checkpoints the chest (autosave, /save-all, logout save). */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onSave(PlayerEvent.SaveToFile event) {
-        if (event.getEntity() instanceof ServerPlayer player) settle(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        settle(player);
+        ChestWrites.aboutToSave(player);
     }
 
     /** Before ECP's logout save. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) settle(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        settle(player);
+        ChestWrites.aboutToSave(player);
     }
 
     @SubscribeEvent
@@ -130,16 +135,19 @@ public final class StashPhotos {
     static void settle(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
-        PlayerEnderChestContainer chest = player.getEnderChestInventory();
         try {
-            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                ItemStack stack = chest.getItem(slot);
-                if (stack.isEmpty()) continue;
-                ItemStack settled = settleStack(server, stack, 0);
-                if (settled != stack) chest.setItem(slot, settled);
-            }
+            ChestWrites.write(player, "photos", () -> settleAll(server, player.getEnderChestInventory()));
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Ender Chest photos of {} not kept: {}", player.getGameProfile().getName(), e.toString());
+        }
+    }
+
+    private static void settleAll(MinecraftServer server, PlayerEnderChestContainer chest) {
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            ItemStack stack = chest.getItem(slot);
+            if (stack.isEmpty()) continue;
+            ItemStack settled = settleStack(server, stack, 0);
+            if (settled != stack) chest.setItem(slot, settled);
         }
     }
 

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -43,7 +44,7 @@ class TributeHopperCapabilitiesTest {
     void enderChestGivesOutButTakesNothingIn() {
         net.minecraft.world.SimpleContainer ender = new net.minecraft.world.SimpleContainer(27);
         ender.setItem(0, new ItemStack(Items.DIAMOND, 5));
-        EnderChestHopperOutput out = new EnderChestHopperOutput(ender);
+        EnderChestHopperOutput out = new EnderChestHopperOutput(ender, Supplier::get);
         ItemStack apple = new ItemStack(Items.APPLE);
         assertSame(apple, out.insertItem(1, apple, false));
         assertTrue(ender.getItem(1).isEmpty());
