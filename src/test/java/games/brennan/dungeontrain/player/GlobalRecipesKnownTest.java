@@ -9,9 +9,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The saved recipe book only grows. The cached methods need FML's game dir, so these drive the file layer. */
 final class GlobalRecipesKnownTest {
@@ -56,5 +59,19 @@ final class GlobalRecipesKnownTest {
         try (var files = Files.list(dir)) {
             assertEquals(1, files.filter(p -> p.getFileName().toString().contains(".unreadable-")).count());
         }
+    }
+
+    @Test
+    @DisplayName("after a profile reset the old recipes don't come back with the next save")
+    void deleteStartsAgain(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("p-recipes.json");
+        UUID uuid = UUID.randomUUID();
+        GlobalRecipesKnown.save(file, Set.of(TORCH));
+
+        assertTrue(GlobalRecipesKnown.delete(uuid, file));
+        assertFalse(GlobalRecipesKnown.delete(uuid, file));
+
+        GlobalRecipesKnown.save(file, Set.of(CHEST));
+        assertEquals(Set.of(CHEST), GlobalRecipesKnown.read(file));
     }
 }

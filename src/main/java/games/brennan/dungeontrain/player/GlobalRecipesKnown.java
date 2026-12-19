@@ -45,7 +45,7 @@ public final class GlobalRecipesKnown {
 
     /** Each cached player's recipes, as an immutable set replaced whole on every addition. */
     private static final Map<UUID, Set<ResourceLocation>> CACHE = new ConcurrentHashMap<>();
-    /** What still has to be written. One write is queued per entry, so a burst of unlocks shares it. */
+    /** What still has to be written. The first write takes it all, so a burst of unlocks shares it and the rest do nothing. */
     private static final Map<UUID, Set<ResourceLocation>> PENDING = new ConcurrentHashMap<>();
 
     private GlobalRecipesKnown() {}
@@ -68,7 +68,9 @@ public final class GlobalRecipesKnown {
     public static void addAll(UUID uuid, Collection<ResourceLocation> ids) {
         if (known(uuid).containsAll(ids)) return;
         Set<ResourceLocation> grown = CACHE.compute(uuid, (k, old) -> union(old != null ? old : load(file(k)), ids));
-        if (PENDING.put(uuid, grown) == null) Util.ioPool().execute(() -> writePending(uuid));
+        // Merged, not replaced: after a quick relog the queued write may hold unlocks the file didn't have yet.
+        PENDING.merge(uuid, grown, GlobalRecipesKnown::union);
+        Util.ioPool().execute(() -> writePending(uuid));
     }
 
     /** Drop the cached copy (logout). Nothing is lost: what isn't written yet is held by its queued write. */
@@ -77,10 +79,14 @@ public final class GlobalRecipesKnown {
     }
 
     /** Forget the player's recipes, including any write still queued. @return whether a file was removed */
-    public static synchronized boolean deleteFor(UUID uuid) throws IOException {
+    public static boolean deleteFor(UUID uuid) throws IOException {
+        return delete(uuid, file(uuid));
+    }
+
+    static synchronized boolean delete(UUID uuid, Path path) throws IOException {
         PENDING.remove(uuid);
         CACHE.remove(uuid);
-        return Files.deleteIfExists(file(uuid));
+        return Files.deleteIfExists(path);
     }
 
     private static synchronized void writePending(UUID uuid) {
