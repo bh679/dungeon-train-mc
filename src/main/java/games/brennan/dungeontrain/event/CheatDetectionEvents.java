@@ -415,8 +415,11 @@ public final class CheatDetectionEvents {
             // Test mode, not Free Play: live play with perks on, saved to its own profile and kept off
             // the live record (RunIntegrity.isOffRecord). Its own badge and one line saying so.
             RunIntegrity.applyTestModeEffect(player);
-            player.sendSystemMessage(Component.translatable("chat.dungeontrain.test_mode.notice")
-                .withStyle(ChatFormatting.DARK_RED));
+            // The line says perks are on, which a mismatched Dungeon Perks makes untrue; it tells players itself then.
+            if (games.brennan.dungeonperks.perks.PerksGate.isOn()) {
+                player.sendSystemMessage(Component.translatable("chat.dungeontrain.test_mode.notice")
+                    .withStyle(ChatFormatting.DARK_RED));
+            }
         }
         // Load the player's sealed progress files now, ahead of the login replay that reads them,
         // so an edit caught in one of them is explained here with the other causes.
