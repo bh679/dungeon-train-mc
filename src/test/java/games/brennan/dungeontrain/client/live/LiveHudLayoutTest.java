@@ -108,7 +108,7 @@ class LiveHudLayoutTest {
     @Test
     void theLineSitsWhereItWasDesigned() {
         int live = 22, box = LiveHeadViewer.layout(480, 80).x();
-        var tag = LivePillSlot.bounds(480, 118);
+        var tag = LivePillSlot.bounds(480, 130);
         assertEquals(384, box);
         var onAir = place(new LiveHudLayout.Parts(live, 12, true, true, false, 0, tag, box), 0);
         assertEquals(new Box(14, 14, 110, 17), onAir.strip());
@@ -151,7 +151,7 @@ class LiveHudLayoutTest {
     @Test
     void aSmallerWindowLosesTheBarsBeforeTheLineDrops() {
         int box = LiveHeadViewer.layout(427, 80).x();
-        var at = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(427, 118), box), 0);
+        var at = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(427, 130), box), 0);
         assertEquals(LiveHudLayout.TOP, at.textY());
         assertTrue(at.barsX() > 0);
         var longer = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(427, 187), box), 0);

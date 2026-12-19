@@ -53,7 +53,8 @@ import java.util.function.Consumer;
  * it, it is a button that flips the one mic switch, the Microphone option (Toggle Mic,
  * {@link LiveMicHotkeys}, and the Stream tab flip the same one). With push to talk set it shows dimmed
  * until the key is held. While the mic is heard it fills with green from the bottom as loud as the voice
- * is ({@link LiveMic#level()}), with five small bars beside it.</p>
+ * is ({@link LiveMic#level()}), with five small bars beside it for how loud the
+ * last moments were ({@link LiveMic#bars()}).</p>
  *
  * <p>While the mic is off, a second line says how to turn it on ({@link MicHint}): for the first
  * seconds of the stream, and again each time a container screen such as the inventory closes with
@@ -87,8 +88,8 @@ public final class LiveRecOverlay {
         "...#...",
         ".#####.",
     };
-    /** How tall each level bar can get, in GUI pixels. */
-    private static final int[] BARS = {4, 7, 5, 7, 3};
+    /** How tall a level bar can get, in GUI pixels. */
+    private static final int BAR_MAX = 7;
     private static final int GLYPH_SHADOW = 0xFF3F3F3F;
     private static final int MIC_DIM = 0x80FFFFFF;
     private static final int MIC_OFF = 0x90FFFFFF;
@@ -193,7 +194,7 @@ public final class LiveRecOverlay {
         if (at.micX() >= 0) {
             LiveHudStyle.divider(g, at.micX() - LiveHudLayout.DIVIDER_GAP, y);
             mic(g, at.micX(), y - 1);
-            if (at.barsX() >= 0) levelBars(g, at.barsX(), y, now);
+            if (at.barsX() >= 0) levelBars(g, at.barsX(), y);
         }
         for (int i = 0; i < v.hint().size(); i++) {
             g.drawString(font, v.hint().get(i), LiveHudLayout.LEFT, at.hintY() + i * LiveHudLayout.HINT_LINE_H,
@@ -266,21 +267,20 @@ public final class LiveRecOverlay {
         for (int i = 0; i < MIC.length; i++) g.fill(x - 1 + i, y + i, x + i, y + i + 1, MIC_SLASH);
     }
 
-    /** Five bars that dance with the voice; a flat row of dots while it is quiet. */
-    private static void levelBars(GuiGraphics g, int x, int y, long nowMs) {
-        for (int i = 0; i < BARS.length; i++) {
-            int h = barHeight(LiveMic.level(), i, nowMs);
+    /** Five bars, newest on the right, each as tall as that moment was loud; a flat row of dots while it is quiet. */
+    private static void levelBars(GuiGraphics g, int x, int y) {
+        float[] bars = LiveMic.bars();
+        for (int i = 0; i < bars.length; i++) {
+            int h = barHeight(bars[i]);
             int bx = x + i * 2;
             g.fill(bx + 1, y + 8 - h, bx + 2, y + 8, LEVEL_SHADOW);
             g.fill(bx, y + 7 - h, bx + 1, y + 7, LEVEL);
         }
     }
 
-    /** Bar {@code i}'s height at {@code level} (0 to 1): 1 in silence, never past its own maximum. */
-    static int barHeight(float level, int i, long nowMs) {
-        double sway = 0.75 + 0.25 * Math.sin(nowMs / 90.0 + i * 1.7);
-        double loud = Math.max(0, Math.min(1, level * 1.5));
-        return 1 + (int) Math.round(loud * sway * (BARS[i] - 1));
+    /** A bar's height at {@code level} (0 to 1): 1 in silence, {@link #BAR_MAX} at the loudest. */
+    static int barHeight(float level) {
+        return 1 + Math.round(Math.max(0f, Math.min(1f, level)) * (BAR_MAX - 1));
     }
 
     private static void micButton(GuiGraphics g, Font font, LiveHeadViewer.Box b, double[] mouse) {

@@ -27,7 +27,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
 /**
- * "Name is live", top-middle in white and grey on the HUD's card ({@link LiveHudStyle#card}) with a pulsing green
+ * "<b>Name</b> is live", top-middle in black on a black-outlined white pill with a pulsing green
  * dot before it ("… is live with chat disabled" when the streamer has Live chat off).
  *
  * <p>It goes into the small capture target after the main frame is blitted down and before it is
@@ -48,18 +48,21 @@ import org.joml.Matrix4fStack;
 public final class StreamNameTag {
 
     /** GUI pixels from the top of the picture to the top of the pill, when nothing is in the way. */
-    static final int TOP_OFFSET = 5;
+    static final int TOP_OFFSET = 4;
     static final String LABEL_KEY = "gui.dungeontrain.live.name_tag";
     static final String LABEL_CHAT_OFF_KEY = "gui.dungeontrain.live.name_tag.chat_off";
+    static final int TEXT = 0xFF000000;
+    static final int PILL = 0xFFFFFFFF;
+    static final int OUTLINE = 0xFF000000;
     /** The live dot's colour, without alpha — the pulse supplies that. */
-    static final int DOT_RGB = 0x3DDC7B;
+    static final int DOT_RGB = 0x22C55E;
     /** GUI pixels between the dot+name group and the pill's ends / top and bottom. */
     static final int PAD_X = 6;
-    static final int PAD_Y = 4;
-    /** A capital's height in GUI pixels. */
-    static final int GLYPH_H = 7;
-    /** The square dot's side and its gap to the name, in GUI pixels. */
-    static final int DOT_SIZE = 4;
+    static final int PAD_Y = 3;
+    /** Glyph height in GUI pixels, descenders included. */
+    static final int GLYPH_H = 8;
+    /** The dot's diameter and its gap to the name, in GUI pixels. */
+    static final int DOT_SIZE = 5;
     static final int DOT_GAP = 4;
     /** One full fade out and back in. */
     static final long PULSE_MS = 1200;
@@ -179,7 +182,7 @@ public final class StreamNameTag {
 
     /**
      * Render thread, after the grab: the streamer's own pill while live. Drawn in window pixels (the pose
-     * undoes the GUI scale) so it lands exactly where the broadcast copy does.
+     * undoes the GUI scale) so its curves match the broadcast copy rather than a GUI-pixel staircase.
      */
     private static void drawHud(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
@@ -232,7 +235,10 @@ public final class StreamNameTag {
         }
     }
 
-    /** The card and the dot in target pixels, then the name in GUI pixels. */
+    /**
+     * The outlined pill and the dot in target pixels (so their curves are smooth at stream
+     * resolution, not a GUI-pixel staircase), then the name in GUI pixels.
+     */
     private static void draw(GuiGraphics graphics, Font font, Component label, int targetW, float scale) {
         float groupW = groupGuiWidth(font, label) * scale;
         int pillW = Math.round(groupW + 2 * PAD_X * scale);
@@ -240,28 +246,28 @@ public final class StreamNameTag {
         int pillX = (targetW - pillW) / 2;
         int pillY = Math.round(TOP_OFFSET * scale);
         int line = Math.max(1, Math.round(scale));
-        LiveHudStyle.card(graphics, pillX, pillY, pillW, pillH, line);
+        pill(graphics, pillX, pillY, pillW, pillH, OUTLINE);
+        pill(graphics, pillX + line, pillY + line, pillW - 2 * line, pillH - 2 * line, PILL);
 
         float groupX = (targetW - groupW) / 2f;
         int dot = Math.round(DOT_SIZE * scale);
-        int dotX = Math.round(groupX);
         int dotY = pillY + (pillH - dot) / 2;
-        graphics.fill(dotX, dotY, dotX + dot, dotY + dot, dotColor(System.currentTimeMillis()));
+        pill(graphics, Math.round(groupX), dotY, dot, dot, dotColor(System.currentTimeMillis()));
 
         graphics.pose().pushPose();
         graphics.pose().translate(groupX + (DOT_SIZE + DOT_GAP) * scale, pillY + PAD_Y * scale, 0f);
         graphics.pose().scale(scale, scale, 1f);
-        graphics.drawString(font, label, 0, 0, LiveHudStyle.GREY, true);
+        graphics.drawString(font, label, 0, 0, TEXT, false);
         graphics.pose().popPose();
     }
 
     /**
-     * "name is live", or "name is live with chat disabled" when {@code chatOff}, in the
+     * "<b>name</b> is live", or "<b>name</b> is live with chat disabled" when {@code chatOff}, in the
      * streamer's language. Whole sentences per key so each language keeps its own word order.
      */
     static Component label(String name, boolean chatOff) {
         return Component.translatable(chatOff ? LABEL_CHAT_OFF_KEY : LABEL_KEY,
-            Component.literal(name).withStyle(ChatFormatting.WHITE));
+            Component.literal(name).withStyle(ChatFormatting.BOLD));
     }
 
     /**
@@ -270,6 +276,14 @@ public final class StreamNameTag {
      */
     static boolean chatOff(boolean liveChat, boolean kid) {
         return !liveChat || kid;
+    }
+
+    /** A {@code w}×{@code h} pill at ({@code x},{@code y}); with {@code w == h} it is a disc. */
+    private static void pill(GuiGraphics graphics, int x, int y, int w, int h, int color) {
+        for (int row = 0; row < h; row++) {
+            int inset = pillInset(row, h);
+            graphics.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
     }
 
     /** The live dot's ARGB at {@code nowMs}: green, its alpha pulsing on {@link #PULSE_MS}. */
@@ -283,5 +297,17 @@ public final class StreamNameTag {
         double phase = (Math.floorMod(nowMs, PULSE_MS)) / (double) PULSE_MS;
         double wave = (Math.cos(phase * 2 * Math.PI) + 1) / 2; // 1 → 0 → 1
         return PULSE_MIN + (1 - PULSE_MIN) * wave;
+    }
+
+    /**
+     * How far row {@code row} of a {@code height}-tall pill is cut in from each side: the ends are
+     * half-discs of radius {@code height / 2}, so the middle rows run full width and the top and
+     * bottom rows are pulled in.
+     */
+    static int pillInset(int row, int height) {
+        double r = height / 2.0;
+        double dy = row + 0.5 - r;
+        double half = Math.sqrt(Math.max(0.0, r * r - dy * dy));
+        return (int) Math.round(r - half);
     }
 }

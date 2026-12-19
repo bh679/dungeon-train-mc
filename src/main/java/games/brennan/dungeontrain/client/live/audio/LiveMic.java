@@ -82,6 +82,8 @@ public final class LiveMic {
     private static MicDsp.Agc agc = new MicDsp.Agc(MicCapture.RATE);
     /** Pump thread only; its reading goes out through {@link #level}. */
     private static final MicDsp.LevelMeter meter = new MicDsp.LevelMeter(MicCapture.RATE);
+    /** Fed on the pump thread; read by the render thread through {@link #bars}. */
+    private static final VoiceBars voiceBars = new VoiceBars(MicCapture.RATE);
     /** The voice's loudness, 0..1, written by the pump thread and read by the render thread. */
     private static volatile float level;
     /** Dev screenshots only: a fixed level in place of the meter's, or NaN for the real one. */
@@ -312,6 +314,7 @@ public final class LiveMic {
             return;
         }
         boolean open = !LiveFeedClientConfig.micNoiseGate() || gate.process(out, n);
+        voiceBars.update(out, n); // before the gain, so the bars show how loud the streamer really speaks
         // Between words the gate is shut: the gain holds, so room noise is never pumped up.
         agc.process(out, n, open);
         // Metered after the gate and the gain (the voice as viewers get it) and before the balance,
@@ -322,6 +325,7 @@ public final class LiveMic {
 
     private static void silenceMeter() {
         meter.reset();
+        voiceBars.reset();
         level = 0;
     }
 
@@ -330,6 +334,14 @@ public final class LiveMic {
         float o = levelOverride;
         if (!Float.isNaN(o)) return o;
         return transmitting() ? level : 0f;
+    }
+
+    /** Render thread: the voice's last moments for the small bars by the icon, oldest first, each 0 to 1; flat while not heard. */
+    public static float[] bars() {
+        float[] bars = new float[VoiceBars.COUNT];
+        if (!Float.isNaN(levelOverride)) java.util.Arrays.fill(bars, levelOverride);
+        else if (transmitting()) bars = voiceBars.levels();
+        return bars;
     }
 
     /** Dev builds only, for screenshots of the meter: pins {@link #level()} to {@code value}; NaN lets go. */

@@ -16,13 +16,12 @@ class LiveRecOverlayTest {
 
     @Test
     void levelBarsFollowTheVoiceAndStayOnTheLine() {
-        for (int i = 0; i < 5; i++) {
-            for (long t = 0; t < 2000; t += 13) {
-                assertEquals(1, LiveRecOverlay.barHeight(0f, i, t), "flat in silence");
-                int loud = LiveRecOverlay.barHeight(1f, i, t);
-                assertTrue(loud > 1 && loud <= 7, "bar " + i + " at " + t + " is " + loud);
-            }
-        }
+        assertEquals(1, LiveRecOverlay.barHeight(0f), "flat in silence");
+        assertEquals(7, LiveRecOverlay.barHeight(1f), "as tall as a digit at the loudest");
+        assertEquals(7, LiveRecOverlay.barHeight(3f), "clamped");
+        for (float l = 0; l < 1; l += 0.05f) assertTrue(LiveRecOverlay.barHeight(l) <= LiveRecOverlay.barHeight(l + 0.05f));
+        assertTrue(LiveRecOverlay.barHeight(0.2f) < LiveRecOverlay.barHeight(0.55f), "quiet below normal");
+        assertTrue(LiveRecOverlay.barHeight(0.55f) < LiveRecOverlay.barHeight(0.9f), "normal below loud");
     }
 
     @Test

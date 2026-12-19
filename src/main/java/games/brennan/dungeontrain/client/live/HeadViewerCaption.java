@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.live;
 
 import games.brennan.dungeontrain.config.LiveFeedClientConfig;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Status;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,7 +23,7 @@ final class HeadViewerCaption {
     static final int PAD_X = 3;
     static final int DOT = 3;
     static final int DOT_GAP = 3;
-    private static final int DOT_COLOR = 0xFF000000 | StreamNameTag.DOT_RGB;
+    private static final int DOT_COLOR = 0xFF3DDC7B;
 
     private HeadViewerCaption() {}
 
@@ -55,7 +56,7 @@ final class HeadViewerCaption {
         String name = nameFor(LiveStatusPoller.current(), second);
         if (name == null) return;
         Font font = Minecraft.getInstance().font;
-        Component text = StreamNameTag.label(name, false);
+        Component text = Component.translatable(StreamNameTag.LABEL_KEY, Component.literal(name).withStyle(ChatFormatting.WHITE));
         int x0 = b.x() - LiveHeadViewer.BORDER;
         int x1 = b.x() + b.w() + LiveHeadViewer.BORDER;
         int top = b.y() + b.h() + LiveHeadViewer.BORDER;
