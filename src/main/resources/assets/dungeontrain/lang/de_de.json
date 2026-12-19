@@ -6971,7 +6971,7 @@
   "perk.dungeontrain.summon-lightning.name": "Opferblitz",
   "perk.dungeontrain.summon-lightning.desc": "Sieh einen Mob an und greife mit leerer Hand an, um einen Blitz herabzurufen. Das kostet dich Herzen.",
   "perk.dungeontrain.convert-mob.name": "Mob bekehren",
-  "perk.dungeontrain.convert-mob.desc": "Schleiche und benutze eine leere Hand an einem feindlichen Mob, um ihn eine Weile auf deine Seite zu ziehen.",
+  "perk.dungeontrain.convert-mob.desc": "Umschalt + Rechtsklick mit leerer Hand auf einen feindlichen Mob, um ihn eine Weile auf deine Seite zu ziehen.",
   "perk.dungeontrain.fav-author.name": "Lieblingsautor",
   "perk.dungeontrain.fav-author.desc": "Folge Spielern, um mehr von ihren Büchern und Fotos zu finden.",
   "gui.dungeontrain.follows.title": "Verfolgte Autoren",

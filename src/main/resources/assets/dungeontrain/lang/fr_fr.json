@@ -6971,7 +6971,7 @@
   "perk.dungeontrain.summon-lightning.name": "Foudre sacrificielle",
   "perk.dungeontrain.summon-lightning.desc": "Regardez un mob et attaquez à mains nues pour faire tomber la foudre. Cela vous coûte des cœurs.",
   "perk.dungeontrain.convert-mob.name": "Convertir un mob",
-  "perk.dungeontrain.convert-mob.desc": "Accroupissez-vous et utilisez votre main vide sur un mob hostile pour le rallier à vous un moment.",
+  "perk.dungeontrain.convert-mob.desc": "Maj + clic droit avec la main vide sur un mob hostile pour le rallier à vous un moment.",
   "perk.dungeontrain.fav-author.name": "Auteur favori",
   "perk.dungeontrain.fav-author.desc": "Suivez des joueurs pour trouver plus de leurs livres et photos.",
   "gui.dungeontrain.follows.title": "Auteurs suivis",

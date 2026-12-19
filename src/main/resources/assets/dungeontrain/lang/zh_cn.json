@@ -6915,7 +6915,7 @@
   "perk.dungeontrain.summon-lightning.name": "献祭闪电",
   "perk.dungeontrain.summon-lightning.desc": "注视一只生物并空手攻击，可召下闪电。会消耗你的生命值。",
   "perk.dungeontrain.convert-mob.name": "转化生物",
-  "perk.dungeontrain.convert-mob.desc": "潜行并空手对敌对生物使用，可让它暂时站到你这一边。",
+  "perk.dungeontrain.convert-mob.desc": "空手按住 Shift 并右键点击敌对生物，可让它暂时站到你这一边。",
   "perk.dungeontrain.fav-author.name": "最爱作者",
   "perk.dungeontrain.fav-author.desc": "关注玩家，找到更多他们的书和照片。",
   "gui.dungeontrain.follows.title": "已关注作者",
