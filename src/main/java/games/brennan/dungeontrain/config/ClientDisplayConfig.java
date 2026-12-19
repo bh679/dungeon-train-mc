@@ -380,6 +380,10 @@ public final class ClientDisplayConfig {
     public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
     /** Draw the perk sky's edge as one still line instead of moving sparks — see {@link #isSolidSkyEdge()}. */
     public static final ModConfigSpec.BooleanValue SOLID_SKY_EDGE;
+    /** Let the perk sky's edge creep in 20 steps a second instead of every frame — see {@link #isFasterSky()}. */
+    public static final ModConfigSpec.BooleanValue FASTER_SKY;
+    /** May the sky offer {@link #FASTER_SKY} when it slows the game ({@code client/perf/SkyLagPrompt})? */
+    public static final ModConfigSpec.BooleanValue FASTER_SKY_OFFER;
     /** How perks show among the effects, by {@link PerkEffectsView} id — see {@link #getPerkEffects()}. */
     public static final ModConfigSpec.ConfigValue<String> PERK_EFFECTS;
     /** The old on/off for one effect per perk, read only so a player who turned it on keeps it. */
@@ -558,6 +562,8 @@ public final class ClientDisplayConfig {
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
         STAR_LAYOUT = pair.getLeft().starLayout;
         SOLID_SKY_EDGE = pair.getLeft().solidSkyEdge;
+        FASTER_SKY = pair.getLeft().fasterSky;
+        FASTER_SKY_OFFER = pair.getLeft().fasterSkyOffer;
         PERK_EFFECTS = pair.getLeft().perkEffects;
         PERK_EFFECTS_EACH = pair.getLeft().perkEffectsEach;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
@@ -1141,6 +1147,15 @@ public final class ClientDisplayConfig {
                          "faster. Only changes your own view. Set in Options > Dungeon Train > Train (shown where",
                          "perks are on). Off by default.")
                 .define("solidSkyEdge", false);
+        ModConfigSpec.BooleanValue fasterSky = b
+                .comment("Draw the perk sky with less work: its edge moves 20 times a second instead of every frame.",
+                         "Only changes your own view. Set in Options > Dungeon Train > Performance (shown where perks",
+                         "are on). Off by default.")
+                .define("fasterSky", false);
+        ModConfigSpec.BooleanValue fasterSkyOffer = b
+                .comment("Offer fasterSky in chat when the perk sky slows your game. The offer's No thanks button turns",
+                         "this off. On by default.")
+                .define("fasterSkyOffer", true);
         ModConfigSpec.ConfigValue<String> perkEffects = b
                 .comment("How your perks show among your effects: one (the one Perks effect), each (one effect per",
                          "perk, its item icon, name and rank) or few (one per perk until you have "
@@ -1191,7 +1206,7 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                starLayout, solidSkyEdge, perkEffects, perkEffectsEach,
+                starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
@@ -1814,6 +1829,29 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         SOLID_SKY_EDGE.set(value);
         SOLID_SKY_EDGE.save();
+    }
+
+    /** Does the perk sky's edge creep in steps (faster), not every frame? Off until the config loads. */
+    public static boolean isFasterSky() {
+        return isLoaded() && FASTER_SKY.get();
+    }
+
+    public static void setFasterSky(boolean value) {
+        if (!isLoaded()) return;
+        FASTER_SKY.set(value);
+        FASTER_SKY.save();
+    }
+
+    /** May chat offer {@link #isFasterSky() the faster sky}: it is off, and the player has not said no? */
+    public static boolean mayOfferFasterSky() {
+        return isLoaded() && !FASTER_SKY.get() && FASTER_SKY_OFFER.get();
+    }
+
+    /** The player said no thanks: never offer it again. */
+    public static void stopOfferingFasterSky() {
+        if (!isLoaded()) return;
+        FASTER_SKY_OFFER.set(false);
+        FASTER_SKY_OFFER.save();
     }
 
     public static void setStarLayout(String id) {
@@ -2827,6 +2865,8 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
             ModConfigSpec.ConfigValue<String> starLayout,
             ModConfigSpec.BooleanValue solidSkyEdge,
+            ModConfigSpec.BooleanValue fasterSky,
+            ModConfigSpec.BooleanValue fasterSkyOffer,
             ModConfigSpec.ConfigValue<String> perkEffects,
             ModConfigSpec.BooleanValue perkEffectsEach,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,

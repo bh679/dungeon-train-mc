@@ -260,9 +260,9 @@ final class ClientOptionsTabTest {
             rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
         }
 
-        // 97 rows (section titles and the perks-only Perk effects, Sky edge and Star layout included), five (the Live Feed's frame-rate costs) listed on
+        // 98 rows (section titles and the perks-only Perk effects, Sky edge, Star layout and Faster sky included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(111, rows.size());
+        assertEquals(112, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -513,10 +513,10 @@ final class ClientOptionsTabTest {
         assertEquals(0, ClientOptionsTab.pinnedListHeight(50, 830), "never negative");
     }
 
-    // ---- Perk effects + Sky edge + Star layout: perks-on worlds only, last on the Train tab ----
+    // ---- Perk effects + Sky edge + Star layout (Train) and Faster sky (Performance): perks-on worlds only ----
 
     @Test
-    @DisplayName("Perk effects, Sky edge, then Star layout show only where perks are on, last on the Train tab, and nowhere else")
+    @DisplayName("Perk effects, Sky edge, then Star layout end the Train tab, and Faster sky precedes the Performance tips, only where perks are on")
     void starLayoutOnlyWithPerks() {
         for (boolean chinese : BOOLS) for (boolean translate : BOOLS) for (boolean writable : BOOLS) for (boolean dev : BOOLS) {
             for (ClientOptionsTab tab : ClientOptionsTab.values()) {
@@ -525,6 +525,13 @@ final class ClientOptionsTabTest {
                 assertFalse(off.contains(ClientOptionsTab.Row.STAR_LAYOUT), tab + ": shown with perks off");
                 assertFalse(off.contains(ClientOptionsTab.Row.PERK_EFFECTS), tab + ": perk effects shown with perks off");
                 assertFalse(off.contains(ClientOptionsTab.Row.SKY_EDGE), tab + ": sky edge shown with perks off");
+                assertFalse(off.contains(ClientOptionsTab.Row.FASTER_SKY), tab + ": faster sky shown with perks off");
+                if (tab == ClientOptionsTab.PERFORMANCE) {
+                    assertEquals(ClientOptionsTab.Row.PERFORMANCE_TIPS, on.get(on.size() - 1), "the tips stay last");
+                    assertEquals(ClientOptionsTab.Row.FASTER_SKY, on.get(on.size() - 2), "Faster sky sits just before them");
+                    assertEquals(off.subList(0, off.size() - 1), on.subList(0, on.size() - 2), "and changes nothing before it");
+                    continue;
+                }
                 if (tab != ClientOptionsTab.TRAIN) {
                     assertEquals(off, on, tab + ": perks change a tab they shouldn't");
                     continue;

@@ -27,6 +27,7 @@ import games.brennan.dungeontrain.client.live.LiveMicHint;
 import games.brennan.dungeontrain.client.live.LiveOptionsCommand;
 import games.brennan.dungeontrain.logrequest.LogRequestClient;
 import games.brennan.dungeontrain.client.perf.LagReportPrompt;
+import games.brennan.dungeontrain.client.perf.SkyLagPrompt;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import games.brennan.dungeontrain.registry.ModMenuTypes;
 import games.brennan.dungeontrain.worldgen.UpsideDownGravity;
@@ -64,6 +65,7 @@ public final class DungeonTrainClient {
         LiveMicHint.registerClicks();
         LogRequestClient.registerClicks();
         LagReportPrompt.registerClicks();
+        SkyLagPrompt.registerClicks();
         games.brennan.dungeontrain.client.hack.HackReportPrompt.registerClicks();
         BugResponseChatNotifier.registerClicks();
         LowMemoryNotice.registerClicks();

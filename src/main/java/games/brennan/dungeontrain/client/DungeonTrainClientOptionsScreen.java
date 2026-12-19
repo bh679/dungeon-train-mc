@@ -1296,6 +1296,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                                     (btn, solid) -> ClientDisplayConfig.setSolidSkyEdge(solid)),
                     key + ".tip");
 
+            case FASTER_SKY -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isFasterSky(),
+                    ClientDisplayConfig::setFasterSky), key + ".tip");
+
             // One Perks effect, one per perk, or one per perk until there are 4: this client's view only,
             // shown from the next frame.
             case PERK_EFFECTS -> Setting.of(
