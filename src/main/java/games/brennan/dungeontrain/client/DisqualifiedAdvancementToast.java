@@ -51,7 +51,7 @@ public final class DisqualifiedAdvancementToast implements Toast {
     private static final int REASON_COLOR = 0xFFD1D1D1;
     private static final int REASON_Y = 30;
     private static final int REASON_LINE_HEIGHT = 10;
-    private static final int REASON_MAX_LINES = 6;
+    private static final int REASON_MAX_LINES = 8;
     private static final int BASE_HEIGHT = 32;
     /** Rows of the 32-tall background kept whole at each end when the toast is taller; the rest repeats. */
     private static final int BACKGROUND_CAP = 12;
