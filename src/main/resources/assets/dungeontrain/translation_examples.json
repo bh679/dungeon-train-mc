@@ -17051,6 +17051,13 @@
       ]
     }
   },
+  "chat.dungeontrain.live.viewer_hidden": {
+    "1": { "label": "the key that shows and hides the live viewer", "examples": ["O", "F6"] },
+    "2": { "label": "the clickable settings path, already translated (chat.dungeontrain.live.viewer_hidden.path)", "examples": ["Options / Dungeon Train / Stream / Live viewer"] }
+  },
+  "chat.dungeontrain.live.viewer_hidden_no_key": {
+    "1": { "label": "the clickable settings path, already translated (chat.dungeontrain.live.viewer_hidden.path)", "examples": ["Options / Dungeon Train / Stream / Live viewer"] }
+  },
   "chat.dungeontrain.live.mic_off_hint": {
     "1": {
       "label": "the clickable settings path, already translated (chat.dungeontrain.live.mic_off_hint.path)",
@@ -19152,10 +19159,42 @@
   },
   "tooltip.dungeontrain.throw.egg": {
     "1": {
-      "label": "the chance, in percent, that the egg turns a zombie into a chicken",
+      "label": "how long the egg turns what it hits into a chicken, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    },
+    "2": {
+      "label": "the chance, in percent, that it does",
       "examples": [
         "20",
-        "38"
+        "24"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.nether_brick": {
+    "1": {
+      "label": "how long the nether brick blinds what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.effect": {
+    "1": {
+      "label": "a potion effect and its level",
+      "examples": [
+        "Mining Fatigue II",
+        "Wither II"
+      ]
+    },
+    "2": {
+      "label": "how long it lasts, with its unit",
+      "examples": [
+        "2s",
+        "10s"
       ]
     }
   },
