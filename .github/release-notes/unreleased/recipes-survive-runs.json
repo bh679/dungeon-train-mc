@@ -1,0 +1,16 @@
+{
+  "id": "recipes-survive-runs",
+  "version": "0.2570.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Recipes stay unlocked",
+  "summary": "Crafting recipes you unlock now stay in your recipe book for every new run. Recipes unlocked in Free Play don't carry over.",
+  "highlights": [],
+  "pr": 3497,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
