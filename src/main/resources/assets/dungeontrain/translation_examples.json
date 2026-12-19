@@ -17051,6 +17051,9 @@
       ]
     }
   },
+  "gui.dungeontrain.live.viewer_hidden": {
+    "1": { "label": "the key that shows and hides the live viewer", "examples": ["O", "F6"] }
+  },
   "chat.dungeontrain.live.mic_off_hint": {
     "1": {
       "label": "the clickable settings path, already translated (chat.dungeontrain.live.mic_off_hint.path)",

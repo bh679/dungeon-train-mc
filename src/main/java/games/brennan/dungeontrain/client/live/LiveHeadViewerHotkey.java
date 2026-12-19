@@ -45,6 +45,7 @@ public final class LiveHeadViewerHotkey {
         /** Drain every queued press first, so presses made behind a screen are not banked. */
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post event) {
+            LiveHeadViewerHint.tick(Minecraft.getInstance());
             int presses = 0;
             while (KEY.consumeClick()) presses++;
             if (presses == 0) return;
