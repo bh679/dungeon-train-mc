@@ -14,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * Per-installation, per-player record of:
@@ -34,6 +35,8 @@ import java.util.UUID;
  *       curse" latch (see {@code CursedStoryPool}).</li>
  *   <li>Which top-level welcome books this player has read — drives the
  *       tiered delivery in {@link StartingBookTiers}.</li>
+ *   <li>Whether this player has read the perk book, and how many Cosmic Apples
+ *       they have eaten towards not needing it ({@link PerkWelcomeBook}).</li>
  * </ol>
  *
  * <p>Backed by a tiny {@link Properties} file at
@@ -68,6 +71,11 @@ public final class PlayerPlayedMarker {
     private static final String KEY_READ_WELCOME_BOOKS = "welcome_books_read";
     /** Books of flowers already handed over ({@link FlowerTributePool}). */
     private static final String KEY_FLOWER_BOOKS_TAKEN = "flower_books_taken";
+
+    /** Perk book progress ({@link PerkWelcomeBook}); perks test worlds add {@link #TEST_SUFFIX}. */
+    private static final String KEY_PERK_BOOK_READ = "perk_book_read";
+    private static final String KEY_PERK_APPLES_EATEN = "perk_apples_eaten";
+    private static final String TEST_SUFFIX = "_test";
 
     private PlayerPlayedMarker() {}
 
@@ -222,6 +230,36 @@ public final class PlayerPlayedMarker {
         }
     }
 
+    /** This player's perk book progress, real or the perks test worlds' own. */
+    public static PerkWelcomeBook.Progress perkBookProgress(UUID uuid, boolean testWorld) {
+        return read(uuid).perkBook(testWorld);
+    }
+
+    /** Record that the perk book has been read. Idempotent. */
+    public static void markPerkBookRead(UUID uuid, boolean testWorld) {
+        updatePerkBook(uuid, testWorld, PerkWelcomeBook.Progress::withRead);
+    }
+
+    /** Count {@code apples} more Cosmic Apples eaten (writes nothing once enough are counted). */
+    public static void addPerkApplesEaten(UUID uuid, boolean testWorld, int apples) {
+        updatePerkBook(uuid, testWorld, p -> p.withApples(apples));
+    }
+
+    /** Forget the perk book's progress, as if it had never been read and no apple eaten. */
+    public static void clearPerkBookProgress(UUID uuid, boolean testWorld) {
+        updatePerkBook(uuid, testWorld, p -> PerkWelcomeBook.Progress.NONE);
+    }
+
+    private static void updatePerkBook(UUID uuid, boolean testWorld,
+                                       UnaryOperator<PerkWelcomeBook.Progress> change) {
+        State state = read(uuid);
+        PerkWelcomeBook.Progress before = state.perkBook(testWorld);
+        PerkWelcomeBook.Progress after = change.apply(before);
+        if (after.equals(before)) return;
+        state.setPerkBook(testWorld, after);
+        write(uuid, state);
+    }
+
     /** Visible for tests. */
     public static Path propsPath(UUID uuid) {
         return FMLPaths.GAMEDIR.get()
@@ -251,44 +289,55 @@ public final class PlayerPlayedMarker {
     }
 
     /** Plain mutable holder for read-modify-write. */
-    private static final class State {
+    static final class State {
         int newWorldCount;
         int joinedWorldCount;
         Set<String> seenDimensionVariants = new LinkedHashSet<>();
         Set<String> readCursedStories = new LinkedHashSet<>();
         Set<String> readWelcomeBooks = new LinkedHashSet<>();
         Set<String> flowerBooksTaken = new LinkedHashSet<>();
+        private PerkWelcomeBook.Progress perkBook = PerkWelcomeBook.Progress.NONE;
+        private PerkWelcomeBook.Progress perkBookTest = PerkWelcomeBook.Progress.NONE;
+
+        PerkWelcomeBook.Progress perkBook(boolean testWorld) {
+            return testWorld ? perkBookTest : perkBook;
+        }
+
+        void setPerkBook(boolean testWorld, PerkWelcomeBook.Progress progress) {
+            if (testWorld) perkBookTest = progress; else perkBook = progress;
+        }
     }
 
     private static State read(UUID uuid) {
-        State state = new State();
         Path path = propsPath(uuid);
-        if (!Files.exists(path)) return state;
+        if (!Files.exists(path)) return new State();
         Properties props = new Properties();
         try (InputStream in = Files.newInputStream(path)) {
             props.load(in);
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] PlayerPlayedMarker: read failed for {} ({}) — treating as zero", uuid, path, e);
-            return state;
+            return new State();
         }
+        return fromProperties(props);
+    }
+
+    /** The file's contents as state; a missing key reads as never. */
+    static State fromProperties(Properties props) {
+        State state = new State();
         state.newWorldCount = parseIntOrZero(props.getProperty(KEY_NEW_WORLD));
         state.joinedWorldCount = parseIntOrZero(props.getProperty(KEY_JOINED_WORLD));
         state.seenDimensionVariants = parseKeySet(props.getProperty(KEY_SEEN_DIMENSION));
         state.readCursedStories = parseKeySet(props.getProperty(KEY_READ_CURSED_STORIES));
         state.readWelcomeBooks = parseKeySet(props.getProperty(KEY_READ_WELCOME_BOOKS));
         state.flowerBooksTaken = parseKeySet(props.getProperty(KEY_FLOWER_BOOKS_TAKEN));
+        state.setPerkBook(false, parsePerkBook(props, ""));
+        state.setPerkBook(true, parsePerkBook(props, TEST_SUFFIX));
         return state;
     }
 
     private static void write(UUID uuid, State state) {
         Path path = propsPath(uuid);
-        Properties props = new Properties();
-        props.setProperty(KEY_NEW_WORLD, Integer.toString(state.newWorldCount));
-        props.setProperty(KEY_JOINED_WORLD, Integer.toString(state.joinedWorldCount));
-        props.setProperty(KEY_SEEN_DIMENSION, String.join(",", state.seenDimensionVariants));
-        props.setProperty(KEY_READ_CURSED_STORIES, String.join(",", state.readCursedStories));
-        props.setProperty(KEY_READ_WELCOME_BOOKS, String.join(",", state.readWelcomeBooks));
-        props.setProperty(KEY_FLOWER_BOOKS_TAKEN, String.join(",", state.flowerBooksTaken));
+        Properties props = toProperties(state);
         try {
             Files.createDirectories(path.getParent());
             try (OutputStream out = Files.newOutputStream(path)) {
@@ -298,6 +347,33 @@ public final class PlayerPlayedMarker {
             LOGGER.warn("[DungeonTrain] PlayerPlayedMarker: write failed for {} at {} — {}",
                 uuid, path, e.toString());
         }
+    }
+
+    /** The whole state as file contents: every field, or a later write would drop it. */
+    static Properties toProperties(State state) {
+        Properties props = new Properties();
+        props.setProperty(KEY_NEW_WORLD, Integer.toString(state.newWorldCount));
+        props.setProperty(KEY_JOINED_WORLD, Integer.toString(state.joinedWorldCount));
+        props.setProperty(KEY_SEEN_DIMENSION, String.join(",", state.seenDimensionVariants));
+        props.setProperty(KEY_READ_CURSED_STORIES, String.join(",", state.readCursedStories));
+        props.setProperty(KEY_READ_WELCOME_BOOKS, String.join(",", state.readWelcomeBooks));
+        props.setProperty(KEY_FLOWER_BOOKS_TAKEN, String.join(",", state.flowerBooksTaken));
+        putPerkBook(props, "", state.perkBook(false));
+        putPerkBook(props, TEST_SUFFIX, state.perkBook(true));
+        return props;
+    }
+
+    private static PerkWelcomeBook.Progress parsePerkBook(Properties props, String suffix) {
+        return new PerkWelcomeBook.Progress(
+            Boolean.parseBoolean(props.getProperty(KEY_PERK_BOOK_READ + suffix)),
+            parseIntOrZero(props.getProperty(KEY_PERK_APPLES_EATEN + suffix)));
+    }
+
+    /** Writes nothing for a player with no progress, so the file never mentions it. */
+    private static void putPerkBook(Properties props, String suffix, PerkWelcomeBook.Progress progress) {
+        if (progress.equals(PerkWelcomeBook.Progress.NONE)) return;
+        props.setProperty(KEY_PERK_BOOK_READ + suffix, Boolean.toString(progress.read()));
+        props.setProperty(KEY_PERK_APPLES_EATEN + suffix, Integer.toString(progress.applesEaten()));
     }
 
     private static int parseIntOrZero(String s) {

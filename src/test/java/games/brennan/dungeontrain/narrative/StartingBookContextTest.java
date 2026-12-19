@@ -89,7 +89,7 @@ final class StartingBookContextTest {
             StartingBookContext.CURSED, StartingBookContext.CURSED_FULFILLED,
             StartingBookContext.CURSED_DEFIED,
             StartingBookContext.LOVED, StartingBookContext.LOVED_BETRAYED,
-            StartingBookContext.LOVED_TURNED), speciallyRouted);
+            StartingBookContext.LOVED_TURNED, StartingBookContext.PERKS), speciallyRouted);
 
         for (StartingBookContext ctx : EnumSet.of(StartingBookContext.DEFAULT,
                 StartingBookContext.NEW_WORLD, StartingBookContext.JOINED_WORLD, StartingBookContext.RESPAWN)) {
@@ -112,6 +112,17 @@ final class StartingBookContextTest {
             StartingBookContext.RESPAWN), counted);
         assertTrue(StartingBookContext.JOINED_WORLD.achievementSetId().isEmpty(),
             "JOINED_WORLD stays a lifecycle folder — it is excluded by countsTowardWelcomeBack, not by a set id");
+    }
+
+    @Test
+    @DisplayName("no collection requires the perk book: only players with perks are given it")
+    void perkBookIsNeverRequired() {
+        assertFalse(StartingBookContext.PERKS.countsTowardWelcomeBack());
+        assertFalse(StartingBookContext.PERKS.countsTowardGrandSlam());
+        assertFalse(StartingBookContext.CURSED.countsTowardGrandSlam());
+        assertTrue(StartingBookContext.DEFAULT.countsTowardGrandSlam());
+        assertTrue(StartingBookContext.NETHER.countsTowardGrandSlam());
+        assertEquals(Optional.of(StartingBookContext.PERKS), StartingBookContext.fromString("perks"));
     }
 
     @Test
