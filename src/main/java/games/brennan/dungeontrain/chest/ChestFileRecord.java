@@ -9,6 +9,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
@@ -115,11 +116,11 @@ public final class ChestFileRecord {
     }
 
     private static String print(ServerPlayer player) {
-        List<ItemStack> live = player.getEnderChestInventory().getItems();
+        PlayerEnderChestContainer chest = player.getEnderChestInventory();
         Printed last = LAST.get(player.getUUID());
-        if (last != null && ItemStack.listMatches(last.stacks(), live)) return last.print();
-        String print = ChestSeal.fingerprint(player.getEnderChestInventory().createTag(player.registryAccess()));
-        LAST.put(player.getUUID(), new Printed(ChestDiff.copies(live), print));
+        if (last != null && ItemStack.listMatches(last.stacks(), chest.getItems())) return last.print();
+        String print = ChestSeal.fingerprint(chest.createTag(player.registryAccess()));
+        LAST.put(player.getUUID(), new Printed(ChestDiff.copies(chest.getItems()), print));
         return print;
     }
 
