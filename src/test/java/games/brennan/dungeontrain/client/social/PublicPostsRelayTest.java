@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -63,5 +64,25 @@ class PublicPostsRelayTest {
         assertEquals("Instagram, YouTube, Bluesky", names.getString());
         assertEquals(List.of("https://ig.test/1", "https://yt.test/1", "https://bsky.test/1"), names.getSiblings().stream()
             .map(c -> c.getStyle().getClickEvent()).filter(Objects::nonNull).map(ClickEvent::getValue).toList());
+    }
+
+    @Test
+    void sendsTheSwitchesThatAreOffAndOnlyOnesItKnows() {
+        assertEquals("{\"uuid\":\"u\",\"on\":true,\"off\":[]}", PublicPostsRelay.switchesBody("u", true, List.of()).toString());
+        assertEquals("{\"uuid\":\"u\",\"on\":false,\"off\":[\"kick:stream\",\"discord:post\"]}",
+            PublicPostsRelay.switchesBody("u", false, List.of("discord:post", "mastodon:post", "kick:stream", "kick:post")).toString());
+    }
+
+    @Test
+    void readsWhetherTheRelayWantsAProof() {
+        assertTrue(PublicPostsRelay.needsProof("{\"ok\":true,\"needsProof\":true}"));
+        for (String no : List.of("{\"ok\":true,\"needsProof\":false}", "{\"ok\":true}", "", "[]", "not json")) assertFalse(PublicPostsRelay.needsProof(no), no);
+    }
+
+    @Test
+    void readsWhichPlatformsAreWaitingOnFollowers() {
+        assertEquals(List.of("facebook", "tiktok"), PublicPostsRelay.parseWaiting("{\"ok\":true,\"waiting\":[\"facebook\",\"tiktok\"]}"));
+        assertEquals(List.of(), PublicPostsRelay.parseWaiting("{\"ok\":true,\"waiting\":[]}"));
+        for (String bad : List.of("{\"error\":\"not_found\"}", "", "nope")) assertNull(PublicPostsRelay.parseWaiting(bad), bad);
     }
 }

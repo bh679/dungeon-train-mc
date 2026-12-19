@@ -112,7 +112,6 @@ public enum ClientOptionsTab {
         /** Chat with the developer, both ways — the consent card's Developer chat switch (Adult only). */
         DEV_CHAT("gui.dungeontrain.options.dev_chat"),
         /** Your photos and deaths on Discord and the socials — the consent card's Public posts switch. */
-        PUBLIC_POSTS("gui.dungeontrain.options.public_posts"),
         SHOW_NAME("gui.dungeontrain.options.show_name"),
         /** Opens Credits with the Edit dialog up on the player's own line (CreditsScreen#openingOwnEdit). */
         CREDITED_NAME("gui.dungeontrain.options.credited_name"),
@@ -177,6 +176,10 @@ public enum ClientOptionsTab {
          */
         DISCORD_STATUS("gui.dungeontrain.options.discord_status"),
         /** The "Your own Discord server" heading over {@link #TRIBUTE_WEBHOOK}. Hidden in Kid mode. */
+        ACCOUNT_SECTION_SOCIALS("gui.dungeontrain.options.section.socials"),
+        PUBLIC_POSTS("gui.dungeontrain.options.public_posts"),
+        /** One line per platform, with its Streams and Posts switches ({@code SocialPlatform}). */
+        SOCIAL_PLATFORMS(null),
         ACCOUNT_SECTION_OWN_DISCORD("gui.dungeontrain.options.section.own_discord"),
         /**
          * The player's own Discord webhook: every photo they pay Tribute to also posts there. Opens
@@ -230,6 +233,7 @@ public enum ClientOptionsTab {
         // --- Stream (the screen adds the viewer preview under these rows) ---
         /** Broadcast when the live headpiece goes on — the consent card's Livestreaming switch. */
         LIVESTREAM("gui.dungeontrain.options.livestream"),
+        STREAM_PLATFORMS("gui.dungeontrain.options.stream_platforms"),
         /** Download FFmpeg, which the Live Eye streams with and TVs play with; inactive once it is there. */
         FFMPEG("gui.dungeontrain.options.ffmpeg"),
         /** Whether viewers see the HUD and open menus. Everyone. */
@@ -374,7 +378,7 @@ public enum ClientOptionsTab {
      */
     private static final java.util.Set<Row> HEADINGS = java.util.EnumSet.of(Row.STREAM_SECTION_BROADCAST,
             Row.STREAM_SECTION_SOUND, Row.STREAM_SECTION_MIC, Row.STREAM_SECTION_PICTURE, Row.STREAM_SECTION_CHAT, Row.STREAM_SECTION_WATCHING,
-            Row.ACCOUNT_SECTION_OWN_DISCORD);
+            Row.ACCOUNT_SECTION_SOCIALS, Row.ACCOUNT_SECTION_OWN_DISCORD);
 
     /** Whether {@code row} is a caption rather than a setting. */
     public static boolean isHeading(Row row) {
@@ -446,7 +450,6 @@ public enum ClientOptionsTab {
                 // The consent card's Developer chat switch, next to the content mode it defaults
                 // from. Its Livestreaming switch lives on the Stream tab.
                 rows.add(Row.DEV_CHAT);
-                rows.add(Row.PUBLIC_POSTS);
                 rows.add(Row.BOOK_AUTHOR_CHAT);
                 rows.add(Row.UPDATE_NOTICE_CHAT);
                 rows.add(Row.EVENT_REMINDERS);
@@ -483,6 +486,10 @@ public enum ClientOptionsTab {
                 rows.add(Row.DISCORD_ACCOUNT);
                 rows.add(Row.DISCORD_STATUS);
                 rows.add(Row.TWITCH_ACCOUNT);
+                // Where the player's streams, photos and deaths may go: the master switch, then each platform.
+                rows.add(Row.ACCOUNT_SECTION_SOCIALS);
+                rows.add(Row.PUBLIC_POSTS);
+                rows.add(Row.SOCIAL_PLATFORMS);
                 rows.add(Row.ACCOUNT_SECTION_OWN_DISCORD);
                 rows.add(Row.TRIBUTE_WEBHOOK);
             }
@@ -523,6 +530,7 @@ public enum ClientOptionsTab {
                 // Titled sections: what goes out, the mic, the picture, the chat around it, then watching others.
                 rows.add(Row.STREAM_SECTION_BROADCAST);
                 rows.add(Row.LIVESTREAM);
+                rows.add(Row.STREAM_PLATFORMS);
                 rows.add(Row.STREAM_GUI);
                 rows.add(Row.STREAM_CHAT);
                 rows.add(Row.STREAM_NAME_TAG);

@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.net.relay;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,6 +20,13 @@ final class LiveFeedClientBodiesTest {
         assertFalse(plain.has("takeoverExtraMs"));
         assertFalse(plain.has("holderVoteExtraMs"));
         assertEquals("Alice", plain.get("name").getAsString());
+    }
+
+    @Test
+    void claimNamesThePlatformsTheStreamMustNotGoTo() {
+        JsonObject claim = LiveFeedClient.claimBody(ME, "Alice", null, null, null, false, null, null, false);
+        assertEquals("[\"twitch\",\"kick\"]", LiveFeedClient.withStreamOff(claim, List.of("twitch", "kick")).get("streamOff").toString());
+        assertEquals("[]", LiveFeedClient.withStreamOff(claim, List.of()).get("streamOff").toString());
     }
 
     @Test
