@@ -7041,7 +7041,7 @@
   "perk.dungeontrain.summon-lightning.name": "Ofiarna błyskawica",
   "perk.dungeontrain.summon-lightning.desc": "Spójrz na moba i zaatakuj pustą ręką, by ściągnąć piorun. Kosztuje cię to serca.",
   "perk.dungeontrain.convert-mob.name": "Nawróć moba",
-  "perk.dungeontrain.convert-mob.desc": "Skradaj się i użyj pustej ręki na wrogim mobie, by na jakiś czas przeciągnąć go na swoją stronę.",
+  "perk.dungeontrain.convert-mob.desc": "Shift i prawy przycisk myszy z pustą ręką na wrogim mobie, by na jakiś czas przeciągnąć go na swoją stronę.",
   "perk.dungeontrain.fav-author.name": "Ulubiony autor",
   "perk.dungeontrain.fav-author.desc": "Obserwuj graczy, aby znajdować więcej ich książek i zdjęć.",
   "gui.dungeontrain.follows.title": "Obserwowani autorzy",
