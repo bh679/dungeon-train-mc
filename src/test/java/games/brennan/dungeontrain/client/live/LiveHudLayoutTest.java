@@ -64,7 +64,7 @@ class LiveHudLayoutTest {
                 for (boolean hint : new boolean[] {false, true}) {
                     Box box = LiveHeadViewer.layout(gui, 80);
                     LivePillSlot.Bounds tag = LivePillSlot.bounds(gui, width(name) + lang.liveTag() + 20);
-                    var p = new LiveHudLayout.Parts(lang.label(), width("2:05:33"), width("1,204"), true, !hint, false, 0, tag, box.x());
+                    var p = new LiveHudLayout.Parts(lang.label(), width("1,204"), true, !hint, false, 0, tag, box.x());
                     LiveHudLayout at = place(p, hint ? lang.hint() : 0);
                     Box tagBox = new Box((int) Math.floor(tag.left()), StreamNameTag.TOP_OFFSET,
                         (int) Math.ceil(tag.right() - tag.left()) + 1, StreamNameTag.pillGuiHeight());
@@ -80,7 +80,7 @@ class LiveHudLayoutTest {
     void afterDeathTheButtonsTouchNothing() throws Exception {
         for (Lang lang : langs()) for (int gui : WIDTHS) for (boolean mic : new boolean[] {false, true}) {
             Box box = LiveHeadViewer.layout(gui, 80);
-            var p = new LiveHudLayout.Parts(lang.label(), width("2:05:33"), width("1,204"), mic, false, true, lang.end(), null, box.x());
+            var p = new LiveHudLayout.Parts(lang.label(), width("1,204"), mic, false, true, lang.end(), null, box.x());
             LiveHudLayout at = place(p, 0);
             String what = lang.code() + " " + gui + " mic=" + mic;
             Box end = at.endStream();
@@ -96,7 +96,7 @@ class LiveHudLayoutTest {
 
     @Test
     void theLineDropsUnderALongNameAndOnlyThen() {
-        var wide = LivePillSlot.bounds(480, 240);
+        var wide = LivePillSlot.bounds(480, 300);
         var narrow = LivePillSlot.bounds(480, 100);
         assertEquals(LiveHudLayout.TOP, place(parts(narrow, false, false), 0).textY());
         int under = wide.bottom() + LivePillSlot.GAP + LiveHudLayout.STRIP_PAD;
@@ -110,20 +110,19 @@ class LiveHudLayoutTest {
         int live = 22, box = LiveHeadViewer.layout(480, 80).x();
         var tag = LivePillSlot.bounds(480, 118);
         assertEquals(384, box);
-        var onAir = place(new LiveHudLayout.Parts(live, 26, 12, true, true, false, 0, tag, box), 0);
-        assertEquals(new Box(11, 11, 147, 17), onAir.strip());
-        assertEquals(16, onAir.textY());
-        assertEquals(27, onAir.labelX());
-        assertEquals(60, onAir.timeX());
-        assertEquals(97, onAir.viewersX());
-        assertEquals(134, onAir.micX());
+        var onAir = place(new LiveHudLayout.Parts(live, 12, true, true, false, 0, tag, box), 0);
+        assertEquals(new Box(14, 14, 110, 17), onAir.strip());
+        assertEquals(19, onAir.textY());
+        assertEquals(30, onAir.labelX());
+        assertEquals(63, onAir.viewersX());
+        assertEquals(100, onAir.micX());
         assertTrue(onAir.barsX() > 0);
-        var hint = place(new LiveHudLayout.Parts(live, 20, 6, true, false, false, 0, tag, box), 138);
-        assertEquals(new Box(11, 11, 148, 30), hint.strip());
-        assertEquals(29, hint.hintY());
-        var inventory = place(new LiveHudLayout.Parts(live, 26, 12, true, false, true, 0, null, box), 0);
-        assertEquals(11, inventory.strip().y());
-        assertEquals(new Box(inventory.strip().x() + inventory.strip().w() + 3, 11, 17, 17), inventory.micButton());
+        var hint = place(new LiveHudLayout.Parts(live, 6, true, false, false, 0, tag, box), 138);
+        assertEquals(new Box(14, 14, 148, 30), hint.strip());
+        assertEquals(32, hint.hintY());
+        var inventory = place(new LiveHudLayout.Parts(live, 12, true, false, true, 0, null, box), 0);
+        assertEquals(14, inventory.strip().y());
+        assertEquals(new Box(inventory.strip().x() + inventory.strip().w() + 3, 14, 17, 17), inventory.micButton());
     }
 
     /** The card is as far from the corner's upright as from its top line: in play, over a screen and after death. */
@@ -136,23 +135,28 @@ class LiveHudLayoutTest {
             int inset = LiveHudStyle.topInset(screen);
             assertEquals(perks.equals(screen) || recap.equals(screen) ? LiveHudStyle.TOP_ROW_INSET : 0, inset);
             for (int end : new int[] {0, 56}) {
-                var p = new LiveHudLayout.Parts(22, 26, 12, true, false, screen != null, end, null, 384);
+                var p = new LiveHudLayout.Parts(22, 12, true, false, screen != null, end, null, 384);
                 LiveHudLayout at = LiveHudLayout.of(p, 0, 0, inset);
                 int fromLeft = at.strip().x() - LiveHudStyle.CORNER_INSET;
-                assertEquals(3, fromLeft);
+                Box pinned = LiveHeadViewer.layout(480, 80);
+                assertEquals(pinned.y() - LiveHeadViewer.BORDER - LiveHudStyle.CORNER_INSET, fromLeft, "same gap as the pinned box");
+                assertEquals(480 - LiveHudStyle.CORNER_INSET - (pinned.x() + pinned.w() + LiveHeadViewer.BORDER), fromLeft);
                 assertEquals(fromLeft, at.strip().y() - (LiveHudStyle.CORNER_INSET + inset), screen + " end=" + end);
                 if (end > 0) assertEquals(at.strip().y(), at.endStream().y());
             }
         }
     }
 
-    /** At 427 wide the bars make way, and the line stays in the corner. */
+    /** At 427 wide the whole line stays in the corner; beside a longer name the bars make way before the line drops. */
     @Test
     void aSmallerWindowLosesTheBarsBeforeTheLineDrops() {
-        var at = place(new LiveHudLayout.Parts(22, 26, 12, true, true, false, 0, LivePillSlot.bounds(427, 118),
-            LiveHeadViewer.layout(427, 80).x()), 0);
+        int box = LiveHeadViewer.layout(427, 80).x();
+        var at = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(427, 118), box), 0);
         assertEquals(LiveHudLayout.TOP, at.textY());
-        assertEquals(-1, at.barsX());
+        assertTrue(at.barsX() > 0);
+        var longer = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(427, 187), box), 0);
+        assertEquals(LiveHudLayout.TOP, longer.textY());
+        assertEquals(-1, longer.barsX());
     }
 
     @Test
@@ -164,35 +168,28 @@ class LiveHudLayoutTest {
     }
 
     private static LiveHudLayout.Parts parts(LivePillSlot.Bounds tag, boolean bars, boolean screen) {
-        return new LiveHudLayout.Parts(24, 30, 12, true, bars, screen, 0, tag, 384);
+        return new LiveHudLayout.Parts(24, 12, true, bars, screen, 0, tag, 384);
     }
 
     @Test
-    void aNarrowScreenGivesUpTheBarsThenTheTime() {
-        LiveHudLayout roomy = place(new LiveHudLayout.Parts(60, 42, 30, true, true, false, 0, null, 240), 0);
-        assertTrue(roomy.barsX() > 0 && roomy.timeX() > 0);
-        LiveHudLayout tight = place(new LiveHudLayout.Parts(60, 42, 30, true, true, false, 0, null, 224), 0);
-        assertTrue(tight.barsX() < 0 && tight.timeX() > 0);
-        LiveHudLayout tiny = place(new LiveHudLayout.Parts(60, 42, 30, true, true, false, 0, null, 184), 0);
-        assertTrue(tiny.barsX() < 0 && tiny.timeX() < 0);
-        assertTrue(tiny.strip().x() + tiny.strip().w() <= 184);
+    void aNarrowScreenGivesUpTheBars() {
+        LiveHudLayout roomy = place(new LiveHudLayout.Parts(60, 30, true, true, false, 0, null, 190), 0);
+        assertTrue(roomy.barsX() > 0);
+        LiveHudLayout tight = place(new LiveHudLayout.Parts(60, 30, true, true, false, 0, null, 180), 0);
+        assertTrue(tight.barsX() < 0 && tight.micX() > 0);
+        assertTrue(tight.strip().x() + tight.strip().w() <= 180);
     }
 
     @Test
     void theViewerCountLeavesNoGapUntilItIsKnown() {
-        var p = new LiveHudLayout.Parts(24, 24, -1, true, false, false, 0, null, 384);
+        var p = new LiveHudLayout.Parts(24, -1, true, false, false, 0, null, 384);
         LiveHudLayout at = place(p, 0);
         assertEquals(-1, at.viewersX());
-        assertEquals(at.timeX() + 24 + LiveHudLayout.PART_GAP + LiveHudLayout.DIVIDER_GAP, at.micX());
+        assertEquals(at.labelX() + 24 + LiveHudLayout.PART_GAP + LiveHudLayout.DIVIDER_GAP, at.micX());
     }
 
     @Test
-    void timesAndCountsReadLikeAClockAndANumber() {
-        assertEquals("0:00", LiveHudLayout.time(-5));
-        assertEquals("0:03", LiveHudLayout.time(3_900));
-        assertEquals("14:52", LiveHudLayout.time((14 * 60 + 52) * 1000L));
-        assertEquals("59:59", LiveHudLayout.time(3_599_999));
-        assertEquals("2:05:33", LiveHudLayout.time((2 * 3600 + 5 * 60 + 33) * 1000L));
+    void viewerCountsReadLikeANumber() {
         assertEquals("0", LiveHudLayout.viewers(0));
         assertEquals("1,204", LiveHudLayout.viewers(1204));
     }

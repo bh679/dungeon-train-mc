@@ -152,16 +152,15 @@ public final class LiveRecOverlay {
     }
 
     /** The line as it stands now, for drawing and for clicks. */
-    private record View(LiveHudLayout layout, String time, String viewers, List<FormattedCharSequence> hint) {}
+    private record View(LiveHudLayout layout, String viewers, List<FormattedCharSequence> hint) {}
 
     private static View view(Minecraft mc) {
         Font font = mc.font;
         LiveStreamController live = LiveStreamController.get();
         int guiW = mc.getWindow().getGuiScaledWidth();
-        String time = LiveHudLayout.time(System.currentTimeMillis() - live.streamStartedMs());
         String viewers = live.viewerCount() < 0 ? "" : LiveHudLayout.viewers(live.viewerCount());
         boolean screen = mc.screen != null;
-        var parts = new LiveHudLayout.Parts(font.width(LABEL), font.width(time),
+        var parts = new LiveHudLayout.Parts(font.width(LABEL),
             viewers.isEmpty() ? -1 : font.width(viewers), LiveMic.enabled(), LiveMic.on() && LiveMic.transmitting(),
             screen, live.postMortem() ? font.width(END_STREAM) : 0, screen ? null : LivePillSlot.bounds(guiW),
             LiveHeadViewer.streamerBoxLeft(mc));
@@ -171,7 +170,7 @@ public final class LiveRecOverlay {
             : List.of();
         int hintW = 0;
         for (FormattedCharSequence line : hint) hintW = Math.max(hintW, font.width(line));
-        return new View(LiveHudLayout.of(parts, hintW, hint.size(), LiveHudStyle.topInset(mc)), time, viewers, hint);
+        return new View(LiveHudLayout.of(parts, hintW, hint.size(), LiveHudStyle.topInset(mc)), viewers, hint);
     }
 
     private static void draw(GuiGraphics g) {
@@ -185,10 +184,6 @@ public final class LiveRecOverlay {
         LiveHudStyle.card(g, at.strip());
         if (dotOn(now)) recordDot(g, LiveHudLayout.LEFT, y);
         g.drawString(font, LABEL, at.labelX(), y, LiveHudStyle.WHITE, true);
-        if (at.timeX() >= 0) {
-            LiveHudStyle.divider(g, at.timeX() - LiveHudLayout.DIVIDER_GAP, y);
-            g.drawString(font, v.time(), at.timeX(), y, LiveHudStyle.SOFT_WHITE, true);
-        }
         if (at.viewersX() >= 0) {
             LiveHudStyle.divider(g, at.viewersX() - LiveHudLayout.DIVIDER_GAP, y);
             LiveHudStyle.mask(g, EYE_SPANS, at.viewersX() + 1, y + 1, GLYPH_SHADOW);
