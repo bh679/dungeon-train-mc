@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.BackpackContents;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeonperks.perks.PerksGate;
@@ -50,7 +51,7 @@ public final class LoseAllOnDeath {
      */
     public static boolean wipeEnderChest(ServerPlayer player) {
         if (!applies(player)) return false;
-        player.getEnderChestInventory().clearContent();
+        ChestWrites.write(player, "new run", () -> player.getEnderChestInventory().clearContent());
         LOGGER.info("[DungeonTrain] new run: wiped {}'s Ender Chest", player.getGameProfile().getName());
         return true;
     }

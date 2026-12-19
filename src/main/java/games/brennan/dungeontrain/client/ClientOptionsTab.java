@@ -340,6 +340,11 @@ public enum ClientOptionsTab {
 
         // --- Performance ---
         /**
+         * The perk sky drawn with less work: its edge moves in steps. This player's view only, off by default.
+         * Shown only in a world where perks are on, just before the tips.
+         */
+        FASTER_SKY("gui.dungeontrain.options.faster_sky"),
+        /**
          * Stands for the whole tip list: the screen expands it into an intro line plus one row per
          * {@link games.brennan.dungeontrain.client.bugresponse.LagTips} tip that applies right now.
          * The tips are decided per setup at build time, so they cannot be enum rows of their own.
@@ -435,7 +440,7 @@ public enum ClientOptionsTab {
         return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, false);
     }
 
-    /** {@code perksOn}: this world has perks on, which brings the Train tab's Star layout row. */
+    /** {@code perksOn}: this world has perks on, which brings the Train tab's perk rows and Performance's Faster sky. */
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable, boolean devBuild, boolean perksOn) {
         return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, perksOn, false);
@@ -628,9 +633,12 @@ public enum ClientOptionsTab {
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
                 rows.add(Row.STREAM_POPUPS_OVER_TAG);
                 // Conditional (absent on a multiplayer client), so it comes after every paired row:
-                // only the tips, which are not paired, follow it.
+                // only the perks-on row and the tips, which are not paired, follow it.
                 if (trainSettingsWritable) {
                     rows.add(Row.DROP_UNTOUCHED_WORLD_GEN);
+                }
+                if (perksOn) {
+                    rows.add(Row.FASTER_SKY);
                 }
                 rows.add(Row.PERFORMANCE_TIPS);
             }

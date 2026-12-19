@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.hack;
 
+import games.brennan.dungeontrain.chest.ChestWrites;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.ResultContainer;
@@ -25,6 +26,10 @@ final class HackReach {
 
     /** Run {@code action} on everything {@code player} can reach now. Server thread. */
     static Changed forEach(ServerPlayer player, Action action) {
+        return ChestWrites.write(player, "verdict", () -> all(player, action));
+    }
+
+    private static Changed all(ServerPlayer player, Action action) {
         int ender = in(player.getEnderChestInventory(), action);
         int n = ender + in(player.getInventory(), action);
         ItemStack carried = player.containerMenu.getCarried();

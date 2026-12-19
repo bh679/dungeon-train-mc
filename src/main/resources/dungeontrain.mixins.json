@@ -151,6 +151,7 @@
     "RandomStateMixin",
     "TagLoaderWwooFilterMixin",
     "ServerGamePacketListenerImplSignBookMixin",
+    "ContainerClickGuardMixin",
     "ServerGamePacketListenerImplDifficultyMixin",
     "DedicatedServerSettingsAccessor",
     "DifficultyCommandMixin",

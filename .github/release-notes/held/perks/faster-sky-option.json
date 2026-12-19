@@ -1,0 +1,18 @@
+{
+  "id": "faster-sky-option",
+  "version": "0.2596.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "performance",
+    "ui"
+  ],
+  "title": "Faster sky, if your game needs it",
+  "summary": "New option, Faster sky: your perk sky takes less work to draw, and its edge moves in small steps. It starts off. If the sky slows your game, chat offers to turn it on. Find it in Options, Dungeon Train, Performance.",
+  "highlights": [],
+  "pr": 3523,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

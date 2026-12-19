@@ -43,6 +43,11 @@ public final class TrainPerksClientHost implements PerksClientHost {
     }
 
     @Override
+    public boolean fasterSky() {
+        return ClientDisplayConfig.isFasterSky();
+    }
+
+    @Override
     public String keyCategory() {
         return TemplateBlocksHotkeyClient.CATEGORY;
     }
