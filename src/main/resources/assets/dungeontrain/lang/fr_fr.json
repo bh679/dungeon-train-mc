@@ -668,7 +668,7 @@
   "gui.dungeontrain.nap.night.decline": "Se réveiller.",
   "gui.dungeontrain.nap.unreachable": "Le serveur de Dungeon Train est injoignable.",
   "gui.dungeontrain.nap.internet_off": "Les fonctions Internet sont désactivées.",
-  "gui.dungeontrain.nap.not_backed_up": "Tes affaires ne sont pas sauvegardées en ligne, mais elles restent enregistrées sur ton ordinateur.",
+  "gui.dungeontrain.nap.saved_locally": "Tes affaires sont enregistrées uniquement sur ton ordinateur.",
   "gui.dungeontrain.nap.continue": "Continuer ?",
   "gui.dungeontrain.nap.try_save": "Réessayer",
   "gui.dungeontrain.nap.warning_back_hint": "Trouve un coffre de l'Ender pour garder des objets pour ta prochaine vie",

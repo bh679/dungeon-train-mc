@@ -781,7 +781,7 @@
   "gui.dungeontrain.nap.night.decline": "Trezește-te.",
   "gui.dungeontrain.nap.unreachable": "Serverul Dungeon Train nu poate fi contactat.",
   "gui.dungeontrain.nap.internet_off": "Funcțiile de internet sunt oprite.",
-  "gui.dungeontrain.nap.not_backed_up": "Lucrurile tale nu au copie de rezervă, dar rămân salvate pe calculatorul tău.",
+  "gui.dungeontrain.nap.saved_locally": "Lucrurile tale sunt salvate doar pe calculatorul tău.",
   "gui.dungeontrain.nap.continue": "Continui?",
   "gui.dungeontrain.nap.try_save": "Încearcă salvarea",
   "gui.dungeontrain.nap.warning_back_hint": "Găsește un cufăr Ender ca să păstrezi obiecte pentru viața următoare",

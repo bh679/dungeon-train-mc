@@ -668,7 +668,7 @@
   "gui.dungeontrain.nap.night.decline": "Despertar.",
   "gui.dungeontrain.nap.unreachable": "No se puede conectar con el servidor de Dungeon Train.",
   "gui.dungeontrain.nap.internet_off": "Las funciones de internet están desactivadas.",
-  "gui.dungeontrain.nap.not_backed_up": "Tus cosas no tienen copia de seguridad, pero siguen guardadas en tu computadora.",
+  "gui.dungeontrain.nap.saved_locally": "Tus cosas solo están guardadas en tu computadora.",
   "gui.dungeontrain.nap.continue": "¿Continuar?",
   "gui.dungeontrain.nap.try_save": "Intentar guardar",
   "gui.dungeontrain.nap.warning_back_hint": "Encuentra un cofre de Ender para guardar objetos para la siguiente vida",

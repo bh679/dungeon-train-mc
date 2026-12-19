@@ -645,7 +645,7 @@
   "gui.dungeontrain.nap.night.decline": "Tỉnh dậy.",
   "gui.dungeontrain.nap.unreachable": "Không thể kết nối tới máy chủ Dungeon Train.",
   "gui.dungeontrain.nap.internet_off": "Các tính năng internet đang tắt.",
-  "gui.dungeontrain.nap.not_backed_up": "Đồ của bạn chưa được sao lưu, nhưng vẫn được lưu trên máy của bạn.",
+  "gui.dungeontrain.nap.saved_locally": "Đồ của bạn chỉ được lưu trên máy của bạn.",
   "gui.dungeontrain.nap.continue": "Tiếp tục?",
   "gui.dungeontrain.nap.try_save": "Thử lưu",
   "gui.dungeontrain.nap.warning_back_hint": "Hãy tìm một Rương Ender để cất đồ cho kiếp sau",

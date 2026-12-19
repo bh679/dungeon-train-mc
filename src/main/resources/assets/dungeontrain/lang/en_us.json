@@ -758,7 +758,7 @@
   "gui.dungeontrain.nap.night.decline": "Wake up.",
   "gui.dungeontrain.nap.unreachable": "Dungeon Train Server can't be reached.",
   "gui.dungeontrain.nap.internet_off": "Internet features are off.",
-  "gui.dungeontrain.nap.not_backed_up": "Your stuff isn't backed up, but still saved locally.",
+  "gui.dungeontrain.nap.saved_locally": "Your stuff is only saved locally.",
   "gui.dungeontrain.nap.continue": "Continue?",
   "gui.dungeontrain.nap.try_save": "Try Save",
   "gui.dungeontrain.nap.warning_back_hint": "Find an Ender Chest to store items for next life",

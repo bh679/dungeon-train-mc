@@ -645,7 +645,7 @@
   "gui.dungeontrain.nap.night.decline": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "b2f79f2ac8ca8b91"},
   "gui.dungeontrain.nap.unreachable": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "9d4307f03c218a76"},
   "gui.dungeontrain.nap.internet_off": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1d3248a3bfe01038"},
-  "gui.dungeontrain.nap.not_backed_up": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b496543b0fd074e0"},
+  "gui.dungeontrain.nap.saved_locally": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ce25846eaf7dbb33"},
   "gui.dungeontrain.nap.continue": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5c21be5ac90305e2"},
   "gui.dungeontrain.nap.try_save": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "98ab547244d0125f"},
   "gui.dungeontrain.nap.warning_back_hint": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "41d8e6ef235b5a2c"},

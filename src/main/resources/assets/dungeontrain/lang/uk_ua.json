@@ -781,7 +781,7 @@
   "gui.dungeontrain.nap.night.decline": "Прокинутися.",
   "gui.dungeontrain.nap.unreachable": "Не вдається зв'язатися із сервером Dungeon Train.",
   "gui.dungeontrain.nap.internet_off": "Інтернет-функції вимкнено.",
-  "gui.dungeontrain.nap.not_backed_up": "Резервної копії твоїх речей немає, але вони зберігаються на твоєму комп'ютері.",
+  "gui.dungeontrain.nap.saved_locally": "Твої речі збережено лише на твоєму комп'ютері.",
   "gui.dungeontrain.nap.continue": "Продовжити?",
   "gui.dungeontrain.nap.try_save": "Спробувати ще",
   "gui.dungeontrain.nap.warning_back_hint": "Знайди скриню Енду, щоб зберегти предмети для наступного життя",

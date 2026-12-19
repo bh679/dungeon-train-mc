@@ -668,7 +668,7 @@
   "gui.dungeontrain.nap.night.decline": "Svegliati.",
   "gui.dungeontrain.nap.unreachable": "Il server di Dungeon Train non è raggiungibile.",
   "gui.dungeontrain.nap.internet_off": "Le funzioni internet sono disattivate.",
-  "gui.dungeontrain.nap.not_backed_up": "Le tue cose non hanno un backup, ma restano salvate sul tuo computer.",
+  "gui.dungeontrain.nap.saved_locally": "Le tue cose sono salvate solo sul tuo computer.",
   "gui.dungeontrain.nap.continue": "Continuare?",
   "gui.dungeontrain.nap.try_save": "Prova a salvare",
   "gui.dungeontrain.nap.warning_back_hint": "Trova un baule dell'End per conservare oggetti per la prossima vita",

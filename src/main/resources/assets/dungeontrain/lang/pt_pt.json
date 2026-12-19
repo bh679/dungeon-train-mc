@@ -668,7 +668,7 @@
   "gui.dungeontrain.nap.night.decline": "Acordar.",
   "gui.dungeontrain.nap.unreachable": "Não foi possível contactar o servidor do Dungeon Train.",
   "gui.dungeontrain.nap.internet_off": "As funcionalidades de internet estão desligadas.",
-  "gui.dungeontrain.nap.not_backed_up": "As tuas coisas não têm cópia de segurança, mas continuam guardadas no teu computador.",
+  "gui.dungeontrain.nap.saved_locally": "As tuas coisas estão guardadas apenas no teu computador.",
   "gui.dungeontrain.nap.continue": "Continuar?",
   "gui.dungeontrain.nap.try_save": "Tentar guardar",
   "gui.dungeontrain.nap.warning_back_hint": "Encontra um Baú de Ender para guardar itens para a próxima vida",

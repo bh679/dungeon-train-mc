@@ -645,7 +645,7 @@
   "gui.dungeontrain.nap.night.decline": "Bangun.",
   "gui.dungeontrain.nap.unreachable": "Pelayan Dungeon Train tidak dapat dihubungi.",
   "gui.dungeontrain.nap.internet_off": "Ciri internet dimatikan.",
-  "gui.dungeontrain.nap.not_backed_up": "Barang anda tidak disandarkan, tetapi masih disimpan di komputer anda.",
+  "gui.dungeontrain.nap.saved_locally": "Barang anda hanya disimpan di komputer anda.",
   "gui.dungeontrain.nap.continue": "Teruskan?",
   "gui.dungeontrain.nap.try_save": "Cuba Simpan",
   "gui.dungeontrain.nap.warning_back_hint": "Cari Peti Ender untuk menyimpan item bagi kehidupan seterusnya",

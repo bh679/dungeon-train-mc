@@ -645,7 +645,7 @@
   "gui.dungeontrain.nap.night.decline": "Gumising.",
   "gui.dungeontrain.nap.unreachable": "Hindi maabot ang server ng Dungeon Train.",
   "gui.dungeontrain.nap.internet_off": "Naka-off ang mga internet feature.",
-  "gui.dungeontrain.nap.not_backed_up": "Walang backup ang mga gamit mo, pero naka-save pa rin sa computer mo.",
+  "gui.dungeontrain.nap.saved_locally": "Sa computer mo lang naka-save ang mga gamit mo.",
   "gui.dungeontrain.nap.continue": "Magpatuloy?",
   "gui.dungeontrain.nap.try_save": "Subukang i-save",
   "gui.dungeontrain.nap.warning_back_hint": "Maghanap ng Ender Chest para itago ang mga item para sa susunod na buhay",

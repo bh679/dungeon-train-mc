@@ -174,8 +174,8 @@ public final class PlayerBackupSpool {
     /**
      * As {@link #submit(UUID, Supplier)}, then tells {@code onResult} once how the first try at sending
      * this very backup went: true when the relay took it (2xx). A backup kept for a later try counts as
-     * false. Runs off the server thread; never for an older backup that was still waiting, and not at all
-     * once a newer one has replaced it.
+     * false. Runs off the server thread; never for an older backup that was still waiting. When a newer
+     * backup replaces this one, that one's own {@code onResult} is told instead, or this one if it has none.
      */
     public void submit(UUID uuid, Supplier<String> body, @Nullable Consumer<Boolean> onResult) {
         storesWaiting.incrementAndGet();
@@ -208,14 +208,13 @@ public final class PlayerBackupSpool {
             return;
         }
         // Before the store: a drain already running may send the file the moment it lands.
-        if (onResult != null) watches.put(uuid, new Watch(b, onResult));
-        else watches.remove(uuid);
+        Watch watch = watches.compute(uuid, (id, older) -> onResult != null ? new Watch(b, onResult)
+            : older == null ? null : new Watch(b, older.onResult()));
         if (store(uuid, b)) {
             drain();
             return;
         }
-        watches.remove(uuid);
-        report(uuid, onResult, false);
+        if (watch != null && watches.remove(uuid, watch)) report(uuid, watch.onResult(), false);
     }
 
     /** Tell whoever waits for exactly this body whether the relay took it. */

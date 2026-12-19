@@ -108,7 +108,7 @@ public final class NapPromptScreen extends Screen {
         if (warning) {
             titleLines = this.font.split(Component.translatable("gui.dungeontrain.nap."
                     + (internetOff ? "internet_off" : "unreachable"))
-                .append("\n").append(Component.translatable("gui.dungeontrain.nap.not_backed_up")), width);
+                .append("\n").append(Component.translatable("gui.dungeontrain.nap.saved_locally")), width);
             titleColour = COLOUR_WARNING;
             carried = carriedItems();
             bodyLines = this.font.split(Component.translatable("gui.dungeontrain.nap.continue"), width);
@@ -183,10 +183,10 @@ public final class NapPromptScreen extends Screen {
         if (stored) backedUp = true;
     }
 
-    /** Try Save: another backup, then leave if the relay takes it. */
+    /** Try Save: leave if the relay takes a backup, the one still on its way or else a new one. */
     private void pressTrySave() {
         if (exiting() || waiting()) return;
-        if (!backedUp) {
+        if (!backedUp && !backupPending) {
             backupPending = true;
             DungeonTrainNet.sendToServer(new NapTrySavePacket());
         }

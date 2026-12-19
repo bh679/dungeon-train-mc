@@ -201,6 +201,32 @@ final class PlayerBackupSpoolTest {
         assertEquals(List.of(false), results);
     }
 
+    @Test
+    @DisplayName("a newer backup nobody waits on still answers whoever waited on the one it replaced")
+    void newerBackupAnswersForOlder() throws Exception {
+        CountDownLatch sendingOld = new CountDownLatch(1);
+        CountDownLatch relayAnswers = new CountDownLatch(1);
+        List<Boolean> results = java.util.Collections.synchronizedList(new ArrayList<>());
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> {
+            if (!body.equals("old")) return 200;
+            sendingOld.countDown();
+            try {
+                relayAnswers.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return 500;
+        });
+        UUID u = UUID.randomUUID();
+        spool.submit(u, () -> "old", results::add);
+        assertTrue(sendingOld.await(5, TimeUnit.SECONDS));
+        spool.submit(u, () -> "new");
+        assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
+        relayAnswers.countDown();
+        settle(spool);
+        assertEquals(List.of(true), results);
+    }
+
     private static void settle(PlayerBackupSpool spool) {
         assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
         spool.awaitSends(Duration.ofSeconds(5));

@@ -645,7 +645,7 @@
   "gui.dungeontrain.nap.night.decline": "目を覚ます。",
   "gui.dungeontrain.nap.unreachable": "Dungeon Trainのサーバーに接続できません。",
   "gui.dungeontrain.nap.internet_off": "インターネット機能はオフです。",
-  "gui.dungeontrain.nap.not_backed_up": "持ち物はバックアップされていませんが、このパソコンには保存されます。",
+  "gui.dungeontrain.nap.saved_locally": "持ち物はこのパソコンにのみ保存されます。",
   "gui.dungeontrain.nap.continue": "続けますか？",
   "gui.dungeontrain.nap.try_save": "保存を試す",
   "gui.dungeontrain.nap.warning_back_hint": "エンダーチェストを見つけて、次の人生のためにアイテムをしまっておこう",

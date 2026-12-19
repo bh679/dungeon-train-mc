@@ -645,7 +645,7 @@
   "gui.dungeontrain.nap.night.decline": "醒來。",
   "gui.dungeontrain.nap.unreachable": "無法連線到 Dungeon Train 伺服器。",
   "gui.dungeontrain.nap.internet_off": "網路功能已關閉。",
-  "gui.dungeontrain.nap.not_backed_up": "你的東西沒有備份，但仍會儲存在本機。",
+  "gui.dungeontrain.nap.saved_locally": "你的東西僅儲存在本機。",
   "gui.dungeontrain.nap.continue": "要繼續嗎？",
   "gui.dungeontrain.nap.try_save": "嘗試儲存",
   "gui.dungeontrain.nap.warning_back_hint": "找到終界箱，把物品存起來留給下一條命",

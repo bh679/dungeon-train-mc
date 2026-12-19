@@ -645,7 +645,7 @@
   "gui.dungeontrain.nap.night.decline": "ตื่นขึ้น",
   "gui.dungeontrain.nap.unreachable": "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ Dungeon Train ได้",
   "gui.dungeontrain.nap.internet_off": "ฟีเจอร์อินเทอร์เน็ตปิดอยู่",
-  "gui.dungeontrain.nap.not_backed_up": "ของของคุณยังไม่ได้สำรองข้อมูล แต่ยังบันทึกไว้ในเครื่องของคุณ",
+  "gui.dungeontrain.nap.saved_locally": "ของของคุณถูกบันทึกไว้ในเครื่องของคุณเท่านั้น",
   "gui.dungeontrain.nap.continue": "ดำเนินการต่อหรือไม่?",
   "gui.dungeontrain.nap.try_save": "ลองบันทึก",
   "gui.dungeontrain.nap.warning_back_hint": "หาหีบเอนเดอร์เพื่อเก็บไอเท็มไว้สำหรับชีวิตถัดไป",

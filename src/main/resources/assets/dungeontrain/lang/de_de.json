@@ -668,7 +668,7 @@
   "gui.dungeontrain.nap.night.decline": "Aufwachen.",
   "gui.dungeontrain.nap.unreachable": "Der Dungeon-Train-Server ist nicht erreichbar.",
   "gui.dungeontrain.nap.internet_off": "Internetfunktionen sind aus.",
-  "gui.dungeontrain.nap.not_backed_up": "Deine Sachen sind nicht online gesichert, aber trotzdem lokal gespeichert.",
+  "gui.dungeontrain.nap.saved_locally": "Deine Sachen sind nur lokal gespeichert.",
   "gui.dungeontrain.nap.continue": "Fortfahren?",
   "gui.dungeontrain.nap.try_save": "Sichern versuchen",
   "gui.dungeontrain.nap.warning_back_hint": "Finde eine Endertruhe, um Gegenstände fürs nächste Leben aufzubewahren",

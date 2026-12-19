@@ -645,7 +645,7 @@
   "gui.dungeontrain.nap.night.decline": "醒来。",
   "gui.dungeontrain.nap.unreachable": "无法连接到 Dungeon Train 服务器。",
   "gui.dungeontrain.nap.internet_off": "联网功能已关闭。",
-  "gui.dungeontrain.nap.not_backed_up": "你的东西没有备份，但仍会保存在本地。",
+  "gui.dungeontrain.nap.saved_locally": "你的东西仅保存在本地。",
   "gui.dungeontrain.nap.continue": "要继续吗？",
   "gui.dungeontrain.nap.try_save": "尝试保存",
   "gui.dungeontrain.nap.warning_back_hint": "找到末影箱，把物品存起来留给下一条命",

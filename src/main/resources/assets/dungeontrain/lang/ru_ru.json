@@ -696,7 +696,7 @@
   "gui.dungeontrain.nap.night.decline": "Проснуться.",
   "gui.dungeontrain.nap.unreachable": "Не удаётся связаться с сервером Dungeon Train.",
   "gui.dungeontrain.nap.internet_off": "Интернет-функции отключены.",
-  "gui.dungeontrain.nap.not_backed_up": "Резервной копии твоих вещей нет, но они сохраняются на твоём компьютере.",
+  "gui.dungeontrain.nap.saved_locally": "Твои вещи сохранены только на твоём компьютере.",
   "gui.dungeontrain.nap.continue": "Продолжить?",
   "gui.dungeontrain.nap.try_save": "Повторить",
   "gui.dungeontrain.nap.warning_back_hint": "Найди сундук Края, чтобы сохранить предметы для следующей жизни",

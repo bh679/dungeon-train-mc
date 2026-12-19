@@ -691,7 +691,7 @@
   "gui.dungeontrain.nap.night.decline": "Obudź się.",
   "gui.dungeontrain.nap.unreachable": "Nie można połączyć się z serwerem Dungeon Train.",
   "gui.dungeontrain.nap.internet_off": "Funkcje internetowe są wyłączone.",
-  "gui.dungeontrain.nap.not_backed_up": "Twoje rzeczy nie mają kopii zapasowej, ale nadal są zapisane lokalnie.",
+  "gui.dungeontrain.nap.saved_locally": "Twoje rzeczy są zapisane tylko lokalnie.",
   "gui.dungeontrain.nap.continue": "Kontynuować?",
   "gui.dungeontrain.nap.try_save": "Spróbuj zapisać",
   "gui.dungeontrain.nap.warning_back_hint": "Znajdź skrzynię Kresu, by przechować przedmioty na następne życie",
