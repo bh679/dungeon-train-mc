@@ -6904,7 +6904,7 @@
   "perk.dungeontrain.summon-lightning.name": "犠牲の雷",
   "perk.dungeontrain.summon-lightning.desc": "モブを見て素手で攻撃すると雷を落とします。ハートを消費します。",
   "perk.dungeontrain.convert-mob.name": "モブを転向",
-  "perk.dungeontrain.convert-mob.desc": "スニークしながら敵対モブに素手で使うと、しばらくの間味方にできます。",
+  "perk.dungeontrain.convert-mob.desc": "素手で敵対モブをShift+右クリックすると、しばらくの間味方にできます。",
   "perk.dungeontrain.fav-author.name": "お気に入りの作者",
   "perk.dungeontrain.fav-author.desc": "プレイヤーをフォローして、その人の本や写真をもっと見つけよう。",
   "gui.dungeontrain.follows.title": "フォロー中の作者",

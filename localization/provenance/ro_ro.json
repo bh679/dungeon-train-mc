@@ -7044,7 +7044,7 @@
   "perk.dungeontrain.summon-lightning.name": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5c23d0fdd3892210"},
   "perk.dungeontrain.summon-lightning.desc": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "278fb15ce2e38c6b"},
   "perk.dungeontrain.convert-mob.name": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "bed8f8720a5a7426"},
-  "perk.dungeontrain.convert-mob.desc": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "5e5842e5d0da5e4b"},
+  "perk.dungeontrain.convert-mob.desc": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "838fc37a4a33d952"},
   "perk.dungeontrain.fav-author.name": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8200f24f1400de02"},
   "perk.dungeontrain.fav-author.desc": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "30dbafdd4184cc69"},
   "gui.dungeontrain.follows.title": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6f08ea131a3aad8e"},

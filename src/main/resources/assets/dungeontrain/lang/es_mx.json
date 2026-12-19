@@ -6974,7 +6974,7 @@
   "perk.dungeontrain.summon-lightning.name": "Rayo de sacrificio",
   "perk.dungeontrain.summon-lightning.desc": "Mira a un mob y ataca con la mano vacía para invocar un rayo. Te cuesta corazones.",
   "perk.dungeontrain.convert-mob.name": "Convertir Mob",
-  "perk.dungeontrain.convert-mob.desc": "Agáchate y usa la mano vacía sobre un mob hostil para ponerlo de tu lado por un rato.",
+  "perk.dungeontrain.convert-mob.desc": "Shift y clic derecho con la mano vacía sobre un mob hostil para ponerlo de tu lado por un rato.",
   "perk.dungeontrain.fav-author.name": "Autor favorito",
   "perk.dungeontrain.fav-author.desc": "Sigue a jugadores para encontrar más de sus libros y fotos.",
   "gui.dungeontrain.follows.title": "Autores seguidos",

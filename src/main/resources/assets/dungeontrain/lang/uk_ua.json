@@ -7041,7 +7041,7 @@
   "perk.dungeontrain.summon-lightning.name": "Жертовна блискавка",
   "perk.dungeontrain.summon-lightning.desc": "Подивіться на моба й атакуйте порожньою рукою, щоб викликати блискавку. Це коштує вам сердець.",
   "perk.dungeontrain.convert-mob.name": "Навернути моба",
-  "perk.dungeontrain.convert-mob.desc": "Присядьте й використайте порожню руку на ворожому мобі, щоб ненадовго перетягнути його на свій бік.",
+  "perk.dungeontrain.convert-mob.desc": "Shift і правий клік порожньою рукою по ворожому мобу, щоб ненадовго перетягнути його на свій бік.",
   "perk.dungeontrain.fav-author.name": "Улюблений автор",
   "perk.dungeontrain.fav-author.desc": "Підписуйтеся на гравців, щоб знаходити більше їхніх книг і знімків.",
   "gui.dungeontrain.follows.title": "Автори в підписках",

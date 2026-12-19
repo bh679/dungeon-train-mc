@@ -6974,7 +6974,7 @@
   "perk.dungeontrain.summon-lightning.name": "Fulmine sacrificale",
   "perk.dungeontrain.summon-lightning.desc": "Guarda un mob e attacca a mani nude per far cadere un fulmine. Ti costa dei cuori.",
   "perk.dungeontrain.convert-mob.name": "Converti Mob",
-  "perk.dungeontrain.convert-mob.desc": "Accovacciati e usa la mano vuota su un mob ostile per portarlo dalla tua parte per un po'.",
+  "perk.dungeontrain.convert-mob.desc": "Maiusc e clic destro a mano vuota su un mob ostile per portarlo dalla tua parte per un po'.",
   "perk.dungeontrain.fav-author.name": "Autore preferito",
   "perk.dungeontrain.fav-author.desc": "Segui i giocatori per trovare più dei loro libri e foto.",
   "gui.dungeontrain.follows.title": "Autori seguiti",
