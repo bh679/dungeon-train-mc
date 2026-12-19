@@ -61,7 +61,7 @@ public final class NapPromptScreen extends Screen {
 
     /** On the success page the slots go green one after another, each over GREEN_SLOT_MS, all within GREEN_MS. */
     private static final long GREEN_MS = 600L, GREEN_SLOT_MS = 150L;
-    private static final int GREEN_RGB = 0x3FBF3F, GREEN_SLOT_ALPHA = 0xB0, GREEN_ITEM_ALPHA = 0x48;
+    private static final int GREEN_RGB = 0x3FBF3F, GREEN_SLOT_ALPHA = 0xB0, GREEN_ITEM_ALPHA = 0x28;
 
     private static final long FADE_MS = 1000L;
     private static final float FADE_AWAKE = 0.95F;
@@ -363,7 +363,7 @@ public final class NapPromptScreen extends Screen {
             g.fill(x, y, x + SLOT, y + SLOT, COLOUR_SLOT_EDGE);
             g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, COLOUR_SLOT);
             float green = greenness(i);
-            if (green > 0.0F) g.fill(x, y, x + SLOT, y + SLOT, green(GREEN_SLOT_ALPHA, green));
+            if (green > 0.0F) g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, green(GREEN_SLOT_ALPHA, green));
             ItemStack stack = carried.get(i);
             g.renderItem(stack, x + 1, y + 1);
             if (green > 0.0F) g.fill(RenderType.guiOverlay(), x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, green(GREEN_ITEM_ALPHA, green));
