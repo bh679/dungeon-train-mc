@@ -1,0 +1,63 @@
+package games.brennan.dungeontrain.block.dungeonchest;
+
+import games.brennan.dungeontrain.difficulty.DifficultyProgression;
+import games.brennan.dungeontrain.provenance.ItemProvenance;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Map;
+import java.util.OptionalInt;
+
+/**
+ * The level a piece of gear leaves the Dungeon Chest free at, and what taking it earlier costs.
+ *
+ * <p>An item's level is the later of two: its material's, a few levels after that material is the most
+ * common on mobs ({@code difficulty.ProceduralTiers}), and the level it was found at
+ * ({@link ItemProvenance#level}). Material alone would let deep, strong gear out early; the find alone would
+ * make a lucky first chest pay out in every life.</p>
+ */
+public final class DungeonChestLevels {
+
+    /** What each missing level costs, in emeralds. */
+    public static final int EMERALDS_PER_LEVEL = 2;
+
+    /** Item id prefix to the level that material is free at. Any other material goes by its find alone. */
+    private static final Map<String, Integer> MATERIALS = Map.of(
+        "stone_", 13,
+        "copper_", 15,
+        "chainmail_", 23,
+        "iron_", 33,
+        "diamond_", 45,
+        "netherite_", 63);
+
+    private DungeonChestLevels() {}
+
+    /** The level {@code stack} is free at: 0 for arrows, totems, keys and anything without a level. */
+    public static int of(ItemStack stack) {
+        if (stack.isEmpty() || stack.getItem() instanceof ArrowItem || DungeonChestSlots.isTotem(stack)) return 0;
+        return Math.max(material(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()), found(stack).orElse(0));
+    }
+
+    /** The level of the material an item's id path starts with, or 0. */
+    static int material(String path) {
+        for (Map.Entry<String, Integer> e : MATERIALS.entrySet()) {
+            if (path.startsWith(e.getKey())) return e.getValue();
+        }
+        return 0;
+    }
+
+    /** The level {@code stack} was found at, empty for gear from before either was recorded. */
+    static OptionalInt found(ItemStack stack) {
+        OptionalInt level = ItemProvenance.level(stack);
+        if (level.isPresent()) return level;
+        OptionalInt pIdx = ItemProvenance.pIdx(stack);
+        return pIdx.isPresent()
+            ? OptionalInt.of(DifficultyProgression.positionTier(pIdx.getAsInt())) : OptionalInt.empty();
+    }
+
+    /** What an item free at {@code itemLevel} costs a player on {@code playerLevel}; 0 once they are there. */
+    public static int price(int itemLevel, int playerLevel) {
+        return Math.max(0, itemLevel - Math.max(0, playerLevel)) * EMERALDS_PER_LEVEL;
+    }
+}

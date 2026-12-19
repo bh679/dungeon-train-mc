@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.difficulty;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.OneOffRewardMarkers;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -105,9 +104,7 @@ public final class ProgressionUnlocks {
     }
 
     private static int currentTier(ServerPlayer player) {
-        int travelled = DifficultyProgression.effectiveTravelled(
-            player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).travelledCarriageIndex());
-        return DifficultyProgression.tierForTravelled(travelled);
+        return DifficultyProgression.playerTier(player);
     }
 
     @SubscribeEvent

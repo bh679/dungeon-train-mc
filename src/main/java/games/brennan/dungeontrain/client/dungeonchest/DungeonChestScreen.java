@@ -2,19 +2,31 @@ package games.brennan.dungeontrain.client.dungeonchest;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSets;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 /**
- * The Dungeon Chest screen: the chest's row of nine fixed slots (armour, two weapons, three tools), then a
+ * The Dungeon Chest screen: a set's row of nine fixed slots (armour, two weapons, three tools), then a
  * slot per key and the emerald slot, then the player inventory.
+ *
+ * <p>With a second set showing, the title is the set's and arrows turn between them; the last page may be a
+ * set still to buy, which has a button in place of its slots. Until then nothing says there are more. Gear
+ * above the player's level is greyed, with what it costs to take now.</p>
  *
  * <p>The emerald slot is a normal slot whose stack has no limit; only its count is drawn short (1.2k).</p>
  */
@@ -23,10 +35,82 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     private static final ResourceLocation TEXTURE =
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "textures/gui/container/dungeon_chest.png");
 
+    static final int AFFORDABLE = 0x80FF20, TOO_DEAR = 0xFF5555;
+    private static final int LABEL = 0x404040;
+    private static final int GREYED = 0x9E8B8B8B, FADED = 0x8CC6C6C6;
+    /** The arrows either side of the page count, in the title band. */
+    private static final int BACK_X = 98, FORWARD_X = 147, ARROW_Y = 3, COUNT_X = 134, TITLE_Y = 6;
+    private static final int UNLOCK_Y = 16;
+    private static final String LANG = "gui.dungeontrain.dungeon_chest.";
+
+    /** Above an item and its count, below the tooltip and what is held. */
+    private static final int ABOVE_ITEM = 200;
+
+    private PageButton back;
+    private PageButton forward;
+    @Nullable
+    private UnlockSetButton unlock;
+    /** The set {@link #unlock} buys, 0-based. */
+    private int unlockSet;
+
     public DungeonChestScreen(DungeonChestMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageHeight = DungeonChestMenu.IMAGE_HEIGHT;
         inventoryLabelY = imageHeight - 94;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        back = addRenderableWidget(new PageButton(leftPos + BACK_X, topPos + ARROW_Y, false, b -> turnTo(menu.page() - 1), true));
+        forward = addRenderableWidget(new PageButton(leftPos + FORWARD_X, topPos + ARROW_Y, true, b -> turnTo(menu.page() + 1), true));
+        unlock = null;
+        updateButtons();
+    }
+
+    /** Turns the page here and on the server, which shift-clicks into the open set first. */
+    private void turnTo(int page) {
+        if (menu.clickMenuButton(minecraft.player, page)) press(page);
+    }
+
+    private void press(int button) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+    }
+
+    /** Whether the open page is a set still to buy. */
+    private boolean isLockedPage() {
+        return menu.page() >= menu.sets();
+    }
+
+    /** The counts and prices arrive after the screen opens, and change while it is. */
+    private void updateButtons() {
+        back.visible = menu.page() > 0;
+        forward.visible = menu.page() < menu.shownSets() - 1;
+        if (!isLockedPage()) {
+            if (unlock != null) removeWidget(unlock);
+            unlock = null;
+            return;
+        }
+        int set = menu.page();
+        if (unlock == null || unlockSet != set) {
+            if (unlock != null) removeWidget(unlock);
+            unlockSet = set;
+            unlock = addRenderableWidget(new UnlockSetButton(font, leftPos + imageWidth / 2, topPos + UNLOCK_Y,
+                Component.translatable(LANG + "unlock", set + 1), String.format(Locale.ROOT, "%,d", DungeonChestSets.price(set)),
+                b -> press(DungeonChestMenu.BUY_BUTTON)));
+        }
+        unlock.active = menu.emeralds() >= DungeonChestSets.price(set);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        boolean pages = menu.shownSets() > 1;
+        graphics.drawString(font, pages ? Component.translatable(LANG + "set", menu.page() + 1) : title,
+            titleLabelX, titleLabelY, LABEL, false);
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LABEL, false);
+        if (!pages) return;
+        String count = (menu.page() + 1) + " / " + menu.shownSets();
+        graphics.drawString(font, count, COUNT_X - font.width(count) / 2, TITLE_Y, LABEL, false);
     }
 
     /** The emerald slot's count in short form, since its stack can hold far more than a stack. */
@@ -37,10 +121,44 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
             count = shortCount(stack.getCount());
         }
         super.renderSlotContents(graphics, stack, slot, count);
+        int chestSlot = DungeonChestMenu.chestSlot(slot);
+        if (chestSlot >= 0 && menu.price(chestSlot) > 0) renderPrice(graphics, slot, menu.price(chestSlot));
+    }
+
+    /** Greys an item above the player's level and writes what it costs to take now. */
+    private void renderPrice(GuiGraphics graphics, Slot slot, int price) {
+        String text = Integer.toString(price);
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, ABOVE_ITEM);
+        graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, GREYED);
+        graphics.drawString(font, text, slot.x + 17 - font.width(text), slot.y + 9, priceColour(price));
+        graphics.pose().popPose();
+    }
+
+    private int priceColour(int price) {
+        return price <= menu.emeralds() ? AFFORDABLE : TOO_DEAR;
+    }
+
+    /** On gear above the player's level: where it was found, when it is free and what it costs now. */
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = super.getTooltipFromContainerItem(stack);
+        int chestSlot = hoveredSlot == null ? -1 : DungeonChestMenu.chestSlot(hoveredSlot);
+        if (chestSlot < 0 || menu.price(chestSlot) <= 0) return lines;
+        List<Component> own = new ArrayList<>();
+        if (menu.foundAt(chestSlot) >= 0) {
+            own.add(Component.translatable(LANG + "found", menu.foundAt(chestSlot)).withStyle(ChatFormatting.GRAY));
+        }
+        own.add(Component.translatable(LANG + "free_at", menu.waitsFor(chestSlot)).withStyle(ChatFormatting.GRAY));
+        own.add(Component.translatable(LANG + "take_now", menu.price(chestSlot)).withColor(priceColour(menu.price(chestSlot))));
+        List<Component> out = new ArrayList<>(lines);
+        out.addAll(Math.min(1, out.size()), own);
+        return out;
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        updateButtons();
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }
@@ -58,20 +176,33 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     @Nullable
     private static String emptySlotLabel(Slot slot) {
         if (DungeonChestMenu.isEmeraldSlot(slot)) return DungeonChestSlots.EMERALD_LABEL_KEY;
-        return slot.index < DungeonChestSlots.SIZE ? DungeonChestSlots.labelKey(DungeonChestSlots.kind(slot.index)) : null;
+        int chestSlot = DungeonChestMenu.chestSlot(slot);
+        return chestSlot >= 0 ? DungeonChestSlots.labelKey(DungeonChestSlots.kind(chestSlot)) : null;
     }
 
     /** The count as it fits on a slot: 999, then 1.2k, 12k, 1.2M. */
     static String shortCount(long count) {
         if (count < 1000) return Long.toString(count);
-        if (count < 10_000) return String.format(java.util.Locale.ROOT, "%.1fk", count / 1000.0).replace(".0k", "k");
+        if (count < 10_000) return String.format(Locale.ROOT, "%.1fk", count / 1000.0).replace(".0k", "k");
         if (count < 1_000_000) return count / 1000 + "k";
-        if (count < 10_000_000) return String.format(java.util.Locale.ROOT, "%.1fM", count / 1_000_000.0).replace(".0M", "M");
+        if (count < 10_000_000) return String.format(Locale.ROOT, "%.1fM", count / 1_000_000.0).replace(".0M", "M");
         return count / 1_000_000 + "M";
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        if (isLockedPage()) renderLockedRow(graphics);
+    }
+
+    /** A set still to buy: its slots' outlines, faded, under the button. */
+    private void renderLockedRow(GuiGraphics graphics) {
+        int y = topPos + DungeonChestMenu.ROW_Y;
+        for (int column = 0; column < DungeonChestSlots.SET_SIZE; column++) {
+            int x = leftPos + DungeonChestMenu.ROW_X + column * 18;
+            graphics.blit(x, y, 0, 16, 16, minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(DungeonChestMenu.emptyIcon(column)));
+        }
+        int left = leftPos + DungeonChestMenu.ROW_X - 1;
+        graphics.fill(left, y - 1, left + DungeonChestSlots.SET_SIZE * 18, y + 17, FADED);
     }
 }
