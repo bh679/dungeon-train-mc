@@ -771,10 +771,11 @@ public final class RunStatsEvents {
         }
         if (event.getSource().getEntity() instanceof ServerPlayer dealer && dealer != victim) {
             PlayerRunState dealerRun = dealer.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
-            boolean firstDamageThisLife = dealerRun.damageDealt() == 0.0;
+            boolean wasPacifist = dealerRun.harmedNobody();
             dealerRun.addDamageDealt(amount);
-            // The first point of damage this life closes every pacifist tier until the next one.
-            if (firstDamageThisLife) {
+            // The first point of damage this life closes every pacifist tier until the next one
+            // (unless a summoned or converted mob's kill already has: MinionKillEvents).
+            if (wasPacifist) {
                 LifeDisqualification.notify(dealer, LifeDisqualification.pacifistTiers());
                 AllAtOnceAdvancement.markLost(dealer);
             }

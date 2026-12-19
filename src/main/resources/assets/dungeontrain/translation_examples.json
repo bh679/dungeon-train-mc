@@ -20686,5 +20686,13 @@
   },
   "gui.dungeontrain.crash_recovery.recovered.body_waits": {
     "1": { "label": "the kind of run: Free Play, Ranked, or a difficulty, already translated", "examples": ["Free Play", "Ranked", "Hard"] }
+  },
+  "advancements.dungeontrain.lost_to.converted_mob": {
+    "1": { "label": "the player's converted mob: its name, or its kind already translated", "examples": ["Gribble", "Old Morrow"] },
+    "2": { "label": "what it killed: a name, or a kind of mob already translated", "examples": ["Creeper", "Zombie"] }
+  },
+  "advancements.dungeontrain.lost_to.summoned_mob": {
+    "1": { "label": "the player's summoned mob: its name, or its kind already translated", "examples": ["Gribble", "Old Morrow"] },
+    "2": { "label": "what it killed: a name, or a kind of mob already translated", "examples": ["Creeper", "Zombie"] }
   }
 }
