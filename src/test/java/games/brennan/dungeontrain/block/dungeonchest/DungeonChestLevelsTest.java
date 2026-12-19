@@ -50,9 +50,25 @@ class DungeonChestLevelsTest {
     @Test
     void theLaterOfMaterialAndFindCounts() {
         assertEquals(45, DungeonChestLevels.of(foundAt(Items.DIAMOND_SWORD, 1)));
-        assertEquals(60, DungeonChestLevels.of(foundAt(Items.DIAMOND_SWORD, 60)));
-        assertEquals(28, DungeonChestLevels.of(foundAt(Items.BOW, 28)));
+        assertEquals(55, DungeonChestLevels.of(foundAt(Items.DIAMOND_SWORD, 60)));
+        assertEquals(26, DungeonChestLevels.of(foundAt(Items.BOW, 28)));
         assertEquals(0, DungeonChestLevels.of(new ItemStack(Items.BOW)));
+    }
+
+    @Test
+    void findsAreFreeEarlierTheDeeperTheyWere() {
+        assertEquals(0, DungeonChestLevels.freeFrom(0));
+        assertEquals(0, DungeonChestLevels.freeFrom(2));
+        assertEquals(37, DungeonChestLevels.freeFrom(40));
+        assertEquals(120, DungeonChestLevels.freeFrom(150));
+        assertEquals(240, DungeonChestLevels.freeFrom(300));
+    }
+
+    @Test
+    void aDeeperFindIsNeverFreeSooner() {
+        for (int level = 1; level < 2000; level++) {
+            assertTrue(DungeonChestLevels.freeFrom(level) >= DungeonChestLevels.freeFrom(level - 1), "level " + level);
+        }
     }
 
     @Test

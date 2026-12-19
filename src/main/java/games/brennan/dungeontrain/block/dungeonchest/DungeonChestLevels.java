@@ -13,8 +13,8 @@ import java.util.OptionalInt;
  * The level a piece of gear leaves the Dungeon Chest free at, and what taking it earlier costs.
  *
  * <p>An item's level is the later of two: its material's, a few levels after that material is the most
- * common on mobs ({@code difficulty.ProceduralTiers}), and the level it was found at
- * ({@link ItemProvenance#level}). Material alone would let deep, strong gear out early; the find alone would
+ * common on mobs ({@code difficulty.ProceduralTiers}), and a little before the level it was found at
+ * ({@link ItemProvenance#level}, {@link #freeFrom}). Material alone would let deep, strong gear out early; the find alone would
  * make a lucky first chest pay out in every life.</p>
  */
 public final class DungeonChestLevels {
@@ -34,12 +34,19 @@ public final class DungeonChestLevels {
     /** A price over one part in this many of the bank (5%) is asked about before it is paid. */
     private static final int ASK_ABOVE_PART = 20;
 
+    /** A find is free at least this many levels before the level it was found at. */
+    private static final int MIN_HEAD_START = 2;
+    /** The head start grows with the square of the found level, over this: 3 levels at 40, 30 at 150... */
+    private static final int HEAD_START_CURVE = 750;
+    /** ...and is never more than one part in this many of it (20%, reached at 150). */
+    private static final int MAX_HEAD_START_PART = 5;
+
     private DungeonChestLevels() {}
 
     /** The level {@code stack} is free at: 0 for arrows, totems, keys and anything without a level. */
     public static int of(ItemStack stack) {
         if (stack.isEmpty() || stack.getItem() instanceof ArrowItem || DungeonChestSlots.isTotem(stack)) return 0;
-        return Math.max(material(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()), found(stack).orElse(0));
+        return Math.max(material(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()), freeFrom(found(stack).orElse(0)));
     }
 
     /** The level of the material an item's id path starts with, or 0. */
@@ -48,6 +55,13 @@ public final class DungeonChestLevels {
             if (path.startsWith(e.getKey())) return e.getValue();
         }
         return 0;
+    }
+
+    /** The level something found at {@code level} is free at: 2 is free at 0, 40 at 37, 150 at 120. */
+    static int freeFrom(int level) {
+        long curve = Math.ceilDiv((long) level * level, HEAD_START_CURVE);
+        long headStart = Math.max(MIN_HEAD_START, Math.min(curve, level / MAX_HEAD_START_PART));
+        return (int) Math.max(0, level - headStart);
     }
 
     /** The level {@code stack} was found at, empty for gear from before either was recorded. */
