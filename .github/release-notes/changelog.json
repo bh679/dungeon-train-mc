@@ -48870,6 +48870,23 @@
       "released": true,
       "released_in": "v0.2574.0",
       "released_at": "2026-12-19T05:34:41Z"
+    },
+    {
+      "id": "pets-stay-visible",
+      "version": "0.2575.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Pets stay visible",
+      "summary": "Pets no longer turn invisible while following you.",
+      "highlights": [],
+      "pr": 3500,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2575.0",
+      "released_at": "2026-12-19T06:03:01Z"
     }
   ]
 }
