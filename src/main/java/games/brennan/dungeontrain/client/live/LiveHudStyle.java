@@ -34,14 +34,14 @@ final class LiveHudStyle {
     static final int CORNER_INSET = 8;
     static final int CORNER_LEN = 16;
 
-    /** The Perks page's own top row (title, zoom, close): the whole HUD starts this much lower there. */
-    static final int PERKS_PAGE_INSET = 10;
+    /** The Perks page and the recap have their own top row (title, exit): the whole HUD starts this much lower there. */
+    static final int TOP_ROW_INSET = 10;
 
     private LiveHudStyle() {}
 
     /** How much lower than usual the top of the HUD (corners, status line, pinned box) starts over {@code screenClass}. */
     static int topInset(@Nullable String screenClass) {
-        return LivePostMortem.isPerksPage(screenClass) ? PERKS_PAGE_INSET : 0;
+        return LivePostMortem.hasTopRow(screenClass) ? TOP_ROW_INSET : 0;
     }
 
     static int topInset(Minecraft mc) {

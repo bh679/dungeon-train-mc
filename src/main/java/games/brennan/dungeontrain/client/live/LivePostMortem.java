@@ -20,10 +20,12 @@ final class LivePostMortem {
     /** How long after death a Dungeon Train death screen has to show up before the stream ends as before. */
     static final int SCREEN_GRACE_TICKS = 40;
 
+    private static final String RECAP_SCREEN = "games.brennan.dungeontrain.client.NarrativeDeathScreen";
+
     /** The death screens, by class name (no compile-time link back into client/). */
     static final Set<String> DEATH_SCREENS = Set.of(
         "games.brennan.dungeontrain.client.DeathMomentScreen",
-        "games.brennan.dungeontrain.client.NarrativeDeathScreen");
+        RECAP_SCREEN);
 
     private static final String PERKS_SCREEN = "games.brennan.dungeonperks.client.perks.PerksScreen";
 
@@ -70,11 +72,12 @@ final class LivePostMortem {
      * puts the stream's chat on the page ({@link LiveDeathChat}).
      */
     static boolean alwaysShown(@Nullable String className) {
-        return isDeathScreen(className) || isPerksPage(className);
+        return isDeathScreen(className) || PERKS_SCREEN.equals(className);
     }
 
-    static boolean isPerksPage(@Nullable String className) {
-        return PERKS_SCREEN.equals(className);
+    /** Pages with a title and an exit along the top, which the stream's HUD must not cover. */
+    static boolean hasTopRow(@Nullable String className) {
+        return PERKS_SCREEN.equals(className) || RECAP_SCREEN.equals(className);
     }
 
     static boolean isDeathScreen(@Nullable String className) {

@@ -130,10 +130,11 @@ class LiveHudLayoutTest {
     @Test
     void theCardSitsSquareInItsCorner() {
         String perks = "games.brennan.dungeonperks.client.perks.PerksScreen";
+        String recap = "games.brennan.dungeontrain.client.NarrativeDeathScreen";
         for (String screen : new String[] {null, "games.brennan.dungeontrain.client.DeathMomentScreen",
-            "games.brennan.dungeontrain.client.NarrativeDeathScreen", perks}) {
+            recap, perks}) {
             int inset = LiveHudStyle.topInset(screen);
-            assertEquals(perks.equals(screen) ? LiveHudStyle.PERKS_PAGE_INSET : 0, inset);
+            assertEquals(perks.equals(screen) || recap.equals(screen) ? LiveHudStyle.TOP_ROW_INSET : 0, inset);
             for (int end : new int[] {0, 56}) {
                 var p = new LiveHudLayout.Parts(22, 26, 12, true, false, screen != null, end, null, 384);
                 LiveHudLayout at = LiveHudLayout.of(p, 0, 0, inset);
