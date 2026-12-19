@@ -5,6 +5,7 @@ import games.brennan.discordpresence.survey.SurveyManager;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestCommit;
 import games.brennan.dungeontrain.backup.NapBackupUpload;
+import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
@@ -13,6 +14,7 @@ import games.brennan.dungeontrain.event.RunStatsEvents;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.NapBackedUpPacket;
 import games.brennan.dungeontrain.net.NapSavedPacket;
 import games.brennan.dungeontrain.net.ShowNapPromptPacket;
 import games.brennan.dungeontrain.player.PlayerRunState;
@@ -44,6 +46,9 @@ import java.util.UUID;
  * tell the client to leave and delete the world ({@link NapSavedPacket}), after the feedback survey and
  * Contribute page ({@code NarrativeDeathScreen#afterNap}).
  *
+ * <p>Each offer also backs the player up to the relay. Once the relay has that copy the client is told
+ * ({@link NapBackedUpPacket}) and Main Menu skips its confirmation; without one it asks first.</p>
+ *
  * <p>The offer is remembered per player with the bed it came from, so an answer only counts for a
  * prompt the server actually sent, and the bed is checked again before saving: it could have been
  * broken while the screen was open.</p>
@@ -54,6 +59,9 @@ public final class NapService {
 
     /** {@code TrainRelocation}'s calibrated carriage length, for the carriage number only. */
     static final double BLOCKS_PER_CARRIAGE = games.brennan.dungeontrain.event.TrainRelocation.BLOCKS_PER_CARRIAGE;
+
+    /** What the relay is told caused the backup taken for an offer. */
+    private static final String BACKUP_TRIGGER = "nap_prompt";
 
     private record Offer(BlockPos bedPos, boolean night) {}
 
@@ -76,15 +84,29 @@ public final class NapService {
 
     /** Ask {@code player} about a nap at the bed or anchor at {@code spot}, if it and the run allow one. */
     public static Outcome offer(ServerPlayer player, BlockPos spot, boolean night) {
-        if (!NapEligibility.runAllowsNap(player) || levelIdOf(player.getServer()) == null) return Outcome.NONE;
+        MinecraftServer server = player.getServer();
+        if (!NapEligibility.runAllowsNap(player) || levelIdOf(server) == null) return Outcome.NONE;
         if (!NapEligibility.spotWorks(player.serverLevel(), spot)) return Outcome.NONE;
         if (NapEligibility.monstersNearby(player, spot)) return Outcome.MONSTERS;
         if (NapGuests.othersSaved(player.getServer(), player.getUUID())) return Outcome.GUESTS;
-        OFFERS.put(player.getUUID(), new Offer(spot.immutable(), night));
+        Offer offer = new Offer(spot.immutable(), night);
+        OFFERS.put(player.getUUID(), offer);
         LOGGER.info("[DungeonTrain] Nap offered to {} ({}) at {}", player.getName().getString(),
             night ? "night" : "day", spot);
-        DungeonTrainNet.sendTo(player, new ShowNapPromptPacket(night));
+        // Its answer comes back through the server's task queue, so always after the prompt itself.
+        boolean backingUp = PlayerBackupEvents.backUpNow(player, BACKUP_TRIGGER, () -> backedUp(server, player.getUUID(), offer));
+        DungeonTrainNet.sendTo(player, new ShowNapPromptPacket(night, backingUp));
         return Outcome.OFFERED;
+    }
+
+    /** The relay has the copy taken for {@code offer}: tell its prompt, if that is still the open one. Any thread. */
+    private static void backedUp(MinecraftServer server, UUID playerId, Offer offer) {
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+            if (player == null || OFFERS.get(playerId) != offer) return;
+            LOGGER.info("[DungeonTrain] Nap offer: {} is backed up, no confirmation needed", player.getName().getString());
+            DungeonTrainNet.sendTo(player, new NapBackedUpPacket());
+        });
     }
 
     /** The line for a world holding another player, or null for any other outcome. */

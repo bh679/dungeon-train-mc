@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.nap.NapUploadCheck;
 import games.brennan.dungeontrain.nap.NapWakeReports;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -21,7 +22,9 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -115,6 +118,10 @@ public final class PlayerBackupSpool {
     private final AtomicInteger storesWaiting = new AtomicInteger();
     /** Held for a spool file's replace and for the compare-and-delete after an upload; never across a send. */
     private final Object fileLock = new Object();
+    /** Who waits to hear that the relay took one exact body, by player. */
+    private final Map<UUID, Watch> watches = new ConcurrentHashMap<>();
+
+    private record Watch(String body, Runnable onAccepted) {}
 
     private static ExecutorService daemon(String name) {
         return Executors.newSingleThreadExecutor(r -> {
@@ -160,11 +167,20 @@ public final class PlayerBackupSpool {
      * never touches disk.
      */
     public void submit(UUID uuid, Supplier<String> body) {
+        submit(uuid, body, null);
+    }
+
+    /**
+     * As {@link #submit(UUID, Supplier)}, then runs {@code onAccepted} once, on the send worker, if the relay
+     * takes this very backup (2xx). Never for an older one that was still waiting, nor once a newer one
+     * has replaced it.
+     */
+    public void submit(UUID uuid, Supplier<String> body, @Nullable Runnable onAccepted) {
         storesWaiting.incrementAndGet();
         try {
             storeWorker.execute(() -> {
                 try {
-                    storeOne(uuid, body);
+                    storeOne(uuid, body, onAccepted);
                 } finally {
                     storesWaiting.decrementAndGet();
                 }
@@ -175,7 +191,7 @@ public final class PlayerBackupSpool {
         }
     }
 
-    private void storeOne(UUID uuid, Supplier<String> body) {
+    private void storeOne(UUID uuid, Supplier<String> body, @Nullable Runnable onAccepted) {
         String b;
         try {
             b = body.get();
@@ -183,7 +199,30 @@ public final class PlayerBackupSpool {
             LOGGER.warn("[DungeonTrain] {} for {} couldn't be built: {}", label, uuid, e.toString());
             return;
         }
-        if (b != null && store(uuid, b)) drain();
+        if (b == null) return;
+        // Before the store: a drain already running may send the file the moment it lands.
+        if (onAccepted != null) watches.put(uuid, new Watch(b, onAccepted));
+        else watches.remove(uuid);
+        if (store(uuid, b)) drain();
+        else watches.remove(uuid);
+    }
+
+    /** Tell whoever waits for exactly this body that the relay has it. */
+    private void accepted(Path file, String body) {
+        String name = file.getFileName().toString();
+        UUID uuid;
+        try {
+            uuid = UUID.fromString(name.substring(0, name.length() - SUFFIX.length()));
+        } catch (IllegalArgumentException e) {
+            return; // not a file this spool wrote
+        }
+        Watch watch = watches.get(uuid);
+        if (watch == null || !watch.body().equals(body) || !watches.remove(uuid, watch)) return;
+        try {
+            watch.onAccepted().run();
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] {} {}: the sent callback failed", label, name, e);
+        }
     }
 
     /** Try to send whatever is waiting, on the send worker. At most one drain waits to start. */
@@ -273,6 +312,7 @@ public final class PlayerBackupSpool {
                 sent++;
                 deleteIfUnchanged(file, body);
                 LOGGER.info("[DungeonTrain] {} {} sent to the relay", label, file.getFileName());
+                accepted(file, body);
             } else if (isPermanent(status)) {
                 deleteIfUnchanged(file, body);
                 LOGGER.warn("[DungeonTrain] {} {} refused by the relay (HTTP {}); dropped",

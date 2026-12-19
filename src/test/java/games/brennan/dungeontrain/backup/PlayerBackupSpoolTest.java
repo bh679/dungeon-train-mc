@@ -144,4 +144,58 @@ final class PlayerBackupSpoolTest {
         assertEquals(List.of("body+proof"), sent);
         assertFalse(Files.exists(dir.resolve(u + PlayerBackupSpool.SUFFIX)));
     }
+
+    @Test
+    @DisplayName("the accepted callback runs once, on a 2xx only")
+    void acceptedOnlyOn2xx() {
+        AtomicInteger status = new AtomicInteger();
+        AtomicInteger accepted = new AtomicInteger();
+        for (int s : new int[] {-1, 400, 404, 429, 500}) {
+            status.set(s);
+            PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> status.get());
+            spool.submit(UUID.randomUUID(), () -> "body", accepted::incrementAndGet);
+            settle(spool);
+            assertEquals(0, accepted.get(), "HTTP " + s);
+        }
+        status.set(200);
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir.resolve("ok"), body -> status.get());
+        UUID u = UUID.randomUUID();
+        spool.submit(u, () -> "body", accepted::incrementAndGet);
+        settle(spool);
+        assertEquals(1, accepted.get());
+        spool.submit(u, () -> "body");
+        settle(spool);
+        assertEquals(1, accepted.get(), "a later backup never runs it again");
+    }
+
+    @Test
+    @DisplayName("an older backup being accepted does not count for the newer one")
+    void olderBackupDoesNotCount() throws Exception {
+        CountDownLatch sendingOld = new CountDownLatch(1);
+        CountDownLatch relayAnswers = new CountDownLatch(1);
+        AtomicInteger accepted = new AtomicInteger();
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> {
+            if (!body.equals("old")) return 500;
+            sendingOld.countDown();
+            try {
+                relayAnswers.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return 200;
+        });
+        UUID u = UUID.randomUUID();
+        spool.submit(u, () -> "old");
+        assertTrue(sendingOld.await(5, TimeUnit.SECONDS));
+        spool.submit(u, () -> "new", accepted::incrementAndGet);
+        assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
+        relayAnswers.countDown();
+        settle(spool);
+        assertEquals(0, accepted.get());
+    }
+
+    private static void settle(PlayerBackupSpool spool) {
+        assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
+        spool.awaitSends(Duration.ofSeconds(5));
+    }
 }

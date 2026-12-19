@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.nio.file.Files;
@@ -50,6 +51,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>A new advancement or perk unlock restarts the same countdown ({@link #progressChanged}); a backup
  * caused only by those is a {@code progress_change}. Every backup carries the player's whole progress
  * ({@link PlayerProgressSnapshot}), whatever caused it.</p>
+ *
+ * <p>A nap prompt takes one at once ({@link #backUpNow}), to know whether the relay has the player's items.</p>
  *
  * <p>Only with internet consent. {@link NetworkConsentMirror} forgets the player during logout, so the
  * answer is read at {@link EventPriority#HIGHEST} and the backup taken at {@link EventPriority#LOWEST},
@@ -190,6 +193,22 @@ public final class PlayerBackupEvents {
         });
     }
 
+    /**
+     * Back {@code player} up now, and run {@code onAccepted} (on an upload thread) if the relay takes this
+     * very copy. False when none was started: no internet consent, or the player couldn't be read.
+     */
+    public static boolean backUpNow(ServerPlayer player, String trigger, Runnable onAccepted) {
+        if (!NetworkConsentMirror.isGranted(player)) return false;
+        try {
+            submit(player.getUUID(), capture(player, trigger), onAccepted);
+            return true;
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Player backup ({}) for {} skipped: {}", trigger,
+                player.getName().getString(), e.toString());
+            return false;
+        }
+    }
+
     private static void takeBackup(ServerPlayer player, String trigger) {
         try {
             submit(player.getUUID(), capture(player, trigger));
@@ -201,8 +220,12 @@ public final class PlayerBackupEvents {
     }
 
     private static void submit(UUID uuid, PlayerBackupSnapshot.Captured captured) {
+        submit(uuid, captured, null);
+    }
+
+    private static void submit(UUID uuid, PlayerBackupSnapshot.Captured captured, @Nullable Runnable onAccepted) {
         PlayerBackupSpool.get().submit(uuid, () -> PlayerBackupCheck.seal(uuid,
-            PlayerBackupSnapshot.finish(captured, readEcpStore(uuid), ProgressBackup.read(uuid))));
+            PlayerBackupSnapshot.finish(captured, readEcpStore(uuid), ProgressBackup.read(uuid))), onAccepted);
     }
 
     private static PlayerBackupSnapshot.Captured capture(ServerPlayer player, String trigger) {

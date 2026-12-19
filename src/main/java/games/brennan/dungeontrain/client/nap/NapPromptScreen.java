@@ -21,8 +21,8 @@ import java.util.List;
 
 /**
  * "You feel comfortable here." The nap prompt a natural bed offers ({@code nap/NapBedEvents}), in its
- * daytime or night copy. Main Menu asks once more (the feature is still being tested with players),
- * then saves and quits; Stay awake / Wake up. (or Escape) carries on. That warning lays out everything
+ * daytime or night copy. Main Menu saves and quits, but asks once more first when the relay has no
+ * backup of the player ({@link NapLeaveGate}); Stay awake / Wake up. (or Escape) carries on. That warning lays out everything
  * the player carries (inventory, armour, offhand) under its title, then asks whether they would lose it;
  * hovering its Back suggests an Ender Chest, the way to carry things into the next life.
  *
@@ -62,6 +62,11 @@ public final class NapPromptScreen extends Screen {
     private float fadeTarget = FADE_AWAKE;
     private boolean responded = false;
     private boolean warning = false;
+    /** A backup is on its way to the relay, and whether the relay has it. */
+    private final boolean backingUp;
+    private boolean backedUp = false;
+    /** When Main Menu was pressed and began waiting for that backup; -1 when not waiting. */
+    private long waitStartedAt = -1L;
     /** When the final Main Menu was pressed; -1 until then. */
     private long exitStartedAt = -1L;
     /** The overlay's alpha at that moment, the exit fade's start. */
@@ -77,9 +82,10 @@ public final class NapPromptScreen extends Screen {
     /** The warning's Back button, whose hover shows the Ender Chest hint; null on the first prompt. */
     private Button backButton;
 
-    public NapPromptScreen(boolean night) {
+    public NapPromptScreen(boolean night, boolean backingUp) {
         super(Component.translatable(keyPrefix(night) + "title"));
         this.prefix = keyPrefix(night);
+        this.backingUp = backingUp;
     }
 
     private static String keyPrefix(boolean night) {
@@ -119,7 +125,8 @@ public final class NapPromptScreen extends Screen {
         int left = this.width / 2 - BUTTON_W - BUTTON_GAP / 2;
         Button mainMenu = warning
             ? Button.builder(Component.translatable("gui.dungeontrain.nap.main_menu"), b -> startExitFade()).build()
-            : Button.builder(Component.translatable("gui.dungeontrain.nap.main_menu"), b -> showWarning(true)).build();
+            : Button.builder(Component.translatable("gui.dungeontrain.nap.main_menu"), b -> pressMainMenu()).build();
+        mainMenu.active = !waiting();
         Button other = warning
             ? Button.builder(CommonComponents.GUI_BACK, b -> showWarning(false)).build()
             : Button.builder(Component.translatable(prefix + "decline"), b -> respond(false)).build();
@@ -145,6 +152,36 @@ public final class NapPromptScreen extends Screen {
         return List.copyOf(out);
     }
 
+    private boolean waiting() {
+        return waitStartedAt >= 0L;
+    }
+
+    /** The relay has the player's backup, so Main Menu needs no warning. One already showing stays. */
+    void backedUp() {
+        backedUp = true;
+    }
+
+    /** The first prompt's Main Menu, then each tick while it waits for the backup ({@link NapLeaveGate}). */
+    private void pressMainMenu() {
+        if (exiting() || warning) return;
+        long now = Util.getMillis();
+        switch (NapLeaveGate.step(backedUp, backingUp, waiting() ? now - waitStartedAt : 0L)) {
+            case LEAVE -> {
+                waitStartedAt = -1L;
+                startExitFade();
+            }
+            case CONFIRM -> {
+                waitStartedAt = -1L;
+                showWarning(true);
+            }
+            case WAIT -> {
+                if (waiting()) return;
+                waitStartedAt = now;
+                rebuildWidgets();
+            }
+        }
+    }
+
     private boolean exiting() {
         return exitStartedAt >= 0L;
     }
@@ -160,6 +197,7 @@ public final class NapPromptScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (waiting()) pressMainMenu();
         if (!exiting()) return;
         long elapsed = Util.getMillis() - exitStartedAt;
         if (!responded && elapsed >= EXIT_FADE_MS) {
@@ -182,7 +220,7 @@ public final class NapPromptScreen extends Screen {
         return fadeTarget * t;
     }
 
-    /** Main Menu first shows the in-development warning; its Back returns to the prompt. */
+    /** Main Menu without a backup first shows the in-development warning; its Back returns to the prompt. */
     private void showWarning(boolean on) {
         if (exiting()) return;
         warning = on;
