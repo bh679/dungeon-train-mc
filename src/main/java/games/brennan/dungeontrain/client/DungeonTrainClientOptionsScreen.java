@@ -1138,6 +1138,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                         key + ".tip");
             }
 
+            // The pinned top-right feed on or off: the switch the Live Viewer hotkey flips (LiveHeadViewerHotkey).
+            case HEAD_VIEWER -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.headViewerEnabled(),
+                    LiveFeedClientConfig::setHeadViewerEnabled), key + ".tip");
             // The pinned top-right feed, one size while you watch and one while you stream (the
             // preview outlines the streaming one).
             case HEAD_VIEWER_SIZE -> headViewerSize(key, false);

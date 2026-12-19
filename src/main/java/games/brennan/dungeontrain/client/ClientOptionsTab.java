@@ -293,6 +293,8 @@ public enum ClientOptionsTab {
         STREAM_SAVE_BANDWIDTH("gui.dungeontrain.options.stream_save_bandwidth"),
         /** Whether the tab shows its viewer preview; off also stops the preview's frame copies. On by default. */
         STREAM_PREVIEW("gui.dungeontrain.options.stream_preview"),
+        /** Whether the live feed is pinned top-right at all: the same switch as the Live Viewer hotkey. */
+        HEAD_VIEWER("gui.dungeontrain.options.head_viewer"),
         /** The live feed pinned top-right on the HUD while you watch. */
         HEAD_VIEWER_SIZE("gui.dungeontrain.options.head_viewer_size"),
         /** Who is live, in a line under each pane of that pinned feed. On by default. */
@@ -571,6 +573,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.TV_STREAM_SOUND);
                 rows.add(Row.TV_SOUND_ON_TRAIN);
                 rows.add(Row.MUTED_STREAMERS);
+                rows.add(Row.HEAD_VIEWER);
                 rows.add(Row.HEAD_VIEWER_SIZE);
                 rows.add(Row.HEAD_VIEWER_NAMES);
                 rows.add(Row.HEAD_VIEWER_SIZE_STREAMING);
