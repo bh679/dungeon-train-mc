@@ -15,6 +15,7 @@
     "Public posts moved from General to the Account tab, and now covers Discord live alerts too"
   ],
   "date": "2026-12-19",
+  "pr": 3495,
   "released": false,
   "released_in": null,
   "released_at": null
