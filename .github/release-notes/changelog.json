@@ -48935,6 +48935,68 @@
       "released": true,
       "released_in": "v0.2578.0",
       "released_at": "2026-12-19T07:50:17Z"
+    },
+    {
+      "id": "photo-album-fix",
+      "version": "0.2583.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Photo album fix",
+      "summary": "Photo albums hold on to their pictures better.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2583.0",
+      "released_at": "2026-12-19T09:09:00Z"
+    },
+    {
+      "id": "something-secret-3505",
+      "version": "0.2581.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret in fewer words",
+      "summary": "Something the developer hid now says less, and says it sooner.",
+      "highlights": [],
+      "pr": 3505,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2583.0",
+      "released_at": "2026-12-19T09:09:00Z"
+    },
+    {
+      "id": "something-secret-3506",
+      "version": "0.2580.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret in plainer words",
+      "summary": "Something secret now tells you exactly which buttons it wants.",
+      "highlights": [],
+      "pr": 3506,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2583.0",
+      "released_at": "2026-12-19T09:09:00Z"
+    },
+    {
+      "id": "something-secret-knows-its-limits",
+      "version": "0.2582.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret that knows its limits",
+      "summary": "Something secret now sits out quietly when it doesn't fit, instead of spoiling the trip.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2583.0",
+      "released_at": "2026-12-19T09:09:00Z"
     }
   ]
 }
