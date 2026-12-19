@@ -235,6 +235,12 @@ public final class DifficultyProgression {
         return tierForTravelled(maxTravelledCarriageIndex(serverLevel));
     }
 
+    /** {@code player}'s own level: how far they have travelled this life, not the server's leader. */
+    public static int playerTier(ServerPlayer player) {
+        return tierForTravelled(effectiveTravelled(
+            player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).travelledCarriageIndex()));
+    }
+
     /**
      * The template-gate "Diff-Level" of the column at {@code worldX}, derived from position: the
      * carriage-equivalent index there is {@code floorDiv(worldX, carriageLength)} (for a carriage

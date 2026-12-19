@@ -1,7 +1,10 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
 import com.mojang.datafixers.util.Pair;
+import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.player.DungeonChestStore;
+import games.brennan.dungeontrain.player.LifeKey;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModMenuTypes;
 import games.brennan.ediblebackpacks.menu.BackpackSlotAppender;
 import games.brennan.ediblebackpacks.mixin.AbstractContainerMenuAccessor;
@@ -22,13 +25,18 @@ import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
- * The Dungeon Chest screen's container: the chest's thirteen fixed slots ({@link DungeonChestSlots}) and its
+ * The Dungeon Chest screen's container: the chest's sets of gear and its keys ({@link DungeonChestSlots}), its
  * emerald count ({@link DungeonChestEmeralds}) over the player inventory. The emerald count is a slot like
  * any other ({@link EmeraldSlot}), whose stack is the whole bank: it takes any number of emeralds, and a
  * take of more than a stack comes out as diamond blocks. Edible Backpacks' slots come last, as on an ordinary
  * chest; it draws their panels on any menu that has them.
+ *
+ * <p>One set shows at a time ({@link #page()}); the others' slots are there but inactive. Gear above the
+ * player's level is paid for from the bank as it is taken ({@link DungeonChestLevels}, {@link DungeonChestTolls}),
+ * which the server settles after every click; the client only knows the prices.</p>
  *
  * <p>Server side the slots hold the player's own chest, read from {@link DungeonChestStore} when it opens
  * and staged back into it when it closes (also on logout and death, which close it) and whenever the player
@@ -42,6 +50,12 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     /** The emerald count travels as three 16-bit data slots: vanilla sends each as a short. */
     private static final int COUNT_PARTS = 3;
+
+    /** Menu button: buy the next set. A button below it turns to that page. */
+    public static final int BUY_BUTTON = 100;
+
+    /** Synced numbers besides the count: the sets owned and shown, and the player's level. */
+    private static final int SETS = 0, SHOWN = 1, LEVEL = 2, STATE_PARTS = 3;
 
     private static final int CHEST_SLOTS = DungeonChestSlots.SIZE;
     public static final int EMERALD_SLOT = DungeonChestQuickMove.EMERALD;
@@ -69,6 +83,14 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     /** The emerald slot's outline when nothing is banked. */
     public static final ResourceLocation EMPTY_EMERALD_ICON = emptyIcon("empty_slot_emerald");
 
+    /** The outline of gear column {@code column} (0..8), for a set that has no slots yet. */
+    public static ResourceLocation emptyIcon(int column) {
+        return EMPTY_ICONS.get(column);
+    }
+
+    /** Marks the life of something put in on a tribute visit. */
+    private static final String VISIT = ":visit";
+
     private static ResourceLocation emptyIcon(String name) {
         return ResourceLocation.fromNamespaceAndPath(games.brennan.dungeontrain.DungeonTrain.MOD_ID, "item/" + name);
     }
@@ -77,16 +99,26 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private final DungeonChestBlockEntity blockEntity;
     private final String profile;
     /** What the store holds for this chest now: what it opened with, or what was last staged. */
-    private List<ItemStack> lastSaved;
+    private DungeonChestStore.Chest lastSaved;
     /** Server side: the banked emeralds. */
     private long emeralds;
-    private long lastSavedEmeralds;
+    /** The set on screen, 0-based. Each side keeps its own, turned by the same button. */
+    private int page;
+    /** Server side: the life items are put in during, the one they are free in, and what was paid for. */
+    private String life = "";
+    private String depositLife = "";
+    private DungeonChestTolls tolls;
+    /** The sets owned and shown and the player's level ({@link #SETS}). */
+    private final ContainerData state = new SimpleContainerData(STATE_PARTS);
+    /** Per chest slot: the level its item is still waiting for, 0 when it is free. */
+    private final ContainerData waits = new SimpleContainerData(CHEST_SLOTS);
     /** Client side: the banked emeralds as the server last sent them. */
     private final ContainerData emeraldData;
 
     /** Client side: a stand-in container the slot sync fills. */
     public static DungeonChestMenu client(int id, Inventory inventory) {
-        return new DungeonChestMenu(id, inventory, new SimpleContainer(CHEST_SLOTS), 0, null, null);
+        return new DungeonChestMenu(id, inventory, new SimpleContainer(CHEST_SLOTS),
+            DungeonChestStore.Chest.empty(), null, null);
     }
 
     /** Server side: {@code player}'s chest on {@code profile}, opened at {@code blockEntity}. */
@@ -95,33 +127,36 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         SimpleContainer chest = new SimpleContainer(CHEST_SLOTS);
         DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.load(player.getUUID(), profile, player.registryAccess());
         for (int i = 0; i < CHEST_SLOTS; i++) chest.setItem(i, kept.items().get(i));
-        DungeonChestMenu menu = new DungeonChestMenu(id, inventory, chest, kept.emeralds(), blockEntity, profile);
+        DungeonChestMenu menu = new DungeonChestMenu(id, inventory, chest, kept, blockEntity, profile);
+        if (player instanceof ServerPlayer sp) menu.startLife(sp);
         if (!kept.spill().isEmpty() && player instanceof ServerPlayer sp) {
             // What the retired Tribute Key slot held that the Trial Key slot couldn't take: to the player,
             // and the chest saved without it.
             for (ItemStack stack : kept.spill()) inventory.placeItemBackInInventory(stack.copy());
-            menu.stage(sp, menu.lastSaved, menu.emeralds);
+            menu.stage(sp, menu.lastSaved);
         }
         return menu;
     }
 
-    private DungeonChestMenu(int id, Inventory inventory, Container chest, long emeralds,
+    private DungeonChestMenu(int id, Inventory inventory, Container chest, DungeonChestStore.Chest kept,
                              DungeonChestBlockEntity blockEntity, String profile) {
         super(ModMenuTypes.DUNGEON_CHEST.get(), id);
         checkContainerSize(chest, CHEST_SLOTS);
         this.chest = chest;
         this.blockEntity = blockEntity;
         this.profile = profile;
-        this.lastSaved = contents(chest);
-        this.emeralds = emeralds;
-        this.lastSavedEmeralds = emeralds;
+        this.lastSaved = kept;
+        this.emeralds = kept.emeralds();
+        this.tolls = DungeonChestTolls.opened(kept.lives());
+        state.set(SETS, kept.sets());
+        state.set(SHOWN, kept.shown());
         this.emeraldData = profile == null ? new SimpleContainerData(COUNT_PARTS) : serverCount();
         if (blockEntity != null) blockEntity.startOpen(inventory.player);
         for (int i = 0; i < DungeonChestSlots.FIRST_KEY_SLOT; i++) {
-            addSlot(new ChestSlot(chest, i, ROW_X + i * 18, ROW_Y));
+            addSlot(new ChestSlot(this, i, ROW_X + i * 18, ROW_Y));
         }
-        for (int i = DungeonChestSlots.FIRST_KEY_SLOT; i < CHEST_SLOTS; i++) {
-            addSlot(new ChestSlot(chest, i, KEY_X + (i - DungeonChestSlots.FIRST_KEY_SLOT) * 18, KEY_Y));
+        for (int i = DungeonChestSlots.FIRST_KEY_SLOT; i < DungeonChestSlots.BASE; i++) {
+            addSlot(new ChestSlot(this, i, KEY_X + (i - DungeonChestSlots.FIRST_KEY_SLOT) * 18, KEY_Y));
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -130,8 +165,89 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         }
         for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, HOTBAR_Y));
         addSlot(new EmeraldSlot(this));
+        for (int i = DungeonChestSlots.BASE; i < CHEST_SLOTS; i++) {
+            addSlot(new ChestSlot(this, i, ROW_X + DungeonChestSlots.column(i) * 18, ROW_Y));
+        }
         BackpackSlotAppender.append((AbstractContainerMenuAccessor) this, inventory.player);
         addDataSlots(emeraldData);
+        addDataSlots(state);
+        addDataSlots(waits);
+    }
+
+    /**
+     * Notes which life {@code player} is on. What goes in on a tribute visit is free to take back on that
+     * visit only: on a server the life it happens in is the one they play next.
+     */
+    private void startLife(ServerPlayer player) {
+        life = LifeKey.of(player);
+        depositLife = TributeRoomVisitSessions.isVisiting(player.getUUID()) ? life + VISIT : life;
+        refresh(player);
+    }
+
+    /** The set on screen, 0-based. */
+    public int page() {
+        return page;
+    }
+
+    /** How many sets the player has. */
+    public int sets() {
+        return DungeonChestSets.clamp(state.get(SETS));
+    }
+
+    /** How many pages there are to turn: the sets they have, and the next one once it shows. */
+    public int shownSets() {
+        return Math.max(sets(), DungeonChestSets.clamp(state.get(SHOWN)));
+    }
+
+    /** The chest slot ({@link DungeonChestSlots}) {@code slot} shows, or -1 for any other slot. */
+    public static int chestSlot(Slot slot) {
+        return slot instanceof ChestSlot chestSlot ? chestSlot.chestIndex : -1;
+    }
+
+    /** What taking chest slot {@code index}'s item now costs, 0 when it is free. */
+    public int price(int index) {
+        return waits.get(index) <= 0 || chest.getItem(index).isEmpty() ? 0
+            : DungeonChestLevels.price(waits.get(index), state.get(LEVEL));
+    }
+
+    /** Server side: works out what the client is told: the level, the prices and whether a new set shows. */
+    private void refresh(ServerPlayer player) {
+        state.set(LEVEL, DifficultyProgression.playerTier(player));
+        state.set(SHOWN, DungeonChestSets.shown(sets(), shownSets(), contents(chest), emeralds));
+        for (int i = 0; i < CHEST_SLOTS; i++) {
+            ItemStack stack = chest.getItem(i);
+            String putIn = tolls.lives().get(i);
+            boolean free = !putIn.isEmpty() && (putIn.equals(life) || putIn.equals(depositLife));
+            waits.set(i, free ? 0 : DungeonChestLevels.of(stack));
+        }
+    }
+
+    /** Server side: charges or refunds what a click did to the slots, which stood at {@code before}. */
+    private void settle(ServerPlayer player, List<ItemStack> before, int[] prices) {
+        tolls = tolls.settle(before, contents(chest), i -> prices[i], depositLife);
+        setEmeralds(emeralds + tolls.bankChange());
+        refresh(player);
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (!sameProfile(player)) return false;
+        if (id == BUY_BUTTON) return !(player instanceof ServerPlayer serverPlayer) || profile == null || buy(serverPlayer);
+        if (id < 0 || id >= shownSets()) return false;
+        page = id;
+        return true;
+    }
+
+    /** Buys the next set, if it shows and the bank covers it, and saves it at once. */
+    private boolean buy(ServerPlayer player) {
+        if (!DungeonChestSets.canBuy(sets(), shownSets(), emeralds)) return false;
+        // Emeralds banked just now are out of the saved inventory before a set is bought with them.
+        DungeonChestCommit.now(player);
+        setEmeralds(emeralds - DungeonChestSets.price(sets()));
+        state.set(SETS, sets() + 1);
+        refresh(player);
+        DungeonChestCommit.now(player);
+        return true;
     }
 
     /** The server's count, read 16 bits at a time for the data-slot sync. */
@@ -207,8 +323,10 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     /** Shift-click from the inventory or backpack: into the first chest slot that takes it. */
     private void moveIntoChest(ItemStack stack) {
-        for (int i = 0; i < CHEST_SLOTS && !stack.isEmpty(); i++) {
-            if (DungeonChestSlots.accepts(i, stack)) moveItemStackTo(stack, i, i + 1, false);
+        for (int i : DungeonChestQuickMove.depositOrder(page, sets())) {
+            if (stack.isEmpty()) return;
+            int slot = DungeonChestQuickMove.menuSlot(i);
+            if (DungeonChestSlots.accepts(i, stack) && price(i) == 0) moveItemStackTo(stack, slot, slot + 1, false);
         }
     }
 
@@ -233,6 +351,18 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
         // Closed on the next tick (stillValid): this chest belongs to the run as it was.
         if (!sameProfile(player)) return;
+        if (!(player instanceof ServerPlayer serverPlayer) || profile == null) {
+            click(slotId, button, clickType, player);
+            return;
+        }
+        refresh(serverPlayer);
+        List<ItemStack> before = contents(chest);
+        int[] prices = IntStream.range(0, CHEST_SLOTS).map(this::price).toArray();
+        click(slotId, button, clickType, player);
+        settle(serverPlayer, before, prices);
+    }
+
+    private void click(int slotId, int button, ClickType clickType, Player player) {
         if (slotId == EMERALD_SLOT && clickType == ClickType.SWAP) {
             swapEmeralds(player.getInventory(), button);
         } else if (slotId == EMERALD_SLOT && clickType == ClickType.PICKUP && !getCarried().isEmpty()) {
@@ -286,7 +416,9 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     @Override
     public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
-        return !isEmeraldSlot(slot) && super.canTakeItemForPickAll(stack, slot);
+        // Nothing is paid for by a double-click, and nothing comes from a page that isn't on screen.
+        return !isEmeraldSlot(slot) && slot.isActive() && (chestSlot(slot) < 0 || price(chestSlot(slot)) == 0)
+            && super.canTakeItemForPickAll(stack, slot);
     }
 
     @Override
@@ -312,21 +444,36 @@ public class DungeonChestMenu extends AbstractContainerMenu {
      */
     void stageChanges(ServerPlayer player, boolean keepHeld) {
         List<ItemStack> now = contents(chest);
+        DungeonChestTolls kept = tolls;
         long bank = emeralds;
         ItemStack held = getCarried();
         if (keepHeld && !held.isEmpty()) {
-            if (DungeonChestEmeralds.banks(held)) bank += held.getCount();
-            else now = DungeonChestSlots.withHeld(now, held);
+            if (DungeonChestEmeralds.banks(held)) {
+                bank += held.getCount();
+            } else {
+                List<ItemStack> with = DungeonChestSlots.withHeld(now, held, sets());
+                // As if it were put back: something paid for goes in with its price returned.
+                kept = tolls.settle(now, with, i -> 0, depositLife);
+                bank += kept.bankChange();
+                now = with;
+            }
         }
-        if (bank == lastSavedEmeralds && sameStacks(lastSaved, now)) return;
-        stage(player, now, bank);
+        DungeonChestStore.Chest chestNow =
+            new DungeonChestStore.Chest(now, kept.lives(), bank, sets(), shownSets(), List.of());
+        if (!isSaved(chestNow)) stage(player, chestNow);
     }
 
-    private void stage(ServerPlayer player, List<ItemStack> items, long bank) {
-        lastSaved = items;
-        lastSavedEmeralds = bank;
+    private void stage(ServerPlayer player, DungeonChestStore.Chest now) {
+        lastSaved = now;
         DungeonChestStore.DEFAULT.stage(player.getUUID(), profile,
-            new DungeonChestStore.Chest(items, bank), player.registryAccess());
+            new DungeonChestStore.Chest(now.items(), now.lives(), now.emeralds(), now.sets(), now.shown(), List.of()),
+            player.registryAccess());
+    }
+
+    private boolean isSaved(DungeonChestStore.Chest now) {
+        return now.emeralds() == lastSaved.emeralds() && now.sets() == lastSaved.sets()
+            && now.shown() == lastSaved.shown() && now.lives().equals(lastSaved.lives())
+            && sameStacks(now.items(), lastSaved.items());
     }
 
     private static List<ItemStack> contents(Container container) {
@@ -395,29 +542,44 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         }
     }
 
-    /** A chest slot: takes only what {@link DungeonChestSlots} lets it, and shows its outline when empty. */
+    /**
+     * A chest slot: takes only what {@link DungeonChestSlots} lets it, keeps what the bank can't pay for, and
+     * shows its outline when empty. Only there while its set is on screen; a set not bought yet has none.
+     */
     private static final class ChestSlot extends Slot {
+        private final DungeonChestMenu menu;
         private final int chestIndex;
 
-        ChestSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+        ChestSlot(DungeonChestMenu menu, int index, int x, int y) {
+            super(menu.chest, index, x, y);
+            this.menu = menu;
             this.chestIndex = index;
         }
 
         @Override
+        public boolean isActive() {
+            int set = DungeonChestSlots.set(chestIndex);
+            return set < 0 || set == menu.page && set < menu.sets();
+        }
+
+        @Override
         public boolean mayPlace(ItemStack stack) {
-            return DungeonChestSlots.accepts(chestIndex, stack);
+            return DungeonChestSlots.set(chestIndex) < menu.sets() && DungeonChestSlots.accepts(chestIndex, stack);
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return menu.price(chestIndex) <= menu.emeralds();
         }
 
         @Override
         public int getMaxStackSize() {
-            return chestIndex < DungeonChestSlots.ARMOUR_COUNT ? 1 : super.getMaxStackSize();
+            return DungeonChestSlots.isArmour(chestIndex) ? 1 : super.getMaxStackSize();
         }
 
         @Override
         public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-            if (chestIndex >= EMPTY_ICONS.size()) return null;
-            return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_ICONS.get(chestIndex));
+            return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_ICONS.get(DungeonChestSlots.column(chestIndex)));
         }
     }
 }

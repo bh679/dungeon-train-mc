@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSets;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
@@ -19,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +53,10 @@ public final class DungeonChestStore {
     static final String TAG_ITEMS = "Items";
     static final String TAG_SLOT = "Slot";
     static final String TAG_EMERALDS = "Emeralds";
+    /** The life an item was put in during ({@code LifeKey}), on its entry: in that life it comes out free. */
+    static final String TAG_LIFE = "Life";
+    /** The sets owned and shown ({@link DungeonChestSets}), each left out while it is only the first. */
+    static final String TAG_SETS = "Sets", TAG_SHOWN = "Shown";
 
     /**
      * The slot the Tribute Key had (2026-12-09 to 12-14). Saved Tribute Keys load as Trial Keys (an item
@@ -60,18 +66,28 @@ public final class DungeonChestStore {
     static final int TRIAL_KEY_SLOT = DungeonChestSlots.FIRST_KEY_SLOT;
 
     /**
-     * One kept chest: its {@link DungeonChestSlots#SIZE} stacks and its emeralds, which have no limit.
+     * One kept chest: its {@link DungeonChestSlots#SIZE} stacks, the life each was put in during (blank when
+     * unknown), its emeralds, which have no limit, and the sets owned and shown ({@link DungeonChestSets}).
      * {@code spill} is what a retired slot held that no slot could take: the menu hands it to the player.
      */
-    public record Chest(List<ItemStack> items, long emeralds, List<ItemStack> spill) {
+    public record Chest(List<ItemStack> items, List<String> lives, long emeralds, int sets, int shown,
+                        List<ItemStack> spill) {
         public Chest {
             items = List.copyOf(items);
+            lives = List.copyOf(lives);
             emeralds = Math.max(0, emeralds);
+            sets = DungeonChestSets.clamp(sets);
+            shown = Math.max(sets, DungeonChestSets.clamp(shown));
             spill = List.copyOf(spill);
         }
 
+        /** Only the first set, every item from a life unknown. */
         public Chest(List<ItemStack> items, long emeralds) {
-            this(items, emeralds, List.of());
+            this(items, noLives(), emeralds, 1, 1, List.of());
+        }
+
+        private static List<String> noLives() {
+            return Collections.nCopies(DungeonChestSlots.SIZE, "");
         }
 
         /** Nothing kept. */
@@ -192,7 +208,10 @@ public final class DungeonChestStore {
 
     // ---- pure tag functions ----
 
-    /** What {@code a} and {@code b} both hold, slot by slot: the smaller count of the same item, and emeralds. */
+    /**
+     * What {@code a} and {@code b} both hold, slot by slot: the smaller count of the same item, and emeralds.
+     * The sets are the most either has, so a crash between the steps can't take a set's price without it.
+     */
     public static CompoundTag common(CompoundTag a, CompoundTag b, HolderLookup.Provider registries) {
         Chest one = chestFrom(a, registries), two = chestFrom(b, registries);
         List<ItemStack> items = new ArrayList<>(DungeonChestSlots.SIZE);
@@ -201,7 +220,8 @@ public final class DungeonChestStore {
             items.add(ItemStack.isSameItemSameComponents(x, y)
                 ? x.copyWithCount(Math.min(x.getCount(), y.getCount())) : ItemStack.EMPTY);
         }
-        return chestTag(new Chest(items, Math.min(one.emeralds(), two.emeralds())), registries);
+        return chestTag(new Chest(items, two.lives(), Math.min(one.emeralds(), two.emeralds()),
+            Math.max(one.sets(), two.sets()), Math.max(one.shown(), two.shown()), List.of()), registries);
     }
 
     /** The chest {@code root} keeps for {@code profile}. */
@@ -212,7 +232,31 @@ public final class DungeonChestStore {
     /** The chest one tag holds. */
     static Chest chestFrom(CompoundTag chest, HolderLookup.Provider registries) {
         List<ItemStack> spill = new ArrayList<>();
-        return new Chest(itemsFrom(chest, registries, spill), chest.getLong(TAG_EMERALDS), spill);
+        return new Chest(itemsFrom(chest, registries, spill), livesFrom(chest), chest.getLong(TAG_EMERALDS),
+            chest.getInt(TAG_SETS), chest.getInt(TAG_SHOWN), spill);
+    }
+
+    /** The life each slot's item was put in during, blank where none is saved. */
+    private static List<String> livesFrom(CompoundTag chest) {
+        List<String> out = new ArrayList<>(Collections.nCopies(DungeonChestSlots.SIZE, ""));
+        ListTag items = chest.getList(TAG_ITEMS, Tag.TAG_COMPOUND);
+        for (int i = 0; i < items.size(); i++) {
+            CompoundTag entry = items.getCompound(i);
+            int index = indexOf(entry.getInt(TAG_SLOT));
+            if (index >= 0) out.set(index, entry.getString(TAG_LIFE));
+        }
+        return out;
+    }
+
+    /** The number slot {@code index} is saved under: the further sets' come after the retired slot's. */
+    static int savedSlot(int index) {
+        return index < RETIRED_TRIBUTE_SLOT ? index : index + 1;
+    }
+
+    /** The slot saved under {@code saved}, or -1 for the retired one and any this build has no slot for. */
+    static int indexOf(int saved) {
+        int index = saved < RETIRED_TRIBUTE_SLOT ? saved : saved - 1;
+        return saved == RETIRED_TRIBUTE_SLOT || index < 0 || index >= DungeonChestSlots.SIZE ? -1 : index;
     }
 
     /** The stacks one chest's tag holds. */
@@ -228,9 +272,10 @@ public final class DungeonChestStore {
                 if (!stack.isEmpty()) spill.add(stack);
                 continue;
             }
-            if (slot < 0 || slot >= DungeonChestSlots.SIZE) continue;
+            int index = indexOf(slot);
+            if (index < 0) continue;
             ItemStack stack = parse(registries, entry);
-            if (!stack.isEmpty()) out.set(slot, stack);
+            if (!stack.isEmpty()) out.set(index, stack);
         }
         mergeRetired(out, spill);
         return out;
@@ -264,7 +309,7 @@ public final class DungeonChestStore {
         return out;
     }
 
-    /** One chest as a tag: its non-empty stacks, each with its slot, and its emeralds. */
+    /** One chest as a tag: its non-empty stacks, each with its slot and life, its emeralds and its sets. */
     static CompoundTag chestTag(Chest kept, HolderLookup.Provider registries) {
         List<ItemStack> items = kept.items();
         ListTag list = new ListTag();
@@ -272,12 +317,15 @@ public final class DungeonChestStore {
             ItemStack stack = items.get(i);
             if (stack.isEmpty()) continue;
             CompoundTag entry = (CompoundTag) stack.save(registries, new CompoundTag());
-            entry.putInt(TAG_SLOT, i);
+            entry.putInt(TAG_SLOT, savedSlot(i));
+            if (!kept.lives().get(i).isEmpty()) entry.putString(TAG_LIFE, kept.lives().get(i));
             list.add(entry);
         }
         CompoundTag chest = new CompoundTag();
         chest.put(TAG_ITEMS, list);
         if (kept.emeralds() > 0) chest.putLong(TAG_EMERALDS, kept.emeralds());
+        if (kept.sets() > 1) chest.putInt(TAG_SETS, kept.sets());
+        if (kept.shown() > 1) chest.putInt(TAG_SHOWN, kept.shown());
         return chest;
     }
 

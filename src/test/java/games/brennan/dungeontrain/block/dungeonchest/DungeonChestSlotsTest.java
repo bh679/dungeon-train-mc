@@ -33,7 +33,8 @@ class DungeonChestSlotsTest {
 
     @Test
     void layoutIsArmourWeaponsToolsThenKeys() {
-        assertEquals(12, DungeonChestSlots.SIZE);
+        assertEquals(12, DungeonChestSlots.BASE);
+        assertEquals(48, DungeonChestSlots.SIZE);
         assertEquals(DungeonChestSlots.Kind.HELMET, DungeonChestSlots.kind(0));
         assertEquals(DungeonChestSlots.Kind.BOOTS, DungeonChestSlots.kind(3));
         assertEquals(DungeonChestSlots.Kind.WEAPON, DungeonChestSlots.kind(4));
@@ -44,6 +45,23 @@ class DungeonChestSlotsTest {
         assertEquals(DungeonChestSlots.Kind.DUNGEON_KEY, DungeonChestSlots.kind(11));
         assertTrue(DungeonChestSlots.isKeySlot(11));
         assertFalse(DungeonChestSlots.isKeySlot(12));
+    }
+
+    @Test
+    void everyFurtherSetHasTheFirstOnesSlots() {
+        assertEquals(-1, DungeonChestSlots.set(9));
+        int next = DungeonChestSlots.BASE;
+        for (int set = 0; set < DungeonChestSets.MAX; set++) {
+            for (int column = 0; column < DungeonChestSlots.SET_SIZE; column++) {
+                int index = DungeonChestSlots.index(set, column);
+                assertEquals(set == 0 ? column : next++, index);
+                assertEquals(set, DungeonChestSlots.set(index));
+                assertEquals(column, DungeonChestSlots.column(index));
+                assertEquals(DungeonChestSlots.kind(column), DungeonChestSlots.kind(index));
+                assertEquals(column < 4, DungeonChestSlots.isArmour(index));
+            }
+        }
+        assertEquals(DungeonChestSlots.SIZE, next);
     }
 
     @Test

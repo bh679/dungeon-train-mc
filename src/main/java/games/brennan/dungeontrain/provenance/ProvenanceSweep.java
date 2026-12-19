@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.provenance;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.train.CarriageContentsPlacer;
 import games.brennan.dungeontrain.train.id.CarriageIds;
 import net.minecraft.core.component.DataComponents;
@@ -129,6 +130,7 @@ public final class ProvenanceSweep {
             : Optional.empty();
         ItemProvenance.claim(stack, player.getUUID(), player.getGameProfile().getName(),
             LocalDate.now(ZoneOffset.UTC).toEpochDay(), carriage,
+            pIdx.isPresent() ? DifficultyProgression.positionTier(pIdx.getAsInt()) : DifficultyProgression.playerTier(player),
             player.getRandom().nextInt(ItemProvenance.OLD_VARIANTS));
     }
 

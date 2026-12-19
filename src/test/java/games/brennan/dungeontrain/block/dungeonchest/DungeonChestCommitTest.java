@@ -50,7 +50,7 @@ class DungeonChestCommitTest {
     @Test
     void aHeldStackGoesInAFreeSlotThatTakesIt() {
         List<ItemStack> before = empty();
-        List<ItemStack> after = DungeonChestSlots.withHeld(before, new ItemStack(Items.IRON_SWORD));
+        List<ItemStack> after = DungeonChestSlots.withHeld(before, new ItemStack(Items.IRON_SWORD), 1);
         assertTrue(after.get(4).is(Items.IRON_SWORD));
         assertTrue(before.get(4).isEmpty(), "the chest itself is not touched");
     }
@@ -59,11 +59,20 @@ class DungeonChestCommitTest {
     void aHeldStackJoinsTheRestOfItsOwn() {
         List<ItemStack> items = empty();
         items.set(9, new ItemStack(Items.TRIAL_KEY, 3));
-        assertEquals(5, DungeonChestSlots.withHeld(items, new ItemStack(Items.TRIAL_KEY, 2)).get(9).getCount());
+        assertEquals(5, DungeonChestSlots.withHeld(items, new ItemStack(Items.TRIAL_KEY, 2), 1).get(9).getCount());
+    }
+
+    @Test
+    void aHeldStackGoesOnlyInASetThatIsOwned() {
+        List<ItemStack> items = empty();
+        items.set(0, new ItemStack(Items.IRON_HELMET));
+        ItemStack held = new ItemStack(Items.DIAMOND_HELMET);
+        assertTrue(DungeonChestSlots.withHeld(items, held, 1).get(12).isEmpty());
+        assertTrue(DungeonChestSlots.withHeld(items, held, 2).get(12).is(Items.DIAMOND_HELMET));
     }
 
     @Test
     void aHeldStackWithNowhereToGoChangesNothing() {
-        assertTrue(DungeonChestSlots.withHeld(empty(), new ItemStack(Items.DIRT)).stream().allMatch(ItemStack::isEmpty));
+        assertTrue(DungeonChestSlots.withHeld(empty(), new ItemStack(Items.DIRT), 1).stream().allMatch(ItemStack::isEmpty));
     }
 }
