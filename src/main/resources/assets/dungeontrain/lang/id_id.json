@@ -2571,6 +2571,7 @@
   "container.dungeontrain.tribute_chest": "Peti Upeti",
   "gui.dungeontrain.tribute_chest.help": "Brankas Upeti di kereta mengambil isinya dari peti ini",
   "chat.dungeontrain.tribute_chest.not_yours": "Peti ini bukan milikmu",
+  "chat.dungeontrain.tribute_chest.run_only": "Dari sini kamu hanya bisa mengambil kembali barang yang kamu masukkan di permainan ini",
   "chat.dungeontrain.tribute_chest.deposit_only": "Dari sini kamu hanya bisa memasukkan barang",
   "chat.dungeontrain.tribute_chest.look_only": "Dari sini kamu hanya bisa melihat",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Telur Pemunculan Piglin Brute dengan Buckler",

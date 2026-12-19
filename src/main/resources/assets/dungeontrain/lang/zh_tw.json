@@ -2571,6 +2571,7 @@
   "container.dungeontrain.tribute_chest": "貢品箱",
   "gui.dungeontrain.tribute_chest.help": "列車上的貢品寶庫會從這個箱子裡取物",
   "chat.dungeontrain.tribute_chest.not_yours": "這不是你的箱子",
+  "chat.dungeontrain.tribute_chest.run_only": "在這裡只能取回你本局放入的物品",
   "chat.dungeontrain.tribute_chest.deposit_only": "在這裡只能放入物品",
   "chat.dungeontrain.tribute_chest.look_only": "在這裡只能查看",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "持圓盾豬布林蠻兵生怪蛋",

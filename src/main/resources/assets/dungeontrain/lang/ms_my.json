@@ -2571,6 +2571,7 @@
   "container.dungeontrain.tribute_chest": "Peti Ufti",
   "gui.dungeontrain.tribute_chest.help": "Bilik Kebal Ufti di kereta api mengambil isinya dari peti ini",
   "chat.dungeontrain.tribute_chest.not_yours": "Peti ini bukan milik anda",
+  "chat.dungeontrain.tribute_chest.run_only": "Dari sini anda hanya boleh mengambil semula barang yang anda masukkan dalam larian ini",
   "chat.dungeontrain.tribute_chest.deposit_only": "Dari sini anda hanya boleh memasukkan barang",
   "chat.dungeontrain.tribute_chest.look_only": "Dari sini anda hanya boleh melihat",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Telur Kemunculan Piglin Brute dengan Buckler",

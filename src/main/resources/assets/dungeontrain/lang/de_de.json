@@ -2622,6 +2622,7 @@
   "container.dungeontrain.tribute_chest": "Tributtruhe",
   "gui.dungeontrain.tribute_chest.help": "Tribut-Tresore im Zug schöpfen aus dieser Truhe",
   "chat.dungeontrain.tribute_chest.not_yours": "Diese Truhe gehört dir nicht",
+  "chat.dungeontrain.tribute_chest.run_only": "Von hier aus kannst du nur zurücknehmen, was du in diesem Durchlauf hineingelegt hast",
   "chat.dungeontrain.tribute_chest.deposit_only": "Von hier aus kannst du nur Gegenstände hineinlegen",
   "chat.dungeontrain.tribute_chest.look_only": "Von hier aus kannst du nur hineinsehen",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Spawn-Ei für Piglin-Barbar mit Buckler",

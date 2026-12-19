@@ -550,6 +550,20 @@ public final class ModDataAttachments {
         );
 
     /**
+     * What this player has put in their Tribute Chest this run and may still take back
+     * ({@link games.brennan.dungeontrain.tribute.TributeRunDeposits}).
+     *
+     * <p>Serialized so it is saved and rolled back together with the inventory, and <b>no</b>
+     * {@code copyOnDeath}: what a past life left in the chest stays there.</p>
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.tribute.TributeRunDeposits>> TRIBUTE_RUN_DEPOSITS =
+        TYPES.register("tribute_run_deposits",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.tribute.TributeRunDeposits.NONE)
+                .serialize(games.brennan.dungeontrain.tribute.TributeRunDeposits.CODEC)
+                .build()
+        );
+
+    /**
      * Which advancement profile ({@link games.brennan.dungeontrain.player.DifficultyPartition} key) this
      * world's live advancement tree currently mirrors — see
      * {@link games.brennan.dungeontrain.advancement.AdvancementProfiles}. Blank means the legacy (Normal)

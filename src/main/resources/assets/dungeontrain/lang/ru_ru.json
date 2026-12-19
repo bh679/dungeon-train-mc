@@ -2678,6 +2678,7 @@
   "container.dungeontrain.tribute_chest": "Сундук дани",
   "gui.dungeontrain.tribute_chest.help": "Хранилища дани в поезде берут предметы из этого сундука",
   "chat.dungeontrain.tribute_chest.not_yours": "Это не ваш сундук",
+  "chat.dungeontrain.tribute_chest.run_only": "Отсюда можно забрать только то, что вы положили в этом забеге",
   "chat.dungeontrain.tribute_chest.deposit_only": "Отсюда можно только класть предметы",
   "chat.dungeontrain.tribute_chest.look_only": "Отсюда можно только смотреть",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Яйцо призыва пиглина-громилы с баклером",
