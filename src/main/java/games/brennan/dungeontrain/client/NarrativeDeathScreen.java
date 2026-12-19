@@ -57,6 +57,7 @@ import games.brennan.dungeontrain.client.sound.TrainEngineSound;
 import games.brennan.dungeontrain.client.snapshot.DeathBackgroundAssigner;
 import games.brennan.dungeontrain.client.snapshot.DeathPhotoUploads;
 import games.brennan.dungeontrain.client.live.DeathClipBackground;
+import games.brennan.dungeontrain.client.live.LiveStreamController;
 import games.brennan.dungeontrain.client.snapshot.DeathBackgroundPainter;
 import games.brennan.dungeontrain.client.snapshot.RideGalleryScreen;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshot;
@@ -482,6 +483,8 @@ public final class NarrativeDeathScreen extends Screen {
     private static final int HALO_RINGS = 3;
     /** Where every page starts (its kicker), and the gap kept above the footer's buttons when centring. */
     private static final int CONTENT_TOP_Y = 40, CENTRE_FOOT_Y = 40;
+    /** How much lower the pages start for a streamer still on air, whose status line sits under the top bar. */
+    private static final int LIVE_HUD_DROP = 3;
     /** Room between the bottom of the donation page's supporter list and the footer's buttons. */
     private static final int DONATE_LIST_FOOT_GAP = 8;
     private static final float[] HALO_ALPHA = {1.0f, 0.55f, 0.25f};
@@ -1065,7 +1068,7 @@ public final class NarrativeDeathScreen extends Screen {
             // The kicker stays at the top; everything under it is centred in the room above the
             // footer, using where this page's content ended last frame (measured unshifted).
             contentShift = centredShift(page);
-            int y = CONTENT_TOP_Y + contentShift;
+            int y = contentTop() + contentShift;
             switch (page.kind()) {
                 case FALL -> y = drawFall(g, stats, narr, left, contentW, cx, y, mouseX, mouseY);
                 case ECHO -> y = drawEcho(g, stats, cx, contentW, y, mouseX, mouseY);
@@ -3763,6 +3766,10 @@ public final class NarrativeDeathScreen extends Screen {
         return Math.max(0, (this.height - CENTRE_FOOT_Y) - bottom);
     }
 
+    private static int contentTop() {
+        return CONTENT_TOP_Y + (LiveStreamController.get().postMortem() ? LIVE_HUD_DROP : 0);
+    }
+
     private int centredShift(Page page) {
         switch (page.kind()) {
             case ONGOING, DONATE, BROADCAST, CROWD -> { return 0; }
@@ -3771,7 +3778,7 @@ public final class NarrativeDeathScreen extends Screen {
         }
         Integer bottom = contentBottoms.get(currentPage);
         if (bottom == null) return 0;
-        int top = CONTENT_TOP_Y + 14 + TRAIN_GAP;   // where content starts under the kicker
+        int top = contentTop() + 14 + TRAIN_GAP;   // where content starts under the kicker
         int room = (this.height - CENTRE_FOOT_Y) - top;
         int used = bottom - top;
         return Math.max(0, (room - used) / 2);

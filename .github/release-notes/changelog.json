@@ -49014,6 +49014,168 @@
       "released": true,
       "released_in": "v0.2584.0",
       "released_at": "2026-12-19T09:28:56Z"
+    },
+    {
+      "id": "secret-keeps-its-place",
+      "version": "0.2589.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret learns to queue",
+      "summary": "Something secret now keeps to its place in the pile.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z",
+      "pr": 3514
+    },
+    {
+      "id": "something-secret-3512",
+      "version": "0.2586.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret on a short string",
+      "summary": "Something can be let go of, briefly.",
+      "highlights": [],
+      "pr": 3512,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z"
+    },
+    {
+      "id": "something-secret-3515",
+      "version": "0.2588.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret with a conscience",
+      "summary": "Something secret now owns up to what it does on your behalf.",
+      "highlights": [],
+      "pr": 3515,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z"
+    },
+    {
+      "id": "something-secret-longer-reach",
+      "version": "0.2587.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret with a longer reach",
+      "summary": "Something secret now counts from further away.",
+      "highlights": [],
+      "pr": 3513,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z"
+    },
+    {
+      "id": "steadier-footing",
+      "version": "0.2585.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Steadier footing",
+      "summary": "Your feet stay on the train a little more reliably.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z"
+    },
+    {
+      "id": "a-secret-stops-fidgeting",
+      "version": "0.2590.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret stops fidgeting",
+      "summary": "Something can be asked to keep still.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2592.0",
+      "released_at": "2026-12-19T10:44:43Z",
+      "pr": 3516
+    },
+    {
+      "id": "live-eye-hud-redesign",
+      "version": "0.2591.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "A cleaner look for the Live Eye",
+      "summary": "The Live Eye's on-screen display has been redesigned. While you stream, everything now sits in one small card in the corner: that you're live, how many people are watching, and your mic.",
+      "highlights": [
+        "The bars beside the mic follow how loud you speak, so you can see that it's hearing you.",
+        "Your stream preview and the live card line up, each tucked neatly into its corner.",
+        "When space is tight, big viewer counts shorten, like 12k, and the card shrinks to stay clear of your name."
+      ],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2592.0",
+      "released_at": "2026-12-19T10:44:43Z"
+    },
+    {
+      "id": "small-fair-play-item-update",
+      "version": "0.2592.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2592.0",
+      "released_at": "2026-12-19T10:44:43Z"
+    },
+    {
+      "id": "a-secret-shows-its-true-colours",
+      "version": "0.2594.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret shows its true colours",
+      "summary": "Something looks the way it was meant to, for more people.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2594.0",
+      "released_at": "2026-12-19T11:07:08Z",
+      "pr": 3520
+    },
+    {
+      "id": "something-secret-not-the-end",
+      "version": "0.2593.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Not quite the end",
+      "summary": "Something secret no longer ends where it used to.",
+      "highlights": [],
+      "pr": 3519,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2594.0",
+      "released_at": "2026-12-19T11:07:08Z"
     }
   ]
 }

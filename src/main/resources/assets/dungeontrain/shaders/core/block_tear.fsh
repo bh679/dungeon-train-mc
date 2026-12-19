@@ -11,6 +11,7 @@ uniform float LinePx;
 uniform float SparkPx;
 uniform float Time;
 uniform float Alpha;
+uniform float Solid; // above 0: one solid line this many line widths wide, and no sparks
 
 in vec2 texCoord;
 
@@ -49,7 +50,9 @@ void main() {
     // Quick out: the mask's mip levels average the cut. At a level whose texels are at least twice a
     // band across, the box a band round this pixel touches at most 2x2 texels, one under each of its
     // corners: no cut in any of them, nothing to draw here.
+    // No "?:" in this file: Veil reprints shaders without the brackets round one, which changes the sum.
     float band = BAND * LinePx;
+    if (Solid > 0.0) band = Solid * LinePx;
     float lvl = ceil(log2(max(2.0, 2.0 * band)));
     bool near = false;
     for (int dx = -1; dx <= 1; dx += 2) {
@@ -58,6 +61,12 @@ void main() {
         }
     }
     if (!near) discard;
+
+    if (Solid > 0.0) {
+        if (nearestCut(gl_FragCoord.xy, band, max(1.0, band / 3.0)) > 1.0e8) discard;
+        fragColor = vec4(1.0, 1.0, 1.0, Alpha);
+        return;
+    }
 
     float a = 0.0;
     if (nearestCut(gl_FragCoord.xy, LinePx, max(1.0, LinePx / 2.0)) < 1.0e8) {

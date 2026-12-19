@@ -96,7 +96,7 @@ public final class StreamNameTag {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onFrameEnd(RenderFrameEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.screen != null) return;
+        if (mc.level == null || mc.screen != null || !LiveStreamController.get().streaming()) return;
         LiveRecOverlay.guiPass(StreamNameTag::drawHud);
     }
 

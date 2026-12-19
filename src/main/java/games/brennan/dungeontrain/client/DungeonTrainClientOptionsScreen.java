@@ -1286,6 +1286,16 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                                     (btn, id) -> ClientDisplayConfig.setStarLayout(id)),
                     key + ".tip");
 
+            // The perk sky's edge, sparks or one still line: this client's view only, from the next frame.
+            case SKY_EDGE -> Setting.of(
+                    CycleButton.<Boolean>builder(solid -> Component.translatable(key + (solid ? ".solid" : ".sparks")))
+                            .withValues(List.of(false, true))
+                            .withInitialValue(ClientDisplayConfig.isSolidSkyEdge())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, solid) -> ClientDisplayConfig.setSolidSkyEdge(solid)),
+                    key + ".tip");
+
             // One Perks effect, one per perk, or one per perk until there are 4: this client's view only,
             // shown from the next frame.
             case PERK_EFFECTS -> Setting.of(
