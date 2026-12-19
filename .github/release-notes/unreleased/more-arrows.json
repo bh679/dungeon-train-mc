@@ -1,0 +1,16 @@
+{
+  "id": "more-arrows",
+  "version": "0.2577.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "New arrows to find",
+  "summary": "Some of the arrows you find on the train now do something different.",
+  "highlights": [],
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
