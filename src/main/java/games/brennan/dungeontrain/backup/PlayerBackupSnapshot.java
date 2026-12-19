@@ -171,7 +171,7 @@ public final class PlayerBackupSnapshot {
     }
 
     /** A {@code SimpleContainer#createTag} list (each entry an item tag with a {@code Slot} byte). */
-    static JsonArray stacksFromSavedList(ListTag list) {
+    public static JsonArray stacksFromSavedList(ListTag list) {
         JsonArray out = new JsonArray();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i).copy();

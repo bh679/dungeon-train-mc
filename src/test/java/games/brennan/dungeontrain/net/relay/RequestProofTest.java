@@ -81,7 +81,7 @@ class RequestProofTest {
     void everyListedPathIsSentWithAProof(@TempDir Path dir) {
         RelayOutbox box = outbox(dir.resolve("o.json"));
         for (String path : RelayOutbox.PROOF_PATHS) box.enqueue(path, BODY);
-        assertEquals(5, sent.size());
+        assertEquals(RelayOutbox.PROOF_PATHS.size(), sent.size());
         for (String body : sent) {
             JsonObject o = JsonParser.parseString(body).getAsJsonObject();
             assertEquals("r1", o.get("id").getAsString(), "the rest of the body is kept");
@@ -107,7 +107,7 @@ class RequestProofTest {
         for (String path : RelayOutbox.PROOF_PATHS) box.enqueue(path, BODY);
         box.flush();
         assertTrue(sent.get(0).contains(SECRET));
-        assertEquals(5, box.pendingCount());
+        assertEquals(RelayOutbox.PROOF_PATHS.size(), box.pendingCount());
         String stored = Files.readString(file);
         assertFalse(stored.contains(SECRET) || stored.contains("proof"), stored);
     }

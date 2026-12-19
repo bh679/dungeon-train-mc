@@ -87,7 +87,7 @@ public final class RelayOutbox {
             "/telemetry/death-inventory", "/telemetry/builder-time", "/telemetry/portal-stats");
     /** Paths whose POST carries the player's proof when there is one ({@link RequestProof}), added as it is sent. */
     static final Set<String> PROOF_PATHS = Set.of(
-            "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack",
+            "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack", "/chest/change",
             InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH);
     /** Paths whose 403 means "send it with a proof": held for a later try, not dropped. */
     static final Set<String> HELD_ON_403_PATHS = Set.of(InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH);

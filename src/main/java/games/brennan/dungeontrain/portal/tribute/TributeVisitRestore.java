@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.event.PlayerJoinEvents;
@@ -187,7 +188,7 @@ public final class TributeVisitRestore {
     }
 
     private static void setChest(ServerPlayer player, ListTag chest) {
-        player.getEnderChestInventory().fromTag(chest, player.registryAccess());
+        ChestWrites.write(player, "tribute restore", () -> player.getEnderChestInventory().fromTag(chest, player.registryAccess()));
         TributeVisitChest.checkpoint(player);
     }
 

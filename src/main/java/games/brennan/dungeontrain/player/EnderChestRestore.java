@@ -2,10 +2,10 @@ package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.net.relay.InventoryRestoreClient.EnderChest;
 import games.brennan.dungeontrain.net.relay.InventoryRestoreClient.Stack;
-import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerPlayer;
@@ -82,11 +82,11 @@ public final class EnderChestRestore {
             if (!stack.isEmpty()) targets.add(Map.entry(s.slot(), stack));
         }
         Plan<ItemStack> plan = plan(targets, live.getContainerSize(), live::getItem, ItemStack::isEmpty);
-        for (Map.Entry<Integer, ItemStack> e : plan.placements().entrySet()) live.setItem(e.getKey(), e.getValue());
+        ChestWrites.write(player, "restore", () -> plan.placements().forEach(live::setItem));
         displacedOut.addAll(plan.displaced());
         ReopenedEnderChest.rebase(player);
         try {
-            EnderChestStore.checkpoint(player);
+            ChestWrites.checkpoint(player);
         } catch (RuntimeException | LinkageError e) {
             // ECP saves again at logout; this only makes it crash-proof sooner.
             LOGGER.warn("[DungeonTrain] Ender Chest restore: ECP checkpoint failed: {}", e.toString());

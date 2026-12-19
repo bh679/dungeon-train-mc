@@ -49144,6 +49144,38 @@
       "released": true,
       "released_in": "v0.2592.0",
       "released_at": "2026-12-19T10:44:43Z"
+    },
+    {
+      "id": "a-secret-shows-its-true-colours",
+      "version": "0.2594.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret shows its true colours",
+      "summary": "Something looks the way it was meant to, for more people.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2594.0",
+      "released_at": "2026-12-19T11:07:08Z",
+      "pr": 3520
+    },
+    {
+      "id": "something-secret-not-the-end",
+      "version": "0.2593.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Not quite the end",
+      "summary": "Something secret no longer ends where it used to.",
+      "highlights": [],
+      "pr": 3519,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2594.0",
+      "released_at": "2026-12-19T11:07:08Z"
     }
   ]
 }

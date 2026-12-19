@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.provenance;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.hack.HackContainerCheck;
 import games.brennan.dungeontrain.hack.HackReports;
 import net.minecraft.server.MinecraftServer;
@@ -74,7 +75,7 @@ public final class HackSweep {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (player instanceof FakePlayer || RunIntegrity.isOffRecord(player)) continue;
                 checkAll(flags, player, player.getInventory());
-                checkAll(flags, player, player.getEnderChestInventory());
+                ChestWrites.write(player, "hack sweep", () -> checkAll(flags, player, player.getEnderChestInventory()));
                 checkDeep(flags, player, player.containerMenu.getCarried());
             }
         } catch (Throwable t) {

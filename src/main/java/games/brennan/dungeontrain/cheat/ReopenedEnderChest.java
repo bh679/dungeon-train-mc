@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.cheat;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.BackpackContents;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.market.MarketGive;
@@ -60,25 +61,6 @@ public final class ReopenedEnderChest {
 
     // ---- events ------------------------------------------------------------------------------------
 
-    /** A check at HIGHEST, so EnderChestPersistence (NORMAL) only ever writes a chest that passed it. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onSave(PlayerEvent.SaveToFile event) {
-        if (event.getEntity() instanceof ServerPlayer player) commit(player);
-    }
-
-    /** Logout writes the chest before the player is saved. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        commit(player);
-        STATES.remove(player.getUUID());
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onGameMode(PlayerEvent.PlayerChangeGameModeEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) commit(player);
-    }
-
     /** After EnderChestPersistence (LOW) swapped in the new game mode's chest. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGameModeChanged(PlayerEvent.PlayerChangeGameModeEvent event) {
@@ -89,7 +71,7 @@ public final class ReopenedEnderChest {
 
     @SubscribeEvent
     public static void onMenuClosed(PlayerContainerEvent.Close event) {
-        if (event.getEntity() instanceof ServerPlayer player) check(player);
+        if (event.getEntity() instanceof ServerPlayer player) ChestWrites.write(player, "menu closed", () -> check(player));
     }
 
     @SubscribeEvent
@@ -119,6 +101,11 @@ public final class ReopenedEnderChest {
         STATES.put(player.getUUID(), new State(stacks(player), left, EnderChestLockBridge.slotKey(player, mode)));
     }
 
+    /** {@code player} is leaving, and their chest is committed. */
+    public static void forget(ServerPlayer player) {
+        STATES.remove(player.getUUID());
+    }
+
     /** The chest may be about to change slots, which writes it: {@link #commit} it first if it will. */
     public static void beforeSwap(ServerPlayer player) {
         State s = STATES.get(player.getUUID());
@@ -141,8 +128,11 @@ public final class ReopenedEnderChest {
 
     // ---- the check ---------------------------------------------------------------------------------
 
-    /** {@link #check}, then put what is left to spend on disk: the chest is about to be written too. */
-    private static void commit(ServerPlayer player) {
+    /**
+     * {@link #check}, then put what is left to spend on disk: the chest is about to be written too. Called by
+     * {@code chest.ChestSequence}, so EnderChestPersistence only ever writes a chest that passed it.
+     */
+    public static void commit(ServerPlayer player) {
         check(player);
         State s = STATES.get(player.getUUID());
         if (s == null) return;
