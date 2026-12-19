@@ -3158,6 +3158,8 @@
   "chat.dungeontrain.time.year.other": "%s 年",
   "advancements.dungeontrain.hidden_description": "？？？",
   "advancements.dungeontrain.disqualified_this_life": "这一世已经无缘了。",
+  "advancements.dungeontrain.lost_to.converted_mob": "你转化的生物%s杀死了%s",
+  "advancements.dungeontrain.lost_to.summoned_mob": "你召唤的生物%s杀死了%s",
   "advancements.dungeontrain.multiplayer_locked": "仅限单人游戏。与他人一起游玩时无法获得。",
   "advancements.dungeontrain.track.click": "点击追踪",
   "chat.dungeontrain.track.summary": "正在追踪 %s——如果本轮已无法达成，会提醒你。",

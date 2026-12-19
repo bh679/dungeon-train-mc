@@ -12,9 +12,10 @@ import org.slf4j.Logger;
 
 /**
  * The "Pacifist" chain — three carriage-distance milestones (100 / 250 / 1000)
- * granted only when the player has dealt zero damage to anything this life.
+ * granted only when the player has harmed nobody this life: no damage dealt, and no kill by a mob
+ * they summoned or converted.
  * Mirrors the {@code carts_100} counter used everywhere else, gated by
- * {@link games.brennan.dungeontrain.player.PlayerRunState#damageDealt()} —
+ * {@link games.brennan.dungeontrain.player.PlayerRunState#harmedNobody()} —
  * both reset together on death, so the tiers become reachable again each
  * fresh life.
  *
@@ -57,24 +58,24 @@ public final class PacifistAdvancement {
     /**
      * Pure gating decision, split out so it can be unit-tested without a
      * {@link ServerPlayer}. Grant when the player has traversed at least
-     * {@code threshold} carriages this life AND has dealt zero damage this life.
+     * {@code threshold} carriages this life AND has harmed nobody this life.
      */
-    static boolean shouldGrant(int travelledCarriagesAbs, double damageDealtThisRun, int threshold) {
-        return travelledCarriagesAbs >= threshold && damageDealtThisRun == 0.0;
+    static boolean shouldGrant(int travelledCarriagesAbs, boolean harmedNobody, int threshold) {
+        return travelledCarriagesAbs >= threshold && harmedNobody;
     }
 
     /**
      * Evaluate every tier for {@code player} and award any that are newly met.
-     * Cheap in the common case: a single damage check short-circuits before
-     * touching the advancement manager once the player has dealt any damage
+     * Cheap in the common case: a single check short-circuits before
+     * touching the advancement manager once the player has harmed anything
      * this life.
      *
      * @param travelledCarriagesAbs {@code Math.abs(PlayerRunState.travelledCarriageIndex())}
      *                              — the same value {@code carts_100} keys off.
-     * @param damageDealtThisRun    {@code PlayerRunState.damageDealt()} for this life.
+     * @param harmedNobody          {@code PlayerRunState.harmedNobody()} for this life.
      */
-    public static void checkAndGrant(ServerPlayer player, int travelledCarriagesAbs, double damageDealtThisRun) {
-        if (damageDealtThisRun != 0.0) return;
+    public static void checkAndGrant(ServerPlayer player, int travelledCarriagesAbs, boolean harmedNobody) {
+        if (!harmedNobody) return;
         for (Tier tier : TIERS) {
             if (travelledCarriagesAbs >= tier.threshold()) {
                 grant(player, tier.id());

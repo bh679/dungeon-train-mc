@@ -53,7 +53,7 @@ final class PlayerRunStateNapExtrasTest {
     private static final Set<String> IN_CODEC = Set.of("uniqueChests", "cartsSinceDeath",
         "cartsBackwardSinceDeath", "travelledCarriageIndex", "mobKills", "distanceBlocks", "containersOpened",
         "booksReadCount", "weaponKills", "playerKills", "damageDealt", "damageTaken", "encounteredMobs",
-        "befriendedMobs", "trainTimeTicks");
+        "befriendedMobs", "trainTimeTicks", "minionKill");
     private static final Set<String> IN_NAP_EXTRAS = Set.of("echoesKilled", "echoesMet", "carriagesSinceChest",
         "maxCarriagesNoChest", "killedMobs", "narrativeLetters", "booksWrittenCount", "ownShelfBoostPending",
         "deathNotesWritten", "loveNotesWritten", "photosTaken", "photosTributed", "photosPassengers",
