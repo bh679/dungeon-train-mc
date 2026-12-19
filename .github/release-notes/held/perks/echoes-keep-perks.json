@@ -1,10 +1,10 @@
 {
   "id": "echoes-keep-perks",
-  "version": "0.2587.0",
+  "version": "0.2592.0",
   "type": "feat",
   "tags": [
     "feature",
-    "ui",
+    "mobs",
     "balance"
   ],
   "title": "Echoes keep their perks",
