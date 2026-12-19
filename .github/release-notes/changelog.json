@@ -48997,6 +48997,23 @@
       "released": true,
       "released_in": "v0.2583.0",
       "released_at": "2026-12-19T09:09:00Z"
+    },
+    {
+      "id": "live-viewer-option",
+      "version": "0.2584.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Bring back a hidden Live viewer",
+      "summary": "Wearing a TV but not seeing the stream? The Live viewer may be switched off. There is now a Live viewer switch in the Stream options, and chat tells you how to bring it back when you put on a TV while it is hidden.",
+      "highlights": [],
+      "pr": 3510,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2584.0",
+      "released_at": "2026-12-19T09:28:56Z"
     }
   ]
 }
