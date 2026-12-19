@@ -50,7 +50,9 @@ void main() {
     // Quick out: the mask's mip levels average the cut. At a level whose texels are at least twice a
     // band across, the box a band round this pixel touches at most 2x2 texels, one under each of its
     // corners: no cut in any of them, nothing to draw here.
-    float band = (Solid > 0.0 ? Solid : BAND) * LinePx;
+    // No "?:" in this file: Veil reprints shaders without the brackets round one, which changes the sum.
+    float band = BAND * LinePx;
+    if (Solid > 0.0) band = Solid * LinePx;
     float lvl = ceil(log2(max(2.0, 2.0 * band)));
     bool near = false;
     for (int dx = -1; dx <= 1; dx += 2) {
