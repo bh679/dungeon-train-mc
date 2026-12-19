@@ -521,6 +521,21 @@ public final class TributeTvVisit {
     }
 
     /**
+     * The fullscreen button under the TV pressed: whatever the TV shows comes up on the window, the perks
+     * menu or the recap ({@link #leaveZoom} takes it back down). {@code false} when it is not this visit's TV.
+     */
+    public static boolean pressFullscreen(BlockPos tv) {
+        if (!ownsClick(tv)) return false;
+        Minecraft.getInstance().setScreen(texture.screen());
+        return true;
+    }
+
+    /** Whether {@code screen} is up on the window right now, lifted off this visit's TV. */
+    public static boolean isLifted(Screen screen) {
+        return phase == Phase.WATCHING && zoomed() && texture.screen() == screen;
+    }
+
+    /**
      * Next Screen pressed on the perks menu while it shows on the TV: the TV switches to the recap.
      * {@code false} when {@code perks} is not the menu this visit is showing, so the menu closes as usual.
      */

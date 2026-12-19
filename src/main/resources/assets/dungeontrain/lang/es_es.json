@@ -1056,6 +1056,8 @@
   "chat.dungeontrain.familiar_photo.tributed.3": "%s pagó tributo a esta. La tomaste tú.",
   "jade.dungeontrain.photo_frame.photographer": "Foto de %s",
   "config.jade.plugin_dungeontrain.photo_frame_photographer": "Fotógrafo del marco de fotos",
+  "jade.dungeontrain.tribute_tv.next_button": "Botón Siguiente",
+  "jade.dungeontrain.tribute_tv.fullscreen_button": "Botón de pantalla completa",
   "item.dungeontrain.shared_photo.by": "Foto de %s",
   "item.dungeontrain.random_playerphoto": "Foto de jugador aleatoria",
   "item.dungeontrain.found_photograph": "Fotografía",

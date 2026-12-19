@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import snownee.jade.api.BlockAccessor;
@@ -26,7 +27,8 @@ import snownee.jade.api.WailaPlugin;
  * player is live ({@link LiveEyeJadeClient}), and hides infested blocks behind their host block for
  * survival players ({@link InfestedBlockJadeClient}), shows nothing for blocks the constellation
  * patch hides ({@link ConstellationHiddenJadeClient}), and names who took the photo in a photo frame
- * ({@link PhotoFrameJadeProvider}).</p>
+ * ({@link PhotoFrameJadeProvider}), and names the buttons under a tribute TV
+ * ({@link TributeTvButtonJadeProvider}).</p>
  *
  * <p>Optional: Jade finds this class by its {@link WailaPlugin} annotation, so nothing loads it — or
  * any Jade class — when Jade is not installed.</p>
@@ -47,6 +49,7 @@ public final class LiveEyeJadePlugin implements IWailaPlugin {
         InfestedBlockJadeClient.register(registration);
         ConstellationHiddenJadeClient.register(registration);
         registration.registerBlockComponent(PhotoFrameJadeProvider.INSTANCE, PhotographFrameBlock.class);
+        registration.registerBlockComponent(TributeTvButtonJadeProvider.INSTANCE, ButtonBlock.class);
     }
 
     enum LiveEyeProvider implements IServerDataProvider<BlockAccessor> {

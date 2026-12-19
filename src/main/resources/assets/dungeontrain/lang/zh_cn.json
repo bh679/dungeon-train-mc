@@ -1020,6 +1020,8 @@
   "chat.dungeontrain.familiar_photo.tributed.3": "%s为这一张献上了供奉。它是你拍的。",
   "jade.dungeontrain.photo_frame.photographer": "拍摄者：%s",
   "config.jade.plugin_dungeontrain.photo_frame_photographer": "相框照片拍摄者",
+  "jade.dungeontrain.tribute_tv.next_button": "下一页按钮",
+  "jade.dungeontrain.tribute_tv.fullscreen_button": "全屏按钮",
   "item.dungeontrain.shared_photo.by": "%s拍摄的照片",
   "item.dungeontrain.random_playerphoto": "随机玩家照片",
   "item.dungeontrain.found_photograph": "照片",

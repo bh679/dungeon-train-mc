@@ -1020,6 +1020,8 @@
   "chat.dungeontrain.familiar_photo.tributed.3": "%s 님이 이 한 장에 공물을 바쳤다. 네가 찍은 것이다.",
   "jade.dungeontrain.photo_frame.photographer": "촬영: %s",
   "config.jade.plugin_dungeontrain.photo_frame_photographer": "사진 액자 촬영자",
+  "jade.dungeontrain.tribute_tv.next_button": "다음 버튼",
+  "jade.dungeontrain.tribute_tv.fullscreen_button": "전체 화면 버튼",
   "item.dungeontrain.shared_photo.by": "%s 님의 사진",
   "item.dungeontrain.random_playerphoto": "무작위 플레이어 사진",
   "item.dungeontrain.found_photograph": "사진",
