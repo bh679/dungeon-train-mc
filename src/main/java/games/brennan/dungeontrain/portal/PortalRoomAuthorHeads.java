@@ -6,7 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.authlib.properties.Property;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.relay.BookAuthorsClient;
-import games.brennan.dungeontrain.train.HeadProfiles;
+import games.brennan.dungeonperks.perks.util.HeadProfiles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;

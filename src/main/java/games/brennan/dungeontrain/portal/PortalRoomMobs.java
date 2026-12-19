@@ -226,7 +226,7 @@ public final class PortalRoomMobs {
 
     /** True when a retiring volume should take {@code entity} with it. */
     private static boolean sweepable(Entity entity, BoundingBox box) {
-        if (games.brennan.dungeontrain.perks.effects.warlock.minion.Minions.isMinion(entity)) return false; // it teleports to its owner
+        if (games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(entity)) return false; // it teleports to its owner
         if (entity.getRootVehicle().getSelfAndPassengers().anyMatch(e -> e instanceof Player)) {
             return false;
         }

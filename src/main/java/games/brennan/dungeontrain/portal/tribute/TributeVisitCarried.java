@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import games.brennan.dungeonperks.perks.registry.PerkAttachments;
 import games.brennan.dungeontrain.compat.BackpackContents;
-import games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewStand;
-import games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewing;
-import games.brennan.dungeontrain.registry.ModDataAttachments;
+import games.brennan.dungeonperks.perks.effects.alchemist.PocketBrewStand;
+import games.brennan.dungeonperks.perks.effects.alchemist.PocketBrewing;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -37,7 +37,7 @@ final class TributeVisitCarried {
     /** Take what {@code player} carries: a record holds it, so this is a second copy. */
     static void takeAway(ServerPlayer player) {
         putBack(player, new CompoundTag());
-        player.removeData(ModDataAttachments.POCKET_BREWING.get());
+        player.removeData(PerkAttachments.POCKET_BREWING.get());
     }
 
     static CompoundTag capture(ServerPlayer player) {
@@ -62,7 +62,7 @@ final class TributeVisitCarried {
         BackpackContents.load(player, carried.getCompound("backpack"), registries);
         if (carried.contains("brewing")) {
             PocketBrewStand.CODEC.parse(ops(registries), carried.get("brewing")).result()
-                .ifPresent(stand -> player.setData(ModDataAttachments.POCKET_BREWING.get(), stand));
+                .ifPresent(stand -> player.setData(PerkAttachments.POCKET_BREWING.get(), stand));
         }
         for (ItemStack stack : parse(carried.getList("loose", Tag.TAG_COMPOUND), registries)) {
             player.getInventory().placeItemBackInInventory(stack);

@@ -234,7 +234,8 @@ def build_bundle() -> tuple[dict, list[str]]:
                    button_highlighted=png_uri(tex.mc_img("assets/minecraft/textures/gui/sprites/widget/button_highlighted.png")),
                    dirt=png_uri(square(tex.mc_img("assets/minecraft/textures/block/dirt.png"))))
     # DT's tab-complete frame (AdvancementTileDecor), read from the working tree like DT's item sprites.
-    dt_spr = REPO / "src/main/resources/assets/dungeontrain/textures/gui/sprites/advancements"
+    # These are the templates StarFrameSpriteSource recolours in game; the editor shows them as they are.
+    dt_spr = REPO / "src/main/resources/assets/dungeontrain/textures/gui/star_frame"
     for state in ("unobtained", "obtained"):
         sprites[f"tab_complete_frame_{state}"] = png_uri(Image.open(dt_spr / f"tab_complete_frame_{state}.png").convert("RGBA"))
 

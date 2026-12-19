@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.live.deathpages;
 
-import games.brennan.dungeontrain.client.DeathScreenText;
+import games.brennan.dungeonperks.client.perks.draw.DeathScreenText;
 import games.brennan.dungeontrain.client.live.life.LiveDeathStory;
 import games.brennan.dungeontrain.client.live.life.LiveDeathStory.Story;
 import games.brennan.dungeontrain.client.live.life.LiveLifeStats;

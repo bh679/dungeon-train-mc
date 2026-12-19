@@ -1,7 +1,9 @@
 package games.brennan.dungeontrain.perks.tier1;
 
+import games.brennan.dungeonperks.perks.tier1.*;
+
 import games.brennan.dungeontrain.difficulty.ItemStatLevelScaling;
-import games.brennan.dungeontrain.perks.tier1.CraftLevelStats.StatRange;
+import games.brennan.dungeonperks.perks.tier1.CraftLevelStats.StatRange;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.Bootstrap;

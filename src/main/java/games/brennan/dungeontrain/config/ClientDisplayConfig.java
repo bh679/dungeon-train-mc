@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.config;
 
 import games.brennan.dungeontrain.narrative.ReadingLanguages;
-import games.brennan.dungeontrain.perks.PerkEffectsView;
+import games.brennan.dungeonperks.perks.PerkEffectsView;
 import games.brennan.dungeontrain.client.BookAuthorChatSyncClient;
 import games.brennan.dungeontrain.client.moty.ModOfTheYear;
 import games.brennan.dungeontrain.client.PetProtectionSyncClient;
@@ -329,6 +329,7 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<ContentMode> CONTENT_MODE;
     public static final ModConfigSpec.BooleanValue DEV_CHAT_ENABLED;
     public static final ModConfigSpec.BooleanValue PUBLIC_POSTS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> SOCIALS_OFF;
     /**
      * The config deviation the player last chose to keep, as a stable signature (see
      * {@code ConfigDeviationPromptHandler}). Empty when they have never dismissed the launch
@@ -533,6 +534,7 @@ public final class ClientDisplayConfig {
         CONTENT_MODE = pair.getLeft().contentMode;
         DEV_CHAT_ENABLED = pair.getLeft().devChatEnabled;
         PUBLIC_POSTS = pair.getLeft().publicPosts;
+        SOCIALS_OFF = pair.getLeft().socialsOff;
         CUSTOM_CONTENT_PREFERENCE = pair.getLeft().customContentPreference;
         CUSTOM_CONTENT_LAST_ANSWER = pair.getLeft().customContentLastAnswer;
         NEW_RUN_DIFFICULTY = pair.getLeft().newRunDifficulty;
@@ -916,6 +918,12 @@ public final class ClientDisplayConfig {
                          "them off Discord and the socials. A switch on the first-launch consent card (on for Adult,",
                          "off for Kid) and an Options row; synced to the server and the relay.")
                 .define("publicPosts", true);
+        ModConfigSpec.ConfigValue<List<? extends String>> socialsOff = b
+                .comment("The platforms you keep off, from Options -> Dungeon Train... -> Account -> Socials: for example",
+                         "\"kick:stream\" (your Live Eye stream never goes to our Kick) or \"instagram:post\" (nothing of",
+                         "yours is posted to our Instagram). Synced to the relay. Empty = everything is on.")
+                .defineListAllowEmpty("socialsOff", () -> List.<String>of(), () -> "",
+                        o -> o instanceof String);
         b.pop();
 
         b.push("customContent");
@@ -1171,7 +1179,7 @@ public final class ClientDisplayConfig {
                 sharedBooksRead, sharedBooksLanguages, sharedBooksGameLanguageWeight,
                 deathScreenLastNps, deathFormAnsweredIds, deathFormMutedIds,
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
-                politicalFilter, contentMode, devChatEnabled, publicPosts, customContentPreference,
+                politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
@@ -2467,6 +2475,18 @@ public final class ClientDisplayConfig {
         PUBLIC_POSTS.save();
     }
 
+    /** The platform switches that are off ({@code SocialPlatform#key}); empty pre-load, like an untouched install. */
+    public static List<String> socialsOff() {
+        return isLoaded() ? List.copyOf(SOCIALS_OFF.get()) : List.of();
+    }
+
+    /** Persist the platform switches that are off. Idempotent; no-op pre-load. */
+    public static void setSocialsOff(List<String> off) {
+        if (!isLoaded() || socialsOff().equals(off)) return;
+        SOCIALS_OFF.set(List.copyOf(off));
+        SOCIALS_OFF.save();
+    }
+
     // ----- Custom Train Editor content prompt (see CustomContentPromptClient) -----
 
     /**
@@ -2767,6 +2787,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.EnumValue<ContentMode> contentMode,
             ModConfigSpec.BooleanValue devChatEnabled,
             ModConfigSpec.BooleanValue publicPosts,
+            ModConfigSpec.ConfigValue<List<? extends String>> socialsOff,
             ModConfigSpec.EnumValue<CustomContentPreference> customContentPreference,
             ModConfigSpec.EnumValue<CustomContentPreference> customContentLastAnswer,
             ModConfigSpec.ConfigValue<String> configDeviationAcknowledged,

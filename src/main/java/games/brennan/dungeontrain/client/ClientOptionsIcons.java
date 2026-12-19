@@ -1,8 +1,10 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.SettingsRowList.Icon;
 import games.brennan.dungeontrain.registry.ModItems;
+import games.brennan.dungeontrain.client.social.SocialPlatform;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -91,9 +93,10 @@ final class ClientOptionsIcons {
             case CATCH_UP_BURST -> Icon.item(Items.MINECART);
             case DROP_UNTOUCHED_WORLD_GEN -> Icon.item(Items.GRASS_BLOCK);
             case STAR_LAYOUT -> Icon.item(Items.NETHER_STAR);
-            case PERK_EFFECTS -> Icon.item(ModItems.COSMIC_APPLE.get());
+            case PERK_EFFECTS -> Icon.item(PerkItems.COSMIC_APPLE.get());
 
             case LIVESTREAM -> Icon.item(ModItems.LIVE_HEADPIECE.get());
+            case STREAM_PLATFORMS -> new SocialPlatformRow.Mark(SocialPlatform.TWITCH);
             case FFMPEG -> Icon.item(Items.HOPPER);
             case STREAM_GUI -> Icon.item(Items.ITEM_FRAME);
             case STREAM_CHAT -> Icon.item(Items.OAK_SIGN);
@@ -126,7 +129,7 @@ final class ClientOptionsIcons {
             case HEAD_VIEWER_SIZE_STREAMING -> Icon.item(Items.TINTED_GLASS);
             // Section titles are drawn as captions; they have no icon.
             case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,
-                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalArgumentException(row + " is a heading");
+                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_SOCIALS, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalArgumentException(row + " is a heading");
 
             case SCALE_ALL -> ACCESSIBILITY;
             case SCALE_WORLDSPACE -> Icon.item(Items.FILLED_MAP);
@@ -148,7 +151,7 @@ final class ClientOptionsIcons {
             // Tributes are paid in emeralds.
             case TRIBUTE_WEBHOOK -> Icon.item(Items.EMERALD);
 
-            case DISCORD_ACCOUNT, TWITCH_ACCOUNT, PERFORMANCE_TIPS, MOD_SETTINGS ->
+            case DISCORD_ACCOUNT, TWITCH_ACCOUNT, SOCIAL_PLATFORMS, PERFORMANCE_TIPS, MOD_SETTINGS ->
                     throw new IllegalArgumentException(row + " is expanded into several rows and has no icon of its own");
         };
     }

@@ -11,7 +11,7 @@ import games.brennan.dungeontrain.nap.NapBoundWorld;
 import games.brennan.dungeontrain.nap.NapSlot;
 import games.brennan.dungeontrain.nap.NapSnapshot;
 import games.brennan.dungeontrain.nap.NapStore;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;

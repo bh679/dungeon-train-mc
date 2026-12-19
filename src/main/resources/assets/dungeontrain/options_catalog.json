@@ -21,10 +21,6 @@
               "name": "Developer chat"
             },
             {
-              "id": "public-posts",
-              "name": "Public posts"
-            },
-            {
               "id": "book-author-chat",
               "name": "Book Author Chat"
             },
@@ -99,6 +95,10 @@
               "name": "Discord status"
             },
             {
+              "id": "public-posts",
+              "name": "Public posts"
+            },
+            {
               "id": "tribute-webhook",
               "name": "Discord webhooks"
             }
@@ -167,6 +167,10 @@
             {
               "id": "livestream",
               "name": "Livestreaming"
+            },
+            {
+              "id": "stream-platforms",
+              "name": "Where you stream"
             },
             {
               "id": "stream-gui",

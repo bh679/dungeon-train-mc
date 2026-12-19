@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.client.videos;
 
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;

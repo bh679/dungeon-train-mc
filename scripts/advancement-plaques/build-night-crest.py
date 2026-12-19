@@ -3,7 +3,7 @@
 advancements (each tab's tab-complete, the Everything Burrito, It's Not That Simple).
 
 All of it is DT's own art, drawn here from scratch plus DT's star frame
-(sprites/advancements/tab_complete_frame_obtained.png). Advancement Plaques is CC BY-NC-ND, so
+(star_frame/tab_complete_frame_obtained.png). Advancement Plaques is CC BY-NC-ND, so
 nothing of its textures is copied or recoloured; the mixin only points its draw calls at these.
 
 Writes into assets/dungeontrain/textures/gui/plaque/:
@@ -26,7 +26,7 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 TEX = ROOT / "src/main/resources/assets/dungeontrain/textures/gui"
-STAR_FRAME = TEX / "sprites/advancements/tab_complete_frame_obtained.png"
+STAR_FRAME = TEX / "star_frame/tab_complete_frame_obtained.png"
 OUT = TEX / "plaque"
 
 NAVY = (20, 26, 64, 255)

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.compat;
 
+import games.brennan.dungeonperks.perks.compat.FineInstantSlide;
 import io.github.mortuusars.exposure.Exposure;
 import io.github.mortuusars.exposure.world.camera.frame.Frame;
 import io.github.mortuusars.exposure.world.item.PhotographItem;

@@ -1,9 +1,15 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
+import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.portal.tribute.TributeTvButton;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -13,6 +19,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The client events a tribute room visit rides on: the frame it draws its TV picture in, the tick, a
@@ -131,18 +138,33 @@ public final class TributeTvClientEvents {
     }
 
     /**
-     * The button under a tribute TV ({@code TributeTvButton}): Next Screen on that TV's picture. Not
-     * cancelled, so the server still presses the button (its click and its pulse).
+     * A button under a tribute TV ({@code TributeTvButton}): Next Screen on that TV's picture, or the
+     * picture up fullscreen. Not cancelled, so the server still presses the button (its click and its pulse).
      */
     private static boolean pressedTvButton(PlayerInteractEvent.RightClickBlock event) {
-        net.minecraft.world.level.block.state.BlockState state = event.getLevel().getBlockState(event.getPos());
         // One hand's pass: a button takes the main hand's use, so the off hand never asks again.
         if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return false;
-        if (!games.brennan.dungeontrain.portal.tribute.TributeTvButton.isButton(state)) return false;
-        if (state.getValue(net.minecraft.world.level.block.ButtonBlock.FACE) != net.minecraft.world.level.block.state.properties.AttachFace.WALL) return false;
-        net.minecraft.core.BlockPos tv = games.brennan.dungeontrain.portal.tribute.TributeTvButton.tvAbove(
-            event.getPos(), state.getValue(net.minecraft.world.level.block.ButtonBlock.FACING));
-        return TributeTvVisit.pressNext(tv) || TributeTvShowcase.pressNext(tv);
+        BlockState state = event.getLevel().getBlockState(event.getPos());
+        BlockPos tv = showingTvAbove(event.getPos(), state);
+        if (tv == null) return false;
+        if (TributeTvButton.isNextButton(state)) return TributeTvVisit.pressNext(tv) || TributeTvShowcase.pressNext(tv);
+        // Next tick, as a click on the TV: opening a screen from inside the click event would cut it short.
+        Minecraft.getInstance().tell(() -> {
+            if (!TributeTvVisit.pressFullscreen(tv)) TributeTvShowcase.pressFullscreen(tv);
+        });
+        return true;
+    }
+
+    /**
+     * The showing TV that the button {@code state} at {@code pos} works, or null when it is not one of the
+     * two TV buttons or no tribute TV is showing above it: then it is any other button.
+     */
+    @Nullable
+    public static BlockPos showingTvAbove(BlockPos pos, BlockState state) {
+        if (!TributeTvButton.isNextButton(state) && !TributeTvButton.isFullscreenButton(state)) return null;
+        if (state.getValue(ButtonBlock.FACE) != AttachFace.WALL) return null;
+        BlockPos tv = TributeTvButton.tvAbove(pos, state.getValue(ButtonBlock.FACING));
+        return TributeTvVisit.ownsClick(tv) || TributeTvShowcase.ownsClick(tv) ? tv : null;
     }
 
     /**

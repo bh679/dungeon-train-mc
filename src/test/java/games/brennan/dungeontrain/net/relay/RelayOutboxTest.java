@@ -157,11 +157,11 @@ class RelayOutboxTest {
         Path file = dir.resolve("outbox.json");
         RecordingBatchSender batch = new RecordingBatchSender(200);
         RelayOutbox box = outbox(file, NOOP_SENDER, batch, () -> 1_000L);
-        games.brennan.dungeontrain.perks.PerksGate.setTestWorldForTests(true);
+        games.brennan.dungeonperks.perks.PerksGate.setTestWorldForTests(true);
         try {
             box.enqueue("/telemetry/run-summary", "{\"a\":1}");
         } finally {
-            games.brennan.dungeontrain.perks.PerksGate.setTestWorldForTests(false);
+            games.brennan.dungeonperks.perks.PerksGate.setTestWorldForTests(false);
         }
         assertEquals(0, batch.urls.size(), "Test mode is off the record: nothing is sent");
         assertEquals(0, box.pendingCount(), "and nothing is queued to flush later from a live world");
@@ -398,9 +398,13 @@ class RelayOutboxTest {
 
         box.enqueue("/hacks/report", "{\"early\":1}", honest);
         box.enqueue("/telemetry/run-summary", "{\"run\":1}");
-        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
-            box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
-        }
+        // Batched so the flood flushes once: per-item flushes re-send the whole queue each time (minutes of test
+        // time). Eviction still runs on every enqueue, which is what this checks.
+        box.runBatched(() -> {
+            for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+                box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
+            }
+        });
         box.enqueue("/books/report", "{\"late\":1}", honest);
 
         assertEquals(1, box.pendingCount("/hacks/report"), "an earlier report of another kind survives the flood");
@@ -416,9 +420,13 @@ class RelayOutboxTest {
         java.util.UUID flooder = java.util.UUID.randomUUID();
 
         box.enqueue("/photos/report", "{\"honest\":1}", honest);
-        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
-            box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
-        }
+        // Batched so the flood flushes once: per-item flushes re-send the whole queue each time (minutes of test
+        // time). Eviction still runs on every enqueue, which is what this checks.
+        box.runBatched(() -> {
+            for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+                box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
+            }
+        });
         box.enqueue("/photos/report", "{\"honest\":2}", honest);
 
         long honestLeft = pendingBodies(dir.resolve("outbox.json")).stream().filter(b -> b.contains("honest")).count();

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.modcheck;
 
 import games.brennan.dungeontrain.config.LiveFeedClientConfig;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Checkbox;

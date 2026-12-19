@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.AppleCleanup;
+import games.brennan.dungeontrain.trainperks.AppleCleanup;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;

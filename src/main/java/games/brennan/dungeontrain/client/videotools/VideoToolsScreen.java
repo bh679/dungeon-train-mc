@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.client.videotools;
 
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.ui.CardCanvas;
 import games.brennan.dungeontrain.client.videos.VideosScreen;
 import net.minecraft.Util;

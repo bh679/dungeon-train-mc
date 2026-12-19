@@ -5,7 +5,7 @@ import games.brennan.dungeontrain.cheat.ModSuggestClient;
 import games.brennan.dungeontrain.cheat.UnapprovedModIntegrity;
 import games.brennan.dungeontrain.cheat.UnverifiedFileRecheck;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;

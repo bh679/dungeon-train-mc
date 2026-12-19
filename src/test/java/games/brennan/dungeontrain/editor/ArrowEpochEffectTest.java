@@ -116,6 +116,40 @@ final class ArrowEpochEffectTest {
     }
 
     @Test
+    @DisplayName("tier table: Healing and Regeneration sit beside a harmful arrow, never replacing it")
+    void tierTable_beneficialNeverReplacesHarmful() {
+        Set<String> beneficial = Set.of("healing", "strong_healing", "regeneration", "strong_regeneration");
+        List<List<ResourceLocation>> tiers = ContainerContentsRoller.arrowEffectTiersView();
+        Set<String> pooled = new HashSet<>();
+        for (int t = 0; t < tiers.size(); t++) {
+            List<String> paths = tiers.get(t).stream().map(ResourceLocation::getPath).toList();
+            pooled.addAll(paths);
+            assertTrue(paths.stream().anyMatch(id -> !beneficial.contains(id)),
+                "tier " + t + " must keep a harmful arrow");
+        }
+        assertTrue(pooled.containsAll(beneficial), "every beneficial arrow must be in the pool: " + pooled);
+    }
+
+    @Test
+    @DisplayName("tiers with several arrows: worlds split evenly between them")
+    void mixedTiers_splitEvenlyAcrossWorlds() {
+        List<List<ResourceLocation>> tiers = ContainerContentsRoller.arrowEffectTiersView();
+        int worlds = 3_000;
+        for (int t = 0; t < tiers.size(); t++) {
+            int size = tiers.get(t).size();
+            int[] rolled = new int[size];
+            for (long seed = 0; seed < worlds; seed++) {
+                rolled[ContainerContentsRoller.arrowPotionIndex(seed, t * 50, size)]++;
+            }
+            double expected = (double) worlds / size;
+            for (int i = 0; i < size; i++) {
+                assertEquals(expected, rolled[i], expected * 0.1,
+                    "tier " + t + " " + tiers.get(t).get(i));
+            }
+        }
+    }
+
+    @Test
     @DisplayName("arrowPotionIndex: the block/level actually influences the roll")
     void potionIndex_variesAcrossBlocks() {
         long seed = 0xABCDEF12345L;

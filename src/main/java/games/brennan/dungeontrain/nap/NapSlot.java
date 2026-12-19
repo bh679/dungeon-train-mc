@@ -28,7 +28,7 @@ public final class NapSlot {
     }
 
     /**
-     * The slot for a run on {@code profile}: a difficulty key, or {@link games.brennan.dungeontrain.perks.PerksGate#TEST_PROFILE} for Test
+     * The slot for a run on {@code profile}: a difficulty key, or {@link games.brennan.dungeonperks.perks.PerksGate#TEST_PROFILE} for Test
      * mode, which keeps its own naps ({@code survival-perktest}) the way each difficulty does.
      */
     public static String key(boolean freePlay, String profile) {
@@ -37,7 +37,7 @@ public final class NapSlot {
 
     /** The slot {@code player}'s run naps into right now: Test mode's own, or their difficulty's. */
     public static String keyFor(boolean freePlay, Difficulty difficulty, boolean testWorld) {
-        return testWorld ? key(freePlay, games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE) : key(freePlay, difficulty);
+        return testWorld ? key(freePlay, games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE) : key(freePlay, difficulty);
     }
 
     /**
@@ -48,7 +48,7 @@ public final class NapSlot {
         GameType mode = server.getWorldData().getGameType();
         boolean freePlay = mode == GameType.CREATIVE || mode == GameType.SPECTATOR
             || RunIntegrity.isVisiblySessionFreePlay();
-        return keyFor(freePlay, server.getWorldData().getDifficulty(), games.brennan.dungeontrain.perks.PerksGate.isTestWorld());
+        return keyFor(freePlay, server.getWorldData().getDifficulty(), games.brennan.dungeonperks.perks.PerksGate.isTestWorld());
     }
 
     /**
@@ -104,10 +104,10 @@ public final class NapSlot {
         String kind = nap.cheated() ? FREE_PLAY : SURVIVAL;
         // A Test mode nap (recorded on the test profile) wakes only in a test slot, and only a Test
         // mode nap wakes there: its advancements and stats must never reach a live run.
-        boolean testNap = games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE.equals(nap.difficulty());
-        if (testNap || slot.endsWith("-" + games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE)) {
-            if (!testNap || !slot.endsWith("-" + games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE)) return false;
-            return !checkKind || slot.equals(key(nap.cheated(), games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE));
+        boolean testNap = games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE.equals(nap.difficulty());
+        if (testNap || slot.endsWith("-" + games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE)) {
+            if (!testNap || !slot.endsWith("-" + games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE)) return false;
+            return !checkKind || slot.equals(key(nap.cheated(), games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE));
         }
         if (nap.difficulty().isEmpty()) return !checkKind || slot.startsWith(kind);
         Difficulty recorded = Difficulty.byName(nap.difficulty());

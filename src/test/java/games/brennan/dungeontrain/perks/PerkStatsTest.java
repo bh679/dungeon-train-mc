@@ -1,60 +1,21 @@
 package games.brennan.dungeontrain.perks;
 
-import games.brennan.dungeontrain.perks.PerkStats.Num;
-import games.brennan.dungeontrain.perks.PerkStats.Unit;
+import games.brennan.dungeonperks.perks.PerkStats;
+import games.brennan.dungeonperks.perks.PerkStats.Num;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Perk chips read Dungeon Train's numbers (its train perks, its effects) through the host. The stat rules are
+ * tested in Dungeon Perks.
+ */
 class PerkStatsTest {
 
     private static double at(String perk, String stat, int points) {
         PerkStats.Stat s = PerkStats.of(perk).stream().filter(x -> x.id().equals(stat)).findFirst().orElseThrow();
         return ((Num) s.valueAt(points)).value();
-    }
-
-    @Test
-    @DisplayName("every perk with stats is built and in the tree")
-    void statsBelongToBuiltTreePerks() throws Exception {
-        try (var tin = PerkTreeLoader.class.getResourceAsStream(PerkTreeLoader.RESOURCE)) {
-            PerkTree tree = PerkTreeLoader.parse(new InputStreamReader(tin, StandardCharsets.UTF_8));
-            for (String id : PerkStats.perkIds()) {
-                if (id.startsWith("test-")) continue;
-                assertTrue(tree.perk(id).isPresent(), "stats for perk not in the tree: " + id);
-                assertTrue(BuiltPerks.isBuilt(id), "stats for a perk that is not built: " + id);
-            }
-        }
-    }
-
-    @Test
-    @DisplayName("icon chips: crafter enchant perks list their items in order; a perk without a list has none")
-    void iconLists() {
-        assertEquals(List.of("minecraft:enchanting_table", "minecraft:anvil"),
-            PerkStats.icons("enchant-max").stream().map(Object::toString).toList());
-        assertEquals(PerkStats.icons("enchant-max"), PerkStats.icons("enchant-cost"));
-        List<String> bonus = PerkStats.icons("enchant-bonus").stream().map(Object::toString).toList();
-        assertEquals(9, bonus.size());
-        assertEquals("minecraft:diamond_helmet", bonus.get(0));
-        assertTrue(bonus.contains("minecraft:diamond_hoe"));
-        assertEquals(10, PerkStats.icons("throwables").size());
-        assertTrue(PerkStats.icons("test-no-such-perk").isEmpty());
-    }
-
-    @Test
-    @DisplayName("every Throwables stat has an icon for its label; other perks spell theirs out")
-    void statIcons() {
-        for (PerkStats.Stat s : PerkStats.of("throwables")) {
-            assertTrue(PerkStats.statIcon("throwables", s.id()) != null, s.id());
-        }
-        assertTrue(PerkStats.statIcon("convert-mob", "duration") == null);
     }
 
     @Test
@@ -91,40 +52,5 @@ class PerkStatsTest {
         assertEquals(40.0, at("drift-gift-repaid", "repaid", 2), 1e-9);
         assertEquals(11.8, at("drift-chance", "drift_groups", 1), 1e-9);
         assertEquals(13.564, at("drift-chance", "drift_groups", 2), 1e-9);
-    }
-
-    @Test
-    @DisplayName("every stat id has an English label")
-    void everyStatHasALabel() throws Exception {
-        try (var in = PerkStatsTest.class.getResourceAsStream("/assets/dungeontrain/lang/en_us.json")) {
-            var lang = com.google.gson.JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-            for (String id : PerkStats.perkIds()) {
-                if (id.startsWith("test-")) continue;
-                for (PerkStats.Stat s : PerkStats.of(id)) {
-                    assertTrue(lang.has("gui.dungeontrain.perks.stat." + s.id()), "no label for stat " + s.id() + " of " + id);
-                }
-            }
-        }
-    }
-
-    @Test
-    @DisplayName("heart stats are in hit points and drawn as icons")
-    void heartsAreIcons() {
-        Num n = (Num) PerkStats.of("pet-health").get(0).valueAt(1);
-        assertEquals(Unit.HEARTS, n.unit());
-        assertTrue(n.unit().isIcon());
-        assertFalse(Unit.PERCENT.isIcon());
-    }
-
-    @Test
-    @DisplayName("registering a stat id again replaces it, and bad ids are refused")
-    void registerReplacesAndValidates() {
-        PerkStats.register("test-perk", "a", r -> PerkStats.num(r, Unit.PLAIN));
-        PerkStats.register("test-perk", "a", r -> PerkStats.num(r * 2, Unit.PLAIN));
-        List<PerkStats.Stat> s = PerkStats.of("test-perk");
-        assertEquals(1, s.size());
-        assertEquals(6.0, ((Num) s.get(0).valueAt(3)).value(), 1e-9);
-        assertEquals(0.0, ((Num) s.get(0).valueAt(-4)).value(), 1e-9);
-        assertThrows(IllegalArgumentException.class, () -> PerkStats.register("test-perk", "Bad Id", r -> PerkStats.num(0, Unit.PLAIN)));
     }
 }

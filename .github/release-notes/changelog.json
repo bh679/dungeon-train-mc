@@ -48446,6 +48446,495 @@
       "released": true,
       "released_in": "v0.2544.0",
       "released_at": "2026-12-18T05:54:18Z"
+    },
+    {
+      "id": "eb-place-by-weight",
+      "version": "0.2549.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Place by Weight in the editor",
+      "summary": "A new editor setting, Place by Weight, turns Effortless Building shapes made with a variant clipboard into a random block brush: every block is picked on its own from the clipboard's weights as it is placed.",
+      "highlights": [
+        "Find it in the X menu under Settings, off by default",
+        "One undo takes the whole shape back"
+      ],
+      "pr": 3472,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "house-rooms-community-dec18",
+      "version": "0.2548.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "community",
+        "train"
+      ],
+      "title": "Six new house rooms",
+      "summary": "Six new rooms built by Little Detective Antony (AntonioMacarely in game) join the house set, some waiting for the later levels.",
+      "highlights": [
+        "Six new community-built house rooms by Little Detective Antony (AntonioMacarely in game)",
+        "Some only turn up from level 10, 30 or 60"
+      ],
+      "pr": 3471,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "modpack-textures-page",
+      "version": "0.2545.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility"
+      ],
+      "title": "Make your own texture pack",
+      "summary": "A new page at dungeon.training/textures lists every texture in the modpack. Add your texture packs and it shows what they already cover and what is still missing.",
+      "highlights": [
+        "Add several packs at once and see each mod's progress",
+        "Download the list of textures still missing",
+        "Animated textures play, next to their whole sprite sheet",
+        "Works on Windows, Mac and Linux, and your files never leave your computer"
+      ],
+      "pr": 3467,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "something-secret-3473",
+      "version": "0.2550.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A door left ajar",
+      "summary": "Something new waits a little further along, for those who stop to look.",
+      "highlights": [],
+      "pr": 3473,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "textures-used-filter",
+      "version": "0.2547.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility"
+      ],
+      "title": "Texture pack helper: see what's used",
+      "summary": "The textures page can now show only the textures you see on the train, or in the lands it passes, so you can start a texture pack with what matters most.",
+      "highlights": [],
+      "pr": 3470,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2550.0",
+      "released_at": "2026-12-18T09:12:56Z"
+    },
+    {
+      "id": "end-amber-dragon-bone-ores",
+      "version": "0.2551.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world"
+      ],
+      "title": "New finds in the stone",
+      "summary": "Some of the stranger stretches of the journey now hide new veins worth digging into.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2551.0",
+      "released_at": "2026-12-18T09:41:48Z"
+    },
+    {
+      "id": "item-review-every-world",
+      "version": "0.2552.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Item review fix",
+      "summary": "Items cleared after review now show as verified in every world.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2553.0",
+      "released_at": "2026-12-18T09:56:00Z"
+    },
+    {
+      "id": "fair-play-dec18b",
+      "version": "0.2554.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2556.0",
+      "released_at": "2026-12-18T10:32:18Z"
+    },
+    {
+      "id": "vault-reward-tweak-key-mending",
+      "version": "0.2556.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "loot",
+        "balance"
+      ],
+      "title": "Vault reward tweak",
+      "summary": "Ominous vaults hand out Dungeon Trial Keys more often, and the green vault's best reward is more often a Mending book.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2556.0",
+      "released_at": "2026-12-18T10:32:18Z",
+      "pr": 3480
+    },
+    {
+      "id": "dimensional-carriage-fix-f09",
+      "version": "0.2560.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Dimensional carriage fix",
+      "summary": "Dimensional carriage fix.",
+      "highlights": [],
+      "pr": 3486,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "socials-chat-command",
+      "version": "0.2559.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "/socials",
+      "summary": "Type /socials to share Dungeon Train's official socials as clickable links: in game, in Live chat, on the website and in Discord. Add a name like /socials tiktok to share just that one.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "socials-pause-menu",
+      "version": "0.2558.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Socials in the pause menu",
+      "summary": "The pause menu has a new Socials button next to Discord. Click it to show links to Dungeon Train on YouTube, TikTok, Instagram, X, Facebook, Threads, Bluesky, Twitch and Kick. Videos is still on the title screen.",
+      "highlights": [],
+      "pr": 3484,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "something-secret-3464",
+      "version": "0.2561.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "A secret packs its own bags",
+      "summary": "The developer moved a few secret things into their own corner.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "something-secret-perks-bundle",
+      "version": "0.2562.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "A secret moves in next door",
+      "summary": "The developer gave a secret its own room, then invited it back.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "star-frame-follows-packs",
+      "version": "0.2557.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "advancements",
+        "ui"
+      ],
+      "title": "Advancement frames follow resource packs",
+      "summary": "Every advancement frame now takes on your resource pack's colours, so dark menu packs no longer leave one frame bright.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2562.0",
+      "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "far-player-train-return",
+      "version": "0.2564.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "The train finds you again",
+      "summary": "If you wandered far from the train, it could vanish and never come back. Now it returns once you are back by the tracks.",
+      "highlights": [],
+      "addresses": [
+        "train_vanished"
+      ],
+      "pr": 3489,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2564.0",
+      "released_at": "2026-12-18T18:04:29Z"
+    },
+    {
+      "id": "death-flow-fix-1219",
+      "version": "0.2568.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Death screen fix",
+      "summary": "After a death you now carry on where you should, instead of waking up somewhere else.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2568.0",
+      "released_at": "2026-12-18T18:21:17Z"
+    },
+    {
+      "id": "riding-trader-night-invisibility",
+      "version": "0.2567.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Riding Traders hide at night",
+      "summary": "Riding Traders now drink an invisibility potion at night and a bucket of milk at dawn, just like wandering traders.",
+      "highlights": [],
+      "pr": 3492,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2568.0",
+      "released_at": "2026-12-18T18:21:17Z"
+    },
+    {
+      "id": "something-secret-looks-ahead",
+      "version": "0.2566.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret that looks ahead",
+      "summary": "Something out there now shows you what comes next before you commit.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2568.0",
+      "released_at": "2026-12-18T18:21:17Z"
+    },
+    {
+      "id": "something-secret-remembers",
+      "version": "0.2569.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret that remembers",
+      "summary": "Something waiting in the wings now keeps count of everything you have already done.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2574.0",
+      "released_at": "2026-12-19T05:34:41Z"
+    },
+    {
+      "id": "modpack-neoforge-21-1-268",
+      "version": "0.2574.0",
+      "type": "chore",
+      "tags": [
+        "compatibility",
+        "internal"
+      ],
+      "title": "Modpack moves to a newer NeoForge",
+      "summary": "The modpack now installs NeoForge 21.1.268, so more of the mods you add yourself should work with it. If you install Dungeon Train by itself, you don't need to change anything.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2574.0",
+      "released_at": "2026-12-19T05:34:41Z"
+    },
+    {
+      "id": "recipes-survive-runs",
+      "version": "0.2571.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Recipes stay unlocked",
+      "summary": "Crafting recipes you unlock now stay in your recipe book for every new run. Recipes unlocked in Free Play don't carry over.",
+      "highlights": [],
+      "pr": 3497,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2574.0",
+      "released_at": "2026-12-19T05:34:41Z"
+    },
+    {
+      "id": "social-opt-outs",
+      "version": "0.2573.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Choose where you appear",
+      "summary": "Pick which of our channels your streams and posts can reach, platform by platform.",
+      "highlights": [
+        "New Socials section on the Account tab, with Streams and Posts switches for each platform",
+        "The Stream tab shows where your stream is going",
+        "Public posts moved from General to the Account tab, and now covers Discord live alerts too"
+      ],
+      "date": "2026-12-19",
+      "pr": 3495,
+      "released": true,
+      "released_in": "v0.2574.0",
+      "released_at": "2026-12-19T05:34:41Z"
+    },
+    {
+      "id": "something-secret-3498",
+      "version": "0.2572.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret in the woodwork",
+      "summary": "The developer tucked something secret into the woodwork.",
+      "highlights": [],
+      "pr": 3498,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2574.0",
+      "released_at": "2026-12-19T05:34:41Z"
+    },
+    {
+      "id": "something-secret-checks-locks",
+      "version": "0.2570.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret that checks the locks",
+      "summary": "Something hidden now makes sure everything is in its place before the journey starts.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2574.0",
+      "released_at": "2026-12-19T05:34:41Z"
+    },
+    {
+      "id": "pets-stay-visible",
+      "version": "0.2575.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Pets stay visible",
+      "summary": "Pets no longer turn invisible while following you.",
+      "highlights": [],
+      "pr": 3500,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2575.0",
+      "released_at": "2026-12-19T06:03:01Z"
+    },
+    {
+      "id": "live-chat-streamer-line",
+      "version": "0.2576.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Quieter Live chat for streamers",
+      "summary": "When someone else goes live alongside you, your Live chat carries on as normal, with no extra messages.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2576.0",
+      "released_at": "2026-12-19T06:16:41Z"
+    },
+    {
+      "id": "more-arrows",
+      "version": "0.2577.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "New arrows to find",
+      "summary": "Some of the arrows you find on the train now do something different.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2578.0",
+      "released_at": "2026-12-19T07:50:17Z"
+    },
+    {
+      "id": "something-secret-3503",
+      "version": "0.2578.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Left where you'll find it",
+      "summary": "Something secret now has a few words for you.",
+      "highlights": [],
+      "pr": 3503,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2578.0",
+      "released_at": "2026-12-19T07:50:17Z"
     }
   ]
 }

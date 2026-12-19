@@ -290,32 +290,10 @@ public final class VariantClipboardItem extends Item {
         // captures the player's placed base block as the first variant
         // without replacing the world block.
         VariantState first = states.get(0);
-        boolean firstIsSentinel = CarriageVariantBlocks.isEmptyPlaceholder(first.state());
-        BlockState placeholderState = firstIsSentinel
-            ? CarriageVariantBlocks.emptyPlaceholder()
-            : first.state();
-        serverLevel.setBlock(placePos, placeholderState, 3);
-        if (!firstIsSentinel && first.hasBlockEntityData()) {
-            BlockEntity be = serverLevel.getBlockEntity(placePos);
-            if (be != null) {
-                CompoundTag merged = first.blockEntityNbt().copy();
-                merged.putInt("x", placePos.getX());
-                merged.putInt("y", placePos.getY());
-                merged.putInt("z", placePos.getZ());
-                be.loadWithComponents(merged, serverLevel.registryAccess());
-                be.setChanged();
-            }
-        }
-        // A door / bed / tall plant placeholder is only one half on its own — add the partner
-        // half so the pasted cell reads as the whole block (only into an empty space; never over
-        // a build).
-        if (!firstIsSentinel && games.brennan.dungeontrain.editor.MultiBlockFootprint.isMultiSpace(first.state())) {
-            BlockPos partnerPos = placePos.offset(
-                games.brennan.dungeontrain.editor.MultiBlockFootprint.partnerOffset(first.state()));
-            if (serverLevel.getBlockState(partnerPos).canBeReplaced()) {
-                games.brennan.dungeontrain.worldgen.SilentBlockOps.setBlockSilent(serverLevel, partnerPos,
-                    games.brennan.dungeontrain.editor.MultiBlockFootprint.partnerState(first.state()));
-            }
+        if (CarriageVariantBlocks.isEmptyPlaceholder(first.state())) {
+            serverLevel.setBlock(placePos, CarriageVariantBlocks.emptyPlaceholder(), 3);
+        } else {
+            placeEntryBlock(serverLevel, placePos, first);
         }
 
         // Write to the sidecar (states first, then lockId so setLockId's
@@ -375,6 +353,34 @@ public final class VariantClipboardItem extends Item {
             ContainerContentsStore.loadFor(plot.key()).putPool(localPos, pool);
         }
         return new PasteOutcome(states.size(), lockId, pool, null, null);
+    }
+
+    /**
+     * Place one variant entry's own block at {@code placePos}: its state, its block-entity NBT, and —
+     * for a door / bed / tall plant — the partner half (only into an empty space; never over a
+     * build). Used for the clipboard's placeholder and for Place by Weight's plain blocks.
+     */
+    public static void placeEntryBlock(ServerLevel serverLevel, BlockPos placePos, VariantState entry) {
+        serverLevel.setBlock(placePos, entry.state(), 3);
+        if (entry.hasBlockEntityData()) {
+            BlockEntity be = serverLevel.getBlockEntity(placePos);
+            if (be != null) {
+                CompoundTag merged = entry.blockEntityNbt().copy();
+                merged.putInt("x", placePos.getX());
+                merged.putInt("y", placePos.getY());
+                merged.putInt("z", placePos.getZ());
+                be.loadWithComponents(merged, serverLevel.registryAccess());
+                be.setChanged();
+            }
+        }
+        if (games.brennan.dungeontrain.editor.MultiBlockFootprint.isMultiSpace(entry.state())) {
+            BlockPos partnerPos = placePos.offset(
+                games.brennan.dungeontrain.editor.MultiBlockFootprint.partnerOffset(entry.state()));
+            if (serverLevel.getBlockState(partnerPos).canBeReplaced()) {
+                games.brennan.dungeontrain.worldgen.SilentBlockOps.setBlockSilent(serverLevel, partnerPos,
+                    games.brennan.dungeontrain.editor.MultiBlockFootprint.partnerState(entry.state()));
+            }
+        }
     }
 
     /**

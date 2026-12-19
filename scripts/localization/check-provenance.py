@@ -23,17 +23,13 @@ legitimately ships ``human_reviewed: true`` with partial line coverage (the #770
 review predates the Opus-added keys), and failing on it would train everyone to
 ignore the guard.
 
-The GENERATED count fields in those same credit files (total_keys / ai_authored /
-ai_unreviewed — the data behind the in-game AI-fraction ring) are held to a HARDER
-standard: missing, malformed, or drifted counts are errors. Unlike the judgment-call
-flag, the counts are machine-derived from the sidecars, so any mismatch means someone
-forgot to run stamp-provenance.py (or hand-edited a generated field) and the jar
-would ship a player-visible lie.
-
-The shipped ``localization_provenance/<locale>.json`` manifests — which the in-game
-translation editor filters on — are held to that same hard standard, and are checked
-HERE across both provenance bodies: one manifest covers the lang namespaces AND the
-narrative books, and check-narrative-provenance.py cannot see the lang side.
+The GENERATED files (the count fields in those credit files, ``translation_contributors.json``
+and the ``localization_provenance/<locale>.json`` manifests) are NOT compared on the real tree
+any more: the build generates the jar's copies (build.gradle generateTranslationCounts),
+version-bump.yml refreshes main's committed copy after each merge, and a branch must not edit
+them (check-generated-untouched.py), so on a branch they are legitimately behind its sidecars.
+The comparisons still run when --check-generated is passed, or on an explicit --lang-dir run
+(the tests), against whatever dirs the flags name.
 
 Usage:
   python3 scripts/localization/check-provenance.py
@@ -48,7 +44,7 @@ from pathlib import Path
 import provenance_io
 
 FIX_HINT = "fix: python3 scripts/localization/stamp-provenance.py --sync --author '<who translated>'"
-FIX_HINT_COUNTS = "fix: python3 scripts/localization/stamp-provenance.py --sync"
+FIX_HINT_COUNTS = "fix: python3 scripts/localization/stamp-provenance.py --refresh"
 
 
 def check_file_coverage(lang_dir: Path, prov_dir: Path, targets: list[str]) -> list[str]:
@@ -345,13 +341,14 @@ def check_namespace(ns: provenance_io.Namespace, args: argparse.Namespace,
         registry_errors = check_registry(locale, prov, authors)
         errors.extend(locale_errors)
         errors.extend(registry_errors)
-        if not locale_errors and not registry_errors and ns.credits_dir is not None:
+        if (not locale_errors and not registry_errors and ns.credits_dir is not None
+                and args.check_generated):
             # Counts computed from a structurally-broken sidecar would be noise.
             errors.extend(check_credit_counts(locale, prov, authors, ns.credits_dir))
 
     # The translator-credits file is global; only meaningful once every sidecar parses cleanly
     # (build_contributors reads them all), so gate it on a clean run so far.
-    if not errors and ns.contributors_file is not None:
+    if not errors and ns.contributors_file is not None and args.check_generated:
         errors.extend(check_contributors(ns.lang_dir, ns.prov_dir, authors, urls,
                                          ns.contributors_file,
                                          provenance_io.load_author_optouts(args.authors_file)))
@@ -403,6 +400,10 @@ def main(argv: list[str] | None = None) -> int:
                              "(dungeontrain + siblings)")
     parser.add_argument("--locale", action="append",
                         help="restrict to specific locale(s); default all non-en_us")
+    parser.add_argument("--check-generated", action="store_true",
+                        help="also compare the generated counts, contributors file and "
+                             "manifests to the sidecars (always on for an explicit --lang-dir "
+                             "run; off on the real tree, where main's copies lag a branch)")
     parser.add_argument("--report", action="store_true",
                         help="print the per-locale coverage table (after validating)")
     args = parser.parse_args(argv)
@@ -419,6 +420,7 @@ def main(argv: list[str] | None = None) -> int:
     ns_list = resolve_namespaces(args)
     if isinstance(ns_list, int):
         return ns_list
+    args.check_generated = args.check_generated or args.single_namespace
 
     # Usage-error validation (exit 2) for the explicit single-dir path the tests drive.
     if args.single_namespace:
@@ -444,7 +446,8 @@ def main(argv: list[str] | None = None) -> int:
     # Global (one manifest per locale spans every namespace + the books), so checked once
     # here rather than per namespace, and only once the sidecars themselves are clean —
     # a manifest rebuilt from a broken sidecar would just be noise on top of the real error.
-    if not errors and (args.manifest_dir is not None or not args.single_namespace):
+    if not errors and args.check_generated and (
+            args.manifest_dir is not None or not args.single_namespace):
         errors.extend(check_manifests(
             authors,
             # An explicit --lang-dir run is self-contained (the tests): it checks only that

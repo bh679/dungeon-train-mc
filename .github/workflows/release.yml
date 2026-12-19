@@ -121,7 +121,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - run: ./gradlew build --no-daemon
+      # The unit tests are ~3/4 of the build. build.yml has usually run them on this exact code already: the
+      # release commit is normally a version bump ([skip ci]) on top of a merge whose Build run passed. Skip
+      # them only when such a green run is found; anything unclear (no run, cancelled, gh error) runs them.
+      - name: Find a green CI run for this code
+        id: ci_green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release/find-green-ci.sh "$RELEASE_SHA"
+
+      - name: Build
+        run: |
+          if [ "${{ steps.ci_green.outputs.skip_tests }}" = "true" ]; then
+            ./gradlew build -x test --no-daemon
+          else
+            ./gradlew build --no-daemon
+          fi
 
       # `build` makes two jars (gradle/curseforge-jar.gradle): the main one for GitHub + Modrinth,
       # and `-curseforge` (no jarJar'd Stream Detect / DPI Bypass Detect) for CurseForge. Name them

@@ -619,7 +619,7 @@ public final class RunStatsEvents {
         long lifeEchos = GlobalPlayerStats.totalEchos(id);
         long lifeAdvancements = countDungeonTrainAdvancements(player);
         // This life's advancements that earn unlock points, and what they earned (the perks menu's opening line).
-        int[] lifeUnlock = games.brennan.dungeontrain.perks.PerkPointEvents.pointsFor(player, run.earnedAdvancements());
+        int[] lifeUnlock = games.brennan.dungeonperks.perks.PerkPointEvents.pointsFor(player, run.earnedAdvancements());
         double lifeDamageDealt = GlobalPlayerStats.totalDamageDealt(id);
         double lifeDamageTaken = GlobalPlayerStats.totalDamageTaken(id);
         if (previousLivesOnly) {
@@ -849,7 +849,7 @@ public final class RunStatsEvents {
 
     /** A PlayerMob met on the way; one the player summoned as a minion is nobody new. */
     private static boolean isPlayerMob(Entity entity) {
-        return entity != null && !games.brennan.dungeontrain.perks.effects.warlock.minion.Minions.isMinion(entity)
+        return entity != null && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(entity)
             && PLAYERMOB_NAMESPACE.equals(EntityType.getKey(entity.getType()).getNamespace());
     }
 }

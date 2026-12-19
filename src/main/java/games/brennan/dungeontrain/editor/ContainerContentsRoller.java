@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.editor;
 
-import games.brennan.dungeontrain.perks.effects.hoarder.ChestSenseRarity;
+import games.brennan.dungeonperks.perks.effects.hoarder.ChestSenseRarity;
 import games.brennan.dungeontrain.provenance.ItemProvenance;
 import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import net.minecraft.core.BlockPos;
@@ -150,7 +150,7 @@ public final class ContainerContentsRoller {
     private static final long SALT_TRIM_PATTERN  = 0x7411B0BB1EA110CEL;
     /** Salt for picking the trim material via weighted selection. */
     private static final long SALT_TRIM_MATERIAL = 0x7411DECAFC0FFEE5L;
-    /** Salt for the per-50-carriage offensive arrow potion roll. */
+    /** Salt for the per-50-carriage arrow potion roll. */
     private static final long SALT_ARROW_EPOCH_POTION = 0xA770E1EC7C0FFEE5L;
     /** Salt for the per-50-carriage drinkable-potion effect roll (decorrelated from arrows). */
     private static final long SALT_POTION_EPOCH_EFFECT = 0xB0D1ED5EEDC0FFEEL;
@@ -191,7 +191,7 @@ public final class ContainerContentsRoller {
     // progresses. Effectless tipped arrows and the random-potion placeholders
     // share the level/tier/index math below but each carries its own tier
     // table and a decorrelating salt:
-    //   • effectless tipped arrows            → ARROW_EFFECT_TIERS  (offensive)
+    //   • effectless tipped arrows            → ARROW_EFFECT_TIERS  (offensive + healing / regen)
     //   • dungeontrain:random_potion          → POTION_EFFECT_TIERS (broad)
     //   • dungeontrain:random_good_potion     → GOOD_POTION_TIERS
     //   • dungeontrain:random_bad_potion      → BAD_POTION_TIERS
@@ -218,7 +218,7 @@ public final class ContainerContentsRoller {
     private static final int POTION_FORM_COUNT = 3;
 
     /**
-     * Ordered, escalating power tiers of offensive vanilla potions applied to
+     * Ordered, escalating power tiers of vanilla potions applied to
      * "Uncraftable" tipped arrows. The level (= carriages travelled /
      * {@link #EFFECT_EPOCH_CARRIAGES}) selects a tier via
      * {@link #arrowEffectTierIndex(int)}; deeper tiers are nastier. Using
@@ -226,21 +226,26 @@ public final class ContainerContentsRoller {
      * Poison", "Arrow of Harming II", …). This table is the single place to
      * retune which effects appear at which level and how power ramps.
      *
-     * <p>Each tier is a <b>single, distinctly-named</b> effect so crossing a
-     * 50-carriage boundary always <i>visibly</i> changes the arrow. Two rules
-     * keep that promise: (1) no potion repeats across tiers, and (2) no
+     * <p>Every tier has one harmful effect. Past the first, each also lists a
+     * beneficial one, rolled with even odds per 50-carriage block: Healing,
+     * which damages the undead that Harming heals (skeletons, zombies), or
+     * Regeneration. They alternate so neighbours never match; the last tier has both.</p>
+     *
+     * <p>Effects are <b>distinctly named</b> so crossing a 50-carriage boundary
+     * <i>visibly</i> changes the arrow. Two rules keep that promise: (1) no
+     * potion is shared by adjacent tiers, and (2) no
      * {@code long_*} duration variants — those render with the SAME display
      * name as their base potion ({@code long_slowness} → "Arrow of Slowness"),
-     * which would read as "no change" to the player. A tier may still list
-     * multiple ids; if so they must all be distinct from every adjacent tier.</p>
+     * which would read as "no change" to the player. Past the last tier each
+     * block re-rolls that tier, so the same arrow can come up twice running.</p>
      */
     private static final List<List<ResourceLocation>> ARROW_EFFECT_TIERS = List.of(
-        tierIds("weakness"),        // T0 — carts 0–49    → Weakness
-        tierIds("slowness"),        // T1 — carts 50–99   → Slowness
-        tierIds("poison"),          // T2 — carts 100–149 → Poison
-        tierIds("harming"),         // T3 — carts 150–199 → Harming
-        tierIds("strong_poison"),   // T4 — carts 200–249 → Poison II
-        tierIds("strong_harming")   // T5 — carts 250+    → Harming II
+        tierIds("weakness"),                        // T0 — carts 0–49    → Weakness
+        tierIds("slowness", "healing"),             // T1 — carts 50–99   → Slowness or Healing
+        tierIds("poison", "regeneration"),          // T2 — carts 100–149 → Poison or Regeneration
+        tierIds("harming", "healing"),              // T3 — carts 150–199 → Harming or Healing
+        tierIds("strong_poison", "regeneration"),   // T4 — carts 200–249 → Poison II or Regeneration
+        tierIds("strong_harming", "strong_healing", "strong_regeneration") // T5 — carts 250+ → Harming II, Healing II or Regeneration II
     );
 
     /** Test seam: read-only view of the configured arrow-effect tiers. */
@@ -1509,7 +1514,7 @@ public final class ContainerContentsRoller {
     }
 
     /**
-     * Apply the per-level offensive effect to an otherwise-effectless
+     * Apply the per-level effect to an otherwise-effectless
      * ("Uncraftable") tipped arrow. No-op for any other item, and never
      * overwrites an arrow that already carries a potion.
      *

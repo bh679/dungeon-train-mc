@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.registry;
 
 import com.mojang.serialization.Codec;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.effects.builder.DriftGiftTag;
+import games.brennan.dungeontrain.trainperks.builder.DriftGiftTag;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -44,15 +44,6 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<DriftGiftTag>> DRIFT_GIFT_PAID =
         COMPONENTS.registerComponentType("drift_gift_paid",
             b -> b.persistent(DriftGiftTag.CODEC));
-
-    /**
-     * Re-enchant (Crafter): how many times this item has been re-enchanted on a table, checked against
-     * the holder's {@code 1 + rank / 5} and shown in its tooltip. Persistent, synced so the client's
-     * table and tooltip agree with the server. See {@code perks/effects/crafter/Reenchant}.
-     */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> REENCHANTS =
-        COMPONENTS.registerComponentType("reenchants",
-            b -> b.persistent(Codec.intRange(0, Integer.MAX_VALUE)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
     private ModDataComponents() {}
 

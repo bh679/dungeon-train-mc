@@ -124,11 +124,11 @@ final class ClientOptionsTabTest {
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: ninety-six rows (five repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: ninety-nine rows (five repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(96, rows.size());
+        assertEquals(99, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -145,9 +145,11 @@ final class ClientOptionsTabTest {
     void tributeWebhookClosesAccount() {
         List<ClientOptionsTab.Row> account = ClientOptionsTab.rowsFor(ClientOptionsTab.ACCOUNT, false, false, true);
         assertEquals(List.of(ClientOptionsTab.Row.SHOW_NAME, ClientOptionsTab.Row.CREDITED_NAME, ClientOptionsTab.Row.DISCORD_ACCOUNT, ClientOptionsTab.Row.DISCORD_STATUS,
-                ClientOptionsTab.Row.TWITCH_ACCOUNT, ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD,
+                ClientOptionsTab.Row.TWITCH_ACCOUNT, ClientOptionsTab.Row.ACCOUNT_SECTION_SOCIALS, ClientOptionsTab.Row.PUBLIC_POSTS,
+                ClientOptionsTab.Row.SOCIAL_PLATFORMS, ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD,
                 ClientOptionsTab.Row.TRIBUTE_WEBHOOK), account);
         assertTrue(ClientOptionsTab.isHeading(ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD));
+        assertTrue(ClientOptionsTab.isHeading(ClientOptionsTab.Row.ACCOUNT_SECTION_SOCIALS));
     }
 
     @Test
@@ -160,7 +162,6 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.CONTENT_MODE,
                         ClientOptionsTab.Row.POLITICAL_FILTER,
                         ClientOptionsTab.Row.DEV_CHAT,
-                        ClientOptionsTab.Row.PUBLIC_POSTS,
                         ClientOptionsTab.Row.BOOK_AUTHOR_CHAT,
                         ClientOptionsTab.Row.UPDATE_NOTICE_CHAT,
                         ClientOptionsTab.Row.EVENT_REMINDERS,
@@ -259,9 +260,9 @@ final class ClientOptionsTabTest {
             rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
         }
 
-        // 92 rows (section titles and the perks-only Perk effects and Star layout included), five (the Live Feed's frame-rate costs) listed on
+        // 95 rows (section titles and the perks-only Perk effects and Star layout included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(106, rows.size());
+        assertEquals(109, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -269,7 +270,7 @@ final class ClientOptionsTabTest {
     @Test
     @DisplayName("The Stream tab holds Livestreaming and the what-viewers-see rows in titled sections; General no longer does")
     void streamTabRows() {
-        assertEquals(List.of(ClientOptionsTab.Row.STREAM_SECTION_BROADCAST, ClientOptionsTab.Row.LIVESTREAM,
+        assertEquals(List.of(ClientOptionsTab.Row.STREAM_SECTION_BROADCAST, ClientOptionsTab.Row.LIVESTREAM, ClientOptionsTab.Row.STREAM_PLATFORMS,
                         ClientOptionsTab.Row.STREAM_GUI, ClientOptionsTab.Row.STREAM_CHAT, ClientOptionsTab.Row.STREAM_NAME_TAG,
                         ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.STREAM_AUDIO,
                         ClientOptionsTab.Row.STREAM_SECTION_SOUND, ClientOptionsTab.Row.STREAM_VOLUME, ClientOptionsTab.Row.MIC_MIX,
@@ -476,7 +477,7 @@ final class ClientOptionsTabTest {
                 .getAsJsonObject();
         for (ClientOptionsTab.Row row : ClientOptionsTab.Row.values()) {
             if (row == ClientOptionsTab.Row.DISCORD_ACCOUNT || row == ClientOptionsTab.Row.TWITCH_ACCOUNT || row == ClientOptionsTab.Row.PERFORMANCE_TIPS
-                    || row == ClientOptionsTab.Row.MOD_SETTINGS) {
+                    || row == ClientOptionsTab.Row.MOD_SETTINGS || row == ClientOptionsTab.Row.SOCIAL_PLATFORMS) {
                 assertNull(row.captionKey(), row + " stands for several rows and has no caption of its own");
                 continue;
             }

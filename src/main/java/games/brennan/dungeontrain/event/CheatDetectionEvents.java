@@ -411,12 +411,15 @@ public final class CheatDetectionEvents {
             RunIntegrity.applyFreePlayEffect(player);
             RunIntegrity.sendFreePlayNotice(player, WorldSettingsIntegrity.cause());
         }
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             // Test mode, not Free Play: live play with perks on, saved to its own profile and kept off
             // the live record (RunIntegrity.isOffRecord). Its own badge and one line saying so.
             RunIntegrity.applyTestModeEffect(player);
-            player.sendSystemMessage(Component.translatable("chat.dungeontrain.test_mode.notice")
-                .withStyle(ChatFormatting.DARK_RED));
+            // The line says perks are on, which a mismatched Dungeon Perks makes untrue; it tells players itself then.
+            if (games.brennan.dungeonperks.perks.PerksGate.isOn()) {
+                player.sendSystemMessage(Component.translatable("chat.dungeontrain.test_mode.notice")
+                    .withStyle(ChatFormatting.DARK_RED));
+            }
         }
         // Load the player's sealed progress files now, ahead of the login replay that reads them,
         // so an edit caught in one of them is explained here with the other causes.
@@ -473,7 +476,7 @@ public final class CheatDetectionEvents {
         if (RunIntegrity.isCheated(player)) {
             RunIntegrity.applyFreePlayEffect(player); // death cleared the effect; re-apply
         }
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             RunIntegrity.applyTestModeEffect(player);
         }
     }
@@ -487,7 +490,7 @@ public final class CheatDetectionEvents {
     public static void onEffectRemove(MobEffectEvent.Remove event) {
         if (event.getEffect().is(ModMobEffects.TEST_MODE.getId())) {
             // Test mode lasts as long as the world is a perks test world.
-            if (event.getEntity() instanceof ServerPlayer && games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+            if (event.getEntity() instanceof ServerPlayer && games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
                 event.setCanceled(true);
             }
             return;

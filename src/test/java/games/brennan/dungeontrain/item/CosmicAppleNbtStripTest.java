@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.item;
 
+import games.brennan.dungeonperks.perks.item.CosmicAppleItem;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -139,15 +140,20 @@ class CosmicAppleNbtStripTest {
         assertFalse(out.getList("ents", Tag.TAG_COMPOUND).getCompound(0).getCompound("n").contains("Item"));
     }
 
-    /** Every CosmicAppleItem tier ModItems registers is one the id match knows, so a new tier can't slip past the strip. */
+    /**
+     * Every item Dungeon Perks' PerkItems registers is a Cosmic Apple tier, and each is one the id match knows, so a
+     * new tier can't slip past the strip. (PerkItems registers nothing else; if it ever does, check the item's type.)
+     */
     @Test
-    void everyRegisteredAppleTierIsInTheIdSet() throws IOException {
-        String source = Files.readString(games.brennan.dungeontrain.RepoPaths.root().resolve("src/main/java/games/brennan/dungeontrain/registry/ModItems.java"));
-        Matcher m = Pattern.compile("register\\(\\s*\"([a-z0-9_]+)\",\\s*\\(\\)\\s*->\\s*new\\s+[\\w.]*CosmicAppleItem\\(")
-            .matcher(source);
+    void everyRegisteredAppleTierIsInTheIdSet() throws IllegalAccessException {
         Set<String> registered = new HashSet<>();
-        while (m.find()) registered.add("dungeontrain:" + m.group(1));
-        assertFalse(registered.isEmpty(), "found no CosmicAppleItem registrations: the pattern needs updating");
+        for (java.lang.reflect.Field f : games.brennan.dungeonperks.perks.registry.PerkItems.class.getFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())
+                && f.get(null) instanceof net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder) {
+                registered.add(holder.getId().toString());
+            }
+        }
+        assertFalse(registered.isEmpty(), "found no PerkItems registrations");
         assertEquals(registered, CosmicAppleNbtStrip.APPLE_IDS);
     }
 

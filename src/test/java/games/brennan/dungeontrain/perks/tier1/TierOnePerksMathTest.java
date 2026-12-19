@@ -1,6 +1,9 @@
 package games.brennan.dungeontrain.perks.tier1;
 
-import games.brennan.dungeontrain.client.TradeValueTooltip;
+import games.brennan.dungeonperks.perks.tier1.*;
+
+import games.brennan.dungeontrain.trainperks.DriftChance;
+import games.brennan.dungeonperks.client.TradeValueTooltip;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

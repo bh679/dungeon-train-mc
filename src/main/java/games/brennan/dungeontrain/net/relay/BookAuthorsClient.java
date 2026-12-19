@@ -6,7 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.narrative.BookSafeText;
-import games.brennan.dungeontrain.train.HeadProfiles;
+import games.brennan.dungeonperks.perks.util.HeadProfiles;
 import org.slf4j.Logger;
 
 import java.net.URI;

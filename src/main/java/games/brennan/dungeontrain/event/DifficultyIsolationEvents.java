@@ -5,7 +5,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AdvancementProfiles;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
-import games.brennan.dungeontrain.perks.PerkProfiles;
+import games.brennan.dungeonperks.perks.PerkProfiles;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -51,7 +51,7 @@ public final class DifficultyIsolationEvents {
         if (!DungeonTrainConfig.getDifficultyIsolatedStash()) {
             return;
         }
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             // Test mode is one profile whatever the difficulty (ProfileKey): nothing to swap — no
             // loadout, chest, advancements or perks, no loot clear, no messages.
             return;
@@ -89,7 +89,7 @@ public final class DifficultyIsolationEvents {
                 PerkProfiles.swap(player, fromKey, toKey);
                 player.sendSystemMessage(Component.translatable(
                     // Perks are only named while they are on (PerksGate): the soft launch keeps them quiet.
-                    games.brennan.dungeontrain.perks.PerksGate.isOn()
+                    games.brennan.dungeonperks.perks.PerksGate.isOn()
                         ? "chat.dungeontrain.difficulty_profile.swapped_perks"
                         : "chat.dungeontrain.difficulty_profile.swapped",
                     to.getDisplayName()).withStyle(ChatFormatting.YELLOW));

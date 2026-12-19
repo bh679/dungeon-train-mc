@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.compat.jade;
 
-import games.brennan.dungeontrain.client.constellation.ConstellationClient;
+import games.brennan.dungeonperks.client.constellation.ConstellationClient;
 import net.minecraft.world.phys.HitResult;
 import snownee.jade.api.Accessor;
 import snownee.jade.api.BlockAccessor;

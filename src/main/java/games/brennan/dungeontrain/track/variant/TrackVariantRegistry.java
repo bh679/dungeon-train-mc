@@ -215,11 +215,11 @@ public final class TrackVariantRegistry {
      */
     /**
      * The pool the train rolls from: tribute rooms sit out while perks are off
-     * ({@link games.brennan.dungeontrain.perks.PerksGate}), so every other world rolls exactly the
+     * ({@link games.brennan.dungeonperks.perks.PerksGate}), so every other world rolls exactly the
      * rooms it did before tribute rooms existed.
      */
     static List<String> withoutHeldRooms(TrackKind kind, List<String> pool) {
-        if (kind != TrackKind.PORTAL_ROOM || games.brennan.dungeontrain.perks.PerksGate.isOn()) return pool;
+        if (kind != TrackKind.PORTAL_ROOM || games.brennan.dungeonperks.perks.PerksGate.isOn()) return pool;
         return heldOut(pool);
     }
 

@@ -742,12 +742,6 @@ public final class LiveFeedClient {
         return DungeonTrain.relayBaseUrl();
     }
 
-    /** A plain claim: no takeover choice or ticket yet. */
-    public static CompletableFuture<Result> claim(UUID uuid, String name, String eyeId,
-                                                  LiveClaimInfo info, @Nullable Life life) {
-        return claim(uuid, name, eyeId, info, life, false, null, null, false);
-    }
-
     /**
      * Take the channel. This mod always asks to be told who holds it first ({@code confirmFlow}: a 409
      * the claim reads with {@link LiveTakeoverClient#parseBlocked}); {@code takeover} is the player's
@@ -756,12 +750,24 @@ public final class LiveFeedClient {
      * the claim past the relay's tenure check, once.
      * {@code mic}: this client can stream a microphone (support on and a capture device listed); the
      * reply's {@code mic} says whether it may ({@link #parseMic}).
+     * {@code streamOff}: the ids of the platforms the player keeps their stream off.
      */
     public static CompletableFuture<Result> claim(UUID uuid, String name, String eyeId,
                                                   LiveClaimInfo info, @Nullable Life life,
                                                   boolean takeover, @Nullable String ticket,
-                                                  @Nullable String takeoverTicket, boolean mic) {
-        return post("/live/claim", claimBody(uuid, name, eyeId, info, life, takeover, ticket, takeoverTicket, mic));
+                                                  @Nullable String takeoverTicket, boolean mic, List<String> streamOff) {
+        return post("/live/claim", withStreamOff(claimBody(uuid, name, eyeId, info, life, takeover, ticket, takeoverTicket, mic), streamOff));
+    }
+
+    /**
+     * {@code body} saying which platforms this stream must not go to. The relay already has the player's switches
+     * (PublicPostsRelay); they travel with the claim too so one that never arrived can't let a stream through.
+     */
+    static JsonObject withStreamOff(JsonObject body, List<String> streamOff) {
+        JsonArray off = new JsonArray();
+        streamOff.forEach(off::add);
+        body.add("streamOff", off);
+        return body;
     }
 
     /** The claim's request body. Package-private for tests. */

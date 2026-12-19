@@ -289,8 +289,6 @@ jobs:
             localization/narrative_provenance \
             src/main/resources/assets/dungeontrain/lang \
             src/main/resources/assets/dungeontrain/localization_credits \
-            src/main/resources/assets/dungeontrain/localization_provenance \
-            src/main/resources/assets/dungeontrain/translation_contributors.json \
             src/main/resources/assets/adventureitemnames/lang \
             src/main/resources/assets/discordpresence/lang \
             src/main/resources/assets/playermob/lang \

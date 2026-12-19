@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.client.localization.edit;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import games.brennan.dungeontrain.client.DeathScreenText;
+import games.brennan.dungeonperks.client.perks.draw.DeathScreenText;
 import games.brennan.dungeontrain.narrative.DeathLoreStore;
 import games.brennan.dungeontrain.util.SecondPersonDeathMessage;
 import net.minecraft.client.gui.Font;

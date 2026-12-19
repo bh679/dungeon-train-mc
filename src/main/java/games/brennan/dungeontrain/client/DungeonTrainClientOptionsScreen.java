@@ -8,7 +8,10 @@ import games.brennan.dungeontrain.client.bugresponse.BugResponseCard;
 import games.brennan.dungeontrain.client.bugresponse.LagTips;
 import games.brennan.dungeontrain.client.credits.CommunityLinkClient;
 import games.brennan.dungeontrain.client.discord.DiscordRichPresence;
+import games.brennan.dungeontrain.client.links.OfficialLinks;
 import games.brennan.dungeontrain.client.social.PublicPostsRelay;
+import games.brennan.dungeontrain.client.social.SocialPlatform;
+import games.brennan.dungeontrain.client.social.SocialSwitches;
 import games.brennan.dungeontrain.client.support.SupporterStatus;
 import games.brennan.dungeontrain.client.credits.DiscordAccountState;
 import games.brennan.dungeontrain.client.credits.DiscordLinkScreen;
@@ -31,7 +34,7 @@ import games.brennan.dungeontrain.client.sound.MicBalanceOption;
 import games.brennan.dungeontrain.client.sound.StreamVolumeOption;
 import games.brennan.dungeontrain.client.sound.TrainVolumeOption;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
-import games.brennan.dungeontrain.client.enginestar.StarLayoutPreviewWidget;
+import games.brennan.dungeonperks.client.enginestar.StarLayoutPreviewWidget;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.TributeWebhookClientConfig;
 import games.brennan.dungeontrain.config.ContentMode;
@@ -160,6 +163,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
      * the Account tab's relay answer rebuilds every list, which would otherwise scroll away from it.
      */
     @Nullable private ClientOptionsTab.Row focusRow;
+    /** Whether this screen has asked the relay for the Socials switches, once across rebuilds. */
+    private boolean socialsSynced;
     /** When the highlight began; a rebuild carries on the same fade. Unset until the row is first shown. */
     private long focusStartMs = -1;
     /**
@@ -199,7 +204,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         this.tabs.clear();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
             List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
-                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient(),
+                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeonperks.perks.PerksGate.isOnClient(),
                     creative);
             // No FFmpeg, no stream: its button leads the Stream tab until it is installed.
             if (tab == ClientOptionsTab.STREAM && FfmpegSetupButton.needed()) rows = ClientOptionsTab.ffmpegFirst(rows);
@@ -421,6 +426,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case MOD_SETTINGS -> addModSettings(list);
             case DISCORD_ACCOUNT -> addDiscordAccount(list);
             case TWITCH_ACCOUNT -> addTwitchAccount(list);
+            case SOCIAL_PLATFORMS -> {
+                return addSocialPlatforms(list);
+            }
             case STAR_LAYOUT -> {
                 return addStarLayout(list, row);
             }
@@ -434,6 +442,58 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             }
         }
         return null;
+    }
+
+    /**
+     * The Socials section's platforms: a line naming the two columns, then each platform with its Streams and
+     * Posts switches. A flip saves, tells the relay, and updates the Stream tab's "Where you stream" line.
+     *
+     * @return the first platform's row, which "Where you stream" points at
+     */
+    private SettingsRowList.Entry addSocialPlatforms(SettingsRowList list) {
+        OfficialLinks.ensureFetched();
+        PublicPostsRelay.fetchWaiting();
+        if (!this.socialsSynced) {
+            // So a platform turned off on another computer shows as off here.
+            this.socialsSynced = true;
+            PublicPostsRelay.syncNow();
+        }
+        list.addRow(new SocialPlatformRow.Columns(this.font));
+        SettingsRowList.Entry first = null;
+        for (SocialPlatform platform : SocialPlatform.values()) {
+            SettingsRowList.Entry entry = new SocialPlatformRow(this.font, this, platform, this::syncStreamPlatformsRow);
+            list.addRow(entry);
+            if (first == null) first = entry;
+        }
+        return first;
+    }
+
+    private void syncStreamPlatformsRow() {
+        for (OptionsTab tab : this.tabs) {
+            SettingsRowList.Entry entry = tab.entries.get(ClientOptionsTab.Row.STREAM_PLATFORMS);
+            if (entry != null) tab.list.setHint(entry, streamPlatformsHint());
+        }
+    }
+
+    /** "Twitch and YouTube": where the player's stream goes right now. */
+    private static Component streamPlatformsHint() {
+        String key = ClientOptionsTab.Row.STREAM_PLATFORMS.captionKey();
+        List<String> names = SocialSwitches.streamsTo(ClientDisplayConfig.socialsOff()).stream().map(SocialPlatform::displayName).toList();
+        if (names.isEmpty()) return Component.translatable(key + ".hint");
+        if (names.size() == 1) return Component.literal(names.get(0));
+        return Component.translatable(key + ".and", String.join(", ", names.subList(0, names.size() - 1)), names.get(names.size() - 1));
+    }
+
+    /** Go to the Account tab's Socials section, with its first platform highlighted. */
+    private void showSocials() {
+        this.focusRow = ClientOptionsTab.Row.SOCIAL_PLATFORMS;
+        this.focusStartMs = -1;
+        // Deferred, so the click that asked for it is over; render() would otherwise save the old tab back.
+        this.minecraft.tell(() -> {
+            if (this.minecraft.screen != this) return;
+            ClientOptionsTab.select(ClientOptionsTab.ACCOUNT);
+            rebuildWidgets();
+        });
     }
 
     /** Whether the Star layout row's preview is open (for this game session). */
@@ -872,6 +932,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 ContentModeSyncClient.syncNow();
             }), key + ".tip");
 
+            // Which of our channels the stream goes to; the switches are with every other one for that platform.
+            case STREAM_PLATFORMS -> new Setting(Button.builder(Component.translatable(key + ".button"), b -> showSocials())
+                    .bounds(0, 0, CONTROL_W, ROW_H).build(), Component.translatable(key + ".tip"), streamPlatformsHint());
+
             // What the Live Eye streams with and TVs play with; pressable only while it is missing.
             case FFMPEG -> Setting.of(new FfmpegSetupButton(CONTROL_W, ROW_H), key + ".tip");
 
@@ -1223,7 +1287,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // shown from the next frame.
             case PERK_EFFECTS -> Setting.of(
                     CycleButton.<String>builder(id -> Component.translatable(key + "." + id))
-                            .withValues(games.brennan.dungeontrain.perks.PerkEffectsView.IDS)
+                            .withValues(games.brennan.dungeonperks.perks.PerkEffectsView.IDS)
                             .withInitialValue(ClientDisplayConfig.getPerkEffects())
                             .displayOnlyValue()
                             .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
@@ -1462,8 +1526,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case MOD_SETTINGS -> throw new IllegalStateException("MOD_SETTINGS is expanded, not built");
             case DISCORD_ACCOUNT -> throw new IllegalStateException("DISCORD_ACCOUNT is expanded, not built");
             case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,
-                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalStateException(row + " is a heading, not built");
+                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_SOCIALS, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalStateException(row + " is a heading, not built");
             case TWITCH_ACCOUNT -> throw new IllegalStateException("TWITCH_ACCOUNT is expanded, not built");
+            case SOCIAL_PLATFORMS -> throw new IllegalStateException("SOCIAL_PLATFORMS is expanded, not built");
         };
     }
 

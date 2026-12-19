@@ -4,6 +4,8 @@ import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Status;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Objects;
+
 /**
  * Which Live chat room this client is in while two streams are on air (the Two Streams reward): each
  * stream has its own room on the relay, named by its slot ({@code main} / {@code second}).
@@ -83,6 +85,28 @@ public final class LiveChatRoom {
     @Nullable
     public static String roomOf(@Nullable Pick pick) {
         return pick == null ? null : pick.room();
+    }
+
+    /**
+     * Whether going from naming room {@code from} to naming {@code to} leaves this reader where they were. A
+     * streamer on the main slot names no room alone and {@code main} once a second stream is up (and none
+     * again when it ends): the relay serves both from the one room, so they have not moved. Pure.
+     */
+    public static boolean sameRoom(@Nullable String from, @Nullable String to, Role role) {
+        if (Objects.equals(from, to)) return true;
+        return role == Role.STREAMER && orMain(from).equals(orMain(to));
+    }
+
+    private static String orMain(@Nullable String room) {
+        return room == null ? LiveFeedClient.CHANNEL_MAIN : room;
+    }
+
+    /**
+     * Whether the "now chatting in Stream N" line is said on entering {@code pick}: to viewers, who have two
+     * rooms to be in. A streamer is always in their own stream's. Pure.
+     */
+    public static boolean announces(@Nullable Pick pick, Role role) {
+        return pick != null && role != Role.STREAMER;
     }
 
     /**

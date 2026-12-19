@@ -130,10 +130,10 @@ public final class EnderChestLockBridge {
         if (usesFreePlayChest(player)) {
             return FREE_PLAY_SLOT;
         }
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             // Test mode is its own profile, like a difficulty — whatever the isolation config, so
             // a test world can never read or write a live chest (ECP takes any slot string).
-            return defaultKey + DifficultyPartition.suffixFor(games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE);
+            return defaultKey + DifficultyPartition.suffixFor(games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE);
         }
         if (!DungeonTrainConfig.getDifficultyIsolatedStash()) {
             return null; // defer to the plain game-mode key
@@ -238,7 +238,7 @@ public final class EnderChestLockBridge {
             return Optional.empty();
         }
         boolean cheated = usesFreePlayChest(player);
-        if (!cheated && games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+        if (!cheated && games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             return EnderChestLabel.testModeTitle(baseTitle);
         }
         return EnderChestLabel.titleFor(

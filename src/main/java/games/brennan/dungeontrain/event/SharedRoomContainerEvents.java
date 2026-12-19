@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.effects.builder.BonusBlocksChest;
+import games.brennan.dungeontrain.trainperks.builder.BonusBlocksChest;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import games.brennan.dungeontrain.train.StorageContents;
 import net.minecraft.core.BlockPos;

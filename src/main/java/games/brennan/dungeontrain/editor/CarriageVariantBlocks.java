@@ -604,6 +604,24 @@ public final class CarriageVariantBlocks {
     }
 
     /**
+     * Unseeded weighted draw — for an editor tool that wants a fresh roll every time (Settings →
+     * Place by Weight) rather than the deterministic spawn roll. Weights below 1 count as 1, as in
+     * {@link #pickIndexFromWeights}.
+     */
+    public static int pickIndexFromWeights(int[] weights, Random random) {
+        if (weights.length == 0) throw new IllegalArgumentException("weights must be non-empty");
+        int total = 0;
+        for (int w : weights) total += Math.max(1, w);
+        int draw = random.nextInt(total);
+        int acc = 0;
+        for (int i = 0; i < weights.length; i++) {
+            acc += Math.max(1, weights[i]);
+            if (draw < acc) return i;
+        }
+        return weights.length - 1;
+    }
+
+    /**
      * Same seed mix used by both pick paths so the uniform / weighted call
      * sites land on the same draw for backward-compat behaviour
      * verification: a v2 sidecar (no weights) re-loaded as v3 with all

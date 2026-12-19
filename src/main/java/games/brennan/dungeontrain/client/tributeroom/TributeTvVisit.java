@@ -1,8 +1,10 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
+import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
+import games.brennan.dungeonperks.client.perks.draw.TvRedrawPolicy;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.DeathScreenLayoutHandler;
-import games.brennan.dungeontrain.client.perks.PerksHud;
+import games.brennan.dungeonperks.client.perks.PerksHud;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.TributeRoomVisitEndPacket;
 import games.brennan.dungeontrain.net.TributeRoomVisitPacket;
@@ -65,6 +67,12 @@ public final class TributeTvVisit {
     @Nullable private static NarrativeDeathScreen recapScreen;
     /** The perks menu the visit opened on, kept so the TV can go back to it from the recap's last page. */
     @Nullable private static Screen perksScreen;
+    /** The death perks menu, held while the recap is on the window before the room ({@link #holdPerks}). */
+    @Nullable private static Screen heldPerks;
+    /** This visit began from the recap on the window (Exit / Done), not from the perks menu. */
+    private static boolean recapFirst;
+    /** The room did not come for this death: the recap on the window keeps its own ways out. */
+    private static boolean roomRefused;
     @Nullable private static BoundingBox screenBox;
     private static List<BoundingBox> tubes = List.of();
     /** How black the tube walk has the view, 0..1; held at 1 once a far end has ended the visit. */
@@ -98,12 +106,51 @@ public final class TributeTvVisit {
         Minecraft mc = Minecraft.getInstance();
         reset();
         recap = next;
-        texture = new ScreenToTexture(games.brennan.dungeontrain.client.perks.PerksScreen.SKY_BG);
+        texture = new ScreenToTexture(games.brennan.dungeonperks.client.perks.PerksScreen.SKY_BG);
         texture.attach(perks);
         perksScreen = perks;
         setPhase(Phase.AWAITING_ROOM);
         mc.setScreen(new TributeArrivalScreen());
         DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
+    }
+
+    /**
+     * Next pressed on the death perks menu: the recap comes up on the window, and the menu is kept so
+     * the TV can go back to it once the player is in the room ({@link #beginFromRecap}).
+     */
+    public static void holdPerks(Screen perks) {
+        heldPerks = perks;
+        roomRefused = false;
+    }
+
+    /**
+     * Exit or Done on the recap while dead: into the tribute room, the TV carrying on with the very page
+     * the window showed. As {@link #begin}, nothing goes black: the page dissolves into the TV.
+     */
+    public static void beginFromRecap(NarrativeDeathScreen page) {
+        Minecraft mc = Minecraft.getInstance();
+        Screen perks = heldPerks;
+        reset();
+        perksScreen = perks;
+        recapScreen = page;
+        recapFirst = true;
+        recap = () -> page;
+        texture = new ScreenToTexture(games.brennan.dungeonperks.client.perks.PerksScreen.SKY_BG);
+        texture.attach(page);
+        setPhase(Phase.AWAITING_ROOM);
+        mc.setScreen(new TributeArrivalScreen());
+        DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
+    }
+
+    /** Whether {@code screen} is the recap whose Exit or Done is moving the player into the room right now. */
+    public static boolean arrivingFrom(Screen screen) {
+        return recapFirst && recapScreen != null && recapScreen == screen
+            && (phase == Phase.AWAITING_ROOM || phase == Phase.FADING_IN);
+    }
+
+    /** Whether the room was refused this death, so the recap keeps its old ways out. */
+    public static boolean roomRefused() {
+        return roomRefused;
     }
 
     /**
@@ -474,6 +521,21 @@ public final class TributeTvVisit {
     }
 
     /**
+     * The fullscreen button under the TV pressed: whatever the TV shows comes up on the window, the perks
+     * menu or the recap ({@link #leaveZoom} takes it back down). {@code false} when it is not this visit's TV.
+     */
+    public static boolean pressFullscreen(BlockPos tv) {
+        if (!ownsClick(tv)) return false;
+        Minecraft.getInstance().setScreen(texture.screen());
+        return true;
+    }
+
+    /** Whether {@code screen} is up on the window right now, lifted off this visit's TV. */
+    public static boolean isLifted(Screen screen) {
+        return phase == Phase.WATCHING && zoomed() && texture.screen() == screen;
+    }
+
+    /**
      * Next Screen pressed on the perks menu while it shows on the TV: the TV switches to the recap.
      * {@code false} when {@code perks} is not the menu this visit is showing, so the menu closes as usual.
      */
@@ -524,7 +586,7 @@ public final class TributeTvVisit {
 
     /** Whether {@code screen} is this visit's own recap with the perks menu to go back to: the ✦ chip. */
     public static boolean canShowPerks(Screen screen) {
-        return games.brennan.dungeontrain.perks.PerksGate.isOnClient() && perksScreen != null
+        return games.brennan.dungeonperks.perks.PerksGate.isOnClient() && perksScreen != null
             && recapScreen != null && recapScreen == screen && phase == Phase.WATCHING;
     }
 
@@ -678,8 +740,16 @@ public final class TributeTvVisit {
     private static void fallBack(String why) {
         LOGGER.warn("[DungeonTrain] tribute room: falling back to the recap — {}", why);
         Supplier<Screen> next = recap;
+        boolean fromRecap = recapFirst;
+        NarrativeDeathScreen page = recapScreen;
         reset();
         PerksHud.onMenuClosed();
+        if (fromRecap && page != null) {
+            // Back to the same page on the window, with Board anew and Leave as before the room existed.
+            roomRefused = true;
+            Minecraft.getInstance().setScreen(page);
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (next != null) mc.setScreen(next.get());
         else if (mc.screen instanceof TributeArrivalScreen) mc.setScreen(null);
@@ -695,6 +765,8 @@ public final class TributeTvVisit {
         recap = null;
         recapScreen = null;
         perksScreen = null;
+        heldPerks = null;
+        recapFirst = false;
         screenBox = null;
         tubes = List.of();
         tubeBlack = 0f;

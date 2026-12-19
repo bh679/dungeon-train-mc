@@ -864,7 +864,8 @@ public final class AchievementEvents {
             // when a Death Note or Love Note this player signed lands in someone else's world, so
             // requiring them would make a solo player's grand slam depend on other people's lives.
             // They are collectible, just not part of this set.
-            if (ctx.isNoteStory()) continue;
+            // The perk book is skipped too: only players with perks are ever given it.
+            if (!ctx.countsTowardGrandSlam()) continue;
             List<RandomBookFile> books = StartingBookRegistry.booksIn(ctx);
             if (books.isEmpty()) continue;
             anyBook = true;
@@ -1338,6 +1339,8 @@ public final class AchievementEvents {
         // hidden display-less recipe tree is filtered out by shouldPersist.
         // Cheated runs earn live but don't write to the cross-world profile
         // (editor/* authoring stays exempt) — see RunIntegrity.
+        // A Free Play earn stays on this world's tree: note it so a later clean login can't bank it.
+        AdvancementProfiles.noteFreePlay(player, advancement);
         if (AdvancementProfiles.record(player, advancement)) {
             LOGGER.info("[DungeonTrain] Wrote global achievement {} for {}",
                 id, player.getName().getString());

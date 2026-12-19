@@ -354,6 +354,7 @@ public class DungeonTrain {
         // First DeferredRegister in the project — wires the variant
         // clipboard item produced by the block-variant menu's Copy button.
         ModItems.register(modBus);
+        // Perk registries now come from the jarJar'd Dungeon Perks mod (games.brennan.dungeonperks.DungeonPerks).
         // narrative_lectern + its BlockItem — first block-registry in the
         // project. NarrativeLecternHooks (mod-bus) attaches it to vanilla
         // BlockEntityType.LECTERN's valid blocks.
@@ -507,8 +508,7 @@ public class DungeonTrain {
         // temporary copy of the melee half (VivecraftMixinPlugin) for players without it; this is the
         // always-on belt under both, for any other trigger. See SableAabbLogFilter.
         SableAabbLogFilter.install();
-        // Perks: the "unlock points spent" rule and balance sync (perks/PerkBalances).
-        games.brennan.dungeontrain.perks.PerkBalances.install();
+        // Perks: Dungeon Perks installs the "unlock points spent" rule and balance sync itself (PerkBalances).
 
         LOGGER.info("Dungeon Train constructor — mod loading");
     }

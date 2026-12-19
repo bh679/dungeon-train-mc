@@ -7,7 +7,7 @@ import games.brennan.dungeontrain.data.SavedDataFile;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.market.MarketHandOver;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.world.RunWorldNames;

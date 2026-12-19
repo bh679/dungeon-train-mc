@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import games.brennan.dungeontrain.client.perks.PerksScreen;
+import games.brennan.dungeonperks.client.perks.PerksScreen;
 import games.brennan.dungeontrain.client.snapshot.DeathPhotoUploads;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshot;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotGallery;
@@ -183,7 +183,7 @@ public final class DeathMomentScreen extends Screen {
         if (handedOver || minecraft == null) return;
         handedOver = true;
         SeenOnceMarker.deathCutscene().markSeen();
-        if (!games.brennan.dungeontrain.perks.PerksGate.isOnClient()) {
+        if (!games.brennan.dungeonperks.perks.PerksGate.isOnClient()) {
             // Perks off (PerksGate): straight to the recap, as before perks.
             minecraft.setScreen(new NarrativeDeathScreen());
             return;
@@ -252,7 +252,7 @@ public final class DeathMomentScreen extends Screen {
         renderPrompt(g, partialTick);
         // Over the prompt too: the scene ends on the perks menu's night blue, and the menu opens on it.
         // The fade into the perks menu's night sky only leads somewhere while perks are on.
-        float sky = games.brennan.dungeontrain.perks.PerksGate.isOnClient() ? DeathCameraCycle.skyAlpha(partialTick) : 0.0f;
+        float sky = games.brennan.dungeonperks.perks.PerksGate.isOnClient() ? DeathCameraCycle.skyAlpha(partialTick) : 0.0f;
         if (sky > 0.0f) g.fill(0, 0, this.width, this.height, scaleAlpha(PerksScreen.SKY_BG, sky));
         String label = DeathCameraCycle.reviewLabel();
         if (label != null && minecraft != null) {

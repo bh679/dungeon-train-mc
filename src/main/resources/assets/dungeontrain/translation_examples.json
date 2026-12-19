@@ -1,4 +1,6 @@
 {
+  "command.dungeontrain.socials.unknown": { "1": { "label": "the words /socials takes, comma separated (never translated)", "examples": ["youtube, tiktok, instagram, x, threads, bluesky, twitch, kick, facebook, discord"] } },
+  "command.dungeontrain.socials.wait": { "1": { "label": "how long until /socials can be used again", "examples": ["40s", "4m 20s"] } },
   "chat.dungeontrain.hack_report.sent_many": {
     "1": { "label": "how many items the report carried", "examples": ["3", "12"] }
   },
@@ -1266,6 +1268,10 @@
   "gui.dungeontrain.options.stream.preview.click": {
     "1": { "label": "the setting's current value, the same word its Options button shows (On/Off, a name choice or a size)", "examples": ["ON", "Minecraft", "100%"] },
     "2": { "label": "the value one click changes it to, in the same form", "examples": ["OFF", "Discord", "150%"] }
+  },
+  "gui.dungeontrain.options.stream_platforms.and": {
+    "1": { "label": "the platforms the player's stream goes to except the last, separated by commas, names never translated", "examples": ["Twitch", "Twitch, YouTube"] },
+    "2": { "label": "the last of those platforms", "examples": ["YouTube", "Kick"] }
   },
   "gui.dungeontrain.options.ffmpeg.downloading_percent": {
     "1": {
@@ -16694,6 +16700,22 @@
       ]
     }
   },
+  "chat.dungeontrain.editor_bar.clipboard.weighted_placed": {
+    "1": {
+      "label": "number of blocks placed",
+      "examples": [
+        "8",
+        "24"
+      ]
+    },
+    "2": {
+      "label": "outside-plot suffix (may be empty)",
+      "examples": [
+        "",
+        " — 2 outside plot"
+      ]
+    }
+  },
   "chat.dungeontrain.first_ever": {
     "1": {
       "label": "the advancement's title",
@@ -19130,10 +19152,42 @@
   },
   "tooltip.dungeontrain.throw.egg": {
     "1": {
-      "label": "the chance, in percent, that the egg turns a zombie into a chicken",
+      "label": "how long the egg turns what it hits into a chicken, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    },
+    "2": {
+      "label": "the chance, in percent, that it does",
       "examples": [
         "20",
-        "38"
+        "24"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.nether_brick": {
+    "1": {
+      "label": "how long the nether brick blinds what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.effect": {
+    "1": {
+      "label": "a potion effect and its level",
+      "examples": [
+        "Mining Fatigue II",
+        "Wither II"
+      ]
+    },
+    "2": {
+      "label": "how long it lasts, with its unit",
+      "examples": [
+        "2s",
+        "10s"
       ]
     }
   },

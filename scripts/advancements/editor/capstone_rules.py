@@ -5,7 +5,7 @@ override. The Java is the authority:
 
 * required — ``CompletionistAdvancement.isRequiredId``: by default only advancements in the Dungeon Train
   tab count (the other tabs count through their tab-complete advancements there); the apple chain
-  (``PERKS_LAUNCH_PATHS``) only once ``PerksGate.LAUNCHED``
+  (``PERKS_LAUNCH_PATHS``) only once ``PerksLaunch.LAUNCHED``
 * reset    — ``StartAgainAdvancement.isWiped`` (by default: exactly the required set)
 
 Overrides live in ``advancement_tabs.json`` (``burrito`` / ``startAgainReset``: id → bool) and are
@@ -20,7 +20,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 ENCHIRIDION_JAVA = REPO / "src/main/java/games/brennan/dungeontrain/advancement/EnchiridionAdvancements.java"
 COMPLETIONIST_JAVA = REPO / "src/main/java/games/brennan/dungeontrain/advancement/CompletionistAdvancement.java"
-PERKS_GATE_JAVA = REPO / "src/main/java/games/brennan/dungeontrain/perks/PerksGate.java"
+PERKS_LAUNCH_JAVA = REPO / "src/main/java/games/brennan/dungeontrain/trainperks/PerksLaunch.java"
 
 COMPLETIONIST = "dungeontrain:dungeon_train/completionist"
 #: The Dungeon Train tab's root: by default only advancements under it count towards the burrito.
@@ -52,8 +52,8 @@ def perks_launch_paths(java: Path = COMPLETIONIST_JAVA) -> set[str]:
     return set(re.findall(r'"([a-z0-9_/]+)"', block.group(1)))
 
 
-def perks_launched(java: Path = PERKS_GATE_JAVA) -> bool:
-    """``PerksGate.LAUNCHED``, read from the source: the apple chain counts only once it is true."""
+def perks_launched(java: Path = PERKS_LAUNCH_JAVA) -> bool:
+    """``PerksLaunch.LAUNCHED``, read from the source: the apple chain counts only once it is true."""
     m = re.search(r"boolean\s+LAUNCHED\s*=\s*(true|false)\s*;", java.read_text())
     if not m:
         raise SystemExit(f"LAUNCHED not found in {java}")
@@ -96,7 +96,7 @@ def default_required(adv_id: str, copies: dict[str, str], books: set[str],
     if launched is None:
         launched = perks_launched()
     if not launched and path in perks_launch_paths():
-        return False  # the apple chain counts once perks launch (PerksGate.LAUNCHED)
+        return False  # the apple chain counts once perks launch (PerksLaunch.LAUNCHED)
     return True
 
 
