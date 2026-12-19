@@ -86,7 +86,10 @@ class LiveHudLayoutTest {
                 String what = lang.code() + " " + gui + " mic=" + mic + " hint=" + hint;
                 Box end = at.endStream();
                 assertFalse(overlap(end, box), "End Stream over the box: " + what);
-                assertFalse(end.y() > LiveHudLayout.TOP && overlap(end, at.strip()), "End Stream over the line: " + what);
+                assertTrue(at.strip().y() >= 18, "clear of the page title: " + what);
+                // Beside the line it may lie on the hint's wider strip, never on the hint's text; below, on neither.
+                if (end.y() > at.textY()) assertFalse(overlap(end, at.strip()), "End Stream over the line: " + what);
+                else assertTrue(!hint || at.hintY() >= end.y() + end.h() - 2, "End Stream over the hint: " + what);
                 assertTrue(end.x() + end.w() <= gui, "on screen: " + what);
                 if (!mic) continue;
                 assertFalse(overlap(at.micButton(), end), "End Stream over the mic: " + what);

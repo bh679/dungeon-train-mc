@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -137,6 +138,9 @@ public final class LiveRecOverlay {
             modelView.translation(0f, 0f, 10000f - ClientHooks.getGuiFarPlane());
             RenderSystem.applyModelViewMatrix();
             mc.getMainRenderTarget().bindWrite(true);
+            // The frame's depth is still in the buffer: without clearing it, whatever was drawn high (a toast, the
+            // effect list's text) cuts holes in what is drawn here.
+            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
             painter.accept(g);
             g.flush();

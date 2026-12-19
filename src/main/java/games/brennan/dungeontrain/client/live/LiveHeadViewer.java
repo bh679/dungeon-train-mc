@@ -216,9 +216,6 @@ public final class LiveHeadViewer {
         // In the inventory the box sits behind the inventory's parts unless the cursor is on it (StreamerBoxOcclusion).
         var behind = behindInventory(mc, panes);
         LiveRecOverlay.guiPass(g -> {
-            // The screen's depth is still in the buffer: without clearing it, its higher layers (the effect
-            // list's text) would show through the box even when the box is meant to be on top.
-            com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             for (int i = 0; i < frames.length; i++) {
                 HeadViewerPanes.Pane pane = panes.get(i);
                 LiveFeedSource source = pane.second() ? other : own;
