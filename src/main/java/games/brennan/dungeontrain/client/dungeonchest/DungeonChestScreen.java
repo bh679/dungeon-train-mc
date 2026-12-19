@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.client.dungeonchest;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import com.mojang.blaze3d.platform.InputConstants;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestLevels;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSets;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
@@ -10,6 +12,7 @@ import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +43,9 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** The arrows either side of the page count, in the title band. */
     private static final int BACK_X = 98, FORWARD_X = 147, ARROW_Y = 3, COUNT_X = 134, TITLE_Y = 6;
     private static final int UNLOCK_Y = 16;
+    /** The question sits over the inventory, so a double-click on an item never lands on its buttons. */
+    private static final int CONFIRM_Y = 64;
+    private static final int OFF_SCREEN = -1000;
     private static final String LANG = "gui.dungeontrain.dungeon_chest.";
 
     /** Above an item and its count, below the tooltip and what is held. */
@@ -47,6 +53,11 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     private PageButton back;
     private PageButton forward;
+    /** The question on screen before a dear item is taken, which takes every click and key while it is. */
+    @Nullable
+    private TakeConfirmation asking;
+    /** The release of a click the question took is not the chest's either. */
+    private boolean skipRelease;
     @Nullable
     private UnlockSetButton unlock;
     /** The set {@link #unlock} buys, 0-based. */
@@ -64,7 +75,64 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         back = addRenderableWidget(new PageButton(leftPos + BACK_X, topPos + ARROW_Y, false, b -> turnTo(menu.page() - 1), true));
         forward = addRenderableWidget(new PageButton(leftPos + FORWARD_X, topPos + ARROW_Y, true, b -> turnTo(menu.page() + 1), true));
         unlock = null;
+        asking = null;
         updateButtons();
+    }
+
+    /** Every way of taking an item comes through here, so the question is asked for all of them. */
+    @Override
+    protected void slotClicked(@Nullable Slot slot, int slotId, int button, ClickType type) {
+        int chestSlot = slot == null ? -1 : DungeonChestMenu.chestSlot(slot);
+        boolean takes = type != ClickType.QUICK_CRAFT && type != ClickType.PICKUP_ALL && type != ClickType.CLONE;
+        if (takes && chestSlot >= 0 && DungeonChestLevels.asksFirst(menu.price(chestSlot), menu.emeralds())) {
+            asking = new TakeConfirmation(new TakeConfirmation.Click(slotId, button, type), slot.getItem(),
+                menu.price(chestSlot), cost(chestSlot), leftPos + imageWidth / 2, topPos + CONFIRM_Y,
+                () -> answer(true), () -> answer(false));
+            return;
+        }
+        super.slotClicked(slot, slotId, button, type);
+    }
+
+    /** The question answered: the click goes ahead if the item and its price are still what was shown. */
+    private void answer(boolean proceed) {
+        TakeConfirmation asked = asking;
+        asking = null;
+        if (!proceed || asked == null) return;
+        Slot slot = menu.getSlot(asked.click().slotId());
+        if (!asked.stillAsks(slot.getItem(), menu.price(DungeonChestMenu.chestSlot(slot)))) return;
+        super.slotClicked(slot, asked.click().slotId(), asked.click().button(), asked.click().type());
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        skipRelease = asking != null;
+        if (asking == null) return super.mouseClicked(mouseX, mouseY, button);
+        asking.mouseClicked(mouseX, mouseY, button);
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        boolean skip = skipRelease || asking != null;
+        skipRelease = false;
+        return skip || super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return asking != null || skipRelease || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    /** Escape or the inventory key says no. */
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (asking == null) return super.keyPressed(key, scanCode, modifiers);
+        if (key == InputConstants.KEY_ESCAPE || minecraft.options.keyInventory.matches(key, scanCode)) answer(false);
+        return true;
+    }
+
+    private Component cost(int chestSlot) {
+        return Component.translatable(LANG + "take_now", menu.price(chestSlot));
     }
 
     /** Turns the page here and on the server, which shift-clicks into the open set first. */
@@ -147,14 +215,19 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         int chestSlot = hoveredSlot == null ? -1 : DungeonChestMenu.chestSlot(hoveredSlot);
         if (chestSlot < 0 || menu.price(chestSlot) <= 0) return lines;
         List<Component> out = new ArrayList<>(lines);
-        out.add(Math.min(1, out.size()), Component.translatable(LANG + "take_now", menu.price(chestSlot))
-            .withColor(priceColour(menu.price(chestSlot))));
+        out.add(Math.min(1, out.size()), cost(chestSlot).copy().withColor(priceColour(menu.price(chestSlot))));
         return out;
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         updateButtons();
+        if (asking != null) {
+            // Nothing behind the question is under the mouse.
+            super.render(graphics, OFF_SCREEN, OFF_SCREEN, partialTick);
+            asking.render(graphics, font, mouseX, mouseY, partialTick, AFFORDABLE);
+            return;
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }

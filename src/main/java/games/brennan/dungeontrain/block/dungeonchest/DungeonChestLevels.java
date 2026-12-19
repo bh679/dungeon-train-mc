@@ -31,6 +31,9 @@ public final class DungeonChestLevels {
         "diamond_", 45,
         "netherite_", 63);
 
+    /** A price over one part in this many of the bank (5%) is asked about before it is paid. */
+    private static final int ASK_ABOVE_PART = 20;
+
     private DungeonChestLevels() {}
 
     /** The level {@code stack} is free at: 0 for arrows, totems, keys and anything without a level. */
@@ -54,6 +57,11 @@ public final class DungeonChestLevels {
         OptionalInt pIdx = ItemProvenance.pIdx(stack);
         return pIdx.isPresent()
             ? OptionalInt.of(DifficultyProgression.positionTier(pIdx.getAsInt())) : OptionalInt.empty();
+    }
+
+    /** Whether paying {@code price} from {@code bank} is asked about first: more than 5% of it, and covered. */
+    public static boolean asksFirst(int price, long bank) {
+        return price > 0 && price <= bank && (long) price * ASK_ABOVE_PART > bank;
     }
 
     /** What an item free at {@code itemLevel} costs a player on {@code playerLevel}; 0 once they are there. */

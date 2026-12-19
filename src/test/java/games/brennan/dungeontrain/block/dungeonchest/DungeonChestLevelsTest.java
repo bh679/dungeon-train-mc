@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The level gear is free at, and what it costs before that. */
 class DungeonChestLevelsTest {
@@ -68,5 +70,15 @@ class DungeonChestLevelsTest {
         assertEquals(0, DungeonChestLevels.price(45, 45));
         assertEquals(0, DungeonChestLevels.price(45, 80));
         assertEquals(90, DungeonChestLevels.price(45, -3));
+    }
+
+    @Test
+    void onlyAPriceOverFivePercentOfTheBankIsAskedAbout() {
+        assertFalse(DungeonChestLevels.asksFirst(20, 400), "exactly 5%");
+        assertTrue(DungeonChestLevels.asksFirst(20, 399));
+        assertFalse(DungeonChestLevels.asksFirst(20, 5_000_000_000L));
+        assertTrue(DungeonChestLevels.asksFirst(20, 20));
+        assertFalse(DungeonChestLevels.asksFirst(20, 19), "it can't be paid, so there is nothing to ask");
+        assertFalse(DungeonChestLevels.asksFirst(0, 0));
     }
 }
