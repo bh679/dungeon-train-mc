@@ -343,4 +343,19 @@ final class DisabledModContentTest {
         assertFalse(DisabledModContent.isMobOnlyItem(id("exposure:camera")));
         assertFalse(DisabledModContent.isDisabledItem(id("piglinproliferation:travelers_compass"), false));
     }
+
+    @Test
+    void onlyTheStaffIsUnusableInLiveRuns() {
+        assertTrue(DisabledModContent.isUnusableInLiveRuns(id("deeperdarker:sonorous_staff")));
+        assertFalse(DisabledModContent.isUnusableInLiveRuns(id("minecraft:bow")));
+        assertFalse(DisabledModContent.isUnusableInLiveRuns(id("exposure_polaroid:instant_camera")));
+        assertFalse(DisabledModContent.isUnusableInLiveRuns(null));
+    }
+
+    @Test
+    void theStaffIsBlockedInLiveRunsAndAllowedInFreePlay() {
+        assertTrue(DisabledItemUseGate.blocks(id("deeperdarker:sonorous_staff"), false));
+        assertFalse(DisabledItemUseGate.blocks(id("deeperdarker:sonorous_staff"), true));
+        assertFalse(DisabledItemUseGate.blocks(id("minecraft:bow"), false));
+    }
 }

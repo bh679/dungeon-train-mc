@@ -164,6 +164,13 @@ public final class DisabledModContent {
      */
     static final Set<String> MOB_ONLY_ITEMS = Set.of("piglinproliferation:buckler");
 
+    /**
+     * Items whose held use (right-click, charge, release) does nothing in a live run: Deeper Darker's Sonorous
+     * Staff, whose sonic blast the game isn't balanced around. Its own list, not {@link #isDisabledItem}, because
+     * some disabled items are ones players fairly hold and use. Enforced by {@link DisabledItemUseGate}.
+     */
+    static final Set<String> UNUSABLE_IN_LIVE_RUNS = Set.of("deeperdarker:sonorous_staff");
+
     /** Deeper Darker's Sculk Transmitter and every dyed one ({@code <dye>_sculk_transmitter}): off for now. */
     static final Pattern SCULK_TRANSMITTER = Pattern.compile("^(\\w+_)?sculk_transmitter$");
 
@@ -202,6 +209,11 @@ public final class DisabledModContent {
     /** A block turned off outright ({@link #DISABLED_BLOCKS}) — its right-click is vetoed. */
     public static boolean isDisabledBlock(ResourceLocation blockId) {
         return blockId != null && DISABLED_BLOCKS.contains(blockId.toString());
+    }
+
+    /** An item that can't be used in a live run ({@link #UNUSABLE_IN_LIVE_RUNS}). */
+    public static boolean isUnusableInLiveRuns(ResourceLocation itemId) {
+        return itemId != null && UNUSABLE_IN_LIVE_RUNS.contains(itemId.toString());
     }
 
     /** A disabled mod's ore placed feature — vetoed at decoration time. */
