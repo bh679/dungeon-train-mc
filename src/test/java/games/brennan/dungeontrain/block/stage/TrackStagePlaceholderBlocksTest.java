@@ -28,7 +28,10 @@ final class TrackStagePlaceholderBlocksTest {
         List<String> track = TrackStagePlaceholderBlocks.names();
         assertEquals(69, track.size());
         List<String> expected = new ArrayList<>();
-        for (String name : stage) expected.add("trackstage_" + name.substring("stage_".length()));
+        for (String name : stage) {
+            if (name.equals(StagePlaceholderBlocks.PEDESTAL)) continue; // the carriage set's own slot
+            expected.add("trackstage_" + name.substring("stage_".length()));
+        }
         assertEquals(expected, track);
     }
 
@@ -40,7 +43,7 @@ final class TrackStagePlaceholderBlocksTest {
             "minecraft:oak_button", "minecraft:oak_pressure_plate", "birch");
         List<PlaceholderBlockSet.Placeholder> stage = StagePlaceholderBlocks.placeholders();
         List<PlaceholderBlockSet.Placeholder> track = TrackStagePlaceholderBlocks.placeholders();
-        for (int i = 0; i < stage.size(); i++) {
+        for (int i = 0; i < track.size(); i++) {
             if (stage.get(i).name().startsWith("stage_stone")) continue; // reads the block registry
             assertEquals(stage.get(i).target().apply(pal), track.get(i).target().apply(pal), track.get(i).name());
         }

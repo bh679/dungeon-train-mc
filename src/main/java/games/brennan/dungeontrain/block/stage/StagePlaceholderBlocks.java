@@ -49,7 +49,10 @@ public final class StagePlaceholderBlocks {
 
     /** The {@code stage_} set, resolved through each stage's {@link Stage#palette()}. */
     public static final PlaceholderBlockSet SET = new PlaceholderBlockSet("stage_",
-        id -> StageStore.get(id.toLowerCase(Locale.ROOT)).map(Stage::palette).orElse(null));
+        id -> StageStore.get(id.toLowerCase(Locale.ROOT)).map(Stage::palette).orElse(null), true);
+
+    /** The Stage Pedestal's registry name: a BetterEnd pedestal of the stage's stone, holding one loot item. */
+    public static final String PEDESTAL = "stage_pedestal";
 
     /** Colour-slot roles, in palette slot order (0 primary, 1 secondary, 2 background). */
     public static final List<String> COLOUR_ROLES = PlaceholderBlockSet.COLOUR_ROLES;
@@ -67,6 +70,14 @@ public final class StagePlaceholderBlocks {
     /** Registered block items in slot order — the creative tab feed. */
     public static List<DeferredItem<BlockItem>> items() {
         return SET.items();
+    }
+
+    /** The registered Stage Pedestal block (its block-entity type's only block). */
+    public static Block pedestalBlock() {
+        for (DeferredBlock<Block> block : SET.blocks()) {
+            if (block.getId().getPath().equals(PEDESTAL)) return block.get();
+        }
+        throw new IllegalStateException("Stage Pedestal is not registered");
     }
 
     /** Registered blocks in slot order. */

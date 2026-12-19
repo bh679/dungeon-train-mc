@@ -202,6 +202,28 @@ public record StagePalette(List<String> solid, List<String> stairs, List<String>
         return "minecraft:" + StageAccentColour.accent(concrete, 0) + "_glazed_terracotta";
     }
 
+    /**
+     * The BetterEnd pedestal a {@code stage_pedestal} becomes. A wood stage (its wood chosen, its stone only the
+     * plain fallback) matches the wood. Every other stage matches its stone family: its own pedestal where
+     * BetterEnd has one (andesite, diorite, granite, quartz, purpur), else the closest in colour.
+     */
+    public String pedestal() {
+        if (woodLocked && !stoneLocked && stoneFamily() == StageStoneFamily.STONE) {
+            return "betterend:" + woodFamily().pedestalStone() + "_pedestal";
+        }
+        return "betterend:" + switch (stoneFamily()) {
+            case STONE, TUFF, ANDESITE -> "andesite";
+            case DEEPSLATE, BLACKSTONE -> "umbralith";
+            case SANDSTONE, MUD -> "sandy_jadestone";
+            case RED_SANDSTONE, NETHER_BRICK, GRANITE -> "granite";
+            case PRISMARINE -> "azure_jadestone";
+            case END_STONE -> "flavolite";
+            case DIORITE -> "diorite";
+            case PURPUR -> "purpur";
+            case QUARTZ -> "quartz";
+        } + "_pedestal";
+    }
+
     /** The wood family, never null (the constructor already fell back). */
     public StageWoodFamily woodFamily() {
         return StageWoodFamily.byId(wood).orElse(StageWoodFamily.FALLBACK);

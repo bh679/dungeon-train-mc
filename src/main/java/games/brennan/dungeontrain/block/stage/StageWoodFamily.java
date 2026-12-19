@@ -167,6 +167,28 @@ public enum StageWoodFamily {
         return blocks.get(kind);
     }
 
+    /**
+     * The BetterEnd pedestal (without {@code _pedestal}) closest in colour to this wood's planks. BetterEnd has
+     * no wooden pedestals, so a wood stage's {@code stage_pedestal} takes the stone that suits the wood.
+     */
+    public String pedestalStone() {
+        return switch (this) {
+            case OAK, BIRCH, BAMBOO, BAMBOO_MOSAIC, BE_LACUGROVE -> "flavolite";
+            case SPRUCE, JUNGLE, ACACIA, MANGROVE, CHERRY, BOP_REDWOOD, BOP_PALM, BOP_MAPLE, BN_NETHER_SAKURA,
+                 BN_WART, BN_WILLOW, BE_HELIX_TREE, BE_LUCERNIA -> "granite";
+            case DARK_OAK, BOP_HELLBARK -> "sulphuric_rock";
+            case CRIMSON, BOP_UMBRAN, BN_NETHER_REED, BE_DRAGON_TREE -> "violecite";
+            case WARPED, BE_UMBRELLA_TREE, BE_END_LOTUS -> "azure_jadestone";
+            case PALE_OAK, BN_NETHER_MUSHROOM -> "quartz";
+            case POPLAR, BOP_FIR, BOP_DEAD, BE_JELLYSHROOM -> "andesite";
+            case BOP_PINE, BOP_WILLOW, BN_ANCHOR_TREE -> "sandy_jadestone";
+            case BOP_JACARANDA, BN_GLOOMWOOD -> "diorite";
+            case BOP_MAHOGANY, BOP_MAGIC, BOP_EMPYREAL, BN_RUBEUS, BE_PYTHADENDRON, BE_TENANEA -> "purpur";
+            case BN_GLOOMWOOD_DARK, BN_MUSHROOM_FIR -> "umbralith";
+            case BN_STALAGNATE, BE_MOSSY_GLOWSHROOM -> "smaragdant_crystal";
+        };
+    }
+
     /** True when {@code blockId} is one of this family's 14 blocks. */
     public boolean contains(String blockId) {
         return blockId != null && blocks.containsValue(blockId);
