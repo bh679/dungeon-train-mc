@@ -1,0 +1,20 @@
+{
+  "id": "perks-work-on-ranged-weapons",
+  "version": "0.2586.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui",
+    "balance"
+  ],
+  "title": "Damage and Crits work at range",
+  "summary": "The Damage and Crits perks now count for bows, crossbows and thrown tridents, as well as melee.",
+  "highlights": [
+    "Bows and crossbows show what your Damage perk adds.",
+    "Damage adds less to a shot from a half-drawn bow."
+  ],
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
