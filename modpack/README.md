@@ -92,9 +92,12 @@ both read from `gradle.properties`.
 **Two NeoForge versions, on purpose.** `modpack_neo_version` is what the packs install;
 `neo_version` is what DT compiles against and the oldest NeoForge it accepts. Move the packs forward
 without touching `neo_version`, or everyone who installs the mod by itself has to update NeoForge.
-`check-pins.py` fails if the packs fall below the minimum. Bumped to 21.1.268 in Dec 2026 after Yes
-Steve Model above 2.2.2 (a mod players add themselves) crashed a pack player's game on 21.1.230 at
-the loading screen; the same player's game loaded on 21.1.268.
+`check-pins.py` fails if the packs fall below the minimum.
+
+Bumped to 21.1.268 in Dec 2026 while chasing a Yes Steve Model (a mod players add themselves) crash
+at the loading screen. The bump did not fix it: the player also crashed on 21.1.268, and the game
+loaded once `-Xcheck:jni` was removed from their Java arguments. For a silent crash while loading,
+check "Minecraft JVM args" in `crash_assistant_app.log` for that option first.
 
 ## Enabled vs disabled by default
 
