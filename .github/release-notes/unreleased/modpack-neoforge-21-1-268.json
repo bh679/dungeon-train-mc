@@ -1,0 +1,16 @@
+{
+  "id": "modpack-neoforge-21-1-268",
+  "version": "0.2570.0",
+  "type": "chore",
+  "tags": [
+    "compatibility",
+    "internal"
+  ],
+  "title": "Modpack moves to a newer NeoForge",
+  "summary": "The modpack now installs NeoForge 21.1.268, so more of the mods you add yourself should work with it. If you install Dungeon Train by itself, you don't need to change anything.",
+  "highlights": [],
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
