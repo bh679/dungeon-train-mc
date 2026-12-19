@@ -3208,6 +3208,8 @@
   "chat.dungeontrain.time.year.other": "%s anni",
   "advancements.dungeontrain.hidden_description": "???",
   "advancements.dungeontrain.disqualified_this_life": "Perso per questa vita.",
+  "advancements.dungeontrain.lost_to.converted_mob": "%s, il tuo mob convertito, ha ucciso %s",
+  "advancements.dungeontrain.lost_to.summoned_mob": "%s, il tuo mob evocato, ha ucciso %s",
   "advancements.dungeontrain.multiplayer_locked": "Solo in giocatore singolo. Non si può ottenere giocando con altri.",
   "advancements.dungeontrain.track.click": "Clicca per seguirlo",
   "chat.dungeontrain.track.summary": "Stai seguendo %s: verrai avvisato se viene escluso.",

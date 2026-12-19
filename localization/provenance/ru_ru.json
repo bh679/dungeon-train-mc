@@ -3272,6 +3272,8 @@
   "chat.dungeontrain.time.year.many": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": ""},
   "advancements.dungeontrain.hidden_description": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "a03b221c6c6eae71"},
   "advancements.dungeontrain.disqualified_this_life": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "9191ff3217da87ac"},
+  "advancements.dungeontrain.lost_to.converted_mob": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c34e38be38752b34"},
+  "advancements.dungeontrain.lost_to.summoned_mob": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "bafa36756882a808"},
   "advancements.dungeontrain.multiplayer_locked": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "e0c1c6d68e83676f"},
   "advancements.dungeontrain.track.click": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "9df419ba2e91a642"},
   "chat.dungeontrain.track.summary": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "6de885a70cdd2a54"},

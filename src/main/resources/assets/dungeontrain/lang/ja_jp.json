@@ -3149,6 +3149,8 @@
   "chat.dungeontrain.time.year.other": "%s年",
   "advancements.dungeontrain.hidden_description": "???",
   "advancements.dungeontrain.disqualified_this_life": "この人生では失われた。",
+  "advancements.dungeontrain.lost_to.converted_mob": "あなたが転向させたモブ「%s」が%sを倒した",
+  "advancements.dungeontrain.lost_to.summoned_mob": "あなたが召喚したモブ「%s」が%sを倒した",
   "advancements.dungeontrain.multiplayer_locked": "シングルプレイ限定。他のプレイヤーと遊んでいる間は達成できません。",
   "advancements.dungeontrain.track.click": "クリックで追跡",
   "chat.dungeontrain.track.summary": "%s を追跡中 — 不可能になったらお知らせします。",

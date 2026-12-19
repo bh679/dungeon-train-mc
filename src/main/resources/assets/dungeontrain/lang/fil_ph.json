@@ -3149,6 +3149,8 @@
   "chat.dungeontrain.time.year.other": "%s taon",
   "advancements.dungeontrain.hidden_description": "???",
   "advancements.dungeontrain.disqualified_this_life": "Wala na para sa buhay na ito.",
+  "advancements.dungeontrain.lost_to.converted_mob": "Si %s, ang na-convert mong mob, ay pumatay kay %s",
+  "advancements.dungeontrain.lost_to.summoned_mob": "Si %s, ang tinawag mong mob, ay pumatay kay %s",
   "advancements.dungeontrain.multiplayer_locked": "Pang-single player lang. Hindi makukuha habang naglalaro kasama ang iba.",
   "advancements.dungeontrain.track.click": "I-click para subaybayan",
   "chat.dungeontrain.track.summary": "Sinusubaybayan ang %s — sasabihan ka kung maalis ito.",

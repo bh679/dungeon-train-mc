@@ -3149,6 +3149,8 @@
   "chat.dungeontrain.time.year.other": "%s năm",
   "advancements.dungeontrain.hidden_description": "???",
   "advancements.dungeontrain.disqualified_this_life": "Đã mất trong kiếp này.",
+  "advancements.dungeontrain.lost_to.converted_mob": "%s, quái vật bạn chuyển hóa, đã giết %s",
+  "advancements.dungeontrain.lost_to.summoned_mob": "%s, quái vật bạn triệu hồi, đã giết %s",
   "advancements.dungeontrain.multiplayer_locked": "Chỉ chơi đơn. Không thể đạt được khi chơi cùng người khác.",
   "advancements.dungeontrain.track.click": "Nhấp để theo dõi",
   "chat.dungeontrain.track.summary": "Đang theo dõi %s — bạn sẽ được báo nếu nó bị loại bỏ.",

@@ -3272,6 +3272,8 @@
   "chat.dungeontrain.time.year.many": "%s лет",
   "advancements.dungeontrain.hidden_description": "???",
   "advancements.dungeontrain.disqualified_this_life": "Упущено в этой жизни.",
+  "advancements.dungeontrain.lost_to.converted_mob": "%s, обращённый вами моб, убивает: %s",
+  "advancements.dungeontrain.lost_to.summoned_mob": "%s, призванный вами моб, убивает: %s",
   "advancements.dungeontrain.multiplayer_locked": "Только в одиночной игре. Нельзя получить, пока играете с другими.",
   "advancements.dungeontrain.track.click": "Нажмите, чтобы отслеживать",
   "chat.dungeontrain.track.summary": "Отслеживается %s — вы узнаете, если оно будет исключено.",

@@ -3842,6 +3842,8 @@
   "chat.dungeontrain.time.year.many": "%s років",
   "advancements.dungeontrain.hidden_description": "???",
   "advancements.dungeontrain.disqualified_this_life": "Втрачено на це життя.",
+  "advancements.dungeontrain.lost_to.converted_mob": "%s, навернений вами моб, убиває: %s",
+  "advancements.dungeontrain.lost_to.summoned_mob": "%s, прикликаний вами моб, убиває: %s",
   "advancements.dungeontrain.multiplayer_locked": "Лише в одиночній грі. Не можна отримати, поки граєш з іншими.",
   "advancements.dungeontrain.track.click": "Натисни, щоб відстежувати",
   "chat.dungeontrain.track.summary": "Відстежується %s — тобі повідомлять, якщо його стане неможливо здобути.",

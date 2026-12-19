@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,6 +19,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -99,7 +101,9 @@ public final class PlayerRunState {
         Codec.DOUBLE.optionalFieldOf("damageTaken", 0.0).forGetter(PlayerRunState::damageTaken),
         UUIDUtil.CODEC.listOf().optionalFieldOf("encounteredMobs", List.of()).forGetter(PlayerRunState::encounteredMobsList),
         UUIDUtil.CODEC.listOf().optionalFieldOf("befriendedMobs", List.of()).forGetter(PlayerRunState::befriendedMobsList),
-        Codec.LONG.optionalFieldOf("trainTimeTicks", 0L).forGetter(PlayerRunState::trainTimeTicks)
+        Codec.LONG.optionalFieldOf("trainTimeTicks", 0L).forGetter(PlayerRunState::trainTimeTicks),
+        // The 16th and last field a codec group holds. Lenient: a name that no longer reads can't cost the run.
+        MinionKill.CODEC.lenientOptionalFieldOf("minionKill").forGetter(PlayerRunState::minionKill)
     ).apply(instance, PlayerRunState::new));
 
     private final Set<BlockPos> uniqueChests;
@@ -118,6 +122,9 @@ public final class PlayerRunState {
     private double damageDealt;
     /** Total damage this player took this run (health points). */
     private double damageTaken;
+    /** The first kill a summoned or converted mob made for a player who had harmed nobody; null for none. */
+    @Nullable
+    private MinionKill minionKill;
     /**
      * Echoes this player has KILLED this run. Distinct from the encounter tally — meeting an echo and
      * putting one down are different feats, and only the second one is this.
@@ -380,7 +387,9 @@ public final class PlayerRunState {
                           double damageTaken,
                           List<UUID> encounteredMobs,
                           List<UUID> befriendedMobs,
-                          long trainTimeTicks) {
+                          long trainTimeTicks,
+                          Optional<MinionKill> minionKill) {
+        this.minionKill = minionKill.orElse(null);
         this.uniqueChests = new HashSet<>(uniqueChests);
         this.cartsSinceDeath = cartsSinceDeath;
         this.cartsBackwardSinceDeath = cartsBackwardSinceDeath;
@@ -1007,12 +1016,12 @@ public final class PlayerRunState {
     }
 
     /**
-     * Carriages passed while dealing no damage at all — this run's pacifist distance, measured in
-     * carriages. Derived rather than counted: the two inputs are already tracked, and dealing any
-     * damage disqualifies the whole run, so there is no partial streak to keep.
+     * Carriages passed while harming nobody — this run's pacifist distance, measured in carriages.
+     * Derived rather than counted: the inputs are already tracked, and any harm disqualifies the
+     * whole run ({@link #harmedNobody}), so there is no partial streak to keep.
      */
     public int pacifistCarriages() {
-        return damageDealt > 0.0 ? 0 : Math.abs(travelledCarriageIndex);
+        return harmedNobody() ? Math.abs(travelledCarriageIndex) : 0;
     }
 
     public int incrementBooksRead() {
@@ -1200,6 +1209,23 @@ public final class PlayerRunState {
         return damageDealt;
     }
 
+    /** Still a pacifist this life: no damage dealt, and no kill by a mob they summoned or converted. */
+    public boolean harmedNobody() {
+        return damageDealt <= 0.0 && minionKill == null;
+    }
+
+    /** The minion's kill that ended this life's pacifism, if that is what ended it. */
+    public Optional<MinionKill> minionKill() {
+        return Optional.ofNullable(minionKill);
+    }
+
+    /** Records {@code kill} if it is what ends this life's pacifism; false when that was already over. */
+    public boolean recordMinionKill(MinionKill kill) {
+        if (!harmedNobody()) return false;
+        minionKill = kill;
+        return true;
+    }
+
     public double damageTaken() {
         return damageTaken;
     }
@@ -1346,6 +1372,7 @@ public final class PlayerRunState {
         playerKills = 0;
         damageDealt = 0.0;
         damageTaken = 0.0;
+        minionKill = null;
         encounteredMobs.clear();
         befriendedMobs.clear();
         killedMobs.clear();
