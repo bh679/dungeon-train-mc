@@ -1,14 +1,15 @@
 package games.brennan.dungeontrain.client.live;
 
+import games.brennan.dungeontrain.client.ClientOptionsTab;
 import games.brennan.dungeontrain.config.LiveFeedClientConfig;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 
 /**
- * "Live viewer hidden. Press O to show it." above the hotbar, once each time a TV or Live Eye goes on
- * while the pinned viewer ({@link LiveHeadViewer}) is switched off. The hotkey remembers "off" for good,
+ * The "Live viewer hidden" chat line, once each time a TV or Live Eye goes on while the pinned viewer ({@link LiveHeadViewer}) is switched off. The hotkey remembers "off" for good,
  * so without this a TV on the head looks broken.
  *
  * <p>Joining a world with one already on counts as putting it on. The line waits until no screen is
@@ -50,12 +51,15 @@ final class LiveHeadViewerHint {
         boolean hidden = LiveFeedClientConfig.viewingEnabled() && !LiveFeedClientConfig.headViewerEnabled();
         Step next = step(state, LiveHeadViewer.isViewerHat(mc.player.getItemBySlot(EquipmentSlot.HEAD)), hidden, mc.screen != null);
         state = next.state();
-        if (next.show()) mc.player.displayClientMessage(line(LiveHeadViewerHotkey.KEY), true);
+        if (next.show()) mc.player.displayClientMessage(line(LiveHeadViewerHotkey.KEY), false);
     }
 
-    /** Names the player's own key, or the Options page when the key is unbound. */
+    /** Names the player's own key (left out when unbound) and links the Options row that shows the viewer. */
     private static Component line(KeyMapping key) {
-        return key.isUnbound() ? Component.translatable("gui.dungeontrain.live.viewer_hidden_no_key")
-            : Component.translatable("gui.dungeontrain.live.viewer_hidden", key.getTranslatedKeyMessage());
+        Component path = LiveOptionsCommand.pathLink("chat.dungeontrain.live.viewer_hidden.path",
+            ClientOptionsTab.STREAM, ClientOptionsTab.Row.HEAD_VIEWER);
+        return (key.isUnbound() ? Component.translatable("chat.dungeontrain.live.viewer_hidden_no_key", path)
+            : Component.translatable("chat.dungeontrain.live.viewer_hidden", key.getTranslatedKeyMessage(), path))
+            .withStyle(ChatFormatting.GRAY);
     }
 }
