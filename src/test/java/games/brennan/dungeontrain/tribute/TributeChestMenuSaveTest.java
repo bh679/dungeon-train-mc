@@ -49,4 +49,45 @@ final class TributeChestMenuSaveTest {
         assertTrue(save(false, true, false));
         assertEquals(List.of("player", "chest"), order);
     }
+
+    private boolean saveRun(boolean took, boolean closing, boolean removalsSave, boolean playerSaves) {
+        return TributeChestMenu.saveRun(took, closing, () -> {
+            order.add("removals");
+            return removalsSave;
+        }, () -> {
+            order.add("player");
+            return playerSaves;
+        }, () -> order.add("chest"));
+    }
+
+    @Test
+    @DisplayName("a run, something put in: the player first, then the chest")
+    void runPut() {
+        assertTrue(saveRun(false, false, true, true));
+        assertEquals(List.of("player", "chest"), order);
+    }
+
+    @Test
+    @DisplayName("a run, something taken: it leaves the chest before the player is saved with it")
+    void runTook() {
+        assertTrue(saveRun(true, false, true, true));
+        assertEquals(List.of("removals", "player", "chest"), order);
+    }
+
+    @Test
+    @DisplayName("a run, the chest could not be written: the player is not saved holding what is still in it")
+    void runRemovalsFail() {
+        assertFalse(saveRun(true, false, false, true));
+        assertEquals(List.of("removals"), order);
+    }
+
+    @Test
+    @DisplayName("a run, the player could not be saved: the chest waits, or is stored as the menu closes")
+    void runPlayerFails() {
+        assertFalse(saveRun(false, false, true, false));
+        assertEquals(List.of("player"), order);
+        order.clear();
+        assertTrue(saveRun(false, true, true, false));
+        assertEquals(List.of("player", "chest"), order);
+    }
 }

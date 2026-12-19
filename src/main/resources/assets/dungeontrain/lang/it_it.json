@@ -2625,6 +2625,7 @@
   "container.dungeontrain.tribute_chest": "Baule del tributo",
   "gui.dungeontrain.tribute_chest.help": "I caveau del tributo sul treno attingono da questo baule",
   "chat.dungeontrain.tribute_chest.not_yours": "Questo baule non è tuo",
+  "chat.dungeontrain.tribute_chest.run_only": "Da qui puoi riprendere solo ciò che hai inserito in questa partita",
   "chat.dungeontrain.tribute_chest.deposit_only": "Da qui puoi solo inserire oggetti",
   "chat.dungeontrain.tribute_chest.look_only": "Da qui puoi solo guardare",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Uovo generatore di piglin bruto con brocchiere",

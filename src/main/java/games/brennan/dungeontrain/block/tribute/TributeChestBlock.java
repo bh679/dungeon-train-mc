@@ -40,6 +40,7 @@ public class TributeChestBlock extends HorizontalDirectionalBlock {
     /** The chest screen's title key; the client matches it to add the help button ({@code client.TributeChestHelpEvents}). */
     public static final String TITLE = "container.dungeontrain.tribute_chest";
     static final String NOT_YOURS = "chat.dungeontrain.tribute_chest.not_yours";
+    static final String RUN_ONLY = "chat.dungeontrain.tribute_chest.run_only";
     static final String DEPOSIT_ONLY = "chat.dungeontrain.tribute_chest.deposit_only";
     static final String LOOK_ONLY = "chat.dungeontrain.tribute_chest.look_only";
 
@@ -81,7 +82,9 @@ public class TributeChestBlock extends HorizontalDirectionalBlock {
         TributeChestMenu.Mode m = mode.get();
         sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> TributeChestMenu.open(id, sp, key, m, pos),
             Component.translatable(TITLE)));
-        if (m == TributeChestMenu.Mode.DEPOSIT) {
+        if (m == TributeChestMenu.Mode.RUN) {
+            sp.displayClientMessage(Component.translatable(RUN_ONLY).withStyle(ChatFormatting.GRAY), true);
+        } else if (m == TributeChestMenu.Mode.DEPOSIT) {
             sp.displayClientMessage(Component.translatable(DEPOSIT_ONLY).withStyle(ChatFormatting.GRAY), true);
         } else if (m == TributeChestMenu.Mode.LOOK) {
             sp.displayClientMessage(Component.translatable(LOOK_ONLY).withStyle(ChatFormatting.GRAY), true);
