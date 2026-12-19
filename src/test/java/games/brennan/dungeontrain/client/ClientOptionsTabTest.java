@@ -260,9 +260,9 @@ final class ClientOptionsTabTest {
             rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
         }
 
-        // 96 rows (section titles and the perks-only Perk effects, Sky edge and Star layout included), five (the Live Feed's frame-rate costs) listed on
+        // 97 rows (section titles and the perks-only Perk effects, Sky edge and Star layout included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(110, rows.size());
+        assertEquals(111, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
