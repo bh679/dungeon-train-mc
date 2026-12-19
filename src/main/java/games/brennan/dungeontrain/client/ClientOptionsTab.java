@@ -229,6 +229,11 @@ public enum ClientOptionsTab {
          * view only. Shown only in a world where perks are on, just before Star layout.
          */
         PERK_EFFECTS("gui.dungeontrain.options.perk_effects"),
+        /**
+         * The perk sky's edge: moving sparks, or one still line, which is faster. This player's view only.
+         * Shown only in a world where perks are on, between Perk effects and Star layout.
+         */
+        SKY_EDGE("gui.dungeontrain.options.sky_edge"),
 
         // --- Stream (the screen adds the viewer preview under these rows) ---
         /** Broadcast when the live headpiece goes on — the consent card's Livestreaming switch. */
@@ -525,6 +530,7 @@ public enum ClientOptionsTab {
                 // Also conditional (perks-on worlds only), so also last, after the other one.
                 if (perksOn) {
                     rows.add(Row.PERK_EFFECTS);
+                    rows.add(Row.SKY_EDGE);
                     rows.add(Row.STAR_LAYOUT);
                 }
             }
