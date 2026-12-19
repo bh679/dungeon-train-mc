@@ -2916,8 +2916,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "Smaragde",
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Set %s freischalten",
-  "gui.dungeontrain.dungeon_chest.found": "Gefunden auf Stufe %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "Kostenlos ab Stufe %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Jetzt nehmen: %s Smaragde",
   "block.dungeontrain.engine_star": "Lokomotivstern",
   "block.dungeontrain.mailbox": "Briefkasten",

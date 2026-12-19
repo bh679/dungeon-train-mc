@@ -4,7 +4,6 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSets;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
@@ -141,20 +140,15 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         return price <= menu.emeralds() ? AFFORDABLE : TOO_DEAR;
     }
 
-    /** On gear above the player's level: where it was found, when it is free and what it costs now. */
+    /** On gear above the player's level: what it costs to take now, under its name. */
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         List<Component> lines = super.getTooltipFromContainerItem(stack);
         int chestSlot = hoveredSlot == null ? -1 : DungeonChestMenu.chestSlot(hoveredSlot);
         if (chestSlot < 0 || menu.price(chestSlot) <= 0) return lines;
-        List<Component> own = new ArrayList<>();
-        if (menu.foundAt(chestSlot) >= 0) {
-            own.add(Component.translatable(LANG + "found", menu.foundAt(chestSlot)).withStyle(ChatFormatting.GRAY));
-        }
-        own.add(Component.translatable(LANG + "free_at", menu.waitsFor(chestSlot)).withStyle(ChatFormatting.GRAY));
-        own.add(Component.translatable(LANG + "take_now", menu.price(chestSlot)).withColor(priceColour(menu.price(chestSlot))));
         List<Component> out = new ArrayList<>(lines);
-        out.addAll(Math.min(1, out.size()), own);
+        out.add(Math.min(1, out.size()), Component.translatable(LANG + "take_now", menu.price(chestSlot))
+            .withColor(priceColour(menu.price(chestSlot))));
         return out;
     }
 

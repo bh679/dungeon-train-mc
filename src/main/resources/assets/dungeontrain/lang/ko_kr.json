@@ -2865,8 +2865,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "에메랄드",
   "gui.dungeontrain.dungeon_chest.set": "세트 %s",
   "gui.dungeontrain.dungeon_chest.unlock": "세트 %s 잠금 해제",
-  "gui.dungeontrain.dungeon_chest.found": "레벨 %s에서 발견",
-  "gui.dungeontrain.dungeon_chest.free_at": "레벨 %s부터 무료",
   "gui.dungeontrain.dungeon_chest.take_now": "지금 꺼내기: 에메랄드 %s개",
   "block.dungeontrain.engine_star": "기관차의 별",
   "block.dungeontrain.mailbox": "우편함",

@@ -2967,8 +2967,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "Szmaragdy",
   "gui.dungeontrain.dungeon_chest.set": "Zestaw %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Odblokuj zestaw %s",
-  "gui.dungeontrain.dungeon_chest.found": "Znaleziono na poziomie %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "Za darmo od poziomu %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Weź teraz, cena w szmaragdach: %s",
   "block.dungeontrain.engine_star": "Gwiazda Lokomotywy",
   "block.dungeontrain.mailbox": "Skrzynka pocztowa",

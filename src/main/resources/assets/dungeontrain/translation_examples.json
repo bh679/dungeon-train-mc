@@ -1,8 +1,6 @@
 {
   "gui.dungeontrain.dungeon_chest.set": { "1": { "label": "the set number, from 1 up", "examples": ["1", "2"] } },
   "gui.dungeontrain.dungeon_chest.unlock": { "1": { "label": "the number of the next set", "examples": ["2", "3"] } },
-  "gui.dungeontrain.dungeon_chest.found": { "1": { "label": "the difficulty level the item was found at", "examples": ["1", "38"] } },
-  "gui.dungeontrain.dungeon_chest.free_at": { "1": { "label": "the difficulty level the item costs nothing from", "examples": ["33", "45"] } },
   "gui.dungeontrain.dungeon_chest.take_now": { "1": { "label": "how many emeralds taking the item now costs", "examples": ["20", "124"] } },
   "command.dungeontrain.socials.unknown": { "1": { "label": "the words /socials takes, comma separated (never translated)", "examples": ["youtube, tiktok, instagram, x, threads, bluesky, twitch, kick, facebook, discord"] } },
   "command.dungeontrain.socials.wait": { "1": { "label": "how long until /socials can be used again", "examples": ["40s", "4m 20s"] } },

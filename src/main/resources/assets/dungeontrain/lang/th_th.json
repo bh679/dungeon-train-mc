@@ -2865,8 +2865,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "มรกต",
   "gui.dungeontrain.dungeon_chest.set": "ชุดที่ %s",
   "gui.dungeontrain.dungeon_chest.unlock": "ปลดล็อกชุดที่ %s",
-  "gui.dungeontrain.dungeon_chest.found": "พบที่ระดับ %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "ฟรีที่ระดับ %s",
   "gui.dungeontrain.dungeon_chest.take_now": "หยิบตอนนี้: มรกต %s เม็ด",
   "block.dungeontrain.engine_star": "ดาวหัวรถจักร",
   "block.dungeontrain.mailbox": "ตู้จดหมาย",

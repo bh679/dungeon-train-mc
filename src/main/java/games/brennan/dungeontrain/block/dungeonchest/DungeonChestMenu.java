@@ -110,9 +110,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private DungeonChestTolls tolls;
     /** The sets owned and shown and the player's level ({@link #SETS}). */
     private final ContainerData state = new SimpleContainerData(STATE_PARTS);
-    /** Per chest slot: the level its item is still waiting for, 0 when it is free; and where it was found, plus one. */
+    /** Per chest slot: the level its item is still waiting for, 0 when it is free. */
     private final ContainerData waits = new SimpleContainerData(CHEST_SLOTS);
-    private final ContainerData finds = new SimpleContainerData(CHEST_SLOTS);
     /** Client side: the banked emeralds as the server last sent them. */
     private final ContainerData emeraldData;
 
@@ -173,7 +172,6 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         addDataSlots(emeraldData);
         addDataSlots(state);
         addDataSlots(waits);
-        addDataSlots(finds);
     }
 
     /**
@@ -206,16 +204,6 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         return slot instanceof ChestSlot chestSlot ? chestSlot.chestIndex : -1;
     }
 
-    /** The level chest slot {@code index}'s item is still waiting for, or 0 when it is free to take. */
-    public int waitsFor(int index) {
-        return price(index) > 0 ? waits.get(index) : 0;
-    }
-
-    /** The level chest slot {@code index}'s item was found at, or -1 when that isn't known. */
-    public int foundAt(int index) {
-        return finds.get(index) - 1;
-    }
-
     /** What taking chest slot {@code index}'s item now costs, 0 when it is free. */
     public int price(int index) {
         return waits.get(index) <= 0 || chest.getItem(index).isEmpty() ? 0
@@ -231,7 +219,6 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             String putIn = tolls.lives().get(i);
             boolean free = !putIn.isEmpty() && (putIn.equals(life) || putIn.equals(depositLife));
             waits.set(i, free ? 0 : DungeonChestLevels.of(stack));
-            finds.set(i, stack.isEmpty() ? 0 : DungeonChestLevels.found(stack).orElse(-1) + 1);
         }
     }
 

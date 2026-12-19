@@ -2865,8 +2865,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "Ngọc lục bảo",
   "gui.dungeontrain.dungeon_chest.set": "Bộ %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Mở khóa bộ %s",
-  "gui.dungeontrain.dungeon_chest.found": "Tìm thấy ở cấp %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "Miễn phí ở cấp %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Lấy ngay: %s ngọc lục bảo",
   "block.dungeontrain.engine_star": "Ngôi Sao Đầu Máy",
   "block.dungeontrain.mailbox": "Hộp thư",

@@ -2916,8 +2916,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "Esmeraldas",
   "gui.dungeontrain.dungeon_chest.set": "Conjunto %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Desbloquear conjunto %s",
-  "gui.dungeontrain.dungeon_chest.found": "Encontrado en el nivel %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "Gratis en el nivel %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Tomar ahora: %s esmeraldas",
   "block.dungeontrain.engine_star": "Estrella de la Locomotora",
   "block.dungeontrain.mailbox": "Buzón",

@@ -2865,8 +2865,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "綠寶石",
   "gui.dungeontrain.dungeon_chest.set": "第 %s 套",
   "gui.dungeontrain.dungeon_chest.unlock": "解鎖第 %s 套",
-  "gui.dungeontrain.dungeon_chest.found": "在等級 %s 找到",
-  "gui.dungeontrain.dungeon_chest.free_at": "等級 %s 起免費",
   "gui.dungeontrain.dungeon_chest.take_now": "現在取出：%s 顆綠寶石",
   "block.dungeontrain.engine_star": "機車之星",
   "block.dungeontrain.mailbox": "信箱",

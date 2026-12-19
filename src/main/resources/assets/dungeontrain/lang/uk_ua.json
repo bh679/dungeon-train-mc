@@ -3542,8 +3542,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "Смарагди",
   "gui.dungeontrain.dungeon_chest.set": "Набір %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Відкрити набір %s",
-  "gui.dungeontrain.dungeon_chest.found": "Знайдено на рівні %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "Безкоштовно з рівня %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Взяти зараз, ціна в смарагдах: %s",
   "block.dungeontrain.engine_star": "Зірка Локомотива",
   "block.dungeontrain.mailbox": "Поштова скринька",

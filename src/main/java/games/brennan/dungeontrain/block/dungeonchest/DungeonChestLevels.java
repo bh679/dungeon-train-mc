@@ -48,7 +48,7 @@ public final class DungeonChestLevels {
     }
 
     /** The level {@code stack} was found at, empty for gear from before either was recorded. */
-    static OptionalInt found(ItemStack stack) {
+    private static OptionalInt found(ItemStack stack) {
         OptionalInt level = ItemProvenance.level(stack);
         if (level.isPresent()) return level;
         OptionalInt pIdx = ItemProvenance.pIdx(stack);

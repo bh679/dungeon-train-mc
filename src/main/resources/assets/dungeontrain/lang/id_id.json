@@ -2865,8 +2865,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "Zamrud",
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Buka set %s",
-  "gui.dungeontrain.dungeon_chest.found": "Ditemukan di level %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "Gratis di level %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Ambil sekarang: %s zamrud",
   "block.dungeontrain.engine_star": "Bintang Lokomotif",
   "block.dungeontrain.mailbox": "Kotak Surat",

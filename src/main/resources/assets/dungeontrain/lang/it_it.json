@@ -2916,8 +2916,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "Smeraldi",
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Sblocca set %s",
-  "gui.dungeontrain.dungeon_chest.found": "Trovato al livello %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "Gratis al livello %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Prendi ora: %s smeraldi",
   "block.dungeontrain.engine_star": "Stella della Locomotiva",
   "block.dungeontrain.mailbox": "Cassetta della posta",

@@ -2916,8 +2916,6 @@
   "gui.dungeontrain.dungeon_chest.slot.emeralds": "Smaragden",
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Set %s ontgrendelen",
-  "gui.dungeontrain.dungeon_chest.found": "Gevonden op niveau %s",
-  "gui.dungeontrain.dungeon_chest.free_at": "Gratis vanaf niveau %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Nu pakken: %s smaragden",
   "block.dungeontrain.engine_star": "Locomotiefster",
   "block.dungeontrain.mailbox": "Brievenbus",
