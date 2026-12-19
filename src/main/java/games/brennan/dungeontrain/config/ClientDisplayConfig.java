@@ -378,6 +378,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.ConfigValue<String> STAR_LAYOUT;
     /** The Engine Star layouts a player can pick (client/enginestar/EngineStarLayoutChoice ids); the first is the default. */
     public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
+    /** Draw the perk sky's edge as one still line instead of moving sparks — see {@link #isSolidSkyEdge()}. */
+    public static final ModConfigSpec.BooleanValue SOLID_SKY_EDGE;
     /** How perks show among the effects, by {@link PerkEffectsView} id — see {@link #getPerkEffects()}. */
     public static final ModConfigSpec.ConfigValue<String> PERK_EFFECTS;
     /** The old on/off for one effect per perk, read only so a player who turned it on keeps it. */
@@ -555,6 +557,7 @@ public final class ClientDisplayConfig {
         HIDE_OTHER_ADVANCEMENT_TABS = pair.getLeft().hideOtherAdvancementTabs;
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
         STAR_LAYOUT = pair.getLeft().starLayout;
+        SOLID_SKY_EDGE = pair.getLeft().solidSkyEdge;
         PERK_EFFECTS = pair.getLeft().perkEffects;
         PERK_EFFECTS_EACH = pair.getLeft().perkEffectsEach;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
@@ -1133,6 +1136,11 @@ public final class ClientDisplayConfig {
                          "changes your own view; the perks are the same. Set in Options > Dungeon Train > Train",
                          "(shown where perks are on). " + String.join(" | ", STAR_LAYOUT_IDS) + ". Default bands.")
                 .define("starLayout", STAR_LAYOUT_IDS.get(0), v -> v instanceof String str && STAR_LAYOUT_IDS.contains(str));
+        ModConfigSpec.BooleanValue solidSkyEdge = b
+                .comment("Draw the edge of the perk sky as one still white line instead of moving sparks, which is",
+                         "faster. Only changes your own view. Set in Options > Dungeon Train > Train (shown where",
+                         "perks are on). Off by default.")
+                .define("solidSkyEdge", false);
         ModConfigSpec.ConfigValue<String> perkEffects = b
                 .comment("How your perks show among your effects: one (the one Perks effect), each (one effect per",
                          "perk, its item icon, name and rank) or few (one per perk until you have "
@@ -1183,7 +1191,7 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                starLayout, perkEffects, perkEffectsEach,
+                starLayout, solidSkyEdge, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
@@ -1795,6 +1803,17 @@ public final class ClientDisplayConfig {
             PERK_EFFECTS.save();
         }
         setCreativeFlag(PERK_EFFECTS_EACH, false);
+    }
+
+    /** Is the perk sky's edge one still line (faster), not moving sparks? Off until the config loads. */
+    public static boolean isSolidSkyEdge() {
+        return isLoaded() && SOLID_SKY_EDGE.get();
+    }
+
+    public static void setSolidSkyEdge(boolean value) {
+        if (!isLoaded()) return;
+        SOLID_SKY_EDGE.set(value);
+        SOLID_SKY_EDGE.save();
     }
 
     public static void setStarLayout(String id) {
@@ -2807,6 +2826,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue hideOtherAdvancementTabs,
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
             ModConfigSpec.ConfigValue<String> starLayout,
+            ModConfigSpec.BooleanValue solidSkyEdge,
             ModConfigSpec.ConfigValue<String> perkEffects,
             ModConfigSpec.BooleanValue perkEffectsEach,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,

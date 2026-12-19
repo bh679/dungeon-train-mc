@@ -38,6 +38,11 @@ public final class TrainPerksClientHost implements PerksClientHost {
     }
 
     @Override
+    public boolean solidSkyEdge() {
+        return ClientDisplayConfig.isSolidSkyEdge();
+    }
+
+    @Override
     public String keyCategory() {
         return TemplateBlocksHotkeyClient.CATEGORY;
     }
