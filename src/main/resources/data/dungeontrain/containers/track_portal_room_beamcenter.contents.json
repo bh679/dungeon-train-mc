@@ -35,11 +35,6 @@
         { "id": "minecraft:ender_chest", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
         { "id": "minecraft:book", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 }
       ]
-    },
-    "8,1,4": {
-      "entries": [
-        { "id": "betterend:quartz_pedestal", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 }
-      ]
     }
   }
 }

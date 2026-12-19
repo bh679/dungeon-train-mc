@@ -31,6 +31,18 @@ final class StagePedestalTest {
     }
 
     @Test
+    @DisplayName("a wood stage's pedestal matches its wood, unless its stone was chosen or detected")
+    void woodStagesMatchTheirWood() {
+        StagePalette warped = StagePalette.DEFAULT.withStone(StageStoneFamily.STONE).withStone(null)
+            .withWood(StageWoodFamily.WARPED);
+        assertEquals("betterend:azure_jadestone_pedestal", warped.pedestal());
+        assertEquals("betterend:flavolite_pedestal", warped.withWood(StageWoodFamily.BIRCH).pedestal());
+        assertEquals("betterend:andesite_pedestal", warped.withStone(StageStoneFamily.STONE).pedestal());
+        assertEquals("betterend:andesite_pedestal",
+            warped.withStone(StageStoneFamily.TUFF).withStone(null).pedestal());
+    }
+
+    @Test
     @DisplayName("a per-stage override wins over the derived pedestal")
     void overrideWins() {
         StagePalette pal = StagePalette.DEFAULT.withOverride(StagePlaceholderBlocks.PEDESTAL, "betterend:violecite_pedestal");

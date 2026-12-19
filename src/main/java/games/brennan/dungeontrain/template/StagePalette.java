@@ -203,10 +203,14 @@ public record StagePalette(List<String> solid, List<String> stairs, List<String>
     }
 
     /**
-     * The BetterEnd pedestal a {@code stage_pedestal} becomes, picked to match the stone family: its own
-     * pedestal where BetterEnd has one (andesite, diorite, granite, quartz, purpur), else the closest in colour.
+     * The BetterEnd pedestal a {@code stage_pedestal} becomes. A wood stage (its wood chosen, its stone only the
+     * plain fallback) matches the wood. Every other stage matches its stone family: its own pedestal where
+     * BetterEnd has one (andesite, diorite, granite, quartz, purpur), else the closest in colour.
      */
     public String pedestal() {
+        if (woodLocked && !stoneLocked && stoneFamily() == StageStoneFamily.STONE) {
+            return "betterend:" + woodFamily().pedestalStone() + "_pedestal";
+        }
         return "betterend:" + switch (stoneFamily()) {
             case STONE, TUFF, ANDESITE -> "andesite";
             case DEEPSLATE, BLACKSTONE -> "umbralith";
