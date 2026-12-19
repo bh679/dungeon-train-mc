@@ -49014,6 +49014,85 @@
       "released": true,
       "released_in": "v0.2584.0",
       "released_at": "2026-12-19T09:28:56Z"
+    },
+    {
+      "id": "secret-keeps-its-place",
+      "version": "0.2589.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret learns to queue",
+      "summary": "Something secret now keeps to its place in the pile.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z",
+      "pr": 3514
+    },
+    {
+      "id": "something-secret-3512",
+      "version": "0.2586.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret on a short string",
+      "summary": "Something can be let go of, briefly.",
+      "highlights": [],
+      "pr": 3512,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z"
+    },
+    {
+      "id": "something-secret-3515",
+      "version": "0.2588.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret with a conscience",
+      "summary": "Something secret now owns up to what it does on your behalf.",
+      "highlights": [],
+      "pr": 3515,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z"
+    },
+    {
+      "id": "something-secret-longer-reach",
+      "version": "0.2587.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret with a longer reach",
+      "summary": "Something secret now counts from further away.",
+      "highlights": [],
+      "pr": 3513,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z"
+    },
+    {
+      "id": "steadier-footing",
+      "version": "0.2585.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Steadier footing",
+      "summary": "Your feet stay on the train a little more reliably.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2589.0",
+      "released_at": "2026-12-19T10:13:54Z"
     }
   ]
 }
