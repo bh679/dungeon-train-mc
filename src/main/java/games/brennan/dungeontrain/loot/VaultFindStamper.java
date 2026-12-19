@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.loot;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,15 +53,19 @@ public final class VaultFindStamper {
             VaultFindSerials serials = VaultFindSerials.get(server);
             if (serials.isEmpty()) return;
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                stampAll(player.getInventory(), serials);
-                stampAll(player.getEnderChestInventory(), serials);
-                for (Slot slot : player.containerMenu.slots) tryStamp(slot.getItem(), serials);
-                tryStamp(player.containerMenu.getCarried(), serials);
+                ChestWrites.write(player, "vault find", () -> stampHeld(player, serials));
                 if (serials.isEmpty()) return;
             }
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] vault find sweep failed: {}", t.toString());
         }
+    }
+
+    private static void stampHeld(ServerPlayer player, VaultFindSerials serials) {
+        stampAll(player.getInventory(), serials);
+        stampAll(player.getEnderChestInventory(), serials);
+        for (Slot slot : player.containerMenu.slots) tryStamp(slot.getItem(), serials);
+        tryStamp(player.containerMenu.getCarried(), serials);
     }
 
     private static void stampAll(Container container, VaultFindSerials serials) {

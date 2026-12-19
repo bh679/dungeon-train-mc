@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.compat;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.chest.ChestFileRecord;
 import games.brennan.enderchestpersistence.AppDataDir;
 import games.brennan.enderchestpersistence.ConfigDir;
 import games.brennan.enderchestpersistence.EcpConfig;
@@ -104,6 +105,7 @@ public final class EnderChestResetBridge {
      */
     public static boolean clear(UUID uuid) throws Exception {
         EnderChestStore.evict(uuid);
+        ChestFileRecord.clear(uuid);
         return Files.deleteIfExists(EnderChestStore.file(uuid));
     }
 }

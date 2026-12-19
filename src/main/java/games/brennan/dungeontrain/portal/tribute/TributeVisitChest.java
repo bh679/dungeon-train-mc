@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -58,7 +59,7 @@ final class TributeVisitChest {
     /** The live chest, on disk now (a no-op when it already is). */
     static void checkpoint(ServerPlayer player) {
         try {
-            EnderChestStore.checkpoint(player);
+            ChestWrites.checkpoint(player);
         } catch (RuntimeException | LinkageError e) {
             // The next player save writes it; until then the record's chestBefore still matches the file.
             LOGGER.warn("[DungeonTrain] tribute visit: Ender Chest checkpoint failed: {}", e.toString());

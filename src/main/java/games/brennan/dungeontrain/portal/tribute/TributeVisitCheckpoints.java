@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.portal.tribute;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestCommit;
+import games.brennan.dungeontrain.chest.ChestGuard;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.market.MarketSave;
@@ -66,6 +67,7 @@ public final class TributeVisitCheckpoints {
         if (session == null || player.getServer() == null) return false;
         long t0 = System.nanoTime();
         try {
+            ChestGuard.verify(player, "tribute record");
             // First: it re-points photos in the chest and the inventory at pictures kept outside the world.
             CarriedPhotos.keep(player);
             // A Dungeon Chest they have open counts as it stands now.

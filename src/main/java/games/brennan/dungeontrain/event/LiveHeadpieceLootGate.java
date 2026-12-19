@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.item.LiveHeadpiecePendingTag;
 import games.brennan.dungeontrain.player.LiveStreamers;
 import net.minecraft.ChatFormatting;
@@ -97,10 +98,7 @@ public final class LiveHeadpieceLootGate {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             if (i != slot) converted += LiveEyeHoldings.cap(inv, i, allowance, LiveEyeLootResolver::tv);
         }
-        Container ender = player.getEnderChestInventory();
-        for (int i = 0; i < ender.getContainerSize(); i++) {
-            converted += LiveEyeHoldings.cap(ender, i, allowance, LiveEyeLootResolver::tv);
-        }
+        converted += capEnderChest(player, allowance);
         ItemStackHandler backpack = LiveEyeLootResolver.backpack(player);
         for (int i = 0; i < backpack.getSlots(); i++) {
             converted += LiveEyeHoldings.cap(backpack, i, allowance, LiveEyeLootResolver::tv);
@@ -108,6 +106,17 @@ public final class LiveHeadpieceLootGate {
         if (converted > 0) {
             player.sendSystemMessage(Component.translatable(KEY_EYE_SWAPPED).withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    private static int capEnderChest(ServerPlayer player, int[] allowance) {
+        return ChestWrites.write(player, "one live eye", () -> {
+            Container ender = player.getEnderChestInventory();
+            int converted = 0;
+            for (int i = 0; i < ender.getContainerSize(); i++) {
+                converted += LiveEyeHoldings.cap(ender, i, allowance, LiveEyeLootResolver::tv);
+            }
+            return converted;
+        });
     }
 
     /** Walk the inventory once; pending headpieces are rare, and the tag check is the only cost. */
@@ -148,10 +157,7 @@ public final class LiveHeadpieceLootGate {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             if (i != HEAD_SLOT) converted += LiveEyeHoldings.cap(inv, i, allowance, LiveEyeLootResolver::tv);
         }
-        Container ender = player.getEnderChestInventory();
-        for (int i = 0; i < ender.getContainerSize(); i++) {
-            converted += LiveEyeHoldings.cap(ender, i, allowance, LiveEyeLootResolver::tv);
-        }
+        converted += capEnderChest(player, allowance);
         ItemStackHandler backpack = LiveEyeLootResolver.backpack(player);
         for (int i = 0; i < backpack.getSlots(); i++) {
             converted += LiveEyeHoldings.cap(backpack, i, allowance, LiveEyeLootResolver::tv);

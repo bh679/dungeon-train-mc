@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.mixin.PlayerEnderChestAccessor;
 import games.brennan.dungeontrain.mixin.PlayerEnderChestContainerAccessor;
@@ -155,7 +156,7 @@ public final class EnderChestExpansion {
         if (active != null) {
             next.setActiveChest(active);
         }
-        ((PlayerEnderChestAccessor) player).dungeontrain$setEnderChestInventory(next);
+        ChestWrites.write(player, "resize", () -> ((PlayerEnderChestAccessor) player).dungeontrain$setEnderChestInventory(next));
     }
 
     /** Build a container of {@code size} slots — the one place the constructor's 27 is overridden. */
