@@ -12,7 +12,7 @@ human oversight at each stage.
 
 - **Project:** Dungeon Train (Minecraft mod port of the original itch.io game)
 - **Original Game:** https://brennanhatton.itch.io/dungeontrain
-- **Mod Loader:** NeoForge 1.21.1 (neoforge `21.1.228`)
+- **Mod Loader:** NeoForge 1.21.1 (`neo_version` = what DT builds against and the oldest it accepts; `modpack_neo_version` = what both modpacks install)
 - **Key Dependency:** Sable (`2.0.2+mc1.21.1`) — provides moving ship/train physics. NeoForge-only (PolyForm Shield 1.0.0 licence). Replaced Valkyrien Skies 2 in Phase 2 of the 1.21.1 migration; see `build.gradle` for the jarJar extraction setup.
 - **Repos:** dungeon-train-mc
 - **GitHub Project:** https://github.com/users/bh679/projects/16 (Project #16)

@@ -21,7 +21,7 @@ CONFIG = {
     "dt_project_id": 1527512,
     "sable": {"project_id": 1312371, "file_id": 8003927, "version": "1.2.1+mc1.21.1"},
 }
-GRADLE_PROPS = "minecraft_version=1.21.1\nneo_version=21.1.228\nmod_version=0.293.0\n"
+GRADLE_PROPS = "minecraft_version=1.21.1\nneo_version=21.1.228\nmodpack_neo_version=21.1.240\nmod_version=0.293.0\n"
 
 
 def run(args, gradle_props=GRADLE_PROPS, config=CONFIG):
@@ -51,7 +51,7 @@ def test_happy_path_strips_v_and_builds_two_file_manifest():
     assert m["version"] == "0.293.0"  # leading "v" stripped
     assert m["overrides"] == "overrides"
     assert m["minecraft"]["version"] == "1.21.1"
-    assert m["minecraft"]["modLoaders"] == [{"id": "neoforge-21.1.228", "primary": True}]
+    assert m["minecraft"]["modLoaders"] == [{"id": "neoforge-21.1.240", "primary": True}]
 
     assert m["files"] == [
         {"projectID": 1527512, "fileID": 8123456, "required": True},
@@ -71,10 +71,12 @@ def test_zero_file_id_rejected():
     assert "positive" in proc.stderr.lower()
 
 
-def test_missing_neo_version_rejected():
-    proc = run(["--dt-file-id", "5", "--version", "0.1.0"], gradle_props="minecraft_version=1.21.1\n")
+def test_missing_modpack_neo_version_rejected():
+    """The mod's own minimum (neo_version) must not stand in for the pack's version."""
+    proc = run(["--dt-file-id", "5", "--version", "0.1.0"],
+               gradle_props="minecraft_version=1.21.1\nneo_version=21.1.228\n")
     assert proc.returncode != 0
-    assert "neo_version" in proc.stderr
+    assert "modpack_neo_version" in proc.stderr
 
 
 def test_missing_sable_key_rejected():
@@ -213,13 +215,13 @@ def test_real_config_ships_enchantment_descriptions_enabled_on_a_clearable_floor
     """Guard: Enchantment Descriptions ships ON, pinned to a NeoForge floor DT actually clears.
 
     The pin is the whole point of this test. ED 21.1.11 (file 8693034) raised its NeoForge floor
-    to [21.1.233,) while DT ships neo_version=21.1.228, so a default install hard-failed at mod
+    to [21.1.233,) while the pack shipped NeoForge 21.1.228, so a default install hard-failed at mod
     loading with "Mod enchdesc requires neoforge 21.1.233 or above" — same class of bug as the
     JEI floor pin, see modpack/README.md. 21.1.9 (file 7039849) is the newest 1.21.1 build still
-    declaring [21.1.61,), which DT clears, so ED ships enabled again on that pin.
+    declaring [21.1.61,), so ED ships enabled again on that pin.
 
     Do NOT bump this to a newer file without re-reading its neoforge.mods.toml floor against
-    neo_version in gradle.properties.
+    modpack_neo_version in gradle.properties.
 
     Bookshelf + Prickle stay required:true on purpose: the CurseForge app gives each manifest
     entry its own checkbox and ticking ED does NOT pull its dependencies in, so shipping the
