@@ -19,6 +19,7 @@ import games.brennan.dungeontrain.client.twitch.TwitchAccountState;
 import games.brennan.dungeontrain.client.twitch.TwitchHandleCapture;
 import games.brennan.dungeontrain.registry.ModItems;
 import games.brennan.dungeontrain.registry.ModMobEffects;
+import games.brennan.dungeontrain.client.social.SocialSwitches;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.relay.LatestReleaseCache;
 import games.brennan.dungeontrain.config.LiveFeedClientConfig;
@@ -557,7 +558,8 @@ public final class LiveStreamController {
         String deathTicket = LiveTakeoverOffer.takeTicket(System.currentTimeMillis());
         // Only asks to stream a mic when there is one to stream (and it needs the stream's sound).
         boolean micWanted = LiveFeedClientConfig.streamAudio() && LiveMic.available();
-        LiveFeedClient.claim(uuid, name, eyeId, info, life, takeover, ticket, deathTicket, micWanted)
+        LiveFeedClient.claim(uuid, name, eyeId, info, life, takeover, ticket, deathTicket, micWanted,
+                SocialSwitches.streamOff(ClientDisplayConfig.socialsOff()))
             .thenAcceptBothAsync(aac, (result, hasAac) -> {
             if (gen != generation || state != State.CLAIMING) return;
             LiveTakeoverClient.Holder holder = LiveTakeoverClient.parseBlocked(result);

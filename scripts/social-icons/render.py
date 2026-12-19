@@ -3,7 +3,9 @@
 
 The marks are the Simple Icons (CC0) SVGs on the dungeon.training homepage footer, read from a
 dp-relay checkout. macOS only: qlmanage draws each SVG white-on-black at 256 px, and the black
-becomes transparency. Output is 24x24, which GUI scales 2 and 4 draw pixel for pixel.
+becomes transparency. Output is 24x24, which GUI scales 2 and 4 draw pixel for pixel, and 64x64 in
+mark/ for the settings list's 16 px icons (smoothed by each file's .mcmeta). Discord's mark there is
+drawn by hand below, not rendered.
 
     python3 scripts/social-icons/render.py ~/Projects/dp-relay
 """
@@ -17,6 +19,21 @@ from PIL import Image
 
 IDS = ["youtube", "tiktok", "instagram", "x", "facebook", "threads", "bluesky", "twitch", "kick"]
 SIZE = 24
+MARK_SIZE = 64
+# The settings list's Discord mark: white, no background, 16 px wide.
+DISCORD = """
+...XXX....XXX...
+..XXXXXXXXXXXX..
+.XXXXXXXXXXXXXX.
+.XXXXXXXXXXXXXX.
+.XXX..XXXX..XXX.
+XXXX..XXXX..XXXX
+XXXX..XXXX..XXXX
+XXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXX
+.XXXX......XXXX.
+..XX........XX..
+""".split()
 OUT = pathlib.Path(__file__).resolve().parents[2] / "src/main/resources/assets/dungeontrain/textures/gui/social"
 
 
@@ -41,17 +58,35 @@ def render(svg: str, work: pathlib.Path, name: str) -> Image.Image:
     return Image.open(work / f"{name}.svg.png").convert("L")
 
 
+def sprite(alpha: Image.Image) -> Image.Image:
+    out = Image.new("RGBA", alpha.size, (255, 255, 255, 0))
+    out.putalpha(alpha)
+    return out
+
+
+def discord_mark() -> Image.Image:
+    alpha = Image.new("L", (16, 16), 0)
+    for y, line in enumerate(DISCORD):
+        for x, c in enumerate(line):
+            if c == "X":
+                alpha.putpixel((x, y + (16 - len(DISCORD)) // 2), 255)
+    return sprite(alpha)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     svgs = footer_svgs(pathlib.Path(sys.argv[1]).expanduser())
-    OUT.mkdir(parents=True, exist_ok=True)
+    marks = OUT / "mark"
+    marks.mkdir(parents=True, exist_ok=True)
+    discord_mark().save(marks / "discord.png", optimize=True)
     with tempfile.TemporaryDirectory() as tmp:
         for name in IDS:
-            alpha = render(svgs[name], pathlib.Path(tmp), name).resize((SIZE, SIZE), Image.LANCZOS)
-            sprite = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 0))
-            sprite.putalpha(alpha)
-            sprite.save(OUT / f"{name}.png", optimize=True)
+            alpha = render(svgs[name], pathlib.Path(tmp), name)
+            sprite(alpha.resize((SIZE, SIZE), Image.LANCZOS)).save(OUT / f"{name}.png", optimize=True)
+            if name != "x":
+                sprite(alpha.resize((MARK_SIZE, MARK_SIZE), Image.LANCZOS)).save(marks / f"{name}.png", optimize=True)
+                (marks / f"{name}.png.mcmeta").write_text('{"texture": {"blur": true}}\n', encoding="utf-8")
             print(f"wrote {name}.png")
 
 
