@@ -277,6 +277,10 @@
               "name": "Muted streamers"
             },
             {
+              "id": "head-viewer",
+              "name": "Live viewer"
+            },
+            {
               "id": "head-viewer-size",
               "name": "Live viewer size"
             },
