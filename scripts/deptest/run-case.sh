@@ -39,7 +39,8 @@ GC="$HOME/.gradle/caches/modules-2/files-2.1"
 
 prop() { grep "^$1=" "$REPO/gradle.properties" | head -1 | cut -d= -f2-; }
 
-NEO_VERSION="$(prop neo_version)"
+# What the modpacks install. NEO_VERSION=<neo_version> tests the oldest NeoForge DT accepts instead.
+NEO_VERSION="${NEO_VERSION:-$(prop modpack_neo_version)}"
 ARGS_FILE="libraries/net/neoforged/neoforge/$NEO_VERSION/unix_args.txt"
 
 # Gradle provisions a JDK 21 for the build; reuse it so this doesn't depend on the shell's

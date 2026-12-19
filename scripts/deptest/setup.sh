@@ -11,7 +11,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 
 prop() { grep "^$1=" "$REPO/gradle.properties" | head -1 | cut -d= -f2-; }
-NEO_VERSION="$(prop neo_version)"
+# What the modpacks install. NEO_VERSION=<neo_version> tests the oldest NeoForge DT accepts instead.
+NEO_VERSION="${NEO_VERSION:-$(prop modpack_neo_version)}"
 
 # Gradle provisions a JDK 21 for the build; reuse it so this doesn't depend on the shell's
 # default java (which on this project's machines is often 8 or 17 and cannot run MC 1.21.1).

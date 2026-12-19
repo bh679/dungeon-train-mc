@@ -42,7 +42,16 @@ Everything the harness writes (`server/`, `logs/`, downloaded jars) is gitignore
 
 Mod versions are read from `gradle.properties` and resolved out of the Gradle cache, so the
 harness tests whatever the repo currently declares — there is no second version list to drift.
-The NeoForge version follows `neo_version` for the same reason.
+The NeoForge version follows `modpack_neo_version` (what the modpacks install) for the same reason.
+
+DT also accepts anything from `neo_version` up. After a NeoForge change, check that minimum too:
+
+```bash
+export NEO_VERSION="$(grep '^neo_version=' gradle.properties | cut -d= -f2)"
+scripts/deptest/setup.sh     # installs next to the other one
+scripts/deptest/run-all.sh   # Case A is the one that matters here
+unset NEO_VERSION
+```
 
 ## The cases
 
@@ -101,7 +110,7 @@ real join. Stage a case, start the server for good, and point a dev client at it
 ```bash
 # server.properties (gitignored): a free server-port, online-mode=false, RCON to stop it cleanly
 scripts/deptest/run-case.sh "O - modpack companions WATUT + CoroUtil" <keys…>   # stages mods/
-(cd scripts/deptest/server && java @libraries/net/neoforged/neoforge/<neo_version>/unix_args.txt --nogui)
+(cd scripts/deptest/server && java @libraries/net/neoforged/neoforge/<modpack_neo_version>/unix_args.txt --nogui)
 ./gradlew runClient -PquickJoin=127.0.0.1:<port>      # drop extra jars in run/mods/ for the client side
 ```
 

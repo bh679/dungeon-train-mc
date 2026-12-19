@@ -99,11 +99,12 @@ def build_manifest(
 ) -> dict:
     """Assemble the CurseForge modpack manifest dict."""
     mc_version = gradle_props.get("minecraft_version")
-    neo_version = gradle_props.get("neo_version")
+    # The pack's own NeoForge, not neo_version: that one is the minimum the mod accepts.
+    neo_version = gradle_props.get("modpack_neo_version")
     if not mc_version:
         raise ValueError("minecraft_version missing from gradle.properties")
     if not neo_version:
-        raise ValueError("neo_version missing from gradle.properties")
+        raise ValueError("modpack_neo_version missing from gradle.properties")
     if dt_file_id <= 0:
         raise ValueError(f"dt_file_id must be a positive CurseForge file ID, got {dt_file_id}")
 

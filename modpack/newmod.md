@@ -127,7 +127,7 @@ results before these rules were followed:
 |---|---|
 | Licence on **every** source: jar, CurseForge, Modrinth | They can disagree. Record modpack permission. Never copy art or code from an All Rights Reserved mod |
 | Same build on both platforms (compare SHA-1) | Both packs should ship the file that was tested |
-| NeoForge floor in the jar against `neo_version` | A floor above it stops the game loading (JEI and Enchantment Descriptions both did this) |
+| NeoForge floor in the jar: a pack companion against `modpack_neo_version`, a required dependency against `neo_version` | A floor above it stops the game loading (JEI and Enchantment Descriptions both did this) |
 | Client and server sides; required network payloads | Mismatches refuse the join (What Are They Up To). Don't trust listing metadata: confirm from the code |
 | Dependency chain | Each library needs its own pins and `mod_ids` |
 | Enabled or opt-in | In the CurseForge app, `required: false` ships **off**. See [README](README.md#enabled-vs-disabled-by-default) |
