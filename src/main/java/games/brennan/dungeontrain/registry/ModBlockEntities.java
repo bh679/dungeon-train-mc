@@ -46,6 +46,13 @@ public final class ModBlockEntities {
             .of(games.brennan.dungeontrain.block.mail.MailboxBlockEntity::new, ModBlocks.MAILBOX.get())
             .build(null));
 
+    /** The Stage Pedestal placeholder's one held item — see {@link games.brennan.dungeontrain.block.stage.StagePedestalBlockEntity}. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<games.brennan.dungeontrain.block.stage.StagePedestalBlockEntity>> STAGE_PEDESTAL =
+        BLOCK_ENTITY_TYPES.register("stage_pedestal", () -> BlockEntityType.Builder
+            .of(games.brennan.dungeontrain.block.stage.StagePedestalBlockEntity::new,
+                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.pedestalBlock())
+            .build(null));
+
     private ModBlockEntities() {}
 
     /** Call from the mod constructor to attach the register to the mod-event bus. */

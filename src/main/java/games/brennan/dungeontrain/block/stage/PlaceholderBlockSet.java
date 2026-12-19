@@ -94,9 +94,17 @@ public final class PlaceholderBlockSet {
      * @param paletteByStage the set's palette for a stage id (never null; unknown ⇒ default)
      */
     public PlaceholderBlockSet(String prefix, Function<String, StagePalette> paletteByStage) {
+        this(prefix, paletteByStage, false);
+    }
+
+    /**
+     * @param withPedestal also carry the {@code <prefix>pedestal} slot (a BetterEnd pedestal that holds
+     *                     one loot item); only the carriage set has it
+     */
+    public PlaceholderBlockSet(String prefix, Function<String, StagePalette> paletteByStage, boolean withPedestal) {
         this.prefix = prefix;
         this.paletteByStage = paletteByStage;
-        this.placeholders = buildPlaceholders(prefix);
+        this.placeholders = buildPlaceholders(prefix, withPedestal);
     }
 
     public String prefix() {
@@ -246,7 +254,7 @@ public final class PlaceholderBlockSet {
         return kind == StoneKind.STONE ? prefix + "stone" : prefix + "stone_" + kind.id();
     }
 
-    private static List<Placeholder> buildPlaceholders(String px) {
+    private static List<Placeholder> buildPlaceholders(String px, boolean withPedestal) {
         List<Placeholder> out = new ArrayList<>();
         for (int i = 0; i < StagePalette.SOLID_SLOTS; i++) {
             final int slot = i;
@@ -300,6 +308,7 @@ public final class PlaceholderBlockSet {
             final int slot = i;
             out.add(new Placeholder(px + "glass_pane_" + GLASS_ROLES.get(i), pal -> pal.glassPane(slot)));
         }
+        if (withPedestal) out.add(new Placeholder(px + "pedestal", StagePalette::pedestal));
         return List.copyOf(out);
     }
 
@@ -338,6 +347,7 @@ public final class PlaceholderBlockSet {
         if (base.startsWith("stairs_")) return () -> new StairBlock(Blocks.STONE.defaultBlockState(), stone());
         if (base.startsWith("slab_")) return () -> new SlabBlock(stone());
         return switch (base) {
+            case "pedestal" -> () -> new StagePedestalBlock(copyOf(Blocks.QUARTZ_BLOCK).noOcclusion());
             case "button" -> () -> new ButtonBlock(BlockSetType.STONE, 20, copyOf(Blocks.STONE_BUTTON));
             case "pressure_plate" ->
                 () -> new PressurePlateBlock(BlockSetType.STONE, copyOf(Blocks.STONE_PRESSURE_PLATE));

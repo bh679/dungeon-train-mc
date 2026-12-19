@@ -49191,6 +49191,22 @@
       "released": true,
       "released_in": "v0.2595.0",
       "released_at": "2026-12-19T12:16:18Z"
+    },
+    {
+      "id": "a-secret-travels-light",
+      "version": "0.2596.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret learns to travel light",
+      "summary": "Something can be asked to take it easy.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2596.0",
+      "released_at": "2026-12-19T13:07:53Z",
+      "pr": 3523
     }
   ]
 }

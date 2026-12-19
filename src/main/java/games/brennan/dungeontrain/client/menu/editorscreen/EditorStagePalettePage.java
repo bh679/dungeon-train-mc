@@ -103,13 +103,17 @@ public final class EditorStagePalettePage {
     /**
      * {@code rows} for the stage's Track Stage blocks: every {@code stage_*} cell renamed to its
      * {@code trackstage_*} twin, under a "Track palette" heading so the page says which set it edits.
+     * The Stage Pedestal has no track twin, so it is left out.
      */
     public static List<Row> trackRows(List<Row> rows) {
         List<Row> out = new ArrayList<>();
         out.add(Row.heading(EditorScreenLang.text(EditorScreenLang.STAGES_PALETTE_TRACK_TITLE)));
         for (Row r : rows) {
             List<String> names = new ArrayList<>(r.names().size());
-            for (String n : r.names()) names.add(trackName(n));
+            for (String n : r.names()) {
+                if (!n.equals(games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.PEDESTAL)) names.add(trackName(n));
+            }
+            if (r.kind() == Kind.CELLS && names.isEmpty()) continue;
             out.add(new Row(r.kind(), r.text(), List.copyOf(names), r.familyOp()));
         }
         return out;

@@ -48,7 +48,7 @@ public final class StagePaletteMenu {
 
     /** Table columns — the block <em>types</em>; every cell row maps a subset of these to a placeholder. */
     public enum Column {
-        BLOCK("block"), STAIRS("stairs"), SLAB("slab"), WALL("wall"), BUTTON("button"), PLATE("plate"),
+        BLOCK("block"), STAIRS("stairs"), SLAB("slab"), WALL("wall"), BUTTON("button"), PLATE("plate"), PEDESTAL("pedestal"),
         FENCE("fence"), GATE("gate"), DOOR("door"), TRAPDOOR("trapdoor"), LOG("log"),
         STRIPPED_LOG("stripped_log"), WOOD("wood"), STRIPPED_WOOD("stripped_wood"), LEAVES("leaves");
 
@@ -138,6 +138,7 @@ public final class StagePaletteMenu {
             if (i == 1) {
                 cells.put(Column.BUTTON, "stage_button");
                 cells.put(Column.PLATE, "stage_pressure_plate");
+                cells.put(Column.PEDESTAL, StagePlaceholderBlocks.PEDESTAL);
             }
             rows.add(Row.solid(i, cells));
         }

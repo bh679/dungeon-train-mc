@@ -31,7 +31,7 @@ final class EditorStagePalettePageTest {
         assertEquals(EditorStagePalettePage.Kind.HEADING, rows.get(4).kind());
         // 6 shapes at 4 across = 2 rows
         assertEquals(4, rows.get(5).names().size());
-        assertEquals(2, rows.get(6).names().size());
+        assertEquals(3, rows.get(6).names().size(), "stairs 2, slab 2 and the pedestal");
         EditorStagePalettePage.Row wood = rows.get(7);
         assertEquals(EditorStagePalettePage.Kind.FAMILY, wood.kind());
         assertEquals(StagePaletteEditPacket.Op.SET_WOOD, wood.familyOp());
@@ -51,7 +51,7 @@ final class EditorStagePalettePageTest {
         assertEquals(List.of("stage_glass_primary", "stage_glass_secondary"), colourRows.get(2).names());
         assertEquals(List.of("stage_glass_pane_primary", "stage_glass_pane_secondary"), colourRows.get(3).names());
         int all = rows.stream().mapToInt(r -> r.names().size()).sum();
-        assertEquals(10 + 6 + 14 + 11, all);
+        assertEquals(10 + 7 + 14 + 11, all);
     }
 
     @Test
@@ -86,5 +86,15 @@ final class EditorStagePalettePageTest {
             EditorStagePalettePage.trackName("stage_stone_mossy_wall"));
         org.junit.jupiter.api.Assertions.assertEquals("trackstage_block_1", EditorStagePalettePage.trackName("stage_block_1"));
         org.junit.jupiter.api.Assertions.assertEquals("other", EditorStagePalettePage.trackName("other"));
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("the track pages leave out the Stage Pedestal, which has no track twin")
+    void trackRowsSkipPedestal() {
+        List<EditorStagePalettePage.Row> rows = EditorStagePalettePage.trackRows(List.of(
+            EditorStagePalettePage.Row.cells(List.of("stage_stairs_2", "stage_pedestal")),
+            EditorStagePalettePage.Row.cells(List.of("stage_pedestal"))));
+        assertEquals(2, rows.size(), "heading + the one row with a twin left");
+        assertEquals(List.of("trackstage_stairs_2"), rows.get(1).names());
     }
 }

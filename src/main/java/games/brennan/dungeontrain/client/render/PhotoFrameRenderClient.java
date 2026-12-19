@@ -7,7 +7,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** Registers the block photo frame's renderer. */
+/** Registers the block photo frame's and the Stage Pedestal's renderers. */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class PhotoFrameRenderClient {
 
@@ -16,5 +16,6 @@ public final class PhotoFrameRenderClient {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.PHOTOGRAPH_FRAME.get(), PhotographFrameBlockRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.STAGE_PEDESTAL.get(), StagePedestalRenderer::new);
     }
 }
