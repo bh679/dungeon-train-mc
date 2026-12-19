@@ -3940,7 +3940,7 @@
   "gui.dungeontrain.options.dev_chat.hint": "Makipag-usap sa developer sa laro",
   "gui.dungeontrain.options.dev_chat.tip": "Makipag-chat sa developer sa loob ng laro, sa magkabilang direksyon.",
   "gui.dungeontrain.options.public_posts": "Mga pampublikong post",
-  "gui.dungeontrain.options.public_posts.hint": "Pangunahing switch ng lahat ng post sa ibaba",
+  "gui.dungeontrain.options.public_posts.hint": "Para sa lahat ng post sa ibaba",
   "gui.dungeontrain.options.public_posts.tip": "Ibinabahagi ang mga litrato at pagkamatay mo sa aming Discord at socials. Makakatanggap ka ng mensaheng may link kapag may naibahagi.",
   "gui.dungeontrain.options.show_name": "Ipakita ang pangalan ko",
   "gui.dungeontrain.options.show_name.hint": "Sa Mga Kredito at mga review sa website",

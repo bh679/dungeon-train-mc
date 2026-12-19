@@ -3999,7 +3999,7 @@
   "gui.dungeontrain.options.dev_chat.hint": "Im Spiel mit dem Entwickler reden",
   "gui.dungeontrain.options.dev_chat.tip": "Im Spiel mit dem Entwickler chatten, in beide Richtungen.",
   "gui.dungeontrain.options.public_posts": "Öffentliche Beiträge",
-  "gui.dungeontrain.options.public_posts.hint": "Hauptschalter für alle Beiträge unten",
+  "gui.dungeontrain.options.public_posts.hint": "Schaltet alle Beiträge unten",
   "gui.dungeontrain.options.public_posts.tip": "Deine Fotos und Tode werden auf unserem Discord und Social Media geteilt. Du bekommst eine Nachricht mit Link, wenn es so weit ist.",
   "gui.dungeontrain.options.show_name": "Meinen Namen zeigen",
   "gui.dungeontrain.options.show_name.hint": "Bei Mitwirkenden und Website-Bewertungen",

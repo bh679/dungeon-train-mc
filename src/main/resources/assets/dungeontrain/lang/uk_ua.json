@@ -4633,7 +4633,7 @@
   "gui.dungeontrain.options.dev_chat.hint": "Говорити з розробником у грі",
   "gui.dungeontrain.options.dev_chat.tip": "Спілкуватися з розробником у грі в обидва боки.",
   "gui.dungeontrain.options.public_posts": "Публічні дописи",
-  "gui.dungeontrain.options.public_posts.hint": "Головний перемикач усіх дописів нижче",
+  "gui.dungeontrain.options.public_posts.hint": "Для всіх дописів нижче",
   "gui.dungeontrain.options.public_posts.tip": "Твої фото й смерті публікуються в нашому Discord і соцмережах. Коли це стається, ти отримуєш повідомлення з посиланням.",
   "gui.dungeontrain.options.show_name": "Показувати моє ім'я",
   "gui.dungeontrain.options.show_name.hint": "В авторах і відгуках на сайті",

@@ -4636,7 +4636,7 @@
   "gui.dungeontrain.options.dev_chat.hint": "Vorbește cu dezvoltatorul în joc",
   "gui.dungeontrain.options.dev_chat.tip": "Discută cu dezvoltatorul în joc, în ambele sensuri.",
   "gui.dungeontrain.options.public_posts": "Postări publice",
-  "gui.dungeontrain.options.public_posts.hint": "Comutator general pentru postările de mai jos",
+  "gui.dungeontrain.options.public_posts.hint": "Pentru toate postările de mai jos",
   "gui.dungeontrain.options.public_posts.tip": "Pozele și morțile tale sunt distribuite pe Discordul și rețelele noastre sociale. Primești un mesaj cu un link când se întâmplă.",
   "gui.dungeontrain.options.show_name": "Arată-mi numele",
   "gui.dungeontrain.options.show_name.hint": "În Credite și recenziile de pe site",

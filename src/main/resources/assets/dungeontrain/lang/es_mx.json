@@ -3999,7 +3999,7 @@
   "gui.dungeontrain.options.dev_chat.hint": "Hablar con el desarrollador en el juego",
   "gui.dungeontrain.options.dev_chat.tip": "Chatear con el desarrollador en el juego, en ambos sentidos.",
   "gui.dungeontrain.options.public_posts": "Publicaciones públicas",
-  "gui.dungeontrain.options.public_posts.hint": "Control general de los posts de abajo",
+  "gui.dungeontrain.options.public_posts.hint": "Controla todos los posts de abajo",
   "gui.dungeontrain.options.public_posts.tip": "Tus fotos y muertes se comparten en nuestro Discord y redes sociales. Te llega un mensaje con un enlace cuando se publica una.",
   "gui.dungeontrain.options.show_name": "Mostrar mi nombre",
   "gui.dungeontrain.options.show_name.hint": "En Créditos y reseñas del sitio web",

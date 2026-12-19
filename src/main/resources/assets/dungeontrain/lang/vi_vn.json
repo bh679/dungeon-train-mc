@@ -3940,7 +3940,7 @@
   "gui.dungeontrain.options.dev_chat.hint": "Trò chuyện với nhà phát triển trong game",
   "gui.dungeontrain.options.dev_chat.tip": "Trò chuyện với nhà phát triển trong game, cả hai chiều.",
   "gui.dungeontrain.options.public_posts": "Bài đăng công khai",
-  "gui.dungeontrain.options.public_posts.hint": "Công tắc chính cho mọi bài đăng bên dưới",
+  "gui.dungeontrain.options.public_posts.hint": "Bật tắt mọi bài đăng bên dưới",
   "gui.dungeontrain.options.public_posts.tip": "Ảnh và cái chết của bạn được chia sẻ trên Discord và mạng xã hội của chúng mình. Bạn sẽ nhận tin nhắn kèm liên kết khi có bài đăng.",
   "gui.dungeontrain.options.show_name": "Hiện tên của tôi",
   "gui.dungeontrain.options.show_name.hint": "Trong Ghi công và đánh giá trên trang web",
