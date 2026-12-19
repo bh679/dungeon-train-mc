@@ -7041,7 +7041,7 @@
   "perk.dungeontrain.summon-lightning.name": "Жертвенная молния",
   "perk.dungeontrain.summon-lightning.desc": "Посмотрите на моба и атакуйте пустой рукой, чтобы призвать молнию. За это вы платите сердцами.",
   "perk.dungeontrain.convert-mob.name": "Обратить моба",
-  "perk.dungeontrain.convert-mob.desc": "Присядьте и используйте пустую руку на враждебном мобе, чтобы ненадолго переманить его на свою сторону.",
+  "perk.dungeontrain.convert-mob.desc": "Shift и правый клик пустой рукой по враждебному мобу, чтобы ненадолго переманить его на свою сторону.",
   "perk.dungeontrain.fav-author.name": "Любимый автор",
   "perk.dungeontrain.fav-author.desc": "Подписывайтесь на игроков, чтобы находить больше их книг и снимков.",
   "gui.dungeontrain.follows.title": "Авторы в подписках",

@@ -6901,7 +6901,7 @@
   "perk.dungeontrain.summon-lightning.name": "희생의 번개",
   "perk.dungeontrain.summon-lightning.desc": "몹을 바라보고 빈손으로 공격하면 번개를 내리칩니다. 하트가 소모됩니다.",
   "perk.dungeontrain.convert-mob.name": "몹 회유",
-  "perk.dungeontrain.convert-mob.desc": "웅크린 채 적대적인 몹에게 빈손으로 사용하면 잠시 동안 내 편으로 만듭니다.",
+  "perk.dungeontrain.convert-mob.desc": "빈손으로 적대적인 몹을 Shift + 우클릭하면 잠시 동안 내 편으로 만듭니다.",
   "perk.dungeontrain.fav-author.name": "좋아하는 작가",
   "perk.dungeontrain.fav-author.desc": "플레이어를 팔로우해서 그들의 책과 사진을 더 많이 찾아보세요.",
   "gui.dungeontrain.follows.title": "팔로우한 작가",

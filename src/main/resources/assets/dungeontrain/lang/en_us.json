@@ -6945,7 +6945,7 @@
   "perk.dungeontrain.summon-lightning.name": "Sacrificial Lightning",
   "perk.dungeontrain.summon-lightning.desc": "Look at a mob and attack with an empty hand to call down lightning. It costs you hearts.",
   "perk.dungeontrain.convert-mob.name": "Convert Mob",
-  "perk.dungeontrain.convert-mob.desc": "Sneak and use an empty hand on a hostile mob to turn it to your side for a while.",
+  "perk.dungeontrain.convert-mob.desc": "Shift and right click with empty hand on a hostile mob to turn it to your side for a while.",
   "perk.dungeontrain.fav-author.name": "Favourite Author",
   "perk.dungeontrain.fav-author.desc": "Follow players to find more of their books and photos.",
   "gui.dungeontrain.follows.title": "Followed Authors",
