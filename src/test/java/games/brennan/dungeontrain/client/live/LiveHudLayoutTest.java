@@ -85,7 +85,6 @@ class LiveHudLayoutTest {
             String what = lang.code() + " " + gui + " mic=" + mic;
             Box end = at.endStream();
             assertFalse(overlap(end, box), "End Stream over the box: " + what);
-            assertTrue(at.strip().y() >= 18, "clear of the page title: " + what);
             assertFalse(overlap(end, at.strip()), "End Stream over the line: " + what);
             assertTrue(end.x() + end.w() <= gui, "on screen: " + what);
             if (!mic) continue;
@@ -125,6 +124,25 @@ class LiveHudLayoutTest {
         var inventory = place(new LiveHudLayout.Parts(live, 26, 12, true, false, true, 0, null, box), 0);
         assertEquals(11, inventory.strip().y());
         assertEquals(new Box(inventory.strip().x() + inventory.strip().w() + 3, 11, 17, 17), inventory.micButton());
+    }
+
+    /** The card is as far from the corner's upright as from its top line: in play, over a screen and after death. */
+    @Test
+    void theCardSitsSquareInItsCorner() {
+        String perks = "games.brennan.dungeonperks.client.perks.PerksScreen";
+        for (String screen : new String[] {null, "games.brennan.dungeontrain.client.DeathMomentScreen",
+            "games.brennan.dungeontrain.client.NarrativeDeathScreen", perks}) {
+            int inset = LiveHudStyle.topInset(screen);
+            assertEquals(perks.equals(screen) ? LiveHudStyle.PERKS_PAGE_INSET : 0, inset);
+            for (int end : new int[] {0, 56}) {
+                var p = new LiveHudLayout.Parts(22, 26, 12, true, false, screen != null, end, null, 384);
+                LiveHudLayout at = LiveHudLayout.of(p, 0, 0, inset);
+                int fromLeft = at.strip().x() - LiveHudStyle.CORNER_INSET;
+                assertEquals(3, fromLeft);
+                assertEquals(fromLeft, at.strip().y() - (LiveHudStyle.CORNER_INSET + inset), screen + " end=" + end);
+                if (end > 0) assertEquals(at.strip().y(), at.endStream().y());
+            }
+        }
     }
 
     /** At 427 wide the bars make way, and the line stays in the corner. */

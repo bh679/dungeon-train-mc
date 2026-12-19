@@ -70,7 +70,11 @@ final class LivePostMortem {
      * puts the stream's chat on the page ({@link LiveDeathChat}).
      */
     static boolean alwaysShown(@Nullable String className) {
-        return isDeathScreen(className) || PERKS_SCREEN.equals(className);
+        return isDeathScreen(className) || isPerksPage(className);
+    }
+
+    static boolean isPerksPage(@Nullable String className) {
+        return PERKS_SCREEN.equals(className);
     }
 
     static boolean isDeathScreen(@Nullable String className) {

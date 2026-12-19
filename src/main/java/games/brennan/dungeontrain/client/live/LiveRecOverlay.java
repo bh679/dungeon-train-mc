@@ -171,7 +171,7 @@ public final class LiveRecOverlay {
             : List.of();
         int hintW = 0;
         for (FormattedCharSequence line : hint) hintW = Math.max(hintW, font.width(line));
-        return new View(LiveHudLayout.of(parts, hintW, hint.size()), time, viewers, hint);
+        return new View(LiveHudLayout.of(parts, hintW, hint.size(), LiveHudStyle.topInset(mc)), time, viewers, hint);
     }
 
     private static void draw(GuiGraphics g) {
@@ -181,7 +181,7 @@ public final class LiveRecOverlay {
         LiveHudLayout at = v.layout();
         int y = at.textY();
         long now = System.currentTimeMillis();
-        LiveHudStyle.corners(g, g.guiWidth(), g.guiHeight());
+        LiveHudStyle.corners(g, g.guiWidth(), g.guiHeight(), LiveHudStyle.topInset(mc));
         LiveHudStyle.card(g, at.strip());
         if (dotOn(now)) recordDot(g, LiveHudLayout.LEFT, y);
         g.drawString(font, LABEL, at.labelX(), y, LiveHudStyle.WHITE, true);

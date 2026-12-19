@@ -260,10 +260,13 @@ public final class LiveHeadViewer {
     /** The streamer's panes: their own stream first, the other under it, as {@link StreamerBoxPanes} says. */
     private static java.util.List<HeadViewerPanes.Pane> streamerPanes(Minecraft mc) {
         LiveFeedSource own = ownSource();
-        return StreamerBoxPanes.current(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(),
+        var panes = StreamerBoxPanes.current(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(),
             LiveFeedClientConfig.headViewerWidth(true), secondLive(), LiveFeedClientConfig.headViewerAtMaxSize(true),
             LiveStreamController.get().streamStartedMs(), LiveFeedClientConfig.streamerBoxStreams(),
             own.ratio(), otherThan(own).ratio());
+        int inset = LiveHudStyle.topInset(mc);
+        return inset == 0 ? panes : panes.stream().map(p -> new HeadViewerPanes.Pane(p.second(),
+            new Box(p.box().x(), p.box().y() + inset, p.box().w(), p.box().h()))).toList();
     }
 
     /** The stream that is not {@code own}. */

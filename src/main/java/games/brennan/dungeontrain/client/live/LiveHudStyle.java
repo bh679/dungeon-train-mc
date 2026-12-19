@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.live;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Live Eye HUD's one look, shared by the status line ({@link LiveRecOverlay}), the name tag
@@ -33,7 +34,19 @@ final class LiveHudStyle {
     static final int CORNER_INSET = 8;
     static final int CORNER_LEN = 16;
 
+    /** The Perks page's own top row (title, zoom, close): the whole HUD starts this much lower there. */
+    static final int PERKS_PAGE_INSET = 10;
+
     private LiveHudStyle() {}
+
+    /** How much lower than usual the top of the HUD (corners, status line, pinned box) starts over {@code screenClass}. */
+    static int topInset(@Nullable String screenClass) {
+        return LivePostMortem.isPerksPage(screenClass) ? PERKS_PAGE_INSET : 0;
+    }
+
+    static int topInset(Minecraft mc) {
+        return topInset(mc.screen == null ? null : mc.screen.getClass().getName());
+    }
 
     /** The card everything in the HUD sits on. */
     static void card(GuiGraphics g, LiveHeadViewer.Box b) {
@@ -62,12 +75,12 @@ final class LiveHudStyle {
         g.fill(x + w - notch, y + notch, x + w, y + h - notch, color);
     }
 
-    /** All four viewfinder corners on a {@code w}×{@code h} screen, with a shadow so they read on a bright sky. */
-    static void corners(GuiGraphics g, int w, int h) {
+    /** All four viewfinder corners on a {@code w}×{@code h} screen, the top two {@code topInset} lower, with a shadow so they read on a bright sky. */
+    static void corners(GuiGraphics g, int w, int h, int topInset) {
         for (int pass = 0; pass < 2; pass++) {
             int off = pass == 0 ? 1 : 0;
             int color = pass == 0 ? CORNER_SHADOW : CORNER;
-            int left = CORNER_INSET + off, top = CORNER_INSET + off;
+            int left = CORNER_INSET + off, top = CORNER_INSET + topInset + off;
             int right = w - CORNER_INSET + off, bottom = h - CORNER_INSET + off;
             for (int y : new int[] {top, bottom - 1}) {
                 g.fill(left, y, left + CORNER_LEN, y + 1, color);

@@ -22,8 +22,6 @@ record LiveHudLayout(int textY, int labelX, int timeX, int viewersX, int micX, i
     /** The text's left edge and its top when nothing is in the way. */
     static final int LEFT = 16;
     static final int TOP = 16;
-    /** The top after death: the death and Perks pages put a title where the line would be. */
-    static final int TOP_DEAD = 26;
     /** The strip reaches this far past the text. */
     static final int STRIP_PAD = 5;
     static final int STRIP_H = 17;
@@ -102,8 +100,13 @@ record LiveHudLayout(int textY, int labelX, int timeX, int viewersX, int micX, i
 
     /** Places everything; {@code hintW} and {@code hintLines} are the wrapped hint's size (0 lines for none; never over a screen). */
     static LiveHudLayout of(Parts p, int hintW, int hintLines) {
+        return of(p, hintW, hintLines, 0);
+    }
+
+    /** {@link #of(Parts, int, int)} with everything {@code topInset} lower ({@link LiveHudStyle#topInset}). */
+    static LiveHudLayout of(Parts p, int hintW, int hintLines, int topInset) {
         int y = drops(p) ? p.tag().bottom() + LivePillSlot.GAP + STRIP_PAD
-            : p.screen() && p.endW() > 0 ? TOP_DEAD : TOP;
+            : TOP + topInset;
         int labelX = LEFT + DOT_W;
         boolean time = timeFits(p);
         boolean roomForBars = time && fits(p, time, true, limit(p));
