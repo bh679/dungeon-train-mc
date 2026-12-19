@@ -1,0 +1,15 @@
+{
+  "id": "back-end-changes-echo",
+  "version": "0.2592.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Not quite the end",
+  "summary": "Something secret no longer ends where it used to.",
+  "highlights": [],
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
