@@ -104,6 +104,16 @@ final class ChestDiffTest {
     }
 
     @Test
+    @DisplayName("one of several same stacks comes back to its own slot, and no slot is overfilled")
+    void sameStacks() {
+        List<ItemStack> copy = List.of(bread(64), bread(64), bread(64), NONE);
+        assertChest(copy, ChestDiff.repairOpen(copy, List.of(sword(), bread(64), bread(64), NONE), List.of(), List.of()));
+        // Its slot was filled again in the same moment: what does not fit there goes elsewhere.
+        ChestDiff.Repair r = ChestDiff.repairOpen(List.of(bread(64), bread(10)), List.of(bread(10), sword()), List.of(), List.of());
+        assertChest(List.of(bread(64), bread(10)), r);
+    }
+
+    @Test
     @DisplayName("a forged mark and a changed box count as another item")
     void changedInside() {
         assertEquals(1, ChestDiff.repairOpen(List.of(box(sword())), List.of(box(sword(), sword())), List.of(), List.of()).stripped().size());

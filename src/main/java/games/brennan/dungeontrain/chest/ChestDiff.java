@@ -35,12 +35,16 @@ public final class ChestDiff {
     public static Repair repairOpen(List<ItemStack> copy, List<ItemStack> live, List<ItemStack> before, List<ItemStack> after) {
         List<ItemStack> hadInChest = copies(copy);
         List<ItemStack> hadToHand = copies(before);
-        // Every stack claims what was in the chest before any claims what was to hand.
+        // Every stack claims its own slot, then the rest of the chest, and only then what was to hand: so what is
+        // missing at the end is missing from the slot it was in.
         int[] accounted = new int[live.size()];
-        for (int i = 0; i < live.size(); i++) accounted[i] = take(hadInChest, live.get(i));
-        for (int i = 0; i < live.size(); i++) {
-            ItemStack rest = live.get(i).copyWithCount(live.get(i).getCount() - accounted[i]);
-            accounted[i] += take(hadToHand, rest);
+        for (int i = 0; i < live.size() && i < hadInChest.size(); i++) {
+            accounted[i] = take(hadInChest.subList(i, i + 1), live.get(i));
+        }
+        for (List<ItemStack> from : List.of(hadInChest, hadToHand)) {
+            for (int i = 0; i < live.size(); i++) {
+                accounted[i] += take(from, live.get(i).copyWithCount(live.get(i).getCount() - accounted[i]));
+            }
         }
         List<ItemStack> chest = new ArrayList<>(live.size());
         List<Placed> stripped = new ArrayList<>();
@@ -61,20 +65,26 @@ public final class ChestDiff {
             ItemStack gone = missing.get(i);
             int lost = gone.getCount() - take(arrived, gone);
             if (gone.isEmpty() || lost <= 0) continue;
-            int slot = roomFor(chest, i, gone);
-            if (slot < 0) continue;
-            chest.set(slot, gone.copyWithCount(chest.get(slot).getCount() + lost));
-            restored.add(new Placed(slot, gone.copyWithCount(lost)));
+            restored.addAll(place(chest, i, gone, lost));
         }
         return List.copyOf(restored);
     }
 
-    /** {@code slot} itself when it can take {@code stack} (empty, or the rest of the same stack), else the first empty one. */
-    private static int roomFor(List<ItemStack> chest, int slot, ItemStack stack) {
-        ItemStack there = chest.get(slot);
-        if (there.isEmpty() || ItemStack.isSameItemSameComponents(there, stack)) return slot;
-        for (int i = 0; i < chest.size(); i++) if (chest.get(i).isEmpty()) return i;
-        return -1;
+    /** Put {@code count} of {@code stack} into {@code slot} as far as it fits, then wherever else there is room. No slot is overfilled. */
+    private static List<Placed> place(List<ItemStack> chest, int slot, ItemStack stack, int count) {
+        List<Placed> out = new ArrayList<>();
+        int left = count;
+        for (int i = -1; i < chest.size() && left > 0; i++) {
+            int at = i < 0 ? slot : i;
+            ItemStack there = chest.get(at);
+            int n = there.isEmpty() ? Math.min(left, Math.max(stack.getMaxStackSize(), stack.getCount()))
+                    : ItemStack.isSameItemSameComponents(there, stack) ? Math.min(left, stack.getMaxStackSize() - there.getCount()) : 0;
+            if (n <= 0) continue;
+            chest.set(at, stack.copyWithCount(there.getCount() + n));
+            out.add(new Placed(at, stack.copyWithCount(n)));
+            left -= n;
+        }
+        return out;
     }
 
     /** What {@code after} holds that {@code before} did not. */
