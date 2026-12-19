@@ -23,6 +23,7 @@ import games.brennan.dungeontrain.narrative.NoteKind;
 import games.brennan.dungeontrain.narrative.LeaderboardBookTag;
 import games.brennan.dungeontrain.narrative.LetterBookTag;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
+import games.brennan.dungeontrain.narrative.PerkWelcomeBook;
 import games.brennan.dungeontrain.narrative.PlayerPlayedMarker;
 import games.brennan.dungeontrain.narrative.PlayerWrittenBookTag;
 import games.brennan.dungeontrain.narrative.RandomBookTag;
@@ -313,7 +314,11 @@ public final class StartingBookEvents {
                     if (CinematicIntroService.isCinematicActive(player.getUUID())) {
                         ps.ticksRemaining = 0; // stay pending; re-check next tick
                     } else {
-                        StartingBookContext ctx = ps.context != null ? ps.context : resolveLoginContext(player);
+                        // The perk book comes first: resolving the login context would use up its turn.
+                        StartingBookContext ctx =
+                            PerkWelcomeBookEvents.deliveryFor(player) == PerkWelcomeBook.Delivery.ALWAYS
+                                ? StartingBookContext.PERKS
+                                : ps.context != null ? ps.context : resolveLoginContext(player);
                         fireLightningAndDropBook(player, ctx, /*markSeen*/ true);
                         it.remove();
                     }
@@ -572,6 +577,7 @@ public final class StartingBookEvents {
             if (StartingBookRegistry.isDefaultPoolBook(id.basename())) {
                 PlayerPlayedMarker.markWelcomeBookRead(player.getUUID(), id.basename());
             }
+            PerkWelcomeBookEvents.onWelcomeBookRead(player, id.basename());
             ServerLevel overworld = overworldOf(player);
             if (overworld == null) return;
             NarrativeProgressData data = NarrativeProgressData.get(overworld);
@@ -932,14 +938,16 @@ public final class StartingBookEvents {
         // seen-set. Other contexts just roll their (context, fallback)
         // pair.
         Optional<ItemStack> bookOpt;
+        boolean withPerkBooks =
+            PerkWelcomeBookEvents.deliveryFor(player) == PerkWelcomeBook.Delivery.RANDOM;
         if (context == StartingBookContext.RESPAWN) {
             ServerLevel overworld = overworldOf(player);
             if (overworld != null) {
                 bookOpt = StartingBookFactory.rollForRespawn(seed, NarrativeProgressData.get(overworld),
-                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
+                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()), withPerkBooks);
             } else {
                 bookOpt = StartingBookFactory.rollFromPool(seed, context,
-                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
+                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()), withPerkBooks);
             }
         } else if (context == StartingBookContext.NETHER || context == StartingBookContext.END) {
             // Per-installation dimension cycling: pick an unseen Nether/End
@@ -955,7 +963,7 @@ public final class StartingBookEvents {
             // DEFAULT (and any context that falls back to it) is delivered in tiers from this
             // player's per-installation reads — see StartingBookTiers.
             bookOpt = StartingBookFactory.rollFromPool(seed, context,
-                PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
+                PlayerPlayedMarker.readWelcomeBooks(player.getUUID()), withPerkBooks);
         }
         if (bookOpt.isEmpty()) {
             LOGGER.warn("[DungeonTrain] StartingBook: rollFromPool empty for context {} (zero total weight in pool + default fallback?) — skipping strike for {}",

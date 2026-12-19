@@ -11,10 +11,12 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 
 /**
@@ -101,14 +103,31 @@ public final class StartingBookFactory {
      * the DEFAULT pool (see {@link StartingBookRegistry#rollsFromDefault}), the book is picked by
      * tier from {@code readWelcomeBooks} (basenames this player has read, see
      * {@link StartingBookTiers}). Any other pool rolls exactly as before.
+     *
+     * @param withPerkBooks the {@link StartingBookContext#PERKS} books join the DEFAULT pool
+     *                      ({@link PerkWelcomeBook.Delivery#RANDOM}). They count as read, so they come
+     *                      up only among books already read and never jump the tiers.
      */
     public static Optional<ItemStack> rollFromPool(long rollSeed, StartingBookContext context,
-                                                   Set<String> readWelcomeBooks) {
+                                                   Set<String> readWelcomeBooks, boolean withPerkBooks) {
         if (!StartingBookRegistry.rollsFromDefault(context)) return rollFromPool(rollSeed, context);
         long bookSeed = mix(rollSeed, SALT_BOOK_PICK);
-        return buildFrom(rollSeed, StartingBookTiers.pick(
-            StartingBookRegistry.booksIn(StartingBookContext.DEFAULT),
-            StartingBookRegistry::tierOf, readWelcomeBooks, bookSeed));
+        List<RandomBookFile> perkBooks = withPerkBooks
+            ? StartingBookRegistry.booksIn(StartingBookContext.PERKS) : List.of();
+        return buildFrom(rollSeed, pickWelcome(StartingBookRegistry.booksIn(StartingBookContext.DEFAULT),
+            perkBooks, StartingBookRegistry::tierOf, readWelcomeBooks, bookSeed));
+    }
+
+    /** {@link StartingBookTiers#pick} over {@code books} with {@code alreadyRead} books added as read ones. */
+    static Optional<RandomBookFile> pickWelcome(List<RandomBookFile> books, List<RandomBookFile> alreadyRead,
+                                                ToIntFunction<RandomBookFile> tierOf, Set<String> read, long seed) {
+        List<RandomBookFile> pool = new ArrayList<>(books);
+        Set<String> readAll = new HashSet<>(read);
+        for (RandomBookFile book : alreadyRead) {
+            pool.add(book);
+            readAll.add(book.basename());
+        }
+        return StartingBookTiers.pick(pool, tierOf, readAll, seed);
     }
 
     private static Optional<ItemStack> buildFrom(long rollSeed, Optional<RandomBookFile> bookOpt) {
@@ -142,7 +161,7 @@ public final class StartingBookFactory {
      * pre-cycling shipping behaviour for unconfigured installs.</p>
      */
     public static Optional<ItemStack> rollForRespawn(long rollSeed, NarrativeProgressData data) {
-        return rollForRespawn(rollSeed, data, null);
+        return rollForRespawn(rollSeed, data, null, false);
     }
 
     /**
@@ -151,14 +170,14 @@ public final class StartingBookFactory {
      * (null → the plain weighted fall-back).
      */
     public static Optional<ItemStack> rollForRespawn(long rollSeed, NarrativeProgressData data,
-                                                     Set<String> readWelcomeBooks) {
+                                                     Set<String> readWelcomeBooks, boolean withPerkBooks) {
         List<Tuple> respawnTuples = enumerateTuples(StartingBookContext.RESPAWN, true);
         if (respawnTuples.isEmpty()) {
             // No respawn books authored — fall back to default pool (tiered when we know the
             // player's reads). No cycling state to maintain.
             return readWelcomeBooks == null
                 ? rollFromPool(rollSeed, StartingBookContext.RESPAWN)
-                : rollFromPool(rollSeed, StartingBookContext.RESPAWN, readWelcomeBooks);
+                : rollFromPool(rollSeed, StartingBookContext.RESPAWN, readWelcomeBooks, withPerkBooks);
         }
         long pickSeed = mix(rollSeed, SALT_RESPAWN_PICK);
 
@@ -178,6 +197,7 @@ public final class StartingBookFactory {
             List<Tuple> combined = new ArrayList<>(respawnTuples.size() + 16);
             combined.addAll(respawnTuples);
             combined.addAll(enumerateTuples(StartingBookContext.DEFAULT, false));
+            if (withPerkBooks) combined.addAll(enumerateTuples(StartingBookContext.PERKS, false));
             if (combined.isEmpty()) return Optional.empty();
             pick = pickTupleWeighted(combined, pickSeed);
         }

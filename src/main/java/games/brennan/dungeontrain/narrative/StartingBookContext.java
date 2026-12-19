@@ -73,7 +73,14 @@ public enum StartingBookContext {
      * A landed Love Note that ended in the target's death. Only reachable when the target attacked
      * the echo first and it defended itself — a loving echo never opens hostilities.
      */
-    LOVED_TURNED("loved_turned");
+    LOVED_TURNED("loved_turned"),
+
+    /**
+     * The book for a player's first lives with an unlocked perk. Delivered by {@link PerkWelcomeBook}'s
+     * rule ahead of every other context, then mixed into the {@link #DEFAULT} rolls. Kept out of the
+     * top-level folder because only players with perks may be given it.
+     */
+    PERKS("perks");
 
     /** Folder name relative to {@code .../starting_books/}. Empty for DEFAULT. */
     private final String folderName;
@@ -172,6 +179,8 @@ public enum StartingBookContext {
             // Likewise the loved folders — earned by someone else reaching your Love Note's target,
             // not by playing on. Their own set id, so the two note cycles don't share a seen-store.
             case LOVED, LOVED_BETRAYED, LOVED_TURNED -> Optional.of("loved_starting_books");
+            // Only players with perks are ever given it, so no collection may require it.
+            case PERKS -> Optional.of("perk_starting_books");
             default -> Optional.empty();
         };
     }
@@ -188,6 +197,14 @@ public enum StartingBookContext {
      */
     public boolean countsTowardWelcomeBack() {
         return achievementSetId().isEmpty() && this != JOINED_WORLD;
+    }
+
+    /**
+     * True for the folders the grand-slam {@code all_starting_books} set requires: all but the note
+     * stories (they hang on other people's lives) and {@link #PERKS} (only players with perks get it).
+     */
+    public boolean countsTowardGrandSlam() {
+        return !isNoteStory() && this != PERKS;
     }
 
     /** True for the three cursed pools — the Death Note story books, routed by {@code CursedBookFactory}. */
