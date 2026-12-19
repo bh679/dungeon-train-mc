@@ -381,6 +381,7 @@
     "client.FrustumPortalSealMixin",
     "client.SubLevelSealCullMixin",
     "client.LivingEntityPlotLerpGuardMixin",
+    "client.ClientPacketListenerFarTeleportMixin",
     "client.SectionOcclusionGraphPortalSwapMixin",
     "client.SectionOcclusionGraphUnbuiltGuardMixin",
     "client.LevelRendererPortalSwapCompileMixin",
