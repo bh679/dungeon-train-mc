@@ -2574,6 +2574,7 @@
   "container.dungeontrain.tribute_chest": "贡品箱",
   "gui.dungeontrain.tribute_chest.help": "列车上的贡品宝库会从这个箱子里取物",
   "chat.dungeontrain.tribute_chest.not_yours": "这不是你的箱子",
+  "chat.dungeontrain.tribute_chest.run_only": "在这里只能取回你本局放入的物品",
   "chat.dungeontrain.tribute_chest.deposit_only": "在这里只能放入物品",
   "chat.dungeontrain.tribute_chest.look_only": "在这里只能查看",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "持圆盾猪灵蛮兵刷怪蛋",

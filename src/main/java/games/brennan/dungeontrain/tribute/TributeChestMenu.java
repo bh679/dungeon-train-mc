@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.tribute;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModBlocks;
+import games.brennan.dungeontrain.registry.ModDataAttachments;
+import games.brennan.dungeontrain.world.OwnerSave;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -12,9 +14,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,14 +30,15 @@ import java.util.function.Predicate;
  * screen of its own) over the owner's stored chest, saved after every change.
  *
  * <p>{@link Mode} limits it, server side: the client may draw a move for a moment before the server puts it
- * back. {@link Mode#DEPOSIT} only lets items in (while alive, where only tribute vaults pay out; and on a
- * death visit, where what is taken out would be cleared when the visit ends); {@link Mode#LOOK} lets nothing
- * move (the drops it would copy are still out there).</p>
+ * back. {@link Mode#RUN} (while alive) lets items in, and back out only as many as went in this run
+ * ({@link TributeRunLedger}): the rest is for tribute vaults to pay out. {@link Mode#DEPOSIT} only lets items in
+ * (on a death visit, where what is taken out would be cleared when the visit ends); {@link Mode#LOOK} lets
+ * nothing move (the drops it would copy are still out there).</p>
  */
 public final class TributeChestMenu extends ChestMenu {
 
     /** What the owner may do with their chest here. */
-    public enum Mode { FULL, DEPOSIT, LOOK }
+    public enum Mode { FULL, RUN, DEPOSIT, LOOK }
 
     /**
      * The menu each player has open on their chest, by {@code uuid|key}: a hopper filling the chest
@@ -45,6 +50,11 @@ public final class TributeChestMenu extends ChestMenu {
     private final BlockPos pos;
     private final Container chest;
     private String openKey = "";
+    /** What may be taken back; only in {@link Mode#RUN}. */
+    @Nullable
+    private TributeRunLedger ledger;
+    /** The chest as it was last stored; only in {@link Mode#RUN}. */
+    private List<ItemStack> stored = List.of();
 
     private TributeChestMenu(int id, Inventory inventory, Container chest, Mode mode, BlockPos pos) {
         super(MenuType.GENERIC_9x3, id, inventory, chest, 3);
@@ -88,10 +98,74 @@ public final class TributeChestMenu extends ChestMenu {
         };
         menu.saver = closing -> save(TributeRoomVisitSessions.isVisiting(player.getUUID()), closing,
             () -> MarketSave.now(player), menu.storeChest);
+        if (mode == Mode.RUN) menu.startRun(player, key, contents);
         chest.addListener(changed -> menu.dirty = true);
         menu.openKey = openKey(player.getUUID(), key);
         OPEN.put(menu.openKey, menu);
         return menu;
+    }
+
+    /** Let this run's own items back out: the slots give no more than that, and the saves keep count. */
+    private void startRun(ServerPlayer player, String key, TributeChestContents contents) {
+        stored = TributeRunLedger.contents(chest);
+        ledger = new TributeRunLedger(player.getData(ModDataAttachments.TRIBUTE_RUN_DEPOSITS.get()).under(key), stored);
+        for (int i = 0; i < TributeChestStore.SIZE; i++) {
+            Slot plain = slots.get(i);
+            RunSlot slot = new RunSlot(chest, i, plain.x, plain.y);
+            slot.index = plain.index;
+            slots.set(i, slot);
+        }
+        saver = closing -> saveRun(player, key, contents, closing);
+    }
+
+    private boolean saveRun(ServerPlayer player, String key, TributeChestContents contents, boolean closing) {
+        List<ItemStack> now = TributeRunLedger.contents(chest);
+        boolean took = TributeRunLedger.tookAny(stored, now);
+        // No save holds the cursor: until what was taken is put down, the stored chest keeps it.
+        if (took && !closing && !getCarried().isEmpty()) return false;
+        player.setData(ModDataAttachments.TRIBUTE_RUN_DEPOSITS.get(),
+            player.getData(ModDataAttachments.TRIBUTE_RUN_DEPOSITS.get()).with(key, ledger.entries(now)));
+        boolean done = saveRun(took, closing,
+            () -> store(player, key, contents, TributeRunLedger.withoutTaken(stored, now)),
+            // After the logout save only the chest is left to write.
+            () -> player.hasDisconnected() || MarketSave.now(player),
+            () -> store(player, key, contents, now));
+        if (done) stored = now;
+        return done;
+    }
+
+    private static boolean store(ServerPlayer player, String key, TributeChestContents contents, List<ItemStack> items) {
+        for (int slot = 0; slot < TributeChestStore.SIZE; slot++) contents.set(slot, items.get(slot).copy());
+        return TributeChests.save(player.getUUID(), key, contents, player.registryAccess());
+    }
+
+    /**
+     * {@link #save} for a run, where items also come out. What came out leaves the stored chest before the
+     * player is saved holding it, and what went in is stored only after the player is saved without it, so a
+     * crash at any point can't leave an item in both. Closing, the chest is stored whatever failed. Pure
+     * ordering seam.
+     */
+    static boolean saveRun(boolean took, boolean closing, BooleanSupplier removals, BooleanSupplier player,
+                           BooleanSupplier chest) {
+        if (OwnerSave.inOrder(() -> !took || removals.getAsBoolean(), player, chest)) return true;
+        return closing && chest.getAsBoolean();
+    }
+
+    /** How many of {@code item} may leave the chest now, in {@link Mode#RUN}. */
+    private int allowance(ItemStack item) {
+        return ledger == null ? 0 : ledger.allowance(item, TributeRunLedger.contents(chest));
+    }
+
+    /** A chest slot in {@link Mode#RUN}: gives no more than this run put in, however much is asked for. */
+    private final class RunSlot extends Slot {
+        RunSlot(Container container, int slot, int x, int y) {
+            super(container, slot, x, y);
+        }
+
+        @Override
+        public ItemStack remove(int amount) {
+            return super.remove(Math.min(amount, allowance(getItem())));
+        }
     }
 
     /** Takes whether the menu is closing; answers whether the chest was stored. */
@@ -123,9 +197,21 @@ public final class TributeChestMenu extends ChestMenu {
 
     @Override
     public void removed(Player player) {
+        if (ledger != null && player instanceof ServerPlayer sp && sp.hasDisconnected()) putBackHeld();
         super.removed(player);
         flush(true);
         OPEN.remove(openKey, this);
+    }
+
+    /** Disconnected with something just taken still on the cursor: back in the chest, not dropped on the floor. */
+    private void putBackHeld() {
+        ItemStack held = getCarried();
+        if (held.isEmpty()) return;
+        int back = Math.min(held.getCount(), TributeRunLedger.taken(held, stored, TributeRunLedger.contents(chest)));
+        if (back <= 0) return;
+        ItemStack returning = held.copyWithCount(back);
+        moveItemStackTo(returning, 0, TributeChestStore.SIZE, false);
+        setCarried(held.copyWithCount(held.getCount() - back + returning.getCount()));
     }
 
     /** Open only while the chest still stands and is in reach, as a vanilla chest's menu is. */
@@ -154,6 +240,10 @@ public final class TributeChestMenu extends ChestMenu {
 
     private boolean allowed(int slotId, int button, ClickType clickType) {
         if (mode == Mode.FULL) return true;
+        if (mode == Mode.RUN && isChestSlot(slotId)) {
+            ItemStack inSlot = getSlot(slotId).getItem();
+            return TributeRunLedger.allows(clickType, inSlot, getCarried(), allowance(inSlot));
+        }
         // Collecting a stack onto the cursor pulls from the chest too.
         if (clickType == ClickType.PICKUP_ALL) return false;
         if (mode == Mode.LOOK) {
@@ -173,6 +263,22 @@ public final class TributeChestMenu extends ChestMenu {
     public ItemStack quickMoveStack(Player player, int index) {
         if (mode == Mode.LOOK) return ItemStack.EMPTY;
         if (mode == Mode.DEPOSIT && isChestSlot(index)) return ItemStack.EMPTY;
+        if (mode == Mode.RUN && isChestSlot(index)) return quickMoveOwn(player, index);
         return super.quickMoveStack(player, index);
+    }
+
+    /** Shift-click out of the chest in {@link Mode#RUN}: only this run's part of the stack is there to move. */
+    private ItemStack quickMoveOwn(Player player, int index) {
+        Slot slot = getSlot(index);
+        ItemStack all = slot.getItem().copy();
+        int own = Math.min(all.getCount(), allowance(all));
+        if (own <= 0) return ItemStack.EMPTY;
+        int kept = all.getCount() - own;
+        slot.set(all.copyWithCount(own));
+        super.quickMoveStack(player, index);
+        int left = slot.getItem().getCount() + kept;
+        slot.set(left == 0 ? ItemStack.EMPTY : all.copyWithCount(left));
+        // Done in one go: vanilla's quick-move loop must not call again for the rest.
+        return ItemStack.EMPTY;
     }
 }

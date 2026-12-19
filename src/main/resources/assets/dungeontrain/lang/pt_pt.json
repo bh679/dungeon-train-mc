@@ -2625,6 +2625,7 @@
   "container.dungeontrain.tribute_chest": "Baú de tributo",
   "gui.dungeontrain.tribute_chest.help": "Os cofres de tributo do comboio tiram os seus itens deste baú",
   "chat.dungeontrain.tribute_chest.not_yours": "Este baú não é teu",
+  "chat.dungeontrain.tribute_chest.run_only": "Daqui só podes recuperar o que guardaste nesta partida",
   "chat.dungeontrain.tribute_chest.deposit_only": "Daqui só podes guardar itens",
   "chat.dungeontrain.tribute_chest.look_only": "Daqui só podes olhar",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Ovo gerador de piglin bruto com broquel",
