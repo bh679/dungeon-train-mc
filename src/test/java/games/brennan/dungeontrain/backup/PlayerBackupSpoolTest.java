@@ -146,26 +146,33 @@ final class PlayerBackupSpoolTest {
     }
 
     @Test
-    @DisplayName("the accepted callback runs once, on a 2xx only")
-    void acceptedOnlyOn2xx() {
+    @DisplayName("the result comes once: true on a 2xx, false on anything else")
+    void resultOfFirstTry() {
+        List<Boolean> results = java.util.Collections.synchronizedList(new ArrayList<>());
         AtomicInteger status = new AtomicInteger();
-        AtomicInteger accepted = new AtomicInteger();
-        for (int s : new int[] {-1, 400, 404, 429, 500}) {
+        for (int s : new int[] {-1, 400, 404, 429, 500, 200}) {
             status.set(s);
-            PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> status.get());
-            spool.submit(UUID.randomUUID(), () -> "body", accepted::incrementAndGet);
+            results.clear();
+            PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir.resolve("s" + status.get()), body -> status.get());
+            spool.submit(UUID.randomUUID(), () -> "body", results::add);
             settle(spool);
-            assertEquals(0, accepted.get(), "HTTP " + s);
+            assertEquals(List.of(s == 200), results, "HTTP " + s);
+            status.set(200);
+            spool.drain();
+            settle(spool);
+            assertEquals(1, results.size(), "a later try says nothing more");
         }
-        status.set(200);
-        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir.resolve("ok"), body -> status.get());
-        UUID u = UUID.randomUUID();
-        spool.submit(u, () -> "body", accepted::incrementAndGet);
+    }
+
+    @Test
+    @DisplayName("a backup that can't be built is a false result")
+    void unbuildableIsFalse() {
+        List<Boolean> results = java.util.Collections.synchronizedList(new ArrayList<>());
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> 200);
+        spool.submit(UUID.randomUUID(), () -> null, results::add);
+        spool.submit(UUID.randomUUID(), () -> { throw new IllegalStateException("broken"); }, results::add);
         settle(spool);
-        assertEquals(1, accepted.get());
-        spool.submit(u, () -> "body");
-        settle(spool);
-        assertEquals(1, accepted.get(), "a later backup never runs it again");
+        assertEquals(List.of(false, false), results);
     }
 
     @Test
@@ -173,7 +180,7 @@ final class PlayerBackupSpoolTest {
     void olderBackupDoesNotCount() throws Exception {
         CountDownLatch sendingOld = new CountDownLatch(1);
         CountDownLatch relayAnswers = new CountDownLatch(1);
-        AtomicInteger accepted = new AtomicInteger();
+        List<Boolean> results = java.util.Collections.synchronizedList(new ArrayList<>());
         PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> {
             if (!body.equals("old")) return 500;
             sendingOld.countDown();
@@ -187,11 +194,11 @@ final class PlayerBackupSpoolTest {
         UUID u = UUID.randomUUID();
         spool.submit(u, () -> "old");
         assertTrue(sendingOld.await(5, TimeUnit.SECONDS));
-        spool.submit(u, () -> "new", accepted::incrementAndGet);
+        spool.submit(u, () -> "new", results::add);
         assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
         relayAnswers.countDown();
         settle(spool);
-        assertEquals(0, accepted.get());
+        assertEquals(List.of(false), results);
     }
 
     private static void settle(PlayerBackupSpool spool) {

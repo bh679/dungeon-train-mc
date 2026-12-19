@@ -39,6 +39,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Backs a player's Ender Chest and playerdata up to the relay each time they leave a world: Save &amp;
@@ -195,19 +196,19 @@ public final class PlayerBackupEvents {
     }
 
     /**
-     * Back {@code player} up now, and run {@code onAccepted} (on an upload thread) if the relay takes this
-     * very copy. False when none was started: no internet consent, or the player couldn't be read.
+     * Back {@code player} up now and tell {@code onResult} (on any thread) whether the relay took this very
+     * copy. False, and no result, when there is no internet consent.
      */
-    public static boolean backUpNow(ServerPlayer player, String trigger, Runnable onAccepted) {
+    public static boolean backUpNow(ServerPlayer player, String trigger, Consumer<Boolean> onResult) {
         if (!NetworkConsentMirror.isGranted(player)) return false;
         try {
-            submit(player.getUUID(), capture(player, trigger), onAccepted);
-            return true;
+            submit(player.getUUID(), capture(player, trigger), onResult);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Player backup ({}) for {} skipped: {}", trigger,
                 player.getName().getString(), e.toString());
-            return false;
+            onResult.accept(false);
         }
+        return true;
     }
 
     private static void takeBackup(ServerPlayer player, String trigger) {
@@ -224,9 +225,9 @@ public final class PlayerBackupEvents {
         submit(uuid, captured, null);
     }
 
-    private static void submit(UUID uuid, PlayerBackupSnapshot.Captured captured, @Nullable Runnable onAccepted) {
+    private static void submit(UUID uuid, PlayerBackupSnapshot.Captured captured, @Nullable Consumer<Boolean> onResult) {
         PlayerBackupSpool.get().submit(uuid, () -> PlayerBackupCheck.seal(uuid,
-            PlayerBackupSnapshot.finish(captured, readEcpStore(uuid), ProgressBackup.read(uuid))), onAccepted);
+            PlayerBackupSnapshot.finish(captured, readEcpStore(uuid), ProgressBackup.read(uuid))), onResult);
     }
 
     private static PlayerBackupSnapshot.Captured capture(ServerPlayer player, String trigger) {

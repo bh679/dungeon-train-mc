@@ -14,7 +14,7 @@ import games.brennan.dungeontrain.event.RunStatsEvents;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.NapBackedUpPacket;
+import games.brennan.dungeontrain.net.NapBackupResultPacket;
 import games.brennan.dungeontrain.net.NapSavedPacket;
 import games.brennan.dungeontrain.net.ShowNapPromptPacket;
 import games.brennan.dungeontrain.player.PlayerRunState;
@@ -46,8 +46,9 @@ import java.util.UUID;
  * tell the client to leave and delete the world ({@link NapSavedPacket}), after the feedback survey and
  * Contribute page ({@code NarrativeDeathScreen#afterNap}).
  *
- * <p>Each offer also backs the player up to the relay. Once the relay has that copy the client is told
- * ({@link NapBackedUpPacket}) and Main Menu skips its confirmation; without one it asks first.</p>
+ * <p>Each offer also backs the player up to the relay and tells the client how that went
+ * ({@link NapBackupResultPacket}). With the copy stored Main Menu skips its confirmation; without one it
+ * asks first, and its Try Save takes another backup ({@link #onTrySave}).</p>
  *
  * <p>The offer is remembered per player with the bed it came from, so an answer only counts for a
  * prompt the server actually sent, and the bed is checked again before saving: it could have been
@@ -93,19 +94,34 @@ public final class NapService {
         OFFERS.put(player.getUUID(), offer);
         LOGGER.info("[DungeonTrain] Nap offered to {} ({}) at {}", player.getName().getString(),
             night ? "night" : "day", spot);
-        // Its answer comes back through the server's task queue, so always after the prompt itself.
-        boolean backingUp = PlayerBackupEvents.backUpNow(player, BACKUP_TRIGGER, () -> backedUp(server, player.getUUID(), offer));
-        DungeonTrainNet.sendTo(player, new ShowNapPromptPacket(night, backingUp));
+        // Prompt first: the backup's result must find it open.
+        DungeonTrainNet.sendTo(player, new ShowNapPromptPacket(night, NetworkConsentMirror.isGranted(player)));
+        backUp(player, offer);
         return Outcome.OFFERED;
     }
 
-    /** The relay has the copy taken for {@code offer}: tell its prompt, if that is still the open one. Any thread. */
-    private static void backedUp(MinecraftServer server, UUID playerId, Offer offer) {
+    /** Try Save on the confirmation: another backup for the prompt that is open, if one is. */
+    public static void onTrySave(ServerPlayer player) {
+        Offer offer = OFFERS.get(player.getUUID());
+        if (offer == null) return;
+        if (!backUp(player, offer)) DungeonTrainNet.sendTo(player, new NapBackupResultPacket(false));
+    }
+
+    /** Back the player up for {@code offer}, its result going to their prompt. False without internet consent. */
+    private static boolean backUp(ServerPlayer player, Offer offer) {
+        MinecraftServer server = player.getServer();
+        UUID playerId = player.getUUID();
+        return PlayerBackupEvents.backUpNow(player, BACKUP_TRIGGER, stored -> backupResult(server, playerId, offer, stored));
+    }
+
+    /** How the backup for {@code offer} went: tell its prompt, if that is still the open one. Any thread. */
+    private static void backupResult(MinecraftServer server, UUID playerId, Offer offer, boolean stored) {
         server.execute(() -> {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
             if (player == null || OFFERS.get(playerId) != offer) return;
-            LOGGER.info("[DungeonTrain] Nap offer: {} is backed up, no confirmation needed", player.getName().getString());
-            DungeonTrainNet.sendTo(player, new NapBackedUpPacket());
+            LOGGER.info("[DungeonTrain] Nap offer: {} is {}", player.getName().getString(),
+                stored ? "backed up, no confirmation needed" : "not backed up, Main Menu asks first");
+            DungeonTrainNet.sendTo(player, new NapBackupResultPacket(stored));
         });
     }
 

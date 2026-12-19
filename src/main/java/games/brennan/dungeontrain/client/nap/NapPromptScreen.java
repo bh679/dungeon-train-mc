@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.nap;
 import games.brennan.dungeontrain.compat.BackpackContents;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.NapResponsePacket;
+import games.brennan.dungeontrain.net.NapTrySavePacket;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -22,9 +23,10 @@ import java.util.List;
 /**
  * "You feel comfortable here." The nap prompt a natural bed offers ({@code nap/NapBedEvents}), in its
  * daytime or night copy. Main Menu saves and quits, but asks once more first when the relay has no
- * backup of the player ({@link NapLeaveGate}); Stay awake / Wake up. (or Escape) carries on. That warning lays out everything
- * the player carries (inventory, armour, offhand) under its title, then asks whether they would lose it;
- * hovering its Back suggests an Ender Chest, the way to carry things into the next life.
+ * backup of the player ({@link NapLeaveGate}); Stay awake / Wake up. (or Escape) carries on. That confirmation says why (the
+ * relay can't be reached, or internet features are off), lays out everything the player carries (inventory,
+ * armour, offhand) and offers Try Save, another go at the backup, when one could work; hovering its Back
+ * suggests an Ender Chest, the way to carry things into the next life.
  *
  * <p>The world fades out behind it over its first {@value #FADE_MS} ms, to 95% black, or fully black
  * when the player is already asleep. The final Main Menu hides the buttons and fades the rest of the
@@ -37,6 +39,8 @@ public final class NapPromptScreen extends Screen {
     private static final int COLOUR_WARNING = 0xFFFFC857;
     private static final int TEXT_WIDTH = 300;
     private static final int BUTTON_W = 150;
+    /** The widest the whole button row gets. */
+    private static final int ROW_WIDTH = 340;
     private static final int BUTTON_H = 20;
     private static final int BUTTON_GAP = 8;
     private static final int LINE_GAP = 2;
@@ -62,10 +66,12 @@ public final class NapPromptScreen extends Screen {
     private float fadeTarget = FADE_AWAKE;
     private boolean responded = false;
     private boolean warning = false;
-    /** A backup is on its way to the relay, and whether the relay has it. */
-    private final boolean backingUp;
+    /** Internet features are off, so there is no backup and no point in trying one. */
+    private final boolean internetOff;
+    /** A backup is on its way to the relay, and whether the relay has one. */
+    private boolean backupPending;
     private boolean backedUp = false;
-    /** When Main Menu was pressed and began waiting for that backup; -1 when not waiting. */
+    /** When Main Menu or Try Save was pressed and began waiting for that backup; -1 when not waiting. */
     private long waitStartedAt = -1L;
     /** When the final Main Menu was pressed; -1 until then. */
     private long exitStartedAt = -1L;
@@ -85,7 +91,8 @@ public final class NapPromptScreen extends Screen {
     public NapPromptScreen(boolean night, boolean backingUp) {
         super(Component.translatable(keyPrefix(night) + "title"));
         this.prefix = keyPrefix(night);
-        this.backingUp = backingUp;
+        this.internetOff = !backingUp;
+        this.backupPending = backingUp;
     }
 
     private static String keyPrefix(boolean night) {
@@ -99,12 +106,12 @@ public final class NapPromptScreen extends Screen {
         }
         int width = Math.min(TEXT_WIDTH, this.width - 40);
         if (warning) {
-            titleLines = this.font.split(Component.translatable("gui.dungeontrain.nap.warning"), width);
+            titleLines = this.font.split(Component.translatable("gui.dungeontrain.nap."
+                    + (internetOff ? "internet_off" : "unreachable"))
+                .append("\n").append(Component.translatable("gui.dungeontrain.nap.not_backed_up")), width);
             titleColour = COLOUR_WARNING;
             carried = carriedItems();
-            // The question names what is laid out above it, so it waits for something to name.
-            bodyLines = carried.isEmpty() ? List.of()
-                : this.font.split(Component.translatable("gui.dungeontrain.nap.warning_items"), width);
+            bodyLines = this.font.split(Component.translatable("gui.dungeontrain.nap.continue"), width);
         } else {
             carried = List.of();
             titleLines = this.font.split(Component.translatable(prefix + "title")
@@ -122,20 +129,34 @@ public final class NapPromptScreen extends Screen {
         textTop = (this.height - blockH) / 2;
         gridTop = textTop + titleLines.size() * lh + SECTION_GAP;
         int buttonY = textTop + blockH - BUTTON_H;
-        int left = this.width / 2 - BUTTON_W - BUTTON_GAP / 2;
-        Button mainMenu = warning
-            ? Button.builder(Component.translatable("gui.dungeontrain.nap.main_menu"), b -> startExitFade()).build()
-            : Button.builder(Component.translatable("gui.dungeontrain.nap.main_menu"), b -> pressMainMenu()).build();
+        List<Button> row = warning ? confirmationButtons() : promptButtons();
+        int buttonW = Math.min(BUTTON_W, (Math.min(ROW_WIDTH, this.width - 40) - BUTTON_GAP * (row.size() - 1)) / row.size());
+        int x = (this.width - buttonW * row.size() - BUTTON_GAP * (row.size() - 1)) / 2;
+        for (Button button : row) {
+            button.setRectangle(buttonW, BUTTON_H, x, buttonY);
+            x += buttonW + BUTTON_GAP;
+            if (!exiting()) addRenderableWidget(button);
+        }
+    }
+
+    private List<Button> promptButtons() {
+        backButton = null;
+        Button mainMenu = button("gui.dungeontrain.nap.main_menu", this::pressLeave);
         mainMenu.active = !waiting();
-        Button other = warning
-            ? Button.builder(CommonComponents.GUI_BACK, b -> showWarning(false)).build()
-            : Button.builder(Component.translatable(prefix + "decline"), b -> respond(false)).build();
-        backButton = warning ? other : null;
-        mainMenu.setRectangle(BUTTON_W, BUTTON_H, left, buttonY);
-        other.setRectangle(BUTTON_W, BUTTON_H, left + BUTTON_W + BUTTON_GAP, buttonY);
-        if (exiting()) return;
-        addRenderableWidget(mainMenu);
-        addRenderableWidget(other);
+        return List.of(mainMenu, button(prefix + "decline", () -> respond(false)));
+    }
+
+    private List<Button> confirmationButtons() {
+        Button mainMenu = button("gui.dungeontrain.nap.main_menu", this::startExitFade);
+        backButton = Button.builder(CommonComponents.GUI_BACK, b -> showWarning(false)).build();
+        if (internetOff) return List.of(mainMenu, backButton);
+        Button trySave = button("gui.dungeontrain.nap.try_save", this::pressTrySave);
+        trySave.active = !waiting();
+        return List.of(mainMenu, trySave, backButton);
+    }
+
+    private static Button button(String key, Runnable onPress) {
+        return Button.builder(Component.translatable(key), b -> onPress.run()).build();
     }
 
     /** Every non-empty stack the player carries: main inventory and hotbar, armour, offhand, then the backpack. */
@@ -156,24 +177,30 @@ public final class NapPromptScreen extends Screen {
         return waitStartedAt >= 0L;
     }
 
-    /** The relay has the player's backup, so Main Menu needs no warning. One already showing stays. */
-    void backedUp() {
-        backedUp = true;
+    /** How the backup went. A confirmation already showing stays, unless its Try Save is waiting on this. */
+    void backupResult(boolean stored) {
+        backupPending = false;
+        if (stored) backedUp = true;
     }
 
-    /** The first prompt's Main Menu, then each tick while it waits for the backup ({@link NapLeaveGate}). */
-    private void pressMainMenu() {
-        if (exiting() || warning) return;
+    /** Try Save: another backup, then leave if the relay takes it. */
+    private void pressTrySave() {
+        if (exiting() || waiting()) return;
+        if (!backedUp) {
+            backupPending = true;
+            DungeonTrainNet.sendToServer(new NapTrySavePacket());
+        }
+        pressLeave();
+    }
+
+    /** A press that leaves once the player is backed up, then each tick while it waits ({@link NapLeaveGate}). */
+    private void pressLeave() {
+        if (exiting()) return;
         long now = Util.getMillis();
-        switch (NapLeaveGate.step(backedUp, backingUp, waiting() ? now - waitStartedAt : 0L)) {
-            case LEAVE -> {
-                waitStartedAt = -1L;
-                startExitFade();
-            }
-            case CONFIRM -> {
-                waitStartedAt = -1L;
-                showWarning(true);
-            }
+        long limit = warning ? NapLeaveGate.TRY_SAVE_WAIT_MS : NapLeaveGate.MAIN_MENU_WAIT_MS;
+        switch (NapLeaveGate.step(backedUp, backupPending, waiting() ? now - waitStartedAt : 0L, limit)) {
+            case LEAVE -> startExitFade();
+            case CONFIRM -> showWarning(true);
             case WAIT -> {
                 if (waiting()) return;
                 waitStartedAt = now;
@@ -189,6 +216,7 @@ public final class NapPromptScreen extends Screen {
     /** The final Main Menu: buttons gone, then the fade to full black, then the answer ({@link #tick}). */
     private void startExitFade() {
         if (exiting() || responded) return;
+        waitStartedAt = -1L;
         exitFrom = overlayAlpha();
         exitStartedAt = Util.getMillis();
         clearWidgets();
@@ -197,7 +225,7 @@ public final class NapPromptScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        if (waiting()) pressMainMenu();
+        if (waiting()) pressLeave();
         if (!exiting()) return;
         long elapsed = Util.getMillis() - exitStartedAt;
         if (!responded && elapsed >= EXIT_FADE_MS) {
@@ -220,9 +248,10 @@ public final class NapPromptScreen extends Screen {
         return fadeTarget * t;
     }
 
-    /** Main Menu without a backup first shows the in-development warning; its Back returns to the prompt. */
+    /** Main Menu without a backup first shows the confirmation; its Back returns to the prompt. */
     private void showWarning(boolean on) {
         if (exiting()) return;
+        waitStartedAt = -1L;
         warning = on;
         rebuildWidgets();
     }

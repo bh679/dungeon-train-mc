@@ -321,8 +321,9 @@ public final class DungeonTrainNet {
         // Nap beds: a natural bed asks to save and quit (nap/NapService); the client answers.
         registrar.playToClient(ShowNapPromptPacket.TYPE, ShowNapPromptPacket.STREAM_CODEC, ShowNapPromptPacket::handle);
         registrar.playToServer(NapResponsePacket.TYPE, NapResponsePacket.STREAM_CODEC, NapResponsePacket::handle);
+        registrar.playToServer(NapTrySavePacket.TYPE, NapTrySavePacket.STREAM_CODEC, NapTrySavePacket::handle);
         registrar.playToClient(NapSavedPacket.TYPE, NapSavedPacket.STREAM_CODEC, NapSavedPacket::handle);
-        registrar.playToClient(NapBackedUpPacket.TYPE, NapBackedUpPacket.STREAM_CODEC, NapBackedUpPacket::handle);
+        registrar.playToClient(NapBackupResultPacket.TYPE, NapBackupResultPacket.STREAM_CODEC, NapBackupResultPacket::handle);
         registrar.playToClient(NapWokePacket.TYPE, NapWokePacket.STREAM_CODEC, NapWokePacket::handle);
 
         // Pause-menu "Abandon This Run": client → server kill request, ending the run via the death screen.

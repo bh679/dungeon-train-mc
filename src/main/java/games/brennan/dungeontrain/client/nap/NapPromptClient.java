@@ -17,8 +17,8 @@ public final class NapPromptClient {
         mc.setScreen(new NapPromptScreen(night, backingUp));
     }
 
-    /** The relay has this player's backup ({@code NapBackedUpPacket}): the open prompt skips its confirmation. */
-    public static void onBackedUp() {
-        if (Minecraft.getInstance().screen instanceof NapPromptScreen prompt) prompt.backedUp();
+    /** How the open prompt's backup went ({@code NapBackupResultPacket}). */
+    public static void onBackupResult(boolean stored) {
+        if (Minecraft.getInstance().screen instanceof NapPromptScreen prompt) prompt.backupResult(stored);
     }
 }

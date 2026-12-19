@@ -10,24 +10,33 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 final class NapLeaveGateTest {
 
+    private static final long LIMIT = NapLeaveGate.MAIN_MENU_WAIT_MS;
+
     @Test
     @DisplayName("a backed up player leaves with no confirmation, however long it took")
     void backedUpLeaves() {
-        assertEquals(LEAVE, NapLeaveGate.step(true, true, 0));
-        assertEquals(LEAVE, NapLeaveGate.step(true, true, NapLeaveGate.WAIT_MS + 1));
+        assertEquals(LEAVE, NapLeaveGate.step(true, true, 0, LIMIT));
+        assertEquals(LEAVE, NapLeaveGate.step(true, false, LIMIT + 1, LIMIT));
     }
 
     @Test
-    @DisplayName("with no backup on its way the confirmation comes at once")
+    @DisplayName("with no backup on its way, or one that failed, the player is asked at once")
     void noBackupConfirms() {
-        assertEquals(CONFIRM, NapLeaveGate.step(false, false, 0));
+        assertEquals(CONFIRM, NapLeaveGate.step(false, false, 0, LIMIT));
     }
 
     @Test
     @DisplayName("a backup on its way is waited for, up to the limit")
     void waitsThenConfirms() {
-        assertEquals(WAIT, NapLeaveGate.step(false, true, 0));
-        assertEquals(WAIT, NapLeaveGate.step(false, true, NapLeaveGate.WAIT_MS - 1));
-        assertEquals(CONFIRM, NapLeaveGate.step(false, true, NapLeaveGate.WAIT_MS));
+        assertEquals(WAIT, NapLeaveGate.step(false, true, 0, LIMIT));
+        assertEquals(WAIT, NapLeaveGate.step(false, true, LIMIT - 1, LIMIT));
+        assertEquals(CONFIRM, NapLeaveGate.step(false, true, LIMIT, LIMIT));
+    }
+
+    @Test
+    @DisplayName("Try Save gives a slow relay longer than Main Menu does")
+    void trySaveWaitsLonger() {
+        assertEquals(WAIT, NapLeaveGate.step(false, true, LIMIT, NapLeaveGate.TRY_SAVE_WAIT_MS));
+        assertEquals(CONFIRM, NapLeaveGate.step(false, true, NapLeaveGate.TRY_SAVE_WAIT_MS, NapLeaveGate.TRY_SAVE_WAIT_MS));
     }
 }

@@ -7,7 +7,7 @@
     "ui"
   ],
   "title": "Backed up players rest without being asked twice",
-  "summary": "When your items are safely backed up online, resting at a bed on the train no longer asks you to confirm. Without a backup it still checks with you first.",
+  "summary": "When your items are safely backed up online, resting at a bed on the train no longer asks you to confirm. If the server can't be reached it tells you, and you can try again.",
   "highlights": [],
   "date": "2026-12-19",
   "released": false,

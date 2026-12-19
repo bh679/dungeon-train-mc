@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * and quit ({@code nap/NapService}). {@code night} picks the copy: false is the daytime "You feel
  * comfortable here." prompt shown in place of "You can only sleep at night", true the one shown after
  * drifting to sleep. {@code backingUp} says a backup is on its way to the relay, so a
- * {@link NapBackedUpPacket} may follow. The answer comes back as {@link NapResponsePacket}.
+ * {@link NapBackupResultPacket} follows; false means internet features are off. The answer comes back as {@link NapResponsePacket}.
  */
 public record ShowNapPromptPacket(boolean night, boolean backingUp) implements CustomPacketPayload {
 
