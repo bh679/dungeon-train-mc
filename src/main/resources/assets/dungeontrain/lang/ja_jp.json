@@ -285,7 +285,7 @@
   "gui.dungeontrain.live.mic_on": "マイクON",
   "gui.dungeontrain.live.mic_off": "マイクOFF",
   "gui.dungeontrain.live.mic_tip_off": "マイクOFF。クリックで視聴者に話しかける",
-  "gui.dungeontrain.live.mic_hint": "%s を押すか、インベントリのマイクをクリックして話す",
+  "gui.dungeontrain.live.mic_hint": "%s を押してマイクをオン",
   "gui.dungeontrain.live.mic_tip_on": "マイクON:視聴者に声が届きます。クリックでミュート",
   "gui.dungeontrain.live.mic_tip_on_ptt": "マイクON:プッシュトゥトークを押している間だけ声が届きます。クリックでミュート",
   "chat.dungeontrain.live.takeover.offer": "%s が配信中に死んだ。配信を引き継げる：%s",

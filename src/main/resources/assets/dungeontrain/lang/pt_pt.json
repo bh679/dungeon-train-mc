@@ -306,7 +306,7 @@
   "gui.dungeontrain.live.mic_on": "Mic ligado",
   "gui.dungeontrain.live.mic_off": "Mic desligado",
   "gui.dungeontrain.live.mic_tip_off": "Mic desligado. Clica para falar com os teus espectadores",
-  "gui.dungeontrain.live.mic_hint": "Prime %s ou clica no mic no teu inventário para falar",
+  "gui.dungeontrain.live.mic_hint": "Prime %s para ligar o mic",
   "gui.dungeontrain.live.mic_tip_on": "Mic ligado: os espectadores ouvem-te. Clica para silenciar",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mic ligado: mantém premida a tecla Premir para Falar para seres ouvido. Clica para silenciar",
   "gui.dungeontrain.live.takeover": "Pegar no Olho em Direto",

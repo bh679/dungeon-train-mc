@@ -306,7 +306,7 @@
   "gui.dungeontrain.live.mic_on": "Microfono attivo",
   "gui.dungeontrain.live.mic_off": "Microfono spento",
   "gui.dungeontrain.live.mic_tip_off": "Microfono spento. Clicca per parlare ai tuoi spettatori",
-  "gui.dungeontrain.live.mic_hint": "Premi %s o clicca il microfono nell'inventario per parlare",
+  "gui.dungeontrain.live.mic_hint": "Premi %s per accendere il microfono",
   "gui.dungeontrain.live.mic_tip_on": "Microfono attivo: gli spettatori ti sentono. Clicca per silenziare",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Microfono attivo: tieni premuto il tasto Premi per parlare per farti sentire. Clicca per silenziare",
   "gui.dungeontrain.live.takeover": "Prendi l'Occhio Live",

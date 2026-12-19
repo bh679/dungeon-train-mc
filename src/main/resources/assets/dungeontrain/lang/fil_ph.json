@@ -285,7 +285,7 @@
   "gui.dungeontrain.live.mic_on": "Naka-on ang mic",
   "gui.dungeontrain.live.mic_off": "Naka-off ang mic",
   "gui.dungeontrain.live.mic_tip_off": "Naka-off ang mic. I-click para kausapin ang mga manonood",
-  "gui.dungeontrain.live.mic_hint": "Pindutin ang %s o i-click ang mic sa inventory mo para magsalita",
+  "gui.dungeontrain.live.mic_hint": "Pindutin ang %s para buksan ang mic mo",
   "gui.dungeontrain.live.mic_tip_on": "Naka-on ang mic: naririnig ka ng mga manonood. I-click para i-mute",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Naka-on ang mic: pindutin nang matagal ang Push to Talk para marinig. I-click para i-mute",
   "chat.dungeontrain.live.takeover.offer": "Namatay nang live si %s. Bukas ang stream niya: %s",

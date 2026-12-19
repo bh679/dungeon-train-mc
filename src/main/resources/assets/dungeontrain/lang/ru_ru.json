@@ -336,7 +336,7 @@
   "gui.dungeontrain.live.mic_on": "Микрофон вкл.",
   "gui.dungeontrain.live.mic_off": "Микрофон выкл.",
   "gui.dungeontrain.live.mic_tip_off": "Микрофон выкл. Нажмите, чтобы говорить со зрителями",
-  "gui.dungeontrain.live.mic_hint": "Нажмите %s или щёлкните микрофон в инвентаре, чтобы говорить",
+  "gui.dungeontrain.live.mic_hint": "Нажмите %s, чтобы включить микрофон",
   "gui.dungeontrain.live.mic_tip_on": "Микрофон вкл.: зрители вас слышат. Нажмите, чтобы выключить",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Микрофон вкл.: удерживайте «Нажми и говори», чтобы вас слышали. Нажмите, чтобы выключить",
   "chat.dungeontrain.live.takeover.offer": "%s погиб в прямом эфире. Трансляцию можно перехватить: %s",

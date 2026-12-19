@@ -283,7 +283,7 @@
   "gui.dungeontrain.live.mic_on": "เปิดไมค์",
   "gui.dungeontrain.live.mic_off": "ปิดไมค์",
   "gui.dungeontrain.live.mic_tip_off": "ปิดไมค์อยู่ คลิกเพื่อพูดกับผู้ชม",
-  "gui.dungeontrain.live.mic_hint": "กด %s หรือคลิกไมค์ในช่องเก็บของเพื่อพูด",
+  "gui.dungeontrain.live.mic_hint": "กด %s เพื่อเปิดไมค์",
   "gui.dungeontrain.live.mic_tip_on": "เปิดไมค์: ผู้ชมได้ยินคุณ คลิกเพื่อปิดเสียง",
   "gui.dungeontrain.live.mic_tip_on_ptt": "เปิดไมค์: กดปุ่ม \"กดค้างเพื่อพูด\" ค้างไว้เพื่อให้ผู้ชมได้ยิน คลิกเพื่อปิดเสียง",
   "gui.dungeontrain.live.takeover": "รับไลฟ์อาย",

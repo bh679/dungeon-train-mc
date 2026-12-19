@@ -285,7 +285,7 @@
   "gui.dungeontrain.live.mic_on": "Mik aktif",
   "gui.dungeontrain.live.mic_off": "Mik mati",
   "gui.dungeontrain.live.mic_tip_off": "Mik mati. Klik untuk bicara dengan penonton",
-  "gui.dungeontrain.live.mic_hint": "Tekan %s atau klik mik di inventarismu untuk bicara",
+  "gui.dungeontrain.live.mic_hint": "Tekan %s untuk menyalakan mik",
   "gui.dungeontrain.live.mic_tip_on": "Mik aktif: penonton mendengarmu. Klik untuk membisukan",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mik aktif: tahan Tekan untuk Bicara agar terdengar. Klik untuk membisukan",
   "chat.dungeontrain.live.takeover.offer": "%s mati saat live. Siarannya bisa diambil: %s",

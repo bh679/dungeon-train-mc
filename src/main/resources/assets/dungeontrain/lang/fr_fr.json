@@ -306,7 +306,7 @@
   "gui.dungeontrain.live.mic_on": "Micro activé",
   "gui.dungeontrain.live.mic_off": "Micro coupé",
   "gui.dungeontrain.live.mic_tip_off": "Micro coupé. Clique pour parler à tes spectateurs",
-  "gui.dungeontrain.live.mic_hint": "Appuyez sur %s ou cliquez sur le micro dans votre inventaire pour parler",
+  "gui.dungeontrain.live.mic_hint": "Appuyez sur %s pour activer votre micro",
   "gui.dungeontrain.live.mic_tip_on": "Micro activé : les spectateurs t'entendent. Clique pour couper",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Micro activé : maintiens la touche Appuyer pour parler pour être entendu. Clique pour couper",
   "gui.dungeontrain.live.takeover": "Prendre l'Œil en direct",
