@@ -1,0 +1,16 @@
+{
+  "id": "perk-sky-under-shader-packs",
+  "version": "0.2593.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility"
+  ],
+  "title": "Your perk sky works with shader packs",
+  "summary": "The night and stars now show with a shader pack on, instead of only the white edge.",
+  "highlights": [],
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
