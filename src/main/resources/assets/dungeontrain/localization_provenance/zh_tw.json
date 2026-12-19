@@ -2564,6 +2564,7 @@
       "container.dungeontrain.tribute_chest",
       "gui.dungeontrain.tribute_chest.help",
       "chat.dungeontrain.tribute_chest.not_yours",
+      "chat.dungeontrain.tribute_chest.run_only",
       "chat.dungeontrain.tribute_chest.deposit_only",
       "chat.dungeontrain.tribute_chest.look_only",
       "item.dungeontrain.buckler_piglin_brute_spawn_egg",
