@@ -3780,7 +3780,7 @@ public final class NarrativeDeathScreen extends Screen {
     private void drawTopTrain(GuiGraphics g) {
         int left = 12 + this.font.width(Component.translatable("gui.dungeontrain.death.narr.brand")) + TOP_TRAIN_MARGIN;
         int right = this.width - 10;
-        for (Rect r : new Rect[] {leaveRect, reboardRect, deleteWorldRect, photosRect, dollarRect, envelopeRect, perksRect}) {
+        for (Rect r : new Rect[] {leaveRect, reboardRect, deleteWorldRect, photosRect, dollarRect, envelopeRect, perksRect, fullscreenRect}) {
             if (r != null) right = Math.min(right, r.x());
         }
         right -= TOP_TRAIN_MARGIN;
