@@ -7,7 +7,7 @@
     "internal"
   ],
   "title": "Perks never switch on by mistake",
-  "summary": "If the perks part of the game and Dungeon Train don't match, the game now stops at startup instead of quietly turning perks on.",
+  "summary": "If the perks part of the game and Dungeon Train don't match, perks now stay off instead of quietly switching on.",
   "highlights": [],
   "pr": 3496,
   "date": "2026-12-19",
