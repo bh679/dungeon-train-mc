@@ -308,7 +308,7 @@
   "gui.dungeontrain.live.mic_on": "Mic aan",
   "gui.dungeontrain.live.mic_off": "Mic uit",
   "gui.dungeontrain.live.mic_tip_off": "Mic uit. Klik om tegen je kijkers te praten",
-  "gui.dungeontrain.live.mic_hint": "Druk op %s of klik op de mic in je inventaris om te praten",
+  "gui.dungeontrain.live.mic_hint": "Druk op %s om je mic aan te zetten",
   "gui.dungeontrain.live.mic_tip_on": "Mic aan: kijkers horen je. Klik om te dempen",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mic aan: houd Push-to-talk ingedrukt om gehoord te worden. Klik om te dempen",
   "chat.dungeontrain.live.takeover.offer": "%s is live doodgegaan. De stream is vrij: %s",

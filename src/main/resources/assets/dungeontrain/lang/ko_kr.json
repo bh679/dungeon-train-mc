@@ -283,7 +283,7 @@
   "gui.dungeontrain.live.mic_on": "마이크 켜짐",
   "gui.dungeontrain.live.mic_off": "마이크 꺼짐",
   "gui.dungeontrain.live.mic_tip_off": "마이크 꺼짐. 클릭하면 시청자에게 말할 수 있어요",
-  "gui.dungeontrain.live.mic_hint": "%s 키를 누르거나 인벤토리의 마이크를 클릭하면 말할 수 있어요",
+  "gui.dungeontrain.live.mic_hint": "%s 키를 눌러 마이크 켜기",
   "gui.dungeontrain.live.mic_tip_on": "마이크 켜짐: 시청자에게 내 목소리가 들려요. 클릭하면 음소거",
   "gui.dungeontrain.live.mic_tip_on_ptt": "마이크 켜짐: 푸시 투 토크를 누르고 있을 때만 들려요. 클릭하면 음소거",
   "gui.dungeontrain.live.takeover": "라이브 아이 가져가기",

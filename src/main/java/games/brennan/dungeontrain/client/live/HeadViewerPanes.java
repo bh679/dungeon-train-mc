@@ -26,7 +26,9 @@ public final class HeadViewerPanes {
     public record Pane(boolean second, LiveHeadViewer.Box box) {}
 
     /** Space between the two panes; the same as the gap to the screen edge. */
-    static final int GAP = LiveHeadViewer.EDGE;
+    static final int GAP = 3;
+    /** Two panes may sit this much nearer the screen's top than one, where the window is too short otherwise. */
+    static final int MAX_LIFT = 8;
     /** Space between the first pane's caption and the second pane. */
     static final int CAPTION_GAP = 2;
     /** How long a click is held waiting for the server to write it onto the worn TV. */
@@ -135,9 +137,18 @@ public final class HeadViewerPanes {
     public static boolean twoFit(int guiWidth, int guiHeight, int boxWidth, boolean atMaxSize, float mainRatio, float secondRatio,
                                  int caption) {
         if (atMaxSize) return false;
-        LiveHeadViewer.Box second = stacked(guiWidth, boxWidth, mainRatio, secondRatio, caption);
-        int bottom = second.y() + second.h() + LiveHeadViewer.BORDER + caption + LiveTakeoverButton.GAP + LiveTakeoverButton.H;
+        int bottom = stackBottom(guiWidth, boxWidth, mainRatio, secondRatio, caption) - MAX_LIFT;
         return bottom <= guiHeight;
+    }
+
+    /** Where two unlifted panes and the takeover button under them end. */
+    private static int stackBottom(int guiWidth, int boxWidth, float mainRatio, float secondRatio, int caption) {
+        LiveHeadViewer.Box second = stacked(guiWidth, boxWidth, mainRatio, secondRatio, caption);
+        return second.y() + second.h() + LiveHeadViewer.BORDER + caption + LiveTakeoverButton.GAP + LiveTakeoverButton.H;
+    }
+
+    private static LiveHeadViewer.Box lifted(LiveHeadViewer.Box b, int lift) {
+        return new LiveHeadViewer.Box(b.x(), b.y() - lift, b.w(), b.h());
     }
 
     /**
@@ -164,7 +175,9 @@ public final class HeadViewerPanes {
         if (choice == Choice.MAIN_ONLY || !twoFit(guiWidth, guiHeight, boxWidth, atMaxSize, mainRatio, secondRatio, caption)) {
             return List.of(new Pane(false, first));
         }
-        return List.of(new Pane(false, first), new Pane(true, stacked(guiWidth, boxWidth, mainRatio, secondRatio, caption)));
+        int lift = Math.max(0, stackBottom(guiWidth, boxWidth, mainRatio, secondRatio, caption) - guiHeight);
+        return List.of(new Pane(false, lifted(first, lift)),
+            new Pane(true, lifted(stacked(guiWidth, boxWidth, mainRatio, secondRatio, caption), lift)));
     }
 
     /** The second pane's box when it sits under the first (and the first's {@code caption}). */

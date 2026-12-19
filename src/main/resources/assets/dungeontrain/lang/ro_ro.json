@@ -419,7 +419,7 @@
   "gui.dungeontrain.live.mic_on": "Microfon pornit",
   "gui.dungeontrain.live.mic_off": "Microfon oprit",
   "gui.dungeontrain.live.mic_tip_off": "Microfon oprit. Click ca să vorbești cu spectatorii",
-  "gui.dungeontrain.live.mic_hint": "Apasă %s sau dă click pe microfonul din inventar ca să vorbești",
+  "gui.dungeontrain.live.mic_hint": "Apasă %s ca să pornești microfonul",
   "gui.dungeontrain.live.mic_tip_on": "Microfon pornit: spectatorii te aud. Click pentru a-l opri",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Microfon pornit: ține apăsată tasta Apasă și vorbește ca să fii auzit. Click pentru a-l opri",
   "gui.dungeontrain.live.takeover": "Ia Ochiul Live",

@@ -22,7 +22,6 @@ final class HeadViewerCaption {
     static final int PAD_X = 3;
     static final int DOT = 3;
     static final int DOT_GAP = 3;
-    private static final int BACKING = 0xC8000000;
     private static final int DOT_COLOR = 0xFF000000 | StreamNameTag.DOT_RGB;
 
     private HeadViewerCaption() {}
@@ -60,7 +59,7 @@ final class HeadViewerCaption {
         int x0 = b.x() - LiveHeadViewer.BORDER;
         int x1 = b.x() + b.w() + LiveHeadViewer.BORDER;
         int top = b.y() + b.h() + LiveHeadViewer.BORDER;
-        g.fill(x0, top, x1, top + HEIGHT, BACKING);
+        g.fill(x0, top, x1, top + HEIGHT, LiveHudStyle.STRIP);
         // Shrunk to fit a narrow box, so a long name is never cut off.
         int room = (x1 - x0) - 2 * PAD_X - DOT - DOT_GAP;
         float scale = Math.max(0.1f, Math.min(1f, room / (float) Math.max(1, font.width(text))));
@@ -72,7 +71,7 @@ final class HeadViewerCaption {
         g.pose().pushPose();
         g.pose().translate(left + DOT + DOT_GAP, cy - font.lineHeight * scale / 2f + 0.5f, 0);
         g.pose().scale(scale, scale, 1f);
-        g.drawString(font, text, 0, 0, 0xFFFFFFFF, true);
+        g.drawString(font, text, 0, 0, LiveHudStyle.GREY, true);
         g.pose().popPose();
     }
 }

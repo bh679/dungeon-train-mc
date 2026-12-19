@@ -283,7 +283,7 @@
   "gui.dungeontrain.live.mic_on": "麦克风开",
   "gui.dungeontrain.live.mic_off": "麦克风关",
   "gui.dungeontrain.live.mic_tip_off": "麦克风已关。点击即可与观众交谈",
-  "gui.dungeontrain.live.mic_hint": "按 %s 或点击背包中的麦克风即可说话",
+  "gui.dungeontrain.live.mic_hint": "按 %s 开启麦克风",
   "gui.dungeontrain.live.mic_tip_on": "麦克风已开：观众能听到你。点击静音",
   "gui.dungeontrain.live.mic_tip_on_ptt": "麦克风已开：按住“按键说话”才会被听到。点击静音",
   "gui.dungeontrain.live.takeover": "接过直播摄像机",

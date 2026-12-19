@@ -283,7 +283,7 @@
   "gui.dungeontrain.live.mic_on": "Mic bật",
   "gui.dungeontrain.live.mic_off": "Mic tắt",
   "gui.dungeontrain.live.mic_tip_off": "Mic tắt. Nhấn để nói chuyện với người xem",
-  "gui.dungeontrain.live.mic_hint": "Nhấn %s hoặc nhấp vào mic trong túi đồ để nói",
+  "gui.dungeontrain.live.mic_hint": "Nhấn %s để bật mic",
   "gui.dungeontrain.live.mic_tip_on": "Mic bật: người xem nghe thấy bạn. Nhấn để tắt tiếng",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mic bật: giữ phím Nhấn để nói để người xem nghe thấy. Nhấn để tắt tiếng",
   "gui.dungeontrain.live.takeover": "Lấy Mắt Trực Tiếp",

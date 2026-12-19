@@ -419,7 +419,7 @@
   "gui.dungeontrain.live.mic_on": "Мікрофон увімк.",
   "gui.dungeontrain.live.mic_off": "Мікрофон вимк.",
   "gui.dungeontrain.live.mic_tip_off": "Мікрофон вимк. Натисніть, щоб говорити з глядачами",
-  "gui.dungeontrain.live.mic_hint": "Натисніть %s або клацніть мікрофон в інвентарі, щоб говорити",
+  "gui.dungeontrain.live.mic_hint": "Натисніть %s, щоб увімкнути мікрофон",
   "gui.dungeontrain.live.mic_tip_on": "Мікрофон увімк.: глядачі вас чують. Натисніть, щоб вимкнути",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Мікрофон увімк.: утримуйте «Натисни і говори», щоб вас чули. Натисніть, щоб вимкнути",
   "gui.dungeontrain.live.takeover": "Забрати Око наживо",

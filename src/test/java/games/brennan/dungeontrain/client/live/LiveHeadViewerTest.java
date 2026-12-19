@@ -30,7 +30,7 @@ class LiveHeadViewerTest {
     @Test
     void theBoxStaysClearOfTheTopLeftBadge() {
         LiveHeadViewer.Box b = LiveHeadViewer.layout(480, 160);
-        assertTrue(b.x() > LiveRecOverlay.innerLeft() + 120, "the badge is top-left; the box is top-right");
+        assertTrue(b.x() > LiveHudLayout.LEFT + 120, "the badge is top-left; the box is top-right");
     }
 
     @Test
@@ -44,12 +44,12 @@ class LiveHeadViewerTest {
 
     @Test
     void aClickCountsInsideTheBoxAndItsBorderOnly() {
-        LiveHeadViewer.Box b = LiveHeadViewer.layout(480, 160); // x 312..472, y 8..98
-        assertTrue(LiveHeadViewer.contains(b, 312, 8));
+        LiveHeadViewer.Box b = LiveHeadViewer.layout(480, 160); // x 304..464, y 16..106
+        assertTrue(LiveHeadViewer.contains(b, 304, 16));
         assertTrue(LiveHeadViewer.contains(b, 400, 50));
-        assertTrue(LiveHeadViewer.contains(b, 311, 7), "the 1-pixel border counts");
-        assertFalse(LiveHeadViewer.contains(b, 310, 50));
-        assertFalse(LiveHeadViewer.contains(b, 400, 99 + LiveHeadViewer.BORDER));
+        assertTrue(LiveHeadViewer.contains(b, 303, 15), "the 1-pixel border counts");
+        assertFalse(LiveHeadViewer.contains(b, 302, 50));
+        assertFalse(LiveHeadViewer.contains(b, 400, 107 + LiveHeadViewer.BORDER));
     }
 
     @Test

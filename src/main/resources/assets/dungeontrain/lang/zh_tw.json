@@ -284,7 +284,7 @@
   "gui.dungeontrain.live.mic_on": "麥克風開",
   "gui.dungeontrain.live.mic_off": "麥克風關",
   "gui.dungeontrain.live.mic_tip_off": "麥克風已關。點擊即可與觀眾交談",
-  "gui.dungeontrain.live.mic_hint": "按 %s 或點擊背包中的麥克風即可說話",
+  "gui.dungeontrain.live.mic_hint": "按 %s 開啟麥克風",
   "gui.dungeontrain.live.mic_tip_on": "麥克風已開：觀眾聽得到你。點擊靜音",
   "gui.dungeontrain.live.mic_tip_on_ptt": "麥克風已開：按住「按鍵說話」才會被聽到。點擊靜音",
   "gui.dungeontrain.live.takeover.tip": "打開聊天或物品欄即可點擊。最先點擊的人開始直播，你的電視會變成直播之眼。",

@@ -329,7 +329,7 @@
   "gui.dungeontrain.live.mic_on": "Mikrofon wł.",
   "gui.dungeontrain.live.mic_off": "Mikrofon wył.",
   "gui.dungeontrain.live.mic_tip_off": "Mikrofon wył. Kliknij, aby mówić do widzów",
-  "gui.dungeontrain.live.mic_hint": "Naciśnij %s albo kliknij mikrofon w ekwipunku, aby mówić",
+  "gui.dungeontrain.live.mic_hint": "Naciśnij %s, aby włączyć mikrofon",
   "gui.dungeontrain.live.mic_tip_on": "Mikrofon wł.: widzowie cię słyszą. Kliknij, aby wyciszyć",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mikrofon wł.: przytrzymaj Naciśnij i mów, aby być słyszanym. Kliknij, aby wyciszyć",
   "gui.dungeontrain.live.takeover": "Weź Oko na żywo",

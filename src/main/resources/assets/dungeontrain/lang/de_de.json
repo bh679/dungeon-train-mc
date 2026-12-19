@@ -306,7 +306,7 @@
   "gui.dungeontrain.live.mic_on": "Mikro an",
   "gui.dungeontrain.live.mic_off": "Mikro aus",
   "gui.dungeontrain.live.mic_tip_off": "Mikro aus. Klicke, um mit deinen Zuschauern zu sprechen",
-  "gui.dungeontrain.live.mic_hint": "Drücke %s oder klicke im Inventar auf das Mikro, um zu sprechen",
+  "gui.dungeontrain.live.mic_hint": "Drücke %s, um dein Mikro einzuschalten",
   "gui.dungeontrain.live.mic_tip_on": "Mikro an: Zuschauer hören dich. Klicke zum Stummschalten",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mikro an: Halte die Sprechtaste gedrückt, um gehört zu werden. Klicke zum Stummschalten",
   "gui.dungeontrain.live.takeover": "Live-Auge nehmen",

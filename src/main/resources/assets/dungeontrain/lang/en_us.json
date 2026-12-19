@@ -396,7 +396,7 @@
   "gui.dungeontrain.live.mic_on": "Mic on",
   "gui.dungeontrain.live.mic_off": "Mic off",
   "gui.dungeontrain.live.mic_tip_off": "Mic off. Click to talk to your viewers",
-  "gui.dungeontrain.live.mic_hint": "Press %s or click the mic in your inventory to talk",
+  "gui.dungeontrain.live.mic_hint": "Press %s to turn on your mic",
   "gui.dungeontrain.live.mic_tip_on": "Mic on: viewers hear you. Click to mute",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mic on: hold Push to Talk to be heard. Click to mute",
   "gui.dungeontrain.live.takeover": "Take the Live Eye",
