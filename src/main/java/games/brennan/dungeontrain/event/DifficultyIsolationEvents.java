@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.player.DifficultyPartition;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -81,9 +82,8 @@ public final class DifficultyIsolationEvents {
                 // No inventory or XP swap: a difficulty never changes mid-run (DifficultyChangeConfirmEvents),
                 // and banking the carried gear here handed it back later, even in a later life. Gear is
                 // banked per difficulty only when a new run starts (KeepInventoryCarryEvents,
-                // DifficultyRestartBankEvents). ECP re-resolves the slot key, which now carries the new difficulty's suffix.
-                EnderChestLockBridge.engage(player);
-                // And the advancement tree: bank this difficulty's, put the new one's in its place.
+                // DifficultyRestartBankEvents). The Ender Chest follows in swapChests.
+                // The advancement tree: bank this difficulty's, put the new one's in its place.
                 AdvancementProfiles.swap(player, fromKey, toKey);
                 // And the perks those advancements paid for.
                 PerkProfiles.swap(player, fromKey, toKey);
@@ -99,6 +99,9 @@ public final class DifficultyIsolationEvents {
                     fromKey, toKey, player.getName().getString(), e);
             }
         }
+        // Not now: the level still reports the old difficulty while this event runs, so ECP would resolve the
+        // old slot again and leave the old difficulty's chest in place.
+        server.tell(new TickTask(server.getTickCount(), () -> swapChests(server)));
         LOGGER.info("[DungeonTrain] difficulty profile changed {} → {} for {} player(s)",
             fromKey, toKey, server.getPlayerList().getPlayerCount());
         // And the world: loot dropped or stored under the old difficulty must not wait here for the new one.
@@ -108,6 +111,17 @@ public final class DifficultyIsolationEvents {
                 "chat.dungeontrain.difficulty_profile.world_loot_cleared").withStyle(ChatFormatting.YELLOW), false);
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] difficulty loot clear {} → {} failed", fromKey, toKey, e);
+        }
+    }
+
+    /** Every online player's Ender Chest onto the slot the difficulty now names. */
+    private static void swapChests(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            try {
+                EnderChestLockBridge.engage(player);
+            } catch (Exception e) {
+                LOGGER.warn("[DungeonTrain] difficulty Ender Chest swap failed for {}", player.getName().getString(), e);
+            }
         }
     }
 }
