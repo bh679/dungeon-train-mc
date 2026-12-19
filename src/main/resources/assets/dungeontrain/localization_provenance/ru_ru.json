@@ -2786,6 +2786,8 @@
       "chat.dungeontrain.time.year.many",
       "advancements.dungeontrain.hidden_description",
       "advancements.dungeontrain.disqualified_this_life",
+      "advancements.dungeontrain.lost_to.converted_mob",
+      "advancements.dungeontrain.lost_to.summoned_mob",
       "advancements.dungeontrain.multiplayer_locked",
       "advancements.dungeontrain.track.click",
       "chat.dungeontrain.track.summary",
