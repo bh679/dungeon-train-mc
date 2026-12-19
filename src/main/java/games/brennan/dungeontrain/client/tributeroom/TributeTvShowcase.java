@@ -147,6 +147,12 @@ public final class TributeTvShowcase {
         return true;
     }
 
+    /** The fullscreen button under the TV pressed: its page comes up on the window. {@code false} when not ours. */
+    public static boolean pressFullscreen(BlockPos tv) {
+        Entry e = at(tv);
+        return e != null && lift(e.recap());
+    }
+
     public static boolean onTvScrolled(double dx, double dy) {
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit)) return false;

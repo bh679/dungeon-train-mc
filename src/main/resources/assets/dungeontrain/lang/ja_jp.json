@@ -1020,6 +1020,8 @@
   "chat.dungeontrain.familiar_photo.tributed.3": "%s がこの一枚に貢ぎ物を捧げた。君が撮ったものだ。",
   "jade.dungeontrain.photo_frame.photographer": "撮影: %s",
   "config.jade.plugin_dungeontrain.photo_frame_photographer": "写真額縁の撮影者",
+  "jade.dungeontrain.tribute_tv.next_button": "次へボタン",
+  "jade.dungeontrain.tribute_tv.fullscreen_button": "全画面ボタン",
   "item.dungeontrain.shared_photo.by": "%s の写真",
   "item.dungeontrain.random_playerphoto": "ランダムなプレイヤーの写真",
   "item.dungeontrain.found_photograph": "写真",

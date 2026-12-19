@@ -1056,6 +1056,8 @@
   "chat.dungeontrain.familiar_photo.tributed.3": "%s heeft tribuut betaald voor deze. Jij hebt hem genomen.",
   "jade.dungeontrain.photo_frame.photographer": "Foto door %s",
   "config.jade.plugin_dungeontrain.photo_frame_photographer": "Fotograaf van fotolijst",
+  "jade.dungeontrain.tribute_tv.next_button": "Volgende-knop",
+  "jade.dungeontrain.tribute_tv.fullscreen_button": "Knop voor volledig scherm",
   "item.dungeontrain.shared_photo.by": "Foto van %s",
   "item.dungeontrain.random_playerphoto": "Willekeurige spelersfoto",
   "item.dungeontrain.found_photograph": "Foto",

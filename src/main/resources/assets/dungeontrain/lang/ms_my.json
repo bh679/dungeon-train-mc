@@ -1020,6 +1020,8 @@
   "chat.dungeontrain.familiar_photo.tributed.3": "%s membayar Ufti untuk yang ini. Anda yang mengambilnya.",
   "jade.dungeontrain.photo_frame.photographer": "Foto oleh %s",
   "config.jade.plugin_dungeontrain.photo_frame_photographer": "Jurugambar Bingkai Foto",
+  "jade.dungeontrain.tribute_tv.next_button": "Butang Seterusnya",
+  "jade.dungeontrain.tribute_tv.fullscreen_button": "Butang Skrin Penuh",
   "item.dungeontrain.shared_photo.by": "Foto karya %s",
   "item.dungeontrain.random_playerphoto": "Foto Pemain Rawak",
   "item.dungeontrain.found_photograph": "Foto",

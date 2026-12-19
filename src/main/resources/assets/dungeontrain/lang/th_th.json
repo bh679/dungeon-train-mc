@@ -1020,6 +1020,8 @@
   "chat.dungeontrain.familiar_photo.tributed.3": "%s ถวายเครื่องบรรณาการให้ภาพนี้ คุณเป็นคนถ่ายมัน",
   "jade.dungeontrain.photo_frame.photographer": "ถ่ายโดย %s",
   "config.jade.plugin_dungeontrain.photo_frame_photographer": "ผู้ถ่ายภาพในกรอบรูป",
+  "jade.dungeontrain.tribute_tv.next_button": "ปุ่มถัดไป",
+  "jade.dungeontrain.tribute_tv.fullscreen_button": "ปุ่มเต็มหน้าจอ",
   "item.dungeontrain.shared_photo.by": "ภาพถ่ายโดย %s",
   "item.dungeontrain.random_playerphoto": "ภาพถ่ายผู้เล่นแบบสุ่ม",
   "item.dungeontrain.found_photograph": "ภาพถ่าย",

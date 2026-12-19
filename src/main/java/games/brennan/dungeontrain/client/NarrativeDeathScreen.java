@@ -2700,10 +2700,13 @@ public final class NarrativeDeathScreen extends Screen {
         int leaveW = this.font.width(leave) + 16;
         int reboardW = this.font.width(reboard) + 16;
         // On a tribute TV a fullscreen toggle sits in the very corner, right of leave: it lifts the
-        // page onto the window, and while it is up there it is the way back down, as Esc is.
+        // page onto the window, and up there it is the "exit" chip, the way back down, as Esc is.
         boolean onTv = onTv();
-        int fsW = onTv ? FULLSCREEN_CHIP_W : 0;
-        fullscreenRect = onTv ? drawFullscreenChip(g, this.width - 10 - fsW, 8, zoomedOnWindow(), mouseX, mouseY) : null;
+        Component exitFullscreen = onTv && zoomedOnWindow() ? Component.translatable("gui.dungeontrain.death.exit") : null;
+        int fsW = exitFullscreen != null ? this.font.width(exitFullscreen) + 16 : onTv ? FULLSCREEN_CHIP_W : 0;
+        fullscreenRect = exitFullscreen != null
+                ? drawChip(g, this.width - 10 - fsW, 8, exitFullscreen, CHIP_LV_BORDER, CHIP_LV_TEXT)
+                : onTv ? drawFullscreenChip(g, this.width - 10 - fsW, 8, mouseX, mouseY) : null;
         // A wide gap from Leave: aimed through a TV from across a room, a chip is a coarse target.
         int leaveX = this.width - 10 - leaveW - (onTv ? fsW + 14 : 0);
         int reboardX = leaveX - 6 - reboardW;
@@ -3570,10 +3573,10 @@ public final class NarrativeDeathScreen extends Screen {
     static final int FULLSCREEN_CHIP_W = 24;
 
     /**
-     * A chip with a fullscreen glyph: four corner brackets opening outward to go up, and a square
-     * inside them to come back down. Lit while the pointer (the crosshair, on a TV) is over it.
+     * A chip with a fullscreen glyph, four corner brackets, for a page still on its TV. Lit while the
+     * crosshair is over it.
      */
-    private Rect drawFullscreenChip(GuiGraphics g, int x, int y, boolean zoomed, int mouseX, int mouseY) {
+    private Rect drawFullscreenChip(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         int s = 14, w = FULLSCREEN_CHIP_W;
         boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + s;
         g.fill(x, y, x + w, y + s, fade(hover ? 0x99FFFFFF : 0x66000000));
@@ -3585,7 +3588,6 @@ public final class NarrativeDeathScreen extends Screen {
         g.fill(r - 3, t, r, t + 1, c); g.fill(r - 1, t, r, t + 3, c);
         g.fill(l, b - 1, l + 3, b, c); g.fill(l, b - 3, l + 1, b, c);
         g.fill(r - 3, b - 1, r, b, c); g.fill(r - 1, b - 3, r, b, c);
-        if (zoomed) g.fill(l + 2, t + 2, r - 2, b - 2, c);
         return new Rect(x, y, w, s);
     }
 
@@ -3778,7 +3780,7 @@ public final class NarrativeDeathScreen extends Screen {
     private void drawTopTrain(GuiGraphics g) {
         int left = 12 + this.font.width(Component.translatable("gui.dungeontrain.death.narr.brand")) + TOP_TRAIN_MARGIN;
         int right = this.width - 10;
-        for (Rect r : new Rect[] {leaveRect, reboardRect, deleteWorldRect, photosRect, dollarRect, envelopeRect, perksRect}) {
+        for (Rect r : new Rect[] {leaveRect, reboardRect, deleteWorldRect, photosRect, dollarRect, envelopeRect, perksRect, fullscreenRect}) {
             if (r != null) right = Math.min(right, r.x());
         }
         right -= TOP_TRAIN_MARGIN;
