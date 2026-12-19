@@ -7,6 +7,8 @@ import static games.brennan.dungeontrain.client.nap.NapLeaveGate.Step.CONFIRM;
 import static games.brennan.dungeontrain.client.nap.NapLeaveGate.Step.LEAVE;
 import static games.brennan.dungeontrain.client.nap.NapLeaveGate.Step.WAIT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class NapLeaveGateTest {
 
@@ -34,9 +36,17 @@ final class NapLeaveGateTest {
     }
 
     @Test
-    @DisplayName("Try Save gives a slow relay longer than Main Menu does")
-    void trySaveWaitsLonger() {
-        assertEquals(WAIT, NapLeaveGate.step(false, true, LIMIT, NapLeaveGate.TRY_SAVE_WAIT_MS));
-        assertEquals(CONFIRM, NapLeaveGate.step(false, true, NapLeaveGate.TRY_SAVE_WAIT_MS, NapLeaveGate.TRY_SAVE_WAIT_MS));
+    @DisplayName("Try Online Backup gives a slow relay longer than Main Menu does")
+    void tryBackupWaitsLonger() {
+        assertEquals(WAIT, NapLeaveGate.step(false, true, LIMIT, NapLeaveGate.TRY_BACKUP_WAIT_MS));
+        assertEquals(CONFIRM, NapLeaveGate.step(false, true, NapLeaveGate.TRY_BACKUP_WAIT_MS, NapLeaveGate.TRY_BACKUP_WAIT_MS));
+    }
+
+    @Test
+    @DisplayName("the confirmation retries a while after the last answer, never with a backup on its way")
+    void quietRetry() {
+        assertFalse(NapLeaveGate.retryDue(false, NapLeaveGate.RETRY_MS - 1));
+        assertTrue(NapLeaveGate.retryDue(false, NapLeaveGate.RETRY_MS));
+        assertFalse(NapLeaveGate.retryDue(true, NapLeaveGate.RETRY_MS * 5));
     }
 }

@@ -48,7 +48,7 @@ import java.util.UUID;
  *
  * <p>Each offer also backs the player up to the relay and tells the client how that went
  * ({@link NapBackupResultPacket}). With the copy stored Main Menu skips its confirmation; without one it
- * asks first, and its Try Save takes another backup ({@link #onTrySave}).</p>
+ * asks first, and its Try Online Backup takes another backup ({@link #onTryBackup}).</p>
  *
  * <p>The offer is remembered per player with the bed it came from, so an answer only counts for a
  * prompt the server actually sent, and the bed is checked again before saving: it could have been
@@ -100,8 +100,8 @@ public final class NapService {
         return Outcome.OFFERED;
     }
 
-    /** Try Save on the confirmation: another backup for the prompt that is open, if one is. */
-    public static void onTrySave(ServerPlayer player) {
+    /** Try Online Backup on the confirmation: another backup for the prompt that is open, if one is. */
+    public static void onTryBackup(ServerPlayer player) {
         Offer offer = OFFERS.get(player.getUUID());
         if (offer == null) return;
         if (!backUp(player, offer)) DungeonTrainNet.sendTo(player, new NapBackupResultPacket(false));

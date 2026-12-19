@@ -10,25 +10,25 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Client → server: Try Save on the nap prompt's confirmation, so back the player up to the relay once
+ * Client → server: Try Online Backup on the nap prompt's confirmation, so back the player up to the relay once
  * more. Answered with {@link NapBackupResultPacket}.
  */
-public record NapTrySavePacket() implements CustomPacketPayload {
+public record NapTryBackupPacket() implements CustomPacketPayload {
 
-    public static final Type<NapTrySavePacket> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "nap_try_save"));
+    public static final Type<NapTryBackupPacket> TYPE =
+        new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "nap_try_backup"));
 
-    public static final StreamCodec<FriendlyByteBuf, NapTrySavePacket> STREAM_CODEC =
-        StreamCodec.unit(new NapTrySavePacket());
+    public static final StreamCodec<FriendlyByteBuf, NapTryBackupPacket> STREAM_CODEC =
+        StreamCodec.unit(new NapTryBackupPacket());
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
     }
 
-    public static void handle(NapTrySavePacket packet, IPayloadContext ctx) {
+    public static void handle(NapTryBackupPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer player) NapService.onTrySave(player);
+            if (ctx.player() instanceof ServerPlayer player) NapService.onTryBackup(player);
         });
     }
 }
