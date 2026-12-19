@@ -88,6 +88,27 @@ class LiveChatRoomTest {
     }
 
     @Test
+    void aSecondStreamStartingOrEndingIsNoMoveForTheFirstStreamer() {
+        String alone = LiveChatRoom.roomOf(LiveChatRoom.pick(ONE, Role.STREAMER, false, Choice.BOTH, 1));
+        String paired = LiveChatRoom.roomOf(LiveChatRoom.pick(TWO, Role.STREAMER, false, Choice.BOTH, 1));
+        assertTrue(LiveChatRoom.sameRoom(alone, paired, Role.STREAMER));
+        assertTrue(LiveChatRoom.sameRoom(paired, alone, Role.STREAMER));
+        assertFalse(LiveChatRoom.sameRoom(alone, "second", Role.STREAMER), "a claim on the other slot is a move");
+        assertFalse(LiveChatRoom.sameRoom("main", "second", Role.STREAMER));
+        assertFalse(LiveChatRoom.sameRoom(alone, paired, Role.TV), "a viewer is told there are two rooms now");
+        assertTrue(LiveChatRoom.sameRoom("second", "second", Role.TV));
+    }
+
+    @Test
+    void onlyViewersAreToldWhichRoomTheyAreIn() {
+        Pick pick = new Pick("main", 1, "Alice");
+        assertFalse(LiveChatRoom.announces(pick, Role.STREAMER));
+        assertTrue(LiveChatRoom.announces(pick, Role.TV));
+        assertTrue(LiveChatRoom.announces(pick, Role.EYE));
+        assertFalse(LiveChatRoom.announces(null, Role.TV));
+    }
+
+    @Test
     void theToggleShowsOnlyForAConnectedTvShowingBothOfTwoStreams() {
         assertTrue(LiveChatRoom.showToggle(true, TWO, Role.TV, Choice.BOTH));
         assertFalse(LiveChatRoom.showToggle(false, TWO, Role.TV, Choice.BOTH), "not in the chat");
