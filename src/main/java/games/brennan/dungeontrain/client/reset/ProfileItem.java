@@ -12,6 +12,7 @@ import games.brennan.dungeontrain.compat.EnderChestResetBridge;
 import games.brennan.dungeontrain.compat.PlayerMobLivesReset;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.narrative.PlayerPlayedMarker;
+import games.brennan.dungeontrain.player.GlobalRecipesKnown;
 import net.minecraft.network.chat.Component;
 
 import java.nio.file.Files;
@@ -35,7 +36,7 @@ import java.util.UUID;
  */
 public enum ProfileItem {
 
-    /** The advancement sidecar replayed onto every world on login. */
+    /** The advancement sidecar replayed onto every world on login, and the saved recipe book. */
     ADVANCEMENTS,
     /** Lifetime totals behind the death screen's "all your lives" page and the milestone triggers. */
     STATS,
@@ -61,7 +62,8 @@ public enum ProfileItem {
     /** True when this item has something to remove — drives both the list and "nothing to reset". */
     public boolean present(UUID uuid) {
         return switch (this) {
-            case ADVANCEMENTS -> GlobalAchievementStore.hasAny(uuid) || GlobalCriteriaProgress.hasAny(uuid);
+            case ADVANCEMENTS -> GlobalAchievementStore.hasAny(uuid) || GlobalCriteriaProgress.hasAny(uuid)
+                || GlobalRecipesKnown.hasAny(uuid);
             case STATS -> Files.isRegularFile(GlobalPlayerStats.file(uuid)) || GlobalPhotoProgress.hasAny(uuid)
                 || Files.isRegularFile(GlobalLivestreamStats.file(uuid));
             case BOOKS_BURNED -> Files.isRegularFile(GlobalBookBurnStats.file(uuid));
@@ -84,7 +86,8 @@ public enum ProfileItem {
             case ADVANCEMENTS -> {
                 // The burrito starts again with the advancements, so its play-time clock does too.
                 BurritoClock.resetAll(uuid);
-                yield GlobalAchievementStore.deleteFor(uuid) | GlobalCriteriaProgress.deleteFor(uuid);
+                yield GlobalAchievementStore.deleteFor(uuid) | GlobalCriteriaProgress.deleteFor(uuid)
+                    | GlobalRecipesKnown.deleteFor(uuid);
             }
             case STATS -> GlobalPlayerStats.deleteFor(uuid) | BurritoClock.deleteFor(uuid)
                 | GlobalPhotoProgress.deleteFor(uuid) | GlobalLivestreamStats.deleteFor(uuid);

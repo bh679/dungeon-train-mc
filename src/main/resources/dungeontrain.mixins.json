@@ -79,6 +79,7 @@
     "RespawnAnchorBlockMixin",
     "EnderChestBlockLabelMixin",
     "ServerPlayerBedSpawnMixin",
+    "ServerRecipeBookMixin",
     "BucketItemMixin",
     "ChunkAccessAccessor",
     "PlayerAdvancementsVisibleAccessor",
