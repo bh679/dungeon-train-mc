@@ -64,7 +64,7 @@ class LiveHudLayoutTest {
                 for (boolean hint : new boolean[] {false, true}) {
                     Box box = LiveHeadViewer.layout(gui, 80);
                     LivePillSlot.Bounds tag = LivePillSlot.bounds(gui, width(name) + lang.liveTag() + 20);
-                    var p = new LiveHudLayout.Parts(lang.label(), width("1,204"), true, !hint, false, 0, tag, box.x());
+                    var p = new LiveHudLayout.Parts(lang.label(), width("1,204"), width("1.2k"), true, !hint, false, 0, tag, box.x());
                     LiveHudLayout at = place(p, hint ? lang.hint() : 0);
                     Box tagBox = new Box((int) Math.floor(tag.left()), StreamNameTag.TOP_OFFSET,
                         (int) Math.ceil(tag.right() - tag.left()) + 1, StreamNameTag.pillGuiHeight());
@@ -80,7 +80,7 @@ class LiveHudLayoutTest {
     void afterDeathTheButtonsTouchNothing() throws Exception {
         for (Lang lang : langs()) for (int gui : WIDTHS) for (boolean mic : new boolean[] {false, true}) {
             Box box = LiveHeadViewer.layout(gui, 80);
-            var p = new LiveHudLayout.Parts(lang.label(), width("1,204"), mic, false, true, lang.end(), null, box.x());
+            var p = new LiveHudLayout.Parts(lang.label(), width("1,204"), width("1.2k"), mic, false, true, lang.end(), null, box.x());
             LiveHudLayout at = place(p, 0);
             String what = lang.code() + " " + gui + " mic=" + mic;
             Box end = at.endStream();
@@ -110,17 +110,17 @@ class LiveHudLayoutTest {
         int live = 22, box = LiveHeadViewer.layout(480, 80).x();
         var tag = LivePillSlot.bounds(480, 130);
         assertEquals(384, box);
-        var onAir = place(new LiveHudLayout.Parts(live, 12, true, true, false, 0, tag, box), 0);
+        var onAir = place(new LiveHudLayout.Parts(live, 12, 12, true, true, false, 0, tag, box), 0);
         assertEquals(new Box(14, 14, 110, 17), onAir.strip());
         assertEquals(19, onAir.textY());
         assertEquals(30, onAir.labelX());
         assertEquals(63, onAir.viewersX());
         assertEquals(100, onAir.micX());
         assertTrue(onAir.barsX() > 0);
-        var hint = place(new LiveHudLayout.Parts(live, 6, true, false, false, 0, tag, box), 138);
+        var hint = place(new LiveHudLayout.Parts(live, 6, 6, true, false, false, 0, tag, box), 138);
         assertEquals(new Box(14, 14, 148, 30), hint.strip());
         assertEquals(32, hint.hintY());
-        var inventory = place(new LiveHudLayout.Parts(live, 12, true, false, true, 0, null, box), 0);
+        var inventory = place(new LiveHudLayout.Parts(live, 12, 12, true, false, true, 0, null, box), 0);
         assertEquals(14, inventory.strip().y());
         assertEquals(new Box(inventory.strip().x() + inventory.strip().w() + 3, 14, 17, 17), inventory.micButton());
     }
@@ -135,7 +135,7 @@ class LiveHudLayoutTest {
             int inset = LiveHudStyle.topInset(screen);
             assertEquals(perks.equals(screen) || recap.equals(screen) ? LiveHudStyle.TOP_ROW_INSET : 0, inset);
             for (int end : new int[] {0, 56}) {
-                var p = new LiveHudLayout.Parts(22, 12, true, false, screen != null, end, null, 384);
+                var p = new LiveHudLayout.Parts(22, 12, 12, true, false, screen != null, end, null, 384);
                 LiveHudLayout at = LiveHudLayout.of(p, 0, 0, inset);
                 int fromLeft = at.strip().x() - LiveHudStyle.CORNER_INSET;
                 Box pinned = LiveHeadViewer.layout(480, 80);
@@ -151,21 +151,21 @@ class LiveHudLayoutTest {
     @Test
     void besideALongerNameTheWordLiveGoesFirst() {
         int box = LiveHeadViewer.layout(480, 80).x();
-        var whole = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(480, 130), box), 0);
+        var whole = place(new LiveHudLayout.Parts(22, 12, 12, true, true, false, 0, LivePillSlot.bounds(480, 130), box), 0);
         assertTrue(whole.labelX() > 0 && whole.barsX() > 0);
-        var longName = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(480, 272), box), 0);
+        var longName = place(new LiveHudLayout.Parts(22, 12, 12, true, true, false, 0, LivePillSlot.bounds(480, 272), box), 0);
         assertEquals(LiveHudLayout.TOP, longName.textY());
         assertEquals(-1, longName.labelX());
         assertTrue(longName.eye() && longName.barsX() > 0);
         assertEquals(LiveHudLayout.LEFT + LiveHudLayout.DOT_W, longName.viewersX(), "the eye follows the dot");
-        var andViewers = place(new LiveHudLayout.Parts(22, 27, true, true, false, 0, LivePillSlot.bounds(480, 272), box), 0);
+        var andViewers = place(new LiveHudLayout.Parts(22, 27, 27, true, true, false, 0, LivePillSlot.bounds(480, 272), box), 0);
         assertEquals(LiveHudLayout.TOP, andViewers.textY());
         assertTrue(andViewers.labelX() < 0 && !andViewers.eye() && andViewers.barsX() > 0);
         assertTrue(andViewers.viewersX() > 0, "the number stays");
-        var longer = place(new LiveHudLayout.Parts(22, 36, true, true, false, 0, LivePillSlot.bounds(480, 284), box), 0);
+        var longer = place(new LiveHudLayout.Parts(22, 36, 36, true, true, false, 0, LivePillSlot.bounds(480, 284), box), 0);
         assertEquals(LiveHudLayout.TOP, longer.textY());
         assertTrue(!longer.eye() && longer.viewersX() > 0 && longer.barsX() < 0);
-        var hint = place(new LiveHudLayout.Parts(22, 12, true, false, false, 0, LivePillSlot.bounds(480, 272), box), 138);
+        var hint = place(new LiveHudLayout.Parts(22, 12, 12, true, false, false, 0, LivePillSlot.bounds(480, 272), box), 138);
         assertTrue(hint.strip().x() + hint.strip().w() <= 104, "the hint wraps clear of the name");
     }
 
@@ -180,23 +180,54 @@ class LiveHudLayoutTest {
     }
 
     private static LiveHudLayout.Parts parts(LivePillSlot.Bounds tag, boolean bars, boolean screen) {
-        return new LiveHudLayout.Parts(24, 12, true, bars, screen, 0, tag, 384);
+        return new LiveHudLayout.Parts(24, 12, 12, true, bars, screen, 0, tag, 384);
     }
 
     @Test
     void aNarrowScreenGivesUpTheWordThenTheEyeThenTheBars() {
-        LiveHudLayout roomy = place(new LiveHudLayout.Parts(60, 30, true, true, false, 0, null, 190), 0);
+        LiveHudLayout roomy = place(new LiveHudLayout.Parts(60, 30, 30, true, true, false, 0, null, 190), 0);
         assertTrue(roomy.labelX() > 0 && roomy.barsX() > 0);
-        LiveHudLayout tight = place(new LiveHudLayout.Parts(60, 30, true, true, false, 0, null, 180), 0);
+        LiveHudLayout tight = place(new LiveHudLayout.Parts(60, 30, 30, true, true, false, 0, null, 180), 0);
         assertTrue(tight.labelX() < 0 && tight.eye() && tight.barsX() > 0);
-        LiveHudLayout tiny = place(new LiveHudLayout.Parts(60, 30, true, true, false, 0, null, 100), 0);
+        LiveHudLayout tiny = place(new LiveHudLayout.Parts(60, 30, 30, true, true, false, 0, null, 100), 0);
         assertTrue(tiny.labelX() < 0 && !tiny.eye() && tiny.barsX() < 0 && tiny.micX() > 0);
         assertTrue(tiny.strip().x() + tiny.strip().w() <= 100);
     }
 
+    /** 12,345 (36 wide) turns into 12k (17) before anything is hidden, and that can save the eye. */
+    @Test
+    void theNumberShortensBeforeAnythingIsHidden() {
+        for (int right = 260; right > 60; right--) {
+            var at = place(new LiveHudLayout.Parts(22, 36, 17, true, true, false, 0, null, right), 0);
+            if (at.labelX() < 0 || !at.eye() || at.barsX() < 0) assertFalse(at.fullNumber(), "right " + right);
+        }
+        var roomy = place(new LiveHudLayout.Parts(22, 36, 17, true, true, false, 0, null, 260), 0);
+        assertTrue(roomy.fullNumber() && roomy.labelX() > 0);
+        int rightOfWhole = roomy.strip().x() + roomy.strip().w() + LiveHudLayout.CLEAR;
+        var tight = place(new LiveHudLayout.Parts(22, 36, 17, true, true, false, 0, null, rightOfWhole - 1), 0);
+        assertTrue(!tight.fullNumber() && tight.labelX() > 0 && tight.eye() && tight.barsX() > 0);
+        int box = LiveHeadViewer.layout(480, 80).x();
+        var longName = place(new LiveHudLayout.Parts(22, 36, 17, true, true, false, 0, LivePillSlot.bounds(480, 272), box), 0);
+        assertTrue(!longName.fullNumber() && longName.labelX() < 0 && longName.eye() && longName.barsX() > 0);
+    }
+
+    @Test
+    void shortNumbersRoundDown() {
+        assertEquals("0", LiveHudLayout.shortViewers(0));
+        assertEquals("999", LiveHudLayout.shortViewers(999));
+        assertEquals("1k", LiveHudLayout.shortViewers(1_000));
+        assertEquals("1.2k", LiveHudLayout.shortViewers(1_204));
+        assertEquals("9.9k", LiveHudLayout.shortViewers(9_999));
+        assertEquals("12k", LiveHudLayout.shortViewers(12_000));
+        assertEquals("12k", LiveHudLayout.shortViewers(12_999));
+        assertEquals("999k", LiveHudLayout.shortViewers(999_999));
+        assertEquals("1m", LiveHudLayout.shortViewers(1_000_000));
+        assertEquals("2147m", LiveHudLayout.shortViewers(Integer.MAX_VALUE));
+    }
+
     @Test
     void theViewerCountLeavesNoGapUntilItIsKnown() {
-        var p = new LiveHudLayout.Parts(24, -1, true, false, false, 0, null, 384);
+        var p = new LiveHudLayout.Parts(24, -1, -1, true, false, false, 0, null, 384);
         LiveHudLayout at = place(p, 0);
         assertEquals(-1, at.viewersX());
         assertEquals(at.labelX() + 24 + LiveHudLayout.PART_GAP + LiveHudLayout.DIVIDER_GAP, at.micX());

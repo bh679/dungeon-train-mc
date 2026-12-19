@@ -11,13 +11,13 @@ import java.util.Locale;
  * language's text.
  *
  * <p>In play the line sits at the top, level with the pinned box. When it would reach the name tag in the
- * top-middle, or the pinned box, the word LIVE goes first and the dot stands for it, then the eye (its
- * number stays), then the level bars;
- * if that is still too wide for the tag, the line drops to just under it. With a screen open there is no tag, the mic becomes a
- * button, and the line keeps to the top. End Stream moves to a row of its own when the line has no room
+ * top-middle, or the pinned box, the viewer number shortens first ("12,345" to "12k"), then the word LIVE
+ * goes and the dot stands for it, then the eye (its number stays), then the level bars; if that is still
+ * too wide for the tag, the line drops to just under it. With a screen open there is no tag, the mic
+ * becomes a button, and the line keeps to the top. End Stream moves to a row of its own when the line has no room
  * for it. An X of -1 means that part is not shown.</p>
  */
-record LiveHudLayout(int textY, int labelX, int viewersX, boolean eye, int micX, int barsX, LiveHeadViewer.Box strip,
+record LiveHudLayout(int textY, int labelX, int viewersX, boolean fullNumber, boolean eye, int micX, int barsX, LiveHeadViewer.Box strip,
                      int hintY, @Nullable LiveHeadViewer.Box micButton, @Nullable LiveHeadViewer.Box endStream) {
 
     /** The strip reaches this far past the text. */
@@ -57,6 +57,7 @@ record LiveHudLayout(int textY, int labelX, int viewersX, boolean eye, int micX,
      * What the line has to hold. Widths are the font's.
      *
      * @param viewersW  the viewer number's width, or -1 while it is not known
+     * @param shortViewersW  the same number's width when shortened ({@link #shortViewers}), or -1
      * @param mic       the stream has a mic track
      * @param bars      the mic's level bars are showing
      * @param screen    a screen is open: no name tag, and the mic is a button
@@ -64,14 +65,14 @@ record LiveHudLayout(int textY, int labelX, int viewersX, boolean eye, int micX,
      * @param tag       the name tag's footprint, or null for none
      * @param boxLeft   the left edge of the pinned box, or the screen's width when there is none
      */
-    record Parts(int labelW, int viewersW, boolean mic, boolean bars, boolean screen, int endW,
-                 @Nullable LivePillSlot.Bounds tag, int boxLeft) {}
+    record Parts(int labelW, int viewersW, int shortViewersW, boolean mic, boolean bars, boolean screen,
+                 int endW, @Nullable LivePillSlot.Bounds tag, int boxLeft) {}
 
-    /** The parts a tight spot gives up: first the word LIVE (the red dot stays), then the eye, then the level bars' room. */
-    private record Look(boolean label, boolean eye, boolean bars) {}
+    /** The parts a tight spot gives up: first the full number, then the word LIVE (the red dot stays), then the eye, then the level bars' room. */
+    private record Look(boolean fullNumber, boolean label, boolean eye, boolean bars) {}
 
-    private static final Look[] LOOKS = {new Look(true, true, true), new Look(false, true, true),
-        new Look(false, false, true), new Look(false, false, false)};
+    private static final Look[] LOOKS = {new Look(true, true, true, true), new Look(false, true, true, true),
+        new Look(false, false, true, true), new Look(false, false, false, true), new Look(false, false, false, false)};
 
     private static Look look(Parts p) {
         for (Look look : LOOKS) if (fits(p, look, limit(p))) return look;
@@ -83,11 +84,15 @@ record LiveHudLayout(int textY, int labelX, int viewersX, boolean eye, int micX,
         return look.label() ? PART_GAP + DIVIDER_GAP : DOT_W - DOT;
     }
 
+    private static int numberWidth(Parts p, Look look) {
+        return look.fullNumber() ? p.viewersW() : p.shortViewersW();
+    }
+
     private static int textWidth(Parts p, Look look) {
         int w = look.label() ? DOT_W + p.labelW() : DOT;
         int gap = firstGap(look);
         if (p.viewersW() >= 0) {
-            w += gap + (look.eye() ? EYE_W : 0) + p.viewersW();
+            w += gap + (look.eye() ? EYE_W : 0) + numberWidth(p, look);
             gap = PART_GAP + DIVIDER_GAP;
         }
         if (p.mic() && !p.screen()) w += gap + MIC_W + (look.bars() ? BARS_W : 0);
@@ -131,14 +136,14 @@ record LiveHudLayout(int textY, int labelX, int viewersX, boolean eye, int micX,
         int y = drops(p) ? p.tag().bottom() + LivePillSlot.GAP + STRIP_PAD
             : TOP + topInset;
         Look look = look(p);
-        Look shown = new Look(look.label(), look.eye(), look.bars() && p.bars());
+        Look shown = new Look(look.fullNumber(), look.label(), look.eye(), look.bars() && p.bars());
         int labelX = look.label() ? LEFT + DOT_W : -1;
         int x = look.label() ? labelX + p.labelW() : LEFT + DOT;
         int gap = firstGap(look);
         int viewersX = -1;
         if (p.viewersW() >= 0) {
             viewersX = x + gap;
-            x = viewersX + (look.eye() ? EYE_W : 0) + p.viewersW();
+            x = viewersX + (look.eye() ? EYE_W : 0) + numberWidth(p, look);
             gap = PART_GAP + DIVIDER_GAP;
         }
         int top = y - STRIP_PAD;
@@ -167,11 +172,23 @@ record LiveHudLayout(int textY, int labelX, int viewersX, boolean eye, int micX,
                 : new LiveHeadViewer.Box(left, top + strip.h() + BUTTON_GAP, w, BUTTON_H);
         }
         int barsX = shown.bars() && micX >= 0 ? micX + MIC_W + 3 : -1;
-        return new LiveHudLayout(y, labelX, viewersX, look.eye(), micX, barsX, strip, hintY, micButton, end);
+        return new LiveHudLayout(y, labelX, viewersX, look.fullNumber(), look.eye(), micX, barsX, strip, hintY, micButton, end);
     }
 
     /** "12", "1,204". */
     static String viewers(int count) {
         return String.format(Locale.ROOT, "%,d", count);
+    }
+
+    /** "12", "1.2k", "12k", "1.2m": for a tight spot, always rounded down. */
+    static String shortViewers(int count) {
+        if (count < 1_000) return viewers(count);
+        return count < 1_000_000 ? shorten(count, 1_000, "k") : shorten(count, 1_000_000, "m");
+    }
+
+    private static String shorten(int count, int unit, String suffix) {
+        int whole = count / unit;
+        int tenth = count / (unit / 10) % 10;
+        return whole < 10 && tenth > 0 ? whole + "." + tenth + suffix : whole + suffix;
     }
 }

@@ -32,7 +32,7 @@ import java.util.function.Consumer;
 
 /**
  * The streamer's viewfinder: while the camcorder is broadcasting, four thin frame corners and one status
- * line top-left: a blinking red record dot, LIVE, how long the stream has run, an eye and how many are
+ * line top-left: a blinking red record dot, LIVE, an eye and how many are
  * watching (players at a TV or wearing one, plus website viewers, {@link LiveStreamController#viewerCount()};
  * it appears with the relay's first heartbeat reply), then the mic. The top-right stays clear for the
  * pinned live viewer ({@link LiveHeadViewer}). Only the wearer sees it. {@link LiveHudLayout} decides where
@@ -159,10 +159,12 @@ public final class LiveRecOverlay {
         Font font = mc.font;
         LiveStreamController live = LiveStreamController.get();
         int guiW = mc.getWindow().getGuiScaledWidth();
-        String viewers = live.viewerCount() < 0 ? "" : LiveHudLayout.viewers(live.viewerCount());
+        int count = live.viewerCount();
+        String full = count < 0 ? "" : LiveHudLayout.viewers(count);
+        String brief = count < 0 ? "" : LiveHudLayout.shortViewers(count);
         boolean screen = mc.screen != null;
         var parts = new LiveHudLayout.Parts(font.width(LABEL),
-            viewers.isEmpty() ? -1 : font.width(viewers), LiveMic.enabled(), LiveMic.on() && LiveMic.transmitting(),
+            count < 0 ? -1 : font.width(full), count < 0 ? -1 : font.width(brief), LiveMic.enabled(), LiveMic.on() && LiveMic.transmitting(),
             screen, live.postMortem() ? font.width(END_STREAM) : 0, screen ? null : LivePillSlot.bounds(guiW),
             LiveHeadViewer.streamerBoxLeft(mc));
         List<FormattedCharSequence> hint = !screen && micHintShowing()
@@ -171,7 +173,8 @@ public final class LiveRecOverlay {
             : List.of();
         int hintW = 0;
         for (FormattedCharSequence line : hint) hintW = Math.max(hintW, font.width(line));
-        return new View(LiveHudLayout.of(parts, hintW, hint.size(), LiveHudStyle.topInset(mc)), viewers, hint);
+        LiveHudLayout layout = LiveHudLayout.of(parts, hintW, hint.size(), LiveHudStyle.topInset(mc));
+        return new View(layout, layout.fullNumber() ? full : brief, hint);
     }
 
     private static void draw(GuiGraphics g) {
