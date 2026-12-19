@@ -184,15 +184,15 @@ public final class LiveRecOverlay {
         LiveHudStyle.corners(g, g.guiWidth(), g.guiHeight(), LiveHudStyle.topInset(mc));
         LiveHudStyle.card(g, at.strip());
         if (dotOn(now)) recordDot(g, LiveHudLayout.LEFT, y);
-        g.drawString(font, LABEL, at.labelX(), y, LiveHudStyle.WHITE, true);
+        if (at.labelX() >= 0) g.drawString(font, LABEL, at.labelX(), y, LiveHudStyle.WHITE, true);
         if (at.viewersX() >= 0) {
-            LiveHudStyle.divider(g, at.viewersX() - LiveHudLayout.DIVIDER_GAP, y);
+            if (at.labelX() >= 0) LiveHudStyle.divider(g, at.viewersX() - LiveHudLayout.DIVIDER_GAP, y);
             LiveHudStyle.mask(g, EYE_SPANS, at.viewersX() + 1, y + 1, GLYPH_SHADOW);
             LiveHudStyle.mask(g, EYE_SPANS, at.viewersX(), y, LiveHudStyle.WHITE);
             g.drawString(font, v.viewers(), at.viewersX() + LiveHudLayout.EYE_W, y, LiveHudStyle.WHITE, true);
         }
         if (at.micX() >= 0) {
-            LiveHudStyle.divider(g, at.micX() - LiveHudLayout.DIVIDER_GAP, y);
+            if (at.labelX() >= 0 || at.viewersX() >= 0) LiveHudStyle.divider(g, at.micX() - LiveHudLayout.DIVIDER_GAP, y);
             mic(g, at.micX(), y - 1);
             if (at.barsX() >= 0) levelBars(g, at.barsX(), y);
         }

@@ -147,23 +147,31 @@ class LiveHudLayoutTest {
         }
     }
 
-    /** At 427 wide the whole line stays in the corner; beside a longer name the bars make way before the line drops. */
+    /** Beside a longer name the word LIVE goes first, then the bars, and only then does the line drop. */
     @Test
-    void aSmallerWindowLosesTheBarsBeforeTheLineDrops() {
-        int box = LiveHeadViewer.layout(427, 80).x();
-        var at = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(427, 130), box), 0);
-        assertEquals(LiveHudLayout.TOP, at.textY());
-        assertTrue(at.barsX() > 0);
-        var longer = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(427, 187), box), 0);
-        assertEquals(LiveHudLayout.TOP, longer.textY());
-        assertEquals(-1, longer.barsX());
+    void besideALongerNameTheWordLiveGoesFirst() {
+        int box = LiveHeadViewer.layout(480, 80).x();
+        var whole = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(480, 130), box), 0);
+        assertTrue(whole.labelX() > 0 && whole.barsX() > 0);
+        var longName = place(new LiveHudLayout.Parts(22, 12, true, true, false, 0, LivePillSlot.bounds(480, 272), box), 0);
+        assertEquals(LiveHudLayout.TOP, longName.textY());
+        assertEquals(-1, longName.labelX());
+        assertTrue(longName.barsX() > 0);
+        assertEquals(LiveHudLayout.LEFT + LiveHudLayout.DOT_W, longName.viewersX(), "the eye follows the dot");
+        var andViewers = place(new LiveHudLayout.Parts(22, 27, true, true, false, 0, LivePillSlot.bounds(480, 272), box), 0);
+        assertEquals(LiveHudLayout.TOP, andViewers.textY());
+        assertTrue(andViewers.labelX() < 0 && andViewers.barsX() < 0);
+        var hint = place(new LiveHudLayout.Parts(22, 12, true, false, false, 0, LivePillSlot.bounds(480, 272), box), 138);
+        assertTrue(hint.strip().x() + hint.strip().w() <= 104, "the hint wraps clear of the name");
     }
 
     @Test
     void theBarsComingAndGoingNeverMoveTheLine() {
         for (int tagW = 60; tagW < 400; tagW++) {
             var tag = LivePillSlot.bounds(480, tagW);
-            assertEquals(place(parts(tag, false, false), 0).textY(), place(parts(tag, true, false), 0).textY(), "tag " + tagW);
+            LiveHudLayout quiet = place(parts(tag, false, false), 0), talking = place(parts(tag, true, false), 0);
+            assertEquals(quiet.textY(), talking.textY(), "tag " + tagW);
+            assertEquals(quiet.labelX(), talking.labelX(), "tag " + tagW);
         }
     }
 
@@ -172,12 +180,14 @@ class LiveHudLayoutTest {
     }
 
     @Test
-    void aNarrowScreenGivesUpTheBars() {
+    void aNarrowScreenGivesUpTheWordThenTheBars() {
         LiveHudLayout roomy = place(new LiveHudLayout.Parts(60, 30, true, true, false, 0, null, 190), 0);
-        assertTrue(roomy.barsX() > 0);
+        assertTrue(roomy.labelX() > 0 && roomy.barsX() > 0);
         LiveHudLayout tight = place(new LiveHudLayout.Parts(60, 30, true, true, false, 0, null, 180), 0);
-        assertTrue(tight.barsX() < 0 && tight.micX() > 0);
-        assertTrue(tight.strip().x() + tight.strip().w() <= 180);
+        assertTrue(tight.labelX() < 0 && tight.barsX() > 0);
+        LiveHudLayout tiny = place(new LiveHudLayout.Parts(60, 30, true, true, false, 0, null, 112), 0);
+        assertTrue(tiny.labelX() < 0 && tiny.barsX() < 0 && tiny.micX() > 0);
+        assertTrue(tiny.strip().x() + tiny.strip().w() <= 112);
     }
 
     @Test

@@ -10,11 +10,11 @@ import java.util.Locale;
  * answer draws the HUD, catches its clicks, and can be checked for overlaps in a unit test with any
  * language's text.
  *
- * <p>In play the line sits at the top, level with the pinned box; when it would reach the name tag in
- * the top-middle it drops to just under the tag. With a screen open there is no tag, the mic becomes a
+ * <p>In play the line sits at the top, level with the pinned box. When it would reach the name tag in the
+ * top-middle, or the pinned box, the word LIVE goes first and the dot stands for it, then the level bars;
+ * if that is still too wide for the tag, the line drops to just under it. With a screen open there is no tag, the mic becomes a
  * button, and the line keeps to the top. End Stream moves to a row of its own when the line has no room
- * for it. Where the pinned box leaves too little width (a small window, a long "LIVE"), the level bars
- * go. An X of -1 means that part is not shown.</p>
+ * for it. An X of -1 means that part is not shown.</p>
  */
 record LiveHudLayout(int textY, int labelX, int viewersX, int micX, int barsX, LiveHeadViewer.Box strip,
                      int hintY, @Nullable LiveHeadViewer.Box micButton, @Nullable LiveHeadViewer.Box endStream) {
@@ -28,6 +28,8 @@ record LiveHudLayout(int textY, int labelX, int viewersX, int micX, int barsX, L
     static final int LEFT = LiveHeadViewer.EDGE - LiveHeadViewer.BORDER + STRIP_PAD;
     static final int TOP = LEFT;
     static final int STRIP_H = 17;
+    /** The red dot, and the dot with its gap to the word LIVE. */
+    static final int DOT = 7;
     static final int DOT_W = 11;
     /** Either side of a divider: after the part before it, and before the part after it. */
     static final int PART_GAP = 5;
@@ -48,7 +50,7 @@ record LiveHudLayout(int textY, int labelX, int viewersX, int micX, int barsX, L
     static final int CLEAR = 6;
     static final int CLEAR_OF_TAG = 3;
     /** A hint is never wrapped narrower than this. */
-    static final int HINT_MIN_W = 80;
+    static final int HINT_MIN_W = 70;
 
     /**
      * What the line has to hold. Widths are the font's.
@@ -64,24 +66,43 @@ record LiveHudLayout(int textY, int labelX, int viewersX, int micX, int barsX, L
     record Parts(int labelW, int viewersW, boolean mic, boolean bars, boolean screen, int endW,
                  @Nullable LivePillSlot.Bounds tag, int boxLeft) {}
 
-    /** The line's width, with or without the bars a narrow screen gives up. */
-    private static int textWidth(Parts p, boolean bars) {
-        int w = DOT_W + p.labelW();
-        if (p.viewersW() >= 0) w += PART_GAP + DIVIDER_GAP + EYE_W + p.viewersW();
-        if (p.mic() && !p.screen()) w += PART_GAP + DIVIDER_GAP + MIC_W + (bars ? BARS_W : 0);
+    /** The parts a tight spot gives up: first the word LIVE (the red dot stays), then the level bars' room. */
+    private record Look(boolean label, boolean bars) {}
+
+    private static final Look[] LOOKS = {new Look(true, true), new Look(false, true), new Look(false, false)};
+
+    private static Look look(Parts p) {
+        for (Look look : LOOKS) if (fits(p, look, limit(p))) return look;
+        return LOOKS[LOOKS.length - 1];
+    }
+
+    /** The space before the part that comes first after the dot, or after LIVE when it shows. */
+    private static int firstGap(Look look) {
+        return look.label() ? PART_GAP + DIVIDER_GAP : DOT_W - DOT;
+    }
+
+    private static int textWidth(Parts p, Look look) {
+        int w = look.label() ? DOT_W + p.labelW() : DOT;
+        int gap = firstGap(look);
+        if (p.viewersW() >= 0) {
+            w += gap + EYE_W + p.viewersW();
+            gap = PART_GAP + DIVIDER_GAP;
+        }
+        if (p.mic() && !p.screen()) w += gap + MIC_W + (look.bars() ? BARS_W : 0);
         return w;
     }
 
     /** The line, with whatever follows it on its row, ends by {@code limit}. */
-    private static boolean fits(Parts p, boolean bars, float limit) {
-        return LEFT + textWidth(p, bars) + STRIP_PAD <= limit;
+    private static boolean fits(Parts p, Look look, float limit) {
+        return LEFT + textWidth(p, look) + STRIP_PAD <= limit;
     }
 
-    /** True when the line, without its bars, has room beside the name tag. Never counts the bars, so their coming and going never moves it. */
+    /** True when the line at its smallest, and the mic hint under it, has room beside the name tag. Whether the bars show never moves it. */
     private static boolean besideTag(Parts p) {
         if (p.tag() == null || p.screen()) return false;
         int end = p.endW() > 0 ? BUTTON_GAP + p.endW() + 2 * END_PAD_X : 0;
-        return fits(p, false, p.tag().left() - CLEAR_OF_TAG - end);
+        float room = p.tag().left() - CLEAR_OF_TAG - end;
+        return fits(p, LOOKS[LOOKS.length - 1], room) && (!p.mic() || LEFT + HINT_MIN_W + STRIP_PAD <= room);
     }
 
     private static boolean drops(Parts p) {
@@ -107,18 +128,20 @@ record LiveHudLayout(int textY, int labelX, int viewersX, int micX, int barsX, L
     static LiveHudLayout of(Parts p, int hintW, int hintLines, int topInset) {
         int y = drops(p) ? p.tag().bottom() + LivePillSlot.GAP + STRIP_PAD
             : TOP + topInset;
-        int labelX = LEFT + DOT_W;
-        boolean roomForBars = fits(p, true, limit(p));
-        boolean bars = p.bars() && roomForBars;
-        int x = labelX + p.labelW();
+        Look look = look(p);
+        Look shown = new Look(look.label(), look.bars() && p.bars());
+        int labelX = look.label() ? LEFT + DOT_W : -1;
+        int x = look.label() ? labelX + p.labelW() : LEFT + DOT;
+        int gap = firstGap(look);
         int viewersX = -1;
         if (p.viewersW() >= 0) {
-            viewersX = x + PART_GAP + DIVIDER_GAP;
+            viewersX = x + gap;
             x = viewersX + EYE_W + p.viewersW();
+            gap = PART_GAP + DIVIDER_GAP;
         }
         int top = y - STRIP_PAD;
         int left = LEFT - STRIP_PAD;
-        int stripRight = LEFT + textWidth(p, bars) + STRIP_PAD;
+        int stripRight = LEFT + textWidth(p, shown) + STRIP_PAD;
         int right = stripRight;
         int micX = -1;
         LiveHeadViewer.Box micButton = null;
@@ -126,8 +149,8 @@ record LiveHudLayout(int textY, int labelX, int viewersX, int micX, int barsX, L
             micButton = new LiveHeadViewer.Box(stripRight + BUTTON_GAP, top, MIC_BUTTON_W, BUTTON_H);
             right = micButton.x() + MIC_BUTTON_W;
         } else if (p.mic()) {
-            micX = x + PART_GAP + DIVIDER_GAP;
-            right = LEFT + textWidth(p, roomForBars) + STRIP_PAD;
+            micX = x + gap;
+            right = LEFT + textWidth(p, look) + STRIP_PAD;
         }
         int hintY = y + HINT_DROP;
         LiveHeadViewer.Box strip = new LiveHeadViewer.Box(left, top,
@@ -141,7 +164,7 @@ record LiveHudLayout(int textY, int labelX, int viewersX, int micX, int barsX, L
             end = inline ? new LiveHeadViewer.Box(right + BUTTON_GAP, top, w, BUTTON_H)
                 : new LiveHeadViewer.Box(left, top + strip.h() + BUTTON_GAP, w, BUTTON_H);
         }
-        int barsX = bars && micX >= 0 ? micX + MIC_W + 3 : -1;
+        int barsX = shown.bars() && micX >= 0 ? micX + MIC_W + 3 : -1;
         return new LiveHudLayout(y, labelX, viewersX, micX, barsX, strip, hintY, micButton, end);
     }
 
