@@ -6,8 +6,8 @@
     "feature",
     "ui"
   ],
-  "title": "Resting at a bed no longer asks twice",
-  "summary": "When you rest at a bed on the train, choosing Main Menu now saves your run and leaves straight away. The \"still in development\" warning is gone.",
+  "title": "Backed up players rest without being asked twice",
+  "summary": "When your items are safely backed up online, resting at a bed on the train no longer asks you to confirm. Without a backup it still checks with you first.",
   "highlights": [],
   "date": "2026-12-19",
   "released": false,
