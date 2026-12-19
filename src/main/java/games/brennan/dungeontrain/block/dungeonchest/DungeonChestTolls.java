@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
+import games.brennan.dungeontrain.provenance.ItemProvenance;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -69,9 +70,11 @@ public record DungeonChestTolls(List<String> lives, List<Paid> paid, long bankCh
         return a.isEmpty() ? b.isEmpty() : ItemStack.isSameItemSameComponents(a, b);
     }
 
+    /** The payment {@code stack} is the item of. Its history doesn't count: it is written in as the item is first held. */
     private static int indexOf(List<Paid> paid, ItemStack stack) {
+        ItemStack plain = ItemProvenance.withoutRecord(stack);
         for (int i = 0; i < paid.size(); i++) {
-            if (ItemStack.matches(paid.get(i).stack(), stack)) return i;
+            if (ItemStack.matches(ItemProvenance.withoutRecord(paid.get(i).stack()), plain)) return i;
         }
         return -1;
     }

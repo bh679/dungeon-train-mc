@@ -86,6 +86,8 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     private void updateButtons() {
         back.visible = menu.page() > 0;
         forward.visible = menu.page() < menu.shownSets() - 1;
+        // A clicked arrow keeps the focus, and with it the lit-up look.
+        if (getFocused() instanceof PageButton && !minecraft.getLastInputType().isKeyboard()) setFocused(null);
         if (!isLockedPage()) {
             if (unlock != null) removeWidget(unlock);
             unlock = null;

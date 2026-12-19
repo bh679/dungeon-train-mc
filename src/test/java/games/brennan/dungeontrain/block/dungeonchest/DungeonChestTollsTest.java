@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
+import games.brennan.dungeontrain.provenance.ItemProvenance;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
@@ -8,6 +9,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,6 +78,15 @@ class DungeonChestTollsTest {
         ItemStack worn = sword();
         worn.setDamageValue(3);
         assertEquals(0, takeSword().settle(List.of(NONE, NONE), List.of(worn, NONE), i -> 0, NOW).bankChange());
+    }
+
+    @Test
+    void aHistoryWrittenWhileHeldDoesNotLoseTheRefund() {
+        ItemStack held = sword();
+        ItemProvenance.claim(held, UUID.randomUUID(), "Steve", 20000, Optional.empty(), 7, 0);
+        DungeonChestTolls back = takeSword().settle(List.of(NONE, NONE), List.of(held, NONE), i -> 0, NOW);
+        assertEquals(20, back.bankChange());
+        assertEquals(List.of(OLD, ""), back.lives());
     }
 
     @Test
