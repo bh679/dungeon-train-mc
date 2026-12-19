@@ -48703,6 +48703,73 @@
       "released": true,
       "released_in": "v0.2562.0",
       "released_at": "2026-12-18T15:12:08Z"
+    },
+    {
+      "id": "far-player-train-return",
+      "version": "0.2564.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "The train finds you again",
+      "summary": "If you wandered far from the train, it could vanish and never come back. Now it returns once you are back by the tracks.",
+      "highlights": [],
+      "addresses": [
+        "train_vanished"
+      ],
+      "pr": 3489,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2564.0",
+      "released_at": "2026-12-18T18:04:29Z"
+    },
+    {
+      "id": "death-flow-fix-1219",
+      "version": "0.2568.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Death screen fix",
+      "summary": "After a death you now carry on where you should, instead of waking up somewhere else.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2568.0",
+      "released_at": "2026-12-18T18:21:17Z"
+    },
+    {
+      "id": "riding-trader-night-invisibility",
+      "version": "0.2567.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Riding Traders hide at night",
+      "summary": "Riding Traders now drink an invisibility potion at night and a bucket of milk at dawn, just like wandering traders.",
+      "highlights": [],
+      "pr": 3492,
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2568.0",
+      "released_at": "2026-12-18T18:21:17Z"
+    },
+    {
+      "id": "something-secret-looks-ahead",
+      "version": "0.2566.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret that looks ahead",
+      "summary": "Something out there now shows you what comes next before you commit.",
+      "highlights": [],
+      "date": "2026-12-18",
+      "released": true,
+      "released_in": "v0.2568.0",
+      "released_at": "2026-12-18T18:21:17Z"
     }
   ]
 }
