@@ -835,6 +835,8 @@
       "chat.dungeontrain.familiar_photo.tributed.3",
       "jade.dungeontrain.photo_frame.photographer",
       "config.jade.plugin_dungeontrain.photo_frame_photographer",
+      "jade.dungeontrain.tribute_tv.next_button",
+      "jade.dungeontrain.tribute_tv.fullscreen_button",
       "item.dungeontrain.shared_photo.by",
       "item.dungeontrain.random_playerphoto",
       "item.dungeontrain.found_photograph",
