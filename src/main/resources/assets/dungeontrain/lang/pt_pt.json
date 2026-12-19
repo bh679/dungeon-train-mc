@@ -6731,6 +6731,8 @@
   "gui.dungeontrain.options.socials.posts": "Posts",
   "gui.dungeontrain.options.socials.waiting": "Ainda sem diretos aqui:\nprimeiro precisamos de mais seguidores",
   "gui.dungeontrain.options.socials.posts_master_off": "Publicações públicas está desligado, por isso nada é publicado",
+  "gui.dungeontrain.options.socials.unproven": "Continua desligado",
+  "gui.dungeontrain.options.socials.unproven.hint": "Não conseguimos confirmar que és tu. Tenta de novo em breve.",
   "gui.dungeontrain.options.socials.twitch.hint": "Diretos do Olho em Direto",
   "gui.dungeontrain.options.socials.youtube.hint": "Diretos do Olho em Direto, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Diretos do Olho em Direto",

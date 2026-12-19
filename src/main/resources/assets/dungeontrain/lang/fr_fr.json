@@ -6731,6 +6731,8 @@
   "gui.dungeontrain.options.socials.posts": "Posts",
   "gui.dungeontrain.options.socials.waiting": "Pas encore de streams ici :\nil nous faut d'abord plus d'abonnés",
   "gui.dungeontrain.options.socials.posts_master_off": "Publications publiques est désactivé, donc rien n'est publié",
+  "gui.dungeontrain.options.socials.unproven": "Toujours désactivé",
+  "gui.dungeontrain.options.socials.unproven.hint": "Impossible de vérifier que c'est bien toi. Réessaie bientôt.",
   "gui.dungeontrain.options.socials.twitch.hint": "Streams de l'Œil en direct",
   "gui.dungeontrain.options.socials.youtube.hint": "Streams de l'Œil en direct, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Streams de l'Œil en direct",

@@ -4750,6 +4750,8 @@
   "gui.dungeontrain.options.socials.posts": "Postări",
   "gui.dungeontrain.options.socials.waiting": "Încă nu transmitem aici:\nmai întâi ne trebuie mai mulți urmăritori",
   "gui.dungeontrain.options.socials.posts_master_off": "Postări publice este oprit, deci nu se postează nimic",
+  "gui.dungeontrain.options.socials.unproven": "Încă oprit",
+  "gui.dungeontrain.options.socials.unproven.hint": "Nu am putut verifica dacă ești tu. Încearcă din nou în curând.",
   "gui.dungeontrain.options.socials.twitch.hint": "Live-uri cu Ochiul Live",
   "gui.dungeontrain.options.socials.youtube.hint": "Live-uri cu Ochiul Live, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Live-uri cu Ochiul Live",

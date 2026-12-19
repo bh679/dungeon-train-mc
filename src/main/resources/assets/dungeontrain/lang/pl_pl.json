@@ -6801,6 +6801,8 @@
   "gui.dungeontrain.options.socials.posts": "Posty",
   "gui.dungeontrain.options.socials.waiting": "Tu jeszcze nie nadajemy:\nnajpierw potrzebujemy więcej obserwujących",
   "gui.dungeontrain.options.socials.posts_master_off": "Publiczne posty są wyłączone, więc nic nie jest publikowane",
+  "gui.dungeontrain.options.socials.unproven": "Nadal wyłączone",
+  "gui.dungeontrain.options.socials.unproven.hint": "Nie udało się sprawdzić, czy to ty. Spróbuj ponownie za chwilę.",
   "gui.dungeontrain.options.socials.twitch.hint": "Streamy z Oka na żywo",
   "gui.dungeontrain.options.socials.youtube.hint": "Streamy z Oka na żywo, rolki",
   "gui.dungeontrain.options.socials.kick.hint": "Streamy z Oka na żywo",

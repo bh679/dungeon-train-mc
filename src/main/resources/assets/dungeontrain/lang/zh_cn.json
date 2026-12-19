@@ -6675,6 +6675,8 @@
   "gui.dungeontrain.options.socials.posts": "帖子",
   "gui.dungeontrain.options.socials.waiting": "这里暂时没有直播：\n我们需要先有更多粉丝",
   "gui.dungeontrain.options.socials.posts_master_off": "公开发布已关闭，因此不会发布任何内容",
+  "gui.dungeontrain.options.socials.unproven": "仍为关闭",
+  "gui.dungeontrain.options.socials.unproven.hint": "我们无法确认是你本人。请稍后再试。",
   "gui.dungeontrain.options.socials.twitch.hint": "直播摄像机的直播",
   "gui.dungeontrain.options.socials.youtube.hint": "直播摄像机的直播、短片",
   "gui.dungeontrain.options.socials.kick.hint": "直播摄像机的直播",

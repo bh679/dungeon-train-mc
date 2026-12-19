@@ -6731,6 +6731,8 @@
   "gui.dungeontrain.options.socials.posts": "Posts",
   "gui.dungeontrain.options.socials.waiting": "Hier nog geen streams:\nwe hebben eerst meer volgers nodig",
   "gui.dungeontrain.options.socials.posts_master_off": "Openbare posts staat uit, dus er wordt niets geplaatst",
+  "gui.dungeontrain.options.socials.unproven": "Nog steeds uit",
+  "gui.dungeontrain.options.socials.unproven.hint": "We konden niet controleren of jij het bent. Probeer het zo nog eens.",
   "gui.dungeontrain.options.socials.twitch.hint": "Live-oog-streams",
   "gui.dungeontrain.options.socials.youtube.hint": "Live-oog-streams, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Live-oog-streams",

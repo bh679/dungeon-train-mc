@@ -6661,6 +6661,8 @@
   "gui.dungeontrain.options.socials.posts": "Post",
   "gui.dungeontrain.options.socials.waiting": "Belum ada siaran di sini:\nkami butuh lebih banyak pengikut dulu",
   "gui.dungeontrain.options.socials.posts_master_off": "Postingan publik mati, jadi tidak ada yang diposting",
+  "gui.dungeontrain.options.socials.unproven": "Masih mati",
+  "gui.dungeontrain.options.socials.unproven.hint": "Kami tidak bisa memastikan ini kamu. Coba lagi nanti.",
   "gui.dungeontrain.options.socials.twitch.hint": "Siaran Live Eye",
   "gui.dungeontrain.options.socials.youtube.hint": "Siaran Live Eye, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Siaran Live Eye",

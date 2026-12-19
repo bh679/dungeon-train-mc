@@ -6801,6 +6801,8 @@
   "gui.dungeontrain.options.socials.posts": "Посты",
   "gui.dungeontrain.options.socials.waiting": "Здесь пока нет стримов:\nсначала нам нужно больше подписчиков",
   "gui.dungeontrain.options.socials.posts_master_off": "Публичные посты выключены, поэтому ничего не публикуется",
+  "gui.dungeontrain.options.socials.unproven": "Всё ещё выключено",
+  "gui.dungeontrain.options.socials.unproven.hint": "Не удалось проверить, что это вы. Попробуйте чуть позже.",
   "gui.dungeontrain.options.socials.twitch.hint": "Стримы Live Eye",
   "gui.dungeontrain.options.socials.youtube.hint": "Стримы Live Eye, ролики",
   "gui.dungeontrain.options.socials.kick.hint": "Стримы Live Eye",

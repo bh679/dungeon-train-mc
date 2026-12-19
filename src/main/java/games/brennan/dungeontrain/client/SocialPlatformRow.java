@@ -50,6 +50,7 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
 
     private final Font font;
     private final SocialPlatform platform;
+    private final Runnable onChange;
     private final Component name;
     private final Component hint;
     private final Tooltip hintTip;
@@ -61,21 +62,22 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
     @Nullable private Boolean shownWaiting;
     @Nullable private Boolean shownMasterOff;
 
-    /** {@code onChange} runs after a switch of this row was flipped and saved. */
+    /** {@code onChange} runs after a switch of this row changed. */
     SocialPlatformRow(Font font, Screen screen, SocialPlatform platform, Runnable onChange) {
         this.font = font;
         this.platform = platform;
+        this.onChange = onChange;
         this.name = Component.literal(platform.displayName());
         this.hint = Component.translatable(platform.hintKey());
         this.hintTip = Tooltip.create(this.hint);
         this.mark = new MarkButton(platform, b -> open(screen, platform));
-        this.streams = toggle(Kind.STREAM, onChange);
-        this.posts = toggle(Kind.POST, onChange);
+        this.streams = toggle(Kind.STREAM);
+        this.posts = toggle(Kind.POST);
         this.widgets = Stream.of(this.mark, this.streams, this.posts).filter(Objects::nonNull).map(AbstractWidget.class::cast).toList();
     }
 
     @Nullable
-    private CycleButton<Boolean> toggle(Kind kind, Runnable onChange) {
+    private CycleButton<Boolean> toggle(Kind kind) {
         if (!platform.has(kind)) return null;
         // "Twitch, Streams" to a screen reader; on screen the column says which it is.
         Component spoken = Component.literal(platform.displayName() + ", ").append(Component.translatable(columnKey(kind)));
@@ -83,7 +85,7 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
                 .displayOnlyValue()
                 .create(0, 0, SWITCH_W, SettingsRowList.CONTROL_H, spoken, (btn, on) -> {
                     ClientDisplayConfig.setSocialsOff(SocialSwitches.with(ClientDisplayConfig.socialsOff(), platform, kind, on));
-                    PublicPostsRelay.syncNow();
+                    PublicPostsRelay.platformSwitched(platform.key(kind), on);
                     onChange.run();
                 });
     }
@@ -96,6 +98,8 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
     public void render(GuiGraphics g, int index, int top, int left, int width, int height,
                        int mouseX, int mouseY, boolean hovered, float partialTick) {
         boolean faded = SocialSwitches.allOff(ClientDisplayConfig.socialsOff(), ClientDisplayConfig.isPublicPosts(), platform);
+        syncValue(streams, Kind.STREAM);
+        syncValue(posts, Kind.POST);
         syncTooltips();
         int y = top + (height - SettingsRowList.CONTROL_H) / 2;
         if (streams != null) streams.setPosition(left + width - SWITCH_W - COLUMN_STEP, y);
@@ -117,6 +121,15 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen != null) mc.screen.setTooltipForNextRenderPass(hintTip.toCharSequence(mc));
         }
+    }
+
+    /** Follow a switch the relay had off (turned off on another computer), or wouldn't turn back on. */
+    private void syncValue(@Nullable CycleButton<Boolean> button, Kind kind) {
+        if (button == null) return;
+        boolean on = SocialSwitches.isOn(ClientDisplayConfig.socialsOff(), platform, kind);
+        if (button.getValue() == on) return;
+        button.setValue(on);
+        onChange.run();
     }
 
     /** Why a switch that says ON does nothing yet: no followers there, or Public posts is off. */

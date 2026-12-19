@@ -6731,6 +6731,8 @@
   "gui.dungeontrain.options.socials.posts": "Post",
   "gui.dungeontrain.options.socials.waiting": "Qui ancora nessuna diretta:\nprima ci servono più follower",
   "gui.dungeontrain.options.socials.posts_master_off": "Post pubblici è disattivato, quindi non viene pubblicato nulla",
+  "gui.dungeontrain.options.socials.unproven": "Ancora disattivato",
+  "gui.dungeontrain.options.socials.unproven.hint": "Non siamo riusciti a verificare che sei tu. Riprova tra poco.",
   "gui.dungeontrain.options.socials.twitch.hint": "Dirette dell'Occhio Live",
   "gui.dungeontrain.options.socials.youtube.hint": "Dirette dell'Occhio Live, Reel",
   "gui.dungeontrain.options.socials.kick.hint": "Dirette dell'Occhio Live",

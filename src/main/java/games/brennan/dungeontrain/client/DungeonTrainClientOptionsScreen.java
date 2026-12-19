@@ -163,6 +163,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
      * the Account tab's relay answer rebuilds every list, which would otherwise scroll away from it.
      */
     @Nullable private ClientOptionsTab.Row focusRow;
+    /** Whether this screen has asked the relay for the Socials switches, once across rebuilds. */
+    private boolean socialsSynced;
     /** When the highlight began; a rebuild carries on the same fade. Unset until the row is first shown. */
     private long focusStartMs = -1;
     /**
@@ -451,6 +453,11 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private SettingsRowList.Entry addSocialPlatforms(SettingsRowList list) {
         OfficialLinks.ensureFetched();
         PublicPostsRelay.fetchWaiting();
+        if (!this.socialsSynced) {
+            // So a platform turned off on another computer shows as off here.
+            this.socialsSynced = true;
+            PublicPostsRelay.syncNow();
+        }
         list.addRow(new SocialPlatformRow.Columns(this.font));
         SettingsRowList.Entry first = null;
         for (SocialPlatform platform : SocialPlatform.values()) {

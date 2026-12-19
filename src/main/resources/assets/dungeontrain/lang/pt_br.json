@@ -6731,6 +6731,8 @@
   "gui.dungeontrain.options.socials.posts": "Posts",
   "gui.dungeontrain.options.socials.waiting": "Ainda sem lives aqui:\nprimeiro precisamos de mais seguidores",
   "gui.dungeontrain.options.socials.posts_master_off": "Posts públicos está desligado, então nada é postado",
+  "gui.dungeontrain.options.socials.unproven": "Continua desligado",
+  "gui.dungeontrain.options.socials.unproven.hint": "Não conseguimos confirmar que é você. Tente de novo em breve.",
   "gui.dungeontrain.options.socials.twitch.hint": "Lives do Olho ao Vivo",
   "gui.dungeontrain.options.socials.youtube.hint": "Lives do Olho ao Vivo, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Lives do Olho ao Vivo",

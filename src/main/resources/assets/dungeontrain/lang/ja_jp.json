@@ -6661,6 +6661,8 @@
   "gui.dungeontrain.options.socials.posts": "投稿",
   "gui.dungeontrain.options.socials.waiting": "ここではまだ配信していません：\nまずはフォロワーを増やす必要があります",
   "gui.dungeontrain.options.socials.posts_master_off": "公開投稿がオフなので、何も投稿されません",
+  "gui.dungeontrain.options.socials.unproven": "まだオフです",
+  "gui.dungeontrain.options.socials.unproven.hint": "本人確認ができませんでした。しばらくしてからもう一度試してください。",
   "gui.dungeontrain.options.socials.twitch.hint": "ライブアイの配信",
   "gui.dungeontrain.options.socials.youtube.hint": "ライブアイの配信、リール",
   "gui.dungeontrain.options.socials.kick.hint": "ライブアイの配信",

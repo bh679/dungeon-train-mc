@@ -6731,6 +6731,8 @@
   "gui.dungeontrain.options.socials.posts": "Beiträge",
   "gui.dungeontrain.options.socials.waiting": "Hier noch keine Streams:\nerst brauchen wir mehr Follower",
   "gui.dungeontrain.options.socials.posts_master_off": "Öffentliche Beiträge sind aus, also wird nichts gepostet",
+  "gui.dungeontrain.options.socials.unproven": "Bleibt aus",
+  "gui.dungeontrain.options.socials.unproven.hint": "Wir konnten nicht prüfen, ob du es bist. Versuch es gleich noch mal.",
   "gui.dungeontrain.options.socials.twitch.hint": "Live-Auge-Streams",
   "gui.dungeontrain.options.socials.youtube.hint": "Live-Auge-Streams, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Live-Auge-Streams",

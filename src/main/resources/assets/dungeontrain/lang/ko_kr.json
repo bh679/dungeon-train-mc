@@ -6661,6 +6661,8 @@
   "gui.dungeontrain.options.socials.posts": "게시물",
   "gui.dungeontrain.options.socials.waiting": "아직 여기서는 방송하지 않아요:\n먼저 팔로워가 더 필요해요",
   "gui.dungeontrain.options.socials.posts_master_off": "공개 게시물이 꺼져 있어 아무것도 게시되지 않습니다",
+  "gui.dungeontrain.options.socials.unproven": "아직 꺼져 있음",
+  "gui.dungeontrain.options.socials.unproven.hint": "본인인지 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
   "gui.dungeontrain.options.socials.twitch.hint": "라이브 아이 방송",
   "gui.dungeontrain.options.socials.youtube.hint": "라이브 아이 방송, 릴스",
   "gui.dungeontrain.options.socials.kick.hint": "라이브 아이 방송",

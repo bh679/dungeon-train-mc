@@ -4686,6 +4686,8 @@
   "gui.dungeontrain.options.socials.posts": "Posts",
   "gui.dungeontrain.options.socials.waiting": "No streams here yet:\nwe need more followers first",
   "gui.dungeontrain.options.socials.posts_master_off": "Public posts is off, so nothing is posted",
+  "gui.dungeontrain.options.socials.unproven": "Still off",
+  "gui.dungeontrain.options.socials.unproven.hint": "We couldn't check it's you. Try again soon.",
   "gui.dungeontrain.options.socials.twitch.hint": "Live Eye streams",
   "gui.dungeontrain.options.socials.youtube.hint": "Live Eye streams, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Live Eye streams",

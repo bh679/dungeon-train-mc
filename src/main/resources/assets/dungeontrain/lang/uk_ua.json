@@ -4747,6 +4747,8 @@
   "gui.dungeontrain.options.socials.posts": "Дописи",
   "gui.dungeontrain.options.socials.waiting": "Тут поки немає стримів:\nспершу нам потрібно більше підписників",
   "gui.dungeontrain.options.socials.posts_master_off": "Публічні дописи вимкнено, тож нічого не публікується",
+  "gui.dungeontrain.options.socials.unproven": "Досі вимкнено",
+  "gui.dungeontrain.options.socials.unproven.hint": "Не вдалося перевірити, що це ти. Спробуй трохи пізніше.",
   "gui.dungeontrain.options.socials.twitch.hint": "Стрими Ока наживо",
   "gui.dungeontrain.options.socials.youtube.hint": "Стрими Ока наживо, ролики",
   "gui.dungeontrain.options.socials.kick.hint": "Стрими Ока наживо",

@@ -6731,6 +6731,8 @@
   "gui.dungeontrain.options.socials.posts": "Posts",
   "gui.dungeontrain.options.socials.waiting": "Aquí aún no hay transmisiones:\nprimero necesitamos más seguidores",
   "gui.dungeontrain.options.socials.posts_master_off": "Publicaciones públicas está desactivado, así que no se publica nada",
+  "gui.dungeontrain.options.socials.unproven": "Sigue desactivado",
+  "gui.dungeontrain.options.socials.unproven.hint": "No pudimos comprobar que eres tú. Inténtalo de nuevo en un rato.",
   "gui.dungeontrain.options.socials.twitch.hint": "Transmisiones del Ojo",
   "gui.dungeontrain.options.socials.youtube.hint": "Transmisiones del Ojo, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Transmisiones del Ojo",

@@ -6661,6 +6661,8 @@
   "gui.dungeontrain.options.socials.posts": "Bài đăng",
   "gui.dungeontrain.options.socials.waiting": "Chưa có stream ở đây:\nchúng mình cần thêm người theo dõi đã",
   "gui.dungeontrain.options.socials.posts_master_off": "Bài đăng công khai đang tắt nên không có gì được đăng",
+  "gui.dungeontrain.options.socials.unproven": "Vẫn đang tắt",
+  "gui.dungeontrain.options.socials.unproven.hint": "Chúng mình chưa xác nhận được đó là bạn. Hãy thử lại sau.",
   "gui.dungeontrain.options.socials.twitch.hint": "Stream từ Mắt Trực Tiếp",
   "gui.dungeontrain.options.socials.youtube.hint": "Stream từ Mắt Trực Tiếp, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Stream từ Mắt Trực Tiếp",

@@ -6661,6 +6661,8 @@
   "gui.dungeontrain.options.socials.posts": "โพสต์",
   "gui.dungeontrain.options.socials.waiting": "ยังไม่มีสตรีมที่นี่:\nเราต้องมีผู้ติดตามมากกว่านี้ก่อน",
   "gui.dungeontrain.options.socials.posts_master_off": "โพสต์สาธารณะปิดอยู่ จึงไม่มีการโพสต์อะไร",
+  "gui.dungeontrain.options.socials.unproven": "ยังปิดอยู่",
+  "gui.dungeontrain.options.socials.unproven.hint": "เราตรวจสอบไม่ได้ว่าเป็นคุณ ลองใหม่อีกครั้งในอีกสักครู่",
   "gui.dungeontrain.options.socials.twitch.hint": "สตรีมจากไลฟ์อาย",
   "gui.dungeontrain.options.socials.youtube.hint": "สตรีมจากไลฟ์อาย, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "สตรีมจากไลฟ์อาย",

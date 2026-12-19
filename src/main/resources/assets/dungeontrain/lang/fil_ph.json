@@ -6661,6 +6661,8 @@
   "gui.dungeontrain.options.socials.posts": "Posts",
   "gui.dungeontrain.options.socials.waiting": "Wala pang stream dito:\nkailangan muna namin ng mas maraming follower",
   "gui.dungeontrain.options.socials.posts_master_off": "Naka-off ang Mga pampublikong post, kaya walang napo-post",
+  "gui.dungeontrain.options.socials.unproven": "Naka-off pa rin",
+  "gui.dungeontrain.options.socials.unproven.hint": "Hindi namin makumpirmang ikaw ito. Subukan ulit mamaya.",
   "gui.dungeontrain.options.socials.twitch.hint": "Mga stream ng Live Eye",
   "gui.dungeontrain.options.socials.youtube.hint": "Mga stream ng Live Eye, Reels",
   "gui.dungeontrain.options.socials.kick.hint": "Mga stream ng Live Eye",

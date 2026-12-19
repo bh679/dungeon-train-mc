@@ -6675,6 +6675,8 @@
   "gui.dungeontrain.options.socials.posts": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a80811cf68891506"},
   "gui.dungeontrain.options.socials.waiting": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7f470fb3002a7337"},
   "gui.dungeontrain.options.socials.posts_master_off": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "894fed2c1514b06e"},
+  "gui.dungeontrain.options.socials.unproven": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7732400e90d66bc6"},
+  "gui.dungeontrain.options.socials.unproven.hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "099f249948b84c69"},
   "gui.dungeontrain.options.socials.twitch.hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b51d716b067516b5"},
   "gui.dungeontrain.options.socials.youtube.hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d37f824e67d9b086"},
   "gui.dungeontrain.options.socials.kick.hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b51d716b067516b5"},

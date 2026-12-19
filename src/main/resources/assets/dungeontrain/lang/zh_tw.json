@@ -6675,6 +6675,8 @@
   "gui.dungeontrain.options.socials.posts": "貼文",
   "gui.dungeontrain.options.socials.waiting": "這裡暫時沒有直播：\n我們需要先有更多粉絲",
   "gui.dungeontrain.options.socials.posts_master_off": "公開貼文已關閉，因此不會發布任何內容",
+  "gui.dungeontrain.options.socials.unproven": "仍為關閉",
+  "gui.dungeontrain.options.socials.unproven.hint": "我們無法確認是你本人。請稍後再試。",
   "gui.dungeontrain.options.socials.twitch.hint": "直播之眼的直播",
   "gui.dungeontrain.options.socials.youtube.hint": "直播之眼的直播、短片",
   "gui.dungeontrain.options.socials.kick.hint": "直播之眼的直播",

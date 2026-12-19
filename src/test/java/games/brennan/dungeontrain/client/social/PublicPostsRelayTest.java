@@ -68,9 +68,9 @@ class PublicPostsRelayTest {
 
     @Test
     void sendsTheSwitchesThatAreOffAndOnlyOnesItKnows() {
-        assertEquals("{\"uuid\":\"u\",\"on\":true,\"off\":[]}", PublicPostsRelay.switchesBody("u", true, List.of()).toString());
+        assertEquals("{\"uuid\":\"u\",\"on\":true,\"off\":[]}", SwitchSync.body("u", true, List.of()).toString());
         assertEquals("{\"uuid\":\"u\",\"on\":false,\"off\":[\"kick:stream\",\"discord:post\"]}",
-            PublicPostsRelay.switchesBody("u", false, List.of("discord:post", "mastodon:post", "kick:stream", "kick:post")).toString());
+            SwitchSync.body("u", false, List.of("discord:post", "mastodon:post", "kick:stream", "kick:post")).toString());
     }
 
     @Test
