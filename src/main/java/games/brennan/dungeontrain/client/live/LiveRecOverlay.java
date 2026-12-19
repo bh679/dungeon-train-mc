@@ -165,7 +165,7 @@ public final class LiveRecOverlay {
             viewers.isEmpty() ? -1 : font.width(viewers), LiveMic.enabled(), LiveMic.on() && LiveMic.transmitting(),
             screen, live.postMortem() ? font.width(END_STREAM) : 0, screen ? null : LivePillSlot.bounds(guiW),
             LiveHeadViewer.streamerBoxLeft(mc));
-        List<FormattedCharSequence> hint = micHintShowing()
+        List<FormattedCharSequence> hint = !screen && micHintShowing()
             ? font.split(Component.translatable("gui.dungeontrain.live.mic_hint", LiveMicHotkeys.toggleKeyName()),
                 LiveHudLayout.hintWidth(parts))
             : List.of();
@@ -182,7 +182,7 @@ public final class LiveRecOverlay {
         int y = at.textY();
         long now = System.currentTimeMillis();
         LiveHudStyle.corners(g, g.guiWidth(), g.guiHeight());
-        LiveHudStyle.strip(g, at.strip());
+        LiveHudStyle.card(g, at.strip());
         if (dotOn(now)) recordDot(g, LiveHudLayout.LEFT, y);
         g.drawString(font, LABEL, at.labelX(), y, LiveHudStyle.WHITE, true);
         if (at.timeX() >= 0) {
@@ -305,7 +305,7 @@ public final class LiveRecOverlay {
 
     private static void endStreamButton(GuiGraphics g, Font font, LiveHeadViewer.Box b, double[] mouse) {
         LiveHudStyle.button(g, b, LiveStreamSettingsButton.contains(b, mouse[0], mouse[1]), true);
-        g.drawString(font, END_STREAM, b.x() + LiveHudLayout.END_PAD_X, b.y() + 5, END_TEXT, true);
+        g.drawString(font, END_STREAM, b.x() + LiveHudLayout.END_PAD_X, b.y() + LiveHudLayout.STRIP_PAD, END_TEXT, true);
     }
 
     /** A click on the End Stream button ends the post-mortem stream and goes no further. */

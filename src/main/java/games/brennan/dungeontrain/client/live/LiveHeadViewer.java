@@ -62,7 +62,7 @@ public final class LiveHeadViewer {
 
     /** Gap from the screen edge, level with the viewfinder's status line and inside its corners. */
     static final int EDGE = 16;
-    static final int BORDER = 1;
+    static final int BORDER = 2;
     /** Viewers run one to two segments behind; this is the far end, plus upload slack. */
     static final int SEGMENTS_BEHIND = 2;
     static final long UPLOAD_SLACK_MS = 2_000;
@@ -221,7 +221,7 @@ public final class LiveHeadViewer {
                 LiveFeedSource source = pane.second() ? other : own;
                 LiveFeedSource.Frame frame = frames[i];
                 // Only the streamer's own pane carries the "Live in" countdown.
-                clipped(g, StreamerBoxOcclusion.Rect.of(pane.box(), BORDER + 1), behind,
+                clipped(g, StreamerBoxOcclusion.Rect.of(pane.box(), BORDER), behind,
                     () -> draw(g, source, frame, pane.box(), !pane.second(), mc.player.tickCount, partial));
             }
             Box lowest = panes.get(panes.size() - 1).box();

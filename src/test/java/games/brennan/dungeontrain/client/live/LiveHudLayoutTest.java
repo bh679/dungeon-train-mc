@@ -79,23 +79,19 @@ class LiveHudLayoutTest {
     @Test
     void afterDeathTheButtonsTouchNothing() throws Exception {
         for (Lang lang : langs()) for (int gui : WIDTHS) for (boolean mic : new boolean[] {false, true}) {
-            for (boolean hint : new boolean[] {false, true}) {
-                Box box = LiveHeadViewer.layout(gui, 80);
-                var p = new LiveHudLayout.Parts(lang.label(), width("2:05:33"), width("1,204"), mic, false, true, lang.end(), null, box.x());
-                LiveHudLayout at = place(p, hint ? lang.hint() : 0);
-                String what = lang.code() + " " + gui + " mic=" + mic + " hint=" + hint;
-                Box end = at.endStream();
-                assertFalse(overlap(end, box), "End Stream over the box: " + what);
-                assertTrue(at.strip().y() >= 18, "clear of the page title: " + what);
-                // Beside the line it may lie on the hint's wider strip, never on the hint's text; below, on neither.
-                if (end.y() > at.textY()) assertFalse(overlap(end, at.strip()), "End Stream over the line: " + what);
-                else assertTrue(!hint || at.hintY() >= end.y() + end.h() - 2, "End Stream over the hint: " + what);
-                assertTrue(end.x() + end.w() <= gui, "on screen: " + what);
-                if (!mic) continue;
-                assertFalse(overlap(at.micButton(), end), "End Stream over the mic: " + what);
-                assertFalse(overlap(at.micButton(), box), "mic over the box: " + what);
-                assertTrue(at.hintY() >= at.micButton().y() + at.micButton().h() - 2, "hint behind the mic: " + what);
-            }
+            Box box = LiveHeadViewer.layout(gui, 80);
+            var p = new LiveHudLayout.Parts(lang.label(), width("2:05:33"), width("1,204"), mic, false, true, lang.end(), null, box.x());
+            LiveHudLayout at = place(p, 0);
+            String what = lang.code() + " " + gui + " mic=" + mic;
+            Box end = at.endStream();
+            assertFalse(overlap(end, box), "End Stream over the box: " + what);
+            assertTrue(at.strip().y() >= 18, "clear of the page title: " + what);
+            assertFalse(overlap(end, at.strip()), "End Stream over the line: " + what);
+            assertTrue(end.x() + end.w() <= gui, "on screen: " + what);
+            if (!mic) continue;
+            assertFalse(overlap(at.micButton(), end), "End Stream over the mic: " + what);
+            assertFalse(overlap(at.micButton(), at.strip()), "mic over the line: " + what);
+            assertFalse(overlap(at.micButton(), box), "mic over the box: " + what);
         }
     }
 
@@ -104,8 +100,40 @@ class LiveHudLayoutTest {
         var wide = LivePillSlot.bounds(480, 240);
         var narrow = LivePillSlot.bounds(480, 100);
         assertEquals(LiveHudLayout.TOP, place(parts(narrow, false, false), 0).textY());
-        assertEquals(26, place(parts(wide, false, false), 0).textY());
+        int under = wide.bottom() + LivePillSlot.GAP + LiveHudLayout.STRIP_PAD;
+        assertEquals(under, place(parts(wide, false, false), 0).textY());
         assertEquals(LiveHudLayout.TOP, place(parts(wide, false, true), 0).textY(), "no tag over a screen");
+    }
+
+    /** The approved drawing, 1920x1080 at GUI scale 4 (480x270), with Minecraft's own text widths. */
+    @Test
+    void theLineSitsWhereItWasDesigned() {
+        int live = 22, box = LiveHeadViewer.layout(480, 80).x();
+        var tag = LivePillSlot.bounds(480, 118);
+        assertEquals(384, box);
+        var onAir = place(new LiveHudLayout.Parts(live, 26, 12, true, true, false, 0, tag, box), 0);
+        assertEquals(new Box(11, 11, 147, 17), onAir.strip());
+        assertEquals(16, onAir.textY());
+        assertEquals(27, onAir.labelX());
+        assertEquals(60, onAir.timeX());
+        assertEquals(97, onAir.viewersX());
+        assertEquals(134, onAir.micX());
+        assertTrue(onAir.barsX() > 0);
+        var hint = place(new LiveHudLayout.Parts(live, 20, 6, true, false, false, 0, tag, box), 138);
+        assertEquals(new Box(11, 11, 148, 30), hint.strip());
+        assertEquals(29, hint.hintY());
+        var inventory = place(new LiveHudLayout.Parts(live, 26, 12, true, false, true, 0, null, box), 0);
+        assertEquals(11, inventory.strip().y());
+        assertEquals(new Box(inventory.strip().x() + inventory.strip().w() + 3, 11, 17, 17), inventory.micButton());
+    }
+
+    /** At 427 wide the bars make way, and the line stays in the corner. */
+    @Test
+    void aSmallerWindowLosesTheBarsBeforeTheLineDrops() {
+        var at = place(new LiveHudLayout.Parts(22, 26, 12, true, true, false, 0, LivePillSlot.bounds(427, 118),
+            LiveHeadViewer.layout(427, 80).x()), 0);
+        assertEquals(LiveHudLayout.TOP, at.textY());
+        assertEquals(-1, at.barsX());
     }
 
     @Test

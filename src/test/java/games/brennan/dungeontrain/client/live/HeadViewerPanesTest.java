@@ -248,7 +248,7 @@ final class HeadViewerPanesTest {
     @Test
     @DisplayName("a window too short for two panes and the takeover button: one pane, the chosen or the first")
     void shortWindowShowsOnePane() {
-        // 160 wide: 90 tall each; lifted to y 8, the second ends at 8+90+2+3+90 = 193, button to 193+1+3+20 = 217.
+        // 160 wide: 90 tall each; lifted to y 5, the second ends at 5+90+4+3+90 = 192, button to 192+2+3+20 = 217.
         assertTrue(HeadViewerPanes.twoFit(480, 217, 160, false, 16f / 9f, 16f / 9f));
         assertFalse(HeadViewerPanes.twoFit(480, 216, 160, false, 16f / 9f, 16f / 9f));
         assertFalse(HeadViewerPanes.twoFit(480, 2000, 160, true, 16f / 9f, 16f / 9f), "largest size never stacks");
@@ -268,7 +268,7 @@ final class HeadViewerPanesTest {
             List<HeadViewerPanes.Pane> panes = HeadViewerPanes.panes(480, guiH, 160, true, false, BOTH);
             assertEquals(2, panes.size());
             LiveHeadViewer.Box first = panes.get(0).box(), second = panes.get(1).box();
-            assertEquals(LiveHeadViewer.EDGE - Math.max(0, 225 - guiH), first.y(), "at " + guiH);
+            assertEquals(LiveHeadViewer.EDGE - Math.max(0, 228 - guiH), first.y(), "at " + guiH);
             assertEquals(first.y() + first.h() + 2 * LiveHeadViewer.BORDER + HeadViewerPanes.GAP, second.y());
         }
     }

@@ -59,7 +59,7 @@ final class HeadViewerCaption {
         int x0 = b.x() - LiveHeadViewer.BORDER;
         int x1 = b.x() + b.w() + LiveHeadViewer.BORDER;
         int top = b.y() + b.h() + LiveHeadViewer.BORDER;
-        g.fill(x0, top, x1, top + HEIGHT, LiveHudStyle.STRIP);
+        LiveHudStyle.card(g, new LiveHeadViewer.Box(x0, top, x1 - x0, HEIGHT));
         // Shrunk to fit a narrow box, so a long name is never cut off.
         int room = (x1 - x0) - 2 * PAD_X - DOT - DOT_GAP;
         float scale = Math.max(0.1f, Math.min(1f, room / (float) Math.max(1, font.width(text))));

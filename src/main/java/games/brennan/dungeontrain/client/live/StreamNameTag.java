@@ -27,7 +27,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
 /**
- * "<b>Name</b> is live", top-middle in white and grey on a dark notched strip with a pulsing green
+ * "Name is live", top-middle in white and grey on the HUD's card ({@link LiveHudStyle#card}) with a pulsing green
  * dot before it ("… is live with chat disabled" when the streamer has Live chat off).
  *
  * <p>It goes into the small capture target after the main frame is blitted down and before it is
@@ -51,15 +51,13 @@ public final class StreamNameTag {
     static final int TOP_OFFSET = 5;
     static final String LABEL_KEY = "gui.dungeontrain.live.name_tag";
     static final String LABEL_CHAT_OFF_KEY = "gui.dungeontrain.live.name_tag.chat_off";
-    /** A faint lift inside the strip's edge. */
-    private static final int SHEEN = 0x10FFFFFF;
     /** The live dot's colour, without alpha — the pulse supplies that. */
     static final int DOT_RGB = 0x3DDC7B;
     /** GUI pixels between the dot+name group and the pill's ends / top and bottom. */
     static final int PAD_X = 6;
-    static final int PAD_Y = 3;
-    /** Glyph height in GUI pixels, descenders included. */
-    static final int GLYPH_H = 8;
+    static final int PAD_Y = 4;
+    /** A capital's height in GUI pixels. */
+    static final int GLYPH_H = 7;
     /** The square dot's side and its gap to the name, in GUI pixels. */
     static final int DOT_SIZE = 4;
     static final int DOT_GAP = 4;
@@ -234,7 +232,7 @@ public final class StreamNameTag {
         }
     }
 
-    /** The strip and the dot in target pixels, then the name in GUI pixels. */
+    /** The card and the dot in target pixels, then the name in GUI pixels. */
     private static void draw(GuiGraphics graphics, Font font, Component label, int targetW, float scale) {
         float groupW = groupGuiWidth(font, label) * scale;
         int pillW = Math.round(groupW + 2 * PAD_X * scale);
@@ -242,8 +240,7 @@ public final class StreamNameTag {
         int pillX = (targetW - pillW) / 2;
         int pillY = Math.round(TOP_OFFSET * scale);
         int line = Math.max(1, Math.round(scale));
-        LiveHudStyle.notched(graphics, pillX, pillY, pillW, pillH, line, LiveHudStyle.STRIP);
-        graphics.fill(pillX + line, pillY + line, pillX + pillW - line, pillY + pillH - line, SHEEN);
+        LiveHudStyle.card(graphics, pillX, pillY, pillW, pillH, line);
 
         float groupX = (targetW - groupW) / 2f;
         int dot = Math.round(DOT_SIZE * scale);
@@ -259,12 +256,12 @@ public final class StreamNameTag {
     }
 
     /**
-     * "<b>name</b> is live", or "<b>name</b> is live with chat disabled" when {@code chatOff}, in the
+     * "name is live", or "name is live with chat disabled" when {@code chatOff}, in the
      * streamer's language. Whole sentences per key so each language keeps its own word order.
      */
     static Component label(String name, boolean chatOff) {
         return Component.translatable(chatOff ? LABEL_CHAT_OFF_KEY : LABEL_KEY,
-            Component.literal(name).withStyle(ChatFormatting.BOLD, ChatFormatting.WHITE));
+            Component.literal(name).withStyle(ChatFormatting.WHITE));
     }
 
     /**

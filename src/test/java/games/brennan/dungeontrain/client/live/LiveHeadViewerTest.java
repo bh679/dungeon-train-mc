@@ -47,9 +47,9 @@ class LiveHeadViewerTest {
         LiveHeadViewer.Box b = LiveHeadViewer.layout(480, 160); // x 304..464, y 16..106
         assertTrue(LiveHeadViewer.contains(b, 304, 16));
         assertTrue(LiveHeadViewer.contains(b, 400, 50));
-        assertTrue(LiveHeadViewer.contains(b, 303, 15), "the 1-pixel border counts");
-        assertFalse(LiveHeadViewer.contains(b, 302, 50));
-        assertFalse(LiveHeadViewer.contains(b, 400, 107 + LiveHeadViewer.BORDER));
+        assertTrue(LiveHeadViewer.contains(b, 302, 14), "the 2-pixel border counts");
+        assertFalse(LiveHeadViewer.contains(b, 301, 50));
+        assertFalse(LiveHeadViewer.contains(b, 400, 106 + LiveHeadViewer.BORDER));
     }
 
     @Test

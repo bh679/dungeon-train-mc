@@ -25,8 +25,8 @@ record LiveHudLayout(int textY, int labelX, int timeX, int viewersX, int micX, i
     /** The top after death: the death and Perks pages put a title where the line would be. */
     static final int TOP_DEAD = 26;
     /** The strip reaches this far past the text. */
-    static final int STRIP_PAD = 4;
-    static final int STRIP_H = 14;
+    static final int STRIP_PAD = 5;
+    static final int STRIP_H = 17;
     static final int DOT_W = 11;
     /** Either side of a divider: after the part before it, and before the part after it. */
     static final int PART_GAP = 5;
@@ -35,12 +35,14 @@ record LiveHudLayout(int textY, int labelX, int timeX, int viewersX, int micX, i
     static final int EYE_W = 14;
     static final int MIC_W = 7;
     /** The five level bars right of the mic, and the gap before them. */
-    static final int BARS_W = 13;
-    static final int MIC_BUTTON_W = 16;
-    static final int BUTTON_H = 18;
-    static final int END_PAD_X = 6;
-    static final int BUTTON_GAP = 6;
+    static final int BARS_W = 12;
+    static final int MIC_BUTTON_W = 17;
+    static final int BUTTON_H = STRIP_H;
+    static final int END_PAD_X = 5;
+    static final int BUTTON_GAP = 3;
     static final int HINT_LINE_H = 10;
+    /** From the line's text down to the hint's. */
+    static final int HINT_DROP = 13;
     /** Clear space kept between the strip and the name tag or the pinned box. */
     static final int CLEAR = 6;
     /** A hint is never wrapped narrower than this. */
@@ -68,39 +70,44 @@ record LiveHudLayout(int textY, int labelX, int timeX, int viewersX, int micX, i
         return w;
     }
 
-    private static boolean fits(Parts p, boolean time, boolean bars) {
-        return LEFT + textWidth(p, time, bars) + STRIP_PAD <= p.boxLeft() - CLEAR;
+    /** The line, with whatever follows it on its row, ends clear of {@code limit}. */
+    private static boolean fits(Parts p, boolean time, boolean bars, float limit) {
+        return LEFT + textWidth(p, time, bars) + STRIP_PAD + CLEAR <= limit;
     }
 
     private static boolean timeFits(Parts p) {
-        return fits(p, true, false);
+        return fits(p, true, false, p.boxLeft());
     }
 
-    private static boolean barsFit(Parts p) {
-        return fits(p, true, true);
-    }
-
-    /** True when the line cannot sit beside the name tag; counted with the bars, so their coming and going never moves it. */
-    private static boolean drops(Parts p) {
+    /** True when the line, without its bars, has room beside the name tag. Never counts the bars, so their coming and going never moves it. */
+    private static boolean besideTag(Parts p) {
         if (p.tag() == null || p.screen()) return false;
         int end = p.endW() > 0 ? BUTTON_GAP + p.endW() + 2 * END_PAD_X : 0;
-        return LEFT + textWidth(p, timeFits(p), barsFit(p)) + STRIP_PAD + end + CLEAR > p.tag().left();
+        return fits(p, timeFits(p), false, p.tag().left() - end);
     }
 
-    /** The widest a hint line may be, so its strip stays clear of whatever sits right of the line. */
+    private static boolean drops(Parts p) {
+        return p.tag() != null && !p.screen() && !besideTag(p);
+    }
+
+    /** What the line must stay left of: the name tag when it sits beside it, else the pinned box. */
+    private static float limit(Parts p) {
+        return besideTag(p) ? p.tag().left() : p.boxLeft();
+    }
+
+    /** The widest a hint line may be, so its card stays clear of whatever sits right of the line. */
     static int hintWidth(Parts p) {
-        boolean besideTag = p.tag() != null && !p.screen() && !drops(p);
-        float limit = besideTag ? p.tag().left() : p.boxLeft();
-        return Math.max(HINT_MIN_W, (int) limit - CLEAR - STRIP_PAD - LEFT);
+        return Math.max(HINT_MIN_W, (int) limit(p) - CLEAR - STRIP_PAD - LEFT);
     }
 
-    /** Places everything; {@code hintW} and {@code hintLines} are the wrapped hint's size (0 lines for none). */
+    /** Places everything; {@code hintW} and {@code hintLines} are the wrapped hint's size (0 lines for none; never over a screen). */
     static LiveHudLayout of(Parts p, int hintW, int hintLines) {
         int y = drops(p) ? p.tag().bottom() + LivePillSlot.GAP + STRIP_PAD
             : p.screen() && p.endW() > 0 ? TOP_DEAD : TOP;
         int labelX = LEFT + DOT_W;
         boolean time = timeFits(p);
-        boolean bars = p.bars() && barsFit(p);
+        boolean roomForBars = time && fits(p, time, true, limit(p));
+        boolean bars = p.bars() && roomForBars;
         int x = labelX + p.labelW();
         int timeX = -1;
         if (time) {
@@ -112,32 +119,30 @@ record LiveHudLayout(int textY, int labelX, int timeX, int viewersX, int micX, i
             viewersX = x + PART_GAP + DIVIDER_GAP;
             x = viewersX + EYE_W + p.viewersW();
         }
-        int micX = -1;
-        LiveHeadViewer.Box micButton = null;
+        int top = y - STRIP_PAD;
+        int left = LEFT - STRIP_PAD;
         int stripRight = LEFT + textWidth(p, time, bars) + STRIP_PAD;
         int right = stripRight;
+        int micX = -1;
+        LiveHeadViewer.Box micButton = null;
         if (p.mic() && p.screen()) {
-            micButton = new LiveHeadViewer.Box(stripRight + BUTTON_GAP / 2, y - 5, MIC_BUTTON_W, BUTTON_H);
+            micButton = new LiveHeadViewer.Box(stripRight + BUTTON_GAP, top, MIC_BUTTON_W, BUTTON_H);
             right = micButton.x() + MIC_BUTTON_W;
         } else if (p.mic()) {
             micX = x + PART_GAP + DIVIDER_GAP;
-            right = LEFT + textWidth(p, time, barsFit(p)) + STRIP_PAD;
+            right = LEFT + textWidth(p, time, roomForBars) + STRIP_PAD;
         }
-
-        // Under the buttons, when there are any, so the hint never runs behind them.
-        boolean endInline = p.endW() > 0 && right + BUTTON_GAP + p.endW() + 2 * END_PAD_X + CLEAR <= p.boxLeft();
-        boolean buttons = micButton != null || endInline;
-        int hintY = y + (buttons ? 16 : 12);
-        LiveHeadViewer.Box strip = new LiveHeadViewer.Box(LEFT - STRIP_PAD, y - STRIP_PAD,
-            (hintLines > 0 ? Math.max(stripRight, LEFT + hintW + STRIP_PAD) : stripRight) - (LEFT - STRIP_PAD),
-            hintLines > 0 ? hintY + hintLines * HINT_LINE_H - (y - STRIP_PAD) : STRIP_H);
+        int hintY = y + HINT_DROP;
+        LiveHeadViewer.Box strip = new LiveHeadViewer.Box(left, top,
+            (hintLines > 0 ? Math.max(stripRight, LEFT + hintW + STRIP_PAD) : stripRight) - left,
+            hintLines > 0 ? hintY + hintLines * HINT_LINE_H + 2 - top : STRIP_H);
 
         LiveHeadViewer.Box end = null;
         if (p.endW() > 0) {
             int w = p.endW() + 2 * END_PAD_X;
-            int rowBottom = Math.max(strip.y() + strip.h(), buttons ? y - 5 + BUTTON_H : 0);
-            end = endInline ? new LiveHeadViewer.Box(right + BUTTON_GAP, y - 5, w, BUTTON_H)
-                : new LiveHeadViewer.Box(LEFT - STRIP_PAD, rowBottom + 3, w, BUTTON_H);
+            boolean inline = hintLines == 0 && right + BUTTON_GAP + w + CLEAR <= limit(p);
+            end = inline ? new LiveHeadViewer.Box(right + BUTTON_GAP, top, w, BUTTON_H)
+                : new LiveHeadViewer.Box(left, top + strip.h() + BUTTON_GAP, w, BUTTON_H);
         }
         int barsX = bars && micX >= 0 ? micX + MIC_W + 3 : -1;
         return new LiveHudLayout(y, labelX, timeX, viewersX, micX, barsX, strip, hintY, micButton, end);

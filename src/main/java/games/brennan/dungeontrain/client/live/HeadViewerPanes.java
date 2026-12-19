@@ -28,7 +28,7 @@ public final class HeadViewerPanes {
     /** Space between the two panes; the same as the gap to the screen edge. */
     static final int GAP = 3;
     /** Two panes may sit this much nearer the screen's top than one, where the window is too short otherwise. */
-    static final int MAX_LIFT = 8;
+    static final int MAX_LIFT = 11;
     /** Space between the first pane's caption and the second pane. */
     static final int CAPTION_GAP = 2;
     /** How long a click is held waiting for the server to write it onto the worn TV. */

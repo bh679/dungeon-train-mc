@@ -70,6 +70,8 @@ public final class LiveFeedClientConfig {
     /** The pinned feed's sizes, as fractions of {@code headViewerWidth}: two smaller, normal, one bigger. */
     static final float[] HEAD_VIEWER_SIZES = {0.5f, 0.75f, 1f, 1.5f};
     static final int NORMAL_SIZE = 2;
+    /** The streamer's own box starts at the smallest: it covers their game. */
+    static final int STREAMING_SIZE = 0;
 
     /** The Options → Stream video sizes, as broadcast widths: 360p, 480p, 540p, 720p, 1080p (all even). */
     static final List<Integer> CAPTURE_SIZES = List.of(640, 854, 960, 1280, 1920);
@@ -194,7 +196,8 @@ public final class LiveFeedClientConfig {
             .defineInRange("headViewerSizeWatching", NORMAL_SIZE, 0, HEAD_VIEWER_SIZES.length - 1);
         HEAD_VIEWER_SIZE_STREAMING = b
             .comment("Pinned feed size while you stream (wearing the camcorder) — smaller by default, since it covers your own view. Same scale as headViewerSizeWatching.")
-            .defineInRange("headViewerSizeStreaming", NORMAL_SIZE - 1, 0, HEAD_VIEWER_SIZES.length - 1);
+            // A new key: the old "headViewerSizeStreaming" was saved as 1 for everyone, which the smaller default would never reach.
+            .defineInRange("headViewerSizeWhileStreaming", STREAMING_SIZE, 0, HEAD_VIEWER_SIZES.length - 1);
         b.pop();
         SPEC = b.build();
     }
@@ -510,7 +513,7 @@ public final class LiveFeedClientConfig {
 
     /** The pinned feed's size index for the current mode. */
     public static int headViewerSize(boolean streaming) {
-        if (!loaded()) return streaming ? NORMAL_SIZE - 1 : NORMAL_SIZE;
+        if (!loaded()) return streaming ? STREAMING_SIZE : NORMAL_SIZE;
         return (streaming ? HEAD_VIEWER_SIZE_STREAMING : HEAD_VIEWER_SIZE_WATCHING).get();
     }
 

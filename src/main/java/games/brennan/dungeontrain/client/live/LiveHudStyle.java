@@ -17,17 +17,17 @@ final class LiveHudStyle {
     /** The stream's running time. */
     static final int SOFT_WHITE = 0xFFE4E4E4;
     static final int RED = 0xFFFF4242;
-    static final int STRIP = 0xC0000000;
     private static final int CORNER = 0xF0FFFFFF;
     private static final int CORNER_SHADOW = 0x80000000;
-    private static final int DIVIDER = 0x70FFFFFF;
-    private static final int FRAME = 0xB0FFFFFF;
-    private static final int FRAME_SHADOW = 0x60000000;
-    private static final int BUTTON_FRAME = 0xC0FFFFFF;
-    private static final int BUTTON_FILL = 0x70000000;
-    private static final int BUTTON_FILL_HOVER = 0x90505050;
-    private static final int DANGER_FILL = 0xA0301010;
-    private static final int DANGER_FILL_HOVER = 0xC0701818;
+    private static final int DIVIDER = 0x48FFFFFF;
+    /** The card, after Jade's tooltip: near-black, its one-pixel edge fading from grey to darker grey. */
+    private static final int CARD = 0xCC131313;
+    private static final int CARD_HOVER = 0xD8343434;
+    private static final int EDGE_TOP = 0xD9565656;
+    private static final int EDGE_BOTTOM = 0xD9303030;
+    private static final int EDGE_HOVER = 0xF0B8B8B8;
+    private static final int DANGER_CARD = 0xD1280E0E;
+    private static final int DANGER_CARD_HOVER = 0xE0701818;
 
     /** The viewfinder's corners: this far in from the screen's edges, arms this long, one pixel thick. */
     static final int CORNER_INSET = 8;
@@ -35,9 +35,24 @@ final class LiveHudStyle {
 
     private LiveHudStyle() {}
 
-    /** A dark strip with its four corner pixels cut. */
-    static void strip(GuiGraphics g, LiveHeadViewer.Box b) {
-        notched(g, b.x(), b.y(), b.w(), b.h(), 1, STRIP);
+    /** The card everything in the HUD sits on. */
+    static void card(GuiGraphics g, LiveHeadViewer.Box b) {
+        card(g, b.x(), b.y(), b.w(), b.h(), 1, CARD, EDGE_TOP, EDGE_BOTTOM);
+    }
+
+    /** {@link #card(GuiGraphics, LiveHeadViewer.Box)} drawn in window pixels, {@code line} of them to a GUI pixel. */
+    static void card(GuiGraphics g, int x, int y, int w, int h, int line) {
+        card(g, x, y, w, h, line, CARD, EDGE_TOP, EDGE_BOTTOM);
+    }
+
+    /** Fill, then an edge {@code line} thick with its corners cut; no pixel is filled twice. */
+    private static void card(GuiGraphics g, int x, int y, int w, int h, int line, int fill, int top, int bottom) {
+        int right = x + w, low = y + h;
+        g.fill(x + line, y + line, right - line, low - line, fill);
+        g.fill(x + line, y, right - line, y + line, top);
+        g.fill(x + line, low - line, right - line, low, bottom);
+        g.fillGradient(x, y + line, x + line, low - line, top, bottom);
+        g.fillGradient(right - line, y + line, right, low - line, top, bottom);
     }
 
     /** A filled box with a {@code notch}-sized square missing from each corner; no pixel is filled twice. */
@@ -70,18 +85,17 @@ final class LiveHudStyle {
         g.fill(x, y, x + 1, y + 7, DIVIDER);
     }
 
-    /** The light frame round a picture, on its one-pixel border, with a soft dark line outside it. */
+    /** The card a picture sits in, showing {@link LiveHeadViewer#BORDER} pixels all round it. */
     static void pictureFrame(GuiGraphics g, LiveHeadViewer.Box b) {
-        g.renderOutline(b.x() - 2, b.y() - 2, b.w() + 4, b.h() + 4, FRAME_SHADOW);
-        g.renderOutline(b.x() - 1, b.y() - 1, b.w() + 2, b.h() + 2, FRAME);
+        int pad = LiveHeadViewer.BORDER;
+        card(g, new LiveHeadViewer.Box(b.x() - pad, b.y() - pad, b.w() + 2 * pad, b.h() + 2 * pad));
     }
 
-    /** A thin outlined button; lighter under the cursor. {@code danger}: the red one. */
+    /** A card that can be clicked: lighter under the cursor. {@code danger}: the red-edged one. */
     static void button(GuiGraphics g, LiveHeadViewer.Box b, boolean hover, boolean danger) {
-        int fill = danger ? (hover ? DANGER_FILL_HOVER : DANGER_FILL) : (hover ? BUTTON_FILL_HOVER : BUTTON_FILL);
-        g.fill(b.x() + 1, b.y() + 1, b.x() + b.w() - 1, b.y() + b.h() - 1, fill);
-        int frame = danger ? RED : hover ? WHITE : BUTTON_FRAME;
-        g.renderOutline(b.x(), b.y(), b.w(), b.h(), frame);
+        int fill = danger ? (hover ? DANGER_CARD_HOVER : DANGER_CARD) : (hover ? CARD_HOVER : CARD);
+        int top = danger ? RED : hover ? EDGE_HOVER : EDGE_TOP;
+        card(g, b.x(), b.y(), b.w(), b.h(), 1, fill, top, danger || hover ? top : EDGE_BOTTOM);
     }
 
     /** Draws a mask's runs ({@link LiveRecOverlay#spans}) with its top-left at ({@code x}, {@code y}). */
