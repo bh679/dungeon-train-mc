@@ -30,7 +30,7 @@ import java.util.List;
  * everything the player carries (inventory, armour, offhand) and offers Try Online Backup when one could
  * work, trying again quietly by itself too. Hovering its Back suggests an Ender Chest, the way to carry
  * things into the next life. Once the relay takes a backup it gives way to the success page: the same
- * items going green, until the player leaves or goes back.</p>
+ * items going green, until Continue leaves (or Escape goes back).</p>
  *
  * <p>The world fades out behind it over its first {@value #FADE_MS} ms, to 95% black, or fully black
  * when the player is already asleep. The final Main Menu hides the buttons and fades the rest of the
@@ -146,7 +146,7 @@ public final class NapPromptScreen extends Screen {
         List<Button> row = switch (page) {
             case PROMPT -> promptButtons();
             case NOT_BACKED_UP -> confirmationButtons();
-            case BACKED_UP -> List.of(button("gui.dungeontrain.nap.main_menu", this::startExitFade), backToPrompt());
+            case BACKED_UP -> List.of(button(CommonComponents.GUI_CONTINUE, this::startExitFade));
         };
         int buttonW = Math.min(BUTTON_W, (Math.min(ROW_WIDTH, this.width - 40) - BUTTON_GAP * (row.size() - 1)) / row.size());
         int x = (this.width - buttonW * row.size() - BUTTON_GAP * (row.size() - 1)) / 2;
@@ -178,19 +178,19 @@ public final class NapPromptScreen extends Screen {
 
     private List<Button> confirmationButtons() {
         Button mainMenu = button("gui.dungeontrain.nap.main_menu", this::startExitFade);
-        backButton = backToPrompt();
+        backButton = button(CommonComponents.GUI_BACK, () -> showPage(Page.PROMPT));
         if (internetOff) return List.of(mainMenu, backButton);
         Button tryBackup = button("gui.dungeontrain.nap.try_backup", this::pressTryBackup);
         tryBackup.active = !waiting();
         return List.of(mainMenu, tryBackup, backButton);
     }
 
-    private Button backToPrompt() {
-        return Button.builder(CommonComponents.GUI_BACK, b -> showPage(Page.PROMPT)).build();
+    private static Button button(String key, Runnable onPress) {
+        return button(Component.translatable(key), onPress);
     }
 
-    private static Button button(String key, Runnable onPress) {
-        return Button.builder(Component.translatable(key), b -> onPress.run()).build();
+    private static Button button(Component label, Runnable onPress) {
+        return Button.builder(label, b -> onPress.run()).build();
     }
 
     /** Every non-empty stack the player carries: main inventory and hotbar, armour, offhand, then the backpack. */
