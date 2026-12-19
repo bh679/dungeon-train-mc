@@ -48903,6 +48903,38 @@
       "released": true,
       "released_in": "v0.2576.0",
       "released_at": "2026-12-19T06:16:41Z"
+    },
+    {
+      "id": "more-arrows",
+      "version": "0.2577.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "New arrows to find",
+      "summary": "Some of the arrows you find on the train now do something different.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2578.0",
+      "released_at": "2026-12-19T07:50:17Z"
+    },
+    {
+      "id": "something-secret-3503",
+      "version": "0.2578.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Left where you'll find it",
+      "summary": "Something secret now has a few words for you.",
+      "highlights": [],
+      "pr": 3503,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2578.0",
+      "released_at": "2026-12-19T07:50:17Z"
     }
   ]
 }
