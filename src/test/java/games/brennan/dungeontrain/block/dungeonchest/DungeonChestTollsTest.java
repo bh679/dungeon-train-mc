@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -87,6 +88,34 @@ class DungeonChestTollsTest {
         DungeonChestTolls back = takeSword().settle(List.of(NONE, NONE), List.of(held, NONE), i -> 0, NOW);
         assertEquals(20, back.bankChange());
         assertEquals(List.of(OLD, ""), back.lives());
+    }
+
+    private static ItemStack swordFrom(int level) {
+        ItemStack stack = sword();
+        ItemProvenance.markFresh(stack, OptionalInt.empty());
+        ItemProvenance.claim(stack, UUID.randomUUID(), "Steve", 20000, Optional.empty(), level, 0);
+        return stack;
+    }
+
+    @Test
+    void aLookalikeSwappedInDoesNotGetThePriceBack() {
+        ItemStack strong = swordFrom(90), crafted = swordFrom(1);
+        DungeonChestTolls out = opened().settle(List.of(strong, NONE), List.of(NONE, NONE), i -> 100, NOW);
+        assertEquals(0, out.settle(List.of(NONE, NONE), List.of(crafted, NONE), i -> 0, NOW).bankChange());
+        DungeonChestTolls oneClick = opened().settle(List.of(strong, NONE), List.of(crafted, NONE), i -> 100, NOW);
+        assertEquals(-100, oneClick.bankChange());
+        assertEquals(1, oneClick.paid().size());
+    }
+
+    @Test
+    void twoLookalikesEachRefundTheirOwnPrice() {
+        ItemStack strong = swordFrom(90), weak = swordFrom(50);
+        int[] prices = {100, 20};
+        DungeonChestTolls out = opened().settle(List.of(strong, weak), List.of(NONE, NONE), i -> prices[i], NOW);
+        assertEquals(-120, out.bankChange());
+        DungeonChestTolls back = out.settle(List.of(NONE, NONE), List.of(weak, NONE), i -> 0, NOW);
+        assertEquals(20, back.bankChange());
+        assertEquals(100, back.settle(List.of(weak, NONE), List.of(weak, strong), i -> 0, NOW).bankChange());
     }
 
     @Test

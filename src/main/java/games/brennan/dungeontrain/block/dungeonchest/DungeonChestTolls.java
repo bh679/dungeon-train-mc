@@ -70,11 +70,16 @@ public record DungeonChestTolls(List<String> lives, List<Paid> paid, long bankCh
         return a.isEmpty() ? b.isEmpty() : ItemStack.isSameItemSameComponents(a, b);
     }
 
-    /** The payment {@code stack} is the item of. Its history doesn't count: it is written in as the item is first held. */
+    /**
+     * The payment {@code stack} is the item of. Its history doesn't count, as it is written in when the item is
+     * first held, but its level does: a lookalike from an earlier level is worth less and gets nothing back.
+     */
     private static int indexOf(List<Paid> paid, ItemStack stack) {
         ItemStack plain = ItemProvenance.withoutRecord(stack);
         for (int i = 0; i < paid.size(); i++) {
-            if (ItemStack.matches(ItemProvenance.withoutRecord(paid.get(i).stack()), plain)) return i;
+            ItemStack left = paid.get(i).stack();
+            if (DungeonChestLevels.of(left) == DungeonChestLevels.of(stack)
+                && ItemStack.matches(ItemProvenance.withoutRecord(left), plain)) return i;
         }
         return -1;
     }
