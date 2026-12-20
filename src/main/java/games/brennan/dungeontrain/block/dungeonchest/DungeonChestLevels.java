@@ -1,24 +1,15 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
 import games.brennan.dungeontrain.compat.TradeEverythingBridge;
-import games.brennan.dungeontrain.difficulty.DifficultyProgression;
-import games.brennan.dungeontrain.difficulty.ItemStatLevelScaling;
-import games.brennan.dungeontrain.provenance.ItemProvenance;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.OptionalInt;
-
 /**
- * The level a piece of gear leaves the Dungeon Chest free at, and what taking it earlier costs.
+ * The level a piece of gear leaves the Dungeon Chest free at, and what taking it earlier costs. Both go by what a
+ * villager values it at undamaged ({@link #worth}), never by where it was found.
  *
- * <p>An item's level is a share of the level it was found at ({@link ItemProvenance#level}, {@link #freeFrom}), so
- * gear is always free before a player would find it again. The share shrinks the deeper the find was. Gear from
- * before found levels were recorded has its level read back from its stats
- * ({@link ItemStatLevelScaling#levelFromStats}), or strong old gear would be free in every new life.</p>
- *
- * <p>Taking it earlier costs half of what a villager values it at, less the share of the way to its level the player
- * has come.</p>
+ * <p>The free level climbs with the logarithm of the worth ({@link #freeFrom}): dearer gear is always free later, but
+ * ever less so. Taking it earlier costs half the worth, less the share of the way to its level the player has come.</p>
  */
 public final class DungeonChestLevels {
 
@@ -30,40 +21,40 @@ public final class DungeonChestLevels {
     /** A price over one part in this many of the bank (5%) is asked about before it is paid. */
     private static final int ASK_ABOVE_PART = 20;
 
-    /** The share of its found level a find is free at, before the curve. */
-    private static final double START_SHARE = 0.8;
-    /** How strongly the logarithm cuts that share. At 1 or less, a deeper find is never free sooner. */
-    private static final double CURVE_STRENGTH = 0.5;
-    /** The found level the logarithm is measured in: a smaller number starts the cut earlier. */
-    private static final double CURVE_LEVELS = 80.0;
-    /** Levels taken off the result, so the first few finds are free from the start. */
-    private static final int HEAD_START = 5;
+    /** How many levels the free level climbs each time the worth grows about 2.7 times. */
+    private static final double CURVE_LEVELS = 20.0;
+    /** The worth, in emeralds, the logarithm is measured in: a smaller number makes cheap gear wait longer. */
+    private static final double CURVE_WORTH = 10.0;
 
     private DungeonChestLevels() {}
 
-    /** The level {@code stack} is free at: 0 for arrows, totems, keys and anything without a level. */
+    /** The level {@code stack} is free at: 0 for arrows, totems, keys and anything no villager would buy. */
     public static int of(ItemStack stack) {
-        if (stack.isEmpty() || stack.getItem() instanceof ArrowItem || DungeonChestSlots.isTotem(stack)) return 0;
-        return freeFrom(found(stack));
+        return isAlwaysFree(stack) ? 0 : freeFrom(worth(stack));
+    }
+
+    private static boolean isAlwaysFree(ItemStack stack) {
+        return stack.isEmpty() || stack.getItem() instanceof ArrowItem
+            || DungeonChestSlots.isTotem(stack) || DungeonChestSlots.isKey(stack);
     }
 
     /**
-     * The level something found at {@code level} is free at: 5 is free at 0, 40 at 22, 150 at 74, 500 at 196. The
-     * share never stops shrinking, but ever more slowly.
+     * The level something worth {@code sixteenths} of an emerald is free at: 25 emeralds is free at 25, 100 at 48,
+     * 1,000 at 92, 10,000 at 138. Pure.
      */
-    static int freeFrom(int level) {
-        if (level <= 0) return 0;
-        double share = START_SHARE / (1 + CURVE_STRENGTH * Math.log1p(level / CURVE_LEVELS));
-        return (int) Math.max(0, Math.round(level * share) - HEAD_START);
+    static int freeFrom(long sixteenths) {
+        double emeralds = Math.max(0, sixteenths) / (double) SIXTEENTHS;
+        return (int) Math.round(CURVE_LEVELS * Math.log1p(emeralds / CURVE_WORTH));
     }
 
-    /** The level {@code stack} was found at, read from its stats if it is from before that was recorded. */
-    private static int found(ItemStack stack) {
-        OptionalInt level = ItemProvenance.level(stack);
-        if (level.isPresent()) return level.getAsInt();
-        OptionalInt pIdx = ItemProvenance.pIdx(stack);
-        return pIdx.isPresent()
-            ? DifficultyProgression.positionTier(pIdx.getAsInt()) : ItemStatLevelScaling.levelFromStats(stack);
+    /**
+     * What a villager values one of {@code stack} at, in sixteenths of an emerald; 0 or less when none would buy it.
+     * Wear is left out, or a nearly broken piece could be taken for little and then repaired.
+     */
+    private static long worth(ItemStack stack) {
+        ItemStack undamaged = stack.copyWithCount(1);
+        if (undamaged.isDamaged()) undamaged.setDamageValue(0);
+        return TradeEverythingBridge.valueSixteenths(undamaged);
     }
 
     /** Whether paying {@code price} from {@code bank} is asked about first: more than 5% of it, and covered. */
@@ -73,12 +64,9 @@ public final class DungeonChestLevels {
 
     /** What {@code stack} costs a player on {@code playerLevel} to take now; 0 once it is free. */
     public static int price(ItemStack stack, int playerLevel) {
-        int itemLevel = of(stack);
-        if (itemLevel <= Math.max(0, playerLevel)) return 0;
-        int worth = TradeEverythingBridge.valueSixteenths(stack);
-        // Nothing to go by (an item Trade Everything won't price): count it as worth an emerald a level.
-        long sixteenths = worth > 0 ? (long) worth * stack.getCount() : (long) itemLevel * SIXTEENTHS;
-        return price(sixteenths, itemLevel, playerLevel);
+        if (isAlwaysFree(stack)) return 0;
+        long worth = worth(stack);
+        return price(worth * stack.getCount(), freeFrom(worth), playerLevel);
     }
 
     /**
