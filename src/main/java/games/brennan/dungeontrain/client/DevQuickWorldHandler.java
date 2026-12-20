@@ -73,6 +73,9 @@ import java.util.function.Function;
  * sits behind Shift, the same modifier that reveals the Train Builder on the row below, and the
  * survival New World button takes the freed width when it is hidden.</p>
  *
+ * <p>For an approved perks tester, until perks launch, Shift also makes the survival New World start their
+ * live runs with perks on; see {@code trainperks.EarlyPerks}.</p>
+ *
  * <p>Both rows share one wide+square split, so the layout doesn't shift when the
  * shift modifier swaps them — only the square's occupant changes. The ⏱ button
  * creates a superflat, pinned-seed, quiet world for benchmarking without needing
@@ -87,10 +90,6 @@ public final class DevQuickWorldHandler {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Component SINGLEPLAYER_KEY = Component.translatable("menu.singleplayer");
-    private static final Component PERKS_TEST_LABEL = Component.literal("\u2726");
-    private static final Component PERKS_TEST_TOOLTIP = Component.translatable("gui.dungeontrain.perks_test_world");
-    /** Dark red tint for the perks test world button (multiplied over the vanilla button sprite). */
-    private static final float[] PERKS_TEST_TINT = {0.55F, 0.08F, 0.08F};
     private static final Component SETTINGS_ICON_LABEL =
             Component.literal("⚙").withStyle(ChatFormatting.BOLD);
     /**
@@ -147,9 +146,6 @@ public final class DevQuickWorldHandler {
     private static WeakReference<NewWorldButton> survivalNewWorldRef = new WeakReference<>(null);
     private static WeakReference<Button> settingsIconRef = new WeakReference<>(null);
     private static WeakReference<Button> contentToggleRef = new WeakReference<>(null);
-    private static WeakReference<Button> perksTestRef = new WeakReference<>(null);
-    /** Where the survival New World starts when the perks test square is not in front of it. */
-    private static int survivalBaseX;
     private static WeakReference<Screen> screenRef = new WeakReference<>(null);
 
     private DevQuickWorldHandler() {}
@@ -191,28 +187,22 @@ public final class DevQuickWorldHandler {
                 .build();
 
         NewWorldButton survivalNewWorld = new NewWorldButton(false, survivalX, spY, survivalW, spH,
-                b -> launchSurvivalWorld(titleScreen));
+                b -> launchSurvivalWorld(titleScreen, ((NewWorldButton) b).offersEarlyPerks()));
 
         CustomContentToggleButton contentToggle = hasBuilds ? buildContentToggle(spX, spY, iconW) : null;
 
         Button settingsIcon = buildSettingsIcon(
                 spX + wideW + GAP, spY, iconW, spH, titleScreen);
 
-        // Approved perks testers only, and only while Shift is held: a perks test world.
+        // Approved perks testers start their live runs with perks on by holding Shift.
         games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
-        // Dark red, so a tester can tell it apart from the ordinary New World buttons at a glance.
-        Button perksTest = new games.brennan.dungeontrain.client.menu.ColorTintedButton(
-                survivalX, spY, iconW, spH, PERKS_TEST_LABEL,
-                PERKS_TEST_TINT[0], PERKS_TEST_TINT[1], PERKS_TEST_TINT[2],
-                b -> launchPerksTestWorld(titleScreen));
-        perksTest.setTooltip(net.minecraft.client.gui.components.Tooltip.create(PERKS_TEST_TOOLTIP));
-        perksTest.visible = false;
+        games.brennan.dungeontrain.trainperks.EarlyPerks.setLocalPlayer(
+                Minecraft.getInstance().getUser().getProfileId());
 
         event.addListener(creativeNewWorld);
         event.addListener(perfNewWorld);
         event.addListener(survivalNewWorld);
         event.addListener(settingsIcon);
-        event.addListener(perksTest);
         if (contentToggle != null) {
             event.addListener(contentToggle);
         }
@@ -223,8 +213,6 @@ public final class DevQuickWorldHandler {
         survivalNewWorldRef = new WeakReference<>(survivalNewWorld);
         settingsIconRef = new WeakReference<>(settingsIcon);
         contentToggleRef = new WeakReference<>(contentToggle);
-        perksTestRef = new WeakReference<>(perksTest);
-        survivalBaseX = survivalX;
         screenRef = new WeakReference<>(titleScreen);
 
         applyVisibility();
@@ -260,7 +248,7 @@ public final class DevQuickWorldHandler {
      */
     private static void applyVisibility() {
         boolean shift = Screen.hasShiftDown();
-        // Holding Shift is asking for the perks square: check again if the answer is due (it is rate
+        // Holding Shift is asking for perks: check again if the answer is due (it is rate
         // limited, so most frames do nothing). A player who linked Discord here sees it appear.
         if (shift) games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
         applyVisibility(currentMode(shift), shift);
@@ -270,7 +258,7 @@ public final class DevQuickWorldHandler {
         Button sp = singleplayerRef.get();
         Button creative = creativeNewWorldRef.get();
         Button perf = perfNewWorldRef.get();
-        Button survival = survivalNewWorldRef.get();
+        NewWorldButton survival = survivalNewWorldRef.get();
         Button settings = settingsIconRef.get();
         if (sp == null || creative == null || perf == null || survival == null || settings == null) {
             return;
@@ -292,13 +280,7 @@ public final class DevQuickWorldHandler {
         int survivalRight = showSettings
                 ? settings.getX() - GAP
                 : settings.getX() + settings.getWidth();
-        // The perks test square sits in front of New World for an approved tester (anyone, on a dev
-        // build) holding Shift,
-        // and New World gives up one square for it.
-        Button perksTest = perksTestRef.get();
-        boolean showPerksTest = perksTest != null && showRow && shift && perksTestAllowed();
-        if (perksTest != null) perksTest.visible = showPerksTest;
-        survival.setX(showPerksTest ? survivalBaseX + perksTest.getWidth() + GAP : survivalBaseX);
+        survival.offerEarlyPerks(showRow && shift && earlyPerksOffered());
         survival.setWidth(survivalRight - survival.getX());
         // Outside the null guard above: a clean install has no toggle at all, and that is not a
         // reason to stop laying out the rest of the row.
@@ -413,7 +395,7 @@ public final class DevQuickWorldHandler {
                 true,
                 rules,
                 WorldDataConfiguration.DEFAULT);
-        openLevel(name, settings, lastScreen, DT_EDITOR_PRESET, false);
+        openLevel(name, settings, lastScreen, DT_EDITOR_PRESET, false, false);
     }
 
     /**
@@ -464,7 +446,7 @@ public final class DevQuickWorldHandler {
                 true,
                 rules,
                 WorldDataConfiguration.DEFAULT);
-        openLevel(name, settings, lastScreen, DT_BUILDER_PRESET, false);
+        openLevel(name, settings, lastScreen, DT_BUILDER_PRESET, false, false);
     }
 
     /** Lowest unused {@code <prefix><n>}, so repeat launches never reuse or clobber a save. */
@@ -519,53 +501,19 @@ public final class DevQuickWorldHandler {
     }
 
     /**
-     * Who may make a perks test world: an approved perks tester, or anyone on a dev build (every
-     * branch but main), so a dev client can always test perks without the relay saying yes.
+     * Who may start perks early in their live runs: an approved perks tester, or anyone on a dev build (every
+     * branch but main), so a dev client never waits for the relay to say yes. Once perks have launched there is
+     * nothing to start early.
      */
-    private static boolean perksTestAllowed() {
-        return games.brennan.dungeontrain.DungeonTrain.isDevBuild()
+    private static boolean earlyPerksOffered() {
+        if (games.brennan.dungeontrain.trainperks.PerksLaunch.released()
+                || !games.brennan.dungeontrain.trainperks.EarlyPerks.allowed()) return false;
+        return DungeonTrain.isDevBuild()
             || games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.isTester();
     }
 
-    /**
-     * A perks test world: a survival New World in Test mode (perks on, off the record)
-     * ({@link games.brennan.dungeonperks.perks.PerksGate}). Asks the custom-content question first,
-     * like every New World, then whether to copy live progress into Test, and publishes the perks flag
-     * only once the world is really being made.
-     */
-    private static void launchPerksTestWorld(Screen lastScreen) {
-        if (!perksTestAllowed()) return;
-        // Timestamped like the other run worlds, so a nap may save it (and delete it): RunWorldNames.
-        String name = "Perks Test " + System.currentTimeMillis();
-        LevelSettings settings = new LevelSettings(
-                name,
-                GameType.SURVIVAL,
-                false,
-                ClientDisplayConfig.getNewRunDifficulty(),
-                false,
-                new GameRules(),
-                WorldDataConfiguration.DEFAULT);
-        ResourceKey<WorldPreset> preset = DungeonTrainCommonConfig.getDefaultCompatibleTerrain()
-                ? DT_COMPAT_PRESET : DT_DEFAULT_PRESET;
-        Runnable open = () -> games.brennan.dungeontrain.client.trainperks.LiveCopyScreen.ask(
-                lastScreen, settings.difficulty(), copy -> {
-                    games.brennan.dungeontrain.trainperks.PendingLiveCopy.set(copy);
-                    SeenOnceMarker.setRehearsing(copy != null && copy.rehearse());
-                    openLevelNow(name, settings, lastScreen, preset, false, true);
-                });
-        if (CustomContentGate.askFirst(settings.gameType(), lastScreen, open)) return;
-        open.run();
-    }
-
-    /** A launch rehearsal lasts while test worlds are played: "Board anew" carries it on, any other world ends it. */
-    @SubscribeEvent
-    public static void endRehearsal(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
-        if (SeenOnceMarker.isRehearsing() && !games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
-            SeenOnceMarker.setRehearsing(false);
-        }
-    }
-
-    private static void launchSurvivalWorld(Screen lastScreen) {
+    /** @param earlyPerks this player's live runs have perks from this one on, before their launch */
+    private static void launchSurvivalWorld(Screen lastScreen, boolean earlyPerks) {
         String name = "World " + System.currentTimeMillis();
         LevelSettings settings = new LevelSettings(
                 name,
@@ -575,7 +523,7 @@ public final class DevQuickWorldHandler {
                 false,
                 new GameRules(),
                 WorldDataConfiguration.DEFAULT);
-        openLevel(name, settings, lastScreen, PerfTestMode.ENABLED);
+        openLevel(name, settings, lastScreen, presetFor(PerfTestMode.ENABLED), PerfTestMode.ENABLED, earlyPerks);
     }
 
     /**
@@ -588,11 +536,12 @@ public final class DevQuickWorldHandler {
         // independent choices, so the overload below takes them separately.
         // Flat wins over the compatible-terrain toggle for a perf world: the point is to remove
         // chunk generation from the measurement, and Compatible Terrain is still noise terrain.
-        ResourceKey<WorldPreset> preset = perf
-                ? PerfTestMode.FLAT_PRESET
-                : (DungeonTrainCommonConfig.getDefaultCompatibleTerrain()
-                    ? DT_COMPAT_PRESET : DT_DEFAULT_PRESET);
-        openLevel(name, settings, lastScreen, preset, perf);
+        openLevel(name, settings, lastScreen, presetFor(perf), perf, false);
+    }
+
+    private static ResourceKey<WorldPreset> presetFor(boolean perf) {
+        if (perf) return PerfTestMode.FLAT_PRESET;
+        return DungeonTrainCommonConfig.getDefaultCompatibleTerrain() ? DT_COMPAT_PRESET : DT_DEFAULT_PRESET;
     }
 
     /**
@@ -603,28 +552,37 @@ public final class DevQuickWorldHandler {
      *                   train — {@code DungeonTrainWorldData} derives the train's
      *                   {@code generationSeed} from the world seed, so this one value covers
      *                   both. Every non-benchmark launch keeps a random seed.
+     * @param earlyPerks start this player's perks with this world ({@code trainperks.EarlyPerks})
      */
     private static void openLevel(String name, LevelSettings settings, Screen lastScreen,
-                                  ResourceKey<WorldPreset> preset, boolean pinnedSeed) {
+                                  ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean earlyPerks) {
         // New World is one of the two moments a run starts, so it is one of the two moments the
         // custom-content question gets asked — before the world exists, while "run without my
         // changes" is an answer that can still be honoured. Nothing to ask → falls straight through.
         if (CustomContentGate.askFirst(settings.gameType(), lastScreen,
-                () -> openLevelNow(name, settings, lastScreen, preset, pinnedSeed))) {
+                () -> backUpThenOpen(name, settings, lastScreen, preset, pinnedSeed, earlyPerks))) {
             return;
         }
-        openLevelNow(name, settings, lastScreen, preset, pinnedSeed);
+        backUpThenOpen(name, settings, lastScreen, preset, pinnedSeed, earlyPerks);
+    }
+
+    /** A run with early perks uses real live progress, so the relay gets a copy of it before the world exists. */
+    private static void backUpThenOpen(String name, LevelSettings settings, Screen lastScreen,
+                                       ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean earlyPerks) {
+        Runnable open = () -> openLevelNow(name, settings, lastScreen, preset, pinnedSeed, earlyPerks);
+        if (!earlyPerks) {
+            open.run();
+            return;
+        }
+        Minecraft.getInstance().setScreen(new games.brennan.dungeontrain.client.trainperks.PerksStartBackupScreen(
+            lastScreen, settings.difficulty(), open));
     }
 
     private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
-                                     ResourceKey<WorldPreset> preset, boolean pinnedSeed) {
-        openLevelNow(name, settings, lastScreen, preset, pinnedSeed, false);
-    }
-
-    private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
-                                     ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean perksTest) {
-        // Every New World says whether it is a perks test world, so a stale answer never carries.
-        games.brennan.dungeontrain.trainperks.PendingPerksTest.set(perksTest);
+                                     ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean earlyPerks) {
+        // Every New World says so, so a stale answer never carries.
+        games.brennan.dungeontrain.trainperks.PendingPerksTest.set(false);
+        games.brennan.dungeontrain.trainperks.EarlyPerks.arm(earlyPerks ? name : null);
         Minecraft mc = Minecraft.getInstance();
         mc.options.tutorialStep = TutorialSteps.NONE;
         mc.options.save();
@@ -660,7 +618,6 @@ public final class DevQuickWorldHandler {
         perfNewWorldRef = new WeakReference<>(null);
         survivalNewWorldRef = new WeakReference<>(null);
         settingsIconRef = new WeakReference<>(null);
-        perksTestRef = new WeakReference<>(null);
         screenRef = new WeakReference<>(null);
     }
 

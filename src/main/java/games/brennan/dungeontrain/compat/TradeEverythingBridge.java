@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.compat;
 
+import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import games.brennan.dungeontrain.editor.RandomTotemTable;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.tradeeverything.api.TradeEverythingApi;
@@ -151,6 +152,18 @@ public final class TradeEverythingBridge {
     /** Disposable camera (Polaroid's instant camera) — pays out 2 emeralds after the margin. */
     private static final int INSTANT_CAMERA_VALUE_SIXTEENTHS = EMERALD_PAYOUT_SIXTEENTHS * 2;
 
+    /**
+     * Vista's television — half an emerald after the margin, so two sell for 1. In 256ths, like
+     * the map's. Its recipe holds a diamond, so TE would otherwise derive emeralds for each.
+     */
+    static final int TELEVISION_VALUE_256THS = 171;
+
+    /**
+     * Wheat in a hay bale, so a bale is worth nine of them. The two craft into each other, a circle
+     * TE's recipe pricing can't solve, so it would give a bale the same flat common price as one wheat.
+     */
+    static final int WHEAT_PER_HAY_BALE = 9;
+
     /** One Exposure photograph — half a written book. A stack pays this per photo inside. */
     private static final int PHOTOGRAPH_VALUE_SIXTEENTHS = WRITTEN_BOOK_VALUE_SIXTEENTHS / 2;
 
@@ -212,6 +225,10 @@ public final class TradeEverythingBridge {
         // Dungeon Totems: the rarer the totem in DT's loot, the more it's worth (dungeonTotemValue).
         TradeEverythingApi.registerValueProvider(TradeEverythingBridge::dungeonTotemValue);
 
+        // A provider, not an override: overrides feed TE's recipe pricing, which would then reprice
+        // wheat's other recipes too (bread up threefold, cookies down by more than half).
+        TradeEverythingApi.registerValueProvider(TradeEverythingBridge::hayBaleValue);
+
         TradeEverythingApi.setItemOverride256ths(
             ResourceLocation.withDefaultNamespace("bookshelf"), BOOKSHELF_VALUE_256THS);
         TradeEverythingApi.setItemOverride(
@@ -236,6 +253,7 @@ public final class TradeEverythingBridge {
             GOLDEN_EDIBLE_BACKPACK_VALUE_SIXTEENTHS);
         TradeEverythingApi.setItemOverride(
             ResourceLocation.parse(DisabledModContent.INSTANT_CAMERA), INSTANT_CAMERA_VALUE_SIXTEENTHS);
+        TradeEverythingApi.setItemOverride256ths(TvBlocks.TV_ID, TELEVISION_VALUE_256THS);
         PHOTOGRAPH_IDS.forEach(id ->
             TradeEverythingApi.setItemOverride(ResourceLocation.parse(id), PHOTOGRAPH_VALUE_SIXTEENTHS));
         TradeEverythingApi.registerValueProvider(TradeEverythingBridge::stackedPhotographsValue);
@@ -253,12 +271,23 @@ public final class TradeEverythingBridge {
             return true;
         }
         if (RandomTotemTable.contains(id)) return true;
+        if (TvBlocks.TV_ID.equals(id)) return true;
         if (KEY_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         if (APPLE_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         String s = id.toString();
-        return s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
+        return s.equals("minecraft:hay_block") || s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
             || s.equals("ediblebackpacks:edible_backpack") || s.equals("ediblebackpacks:golden_edible_backpack")
             || s.equals(DisabledModContent.INSTANT_CAMERA) || PHOTOGRAPH_IDS.contains(s);
+    }
+
+    /** {@link #WHEAT_PER_HAY_BALE} times whatever one wheat is worth now, so the two never drift apart. */
+    private static OptionalInt hayBaleValue(ItemStack stack) {
+        if (!stack.is(Items.HAY_BLOCK)) return OptionalInt.empty();
+        return OptionalInt.of(hayBaleValue(TradeEverythingApi.getValueSixteenths(new ItemStack(Items.WHEAT))));
+    }
+
+    static int hayBaleValue(int wheatSixteenths) {
+        return WHEAT_PER_HAY_BALE * wheatSixteenths;
     }
 
     /** The vanilla Totem of Undying's value, read once from TE (432 sixteenths at TE 0.17.0). */

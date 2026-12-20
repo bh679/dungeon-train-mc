@@ -1,0 +1,18 @@
+{
+  "id": "hay-bale-trade-price",
+  "version": "0.2620.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "loot",
+    "balance"
+  ],
+  "title": "Hay bales trade for what they're worth",
+  "summary": "Villagers now value a hay bale as nine wheat instead of one, so five bales trade for two emeralds.",
+  "highlights": [],
+  "pr": 3545,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

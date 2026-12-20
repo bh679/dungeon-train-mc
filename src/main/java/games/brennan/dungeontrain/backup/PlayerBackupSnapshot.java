@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * takes it (dp-relay {@code player-backups.js}).
  *
  * <pre>
- * { "v": 1, "uuid": "&lt;no-dash&gt;", "name", "trigger": "logout"|"server_stop", "world", "difficulty",
+ * { "v": 1, "uuid": "&lt;no-dash&gt;", "name", "trigger": "logout"|"server_stop"|..., "world", "difficulty",
  *   "freePlay", "dedicated", "modVersion", "liveSlot",
  *   "takenAt": &lt;epoch ms, this computer's clock&gt;,
  *   "progress"?: {@link PlayerProgressSnapshot},
@@ -71,6 +71,18 @@ public final class PlayerBackupSnapshot {
     public record Captured(UUID uuid, String name, Meta meta, JsonObject items, ListTag liveChest,
                            CompoundTag playerdata, Map<String, Map<String, Integer>> perks,
                            long takenAt) {}
+
+    /** A capture for a player in no world: no inventory, XP or playerdata, only what the files hold. */
+    static Captured withoutWorld(UUID uuid, String name, Meta meta, Map<String, Map<String, Integer>> perks) {
+        JsonObject items = new JsonObject();
+        items.addProperty("schemaVersion", "1.0");
+        JsonObject player = new JsonObject();
+        player.addProperty("uuid", noDashes(uuid));
+        if (name != null) player.addProperty("name", name);
+        items.add("player", player);
+        for (String group : new String[] {"inventory", "armor", "offhand"}) items.add(group, new JsonArray());
+        return new Captured(uuid, name, meta, items, null, null, perks, System.currentTimeMillis());
+    }
 
     /** Copy what the backup needs out of the live player. Server thread; no I/O. */
     public static Captured capture(UUID uuid, String name, Meta meta, HolderLookup.Provider registries,

@@ -31,6 +31,11 @@ public final class WindPush {
      * switching off at the cap (a hard cut made an arrow's drift stutter as its speed crossed it).
      */
     static final double TAPER = 0.25;
+    /**
+     * Speed along X or Z (blocks/tick) under which Minecraft treats a living thing as standing still: it zeroes
+     * each axis below this every tick, so a smaller push never moves it.
+     */
+    static final double STILL_SPEED = 0.003;
 
     private WindPush() {}
 
@@ -73,6 +78,19 @@ public final class WindPush {
             a *= 1.0 - Math.min(1.0, Math.max(0.0, living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
         }
         return Math.max(0.0, a);
+    }
+
+    /**
+     * Whether {@code w} is strong enough to move {@code e} where it is now: a breeze its grip holds against on the
+     * ground can still drift it in the air.
+     */
+    public static boolean moves(Entity e, WindSample w, WindProfile profile, double extra) {
+        return beatsStandstill(accel(e, w, profile, extra), w);
+    }
+
+    /** Whether a push of {@code accel} along {@code w} gets past {@link #STILL_SPEED} on either axis. */
+    static boolean beatsStandstill(double accel, WindSample w) {
+        return Math.max(Math.abs(w.dirX()), Math.abs(w.dirZ())) * accel >= STILL_SPEED;
     }
 
     /**

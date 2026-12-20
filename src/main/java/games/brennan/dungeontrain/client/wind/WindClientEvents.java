@@ -94,7 +94,8 @@ public final class WindClientEvents {
 
         double windOnYou = skip == null && exposure.exposed()
                 ? now.strength() * extra * (player.onGround() ? 1.0 : profile.airFactor()) : 0.0;
-        WindFeel.update(windOnYou, now);
+        WindFeel.update(windOnYou, now,
+                skip == null && exposure.exposed() && WindPush.moves(player, now, profile, extra));
 
         WindSample ahead = ClientWind.sampleAt(player.getX(), tick + profile.visualLeadTicks()).scaled(hereFactor);
         // Timing of a gust: sound and streaks both start visualLeadTicks early (you hear and see it coming before

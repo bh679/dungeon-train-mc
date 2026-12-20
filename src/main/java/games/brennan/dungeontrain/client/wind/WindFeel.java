@@ -16,14 +16,17 @@ public final class WindFeel {
     private static double dirZ = 0.0;
     private static double strength = 0.0;
     private static double windOn = 0.0;
+    private static boolean moves = false;
 
     private WindFeel() {}
 
     /**
      * One client tick: {@code windOnYou} is the wind hitting the player this tick (0 when sheltered or not
      * pushable), with the sneak and air factors but before grip, so it is felt even while standing firm.
+     * {@code movesYou}: it is strong enough to move them, on the ground or in the air.
      */
-    static void update(double windOnYou, WindSample now) {
+    static void update(double windOnYou, WindSample now, boolean movesYou) {
+        moves = movesYou;
         prevFelt = felt;
         windOn = windOnYou;
         target = WindFeelMath.feltTarget(windOnYou);
@@ -37,11 +40,12 @@ public final class WindFeel {
 
     /** No wind here: let everything fade out. */
     static void calm() {
-        update(0.0, WindSample.CALM);
+        update(0.0, WindSample.CALM, false);
     }
 
     static void reset() {
         felt = prevFelt = target = strength = windOn = 0.0;
+        moves = false;
     }
 
     /** Felt push 0..1, eased. */
@@ -57,6 +61,11 @@ public final class WindFeel {
     /** This tick's unsmoothed felt push, 0..1. */
     public static double target() {
         return target;
+    }
+
+    /** Whether this tick's wind is strong enough to move the player where they are, after any grip. */
+    public static boolean movesYou() {
+        return moves;
     }
 
     /** Wind hitting the player this tick, before grip (blocks/tick²). */

@@ -52,6 +52,21 @@ public final class ProgressBackup {
         return null;
     }
 
+    /** As {@link #read}, but null too when any profile is there and doesn't read: all of it, or nothing. */
+    public static Map<String, PlayerProgressSnapshot.Advancements> readWhole(UUID uuid) {
+        try {
+            boolean unreadable = GlobalAchievementStore.anyUnreadable(uuid)
+                .thenCombine(GlobalCriteriaProgress.anyUnreadable(uuid), Boolean::logicalOr)
+                .get(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            return unreadable ? null : read(uuid);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            LOGGER.warn("[DungeonTrain] Player backup for {}: advancements couldn't be checked: {}", uuid, e.toString());
+        }
+        return null;
+    }
+
     static Map<String, PlayerProgressSnapshot.Advancements> combine(
             Map<String, GlobalAchievementStore.Profile> profiles, Map<String, GlobalCriteriaProgress.Snapshot> criteria) {
         Set<String> partitions = new LinkedHashSet<>(profiles.keySet());

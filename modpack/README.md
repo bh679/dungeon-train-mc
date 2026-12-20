@@ -256,6 +256,8 @@ produce that:
 
 **Sable: Ragdolls' "Ragdoll" key (H) ships unbound the same way:** `RagdollKeybindDefault` clears it once at the first title screen through the shared `OneShotKeybindUnbind` (marker `ragdoll_keybind_defaulted.marker`). A player who binds it in Controls can still ragdoll themself; DT's death bodies don't use the key.
 
+**Iris' "Reload Shaders" key (R) is cleared once too:** `IrisReloadKeybindDefault`, at the first title screen through the shared `OneShotKeybindUnbind` (marker `iris_reload_keybind_defaulted.marker`). Once a player binds it again, updates never clear it. Iris' other keys keep their defaults.
+
 ## Declared dependencies (CurseForge "Relations")
 
 Mods jarJar'd inside DT must **not** be separate `files` entries (that would double-load them

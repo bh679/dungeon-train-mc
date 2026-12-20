@@ -232,6 +232,16 @@ public final class GlobalCriteriaProgress {
         }, WRITER);
     }
 
+    /** Is any of {@code playerUuid}'s files there but unreadable? Read on the writer thread; marks and changes nothing. */
+    static CompletableFuture<Boolean> anyUnreadable(UUID playerUuid) {
+        return CompletableFuture.supplyAsync(() -> ALL_PARTITIONS.stream().map(partition -> new Key(playerUuid, partition))
+            .anyMatch(key -> {
+                if (PENDING.containsKey(key)) return false;
+                Path path = resolver.apply(key.uuid(), key.partition());
+                return Files.isRegularFile(path) && parse(path, key) == null;
+            }), WRITER);
+    }
+
     private static Snapshot peek(Key key) {
         Map<ResourceLocation, Set<String>> pending = PENDING.get(key);
         if (pending != null) return new Snapshot(pending, TAINTED.contains(key));
