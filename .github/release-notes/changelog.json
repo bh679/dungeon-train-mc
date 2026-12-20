@@ -49307,6 +49307,37 @@
       "released": true,
       "released_in": "v0.2602.0",
       "released_at": "2026-12-20T07:43:23Z"
+    },
+    {
+      "id": "clean-hud-for-filming",
+      "version": "0.2603.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Clean HUD for filming",
+      "summary": "Press U to hide chat, debug text, popups and the Free Play icon while you film. Your hotbar, hearts and other effects stay on screen. Press U again to bring everything back.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2604.0",
+      "released_at": "2026-12-20T09:09:47Z"
+    },
+    {
+      "id": "something-secret-3530",
+      "version": "0.2604.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A packed bag",
+      "summary": "Something secret now offers to pack a bag first.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2604.0",
+      "released_at": "2026-12-20T09:09:47Z"
     }
   ]
 }
