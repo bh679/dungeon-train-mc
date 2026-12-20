@@ -49767,6 +49767,22 @@
       "released": true,
       "released_in": "v0.2630.0",
       "released_at": "2026-12-20T17:49:42Z"
+    },
+    {
+      "id": "something-secret-3556",
+      "version": "0.2631.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret clears its throat",
+      "summary": "Something secret has worked out how it would like to be introduced.",
+      "highlights": [],
+      "pr": 3556,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2631.0",
+      "released_at": "2026-12-20T18:09:30Z"
     }
   ]
 }
