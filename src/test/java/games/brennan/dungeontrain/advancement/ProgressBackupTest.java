@@ -75,6 +75,27 @@ class ProgressBackupTest {
     }
 
     @Test
+    @DisplayName("readWhole: one damaged file of either kind means no copy at all; otherwise the same as read")
+    void readWholeIsAllOrNothing() throws Exception {
+        assertEquals(Map.of(), ProgressBackup.readWhole(PLAYER), "a new player has nothing, which is fine");
+        GlobalAchievementStore.append(PLAYER, "normal", STONE);
+        GlobalCriteriaProgress.addAll(PLAYER, "easy", MOBS, List.of("minecraft:blaze"));
+        assertEquals(ProgressBackup.read(PLAYER), ProgressBackup.readWhole(PLAYER));
+        GlobalAchievementStore.flushAndClearAll();
+        GlobalCriteriaProgress.flushAndClearAll();
+
+        try (var files = Files.list(dir)) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".json")).toList()) {
+                String whole = Files.readString(file);
+                Files.writeString(file, "{ half a fi");
+                assertEquals(null, ProgressBackup.readWhole(PLAYER), file.getFileName().toString());
+                Files.writeString(file, whole);
+            }
+        }
+        assertEquals(Set.of("normal", "easy"), ProgressBackup.readWhole(PLAYER).keySet());
+    }
+
+    @Test
     @DisplayName("an edited file is backed up marked, without changing the file")
     void editedFileIsMarked() throws Exception {
         GlobalAchievementStore.append(PLAYER, "normal", STONE);

@@ -265,6 +265,7 @@
   ],
   "client": [
     "client.AlbumScreenCreditMixin",
+    "client.StashScreenWhileDeadMixin",
     "client.AlbumScreenPageAccessor",
     "client.LevelChunkModelDataMixin",
     "client.MinecraftEmergencyCrashMixin",

@@ -47,6 +47,10 @@ public final class ModMenuTypes {
         MENU_TYPES.register("dungeon_chest", () -> new MenuType<>(
             games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu::client, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
+    /** The stash screen on the way out of a run; which chest each extra slot is in rides the open packet. */
+    public static final DeferredHolder<MenuType<?>, MenuType<games.brennan.dungeontrain.tribute.stash.TributeStashMenu>> TRIBUTE_STASH =
+        MENU_TYPES.register("tribute_stash", () -> IMenuTypeExtension.create(games.brennan.dungeontrain.tribute.stash.TributeStashMenu::fromNetwork));
+
     private ModMenuTypes() {}
 
     public static void register(IEventBus modBus) {
