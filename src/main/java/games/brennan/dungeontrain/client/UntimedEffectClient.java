@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * Effects that last exactly as long as their condition — Drifting (inside a drifting carriage) and
- * Live (streaming with the Live Eye) — have no duration worth showing, so their inventory row draws
+ * Live (streaming with the Live Eye), Windswept and Gravity Well (being pushed or pulled) — have no duration worth showing, so their inventory row draws
  * the name alone, centred where vanilla stacks name and duration. Their tooltip is
  * {@link UntimedEffectTooltip}.
  */
@@ -28,7 +28,8 @@ import java.util.List;
 public final class UntimedEffectClient {
 
     private static final List<DeferredHolder<MobEffect, ? extends MobEffect>> UNTIMED =
-        List.of(ModMobEffects.DRIFTING, ModMobEffects.LIVE, ModMobEffects.LIVE_VOTE, ModMobEffects.LIVE_OPEN);
+        List.of(ModMobEffects.DRIFTING, ModMobEffects.LIVE, ModMobEffects.LIVE_VOTE, ModMobEffects.LIVE_OPEN,
+            ModMobEffects.WINDSWEPT, ModMobEffects.GRAVITY_WELL);
 
     /** Vanilla's label inset from the row's left edge (past the icon). */
     private static final int TEXT_X = 28;

@@ -4,6 +4,16 @@
       "type": "single",
       "resource": "minecraft:item/minecart",
       "sprite": "dungeontrain:drifting"
+    },
+    {
+      "type": "single",
+      "resource": "minecraft:mob_effect/wind_charged",
+      "sprite": "dungeontrain:windswept"
+    },
+    {
+      "type": "single",
+      "resource": "minecraft:item/heart_of_the_sea",
+      "sprite": "dungeontrain:gravity_well"
     }
   ]
 }

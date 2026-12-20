@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.registry.effect.DriftingEffect;
+import games.brennan.dungeontrain.registry.effect.ForceEffect;
 import games.brennan.dungeontrain.registry.effect.FreePlayEffect;
 import games.brennan.dungeontrain.registry.effect.LiveEffect;
 import games.brennan.dungeontrain.registry.effect.WarmthOfTheFireEffect;
@@ -46,6 +47,15 @@ public final class ModMobEffects {
         MOB_EFFECTS.register("live_vote", LiveEffect::new);
     public static final DeferredHolder<MobEffect, LiveEffect> LIVE_OPEN =
         MOB_EFFECTS.register("live_open", LiveEffect::new);
+
+    /**
+     * "Windswept" while the wind is on the player and "Gravity Well" while a sphere pulls them: markers the
+     * player's own client adds and removes ({@link games.brennan.dungeontrain.client.ForceEffectClient}).
+     */
+    public static final DeferredHolder<MobEffect, ForceEffect> WINDSWEPT =
+        MOB_EFFECTS.register("windswept", () -> new ForceEffect(0xBDC9F2));
+    public static final DeferredHolder<MobEffect, ForceEffect> GRAVITY_WELL =
+        MOB_EFFECTS.register("gravity_well", () -> new ForceEffect(0x1F7FA8));
 
     private ModMobEffects() {}
 
