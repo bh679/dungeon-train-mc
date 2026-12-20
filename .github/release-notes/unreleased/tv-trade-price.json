@@ -1,0 +1,18 @@
+{
+  "id": "tv-trade-price",
+  "version": "0.2617.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "New trade price for televisions",
+  "summary": "Villagers now value a television at half an emerald, so two of them trade for one emerald.",
+  "highlights": [],
+  "pr": 3543,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
