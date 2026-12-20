@@ -1,0 +1,17 @@
+{
+  "id": "ender-rooms-black-carriages-more-often",
+  "version": "0.2624.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "train",
+    "balance"
+  ],
+  "title": "More Ender Chest rooms",
+  "summary": "Ender Chest rooms and black carriages turn up more often on the train.",
+  "highlights": [],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
