@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.block.entity;
 
 import games.brennan.dungeontrain.compat.photo.PhotoFrameLayout;
 import games.brennan.dungeontrain.compat.photo.TestFramePhoto;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import games.brennan.dungeontrain.registry.ModItems;
 import games.brennan.dungeontrain.train.SharedBuildBlockEntityEdits;
@@ -150,6 +151,7 @@ public class PhotographFrameBlockEntity extends BlockEntity {
             // it — nor tell the relay it no longer holds the photo.
             if (level instanceof ServerLevel serverLevel) {
                 SharedBuildBlockEntityEdits.onBlockEntityEdited(serverLevel, worldPosition);
+                TributeRoomLiveEdits.recordEdited(serverLevel, worldPosition);
             }
         }
     }

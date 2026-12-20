@@ -77,4 +77,24 @@ class TributeRoomGuardTest {
         assertFalse(TributeRoomGuard.sparedFromHarm(true, true), "/kill and the void still get through");
         assertFalse(TributeRoomGuard.sparedFromHarm(false, false), "outside a live room, decor breaks as usual");
     }
+
+    /** A photo frame's rule is the breaking one: {@code denies} with {@code ownLiveBuild} of the frame's master cell. */
+    private static boolean frameDenied(boolean live, boolean isOwner, boolean placedByOwner, boolean visit, boolean ownVisit) {
+        return TributeRoomGuard.denies(live, visit, false, ownVisit, TributeRoomGuard.ownLiveBuild(isOwner, false, false, placedByOwner));
+    }
+
+    @Test
+    void photosAreOnlyTheOwnersToChangeAndOnlyInFramesTheyPlaced() {
+        assertTrue(frameDenied(true, false, false, false, false), "a visitor, at the room's own frame");
+        assertTrue(frameDenied(true, false, true, false, false), "a visitor, at a frame the owner just placed");
+        assertTrue(frameDenied(true, true, false, false, false), "the owner, at a frame that was already there");
+        assertFalse(frameDenied(true, true, true, false, false), "the owner, at a frame they placed");
+    }
+
+    @Test
+    void photosAreFreeInYourOwnVisitAndEverywhereElse() {
+        assertFalse(frameDenied(false, false, false, true, true), "your own death visit");
+        assertTrue(frameDenied(false, false, false, true, false), "somebody else's death visit");
+        assertFalse(frameDenied(false, false, false, false, false), "the editor, and frames outside tribute rooms");
+    }
 }

@@ -277,8 +277,7 @@ public class PhotographFrameBlock extends Block implements EntityBlock {
         PhotographFrameBlockEntity be = masterEntity(level, pos, state);
         if (be == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         // The random-photo placeholder hangs like a photo, for template authors; a train stamp swaps it.
-        if ((stack.getItem() instanceof PhotographItem || stack.is(ModItems.RANDOM_PLAYERPHOTO.get()))
-                && !be.hasPhoto()) {
+        if (isPhoto(stack) && !be.hasPhoto()) {
             if (!level.isClientSide) {
                 if (stack.is(ModItems.RANDOM_PLAYERPHOTO.get())) TestFramePhoto.ensureSaved(level.registryAccess());
                 be.setPhoto(stack);
@@ -309,6 +308,21 @@ public class PhotographFrameBlock extends Block implements EntityBlock {
         if (be == null || !be.hasPhoto()) return InteractionResult.PASS;
         rotate(level, pos, be);
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Whether {@code stack} hangs in a frame: a photograph, or the editor's placeholder for one. */
+    private static boolean isPhoto(ItemStack stack) {
+        return stack.getItem() instanceof PhotographItem || stack.is(ModItems.RANDOM_PLAYERPHOTO.get());
+    }
+
+    /** Whether right-clicking {@code be} with {@code stack} changes it: {@link #useItemOn}'s cases, asked ahead of the click. */
+    public static boolean changesOnUse(PhotographFrameBlockEntity be, ItemStack stack) {
+        return changesOnUse(be.hasPhoto(), be.glowing(), isPhoto(stack), stack.is(Items.GLOW_INK_SAC));
+    }
+
+    /** The rule of {@link #changesOnUse(PhotographFrameBlockEntity, ItemStack)}. Pure. A frame with a photo always turns it. */
+    static boolean changesOnUse(boolean hasPhoto, boolean glowing, boolean photoInHand, boolean glowInkInHand) {
+        return hasPhoto || photoInHand || (glowInkInHand && !glowing);
     }
 
     private static void rotate(Level level, BlockPos pos, PhotographFrameBlockEntity be) {
