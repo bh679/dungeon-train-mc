@@ -1,0 +1,16 @@
+{
+  "id": "clean-hud-for-filming",
+  "version": "0.2602.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Clean HUD for filming",
+  "summary": "Press U to hide chat, debug text, popups and the Free Play icon while you film. Your hotbar, hearts and other effects stay on screen. Press U again to bring everything back.",
+  "highlights": [],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
