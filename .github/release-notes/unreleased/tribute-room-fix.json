@@ -1,0 +1,15 @@
+{
+  "id": "tribute-room-fix",
+  "version": "0.2627.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Tribute room fix",
+  "summary": "A small fix for tribute rooms.",
+  "highlights": [],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
