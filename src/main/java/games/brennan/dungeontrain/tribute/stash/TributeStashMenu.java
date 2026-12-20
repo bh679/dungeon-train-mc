@@ -39,6 +39,10 @@ public final class TributeStashMenu extends DungeonChestMenu {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String TITLE = "container.dungeontrain.dungeon_chest";
 
+    /** Where something taken out of the Dungeon Chest goes: what is carried or in the Ender Chest is lost. */
+    private static final List<StashSources.Source> PUT_BACK_ORDER = List.of(StashSources.Source.TRIBUTE_CHEST,
+        StashSources.Source.OTHER_CHESTS, StashSources.Source.ENDER_CHEST, StashSources.Source.ON_YOU);
+
     /** The slots outside the Dungeon Chest, by the chest each is in. */
     private final List<StashSources.Source> groups;
     private final int firstStash;
@@ -109,7 +113,15 @@ public final class TributeStashMenu extends DungeonChestMenu {
     /** Shift-click out of the Dungeon Chest: into the chests beside it. From those there is nowhere else to go. */
     @Override
     protected void moveOutOf(int index, ItemStack stack) {
-        if (index < firstStash && !stack.isEmpty()) moveItemStackTo(stack, firstStash, slots.size(), false);
+        if (index < firstStash) moveBeside(stack);
+    }
+
+    /** Into the chests beside, those that outlast the run first. */
+    private void moveBeside(ItemStack stack) {
+        for (StashSources.Source source : PUT_BACK_ORDER) {
+            int from = groups.indexOf(source), to = groups.lastIndexOf(source) + 1;
+            if (from >= 0 && !stack.isEmpty()) moveItemStackTo(stack, firstStash + from, firstStash + to, false);
+        }
     }
 
     /** The hotbar isn't on this screen, and what is dropped here is gone with the world. */
@@ -149,7 +161,7 @@ public final class TributeStashMenu extends DungeonChestMenu {
     private void putBackHeld() {
         ItemStack held = getCarried().copy();
         if (held.isEmpty()) return;
-        moveItemStackTo(held, firstStash, slots.size(), false);
+        moveBeside(held);
         if (!held.isEmpty()) moveIntoChest(held);
         setCarried(held);
     }
