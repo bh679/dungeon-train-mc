@@ -49,6 +49,11 @@ public final class NewRunWarning {
         confirmThen(parent, proceed, () -> {});
     }
 
+    /** {@link #confirmThen(Screen, Runnable)} from a death screen, where the stash screen comes first. */
+    public static void confirmAfterDeathThen(Screen parent, Runnable proceed) {
+        stashThenConfirm(parent, false, false, proceed, () -> {});
+    }
+
     /** {@link #confirmThen(Screen, Runnable)}, with {@code onBack} run if the player backs out instead. */
     public static void confirmThen(Screen parent, Runnable proceed, Runnable onBack) {
         confirm(parent, false, proceed, onBack);
@@ -59,17 +64,28 @@ public final class NewRunWarning {
      * Chest is wiped on the way out and the same warning asks first, worded for leaving.
      */
     public static void confirmLeaveThen(Screen parent, Runnable proceed) {
-        confirm(parent, true, proceed, () -> {});
+        stashThenConfirm(parent, true, false, proceed, () -> {});
     }
 
     /** {@link #confirmThen(Screen, Runnable, Runnable)} out of the tribute room, which asks a second time. */
     public static void confirmTributeThen(Screen parent, Runnable proceed, Runnable onBack) {
-        confirm(parent, false, true, proceed, onBack);
+        stashThenConfirm(parent, false, true, proceed, onBack);
     }
 
     /** {@link #confirmLeaveThen} out of the tribute room, which asks a second time. */
     public static void confirmTributeLeaveThen(Screen parent, Runnable proceed) {
-        confirm(parent, true, true, proceed, () -> {});
+        stashThenConfirm(parent, true, true, proceed, () -> {});
+    }
+
+    /**
+     * The run is over: first let the player put what they can in their Dungeon Chest ({@link StashStep}), then
+     * warn about what is lost, which is read only once that is done.
+     */
+    private static void stashThenConfirm(Screen parent, boolean leaving, boolean fromTribute, Runnable proceed, Runnable onBack) {
+        Runnable warn = () -> confirm(parent, leaving, fromTribute, proceed, onBack);
+        ServerPlayer owner = owner(Minecraft.getInstance().getSingleplayerServer());
+        if (owner == null) warn.run();
+        else StashStep.run(parent, owner, warn, onBack);
     }
 
     private static void confirm(Screen parent, boolean leaving, Runnable proceed, Runnable onBack) {

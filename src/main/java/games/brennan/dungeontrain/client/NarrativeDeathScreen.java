@@ -3328,7 +3328,7 @@ public final class NarrativeDeathScreen extends Screen {
         boolean keepMode = Screen.hasShiftDown();
         // Perks on: the new run starts empty and wipes the Ender Chest, so ask first when there is
         // something to lose. Before the tribute room is saved, so Go back leaves the visit as it was.
-        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(this, () -> boardAnewNow(keepMode));
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmAfterDeathThen(this, () -> boardAnewNow(keepMode));
     }
 
     private void boardAnewNow(boolean keepMode) {
