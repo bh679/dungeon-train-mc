@@ -46,7 +46,10 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     private static final int UNLOCK_Y = 16;
     /** The question sits over the inventory, so a double-click on an item never lands on its buttons. */
     private static final int CONFIRM_Y = 64;
-    private static final int OFF_SCREEN = -1000;
+    protected static final int OFF_SCREEN = -1000;
+    /** Between the keys' row and the inventory on the texture, and the chest part's height with its bottom edge. */
+    private static final int INVENTORY_GAP = 9;
+    protected static final int CHEST_PART_H = 67;
     /** Numbers from here on are drawn short on a slot, and in full in its tooltip. */
     private static final int SHORTENED_FROM = 1000;
     private static final String LANG = "gui.dungeontrain.dungeon_chest.";
@@ -75,12 +78,16 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     @Override
     protected void init() {
         super.init();
+        place();
         back = addRenderableWidget(new PageButton(leftPos + BACK_X, topPos + ARROW_Y, false, b -> turnTo(menu.page() - 1), true));
         forward = addRenderableWidget(new PageButton(leftPos + FORWARD_X, topPos + ARROW_Y, true, b -> turnTo(menu.page() + 1), true));
         unlock = null;
         asking = null;
         updateButtons();
     }
+
+    /** Somewhere other than the middle of the window: set {@code leftPos} and {@code topPos}. */
+    protected void place() {}
 
     /** Every way of taking an item comes through here, so the question is asked for all of them. */
     @Override
@@ -288,6 +295,22 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        renderLockedPage(graphics);
+    }
+
+    /** The chest's own part of the window, without the inventory: {@link #CHEST_PART_H} high. */
+    protected final void renderChestPart(GuiGraphics graphics) {
+        int top = DungeonChestMenu.INVENTORY_Y - 1 - INVENTORY_GAP, bottom = CHEST_PART_H - top;
+        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, top);
+        graphics.blit(TEXTURE, leftPos, topPos + top, 0, imageHeightOnTexture() - bottom, imageWidth, bottom);
+        renderLockedPage(graphics);
+    }
+
+    private static int imageHeightOnTexture() {
+        return DungeonChestMenu.IMAGE_HEIGHT;
+    }
+
+    private void renderLockedPage(GuiGraphics graphics) {
         if (isLockedPage()) renderLockedRow(graphics);
     }
 
