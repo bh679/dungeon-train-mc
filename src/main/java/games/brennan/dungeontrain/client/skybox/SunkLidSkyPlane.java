@@ -1,6 +1,11 @@
 package games.brennan.dungeontrain.client.skybox;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.client.ClientUpsideDownBand;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.worldgen.legacy.preset.AmplifiedDrop;
@@ -88,6 +93,15 @@ public final class SunkLidSkyPlane {
     /** How far along X and Z the plane reaches: the render distance plus a chunk of slack. */
     public static int reach() {
         return (Minecraft.getInstance().options.getEffectiveRenderDistance() + 1) * CHUNK;
+    }
+
+    /** Draw the plane alone, in whatever shader and state is current. */
+    static void draw(Matrix4f frustumMatrix, Frustum frustum, Vec3 cam) {
+        BufferBuilder builder = Tesselator.getInstance()
+            .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        emit(builder, frustumMatrix, frustum, cam);
+        MeshData mesh = builder.build(); // null when nothing was emitted
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
     /** Emit this frame's plane quads; returns how many were written. */
