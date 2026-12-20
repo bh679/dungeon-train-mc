@@ -137,7 +137,7 @@ public final class LoseAllOnDeath {
         Optional<EnderChestOlderItems.Entry> now = EnderChestOlderItems.read(file, slot, player.registryAccess());
         if (now.isPresent() && now.get().released()) return;
         EnderChestOlderItems.write(file, slot,
-            visited ? EnderChestOlderItems.Entry.RELEASED : new EnderChestOlderItems.Entry(false, plan.kept()),
+            visited ? EnderChestOlderItems.Entry.RELEASED : new EnderChestOlderItems.Entry(false, plan.older()),
             player.registryAccess());
     }
 

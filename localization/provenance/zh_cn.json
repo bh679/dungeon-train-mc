@@ -206,7 +206,7 @@
   "gui.dungeontrain.difficulty_confirm.next_restart": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "725aa05764931b29"},
   "gui.dungeontrain.difficulty_confirm.loss_server": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f2c8bc24bc21d431"},
   "gui.dungeontrain.difficulty_confirm.body_server": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "aed1283a7415f307"},
-  "gui.dungeontrain.difficulty_confirm.abandon": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7e38eab344fdc39d"},
+  "gui.dungeontrain.difficulty_confirm.abandon": {"author": "老本願", "reviewer": "老本願", "source_hash": "7e38eab344fdc39d"},
   "chat.dungeontrain.difficulty_next_run": {"author": "老本願", "reviewer": "老本願", "source_hash": "b4f924fd38cd9fd9"},
   "chat.dungeontrain.difficulty_profile.restart_banked": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "bc2fb94df2fc4474"},
   "chat.dungeontrain.difficulty_profile.restart_empty": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "3a2a6eeca74545a0"},

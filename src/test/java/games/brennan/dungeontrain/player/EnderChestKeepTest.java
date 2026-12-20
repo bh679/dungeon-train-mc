@@ -159,7 +159,27 @@ class EnderChestKeepTest {
     @Test
     @DisplayName("It never grows: what stayed is all the next run can keep")
     void neverGrows() {
-        List<ItemStack> after = EnderChestKeep.of(List.of(of(Items.DIAMOND, 2)), List.of(of(Items.DIAMOND, 5))).kept();
+        List<ItemStack> after = EnderChestKeep.of(List.of(of(Items.DIAMOND, 2)), List.of(of(Items.DIAMOND, 5))).older();
         assertEquals(2, EnderChestKeep.of(List.of(of(Items.DIAMOND, 64)), after).keptCount());
+    }
+
+    @Test
+    @DisplayName("Nor by putting old items in new boxes: the box is not old the next time")
+    void newBoxesDoNotPileUp() {
+        EnderChestKeep first = EnderChestKeep.of(List.of(box(of(Items.DIAMOND, 3))), List.of(of(Items.DIAMOND, 3)));
+        EnderChestKeep second = EnderChestKeep.of(List.of(first.kept().get(0), box()), first.older());
+        same(List.of(box(of(Items.DIAMOND, 3)), ItemStack.EMPTY), second.kept());
+        EnderChestKeep emptied = EnderChestKeep.of(List.of(box(), of(Items.DIAMOND, 3)), first.older());
+        same(List.of(ItemStack.EMPTY, of(Items.DIAMOND, 3)), emptied.kept());
+    }
+
+    @Test
+    @DisplayName("An old box and what is in it are both still old the next time")
+    void oldBoxStaysOld() {
+        List<ItemStack> chest = List.of(box(of(Items.DIAMOND, 3)));
+        List<ItemStack> next = EnderChestKeep.of(chest, EnderChestKeep.of(chest, chest).older()).kept();
+        same(chest, next);
+        same(List.of(box(), of(Items.DIAMOND, 3)),
+            EnderChestKeep.of(List.of(box(), of(Items.DIAMOND, 3)), EnderChestKeep.of(chest, chest).older()).kept());
     }
 }

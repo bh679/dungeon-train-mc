@@ -22,19 +22,21 @@ import java.util.Map;
  * added to it goes, and a new box stays only if something old is in it, holding just that. Pure: changes
  * nothing it is given.</p>
  *
- * @param kept the chest afterwards, slot for slot
- * @param lost what goes
+ * @param kept  the chest afterwards, slot for slot
+ * @param lost  what goes
+ * @param older what of it is old, one by one without the contents of boxes: all that the next run may keep. Not
+ *              {@code kept}, where a new box may stand around old items; counting that would let boxes pile up.
  */
-public record EnderChestKeep(List<ItemStack> kept, List<ItemStack> lost) {
+public record EnderChestKeep(List<ItemStack> kept, List<ItemStack> lost, List<ItemStack> older) {
 
     /** Everything stays. */
     public static EnderChestKeep all(List<ItemStack> chest) {
-        return new EnderChestKeep(chest.stream().map(ItemStack::copy).toList(), List.of());
+        return new EnderChestKeep(chest.stream().map(ItemStack::copy).toList(), List.of(), filled(chest));
     }
 
     /** Everything goes. */
     public static EnderChestKeep none(List<ItemStack> chest) {
-        return new EnderChestKeep(Collections.nCopies(chest.size(), ItemStack.EMPTY), filled(chest));
+        return new EnderChestKeep(Collections.nCopies(chest.size(), ItemStack.EMPTY), filled(chest), List.of());
     }
 
     /** Only what was there before stays. */
@@ -53,7 +55,8 @@ public record EnderChestKeep(List<ItemStack> kept, List<ItemStack> lost) {
         List<ItemStack> lost = new ArrayList<>();
         List<ItemStack> kept = new ArrayList<>();
         for (Held slot : slots) kept.add(slot.settle(lost));
-        return new EnderChestKeep(List.copyOf(kept), List.copyOf(lost));
+        List<ItemStack> old = now.stream().flatMap(held -> held.claimed().stream()).toList();
+        return new EnderChestKeep(List.copyOf(kept), List.copyOf(lost), old);
     }
 
     /** How many items stay, not counting what is inside boxes. */
@@ -118,6 +121,15 @@ public record EnderChestKeep(List<ItemStack> kept, List<ItemStack> lost) {
             if (times > 1) keep = allowed >= total() ? stack.getCount() : 0;
             else keep = Math.min(stack.getCount(), allowed);
             left.merge(stack.getItem(), -keep * times, Integer::sum);
+        }
+
+        /** What {@link #claim} kept of this very item, its contents left out: they claim for themselves. */
+        List<ItemStack> claimed() {
+            if (keep == 0) return List.of();
+            ItemStack alone = stack.copyWithCount(keep);
+            if (!box.isEmpty()) alone.remove(DataComponents.CONTAINER);
+            if (!bundle.isEmpty()) alone.remove(DataComponents.BUNDLE_CONTENTS);
+            return Collections.nCopies(times, alone);
         }
 
         private boolean anythingInsideStays() {
