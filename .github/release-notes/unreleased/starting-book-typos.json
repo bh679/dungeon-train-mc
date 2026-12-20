@@ -1,0 +1,16 @@
+{
+  "id": "starting-book-typos",
+  "version": "0.2613.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "books"
+  ],
+  "title": "Tidier starting books",
+  "summary": "Fixed 27 spelling and grammar mistakes across nine of the starting books.",
+  "highlights": [],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
