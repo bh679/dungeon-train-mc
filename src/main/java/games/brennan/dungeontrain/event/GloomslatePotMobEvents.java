@@ -173,6 +173,7 @@ public final class GloomslatePotMobEvents {
         double z = mob.getZ() + Mth.nextDouble(random, -DROP_JITTER, DROP_JITTER);
         ItemEntity drop = new ItemEntity(level, x, y, z, stack);
         drop.setDefaultPickUpDelay();
+        StartingBookEvents.markLootDrop(drop);
         return drop;
     }
 }

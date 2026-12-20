@@ -241,6 +241,7 @@ public final class LuckyLootEvents {
         double z = pos.getZ() + 0.5 + Mth.nextDouble(random, -DROP_JITTER, DROP_JITTER);
         ItemEntity drop = new ItemEntity(level, x, y, z, stack);
         drop.setDefaultPickUpDelay();
+        StartingBookEvents.markLootDrop(drop);
         return drop;
     }
 

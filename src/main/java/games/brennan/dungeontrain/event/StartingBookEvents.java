@@ -240,6 +240,8 @@ public final class StartingBookEvents {
     public static final String ENTITY_TAG_SPAWN_BOOK = "dt_starting_spawn_book";
     /** Item-entity persistent flag: dropped by a PlayerMob (hand-over, gift, spill, death loot) — a photo so dropped is never ignited. */
     public static final String ENTITY_TAG_HANDED_PHOTO = "dungeontrain:playermob_drop";
+    /** Item-entity persistent flag: loot a pot gave up outside its own spill ({@link #markLootDrop}) — a photo so dropped is never ignited. */
+    static final String ENTITY_TAG_LOOT_PHOTO = "dungeontrain:loot_drop";
 
     private StartingBookEvents() {}
 
@@ -758,6 +760,9 @@ public final class StartingBookEvents {
             // Nor a photo won from a vault: it lands for the player who unlocked it, and burns as normal
             // once viewed or dropped again (VaultEjection).
             boolean vaultEject = games.brennan.dungeontrain.compat.photo.VaultEjection.inProgress();
+            // Nor a photo from a pot's Lucky bonus or carried by a pot mob: those spawn after their drops event
+            // returns, outside any scope above, so the entity itself carries the mark (markLootDrop).
+            boolean lootDrop = item.getPersistentData().getBoolean(ENTITY_TAG_LOOT_PHOTO);
             // A found photo (the relay pool's) burns on a player's drop too — it was never theirs to keep.
             if ((games.brennan.dungeontrain.compat.DisposableCamera.holdsBurnAfterViewing(stack)
                         || stack.is(games.brennan.dungeontrain.registry.ModItems.FOUND_PHOTOGRAPH.get()))
@@ -765,6 +770,7 @@ public final class StartingBookEvents {
                     && !containerSpill
                     && !frameRemoval
                     && !vaultEject
+                    && !lootDrop
                     && !BURN_ENTITIES.containsKey(item.getUUID())) {
                 igniteItem(item, FlameVariant.DEFAULT);
                 // Opt-in author credit, as for a book: the photographer is named as it catches fire.
@@ -796,6 +802,14 @@ public final class StartingBookEvents {
                 && item.getOwner() instanceof ServerPlayer owner) {
             markStartingBookBurned(owner);
         }
+    }
+
+    /**
+     * Marks an item entity as loot, so a photo in it lands intact for the player to pick up; it burns as
+     * normal once viewed or dropped again. The mark is on the entity, so it goes when the item is picked up.
+     */
+    static void markLootDrop(ItemEntity drop) {
+        drop.getPersistentData().putBoolean(ENTITY_TAG_LOOT_PHOTO, true);
     }
 
     /**
