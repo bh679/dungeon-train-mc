@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 3,
+  "pools": {
+  },
+  "links": {
+    "3,0,2": "tribute_vault",
+    "3,0,3": "tribute_vault",
+    "2,0,0": "tribute_vault"
+  }
+}
