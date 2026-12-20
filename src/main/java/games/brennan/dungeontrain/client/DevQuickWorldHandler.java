@@ -530,7 +530,8 @@ public final class DevQuickWorldHandler {
     /**
      * A perks test world: a survival New World in Test mode (perks on, off the record)
      * ({@link games.brennan.dungeonperks.perks.PerksGate}). Asks the custom-content question first,
-     * like every New World, and publishes the perks flag only once the world is really being made.
+     * like every New World, then whether to copy live progress into Test, and publishes the perks flag
+     * only once the world is really being made.
      */
     private static void launchPerksTestWorld(Screen lastScreen) {
         if (!perksTestAllowed()) return;
@@ -546,7 +547,11 @@ public final class DevQuickWorldHandler {
                 WorldDataConfiguration.DEFAULT);
         ResourceKey<WorldPreset> preset = DungeonTrainCommonConfig.getDefaultCompatibleTerrain()
                 ? DT_COMPAT_PRESET : DT_DEFAULT_PRESET;
-        Runnable open = () -> openLevelNow(name, settings, lastScreen, preset, false, true);
+        Runnable open = () -> games.brennan.dungeontrain.client.trainperks.LiveCopyScreen.ask(
+                lastScreen, settings.difficulty(), copy -> {
+                    games.brennan.dungeontrain.trainperks.PendingLiveCopy.set(copy);
+                    openLevelNow(name, settings, lastScreen, preset, false, true);
+                });
         if (CustomContentGate.askFirst(settings.gameType(), lastScreen, open)) return;
         open.run();
     }
