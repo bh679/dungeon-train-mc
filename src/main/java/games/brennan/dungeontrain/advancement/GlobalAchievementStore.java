@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeonperks.perks.PerksGate;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -461,6 +462,11 @@ public final class GlobalAchievementStore {
         if (!removed) return false;
         store(key, new Profile(granted, absorbed, current.tainted()));
         return true;
+    }
+
+    /** Empty the perks Test profile, and only that one: every other profile is left as it is. */
+    static synchronized void clearTest(UUID playerUuid) {
+        store(new Key(playerUuid, PerksGate.TEST_PROFILE), Profile.EMPTY);
     }
 
     /**

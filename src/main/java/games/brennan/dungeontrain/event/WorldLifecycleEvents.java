@@ -87,6 +87,8 @@ public final class WorldLifecycleEvents {
             games.brennan.dungeonperks.perks.PerksGate.markTestWorld(overworld);
         }
         games.brennan.dungeontrain.trainperks.PendingLiveCopy.worldLoaded(newWorld && perksTest);
+        // Before the train bootstrap looks for a nap to wake, and before anyone's Test profile is read.
+        games.brennan.dungeontrain.trainperks.LaunchRehearsal.prepare(overworld);
 
         // Starting dimension is published unconditionally by the World-Type
         // mixin (defaults to OVERWORLD), so it must be committed even when the

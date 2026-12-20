@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeonperks.perks.PerksGate;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -188,6 +189,14 @@ public final class GlobalCriteriaProgress {
         boolean removed = false;
         for (String partition : ALL_PARTITIONS) removed |= removeAdvancement(playerUuid, partition, advancement);
         return removed;
+    }
+
+    /** Empty the perks Test profile, and only that one: every other profile is left as it is. */
+    static synchronized void clearTest(UUID playerUuid) {
+        Key key = new Key(playerUuid, PerksGate.TEST_PROFILE);
+        UNVERIFIED.remove(key);
+        TAINTED.remove(key);
+        store(key, Map.of());
     }
 
     /** Delete every criteria file for {@code playerUuid} — the Video Tools profile reset. */

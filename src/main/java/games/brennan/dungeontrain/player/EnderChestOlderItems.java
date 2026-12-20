@@ -81,6 +81,20 @@ public final class EnderChestOlderItems {
         }
     }
 
+    /** Drop {@code slot}'s entry alone, so what that chest holds next counts as older. False when it could not be written. */
+    public static boolean forget(Path chestFile, String slot) {
+        CompoundTag root = load(chestFile);
+        if (!root.contains(slot)) return true;
+        root.remove(slot);
+        try {
+            writeWhole(beside(chestFile), root);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Couldn't write {}: {}", beside(chestFile).getFileName(), e.toString());
+            return false;
+        }
+    }
+
     /** The chest file was deleted on purpose: start over. */
     public static void delete(Path chestFile) throws IOException {
         Files.deleteIfExists(beside(chestFile));

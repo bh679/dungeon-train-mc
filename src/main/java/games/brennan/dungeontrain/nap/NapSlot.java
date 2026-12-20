@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.nap;
 
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.cheat.CheatModIntegrity;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.cheat.UnapprovedModIntegrity;
@@ -8,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
@@ -38,6 +40,16 @@ public final class NapSlot {
     /** The slot {@code player}'s run naps into right now: Test mode's own, or their difficulty's. */
     public static String keyFor(boolean freePlay, Difficulty difficulty, boolean testWorld) {
         return testWorld ? key(freePlay, games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE) : key(freePlay, difficulty);
+    }
+
+    /** Every slot Test mode naps into. */
+    static List<String> testSlots() {
+        return List.of(key(false, PerksGate.TEST_PROFILE), key(true, PerksGate.TEST_PROFILE));
+    }
+
+    /** Is {@code slot} one of Test mode's? Nothing about a nap in one may leave this computer. */
+    public static boolean isTest(String slot) {
+        return testSlots().contains(slot);
     }
 
     /**

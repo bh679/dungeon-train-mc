@@ -7,21 +7,24 @@ import games.brennan.dungeontrain.trainperks.PendingLiveCopy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
  * Asked every time the title screen's perks test world button is pressed: copy live progress into Test
- * first? Shows the live and Test Ender Chests side by side (one above the other in a narrow window) and the
- * advancement counts. Pointing at <i>Copy and start</i> shows Test as the copy would leave it. Esc goes back
- * without making a world.
+ * first, or rehearse launch day with it ({@code trainperks.LaunchRehearsal})? Shows the live and Test Ender
+ * Chests side by side (one above the other in a narrow window) and the advancement counts. Pointing at a button
+ * shows Test as it would leave it. Esc goes back without making a world.
  */
 @OnlyIn(Dist.CLIENT)
 public final class LiveCopyScreen extends Screen {
@@ -30,6 +33,9 @@ public final class LiveCopyScreen extends Screen {
     private static final int MARGIN = 6;
     private static final int BUTTON_H = 20;
     private static final int MAX_BUTTON_W = 150;
+    private static final int ROW_GAP = 4;
+    /** The least space to share out between the parts of the screen. */
+    private static final int MIN_SPARE = 8;
 
     private static final int TEAL = 0xFF5BC8C2;
     private static final int WHITE = 0xFFFFFFFF;
@@ -51,10 +57,13 @@ public final class LiveCopyScreen extends Screen {
 
     private LiveCopyChest live;
     private LiveCopyChest test;
+    private Button rehearse;
     private Button copy;
     private Button skip;
     private int titleY;
     private int countsY;
+    /** Room for every line about a rehearsal; without it they are the button's tooltip. */
+    private boolean roomForLines;
 
     private LiveCopyScreen(Screen parent, PendingLiveCopy.Request request, LiveCopyPreview preview,
                            Component liveTitle, Component testTitle, Consumer<PendingLiveCopy.Request> start) {
@@ -90,7 +99,12 @@ public final class LiveCopyScreen extends Screen {
         int chestH = LiveCopyChest.height(this.font, LIVE, TEST_NOW, TEST_AFTER);
         int chestsH = stacked ? 2 * chestH + MARGIN : chestH;
         int lh = this.font.lineHeight;
-        int spare = this.height - (lh + chestsH + lh + BUTTON_H);
+        List<Component> about = rehearsalLines();
+        int fixed = lh + chestsH + 2 * BUTTON_H + ROW_GAP;
+        roomForLines = this.height - fixed - about.size() * lh >= MIN_SPARE
+            && about.stream().allMatch(line -> this.font.width(line) <= this.width - 2 * MARGIN);
+        int linesH = (roomForLines ? about.size() : 1) * lh;
+        int spare = this.height - fixed - linesH;
         int gap = Math.clamp(spare / 5, 2, 12);
         titleY = Math.max(2, (spare - 3 * gap) / 2);
         int y = titleY + lh + gap;
@@ -99,9 +113,14 @@ public final class LiveCopyScreen extends Screen {
         test = stacked ? new LiveCopyChest(this.font, testTitle, x, y + chestH + MARGIN)
             : new LiveCopyChest(this.font, testTitle, x + LiveCopyChest.WIDTH + GAP, y);
         countsY = y + chestsH + gap;
-        int buttonsY = countsY + lh + gap;
+        int rehearseY = countsY + linesH + gap;
+        int buttonsY = rehearseY + BUTTON_H + ROW_GAP;
         int buttonW = Math.min(MAX_BUTTON_W, (this.width - 2 * MARGIN - GAP) / 2);
         int left = (this.width - 2 * buttonW - GAP) / 2;
+        rehearse = addRenderableWidget(Button.builder(Component.translatable("gui.dungeontrain.live_copy.rehearse"),
+                b -> start.accept(request.asRehearsal()))
+            .bounds(left, rehearseY, 2 * buttonW + GAP, BUTTON_H).build());
+        if (!roomForLines) rehearse.setTooltip(Tooltip.create(CommonComponents.joinLines(about)));
         copy = addRenderableWidget(Button.builder(Component.translatable("gui.dungeontrain.live_copy.copy"), b -> start.accept(request))
             .bounds(left, buttonsY, buttonW, BUTTON_H).build());
         skip = addRenderableWidget(Button.builder(Component.translatable("gui.dungeontrain.live_copy.skip"), b -> start.accept(null))
@@ -111,7 +130,9 @@ public final class LiveCopyScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        boolean after = copy.isHoveredOrFocused() && !skip.isHovered();
+        boolean rehearsing = pointedAt(rehearse, copy, skip);
+        boolean copying = pointedAt(copy, rehearse, skip);
+        boolean after = rehearsing || copying;
         // With an unreadable file the chest is left alone, so there is nothing to preview.
         boolean chestAfter = after && preview.readable();
         g.drawCenteredString(this.font, this.title, this.width / 2, titleY, TEAL);
@@ -119,10 +140,33 @@ public final class LiveCopyScreen extends Screen {
         test.render(g, chestAfter ? preview.live() : preview.test(), chestAfter,
             chestAfter ? TEST_AFTER : TEST_NOW, chestAfter ? GREEN : GREY);
         var counts = preview.advancements();
+        if (rehearsing) {
+            List<Component> lines = roomForLines ? rehearsalLines() : rehearsalLines().subList(0, 1);
+            for (int i = 0; i < lines.size(); i++) {
+                g.drawCenteredString(this.font, lines.get(i), this.width / 2, countsY + i * this.font.lineHeight, GREEN);
+            }
+            return;
+        }
         g.drawCenteredString(this.font, after
             ? Component.translatable("gui.dungeontrain.live_copy.advancements_after", counts.test(), counts.after())
             : Component.translatable("gui.dungeontrain.live_copy.advancements", counts.live(), counts.test()),
             this.width / 2, countsY, after ? GREEN : WHITE);
+    }
+
+    /** Hovered, or focused with the mouse on neither of the others. */
+    private static boolean pointedAt(Button button, Button... others) {
+        if (button.isHovered()) return true;
+        for (Button other : others) if (other.isHovered()) return false;
+        return button.isFocused();
+    }
+
+    /** What a rehearsal does to Test, most important first. */
+    private List<Component> rehearsalLines() {
+        return List.of(
+            Component.translatable("gui.dungeontrain.live_copy.rehearse.advancements", preview.advancements().live()),
+            Component.translatable("gui.dungeontrain.live_copy.rehearse.blank"),
+            Component.translatable("gui.dungeontrain.live_copy.rehearse.nap"),
+            Component.translatable("gui.dungeontrain.live_copy.rehearse.live_safe"));
     }
 
     @Override

@@ -550,10 +550,19 @@ public final class DevQuickWorldHandler {
         Runnable open = () -> games.brennan.dungeontrain.client.trainperks.LiveCopyScreen.ask(
                 lastScreen, settings.difficulty(), copy -> {
                     games.brennan.dungeontrain.trainperks.PendingLiveCopy.set(copy);
+                    SeenOnceMarker.setRehearsing(copy != null && copy.rehearse());
                     openLevelNow(name, settings, lastScreen, preset, false, true);
                 });
         if (CustomContentGate.askFirst(settings.gameType(), lastScreen, open)) return;
         open.run();
+    }
+
+    /** A launch rehearsal lasts while test worlds are played: "Board anew" carries it on, any other world ends it. */
+    @SubscribeEvent
+    public static void endRehearsal(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
+        if (SeenOnceMarker.isRehearsing() && !games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
+            SeenOnceMarker.setRehearsing(false);
+        }
     }
 
     private static void launchSurvivalWorld(Screen lastScreen) {

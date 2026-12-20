@@ -13,12 +13,24 @@ import java.util.UUID;
  */
 public final class PendingLiveCopy {
 
-    /** @param chestSlot the Ender Chest slot of the live chest to copy */
-    public record Request(UUID player, String chestSlot) {}
+    /**
+     * @param chestSlot the Ender Chest slot of the live chest to copy
+     * @param rehearse  also clear everything else Test remembers first ({@link LaunchRehearsal})
+     */
+    public record Request(UUID player, String chestSlot, boolean rehearse) {
+        public Request(UUID player, String chestSlot) {
+            this(player, chestSlot, false);
+        }
+
+        public Request asRehearsal() {
+            return new Request(player, chestSlot, true);
+        }
+    }
 
     private static Request published;
     private static Request advancements;
     private static Request chest;
+    private static Request rehearsal;
 
     private PendingLiveCopy() {}
 
@@ -36,6 +48,19 @@ public final class PendingLiveCopy {
         published = null;
         advancements = mine;
         chest = mine;
+        rehearsal = mine != null && mine.rehearse() ? mine : null;
+    }
+
+    /**
+     * Whose launch this new test world rehearses. Present once, as the world loads; it covers the
+     * advancements too, so {@link #takeAdvancements} is then false.
+     */
+    static synchronized Optional<UUID> takeRehearsal() {
+        if (rehearsal == null) return Optional.empty();
+        UUID player = rehearsal.player();
+        rehearsal = null;
+        advancements = null;
+        return Optional.of(player);
     }
 
     /** Whether {@code player}'s live advancements are to be copied now. True once. */
