@@ -27,7 +27,8 @@ import snownee.jade.api.WailaPlugin;
  * player is live ({@link LiveEyeJadeClient}), and hides infested blocks behind their host block for
  * survival players ({@link InfestedBlockJadeClient}), shows nothing for blocks the constellation
  * patch hides ({@link ConstellationHiddenJadeClient}), and names who took the photo in a photo frame
- * ({@link PhotoFrameJadeProvider}), and names the buttons under a tribute TV
+ * ({@link PhotoFrameJadeProvider}), hides the tooltip while the clean HUD is on
+ * ({@link CleanHudJadeClient}), and names the buttons under a tribute TV
  * ({@link TributeTvButtonJadeProvider}).</p>
  *
  * <p>Optional: Jade finds this class by its {@link WailaPlugin} annotation, so nothing loads it — or
@@ -44,6 +45,7 @@ public final class LiveEyeJadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
+        registration.addBeforeRenderCallback(CleanHudJadeClient.INSTANCE);
         registration.addBeforeRenderCallback(LiveEyeJadeClient.INSTANCE);
         registration.addAfterRenderCallback(LiveEyeJadeClient.INSTANCE);
         InfestedBlockJadeClient.register(registration);
