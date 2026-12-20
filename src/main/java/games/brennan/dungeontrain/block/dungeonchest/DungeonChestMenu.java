@@ -36,7 +36,8 @@ import java.util.stream.IntStream;
  *
  * <p>One set shows at a time ({@link #page()}); the others' slots are there but inactive. Gear above the
  * player's level is paid for from the bank as it is taken ({@link DungeonChestLevels}, {@link DungeonChestTolls}),
- * which the server settles after every click; the client only knows the prices.</p>
+ * which the server settles after every click; the client only knows the prices. In the tribute room nothing
+ * costs, and the client is told the carriage each is free from instead ({@link #freeFrom}).</p>
  *
  * <p>Server side the slots hold the player's own chest, read from {@link DungeonChestStore} when it opens
  * and staged back into it when it closes (also on logout and death, which close it) and whenever the player
@@ -181,8 +182,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Notes which life {@code player} is on. What goes in on a tribute visit is free to take back on that
-     * visit only: on a server the life it happens in is the one they play next.
+     * Notes which life {@code player} is on. What goes in on a tribute visit is marked apart, or it would stay
+     * free after it: on a server the life it happens in is the one they play next.
      */
     private void startLife(ServerPlayer player) {
         life = LifeKey.of(player);
@@ -238,7 +239,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         for (int i = 0; i < CHEST_SLOTS; i++) {
             ItemStack stack = chest.getItem(i);
             String putIn = tolls.lives().get(i);
-            boolean free = !putIn.isEmpty() && (putIn.equals(life) || putIn.equals(depositLife));
+            // Nothing costs in the tribute room: what is carried out of it is lost, so a take there only rearranges.
+            boolean free = visiting || !putIn.isEmpty() && putIn.equals(life);
             setNumber(prices, i, free ? 0 : DungeonChestLevels.price(stack, level));
             setNumber(freeFrom, i, visiting ? DifficultyProgression.carriageForTier(DungeonChestLevels.of(stack)) : 0);
         }

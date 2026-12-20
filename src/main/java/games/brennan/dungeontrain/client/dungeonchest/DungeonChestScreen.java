@@ -217,7 +217,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     }
 
     /**
-     * Under its name: on gear above the player's level what it costs to take now, then in the tribute room the
+     * Under its name: on gear above the player's level what it costs to take now, or in the tribute room the
      * carriage it is free from; on the bank its whole count.
      */
     @Override
@@ -229,8 +229,8 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         }
         int chestSlot = DungeonChestMenu.chestSlot(hoveredSlot);
         if (chestSlot < 0) return lines;
-        // Each goes straight under the name, so the last one added is the first one read.
-        if (menu.freeFrom(chestSlot) > 0) lines = underName(lines, freeFrom(chestSlot));
+        // Never both: nothing has a price in the tribute room, the only place this is sent.
+        if (menu.freeFrom(chestSlot) > 0) return underName(lines, freeFrom(chestSlot));
         if (menu.price(chestSlot) <= 0) return lines;
         return underName(lines, cost(chestSlot).copy().withColor(priceColour(menu.price(chestSlot))));
     }
