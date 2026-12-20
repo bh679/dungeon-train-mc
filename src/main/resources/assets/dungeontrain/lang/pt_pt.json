@@ -2959,6 +2959,7 @@
   "gui.dungeontrain.dungeon_chest.set": "Conjunto %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Desbloquear conjunto %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Tirar agora: %s esmeraldas",
+  "gui.dungeontrain.dungeon_chest.free_from": "Grátis a partir da carruagem %s",
   "block.dungeontrain.engine_star": "Estrela da Locomotiva",
   "block.dungeontrain.mailbox": "Caixa do correio",
   "chat.dungeontrain.mailbox.arrived": "Chegou algo para ti mais à frente.",

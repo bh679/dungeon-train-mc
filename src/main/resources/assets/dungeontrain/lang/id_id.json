@@ -2908,6 +2908,7 @@
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Buka set %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Ambil sekarang: %s zamrud",
+  "gui.dungeontrain.dungeon_chest.free_from": "Gratis mulai gerbong %s",
   "block.dungeontrain.engine_star": "Bintang Lokomotif",
   "block.dungeontrain.mailbox": "Kotak Surat",
   "chat.dungeontrain.mailbox.arrived": "Ada sesuatu untukmu di depan.",

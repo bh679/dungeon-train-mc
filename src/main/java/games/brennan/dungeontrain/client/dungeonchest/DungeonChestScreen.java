@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.block.dungeonchest.DungeonChestLevels;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSets;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
@@ -137,6 +138,10 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         return Component.translatable(LANG + "take_now", full(menu.price(chestSlot)));
     }
 
+    private Component freeFrom(int chestSlot) {
+        return Component.translatable(LANG + "free_from", full(menu.freeFrom(chestSlot))).withStyle(ChatFormatting.GRAY);
+    }
+
     /** Turns the page here and on the server, which shift-clicks into the open set first. */
     private void turnTo(int page) {
         if (menu.clickMenuButton(minecraft.player, page)) press(page);
@@ -211,7 +216,10 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         return price <= menu.emeralds() ? AFFORDABLE : TOO_DEAR;
     }
 
-    /** Under its name: on gear above the player's level what it costs to take now, on the bank its whole count. */
+    /**
+     * Under its name: on gear above the player's level what it costs to take now, then in the tribute room the
+     * carriage it is free from; on the bank its whole count.
+     */
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         List<Component> lines = super.getTooltipFromContainerItem(stack);
@@ -220,7 +228,10 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
             return menu.emeralds() < SHORTENED_FROM ? lines : underName(lines, Component.literal(full(menu.emeralds())));
         }
         int chestSlot = DungeonChestMenu.chestSlot(hoveredSlot);
-        if (chestSlot < 0 || menu.price(chestSlot) <= 0) return lines;
+        if (chestSlot < 0) return lines;
+        // Each goes straight under the name, so the last one added is the first one read.
+        if (menu.freeFrom(chestSlot) > 0) lines = underName(lines, freeFrom(chestSlot));
+        if (menu.price(chestSlot) <= 0) return lines;
         return underName(lines, cost(chestSlot).copy().withColor(priceColour(menu.price(chestSlot))));
     }
 

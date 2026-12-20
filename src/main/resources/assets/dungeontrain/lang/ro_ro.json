@@ -3589,6 +3589,7 @@
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Deblochează setul %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Ia acum, preț în smaralde: %s",
+  "gui.dungeontrain.dungeon_chest.free_from": "Gratuit de la vagonul %s",
   "block.dungeontrain.engine_star": "Steaua Locomotivei",
   "block.dungeontrain.mailbox": "Cutie poștală",
   "chat.dungeontrain.mailbox.arrived": "A sosit ceva pentru tine, mai în față.",

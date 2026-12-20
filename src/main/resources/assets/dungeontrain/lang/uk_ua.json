@@ -3586,6 +3586,7 @@
   "gui.dungeontrain.dungeon_chest.set": "Набір %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Відкрити набір %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Взяти зараз, ціна в смарагдах: %s",
+  "gui.dungeontrain.dungeon_chest.free_from": "Безкоштовно з вагона %s",
   "block.dungeontrain.engine_star": "Зірка Локомотива",
   "block.dungeontrain.mailbox": "Поштова скринька",
   "chat.dungeontrain.mailbox.arrived": "Попереду на тебе щось чекає.",
