@@ -560,10 +560,22 @@ public final class DevQuickWorldHandler {
         // custom-content question gets asked — before the world exists, while "run without my
         // changes" is an answer that can still be honoured. Nothing to ask → falls straight through.
         if (CustomContentGate.askFirst(settings.gameType(), lastScreen,
-                () -> openLevelNow(name, settings, lastScreen, preset, pinnedSeed, earlyPerks))) {
+                () -> backUpThenOpen(name, settings, lastScreen, preset, pinnedSeed, earlyPerks))) {
             return;
         }
-        openLevelNow(name, settings, lastScreen, preset, pinnedSeed, earlyPerks);
+        backUpThenOpen(name, settings, lastScreen, preset, pinnedSeed, earlyPerks);
+    }
+
+    /** A run with early perks uses real live progress, so the relay gets a copy of it before the world exists. */
+    private static void backUpThenOpen(String name, LevelSettings settings, Screen lastScreen,
+                                       ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean earlyPerks) {
+        Runnable open = () -> openLevelNow(name, settings, lastScreen, preset, pinnedSeed, earlyPerks);
+        if (!earlyPerks) {
+            open.run();
+            return;
+        }
+        Minecraft.getInstance().setScreen(new games.brennan.dungeontrain.client.trainperks.PerksStartBackupScreen(
+            lastScreen, settings.difficulty(), open));
     }
 
     private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
