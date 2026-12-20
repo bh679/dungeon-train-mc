@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import org.junit.jupiter.api.Test;
@@ -74,5 +75,19 @@ class TributeRoomBlobTest {
         TributeRoomBlob saved = back.saved(snapshot(11, 7, 13), "Brennan", 99L, "hard");
         assertTrue(saved.hasReport(), "a save keeps the last death");
         assertFalse(TributeRoomBlob.initial("abc", "", snapshot(11, 7, 13)).hasReport());
+    }
+
+    @Test
+    void withSnapshotIsTheSameSave() {
+        TributeRoomBlob blob = new TributeRoomBlob("abc", "Brennan", snapshot(11, 7, 13), 3, 1234L, "normal")
+            .withReport(new byte[]{1}, "fell", 5L);
+        assertSame(blob, blob.withSnapshot(blob.snapshot()));
+        CompoundTag other = snapshot(11, 7, 13);
+        other.putString("extra", "x");
+        TributeRoomBlob shown = blob.withSnapshot(other);
+        assertEquals(other, shown.snapshot());
+        assertEquals(3, shown.revision(), "putting pictures back is not a save");
+        assertEquals(1234L, shown.savedAtMs());
+        assertTrue(shown.hasReport());
     }
 }
