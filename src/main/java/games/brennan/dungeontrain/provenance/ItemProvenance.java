@@ -174,13 +174,6 @@ public final class ItemProvenance {
         return tag != null && tag.contains(KEY_PIDX) ? OptionalInt.of(tag.getInt(KEY_PIDX)) : OptionalInt.empty();
     }
 
-    /** A copy of {@code stack} without this record, for telling one item from another: holding it can write the record. */
-    public static ItemStack withoutRecord(ItemStack stack) {
-        ItemStack out = stack.copy();
-        if (out.has(DataComponents.CUSTOM_DATA)) CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.remove(TAG));
-        return out;
-    }
-
     /** The difficulty level {@code stack} came from, for gear first held since this was recorded. */
     public static OptionalInt level(ItemStack stack) {
         CompoundTag tag = read(stack);
