@@ -49589,6 +49589,121 @@
       "released": true,
       "released_in": "v0.2619.0",
       "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "ender-rooms-black-carriages-more-often",
+      "version": "0.2625.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "balance"
+      ],
+      "title": "More Ender Chest rooms",
+      "summary": "Ender Chest rooms and black carriages turn up more often on the train.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2626.0",
+      "released_at": "2026-12-20T17:17:29Z"
+    },
+    {
+      "id": "hay-bale-trade-price",
+      "version": "0.2620.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot",
+        "balance"
+      ],
+      "title": "Hay bales trade for what they're worth",
+      "summary": "Villagers now value a hay bale as nine wheat instead of one, so five bales trade for two emeralds.",
+      "highlights": [],
+      "pr": 3545,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2626.0",
+      "released_at": "2026-12-20T17:17:29Z"
+    },
+    {
+      "id": "new-chest-books",
+      "version": "0.2622.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "New books to find",
+      "summary": "Eight new books are hiding in chests along the train. Read closely: some passengers know more than they should.",
+      "highlights": [],
+      "pr": 3547,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2626.0",
+      "released_at": "2026-12-20T17:17:29Z"
+    },
+    {
+      "id": "sky-fix-edge",
+      "version": "0.2621.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Sky fix",
+      "summary": "Sky fix.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2626.0",
+      "released_at": "2026-12-20T17:17:29Z"
+    },
+    {
+      "id": "something-secret-3548",
+      "version": "0.2623.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Check your pockets",
+      "summary": "Something secret now pats you down before you go, in case you forgot something.",
+      "highlights": [],
+      "pr": 3548,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2626.0",
+      "released_at": "2026-12-20T17:17:29Z"
+    },
+    {
+      "id": "something-secret-3549",
+      "version": "0.2624.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "It remembers now",
+      "summary": "Something secret used to forget what it was shown. It remembers now.",
+      "highlights": [],
+      "pr": 3549,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2626.0",
+      "released_at": "2026-12-20T17:17:29Z"
+    },
+    {
+      "id": "something-secret-3551",
+      "version": "0.2626.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret worth waiting for",
+      "summary": "Something secret now says how long it means to keep you waiting.",
+      "highlights": [],
+      "pr": 3551,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2626.0",
+      "released_at": "2026-12-20T17:17:29Z"
     }
   ]
 }

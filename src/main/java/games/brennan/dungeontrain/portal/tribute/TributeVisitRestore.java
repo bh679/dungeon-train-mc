@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
@@ -168,7 +169,9 @@ public final class TributeVisitRestore {
             LOGGER.info("[DungeonTrain] tribute visit: {}'s Dungeon Chest has changed since; left as it is", player.getName().getString());
             return true;
         }
-        return store.replace(player.getUUID(), profile, record.dungeonChest());
+        boolean written = store.replace(player.getUUID(), profile, record.dungeonChest());
+        if (written) PlayerBackupEvents.keptChestChanged(player.getUUID());
+        return written;
     }
 
     /** What a restore puts where: the two chests' contents, and what fits in neither. */
