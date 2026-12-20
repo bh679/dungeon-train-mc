@@ -1,14 +1,6 @@
 {
   "schemaVersion": 3,
   "pools": {
-    "3,0,4": {
-      "fillMin": 1,
-      "fillMax": 1,
-      "vaultKey": "dungeontrain:tribute_key",
-      "entries": [
-        { "id": "dungeontrain:tribute_chest", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 }
-      ]
-    },
     "3,0,0": {
       "fillMin": 1,
       "fillMax": 1,
@@ -337,5 +329,8 @@
         { "id": "minecraft:splash_potion", "count": 1, "weight": 2, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "minecraft:weakness" }
       ]
     }
+  },
+  "links": {
+    "3,0,4": "tribute_vault"
   }
 }
