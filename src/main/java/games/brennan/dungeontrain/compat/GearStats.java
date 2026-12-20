@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.compat;
 
+import games.brennan.adventureitemstats.api.StatsModifier;
 import games.brennan.dungeontrain.compat.GearValueFormula.Slot;
 import games.brennan.dungeontrain.compat.GearValueFormula.Stats;
 import games.brennan.dungeontrain.difficulty.BakedItemStats;
@@ -14,7 +15,13 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -37,6 +44,15 @@ public final class GearStats {
     private static final double PLAYER_BASE_ATTACK_DAMAGE = 1.0;
     private static final double PLAYER_BASE_ATTACK_SPEED = 4.0;
 
+    /** VanillaBackport's spears. Empty without it. */
+    private static final TagKey<Item> SPEARS = ItemTags.create(ResourceLocation.withDefaultNamespace("spears"));
+
+    /** Damage of a full shot from a bow or crossbow with no rolled Ranged Damage. */
+    private static final double PLAIN_BOW_DAMAGE = 6.0;
+    private static final double PLAIN_CROSSBOW_DAMAGE = 7.0;
+    /** Full draws a second. */
+    private static final double BOW_SHOTS_PER_SECOND = 1.0;
+
     /** Mining tier by the tag of blocks a tool cannot harvest (wood/gold 0 … diamond/netherite 3). */
     private static final List<Map.Entry<TagKey<Block>, Integer>> TIER_BY_INCORRECT_TAG = List.of(
         Map.entry(BlockTags.INCORRECT_FOR_WOODEN_TOOL, 0),
@@ -56,10 +72,16 @@ public final class GearStats {
     public static Optional<Slot> slotOf(ItemStack stack) {
         if (stack.isEmpty() || !stack.isDamageableItem()) return Optional.empty();
         if (stack.is(ItemTags.SWORDS)) return Optional.of(Slot.SWORD);
+        if (stack.is(SPEARS)) return Optional.of(Slot.SPEAR);
         if (stack.is(ItemTags.AXES)) return Optional.of(Slot.AXE);
         if (stack.is(ItemTags.PICKAXES)) return Optional.of(Slot.PICKAXE);
         if (stack.is(ItemTags.SHOVELS)) return Optional.of(Slot.SHOVEL);
         if (stack.is(ItemTags.HOES)) return Optional.of(Slot.HOE);
+        if (stack.getItem() instanceof BowItem) return Optional.of(Slot.BOW);
+        if (stack.getItem() instanceof CrossbowItem) return Optional.of(Slot.CROSSBOW);
+        if (stack.getItem() instanceof TridentItem) return Optional.of(Slot.TRIDENT);
+        if (stack.getItem() instanceof MaceItem) return Optional.of(Slot.MACE);
+        if (stack.getItem() instanceof ShieldItem) return Optional.of(Slot.SHIELD);
         if (stack.getItem() instanceof ArmorItem armor) {
             return switch (armor.getType()) {
                 case HELMET -> Optional.of(Slot.HELMET);
@@ -79,8 +101,8 @@ public final class GearStats {
         if (modifiers.modifiers().isEmpty()) modifiers = stack.getItem().getDefaultAttributeModifiers();
         int max = stack.getMaxDamage();
         return new Stats(slot, materialOf(stack),
-            PLAYER_BASE_ATTACK_DAMAGE + sane(modifiers, Attributes.ATTACK_DAMAGE),
-            PLAYER_BASE_ATTACK_SPEED + sane(modifiers, Attributes.ATTACK_SPEED),
+            damage(stack, slot, modifiers),
+            attackSpeed(slot, modifiers),
             miningSpeed(stack.get(DataComponents.TOOL)),
             miningTier(stack.get(DataComponents.TOOL)),
             sane(modifiers, Attributes.ARMOR),
@@ -88,6 +110,28 @@ public final class GearStats {
             sane(modifiers, Attributes.KNOCKBACK_RESISTANCE),
             Math.max(1, max - stack.getDamageValue()), Math.max(1, max),
             stack.has(DataComponents.FIRE_RESISTANT));
+    }
+
+    private static double damage(ItemStack stack, Slot slot, ItemAttributeModifiers modifiers) {
+        return switch (slot) {
+            case BOW -> shotDamage(stack, PLAIN_BOW_DAMAGE);
+            case CROSSBOW -> shotDamage(stack, PLAIN_CROSSBOW_DAMAGE);
+            default -> PLAYER_BASE_ATTACK_DAMAGE + sane(modifiers, Attributes.ATTACK_DAMAGE);
+        };
+    }
+
+    /** The Ranged Damage Adventure Item Stats rolled, or the {@code plain} shot when there is none. */
+    private static double shotDamage(ItemStack stack, double plain) {
+        double rolled = StatsModifier.rangedDamage(stack);
+        return rolled <= 0 || BakedItemStats.isAbsurd(rolled) ? plain : rolled;
+    }
+
+    private static double attackSpeed(Slot slot, ItemAttributeModifiers modifiers) {
+        return switch (slot) {
+            case BOW -> BOW_SHOTS_PER_SECOND;
+            case CROSSBOW -> 1 / GearValueFormula.CROSSBOW_LOAD_SECONDS;
+            default -> PLAYER_BASE_ATTACK_SPEED + sane(modifiers, Attributes.ATTACK_SPEED);
+        };
     }
 
     /** Enchantments on the item and stored on a book, by vanilla id path; other namespaces are dropped. */

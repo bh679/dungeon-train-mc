@@ -149,4 +149,105 @@ final class GearValueFormulaTest {
         double mending = GearValueFormula.bookEmeralds(Map.of("mending", 1), netherite::get);
         assertTrue(mending > 150, "mending book " + mending);
     }
+
+    private static Stats special(Slot slot, double damage, double rate, double durability) {
+        return new Stats(slot, "", damage, rate, 0, 0, 0, 0, 0, durability, durability, false);
+    }
+
+    private static Reference plain(Stats plain, double emeralds) {
+        return new Reference(IRON_SWORD, DIAMOND_SWORD, IRON_SWORD_EMERALDS, plain, emeralds);
+    }
+
+    private static final double BOW_EMERALDS = 2.0 / 16;
+    private static final double SHIELD_EMERALDS = 10.0 / 16;
+    private static final Stats PLAIN_BOW = special(Slot.BOW, 6, 1, 384);
+    private static final Reference BOWS = plain(PLAIN_BOW, BOW_EMERALDS);
+    private static final Stats PLAIN_CROSSBOW = special(Slot.CROSSBOW, 7, 0.8, 465);
+    private static final Reference CROSSBOWS = plain(PLAIN_CROSSBOW, 14.0 / 16);
+    private static final Stats PLAIN_SHIELD = special(Slot.SHIELD, 1, 4, 336);
+    private static final Reference SHIELDS = plain(PLAIN_SHIELD, SHIELD_EMERALDS);
+
+    @Test
+    @DisplayName("a plain bow, crossbow or shield keeps Trade Everything's price, and wear lowers it")
+    void plainSpecialGear() {
+        assertEquals(BOW_EMERALDS, GearValueFormula.emeralds(PLAIN_BOW, BOWS, Map.of()), 1e-9);
+        assertEquals(14.0 / 16, GearValueFormula.emeralds(PLAIN_CROSSBOW, CROSSBOWS, Map.of()), 1e-9);
+        assertEquals(SHIELD_EMERALDS, GearValueFormula.emeralds(PLAIN_SHIELD, SHIELDS, Map.of()), 1e-9);
+        assertEquals(SHIELD_EMERALDS / 2,
+            GearValueFormula.emeralds(PLAIN_SHIELD.withDurability(84, 336), SHIELDS, Map.of()), 1e-9);
+    }
+
+    @Test
+    @DisplayName("a level-300 bow or crossbow is worth what its damage adds on the sword curve")
+    void strongRangedGear() {
+        assertEquals(65.2, GearValueFormula.emeralds(special(Slot.BOW, 36, 1, 1536), BOWS, Map.of()), TOLERANCE);
+        assertEquals(55.5, GearValueFormula.emeralds(special(Slot.CROSSBOW, 37, 0.8, 1860), CROSSBOWS, Map.of()), TOLERANCE);
+        double weak = GearValueFormula.emeralds(special(Slot.BOW, 4, 1, 384), BOWS, Map.of());
+        assertEquals(BOW_EMERALDS, weak, 1e-9, "a poor roll is never worth less than plain");
+    }
+
+    @Test
+    @DisplayName("a shield gains by durability, and a plain one pays out less than its ingot")
+    void shields() {
+        assertEquals(SHIELD_EMERALDS + GearValueFormula.SHIELD_DURABILITY_EMERALDS,
+            GearValueFormula.emeralds(special(Slot.SHIELD, 1, 4, 4 * 336), SHIELDS, Map.of()), 1e-9);
+        assertTrue(GearValueFormula.emeralds(PLAIN_SHIELD, SHIELDS, Map.of()) * 0.75 < 0.5);
+    }
+
+    @Test
+    @DisplayName("bow, crossbow, trident and mace enchantments all add value, and more at higher levels")
+    void specialEnchantments() {
+        Stats trident = special(Slot.TRIDENT, 9, 1.1, 250);
+        Stats mace = special(Slot.MACE, 6, 0.6, 500);
+        Map<String, Map.Entry<Stats, Reference>> cases = Map.ofEntries(
+            Map.entry("power", Map.entry(PLAIN_BOW, BOWS)), Map.entry("punch", Map.entry(PLAIN_BOW, BOWS)),
+            Map.entry("flame", Map.entry(PLAIN_BOW, BOWS)), Map.entry("infinity", Map.entry(PLAIN_BOW, BOWS)),
+            Map.entry("quick_charge", Map.entry(PLAIN_CROSSBOW, CROSSBOWS)),
+            Map.entry("multishot", Map.entry(PLAIN_CROSSBOW, CROSSBOWS)),
+            Map.entry("piercing", Map.entry(PLAIN_CROSSBOW, CROSSBOWS)),
+            Map.entry("impaling", Map.entry(trident, plain(trident, 8))), Map.entry("loyalty", Map.entry(trident, plain(trident, 8))),
+            Map.entry("riptide", Map.entry(trident, plain(trident, 8))), Map.entry("channeling", Map.entry(trident, plain(trident, 8))),
+            Map.entry("density", Map.entry(mace, plain(mace, 17))), Map.entry("breach", Map.entry(mace, plain(mace, 17))),
+            Map.entry("wind_burst", Map.entry(mace, plain(mace, 17))), Map.entry("smite", Map.entry(mace, plain(mace, 17))),
+            Map.entry("unbreaking", Map.entry(PLAIN_SHIELD, SHIELDS)), Map.entry("mending", Map.entry(PLAIN_SHIELD, SHIELDS)));
+        cases.forEach((id, on) -> {
+            double none = GearValueFormula.emeralds(on.getKey(), on.getValue(), Map.of());
+            double one = GearValueFormula.emeralds(on.getKey(), on.getValue(), Map.of(id, 1));
+            double two = GearValueFormula.emeralds(on.getKey(), on.getValue(), Map.of(id, 2));
+            assertTrue(one > none, id + " adds nothing");
+            assertTrue(id.equals("mending") ? two == one : two > one, id + " II is no better than I");
+        });
+        double power = GearValueFormula.emeralds(PLAIN_BOW, BOWS, Map.of("power", 5));
+        double sharpOnly = GearValueFormula.emeralds(PLAIN_BOW, BOWS, Map.of("sharpness", 5));
+        assertTrue(power > 5 && power < 15, "Power V bow " + power);
+        assertEquals(BOW_EMERALDS, sharpOnly, 1e-9, "an enchantment for another weapon adds nothing");
+    }
+
+    @Test
+    @DisplayName("a spear is scored against the iron spear, so stronger ones are worth more")
+    void spears() {
+        Stats iron = new Stats(Slot.SPEAR, "iron", 3, 1.05, 0, 0, 0, 0, 0, 250, 250, false);
+        Stats diamond = new Stats(Slot.SPEAR, "diamond", 4, 0.95, 0, 0, 0, 0, 0, 1561, 1561, false);
+        Reference spears = new Reference(iron, diamond, 8.25 / 16);
+        double plain = GearValueFormula.emeralds(diamond, spears, Map.of());
+        assertEquals(8.25 / 16, GearValueFormula.emeralds(iron, spears, Map.of()), 1e-9);
+        assertTrue(GearValueFormula.emeralds(diamond.withDamage(14), spears, Map.of()) > 5 * plain);
+        assertEquals(plain + 10, GearValueFormula.emeralds(diamond, spears, Map.of("lunge", 3)), 1e-9);
+    }
+
+    @Test
+    @DisplayName("Quick Charge speeds a crossbow up, and an absurd level stays finite")
+    void quickCharge() {
+        assertEquals(2.5, GearValueFormula.quickChargeRate(3), 1e-9);
+        assertEquals(5, GearValueFormula.quickChargeRate(255), 1e-9);
+    }
+
+    @Test
+    @DisplayName("a Power book is worth what it adds to a plain bow")
+    void powerBook() {
+        double book = GearValueFormula.bookEmeralds(Map.of("power", 5),
+            slot -> slot == Slot.BOW ? Map.entry(PLAIN_BOW, BOWS) : null);
+        double bow = GearValueFormula.emeralds(PLAIN_BOW, BOWS, Map.of("power", 5));
+        assertEquals(GearValueFormula.ENCHANTED_BOOK_EMERALDS + bow - BOW_EMERALDS, book, 1e-9);
+    }
 }
