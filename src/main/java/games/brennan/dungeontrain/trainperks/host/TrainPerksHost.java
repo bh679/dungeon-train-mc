@@ -64,7 +64,7 @@ public final class TrainPerksHost implements PerksHost {
 
     @Override
     public boolean launched() {
-        return PerksLaunch.LAUNCHED;
+        return PerksLaunch.launchedHere();
     }
 
     @Override

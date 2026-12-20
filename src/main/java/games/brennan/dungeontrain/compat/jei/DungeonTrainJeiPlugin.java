@@ -57,7 +57,7 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         // JEI starts with its overlays on; DT's setting (off by default) decides. See JeiGate.
         JeiGate.applySetting();
-        if (PerksLaunch.LAUNCHED) return;
+        if (PerksLaunch.live()) return;
         List<ItemStack> perkItems = List.of(
             new ItemStack(PerkItems.COSMIC_APPLE.get()),
             new ItemStack(PerkItems.CELESTIAL_BITE.get()),
