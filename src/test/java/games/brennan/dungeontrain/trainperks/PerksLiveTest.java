@@ -32,12 +32,12 @@ final class PerksLiveTest {
     @Test
     @DisplayName("a world keeps the answer it started with; the next one takes the new answer")
     void latchedPerWorld() {
-        PerksLaunch.latch();
+        PerksLaunch.latch(false);
         PerksLiveAnswer.resetForTests(true);
         assertFalse(PerksLaunch.live(), "open world: unchanged");
         assertFalse(PerksGate.isOn());
         PerksLaunch.unlatch();
-        PerksLaunch.latch();
+        PerksLaunch.latch(false);
         assertTrue(PerksLaunch.live());
         assertTrue(PerksGate.isOn());
         PerksLiveAnswer.resetForTests(false);

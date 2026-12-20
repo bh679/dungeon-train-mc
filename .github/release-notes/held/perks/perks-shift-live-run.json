@@ -1,0 +1,20 @@
+{
+  "id": "perks-shift-live-run",
+  "version": "0.2613.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Testers can start a live run with perks early",
+  "summary": "Perks testers: hold Shift on the title screen and New World starts your real live run with perks on, as if they had already launched. Perks then stay on for all your runs. This replaces the perks test world button.",
+  "highlights": [
+    "Your live advancements, chests and naps count, and so does what a death takes",
+    "There is no way back to runs without perks"
+  ],
+  "pr": 3540,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
