@@ -1,0 +1,16 @@
+{
+  "id": "three-new-chest-books",
+  "version": "0.2621.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "books"
+  ],
+  "title": "New books to find",
+  "summary": "Three new books are hiding in chests along the train. Read closely: some passengers know more than they should.",
+  "highlights": [],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
