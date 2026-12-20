@@ -90,4 +90,15 @@ final class NapWakeReportsTest {
         assertEquals(1, spool.drainNow());
         assertEquals(0, spool.waiting());
     }
+
+    @Test
+    @DisplayName("a Test mode wake is never noted, so never sent")
+    void testModeStaysHome() {
+        consenting.add(player);
+        NapWakeReports.report(spool.spool(), player, "survival-perktest", UUID.randomUUID(), 1L);
+        NapWakeReports.report(spool.spool(), player, "freeplay-perktest", UUID.randomUUID(), 1L);
+        spool.awaitStores();
+        assertEquals(0, spool.waiting());
+        assertEquals(List.of(), sent);
+    }
 }

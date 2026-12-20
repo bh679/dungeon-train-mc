@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.backup;
 
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.nap.NapSlot;
 import games.brennan.dungeontrain.nap.NapSnapshot;
 import org.slf4j.Logger;
 
@@ -55,6 +56,7 @@ public final class NapBackupUpload {
 
     static void submit(PlayerBackupSpool spool, UUID player, String name, String slot, NapSnapshot nap,
                        String trigger, byte[] file) {
+        if (NapSlot.isTest(slot)) return; // Test mode is off the record
         if (file.length > MAX_FILE_BYTES) {
             LOGGER.warn("[DungeonTrain] Nap {} not backed up to the relay: {} bytes is over the {} byte limit",
                 nap.napId(), file.length, MAX_FILE_BYTES);

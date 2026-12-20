@@ -77,4 +77,16 @@ final class NapBackupUploadTest {
         assertFalse(Files.exists(dir.resolve(a.napId() + ".json")));
         assertEquals(2, sent.size());
     }
+
+    @Test
+    @DisplayName("a Test mode nap is never spooled, so never sent")
+    void testModeStaysHome() throws Exception {
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> -1,
+            java.util.function.UnaryOperator.identity(), "Nap backup");
+        NapBackupUpload.submit(spool, UUID.randomUUID(), "Ash", "survival-perktest", nap(false), NapBackupUpload.TRIGGER_NAP, new byte[] {1});
+        assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
+        try (Stream<Path> files = Files.exists(dir) ? Files.list(dir) : Stream.empty()) {
+            assertEquals(0, files.count());
+        }
+    }
 }

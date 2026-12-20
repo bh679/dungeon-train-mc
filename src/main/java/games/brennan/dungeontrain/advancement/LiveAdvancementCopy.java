@@ -46,6 +46,17 @@ public final class LiveAdvancementCopy {
         return added;
     }
 
+    /**
+     * Make Test hold exactly what live play does, dropping whatever else it had.
+     *
+     * @return how many finished advancements Test holds
+     */
+    public static int replaceTest(UUID uuid) {
+        GlobalAchievementStore.clearTest(uuid);
+        GlobalCriteriaProgress.clearTest(uuid);
+        return intoTest(uuid);
+    }
+
     /** The counts for the title screen, where no world is open: nothing read here is kept for the next one. */
     public static Counts counts(UUID uuid) {
         try {

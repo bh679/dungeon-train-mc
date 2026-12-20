@@ -71,4 +71,31 @@ final class LiveAdvancementCopyTest {
         assertArrayEquals(normalBefore, Files.readAllBytes(normal));
         assertArrayEquals(hardBefore, Files.readAllBytes(hard));
     }
+
+    @Test
+    @DisplayName("a rehearsal leaves Test with the live advancements and nothing else, and live files as they were")
+    void replaceTest() throws Exception {
+        GlobalAchievementStore.appendAll(P, "normal", List.of(A));
+        GlobalAchievementStore.appendAll(P, "hard", List.of(B));
+        GlobalAchievementStore.appendAll(P, TEST, List.of(C, D));
+        GlobalCriteriaProgress.addAll(P, "hard", id("mobs"), List.of("creeper"));
+        GlobalCriteriaProgress.addAll(P, TEST, id("mobs"), List.of("zombie"));
+        GlobalCriteriaProgress.addAll(P, TEST, E, List.of("part"));
+        GlobalAchievementStore.flush();
+        GlobalCriteriaProgress.flush();
+        List<Path> live = List.of(dir.resolve(GlobalAchievementStore.fileName(P, "normal")),
+            dir.resolve(GlobalAchievementStore.fileName(P, "hard")), GlobalCriteriaProgress.file(P, "hard"));
+        live = live.stream().map(p -> dir.resolve(p.getFileName())).toList();
+        List<byte[]> before = new java.util.ArrayList<>();
+        for (Path file : live) before.add(Files.readAllBytes(file));
+
+        assertEquals(2, LiveAdvancementCopy.replaceTest(P));
+        GlobalAchievementStore.flushAndClearAll();
+        GlobalCriteriaProgress.flushAndClearAll();
+
+        assertEquals(Set.of(A, B), GlobalAchievementStore.read(P, TEST));
+        assertEquals(Set.of("creeper"), GlobalCriteriaProgress.criteria(P, TEST, id("mobs")));
+        assertTrue(GlobalCriteriaProgress.criteria(P, TEST, E).isEmpty());
+        for (int i = 0; i < live.size(); i++) assertArrayEquals(before.get(i), Files.readAllBytes(live.get(i)));
+    }
 }

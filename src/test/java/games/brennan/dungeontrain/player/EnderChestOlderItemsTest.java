@@ -94,4 +94,16 @@ class EnderChestOlderItemsTest {
         Path file = Files.writeString(dir.resolve("file"), "in the way");
         assertFalse(new EnderChestWipeCopies(file).keep(UUID.randomUUID(), "survival", ListTag::new, 1));
     }
+
+    @Test
+    @DisplayName("Forgetting one slot leaves every other entry")
+    void forgetOne() {
+        Path chest = dir.resolve("player.dat");
+        assertTrue(EnderChestOlderItems.forget(chest, "survival|perktest"), "nothing there yet");
+        EnderChestOlderItems.write(chest, "survival", Entry.RELEASED, registries);
+        EnderChestOlderItems.write(chest, "survival|perktest", Entry.RELEASED, registries);
+        assertTrue(EnderChestOlderItems.forget(chest, "survival|perktest"));
+        assertTrue(EnderChestOlderItems.read(chest, "survival|perktest", registries).isEmpty());
+        assertTrue(EnderChestOlderItems.read(chest, "survival", registries).orElseThrow().released());
+    }
 }

@@ -262,4 +262,21 @@ class DungeonChestStoreTest {
         assertEquals(50, between.emeralds());
         assertEquals(2, between.sets());
     }
+
+    @Test
+    void clearTestEmptiesOnlyTheTestChests(@TempDir Path dir) {
+        DungeonChestStore store = new DungeonChestStore(dir);
+        UUID player = UUID.randomUUID();
+        for (String profile : List.of("normal", "hard", "hard_freeplay", "perktest", "perktest_freeplay")) {
+            store.save(player, profile, chest(), registries);
+        }
+        store.stage(player, "perktest", chest(), registries);
+        assertTrue(store.clearTest(player, registries));
+        for (String profile : List.of("normal", "hard", "hard_freeplay")) {
+            assertChest(store.load(player, profile, registries));
+        }
+        assertTrue(isEmpty(store.load(player, "perktest", registries)));
+        assertTrue(isEmpty(store.load(player, "perktest_freeplay", registries)));
+        assertFalse(store.hasStaged(player));
+    }
 }

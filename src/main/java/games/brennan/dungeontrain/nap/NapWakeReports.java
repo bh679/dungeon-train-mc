@@ -32,6 +32,7 @@ public final class NapWakeReports {
     }
 
     static void report(PlayerBackupSpool spool, UUID owner, String slot, UUID napId, long wokeAt) {
+        if (NapSlot.isTest(slot)) return; // Test mode is off the record
         spool.submit(napId, () -> body(owner, slot, napId, wokeAt));
     }
 

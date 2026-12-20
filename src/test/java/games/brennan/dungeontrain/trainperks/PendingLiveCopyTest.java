@@ -52,4 +52,30 @@ final class PendingLiveCopyTest {
         PendingLiveCopy.set(new PendingLiveCopy.Request(OWNER, "survival"));
         assertFalse(PendingLiveCopy.takeAdvancements(OWNER));
     }
+
+    @Test
+    @DisplayName("a rehearsal is taken once, covers the advancements, and leaves the chest for later")
+    void rehearsal() {
+        PendingLiveCopy.set(new PendingLiveCopy.Request(OWNER, "survival").asRehearsal());
+        assertEquals(Optional.empty(), PendingLiveCopy.takeRehearsal(), "not before the world loads");
+        PendingLiveCopy.worldLoaded(true);
+        assertEquals(Optional.of(OWNER), PendingLiveCopy.takeRehearsal());
+        assertEquals(Optional.empty(), PendingLiveCopy.takeRehearsal());
+        assertFalse(PendingLiveCopy.takeAdvancements(OWNER));
+        assertEquals(Optional.of("survival"), PendingLiveCopy.takeChest(OWNER));
+    }
+
+    @Test
+    @DisplayName("a plain copy is no rehearsal, and a rehearsal never reaches another world")
+    void noRehearsal() {
+        PendingLiveCopy.set(new PendingLiveCopy.Request(OWNER, "survival"));
+        PendingLiveCopy.worldLoaded(true);
+        assertEquals(Optional.empty(), PendingLiveCopy.takeRehearsal());
+        assertTrue(PendingLiveCopy.takeAdvancements(OWNER));
+        PendingLiveCopy.set(new PendingLiveCopy.Request(OWNER, "survival").asRehearsal());
+        PendingLiveCopy.worldLoaded(false);
+        assertEquals(Optional.empty(), PendingLiveCopy.takeRehearsal());
+        PendingLiveCopy.worldLoaded(true);
+        assertEquals(Optional.empty(), PendingLiveCopy.takeRehearsal());
+    }
 }
