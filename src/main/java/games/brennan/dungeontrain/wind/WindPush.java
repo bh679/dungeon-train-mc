@@ -67,27 +67,10 @@ public final class WindPush {
      * </ol>
      */
     public static double accel(Entity e, WindSample w, WindProfile profile, double extra) {
-        return accel(e, w, profile, extra, e.onGround());
-    }
-
-    /**
-     * Whether {@code w} is strong enough to move {@code e} from a standstill on the ground. Judged as if standing
-     * even in mid-air, so a jump in a breeze that couldn't budge it doesn't count.
-     */
-    public static boolean movesStanding(Entity e, WindSample w, WindProfile profile, double extra) {
-        return beatsStandstill(accel(e, w, profile, extra, true), w);
-    }
-
-    /** Whether a push of {@code accel} along {@code w} gets past {@link #STILL_SPEED} on either axis. */
-    static boolean beatsStandstill(double accel, WindSample w) {
-        return Math.max(Math.abs(w.dirX()), Math.abs(w.dirZ())) * accel >= STILL_SPEED;
-    }
-
-    private static double accel(Entity e, WindSample w, WindProfile profile, double extra, boolean grounded) {
         double wind = w.strength() * extra;
-        if (e instanceof LivingEntity && !grounded) wind *= profile.airFactor();
+        if (e instanceof LivingEntity living && !living.onGround()) wind *= profile.airFactor();
         double mass = mass(e);
-        if (grounded) wind -= profile.weight().threshold(mass);
+        if (e.onGround()) wind -= profile.weight().threshold(mass);
         if (wind <= 0.0) return 0.0;
         double a = wind * multiplier(profile.multipliers(), e) * profile.weight().boost(mass);
         if (e instanceof LivingEntity rider) a *= SpeedsterPerks.windFactor(rider); // Wind Resistance perk, players and echoes
@@ -95,6 +78,19 @@ public final class WindPush {
             a *= 1.0 - Math.min(1.0, Math.max(0.0, living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
         }
         return Math.max(0.0, a);
+    }
+
+    /**
+     * Whether {@code w} is strong enough to move {@code e} where it is now: a breeze its grip holds against on the
+     * ground can still drift it in the air.
+     */
+    public static boolean moves(Entity e, WindSample w, WindProfile profile, double extra) {
+        return beatsStandstill(accel(e, w, profile, extra), w);
+    }
+
+    /** Whether a push of {@code accel} along {@code w} gets past {@link #STILL_SPEED} on either axis. */
+    static boolean beatsStandstill(double accel, WindSample w) {
+        return Math.max(Math.abs(w.dirX()), Math.abs(w.dirZ())) * accel >= STILL_SPEED;
     }
 
     /**

@@ -23,7 +23,7 @@ public final class WindFeel {
     /**
      * One client tick: {@code windOnYou} is the wind hitting the player this tick (0 when sheltered or not
      * pushable), with the sneak and air factors but before grip, so it is felt even while standing firm.
-     * {@code movesYou}: it is strong enough to move them from a standstill.
+     * {@code movesYou}: it is strong enough to move them, on the ground or in the air.
      */
     static void update(double windOnYou, WindSample now, boolean movesYou) {
         moves = movesYou;
@@ -63,7 +63,7 @@ public final class WindFeel {
         return target;
     }
 
-    /** Whether this tick's wind is strong enough to move the player from a standstill, after grip. */
+    /** Whether this tick's wind is strong enough to move the player where they are, after any grip. */
     public static boolean movesYou() {
         return moves;
     }
