@@ -49,7 +49,7 @@ public final class ModMobEffects {
         MOB_EFFECTS.register("live_open", LiveEffect::new);
 
     /**
-     * "Windswept" while the wind is on the player and "Gravity Well" while a sphere pulls them: markers the
+     * "Windswept" while the wind can move the player and "Gravity Well" while a sphere pulls them: markers the
      * player's own client adds and removes ({@link games.brennan.dungeontrain.client.ForceEffectClient}).
      */
     public static final DeferredHolder<MobEffect, ForceEffect> WINDSWEPT =

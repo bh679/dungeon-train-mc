@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Shows "Windswept" while the wind is on the local player and "Gravity Well" while a sphere is pulling them.
+ * Shows "Windswept" while the wind is strong enough to move the local player and "Gravity Well" while a sphere is pulling them.
  * Both forces are worked out on this client (player movement is client-authoritative), so the icons are put on
  * here too, with no packet: the server never holds these effects.
  */
@@ -34,7 +34,7 @@ public final class ForceEffectClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.isPaused()) return;
-        windLeft = EffectGrace.next(windLeft, WindFeel.target() > 0.0);
+        windLeft = EffectGrace.next(windLeft, WindFeel.movesYou());
         gravityLeft = EffectGrace.next(gravityLeft, !SphereGravityClient.lastPull().isZero());
         show(player, ModMobEffects.WINDSWEPT, windLeft > 0);
         show(player, ModMobEffects.GRAVITY_WELL, gravityLeft > 0);
