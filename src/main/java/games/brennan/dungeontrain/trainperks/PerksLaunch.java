@@ -3,7 +3,8 @@ package games.brennan.dungeontrain.trainperks;
 /**
  * Dungeon Train's launch switch for perks. They are on for everyone once this build says so
  * ({@link #LAUNCHED}) or once the relay says this version has them ({@link PerksLiveFetcher}), so a
- * version already installed can switch over on launch day without an update.
+ * version already installed can switch over on launch day without an update. A perks tester can have them
+ * sooner in their own worlds ({@link EarlyPerks}).
  *
  * <p>A world keeps the answer it started with ({@link #latch}): perk saves load as players log in, so
  * perks coming on half-way through a session would miss them.</p>
@@ -25,7 +26,7 @@ public final class PerksLaunch {
     public static boolean live() {
         if (LAUNCHED) return true;
         Boolean world = latched;
-        return world != null ? world : PerksLiveAnswer.isYes();
+        return world != null ? world : PerksLiveAnswer.isYes() || (!inRemoteWorld && EarlyPerks.isLocalPlayerIn());
     }
 
     /**
@@ -36,12 +37,17 @@ public final class PerksLaunch {
         if (LAUNCHED) return true;
         Boolean world = latched;
         if (world != null) return world;
-        return !inRemoteWorld && PerksLiveAnswer.isYes();
+        return !inRemoteWorld && (PerksLiveAnswer.isYes() || EarlyPerks.isLocalPlayerIn());
     }
 
-    /** A server is starting in this game: fix the answer for as long as it runs. */
-    static void latch() {
-        latched = LAUNCHED || PerksLiveAnswer.isYes();
+    /** Have perks launched for this version? Says nothing of a tester who has them early. */
+    public static boolean released() {
+        return LAUNCHED || PerksLiveAnswer.isYes();
+    }
+
+    /** A server is starting in this game: fix the answer for as long as it runs. {@code early}: its owner has perks early. */
+    static void latch(boolean early) {
+        latched = released() || early;
     }
 
     /** That server has stopped. */

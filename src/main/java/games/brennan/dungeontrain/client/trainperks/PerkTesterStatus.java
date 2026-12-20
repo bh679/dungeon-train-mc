@@ -20,14 +20,14 @@ import java.time.Duration;
 import java.util.UUID;
 
 /**
- * Whether this player is an approved perks tester, which shows the title screen's Shift-revealed
- * perks test world button ({@code DevQuickWorldHandler}). The relay answers
+ * Whether this player is an approved perks tester, for whom holding Shift on the title
+ * screen makes New World a live run with perks on ({@code DevQuickWorldHandler}). The relay answers
  * {@code GET /perk-testers/check?uuid=} with {@code {"tester": true|false}}: yes when the player has
  * linked Discord ({@code /dtlink}) and holds one of its tester roles.
  *
  * <p>Modelled on {@code SupporterStatus}: <b>only with network consent</b> (the name and uuid leave
  * the machine), asked at most once every ten minutes, and a failed fetch keeps the last answer. With
- * no answer nobody is a tester, so a relay without the endpoint shows the button to no one.</p>
+ * no answer nobody is a tester, so a relay without the endpoint offers it to no one.</p>
  *
  * <p>Linking changes the answer, so it asks again at once when a link lands ({@link #invalidate},
  * from {@code DiscordAccountState#onLinked}), and while a link code is out it re-asks a "no" every

@@ -3,9 +3,12 @@ package games.brennan.dungeontrain.trainperks;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.VersionInfo;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -111,7 +114,8 @@ public final class PerksLiveFetcher {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         refresh();
-        if (!PerksLaunch.live()) {
+        boolean early = startsEarly(event.getServer());
+        if (!early && !PerksLaunch.released()) {
             try {
                 pending.get(START_WAIT_MS, TimeUnit.MILLISECONDS);
             } catch (InterruptedException e) {
@@ -120,8 +124,15 @@ public final class PerksLiveFetcher {
                 LOGGER.debug("[DungeonTrain] live switches: starting without an answer: {}", e.toString());
             }
         }
-        PerksLaunch.latch();
+        PerksLaunch.latch(early);
         if (PerksLaunch.live()) LOGGER.info("[DungeonTrain] perks are live in this world");
+    }
+
+    /** Does the player whose world this is have perks before the launch ({@link EarlyPerks})? */
+    private static boolean startsEarly(MinecraftServer server) {
+        GameProfile owner = server.getSingleplayerProfile();
+        String levelId = server.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString();
+        return EarlyPerks.onWorldStart(levelId, owner == null ? null : owner.getId());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
