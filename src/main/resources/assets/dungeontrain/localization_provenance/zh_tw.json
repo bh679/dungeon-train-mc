@@ -2905,6 +2905,8 @@
       "gui.dungeontrain.dungeon_chest.set",
       "gui.dungeontrain.dungeon_chest.unlock",
       "gui.dungeontrain.dungeon_chest.take_now",
+      "gui.dungeontrain.dungeon_chest.free_from",
+      "gui.dungeontrain.dungeon_chest.no_limit",
       "block.dungeontrain.engine_star",
       "block.dungeontrain.mailbox",
       "chat.dungeontrain.mailbox.arrived",

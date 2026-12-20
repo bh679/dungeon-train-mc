@@ -2915,6 +2915,8 @@
   "gui.dungeontrain.dungeon_chest.set": "Bộ %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Mở khóa bộ %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Lấy ngay: %s ngọc lục bảo",
+  "gui.dungeontrain.dungeon_chest.free_from": "Miễn phí từ toa %s",
+  "gui.dungeontrain.dungeon_chest.no_limit": "(không giới hạn số lượng)",
   "block.dungeontrain.engine_star": "Ngôi Sao Đầu Máy",
   "block.dungeontrain.mailbox": "Hộp thư",
   "chat.dungeontrain.mailbox.arrived": "Có thứ gì đó đến cho bạn ở phía trước.",

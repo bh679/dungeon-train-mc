@@ -265,7 +265,7 @@ public final class StashPhotos {
      * {@code frame} itself when its picture is already kept (lent to this world) or can't be had,
      * else a copy re-pointed at the kept picture. Photographer and capture details are kept.
      */
-    private static Frame settleFrame(MinecraftServer server, Frame frame) {
+    static Frame settleFrame(MinecraftServer server, Frame frame) {
         Optional<String> known = AlbumPageImages.knownHash(frame);
         if (known.isPresent()) {
             keepAndLend(server, known.get());

@@ -38,7 +38,8 @@ import java.util.stream.IntStream;
  *
  * <p>One set shows at a time ({@link #page()}); the others' slots are there but inactive. Gear above the
  * player's level is paid for from the bank as it is taken ({@link DungeonChestLevels}, {@link DungeonChestTolls}),
- * which the server settles after every click; the client only knows the prices.</p>
+ * which the server settles after every click; the client only knows the prices. In the tribute room nothing
+ * costs, and the client is told the carriage each is free from instead ({@link #freeFrom}).</p>
  *
  * <p>Server side the slots hold the player's own chest, read from {@link DungeonChestStore} when it opens
  * and staged back into it when it closes (also on logout and death, which close it) and whenever the player
@@ -59,8 +60,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     /** Synced numbers besides the count: the sets owned and shown. */
     private static final int SETS = 0, SHOWN = 1, STATE_PARTS = 2;
 
-    /** A price travels as two 16-bit data slots. */
-    private static final int PRICE_PARTS = 2;
+    /** A price travels as two 16-bit data slots, and so does a carriage. */
+    private static final int NUMBER_PARTS = 2;
 
     private static final int CHEST_SLOTS = DungeonChestSlots.SIZE;
     public static final int EMERALD_SLOT = DungeonChestQuickMove.EMERALD;
@@ -116,7 +117,9 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     /** The sets owned and shown ({@link #SETS}). */
     private final ContainerData state = new SimpleContainerData(STATE_PARTS);
     /** Per chest slot: what its item costs to take now, 0 when it is free, low half first. */
-    private final ContainerData prices = new SimpleContainerData(CHEST_SLOTS * PRICE_PARTS);
+    private final ContainerData prices = new SimpleContainerData(CHEST_SLOTS * NUMBER_PARTS);
+    /** Per chest slot, on a tribute visit only: the carriage its item is free from, 0 for none to show. */
+    private final ContainerData freeFrom = new SimpleContainerData(CHEST_SLOTS * NUMBER_PARTS);
     /** Client side: the banked emeralds as the server last sent them. */
     private final ContainerData emeraldData;
 
@@ -199,6 +202,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         addDataSlots(emeraldData);
         addDataSlots(state);
         addDataSlots(prices);
+        addDataSlots(freeFrom);
     }
 
     private static Slot playerSlot(Inventory inventory, int index, int x, int y, boolean inUse) {
@@ -206,8 +210,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Notes which life {@code player} is on. What goes in on a tribute visit is free to take back on that
-     * visit only: on a server the life it happens in is the one they play next.
+     * Notes which life {@code player} is on. What goes in on a tribute visit is marked apart, or it would stay
+     * free after it: on a server the life it happens in is the one they play next.
      */
     private void startLife(ServerPlayer player) {
         life = LifeKey.of(player);
@@ -237,22 +241,36 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     /** What taking chest slot {@code index}'s item now costs, 0 when it is free. */
     public int price(int index) {
-        if (chest.getItem(index).isEmpty()) return 0;
-        int low = prices.get(index * PRICE_PARTS), high = prices.get(index * PRICE_PARTS + 1);
+        return chest.getItem(index).isEmpty() ? 0 : number(prices, index);
+    }
+
+    /** On a tribute visit, the carriage chest slot {@code index}'s item is free from; 0 off one, or if it always is. */
+    public int freeFrom(int index) {
+        return chest.getItem(index).isEmpty() ? 0 : number(freeFrom, index);
+    }
+
+    private static int number(ContainerData data, int index) {
+        int low = data.get(index * NUMBER_PARTS), high = data.get(index * NUMBER_PARTS + 1);
         return high << 16 | low & 0xFFFF;
     }
 
-    /** Server side: works out what the client is told: the prices and whether a new set shows. */
+    private static void setNumber(ContainerData data, int index, int value) {
+        data.set(index * NUMBER_PARTS, value & 0xFFFF);
+        data.set(index * NUMBER_PARTS + 1, value >>> 16);
+    }
+
+    /** Server side: works out what the client is told: the prices, the carriages and whether a new set shows. */
     private void refresh(ServerPlayer player) {
         int level = DifficultyProgression.playerTier(player);
+        boolean visiting = TributeRoomVisitSessions.isVisiting(player.getUUID());
         state.set(SHOWN, DungeonChestSets.shown(sets(), shownSets(), contents(chest), emeralds));
         for (int i = 0; i < CHEST_SLOTS; i++) {
             ItemStack stack = chest.getItem(i);
             String putIn = tolls.lives().get(i);
-            boolean free = !putIn.isEmpty() && (putIn.equals(life) || putIn.equals(depositLife));
-            int price = free ? 0 : DungeonChestLevels.price(stack, level);
-            prices.set(i * PRICE_PARTS, price & 0xFFFF);
-            prices.set(i * PRICE_PARTS + 1, price >>> 16);
+            // Nothing costs in the tribute room: what is carried out of it is lost, so a take there only rearranges.
+            boolean free = visiting || !putIn.isEmpty() && putIn.equals(life);
+            setNumber(prices, i, free ? 0 : DungeonChestLevels.price(stack, level));
+            setNumber(freeFrom, i, visiting ? DifficultyProgression.carriageForTier(DungeonChestLevels.of(stack)) : 0);
         }
     }
 
@@ -341,7 +359,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         if (DungeonChestQuickMove.depositsFirst(index)) {
             if (DungeonChestEmeralds.banks(stack)) {
                 // Shift-clicked emeralds go to the bank, whole.
-                setEmeralds(emeralds() + stack.getCount());
+                setEmeralds(emeralds() + DungeonChestEmeralds.worth(stack));
                 slot.setByPlayer(ItemStack.EMPTY);
                 return ItemStack.EMPTY;
             }
@@ -413,7 +431,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Something held clicked onto the emerald slot: emeralds bank, all of them on a left click, one on a right
+     * Something held clicked onto the emerald slot: emeralds (or blocks of them) bank, all of them on a left click, one on a right
      * click, however many are banked; anything else does nothing. (Vanilla would swap an emerald with other
      * components, a renamed one, for the bank's whole stack.)
      */
@@ -421,7 +439,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         ItemStack carried = getCarried();
         if (!DungeonChestEmeralds.banks(carried) || (button != 0 && button != 1)) return;
         int amount = button == 0 ? carried.getCount() : 1;
-        setEmeralds(emeralds() + amount);
+        setEmeralds(emeralds() + DungeonChestEmeralds.worth(carried.copyWithCount(amount)));
         setCarried(carried.copyWithCount(carried.getCount() - amount));
     }
 
@@ -433,7 +451,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         if (!(button >= 0 && button < 9 || button == Inventory.SLOT_OFFHAND)) return;
         ItemStack held = inventory.getItem(button);
         if (DungeonChestEmeralds.banks(held)) {
-            setEmeralds(emeralds() + held.getCount());
+            setEmeralds(emeralds() + DungeonChestEmeralds.worth(held));
             inventory.setItem(button, ItemStack.EMPTY);
         } else if (held.isEmpty()) {
             DungeonChestEmeralds.Taken taken =
@@ -483,7 +501,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         ItemStack held = getCarried();
         if (keepHeld && !held.isEmpty()) {
             if (DungeonChestEmeralds.banks(held)) {
-                bank += held.getCount();
+                bank += DungeonChestEmeralds.worth(held);
             } else {
                 List<ItemStack> with = DungeonChestSlots.withHeld(now, held, sets());
                 // As if it were put in: free this life.
@@ -569,6 +587,10 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
         @Override
         public void set(ItemStack stack) {
+            if (stack.is(Items.EMERALD_BLOCK)) {
+                menu.setEmeralds(menu.emeralds() + DungeonChestEmeralds.worth(stack));
+                return;
+            }
             if (!stack.isEmpty() && !stack.is(Items.EMERALD)) return;
             // The change in what the stack shows, so a bank bigger than the stack can show keeps the rest.
             menu.setEmeralds(menu.emeralds() + stack.getCount() - menu.shownEmeralds().getCount());

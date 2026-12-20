@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
 import games.brennan.dungeontrain.portal.PortalStructure;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -32,7 +33,7 @@ public final class TributeRoomPlacement {
         if (!owners.isEmpty()) {
             String owner = owners.get(level.random.nextInt(owners.size()));
             Optional<TributeRoomBlob> blob = TributeRoomStore.loadByOwner(owner, key);
-            if (blob.isPresent() && blob.get().matches(size)) return blob;
+            if (blob.isPresent() && blob.get().matches(size)) return blob.map(b -> shown(level, b));
         }
         return TributeRoomStore.defaultFor(level, player, dims).filter(b -> b.matches(size));
     }
@@ -71,6 +72,11 @@ public final class TributeRoomPlacement {
             return planned;
         }
         LOGGER.info("[DungeonTrain] tribute room: pair {} stands {}'s room (rev {})", pairKey, blob.get().ownerName(), blob.get().revision());
-        return planned.withBlob(blob.get().toPortalRoomBlob());
+        return planned.withBlob(shown(level, blob.get()).toPortalRoomBlob());
+    }
+
+    /** {@code blob} with the pictures of its photos in this world. */
+    private static TributeRoomBlob shown(ServerLevel level, TributeRoomBlob blob) {
+        return blob.withSnapshot(TributePhotos.show(level.getServer(), blob.snapshot()));
     }
 }

@@ -1,11 +1,14 @@
 package games.brennan.dungeontrain.client.dungeonchest;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.SeenOnceMarker;
 import com.mojang.blaze3d.platform.InputConstants;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestEmeralds;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestLevels;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSets;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
@@ -52,6 +55,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** Numbers from here on are drawn short on a slot, and in full in its tooltip. */
     private static final int SHORTENED_FROM = 1000;
     private static final String LANG = "gui.dungeontrain.dungeon_chest.";
+    private static final Component NO_LIMIT = Component.translatable(LANG + "no_limit").withStyle(ChatFormatting.GRAY);
 
     /** Above an item and its count, below the tooltip and what is held. */
     private static final int ABOVE_ITEM = 200;
@@ -65,6 +69,8 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     private boolean skipRelease;
     @Nullable
     private UnlockSetButton unlock;
+    /** Whether the emerald slot still says it has no limit: until a full stack has once been banked. */
+    private boolean saysNoLimit = SeenOnceMarker.dungeonChestStack().isFirstEver();
     /** The set {@link #unlock} buys, 0-based. */
     private int unlockSet;
 
@@ -144,6 +150,10 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         return Component.translatable(LANG + "take_now", full(menu.price(chestSlot)));
     }
 
+    private Component freeFrom(int chestSlot) {
+        return Component.translatable(LANG + "free_from", full(menu.freeFrom(chestSlot))).withStyle(ChatFormatting.GRAY);
+    }
+
     /** Turns the page here and on the server, which shift-clicks into the open set first. */
     private void turnTo(int page) {
         if (menu.clickMenuButton(minecraft.player, page)) press(page);
@@ -160,6 +170,10 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     /** The counts and prices arrive after the screen opens, and change while it is. */
     private void updateButtons() {
+        if (saysNoLimit && menu.emeralds() >= DungeonChestEmeralds.STACK) {
+            saysNoLimit = false;
+            SeenOnceMarker.dungeonChestStack().markSeen();
+        }
         back.visible = menu.page() > 0;
         forward.visible = menu.page() < menu.shownSets() - 1;
         // A clicked arrow keeps the focus, and with it the lit-up look.
@@ -218,16 +232,23 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         return price <= menu.emeralds() ? AFFORDABLE : TOO_DEAR;
     }
 
-    /** Under its name: on gear above the player's level what it costs to take now, on the bank its whole count. */
+    /**
+     * Under its name: on gear above the player's level what it costs to take now, or in the tribute room the
+     * carriage it is free from; on the bank that it has no limit, or its whole count.
+     */
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         List<Component> lines = super.getTooltipFromContainerItem(stack);
         if (hoveredSlot == null) return lines;
         if (DungeonChestMenu.isEmeraldSlot(hoveredSlot)) {
+            if (saysNoLimit) return underName(lines, NO_LIMIT);
             return menu.emeralds() < SHORTENED_FROM ? lines : underName(lines, Component.literal(full(menu.emeralds())));
         }
         int chestSlot = DungeonChestMenu.chestSlot(hoveredSlot);
-        if (chestSlot < 0 || menu.price(chestSlot) <= 0) return lines;
+        if (chestSlot < 0) return lines;
+        // Never both: nothing has a price in the tribute room, the only place this is sent.
+        if (menu.freeFrom(chestSlot) > 0) return underName(lines, freeFrom(chestSlot));
+        if (menu.price(chestSlot) <= 0) return lines;
         return underName(lines, cost(chestSlot).copy().withColor(priceColour(menu.price(chestSlot))));
     }
 
@@ -261,7 +282,10 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         super.renderTooltip(graphics, mouseX, mouseY);
         if (hoveredSlot == null || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
         String label = emptySlotLabel(hoveredSlot);
-        if (label != null) graphics.renderTooltip(font, Component.translatable(label), mouseX, mouseY);
+        if (label == null) return;
+        Component name = Component.translatable(label);
+        boolean noLimit = saysNoLimit && DungeonChestMenu.isEmeraldSlot(hoveredSlot);
+        graphics.renderComponentTooltip(font, noLimit ? List.of(name, NO_LIMIT) : List.of(name), mouseX, mouseY);
     }
 
     /** The label's lang key for a chest slot, or null for the player's own slots. */
