@@ -182,6 +182,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue FREE_PLAY_CONFIRM_OPTED_OUT;
     /** "Don't ask me this again" on {@code client/menu/TributeLeaveConfirmScreen}. */
     public static final ModConfigSpec.BooleanValue TRIBUTE_LEAVE_CONFIRM_OPTED_OUT;
+    /** "Don't ask again" on {@code client/dungeonchest/TributeStashScreen}. */
+    public static final ModConfigSpec.BooleanValue STASH_SCREEN_OPTED_OUT;
     public static final ModConfigSpec.BooleanValue OWN_BOOK_BOOST_CONFIRM_OPTED_OUT;
     public static final ModConfigSpec.BooleanValue DEV_CONSENT_GRANTED;
     public static final ModConfigSpec.DoubleValue DEV_CONSENT_GRANT_SESSION;
@@ -472,6 +474,7 @@ public final class ClientDisplayConfig {
         DEVELOPER_POPUP_OPTED_OUT = pair.getLeft().developerPopupOptedOut;
         FREE_PLAY_CONFIRM_OPTED_OUT = pair.getLeft().freePlayConfirmOptedOut;
         TRIBUTE_LEAVE_CONFIRM_OPTED_OUT = pair.getLeft().tributeLeaveConfirmOptedOut;
+        STASH_SCREEN_OPTED_OUT = pair.getLeft().stashScreenOptedOut;
         OWN_BOOK_BOOST_CONFIRM_OPTED_OUT = pair.getLeft().ownBookBoostConfirmOptedOut;
         DEV_CONSENT_GRANTED = pair.getLeft().devConsentGranted;
         DEV_CONSENT_GRANT_SESSION = pair.getLeft().devConsentGrantSession;
@@ -608,6 +611,12 @@ public final class ClientDisplayConfig {
         b.push("tributeLeaveConfirm");
         ModConfigSpec.BooleanValue tributeLeaveConfirmOptedOut = b
                 .comment("Whether the player has ticked \"Don't ask me this again\" on the second confirmation shown when leaving the tribute room with items to lose. When true, only the first one shows. Reset by editing this back to false.")
+                .define("optedOut", false);
+        b.pop();
+
+        b.push("stashScreen");
+        ModConfigSpec.BooleanValue stashScreenOptedOut = b
+                .comment("Whether the player has ticked \"Don't ask again\" on the Dungeon Chest screen shown when leaving a finished run with items worth stashing. When true, it never shows. Reset by editing this back to false.")
                 .define("optedOut", false);
         b.pop();
 
@@ -1184,6 +1193,7 @@ public final class ClientDisplayConfig {
 
         return new Holder(allScale, worldspaceChannel, hudChannel, developerPopupShownBefore, developerPopupOptedOut, freePlayConfirmOptedOut,
                 tributeLeaveConfirmOptedOut,
+                stashScreenOptedOut,
                 ownBookBoostConfirmOptedOut, devConsentGranted, devConsentGrantSession, devConsentLastMsgToDev,
                 rideSnapshotsEnabled, rideSnapshotIntervalSeconds, rideSnapshotMaxStored, rideSnapshotChatLog,
                 rideSnapshotMinFps, rideSnapshotMinTps,
@@ -1336,6 +1346,19 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.set(value);
         TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.save();
+    }
+
+    // ----- Stash screen opt-out (see client/dungeonchest/TributeStashScreen) -----
+
+    /** Has the player ticked "Don't ask again" on the stash screen? */
+    public static boolean isStashScreenOptedOut() {
+        return isLoaded() && STASH_SCREEN_OPTED_OUT.get();
+    }
+
+    public static void setStashScreenOptedOut(boolean value) {
+        if (!isLoaded()) return;
+        STASH_SCREEN_OPTED_OUT.set(value);
+        STASH_SCREEN_OPTED_OUT.save();
     }
 
     // ----- Own-book boost confirmation opt-out (see client/BookBoostConfirm) -----
@@ -1591,6 +1614,7 @@ public final class ClientDisplayConfig {
         return DEVELOPER_POPUP_OPTED_OUT.get()
             || FREE_PLAY_CONFIRM_OPTED_OUT.get()
             || TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.get()
+            || STASH_SCREEN_OPTED_OUT.get()
             || DEATH_SCREEN_LAST_NPS.get() >= 0
             || !DEATH_FORM_ANSWERED_IDS.get().isEmpty()
             || !DEATH_FORM_MUTED_IDS.get().isEmpty()
@@ -2778,6 +2802,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue developerPopupOptedOut,
             ModConfigSpec.BooleanValue freePlayConfirmOptedOut,
             ModConfigSpec.BooleanValue tributeLeaveConfirmOptedOut,
+            ModConfigSpec.BooleanValue stashScreenOptedOut,
             ModConfigSpec.BooleanValue ownBookBoostConfirmOptedOut,
             ModConfigSpec.BooleanValue devConsentGranted,
             ModConfigSpec.DoubleValue devConsentGrantSession,

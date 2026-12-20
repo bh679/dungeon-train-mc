@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModBlocks;
+import games.brennan.dungeontrain.tribute.stash.TributeStashMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,7 +78,9 @@ public final class TributeHopperCapabilities {
         UUID owner = ownerOf(roomsByVisitor(), pos);
         if (owner == null) return null;
         ServerPlayer player = server.getServer().getPlayerList().getPlayer(owner);
-        return player != null && player.serverLevel() == server ? player : null;
+        if (player == null || player.serverLevel() != server) return null;
+        // Looking at both chests on their way out: a hopper would empty one under their mouse.
+        return player.containerMenu instanceof TributeStashMenu ? null : player;
     }
 
     private static Map<UUID, BoundingBox> roomsByVisitor() {
