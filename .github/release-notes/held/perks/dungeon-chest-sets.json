@@ -1,0 +1,24 @@
+{
+  "id": "dungeon-chest-sets",
+  "version": "0.2597.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "ui",
+    "balance"
+  ],
+  "title": "Dungeon Chest: more sets",
+  "summary": "The Dungeon Chest can hold more than one set of gear, and strong gear now waits until you are far enough along, unless you pay to take it early.",
+  "highlights": [
+    "Fill your set, or bank enough emeralds, and you can unlock another",
+    "Gear is free to take before you reach the level you found it at, and the deeper you found it, the bigger the head start",
+    "Need it sooner? Pay half of what it is worth, and less the closer you get",
+    "Anything you put in this life is free to take back out this life"
+  ],
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3524
+}

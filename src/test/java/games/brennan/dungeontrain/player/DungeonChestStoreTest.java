@@ -204,4 +204,62 @@ class DungeonChestStoreTest {
         assertTrue(store.flushRemovals(player, registries));
         assertTrue(isEmpty(new DungeonChestStore(dir).load(player, "normal", registries)));
     }
+
+    private static DungeonChestStore.Chest chest(List<ItemStack> items, int lifeSlot, String life, long emeralds,
+                                                 int sets, int shown) {
+        List<String> lives = new ArrayList<>(DungeonChestStore.Chest.empty().lives());
+        if (lifeSlot >= 0) lives.set(lifeSlot, life);
+        return new DungeonChestStore.Chest(items, lives, emeralds, sets, shown, List.of());
+    }
+
+    @Test
+    void theLastSetAndItsLifeRoundTrip(@TempDir Path dir) {
+        int last = DungeonChestSlots.SIZE - 1;
+        UUID player = UUID.randomUUID();
+        new DungeonChestStore(dir).save(player, "normal",
+            chest(holding(last, new ItemStack(Items.IRON_HOE), 0).items(), last, "life", 7, 5, 5), registries);
+        DungeonChestStore.Chest kept = new DungeonChestStore(dir).load(player, "normal", registries);
+        assertTrue(kept.items().get(last).is(Items.IRON_HOE));
+        assertEquals("life", kept.lives().get(last));
+        assertEquals(5, kept.sets());
+        assertEquals(5, kept.shown());
+    }
+
+    @Test
+    void noSlotIsSavedUnderTheRetiredOnesNumber() {
+        for (int i = 0; i < DungeonChestSlots.SIZE; i++) {
+            int saved = DungeonChestStore.savedSlot(i);
+            assertTrue(saved != DungeonChestStore.RETIRED_TRIBUTE_SLOT);
+            assertEquals(i, DungeonChestStore.indexOf(saved));
+            if (i < DungeonChestSlots.BASE) assertEquals(i, saved, "the first set keeps its numbers");
+        }
+        for (int none : new int[] {-1, DungeonChestStore.RETIRED_TRIBUTE_SLOT, DungeonChestSlots.SIZE + 1}) {
+            assertEquals(-1, DungeonChestStore.indexOf(none));
+        }
+    }
+
+    @Test
+    void aChestFromBeforeSetsIsTheFirstSet() {
+        var tag = DungeonChestStore.chestTag(chest(), registries);
+        assertFalse(tag.contains(DungeonChestStore.TAG_SETS));
+        assertFalse(tag.contains(DungeonChestStore.TAG_SHOWN));
+        DungeonChestStore.Chest loaded = DungeonChestStore.chestFrom(tag, registries);
+        assertChest(loaded);
+        assertEquals(1, loaded.sets());
+        assertEquals(1, loaded.shown());
+        assertTrue(loaded.lives().stream().allMatch(String::isEmpty));
+    }
+
+    @Test
+    void theFirstStepKeepsABoughtSetAndItsPricePaid(@TempDir Path dir) {
+        DungeonChestStore store = new DungeonChestStore(dir);
+        UUID player = UUID.randomUUID();
+        List<ItemStack> none = DungeonChestStore.Chest.empty().items();
+        store.save(player, "normal", chest(none, -1, "", 300, 1, 2), registries);
+        store.stage(player, "normal", chest(none, -1, "", 50, 2, 2), registries);
+        assertTrue(store.flushRemovals(player, registries));
+        DungeonChestStore.Chest between = new DungeonChestStore(dir).load(player, "normal", registries);
+        assertEquals(50, between.emeralds());
+        assertEquals(2, between.sets());
+    }
 }

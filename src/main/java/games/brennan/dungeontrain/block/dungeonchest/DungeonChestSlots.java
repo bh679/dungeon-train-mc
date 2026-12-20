@@ -28,9 +28,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * What each of the Dungeon Chest's twelve slots holds, in screen order: helmet, chestplate, leggings,
- * boots, two weapon slots, pickaxe, shovel, hoe, then one slot per key: trial, ominous trial, dungeon
- * trial. (The emerald slot, after the player's, is {@link DungeonChestEmeralds}.)
+ * What each of the Dungeon Chest's slots holds: the first set's nine in screen order (helmet, chestplate,
+ * leggings, boots, two weapon slots, pickaxe, shovel, hoe), then one slot per key (trial, ominous trial,
+ * dungeon trial), then nine more for each further set ({@link DungeonChestSets}). (The emerald slot, after
+ * the player's, is {@link DungeonChestEmeralds}.)
  *
  * <p>Pure rules over items, no world: the menu's slots and shift-click routing both ask the same
  * {@link #accepts}.</p>
@@ -40,16 +41,21 @@ public final class DungeonChestSlots {
     /** The kinds of slot, one per screen position. */
     public enum Kind { HELMET, CHESTPLATE, LEGGINGS, BOOTS, WEAPON, PICKAXE, SHOVEL, HOE, TRIAL_KEY, OMINOUS_KEY, DUNGEON_KEY }
 
-    /** Every slot's kind, by index. */
+    /** The kinds of the slots every chest has, by index: the first set's, then the keys'. */
     public static final List<Kind> LAYOUT = List.of(
         Kind.HELMET, Kind.CHESTPLATE, Kind.LEGGINGS, Kind.BOOTS,
         Kind.WEAPON, Kind.WEAPON, Kind.PICKAXE, Kind.SHOVEL, Kind.HOE,
         Kind.TRIAL_KEY, Kind.OMINOUS_KEY, Kind.DUNGEON_KEY);
 
-    public static final int SIZE = LAYOUT.size();
+    /** The slots every chest has: the first set and the keys. */
+    public static final int BASE = LAYOUT.size();
+    /** The gear slots in one set. */
+    public static final int SET_SIZE = 9;
+    /** Every slot, those of sets not bought yet included. */
+    public static final int SIZE = BASE + (DungeonChestSets.MAX - 1) * SET_SIZE;
     /** The armour slots are 0..3, helmet first. */
     public static final int ARMOUR_COUNT = 4;
-    /** The key slots come last, one per key in {@link #KEY_IDS} order. */
+    /** The key slots come after the first set, one per key in {@link #KEY_IDS} order. */
     public static final int FIRST_KEY_SLOT = 9;
 
     /**
@@ -72,7 +78,23 @@ public final class DungeonChestSlots {
 
     /** The kind of slot {@code index}. */
     public static Kind kind(int index) {
-        return LAYOUT.get(index);
+        return LAYOUT.get(column(index));
+    }
+
+    /** The set (0-based) slot {@code index} belongs to, or -1 for a key slot. */
+    public static int set(int index) {
+        if (isKeySlot(index)) return -1;
+        return index < BASE ? 0 : 1 + (index - BASE) / SET_SIZE;
+    }
+
+    /** Slot {@code index}'s place in {@link #LAYOUT}: for a gear slot its column (0..8), whatever its set. */
+    public static int column(int index) {
+        return index < BASE ? index : (index - BASE) % SET_SIZE;
+    }
+
+    /** The slot at {@code column} (0..8) of set {@code set}. */
+    public static int index(int set, int column) {
+        return set == 0 ? column : BASE + (set - 1) * SET_SIZE + column;
     }
 
     /** Whether slot {@code index} takes {@code stack}. Empty stacks fit anywhere. */
@@ -156,16 +178,22 @@ public final class DungeonChestSlots {
         return KEY_IDS.get(key).equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
     }
 
+    /** Whether slot {@code index} is an armour slot, of any set. */
+    static boolean isArmour(int index) {
+        return kind(index).ordinal() < ARMOUR_COUNT;
+    }
+
     /** Whether slot {@code index} is a key slot. */
     public static boolean isKeySlot(int index) {
-        return index >= FIRST_KEY_SLOT && index < SIZE;
+        return index >= FIRST_KEY_SLOT && index < BASE;
     }
 
     /**
      * A copy of {@code items} with {@code held} in it: onto the same item where it all fits, else in the first
-     * empty slot that takes it. {@code items} as they are when there is nowhere for it.
+     * empty slot that takes it, the first {@code sets} sets only. {@code items} as they are when there is
+     * nowhere for it.
      */
-    static List<ItemStack> withHeld(List<ItemStack> items, ItemStack held) {
+    static List<ItemStack> withHeld(List<ItemStack> items, ItemStack held, int sets) {
         List<ItemStack> out = new ArrayList<>(items);
         for (int i = 0; i < SIZE; i++) {
             ItemStack there = items.get(i);
@@ -176,8 +204,8 @@ public final class DungeonChestSlots {
             return out;
         }
         for (int i = 0; i < SIZE; i++) {
-            if (!items.get(i).isEmpty() || !accepts(i, held)) continue;
-            if (i < ARMOUR_COUNT && held.getCount() > 1) continue;
+            if (!items.get(i).isEmpty() || set(i) >= sets || !accepts(i, held)) continue;
+            if (isArmour(i) && held.getCount() > 1) continue;
             out.set(i, held.copy());
             return out;
         }

@@ -93,4 +93,20 @@ public final class ItemStatLevelScaling {
     public static double primaryStatBonus(ItemStack stack, int difficultyTier) {
         return bonusFor(stack.getItem() instanceof AxeItem, difficultyTier);
     }
+
+    /**
+     * The difficulty tier {@code stack}'s primary stat points to: {@link #primaryStatBonus} run backwards, from how
+     * far the stat is above the plain item's. An estimate, as the random roll is in there too: a few dozen tiers
+     * either way. 0 for anything no stronger than plain.
+     */
+    public static int levelFromStats(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        double gained = ItemPowerScore.baseStat(stack) - ItemPowerScore.baseStat(new ItemStack(stack.getItem()));
+        return levelFor(stack.getItem() instanceof AxeItem, gained);
+    }
+
+    /** The tier whose {@link #bonusFor} is {@code bonus}; 0 at no bonus or below. Pure. */
+    static int levelFor(boolean isAxe, double bonus) {
+        return (int) Math.max(0, Math.round(bonus / perLevelRate(isAxe)));
+    }
 }

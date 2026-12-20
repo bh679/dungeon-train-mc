@@ -55,7 +55,7 @@ final class ItemProvenanceTest {
     @DisplayName("gear baked into storage is marked new; plain items and held gear are left alone")
     void markFreshContents_marksOnlyUnclaimedGear() {
         ItemStack held = new ItemStack(Items.IRON_HELMET);
-        ItemProvenance.claim(held, STEVE, "Steve", DAY, Optional.empty(), 0);
+        ItemProvenance.claim(held, STEVE, "Steve", DAY, Optional.empty(), 7, 0);
         SimpleContainer chest = new SimpleContainer(
             new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.COBBLESTONE, 12), held);
 
@@ -65,7 +65,7 @@ final class ItemProvenanceTest {
         assertEquals(ItemProvenance.How.OLD, ItemProvenance.view(chest.getItem(2)).orElseThrow().how());
         assertFalse(ItemProvenance.markFreshContents(chest, OptionalInt.of(7)), "a second pass changes nothing");
 
-        assertTrue(ItemProvenance.claim(chest.getItem(0), STEVE, "Steve", DAY, Optional.empty(), 0));
+        assertTrue(ItemProvenance.claim(chest.getItem(0), STEVE, "Steve", DAY, Optional.empty(), 7, 0));
         assertEquals(ItemProvenance.How.FOUND, ItemProvenance.view(chest.getItem(0)).orElseThrow().how());
     }
 
@@ -75,13 +75,14 @@ final class ItemProvenanceTest {
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         ItemProvenance.markFresh(sword, OptionalInt.of(20));
         assertEquals(OptionalInt.of(20), ItemProvenance.pIdx(sword));
-        assertTrue(ItemProvenance.claim(sword, STEVE, "Steve", DAY, Optional.of("NOPI K 0C9-J"), 5));
+        assertTrue(ItemProvenance.claim(sword, STEVE, "Steve", DAY, Optional.of("NOPI K 0C9-J"), 7, 5));
         ItemProvenance.View v = ItemProvenance.view(sword).orElseThrow();
         assertEquals(ItemProvenance.How.FOUND, v.how());
         assertEquals(Optional.of(STEVE), v.who());
         assertEquals("Steve", v.name());
         assertEquals(DAY, v.day());
         assertEquals(Optional.of("NOPI K 0C9-J"), v.carriage());
+        assertEquals(OptionalInt.of(7), ItemProvenance.level(sword));
     }
 
     @Test
@@ -89,8 +90,8 @@ final class ItemProvenanceTest {
     void claim_isWrittenOnce() {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         ItemProvenance.markFresh(sword, OptionalInt.empty());
-        ItemProvenance.claim(sword, STEVE, "Steve", DAY, Optional.empty(), 0);
-        assertFalse(ItemProvenance.claim(sword, UUID.randomUUID(), "Alex", DAY + 3, Optional.empty(), 0));
+        ItemProvenance.claim(sword, STEVE, "Steve", DAY, Optional.empty(), 7, 0);
+        assertFalse(ItemProvenance.claim(sword, UUID.randomUUID(), "Alex", DAY + 3, Optional.empty(), 7, 0));
         ItemProvenance.markHow(sword, ItemProvenance.How.BOUGHT);
         ItemProvenance.View v = ItemProvenance.view(sword).orElseThrow();
         assertEquals("Steve", v.name());
@@ -101,10 +102,11 @@ final class ItemProvenanceTest {
     @DisplayName("an unmarked item is old, with one of the old lines")
     void unmarked_isOld() {
         ItemStack axe = new ItemStack(Items.STONE_AXE);
-        ItemProvenance.claim(axe, STEVE, "Steve", DAY, Optional.empty(), ItemProvenance.OLD_VARIANTS + 3);
+        ItemProvenance.claim(axe, STEVE, "Steve", DAY, Optional.empty(), 7, ItemProvenance.OLD_VARIANTS + 3);
         ItemProvenance.View v = ItemProvenance.view(axe).orElseThrow();
         assertEquals(ItemProvenance.How.OLD, v.how());
         assertEquals(3, v.variant());
+        assertEquals(OptionalInt.empty(), ItemProvenance.level(axe), "it could be from any level");
         assertEquals("tooltip.dungeontrain.provenance.old.4", ProvenanceLines.oldKey(v.variant()));
     }
 
@@ -113,7 +115,7 @@ final class ItemProvenanceTest {
     void madeAndBought() {
         ItemStack made = new ItemStack(Items.IRON_CHESTPLATE);
         ItemProvenance.markHow(made, ItemProvenance.How.MADE);
-        ItemProvenance.claim(made, STEVE, "Steve", DAY, Optional.empty(), 0);
+        ItemProvenance.claim(made, STEVE, "Steve", DAY, Optional.empty(), 7, 0);
         assertEquals(ItemProvenance.How.MADE, ItemProvenance.view(made).orElseThrow().how());
         assertEquals(List.of("tooltip.dungeontrain.provenance.made_by", "date"), keys(made));
 
@@ -122,7 +124,7 @@ final class ItemProvenanceTest {
 
         ItemStack bought = new ItemStack(Items.DIAMOND_PICKAXE);
         ItemProvenance.markHow(bought, ItemProvenance.How.BOUGHT);
-        ItemProvenance.claim(bought, STEVE, "Steve", DAY, Optional.empty(), 0);
+        ItemProvenance.claim(bought, STEVE, "Steve", DAY, Optional.empty(), 7, 0);
         assertEquals(List.of("tooltip.dungeontrain.provenance.bought_by", "date"), keys(bought));
     }
 
@@ -131,7 +133,7 @@ final class ItemProvenanceTest {
     void lines_order() {
         ItemStack mace = new ItemStack(Items.MACE);
         ItemProvenance.markFresh(mace, OptionalInt.of(418));
-        ItemProvenance.claim(mace, STEVE, "Steve", DAY, Optional.of("NOPI BM UC9-C"), 0);
+        ItemProvenance.claim(mace, STEVE, "Steve", DAY, Optional.of("NOPI BM UC9-C"), 7, 0);
         List<Component> lines = ProvenanceLines.of(ItemProvenance.view(mace), "Steve", Locale.UK,
             OptionalInt.of(3), List.of());
         assertEquals(4, lines.size());

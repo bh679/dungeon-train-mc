@@ -87,7 +87,7 @@ final class HackedItemTest {
         ItemStack renamed = godSword();
         renamed.set(DataComponents.CUSTOM_NAME, Component.literal("gift from anehod"));
         renamed.setDamageValue(40);
-        ItemProvenance.claim(renamed, STEVE, "Steve", 20000, Optional.empty(), 0);
+        ItemProvenance.claim(renamed, STEVE, "Steve", 20000, Optional.empty(), 7, 0);
         assertEquals(HackedItem.fingerprint(godSword()), HackedItem.fingerprint(renamed));
     }
 
@@ -124,7 +124,7 @@ final class HackedItemTest {
         assertEquals(HackedItem.contentId(godSword()), HackedItem.contentId(godSword()));
         ItemStack held = godSword();
         ItemProvenance.markFresh(held, java.util.OptionalInt.empty());
-        ItemProvenance.claim(held, STEVE, "Steve", 20000, Optional.empty(), 0);
+        ItemProvenance.claim(held, STEVE, "Steve", 20000, Optional.empty(), 7, 0);
         assertNotEquals(HackedItem.contentId(godSword()), HackedItem.contentId(held));
         assertEquals(Optional.of(HackedItem.contentId(held)), HackedItem.hackedId(held));
     }
@@ -135,7 +135,7 @@ final class HackedItemTest {
         ItemStack sword = godSword();
         HackedItem.markHacked(sword, "manual");
         ItemProvenance.markFresh(sword, java.util.OptionalInt.empty());
-        ItemProvenance.claim(sword, STEVE, "Steve", 20000, Optional.empty(), 0);
+        ItemProvenance.claim(sword, STEVE, "Steve", 20000, Optional.empty(), 7, 0);
         assertTrue(HackedItem.isHacked(sword));
         assertTrue(ItemProvenance.hasHolder(sword));
     }
@@ -291,7 +291,7 @@ final class HackedItemTest {
     void recordedHolderWins() {
         ItemStack held = new ItemStack(Items.NETHERITE_SWORD);
         ItemProvenance.markFresh(held, java.util.OptionalInt.empty());
-        ItemProvenance.claim(held, STEVE, "Steve", 20000, Optional.empty(), 0);
+        ItemProvenance.claim(held, STEVE, "Steve", 20000, Optional.empty(), 7, 0);
         String want = HackedItem.contentId(held);
         assertEquals(want, HackedItem.markHacked(held, "not_in_game", ALEX));
     }
