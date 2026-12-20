@@ -3540,6 +3540,8 @@
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Unlock set %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Take now: %s emeralds",
+  "gui.dungeontrain.dungeon_chest.free_from": "Free from carriage %s",
+  "gui.dungeontrain.dungeon_chest.no_limit": "(no size limit)",
   "block.dungeontrain.engine_star": "Engine Star",
   "block.dungeontrain.mailbox": "Mailbox",
   "chat.dungeontrain.mailbox.arrived": "Something arrived for you up ahead.",

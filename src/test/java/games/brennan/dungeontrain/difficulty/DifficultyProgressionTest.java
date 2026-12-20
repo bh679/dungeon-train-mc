@@ -383,4 +383,26 @@ final class DifficultyProgressionTest {
         assertEquals(false, DifficultyProgression.inOnboardingWindow(-30, N, E));
         assertEquals(false, DifficultyProgression.inOnboardingWindow(0, 0, 0));
     }
+
+    @Test
+    @DisplayName("carriageForTier: the tier starts exactly there, whatever the delay and the admin's head start")
+    void carriageForTier_isTheFirstCarriageOfTheTier() {
+        for (int delay : new int[] {0, 1, 4}) {
+            for (int offset : new int[] {-100, 0, 130}) {
+                for (int tier : new int[] {22, 74, 196}) {
+                    int carriage = DifficultyProgression.carriageForTier(tier, offset, 20, delay);
+                    assertEquals(tier, DifficultyProgression.effectiveTier(carriage + offset, 20, delay));
+                    assertEquals(tier - 1, DifficultyProgression.effectiveTier(carriage - 1 + offset, 20, delay));
+                }
+            }
+        }
+        assertEquals(460, DifficultyProgression.carriageForTier(22, 0, 20, 1));
+    }
+
+    @Test
+    @DisplayName("carriageForTier: 0 for a tier a life starts at")
+    void carriageForTier_zeroFromTheStart() {
+        assertEquals(0, DifficultyProgression.carriageForTier(0, 0, 20, 1));
+        assertEquals(0, DifficultyProgression.carriageForTier(3, 500, 20, 1));
+    }
 }

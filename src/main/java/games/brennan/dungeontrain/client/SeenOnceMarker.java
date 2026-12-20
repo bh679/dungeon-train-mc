@@ -27,6 +27,7 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     static final String FIRST_PERK_ACTIVATION_FILE = "first-perk-activation.json";
     static final String FIRST_APPLE_EATEN_FILE = "first-apple-eaten.json";
     static final String TRIBUTE_CHEST_HELP_FILE = "tribute-chest-help-read.json";
+    static final String DUNGEON_CHEST_STACK_FILE = "dungeon-chest-stack-of-emeralds.json";
 
     private static SeenOnceMarker deathCutscene;
     private static SeenOnceMarker deathPerksStory;
@@ -34,6 +35,7 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     private static SeenOnceMarker firstPerkActivation;
     private static SeenOnceMarker firstAppleEaten;
     private static SeenOnceMarker tributeChestHelp;
+    private static SeenOnceMarker dungeonChestStack;
 
     private final Path file;
     private boolean seenThisSession;
@@ -94,6 +96,14 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
             tributeChestHelp = new SeenOnceMarker(PlayerDataPaths.root().resolve(TRIBUTE_CHEST_HELP_FILE));
         }
         return tributeChestHelp;
+    }
+
+    /** Whether this player has ever banked a stack of emeralds: until then the slot's hover text says it has no limit. */
+    public static SeenOnceMarker dungeonChestStack() {
+        if (dungeonChestStack == null) {
+            dungeonChestStack = new SeenOnceMarker(PlayerDataPaths.root().resolve(DUNGEON_CHEST_STACK_FILE));
+        }
+        return dungeonChestStack;
     }
 
     /**

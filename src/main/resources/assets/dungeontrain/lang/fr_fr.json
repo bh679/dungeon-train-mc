@@ -2966,6 +2966,8 @@
   "gui.dungeontrain.dungeon_chest.set": "Ensemble %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Débloquer l'ensemble %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Prendre maintenant : %s émeraudes",
+  "gui.dungeontrain.dungeon_chest.free_from": "Gratuit à partir du wagon %s",
+  "gui.dungeontrain.dungeon_chest.no_limit": "(sans limite de taille)",
   "block.dungeontrain.engine_star": "Étoile de la Locomotive",
   "block.dungeontrain.mailbox": "Boîte aux lettres",
   "chat.dungeontrain.mailbox.arrived": "Quelque chose est arrivé pour toi un peu plus loin.",

@@ -241,6 +241,18 @@ public final class DifficultyProgression {
             player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).travelledCarriageIndex()));
     }
 
+    /** The carriage of their life a player reaches {@code tier} at ({@link #playerTier}), 0 if they start there. */
+    public static int carriageForTier(int tier) {
+        return carriageForTier(tier, DungeonTrainConfig.getDifficultyTravelledOffset(),
+            DungeonTrainConfig.getCarriagesPerTier(), DungeonTrainConfig.getProgressionLevelDelay());
+    }
+
+    /** {@link #carriageForTier(int)} for the given settings: {@code offset} is the admin's head start. Pure. */
+    static int carriageForTier(int tier, int offset, int carriagesPerTier, int progressionLevelDelay) {
+        if (tier <= 0) return 0;
+        return Math.max(0, travelledOffsetForRequestedTier(tier, offset, carriagesPerTier, progressionLevelDelay));
+    }
+
     /**
      * The template-gate "Diff-Level" of the column at {@code worldX}, derived from position: the
      * carriage-equivalent index there is {@code floorDiv(worldX, carriageLength)} (for a carriage

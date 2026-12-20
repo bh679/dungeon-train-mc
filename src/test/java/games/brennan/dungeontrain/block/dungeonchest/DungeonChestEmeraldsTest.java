@@ -75,9 +75,19 @@ class DungeonChestEmeraldsTest {
     }
 
     @Test
-    void onlyPlainEmeraldsBank() {
+    void onlyEmeraldsAndTheirBlocksBank() {
         assertTrue(DungeonChestEmeralds.banks(new ItemStack(Items.EMERALD, 64)));
-        assertFalse(DungeonChestEmeralds.banks(new ItemStack(Items.EMERALD_BLOCK)));
+        assertTrue(DungeonChestEmeralds.banks(new ItemStack(Items.EMERALD_BLOCK)));
         assertFalse(DungeonChestEmeralds.banks(new ItemStack(Items.DIAMOND)));
+        assertFalse(DungeonChestEmeralds.banks(new ItemStack(Items.DIAMOND_BLOCK)));
+        assertFalse(DungeonChestEmeralds.banks(ItemStack.EMPTY));
+    }
+
+    @Test
+    void aBlockIsWorthNineEmeralds() {
+        assertEquals(64, DungeonChestEmeralds.worth(new ItemStack(Items.EMERALD, 64)));
+        assertEquals(9, DungeonChestEmeralds.worth(new ItemStack(Items.EMERALD_BLOCK)));
+        assertEquals(576, DungeonChestEmeralds.worth(new ItemStack(Items.EMERALD_BLOCK, 64)));
+        assertEquals(0, DungeonChestEmeralds.worth(new ItemStack(Items.DIAMOND_BLOCK, 64)));
     }
 }

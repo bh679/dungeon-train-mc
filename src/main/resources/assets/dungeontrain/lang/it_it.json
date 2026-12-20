@@ -2966,6 +2966,8 @@
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Sblocca set %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Prendi ora: %s smeraldi",
+  "gui.dungeontrain.dungeon_chest.free_from": "Gratis dal vagone %s",
+  "gui.dungeontrain.dungeon_chest.no_limit": "(nessun limite di quantità)",
   "block.dungeontrain.engine_star": "Stella della Locomotiva",
   "block.dungeontrain.mailbox": "Cassetta della posta",
   "chat.dungeontrain.mailbox.arrived": "Qualcosa è arrivato per te più avanti.",

@@ -2966,6 +2966,8 @@
   "gui.dungeontrain.dungeon_chest.set": "Set %s",
   "gui.dungeontrain.dungeon_chest.unlock": "Set %s freischalten",
   "gui.dungeontrain.dungeon_chest.take_now": "Jetzt nehmen: %s Smaragde",
+  "gui.dungeontrain.dungeon_chest.free_from": "Kostenlos ab Waggon %s",
+  "gui.dungeontrain.dungeon_chest.no_limit": "(keine Mengenbegrenzung)",
   "block.dungeontrain.engine_star": "Lokomotivstern",
   "block.dungeontrain.mailbox": "Briefkasten",
   "chat.dungeontrain.mailbox.arrived": "Weiter vorne ist etwas für dich angekommen.",
