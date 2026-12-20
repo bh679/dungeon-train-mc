@@ -46,6 +46,8 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** The question sits over the inventory, so a double-click on an item never lands on its buttons. */
     private static final int CONFIRM_Y = 64;
     private static final int OFF_SCREEN = -1000;
+    /** Numbers from here on are drawn short on a slot, and in full in its tooltip. */
+    private static final int SHORTENED_FROM = 1000;
     private static final String LANG = "gui.dungeontrain.dungeon_chest.";
 
     /** Above an item and its count, below the tooltip and what is held. */
@@ -132,7 +134,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     }
 
     private Component cost(int chestSlot) {
-        return Component.translatable(LANG + "take_now", String.format(Locale.ROOT, "%,d", menu.price(chestSlot)));
+        return Component.translatable(LANG + "take_now", full(menu.price(chestSlot)));
     }
 
     /** Turns the page here and on the server, which shift-clicks into the open set first. */
@@ -165,7 +167,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
             if (unlock != null) removeWidget(unlock);
             unlockSet = set;
             unlock = addRenderableWidget(new UnlockSetButton(font, leftPos + imageWidth / 2, topPos + UNLOCK_Y,
-                Component.translatable(LANG + "unlock", set + 1), String.format(Locale.ROOT, "%,d", DungeonChestSets.price(set)),
+                Component.translatable(LANG + "unlock", set + 1), full(DungeonChestSets.price(set)),
                 b -> press(DungeonChestMenu.BUY_BUTTON)));
         }
         unlock.active = menu.emeralds() >= DungeonChestSets.price(set);
@@ -197,7 +199,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** Greys an item above the player's level and writes what it costs to take now. */
     private void renderPrice(GuiGraphics graphics, Slot slot, int price) {
         // Whole thousands only: anything longer runs into the next slot's price. The tooltip has it exactly.
-        String text = price < 1000 ? Integer.toString(price) : shortCount(Math.round(price / 1000.0) * 1000);
+        String text = price < SHORTENED_FROM ? Integer.toString(price) : shortCount(Math.round(price / 1000.0) * 1000);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, ABOVE_ITEM);
         graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, GREYED);
@@ -209,15 +211,28 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         return price <= menu.emeralds() ? AFFORDABLE : TOO_DEAR;
     }
 
-    /** On gear above the player's level: what it costs to take now, under its name. */
+    /** Under its name: on gear above the player's level what it costs to take now, on the bank its whole count. */
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         List<Component> lines = super.getTooltipFromContainerItem(stack);
-        int chestSlot = hoveredSlot == null ? -1 : DungeonChestMenu.chestSlot(hoveredSlot);
+        if (hoveredSlot == null) return lines;
+        if (DungeonChestMenu.isEmeraldSlot(hoveredSlot)) {
+            return menu.emeralds() < SHORTENED_FROM ? lines : underName(lines, Component.literal(full(menu.emeralds())));
+        }
+        int chestSlot = DungeonChestMenu.chestSlot(hoveredSlot);
         if (chestSlot < 0 || menu.price(chestSlot) <= 0) return lines;
+        return underName(lines, cost(chestSlot).copy().withColor(priceColour(menu.price(chestSlot))));
+    }
+
+    private static List<Component> underName(List<Component> lines, Component line) {
         List<Component> out = new ArrayList<>(lines);
-        out.add(Math.min(1, out.size()), cost(chestSlot).copy().withColor(priceColour(menu.price(chestSlot))));
+        out.add(Math.min(1, out.size()), line);
         return out;
+    }
+
+    /** The whole number: 30,000. */
+    static String full(long count) {
+        return String.format(Locale.ROOT, "%,d", count);
     }
 
     @Override
@@ -252,7 +267,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     /** The count as it fits on a slot: 999, then 1.2k, 12k, 1.2M. */
     static String shortCount(long count) {
-        if (count < 1000) return Long.toString(count);
+        if (count < SHORTENED_FROM) return Long.toString(count);
         if (count < 10_000) return String.format(Locale.ROOT, "%.1fk", count / 1000.0).replace(".0k", "k");
         if (count < 1_000_000) return count / 1000 + "k";
         if (count < 10_000_000) return String.format(Locale.ROOT, "%.1fM", count / 1_000_000.0).replace(".0M", "M");

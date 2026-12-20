@@ -107,7 +107,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private long emeralds;
     /** The set on screen, 0-based. Each side keeps its own, turned by the same button. */
     private int page;
-    /** Server side: the life items are put in during, the one they are free in, and what was paid for. */
+    /** Server side: the life items are put in during, the one they are free in, and which each slot's is from. */
     private String life = "";
     private String depositLife = "";
     private DungeonChestTolls tolls;
@@ -228,7 +228,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         }
     }
 
-    /** Server side: charges or refunds what a click did to the slots, which stood at {@code before}. */
+    /** Server side: charges for what a click did to the slots, which stood at {@code before}. */
     private void settle(ServerPlayer player, List<ItemStack> before, int[] prices) {
         tolls = tolls.settle(before, contents(chest), i -> prices[i], depositLife);
         setEmeralds(emeralds + tolls.bankChange());
@@ -458,9 +458,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
                 bank += held.getCount();
             } else {
                 List<ItemStack> with = DungeonChestSlots.withHeld(now, held, sets());
-                // As if it were put back: something paid for goes in with its price returned.
+                // As if it were put in: free this life.
                 kept = tolls.settle(now, with, i -> 0, depositLife);
-                bank += kept.bankChange();
                 now = with;
             }
         }

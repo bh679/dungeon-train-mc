@@ -17054,6 +17054,12 @@
       ]
     }
   },
+  "gui.dungeontrain.clean_hud.on": {
+    "1": { "label": "the key that turns the clean HUD on and off", "examples": ["U", "F6"] }
+  },
+  "gui.dungeontrain.video_tools.clean_hud.key": {
+    "1": { "label": "the key that turns the clean HUD on and off", "examples": ["U", "F6"] }
+  },
   "chat.dungeontrain.live.viewer_hidden": {
     "1": { "label": "the key that shows and hides the live viewer", "examples": ["O", "F6"] },
     "2": { "label": "the clickable settings path, already translated (chat.dungeontrain.live.viewer_hidden.path)", "examples": ["Options / Dungeon Train / Stream / Live viewer"] }
