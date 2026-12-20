@@ -1,0 +1,10 @@
+{
+  "id": "tribute_vault",
+  "title": "Bóveda de tributo",
+  "author": "Alguien con llave",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "¡Ya lo tengo! ¡Lo sé, y debo compartirlo!\n\nEs una bóveda que saca de tus propios objetos.\n\n¡La fuente es TU cofre de tributo!\n\n\n¿Qué sale exactamente?\n\nHe estado haciendo experimentos.\n\nLo determina el valor del objeto.\n\n¡Entre más te adentres en el tren, más valor puedes extraer!"
+  ]
+}

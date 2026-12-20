@@ -75,7 +75,7 @@ public final class TributeChestMenu extends ChestMenu {
     }
 
     /** The live chest this menu shows. */
-    Container chest() {
+    public Container chest() {
         return chest;
     }
 
@@ -85,6 +85,17 @@ public final class TributeChestMenu extends ChestMenu {
      */
     void storeNow() {
         storeChest.run();
+    }
+
+    /**
+     * Another screen shows this chest's slots ({@code tribute.stash.TributeStashMenu}): store what it changed.
+     * Answers whether there was anything to store.
+     */
+    public boolean storeIfChanged() {
+        if (!dirty) return false;
+        dirty = false;
+        storeNow();
+        return true;
     }
 
     /** The menu for {@code player}'s chest under {@code key}, saving to it as it changes. */

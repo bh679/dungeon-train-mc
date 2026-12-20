@@ -3,13 +3,17 @@ package games.brennan.dungeontrain.compat.jei;
 import games.brennan.dungeontrain.trainperks.PerksLaunch;
 import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.dungeonchest.TributeStashScreen;
 import games.brennan.dungeontrain.compat.DisabledModContent;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.registration.IExtraIngredientRegistration;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -47,6 +51,17 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
                 .ifPresent(extras::add);
         }
         registration.addExtraItemStacks(extras);
+    }
+
+    /** The stash screen draws well past the chest window JEI knows about. */
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registration.addGuiContainerHandler(TributeStashScreen.class, new IGuiContainerHandler<>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(TributeStashScreen screen) {
+                return screen.extraAreas();
+            }
+        });
     }
 
     /**

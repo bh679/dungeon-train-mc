@@ -1340,6 +1340,13 @@
       "gui.dungeontrain.tribute_leave_confirm.title",
       "gui.dungeontrain.tribute_leave_confirm.body",
       "gui.dungeontrain.tribute_leave_confirm.yes",
+      "gui.dungeontrain.stash.title_empty",
+      "gui.dungeontrain.stash.title",
+      "gui.dungeontrain.stash.prompt",
+      "gui.dungeontrain.stash.other_chests",
+      "gui.dungeontrain.stash.note",
+      "gui.dungeontrain.stash.dont_ask",
+      "gui.dungeontrain.stash.leave_empty",
       "death.attack.dungeontrain.abandoned",
       "death.attack.dungeontrain.abandoned.player",
       "death.attack.dungeontrain.stepped_off",
@@ -6820,6 +6827,14 @@
     "discordpresence": []
   },
   "books": [
+    "random_books/green_vault",
+    "random_books/morphing",
+    "random_books/the_best_deal",
+    "random_books/tribute_vault",
+    "random_books/turned_into_a_bat",
+    "random_books/vaults_of_secrets",
+    "random_books/void_totem",
+    "random_books/zombification",
     "starting_books/perks/who_will_you_be",
     "stories/the_querys_and_life_of_fourteen",
     "stories/toad_like_writes"

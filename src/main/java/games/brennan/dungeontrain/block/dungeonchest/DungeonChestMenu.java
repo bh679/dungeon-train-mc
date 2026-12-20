@@ -19,9 +19,11 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -127,10 +129,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     /** Server side: {@code player}'s chest on {@code profile}, opened at {@code blockEntity}. */
     static DungeonChestMenu server(int id, Inventory inventory, DungeonChestBlockEntity blockEntity, String profile) {
         Player player = inventory.player;
-        SimpleContainer chest = new SimpleContainer(CHEST_SLOTS);
         DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.load(player.getUUID(), profile, player.registryAccess());
-        for (int i = 0; i < CHEST_SLOTS; i++) chest.setItem(i, kept.items().get(i));
-        DungeonChestMenu menu = new DungeonChestMenu(id, inventory, chest, kept, blockEntity, profile);
+        DungeonChestMenu menu = new DungeonChestMenu(id, inventory, holding(kept), kept, blockEntity, profile);
         if (player instanceof ServerPlayer sp) menu.startLife(sp);
         if (!kept.spill().isEmpty() && player instanceof ServerPlayer sp) {
             // What the retired Tribute Key slot held that the Trial Key slot couldn't take: to the player,
@@ -143,7 +143,31 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     private DungeonChestMenu(int id, Inventory inventory, Container chest, DungeonChestStore.Chest kept,
                              DungeonChestBlockEntity blockEntity, String profile) {
-        super(ModMenuTypes.DUNGEON_CHEST.get(), id);
+        this(ModMenuTypes.DUNGEON_CHEST.get(), id, inventory, chest, kept, blockEntity, profile, true);
+    }
+
+    /**
+     * The chest with no block behind it, for a screen of its own ({@code tribute.stash.TributeStashMenu}): the
+     * player's slots keep their numbers but are out of use, and what the screen adds comes after them.
+     *
+     * @param kept    the chest as stored, or an empty one on the client
+     * @param profile its profile, or null on the client
+     */
+    protected DungeonChestMenu(MenuType<?> type, int id, Inventory inventory, DungeonChestStore.Chest kept,
+                               @Nullable String profile) {
+        this(type, id, inventory, holding(kept), kept, null, profile, false);
+        if (profile != null && inventory.player instanceof ServerPlayer sp) startLife(sp);
+    }
+
+    private static SimpleContainer holding(DungeonChestStore.Chest kept) {
+        SimpleContainer chest = new SimpleContainer(CHEST_SLOTS);
+        for (int i = 0; i < CHEST_SLOTS; i++) chest.setItem(i, kept.items().get(i).copy());
+        return chest;
+    }
+
+    private DungeonChestMenu(MenuType<?> type, int id, Inventory inventory, Container chest, DungeonChestStore.Chest kept,
+                             DungeonChestBlockEntity blockEntity, String profile, boolean playerSlots) {
+        super(type, id);
         checkContainerSize(chest, CHEST_SLOTS);
         this.chest = chest;
         this.blockEntity = blockEntity;
@@ -163,18 +187,22 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, INVENTORY_Y + row * 18));
+                addSlot(playerSlot(inventory, col + row * 9 + 9, 8 + col * 18, INVENTORY_Y + row * 18, playerSlots));
             }
         }
-        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, HOTBAR_Y));
+        for (int col = 0; col < 9; col++) addSlot(playerSlot(inventory, col, 8 + col * 18, HOTBAR_Y, playerSlots));
         addSlot(new EmeraldSlot(this));
         for (int i = DungeonChestSlots.BASE; i < CHEST_SLOTS; i++) {
             addSlot(new ChestSlot(this, i, ROW_X + DungeonChestSlots.column(i) * 18, ROW_Y));
         }
-        BackpackSlotAppender.append((AbstractContainerMenuAccessor) this, inventory.player);
+        if (playerSlots) BackpackSlotAppender.append((AbstractContainerMenuAccessor) this, inventory.player);
         addDataSlots(emeraldData);
         addDataSlots(state);
         addDataSlots(prices);
+    }
+
+    private static Slot playerSlot(Inventory inventory, int index, int x, int y, boolean inUse) {
+        return inUse ? new Slot(inventory, index, x, y) : new UnusedSlot(inventory, index, x, y);
     }
 
     /**
@@ -328,7 +356,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     /** Shift-click from the inventory or backpack: into the first chest slot that takes it. */
-    private void moveIntoChest(ItemStack stack) {
+    protected final void moveIntoChest(ItemStack stack) {
         for (int i : DungeonChestQuickMove.depositOrder(page, sets())) {
             if (stack.isEmpty()) return;
             int slot = DungeonChestQuickMove.menuSlot(i);
@@ -337,7 +365,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     /** What is left of {@code stack}, from slot {@code index}: into the player's inventory or backpack. */
-    private void moveOutOf(int index, ItemStack stack) {
+    protected void moveOutOf(int index, ItemStack stack) {
         for (DungeonChestQuickMove.Range to : DungeonChestQuickMove.ranges(index, slots.size())) {
             if (!stack.isEmpty()) moveItemStackTo(stack, to.start(), to.end(), to.reverse());
         }
@@ -379,7 +407,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     /** Whether {@code player}'s run still opens the chest this menu was opened on. Always true on the client. */
-    private boolean sameProfile(Player player) {
+    protected final boolean sameProfile(Player player) {
         return profile == null || !(player instanceof ServerPlayer serverPlayer)
             || profile.equals(DungeonChestStore.profileKey(serverPlayer));
     }
@@ -448,7 +476,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
      * @param keepHeld also put what is on the cursor in a free slot of the staged copy, as no player save
      *                 holds it. Once it is put down somewhere the chest is staged again without it.
      */
-    void stageChanges(ServerPlayer player, boolean keepHeld) {
+    protected void stageChanges(ServerPlayer player, boolean keepHeld) {
         List<ItemStack> now = contents(chest);
         DungeonChestTolls kept = tolls;
         long bank = emeralds;
@@ -493,6 +521,33 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             if (!ItemStack.matches(a.get(i), b.get(i))) return false;
         }
         return true;
+    }
+
+    /** Whether the chest holds nothing at all: no gear, no keys, no emeralds. */
+    public boolean isChestEmpty() {
+        return emeralds() <= 0 && chest.isEmpty();
+    }
+
+    /** A player slot on a screen that doesn't show their inventory: never drawn, clicked or filled. */
+    private static final class UnusedSlot extends Slot {
+        UnusedSlot(Container inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return false;
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return false;
+        }
     }
 
     /**
