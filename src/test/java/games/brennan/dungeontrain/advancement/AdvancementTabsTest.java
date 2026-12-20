@@ -252,8 +252,8 @@ class AdvancementTabsTest {
         assertEquals(java.util.Set.of(DT_ID + "cosmic_apple", DT_ID + "celestial_bite", DT_ID + "violet_core"), added,
                 "launching perks adds exactly the apple chain");
         ResourceLocation apple = ResourceLocation.fromNamespaceAndPath("dungeontrain", DT + "cosmic_apple");
-        assertEquals(PerksLaunch.LAUNCHED, CompletionistAdvancement.isRequiredId(apple, Set.of(), true),
-                "the public rule follows PerksLaunch.LAUNCHED");
+        assertEquals(PerksLaunch.live(), CompletionistAdvancement.isRequiredId(apple, Set.of(), true),
+                "the public rule follows PerksLaunch.live");
         assertFalse(StartAgainAdvancement.isWiped(apple, CompletionistAdvancement.isRequiredId(apple, Set.of(), true, false)));
         assertTrue(StartAgainAdvancement.isWiped(apple, CompletionistAdvancement.isRequiredId(apple, Set.of(), true, true)));
     }
