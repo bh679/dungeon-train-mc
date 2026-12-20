@@ -39,6 +39,7 @@ final class OneShotKeybindUnbind {
 
     /**
      * Unbind every mapping whose name matches, unless {@code marker} already exists.
+     * A mapping the player has already moved off its default key is left as it is.
      *
      * @param label the mod's name, for the log and the marker text
      */
@@ -59,6 +60,7 @@ final class OneShotKeybindUnbind {
         int cleared = 0;
         for (KeyMapping mapping : matches) {
             if (mapping.isUnbound()) continue;
+            if (!mapping.isDefault()) continue; // the player already chose their own key
             mapping.setKey(InputConstants.UNKNOWN);
             cleared++;
             LOGGER.info("[DungeonTrain] Cleared {} keybinding '{}'", label, mapping.getName());
