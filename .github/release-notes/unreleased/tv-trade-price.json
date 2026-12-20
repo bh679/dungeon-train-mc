@@ -7,9 +7,10 @@
     "loot",
     "balance"
   ],
-  "title": "Televisions have a trade price",
+  "title": "New trade price for televisions",
   "summary": "Villagers now value a television at half an emerald, so two of them trade for one emerald.",
   "highlights": [],
+  "pr": 3543,
   "date": "2026-12-20",
   "released": false,
   "released_in": null,
