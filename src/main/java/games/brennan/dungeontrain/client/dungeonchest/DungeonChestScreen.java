@@ -196,7 +196,8 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     /** Greys an item above the player's level and writes what it costs to take now. */
     private void renderPrice(GuiGraphics graphics, Slot slot, int price) {
-        String text = shortCount(price);
+        // Whole thousands only: anything longer runs into the next slot's price. The tooltip has it exactly.
+        String text = price < 1000 ? Integer.toString(price) : shortCount(Math.round(price / 1000.0) * 1000);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, ABOVE_ITEM);
         graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, GREYED);
