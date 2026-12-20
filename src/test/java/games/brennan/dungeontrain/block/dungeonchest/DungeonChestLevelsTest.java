@@ -1,13 +1,20 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -34,41 +41,54 @@ class DungeonChestLevelsTest {
         return stack;
     }
 
-    @Test
-    void materialsFollowTheMobs() {
-        assertEquals(0, DungeonChestLevels.of(new ItemStack(Items.LEATHER_BOOTS)));
-        assertEquals(0, DungeonChestLevels.of(new ItemStack(Items.WOODEN_SWORD)));
-        assertEquals(0, DungeonChestLevels.of(new ItemStack(Items.GOLDEN_AXE)));
-        assertEquals(13, DungeonChestLevels.of(new ItemStack(Items.STONE_PICKAXE)));
-        assertEquals(15, DungeonChestLevels.material("copper_sword"));
-        assertEquals(23, DungeonChestLevels.of(new ItemStack(Items.CHAINMAIL_HELMET)));
-        assertEquals(33, DungeonChestLevels.of(new ItemStack(Items.IRON_SWORD)));
-        assertEquals(45, DungeonChestLevels.of(new ItemStack(Items.DIAMOND_CHESTPLATE)));
-        assertEquals(63, DungeonChestLevels.of(new ItemStack(Items.NETHERITE_HOE)));
+    /** An item with no recorded level whose main stat is {@code amount}. */
+    private static ItemStack unrecorded(Item item, Holder<Attribute> stat, double amount) {
+        ItemStack stack = new ItemStack(item);
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.builder().add(stat,
+            new AttributeModifier(ResourceLocation.withDefaultNamespace("test"), amount,
+                AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.ANY).build());
+        return stack;
     }
 
     @Test
-    void theLaterOfMaterialAndFindCounts() {
-        assertEquals(45, DungeonChestLevels.of(foundAt(Items.DIAMOND_SWORD, 1)));
-        assertEquals(54, DungeonChestLevels.of(foundAt(Items.DIAMOND_SWORD, 60)));
-        assertEquals(26, DungeonChestLevels.of(foundAt(Items.BOW, 28)));
+    void onlyTheFindCountsNotTheMaterial() {
+        assertEquals(0, DungeonChestLevels.of(foundAt(Items.NETHERITE_SWORD, 2)));
+        assertEquals(22, DungeonChestLevels.of(foundAt(Items.DIAMOND_SWORD, 40)));
+        assertEquals(22, DungeonChestLevels.of(foundAt(Items.BOW, 40)));
+        assertEquals(0, DungeonChestLevels.of(new ItemStack(Items.NETHERITE_HOE)));
         assertEquals(0, DungeonChestLevels.of(new ItemStack(Items.BOW)));
     }
 
     @Test
-    void findsAreFreeEarlierTheDeeperTheyWere() {
-        assertEquals(0, DungeonChestLevels.freeFrom(0));
-        assertEquals(0, DungeonChestLevels.freeFrom(2));
-        assertEquals(37, DungeonChestLevels.freeFrom(40));
-        assertEquals(120, DungeonChestLevels.freeFrom(150));
-        assertEquals(200, DungeonChestLevels.freeFrom(300));
-        assertEquals(300, DungeonChestLevels.freeFrom(600));
+    void gearWithoutARecordedLevelGoesByItsStats() {
+        assertEquals(182, DungeonChestLevels.of(unrecorded(Items.NETHERITE_HELMET, Attributes.ARMOR, 48.4717)));
+        assertEquals(179, DungeonChestLevels.of(unrecorded(Items.NETHERITE_CHESTPLATE, Attributes.ARMOR, 52.8338)));
+        assertEquals(185, DungeonChestLevels.of(unrecorded(Items.NETHERITE_AXE, Attributes.ATTACK_DAMAGE, 78.7190)));
+        assertEquals(0, DungeonChestLevels.of(unrecorded(Items.NETHERITE_SWORD, Attributes.ATTACK_DAMAGE, 5)),
+            "weaker than plain");
     }
 
     @Test
-    void aDeeperFindIsNeverFreeSooner() {
-        for (int level = 1; level < 2000; level++) {
+    void aRecordedLevelBeatsTheStats() {
+        ItemStack strong = unrecorded(Items.NETHERITE_HELMET, Attributes.ARMOR, 48.4717);
+        strong.set(DataComponents.CUSTOM_DATA, foundAt(Items.NETHERITE_HELMET, 40).get(DataComponents.CUSTOM_DATA));
+        assertEquals(22, DungeonChestLevels.of(strong));
+    }
+
+    @Test
+    void findsAreFreeEarlierTheDeeperTheyWere() {
+        int[][] foundAndFree = {{0, 0}, {2, 0}, {5, 0}, {10, 3}, {20, 9}, {40, 22}, {60, 33}, {100, 52}, {150, 74},
+            {200, 93}, {300, 130}, {400, 164}, {500, 196}};
+        for (int[] pair : foundAndFree) {
+            assertEquals(pair[1], DungeonChestLevels.freeFrom(pair[0]), "found at " + pair[0]);
+        }
+    }
+
+    @Test
+    void aDeeperFindIsNeverFreeSoonerAndAlwaysBeforeItsLevel() {
+        for (int level = 1; level <= 20_000; level++) {
             assertTrue(DungeonChestLevels.freeFrom(level) >= DungeonChestLevels.freeFrom(level - 1), "level " + level);
+            assertTrue(DungeonChestLevels.freeFrom(level) < level, "level " + level);
         }
     }
 
@@ -81,12 +101,12 @@ class DungeonChestLevelsTest {
     }
 
     @Test
-    void eachMissingLevelCostsTwo() {
-        assertEquals(124, DungeonChestLevels.price(63, 1));
-        assertEquals(20, DungeonChestLevels.price(45, 35));
+    void eachMissingLevelCostsOne() {
+        assertEquals(62, DungeonChestLevels.price(63, 1));
+        assertEquals(10, DungeonChestLevels.price(45, 35));
         assertEquals(0, DungeonChestLevels.price(45, 45));
         assertEquals(0, DungeonChestLevels.price(45, 80));
-        assertEquals(90, DungeonChestLevels.price(45, -3));
+        assertEquals(45, DungeonChestLevels.price(45, -3));
     }
 
     @Test
