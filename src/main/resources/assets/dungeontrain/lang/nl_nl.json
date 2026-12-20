@@ -6881,6 +6881,7 @@
   "gui.dungeontrain.death_moment.change_view": "Links of Rechts om van zicht te wisselen",
   "item.dungeontrain.cosmic_apple": "Kosmische appel",
   "item.dungeontrain.cosmic_apple.tooltip": "Eet hem voor 1 perkpunt.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Eet hem om een perk te activeren",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "De appel houdt niet van de smaak van deze kist",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "De appel weigert naar binnen te gaan",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Kosmisch en ender gaan niet samen",

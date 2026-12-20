@@ -6951,6 +6951,7 @@
   "gui.dungeontrain.death_moment.change_view": "Влево или Вправо, чтобы сменить вид",
   "item.dungeontrain.cosmic_apple": "Космическое яблоко",
   "item.dungeontrain.cosmic_apple.tooltip": "Съешь, чтобы получить 1 очко навыка.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Съешь, чтобы активировать перк",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Яблоку не нравится вкус этого сундука",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Яблоко отказывается входить",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Космос и Край несовместимы",

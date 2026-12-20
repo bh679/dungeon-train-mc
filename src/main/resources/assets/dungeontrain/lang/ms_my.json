@@ -6811,6 +6811,7 @@
   "gui.dungeontrain.death_moment.change_view": "Kiri atau Kanan untuk tukar pandangan",
   "item.dungeontrain.cosmic_apple": "Epal Kosmik",
   "item.dungeontrain.cosmic_apple.tooltip": "Makan untuk 1 mata perk.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Makan untuk mengaktifkan perk",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Epal tidak suka rasa kotak ini",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Epal enggan masuk",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Kosmik dan ender tidak bercampur",

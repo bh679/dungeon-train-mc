@@ -25,12 +25,14 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     static final String DEATH_PERKS_STORY_FILE = "death-perks-story-seen.json";
     static final String PERKS_WORLD_FILE = "perks-world-seen.json";
     static final String FIRST_PERK_ACTIVATION_FILE = "first-perk-activation.json";
+    static final String FIRST_APPLE_EATEN_FILE = "first-apple-eaten.json";
     static final String TRIBUTE_CHEST_HELP_FILE = "tribute-chest-help-read.json";
 
     private static SeenOnceMarker deathCutscene;
     private static SeenOnceMarker deathPerksStory;
     private static SeenOnceMarker perksWorld;
     private static SeenOnceMarker firstPerkActivation;
+    private static SeenOnceMarker firstAppleEaten;
     private static SeenOnceMarker tributeChestHelp;
 
     private final Path file;
@@ -76,6 +78,14 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
             firstPerkActivation = new SeenOnceMarker(PlayerDataPaths.root().resolve(FIRST_PERK_ACTIVATION_FILE));
         }
         return firstPerkActivation;
+    }
+
+    /** Whether this player has ever eaten a cosmic apple: until then its hover text explains it ({@link FirstAppleTooltip}). */
+    public static SeenOnceMarker firstAppleEaten() {
+        if (firstAppleEaten == null) {
+            firstAppleEaten = new SeenOnceMarker(PlayerDataPaths.root().resolve(FIRST_APPLE_EATEN_FILE));
+        }
+        return firstAppleEaten;
     }
 
     /** Whether this player has ever read the Tribute Chest's "?" tip: it is green until they have. */

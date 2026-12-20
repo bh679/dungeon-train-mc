@@ -6951,6 +6951,7 @@
   "gui.dungeontrain.death_moment.change_view": "Stânga sau Dreapta pentru a schimba vederea",
   "item.dungeontrain.cosmic_apple": "Măr cosmic",
   "item.dungeontrain.cosmic_apple.tooltip": "Mănâncă-l pentru 1 punct de atu.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Mănâncă-l ca să activezi un avantaj",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Mărului nu-i place gustul acestei cutii",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Mărul refuză să intre",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Cosmicul și Enderul nu se amestecă",

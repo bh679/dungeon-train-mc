@@ -6881,6 +6881,7 @@
   "gui.dungeontrain.death_moment.change_view": "Izquierda o Derecha para cambiar la vista",
   "item.dungeontrain.cosmic_apple": "Manzana cósmica",
   "item.dungeontrain.cosmic_apple.tooltip": "Cómela para ganar 1 punto de ventaja.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Cómela para activar una ventaja",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "A la manzana no le gusta el sabor de esta caja",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "La manzana se niega a entrar",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Lo cósmico y lo ender no se mezclan",

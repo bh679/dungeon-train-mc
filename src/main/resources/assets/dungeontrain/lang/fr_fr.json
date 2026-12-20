@@ -6881,6 +6881,7 @@
   "gui.dungeontrain.death_moment.change_view": "Gauche ou Droite pour changer de vue",
   "item.dungeontrain.cosmic_apple": "Pomme cosmique",
   "item.dungeontrain.cosmic_apple.tooltip": "Mange-la pour gagner 1 point d'atout.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Mange-la pour activer un atout",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "La pomme n'aime pas le goût de cette boîte",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "La pomme refuse d'entrer",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Le cosmique et l'Ender ne se mélangent pas",

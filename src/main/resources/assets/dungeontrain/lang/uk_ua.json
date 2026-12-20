@@ -6948,6 +6948,7 @@
   "gui.dungeontrain.death_moment.change_view": "Вліво або Вправо, щоб змінити вид",
   "item.dungeontrain.cosmic_apple": "Космічне яблуко",
   "item.dungeontrain.cosmic_apple.tooltip": "З'їж, щоб отримати 1 очко навички.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "З'їж, щоб активувати перк",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Яблуку не до смаку ця скриня",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Яблуко відмовляється заходити",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Космос і Край несумісні",

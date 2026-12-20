@@ -6881,6 +6881,7 @@
   "gui.dungeontrain.death_moment.change_view": "Sinistra o Destra per cambiare inquadratura",
   "item.dungeontrain.cosmic_apple": "Mela cosmica",
   "item.dungeontrain.cosmic_apple.tooltip": "Mangiala per 1 punto talento.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Mangiala per attivare un vantaggio",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Alla mela non piace il sapore di questa cassa",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "La mela si rifiuta di entrare",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Cosmico ed Ender non vanno d'accordo",
