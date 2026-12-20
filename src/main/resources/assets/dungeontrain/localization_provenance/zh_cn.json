@@ -6071,6 +6071,14 @@
     "discordpresence": []
   },
   "books": [
+    "random_books/green_vault",
+    "random_books/morphing",
+    "random_books/the_best_deal",
+    "random_books/tribute_vault",
+    "random_books/turned_into_a_bat",
+    "random_books/vaults_of_secrets",
+    "random_books/void_totem",
+    "random_books/zombification",
     "starting_books/cursed/no_one_came_back",
     "starting_books/perks/who_will_you_be",
     "stories/toad_like_writes"
