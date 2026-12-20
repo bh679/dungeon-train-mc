@@ -49445,6 +49445,150 @@
       "released": true,
       "released_in": "v0.2610.0",
       "released_at": "2026-12-20T10:30:27Z"
+    },
+    {
+      "id": "moving-you-effects",
+      "version": "0.2614.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Feel what's moving you",
+      "summary": "New effect icons show when the wind, or something stranger, is moving you.",
+      "highlights": [],
+      "pr": 3539,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "shader-reload-key-unbound",
+      "version": "0.2612.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility",
+        "ui"
+      ],
+      "title": "Shader reload key unbound by default",
+      "summary": "Reload Shaders no longer starts on R, so you won't reload your shaders by accident. Bind it again in Controls if you want it, and it stays that way.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "something-secret-3536",
+      "version": "0.2611.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret with new lines",
+      "summary": "The developer had another go at the words for something secret.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "something-secret-3540",
+      "version": "0.2616.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "In by the front door",
+      "summary": "Something secret has stopped using the side entrance.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "something-secret-3541",
+      "version": "0.2615.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret that introduces itself",
+      "summary": "The developer gave something secret a gentler first impression.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "something-secret-3542",
+      "version": "0.2617.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret that gives credit where it's due",
+      "summary": "Something secret now thanks you for everything you did before it.",
+      "highlights": [],
+      "pr": 3542,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "something-secret-3544",
+      "version": "0.2619.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Coats first, please",
+      "summary": "Something secret now checks its coat at the door.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "starting-book-typos",
+      "version": "0.2613.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "books"
+      ],
+      "title": "Tidier starting books",
+      "summary": "Fixed 27 spelling and grammar mistakes across nine of the starting books.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
+    },
+    {
+      "id": "tv-trade-price",
+      "version": "0.2618.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "New trade price for televisions",
+      "summary": "Villagers now value a television at half an emerald, so two of them trade for one emerald.",
+      "highlights": [],
+      "pr": 3543,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2619.0",
+      "released_at": "2026-12-20T14:16:45Z"
     }
   ]
 }
