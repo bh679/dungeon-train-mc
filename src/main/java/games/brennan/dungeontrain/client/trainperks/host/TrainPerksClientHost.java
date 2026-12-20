@@ -122,6 +122,12 @@ public final class TrainPerksClientHost implements PerksClientHost {
         return stats == null ? null : new int[] {stats.lifeUnlockAdvancements(), stats.lifeUnlockPoints()};
     }
 
+    @Override
+    public int[] pastEarnings() {
+        DeathStatsPacket stats = DeathStatsCache.get();
+        return stats == null ? null : new int[] {stats.pastUnlockAdvancements(), stats.pastUnlockPoints()};
+    }
+
     /** The tribute room stands behind the menu while it plays, so Next Screen moves straight in. */
     @Override
     public void prepareAfterDeath() {

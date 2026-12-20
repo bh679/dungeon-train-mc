@@ -7220,6 +7220,7 @@
   "gui.dungeontrain.perks.death.skip": "Langkau",
   "gui.dungeontrain.perks.death.next": "Seterusnya",
   "gui.dungeontrain.perks.story.earned": "%s dalam hayat ini.",
+  "gui.dungeontrain.perks.story.past": "%s dalam hayat yang lampau.",
   "gui.dungeontrain.perks.story.earned_points": "Memperoleh %s.",
   "gui.dungeontrain.perks.story.advancements.other": "%s pencapaian",
   "gui.dungeontrain.perks.story.points.other": "%s mata buka kunci",

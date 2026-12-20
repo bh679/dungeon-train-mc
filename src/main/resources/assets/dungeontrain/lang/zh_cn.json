@@ -7234,6 +7234,7 @@
   "gui.dungeontrain.perks.death.skip": "跳过",
   "gui.dungeontrain.perks.death.next": "下一步",
   "gui.dungeontrain.perks.story.earned": "这一生，%s。",
+  "gui.dungeontrain.perks.story.past": "过往人生，%s。",
   "gui.dungeontrain.perks.story.earned_points": "赢得%s。",
   "gui.dungeontrain.perks.story.advancements.other": " %s 项进度",
   "gui.dungeontrain.perks.story.points.other": " %s 解锁点数",

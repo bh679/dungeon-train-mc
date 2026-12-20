@@ -77,4 +77,13 @@ class AdvancementCreditTest {
         assertSame(once, AdvancementProfiles.withNoted(once, A));
         assertEquals(List.of(A, B), AdvancementProfiles.withNoted(once, B));
     }
+
+    @Test
+    @DisplayName("past lives hold what is credited less what this life earned, even when it was earned before")
+    void beforeThisLife() {
+        assertEquals(Set.of(A, B), AdvancementCredit.before(Set.of(A, B, C), List.of(C)));
+        assertEquals(Set.of(A), AdvancementCredit.before(Set.of(A), List.of()), "nothing new this life");
+        assertEquals(Set.of(), AdvancementCredit.before(Set.of(C), List.of(C)), "a new player");
+        assertEquals(Set.of(A), AdvancementCredit.before(Set.of(A), List.of(B)), "a Free Play earn was never credited");
+    }
 }

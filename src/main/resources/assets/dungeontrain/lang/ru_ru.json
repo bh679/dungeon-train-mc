@@ -7366,6 +7366,7 @@
   "gui.dungeontrain.perks.death.skip": "Пропустить",
   "gui.dungeontrain.perks.death.next": "Далее",
   "gui.dungeontrain.perks.story.earned": "%s за эту жизнь.",
+  "gui.dungeontrain.perks.story.past": "%s за прошлые жизни.",
   "gui.dungeontrain.perks.story.earned_points": "Это даёт %s.",
   "gui.dungeontrain.perks.story.advancements.one": "%s достижение",
   "gui.dungeontrain.perks.story.advancements.few": "%s достижения",

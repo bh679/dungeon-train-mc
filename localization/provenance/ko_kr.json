@@ -7220,7 +7220,12 @@
   "gui.dungeontrain.perks.death.skip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "28d03596d24eeb4e"},
   "gui.dungeontrain.perks.death.next": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1ff57a29d7c9d11b"},
   "gui.dungeontrain.perks.story.earned": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "115c3b0759ac18d2"},
-  "gui.dungeontrain.perks.story.earned_points": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "460cba9200d0a727"},
+  "gui.dungeontrain.perks.story.past": {
+    "author": "Opus 5.5 (Claude)",
+    "reviewer": "",
+    "source_hash": "f2183ce0927c0dae"
+  },
+  "gui.dungeontrain.perks.story.earned_points": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1f5058a78a9f5668"},
   "gui.dungeontrain.perks.story.advancements.other": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "59ab534d5fc7014e"},
   "gui.dungeontrain.perks.story.points.other": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a12df9d9d399d0dd"},
   "gui.dungeontrain.perks.story.next_life": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "4f9076530c302d93"},

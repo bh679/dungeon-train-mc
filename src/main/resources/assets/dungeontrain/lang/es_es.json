@@ -7293,6 +7293,7 @@
   "gui.dungeontrain.perks.death.skip": "Saltar",
   "gui.dungeontrain.perks.death.next": "Siguiente",
   "gui.dungeontrain.perks.story.earned": "%s en esta vida.",
+  "gui.dungeontrain.perks.story.past": "%s en vidas pasadas.",
   "gui.dungeontrain.perks.story.earned_points": "Que suman %s.",
   "gui.dungeontrain.perks.story.advancements.one": "%s logro",
   "gui.dungeontrain.perks.story.advancements.other": "%s logros",
