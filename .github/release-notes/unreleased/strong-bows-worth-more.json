@@ -1,0 +1,21 @@
+{
+  "id": "strong-bows-worth-more",
+  "version": "0.2604.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Stronger bows and shields are worth more",
+  "summary": "Villagers now value bows, crossbows, spears, tridents, maces and shields by how strong they are, the way they already do for swords and armour.",
+  "highlights": [
+    "Damage, firing speed, durability and enchantments all add to the price",
+    "Enchanted books for these weapons are worth more too",
+    "Plain bows, crossbows and shields still sell for what they did"
+  ],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
