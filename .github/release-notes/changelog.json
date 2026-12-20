@@ -49704,6 +49704,69 @@
       "released": true,
       "released_in": "v0.2626.0",
       "released_at": "2026-12-20T17:17:29Z"
+    },
+    {
+      "id": "something-secret-3552",
+      "version": "0.2627.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Somebody is taking notes",
+      "summary": "Something secret now writes down what it has been given, just in case.",
+      "highlights": [],
+      "pr": 3552,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2630.0",
+      "released_at": "2026-12-20T17:49:42Z"
+    },
+    {
+      "id": "something-secret-3553",
+      "version": "0.2629.0",
+      "type": "content",
+      "tags": [
+        "content"
+      ],
+      "title": "A seat saved for a secret",
+      "summary": "Something secret now rides along in a few more carriages.",
+      "highlights": [],
+      "pr": 3553,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2630.0",
+      "released_at": "2026-12-20T17:49:42Z"
+    },
+    {
+      "id": "something-secret-second-opinion",
+      "version": "0.2630.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret that had things appraised",
+      "summary": "Something secret asked for a second opinion, and has changed its mind about a few things.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2630.0",
+      "released_at": "2026-12-20T17:49:42Z",
+      "pr": 3555
+    },
+    {
+      "id": "tribute-room-fix",
+      "version": "0.2628.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small fix for tribute rooms.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2630.0",
+      "released_at": "2026-12-20T17:49:42Z"
     }
   ]
 }
