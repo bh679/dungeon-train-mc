@@ -86,6 +86,7 @@ public final class WorldLifecycleEvents {
         if (newWorld && perksTest) {
             games.brennan.dungeonperks.perks.PerksGate.markTestWorld(overworld);
         }
+        games.brennan.dungeontrain.trainperks.PendingLiveCopy.worldLoaded(newWorld && perksTest);
 
         // Starting dimension is published unconditionally by the World-Type
         // mixin (defaults to OVERWORLD), so it must be committed even when the
