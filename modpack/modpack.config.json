@@ -31,18 +31,18 @@
       "mod_ids": [
         "adventureitemnames"
       ],
-      "sha1": "c4dae21ed036d4dc6dbaea91ef6499e1e735b8f3",
+      "sha1": "7e8e2c00770f64ccce56decbe02fcc405c139b94",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1546573,
-      "file_id": 9360419,
+      "file_id": 9786646,
       "required": true,
       "dependency_type": "required",
-      "version": "0.53.0",
+      "version": "0.68.0",
       "gradle_property": "adventureitemnames_min_version",
       "modrinth_project": "adventureitemnames",
-      "modrinth_version": "fQM248rr",
+      "modrinth_version": "rscVnjNs",
       "modrinth_pin": false
     },
     {
@@ -682,15 +682,15 @@
       "mod_ids": [
         "dungeonbackup"
       ],
-      "sha1": "4213811dadc07344c9870458c9475b7b83aa963a",
+      "sha1": "b7dcf1e6e6e6e282fc6646738e4233a1582e5370",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1694135,
-      "file_id": 8871323,
+      "file_id": 9305863,
       "required": true,
       "dependency_type": "required",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "gradle_property": "dungeonbackup_min_version",
       "curseforge_only": true
     },
@@ -826,15 +826,15 @@
       "mod_ids": [
         "lostcityterrainfit"
       ],
-      "sha1": "04153a9ec513d4faf8e30c99c6fba2248ce64956",
+      "sha1": "036b19e479f97a72b479aef1de9029ace3064db9",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1717775,
-      "file_id": 9474603,
+      "file_id": 9682302,
       "required": true,
       "dependency_type": "required",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "gradle_property": "lostcityterrainfit_min_version",
       "curseforge_only": true
     },
