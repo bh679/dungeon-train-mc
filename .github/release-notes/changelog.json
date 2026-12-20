@@ -49430,6 +49430,21 @@
       "released": true,
       "released_in": "v0.2609.0",
       "released_at": "2026-12-20T10:09:14Z"
+    },
+    {
+      "id": "something-secret-3535",
+      "version": "0.2610.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A dress rehearsal",
+      "summary": "Something secret now walks through it once before the real thing.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2610.0",
+      "released_at": "2026-12-20T10:30:27Z"
     }
   ]
 }
