@@ -49277,6 +49277,36 @@
       "released": true,
       "released_in": "v0.2600.0",
       "released_at": "2026-12-20T05:40:22Z"
+    },
+    {
+      "id": "a-secret-with-room-to-grow",
+      "version": "0.2601.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret with room to grow",
+      "summary": "Something has more inside it than it lets on.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2602.0",
+      "released_at": "2026-12-20T07:43:23Z"
+    },
+    {
+      "id": "a-secret-that-counts-carefully",
+      "version": "0.2602.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret that never charges twice",
+      "summary": "Something secret remembers what you gave it, and counts out loud.",
+      "highlights": [],
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2602.0",
+      "released_at": "2026-12-20T07:43:23Z"
     }
   ]
 }
