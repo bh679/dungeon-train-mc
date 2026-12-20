@@ -1010,10 +1010,13 @@ public final class PortalCarriageBuilder {
         // tick, by which time it is almost always in hand. See PortalChunkDoors.
         if (settings.mode().generatesTerrain()) {
             PortalChunkSlice slice = PortalChunkTerrain.slice(level, pairKey, roomName);
-            if (slice == null) return null;
+            // No ground anywhere it looked, and none coming: the room stands as its template, whose
+            // authored door heights already fit its own floor. Waiting on would leave the carriage
+            // leading nowhere for good.
+            if (slice == null && !PortalChunkTerrain.failed(pairKey, roomName)) return null;
             settings = framedEnclosure(level, roomName, pairKey, size, settings, gateCtx);
             // An Endless open chunk's doors stand on its plain, not on the sampled ground.
-            if (!settings.mode().laysGroundPlain()) {
+            if (slice != null && !settings.mode().laysGroundPlain()) {
                 settings = PortalChunkDoors.fit(settings, slice, dims, layoutFor(dims, kind), size);
             }
         }

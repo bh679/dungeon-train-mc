@@ -203,6 +203,12 @@ public final class PortalCarriageEvents {
     private static final Map<Integer, Double> DRIFT_ALLOWANCE = new HashMap<>();
 
     /**
+     * Pair key → why {@link #ensureStructure} last came back without a twin, for the refusal log. One
+     * message for every cause used to say the room did not fit, which hid a room with no ground.
+     */
+    private static final Map<Integer, String> NO_TWIN_WHY = new HashMap<>();
+
+    /**
      * Pair key → the game time its twin was last stamped, for the one number that says whether a
      * destination had time to be built before it was walked into.
      *
@@ -692,6 +698,7 @@ public final class PortalCarriageEvents {
         LAST_ANCHOR_X.clear();
         TRAVEL_SIGN.clear();
         DRIFT_ALLOWANCE.clear();
+        NO_TWIN_WHY.clear();
         EVICTED.clear();
         games.brennan.dungeontrain.portal.PortalTwinChunkHold.clear();
         OVERLAP_WARNED_AT.clear();
@@ -2145,7 +2152,7 @@ public final class PortalCarriageEvents {
                                 ? "attic (amplified band)" : "basement")
                         + " floor=" + region.base() + " ceiling=" + region.ceiling()
                         + " carriageY=" + fmt(originY)
-                        + " — the pair's room does not fit between that floor and that ceiling");
+                        + " — " + NO_TWIN_WHY.getOrDefault(pairKey, "no reason recorded"));
             }
             PortalPuppets.forget(carriageIndex);
             // A corridor that is a portal and does nothing is exactly what the walk-through is for.
@@ -2831,7 +2838,10 @@ public final class PortalCarriageEvents {
         // A pair whose room could not be planned yet — a chunk dimension still sampling its terrain
         // is the only thing that answers null. It keeps whatever it had (nothing, the first time
         // round) and is asked again next tick, the same shape as the mirror wait below.
-        if (planned == null) return existing;
+        if (planned == null) {
+            NO_TWIN_WHY.put(pairKey, "still sampling the ground its room is cut from");
+            return existing;
+        }
 
         // A world too shallow to hold the structure between its floor and the carriage gets no twin,
         // rather than one stamped through the train — or, in a world with a basement, one that would
@@ -2875,6 +2885,8 @@ public final class PortalCarriageEvents {
             || structureTop > level.getMaxBuildHeight() - CEILING_MARGIN
             || !PortalTwinLanes.fitsUnderWorld(
                 region.base(), region.ceiling(), twinY, structureHeight)) {
+            NO_TWIN_WHY.put(pairKey, "its room '" + planned.roomName() + "' (" + structureHeight
+                + " tall) does not fit between that floor and that ceiling");
             return existing;
         }
 
@@ -2917,6 +2929,7 @@ public final class PortalCarriageEvents {
         // overwrite rather than merge. Waiting costs a few ticks; the alternative is a room that
         // silently evaporates. Same shape as the tiler wait below.
         if (PortalTwinSpace.isAttic(level, region) && mirrorPending(level, planned, dims)) {
+            NO_TWIN_WHY.put(pairKey, "waiting for the upside-down mirror of its chunks");
             return existing;
         }
 
@@ -2931,6 +2944,7 @@ public final class PortalCarriageEvents {
         // Not into a chunk still generating: the stamp's first read would block the whole server until
         // it was done. Up here, ahead of the erase, so a wait leaves the old structure standing.
         if (!PortalCarriageBuilder.footprintReady(level, planned, dims)) {
+            NO_TWIN_WHY.put(pairKey, "waiting for the chunks it stands in to generate");
             return existing;
         }
 
@@ -2948,6 +2962,7 @@ public final class PortalCarriageEvents {
         // onto it: the two rooms merge, a Void room shows the old one's bedrock where its void
         // should be, and the old pair — still claiming the space — pulls the player out as stranded.
         if (!clearOverlapping(level, dims, pairKey, planned)) {
+            NO_TWIN_WHY.put(pairKey, "another pair's room in use stands where it would go");
             return existing;
         }
 
@@ -3054,6 +3069,7 @@ public final class PortalCarriageEvents {
             java.util.OptionalLong.of(games.brennan.dungeontrain.block.flag.FlagRoll.roomKey(level.getSeed(), pairKey)),
             () -> PortalCarriageBuilder.stampPairStructure(level, toStamp, dims, pairKey));
         STRUCTURES.put(pairKey, planned);
+        NO_TWIN_WHY.remove(pairKey);
         // Smaller saves must write where the room now stands: DT's stamp is not a player change, and
         // a dropped site comes back as empty basement for the next relocation to carry on.
         games.brennan.dungeontrain.portal.PortalRoomSaveHold.hold(pairKey, structureBox(dims, planned));

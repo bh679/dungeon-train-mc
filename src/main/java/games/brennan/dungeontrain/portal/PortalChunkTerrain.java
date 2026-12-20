@@ -305,15 +305,12 @@ public final class PortalChunkTerrain {
     private static final Set<Integer> IN_FLIGHT = ConcurrentHashMap.newKeySet();
 
     /**
-     * Pairs whose last sample found nowhere worth standing in any of its sites.
-     *
-     * <p>Their room stamps as its plain template, as it always did — but a caller waiting on the
-     * sample (Test the Carriage) needs to know it is not coming, rather than waiting forever for a
-     * cube that no amount of asking again will produce. Keyed to the room that failed, so a test
-     * switched to another room mid-sample is never told the previous one's failure. Cleared by the
-     * next request.</p>
+     * How far each pair has got through looking for ground, and whether it gave up; see
+     * {@link PortalChunkRetry}. Keyed to the room being sampled, so a test switched to another room
+     * mid-sample is never told the previous one's failure. Kept when a pair's cube is dropped, so a
+     * resample goes straight back to the run that found its ground.
      */
-    private static final Map<Integer, String> FAILED = new ConcurrentHashMap<>();
+    private static final Map<Integer, PortalChunkRetry> RETRIES = new ConcurrentHashMap<>();
 
     /** A sampled cube, the room it was sampled for, and the roll it was sampled at. */
     private record Cached(String roomName, int roll, PortalChunkSlice slice, boolean decorated) {}
@@ -373,7 +370,7 @@ public final class PortalChunkTerrain {
         dropIfSeedChanged(level.getSeed());
         Cached ready = READY.get(pairKey);
         if (ready != null) {
-            if (sameRoom(ready.roomName(), roomName) && ready.roll() == rollOf(pairKey)) {
+            if (sameRoom(ready.roomName(), roomName) && ready.roll() == sampleRoll(pairKey, roomName)) {
                 return ready.slice();
             }
             // A different room under the same key, or a re-roll: the test rig does either, and in play
@@ -395,7 +392,7 @@ public final class PortalChunkTerrain {
         if (seed == cacheSeed) return;
         READY.clear();
         IN_FLIGHT.clear();
-        FAILED.clear();
+        RETRIES.clear();
         cacheSeed = seed;
     }
 
@@ -406,11 +403,18 @@ public final class PortalChunkTerrain {
      */
     public static void reroll(int pairKey) {
         ROLLS.merge(pairKey, 1, Integer::sum);
-        FAILED.remove(pairKey);
+        RETRIES.remove(pairKey);
     }
 
     static int rollOf(int pairKey) {
         return ROLLS.getOrDefault(pairKey, 0);
+    }
+
+    /** The roll this pair samples {@code roomName} at now: its reseeds, then the runs that failed. */
+    private static int sampleRoll(int pairKey, String roomName) {
+        PortalChunkRetry retry = RETRIES.get(pairKey);
+        return (retry != null && retry.isFor(roomName) ? retry : PortalChunkRetry.fresh(roomName))
+            .roll(rollOf(pairKey));
     }
 
     /** Whether a cube sampled for {@code cachedRoom} is the ground for {@code roomName}. */
@@ -419,13 +423,13 @@ public final class PortalChunkTerrain {
     }
 
     /**
-     * True when this pair's last sample of {@code roomName} came back with nowhere to stand in any
-     * of its sites (or threw), and nothing has asked again since. Asking again ({@link #slice})
-     * clears it and retries.
+     * True when every run of sites this pair may try for {@code roomName} came back with nowhere to
+     * stand (or threw). Final: asking again ({@link #slice}) does not sample again, only
+     * {@link #reroll} does. Never true while a run is still to come.
      */
     public static boolean failed(int pairKey, String roomName) {
-        String failedRoom = FAILED.get(pairKey);
-        return failedRoom != null && failedRoom.equals(java.util.Objects.toString(roomName, ""));
+        PortalChunkRetry retry = RETRIES.get(pairKey);
+        return retry != null && retry.exhausted() && retry.isFor(roomName);
     }
 
     /**
@@ -441,50 +445,79 @@ public final class PortalChunkTerrain {
         if (server == null) return;
         dropIfSeedChanged(seed);
         if (READY.contains(pairKey)) return;
+        if (failed(pairKey, roomName)) return;
         if (!IN_FLIGHT.add(pairKey)) return;
-        FAILED.remove(pairKey);
+        RETRIES.compute(pairKey, (key, held) ->
+            held != null && held.isFor(roomName) ? held : PortalChunkRetry.fresh(roomName));
+        submitGround(level, server, seed, pairKey, roomName);
+    }
+
+    /** Queue one run of candidate sites for a pair already marked in flight. */
+    private static void submitGround(ServerLevel level, MinecraftServer server, long seed, int pairKey,
+                                     String roomName) {
         Source source = Source.of(roomName);
-        int roll = rollOf(pairKey);
+        int roll = sampleRoll(pairKey, roomName);
         SAMPLER.execute(PortalChunkSamplerQueue.Priority.GROUND, () -> {
+            boolean again = false;
             try {
                 // Ahead of the ground, which is what the pair's planning waits on, so the stamp that
                 // follows never parses a frame's sidecar inside its tick.
                 games.brennan.dungeontrain.portal.chunkframe.ChunkFramePlacer.preload(level, roomName);
-                // A room bigger than one chunk samples a grid of them: see PortalChunkArea.
-                int span = PortalChunkArea.spanOf(roomName);
-                if (span > 1) {
-                    PortalChunkArea.sample(server, source, seed, pairKey, roll, span, roomName);
-                    return;
+                if (!sampleGround(server, source, seed, pairKey, roomName, roll)) {
+                    again = noteFailure(seed, pairKey, roomName, roll, source);
                 }
-                // Two passes, and the split is what keeps a portal carriage crossable. The first is
-                // the ground — noise, surface rules and the carvers — which the pair cannot be
-                // planned without, because its doorways stand on it. The second is everything that
-                // grows on that ground, which costs seconds and moves nothing, so the room is built
-                // from the first and rewritten when the second lands. The second is its own task, so
-                // another pair's ground can run between them.
-                long startedAt = System.currentTimeMillis();
-                Sample sample = sampleTerrain(server, source, seed, pairKey, roll);
-                if (sample == null) {
-                    FAILED.put(pairKey, java.util.Objects.toString(roomName, ""));
-                    // Why is logged where it is known — by sampleTerrain or the source it resolved.
-                    LOGGER.warn("[DungeonTrain] Chunk dimension pair {} ('{}', {}) has no sample; the "
-                        + "room stamps as its plain template", pairKey, roomName, source);
-                    return;
-                }
-                publishGround(pairKey, roomName, roll, sample.read());
-                long ground = System.currentTimeMillis() - startedAt;
-                SAMPLER.execute(PortalChunkSamplerQueue.Priority.DECORATION,
-                    () -> decorateOne(sample, pairKey, roomName, roll, ground));
             } catch (Throwable t) {
-                FAILED.put(pairKey, java.util.Objects.toString(roomName, ""));
-                // A failed sample is a room that stamps as its plain template — never a crashed
-                // worker, and never a pair that retries the same failure every tick.
+                // Never a crashed worker: a sample that threw is a run that found nothing.
                 LOGGER.warn("[DungeonTrain] Chunk dimension sample failed for pair {} ({})",
                     pairKey, source, t);
+                again = noteFailure(seed, pairKey, roomName, roll, source);
             } finally {
-                IN_FLIGHT.remove(pairKey);
+                // Still in flight when it is going round again, so nothing else asks meanwhile. Its own
+                // task, so another pair's ground can run between the tries.
+                if (again) submitGround(level, server, seed, pairKey, roomName);
+                else IN_FLIGHT.remove(pairKey);
             }
         });
+    }
+
+    /** Sample one run of sites and publish what it found; false when none had anywhere to stand. */
+    private static boolean sampleGround(MinecraftServer server, Source source, long seed, int pairKey,
+                                        String roomName, int roll) {
+        // A room bigger than one chunk samples a grid of them: see PortalChunkArea.
+        int span = PortalChunkArea.spanOf(roomName);
+        if (span > 1) return PortalChunkArea.sample(server, source, seed, pairKey, roll, span, roomName);
+        // Two passes, and the split is what keeps a portal carriage crossable. The first is
+        // the ground — noise, surface rules and the carvers — which the pair cannot be
+        // planned without, because its doorways stand on it. The second is everything that
+        // grows on that ground, which costs seconds and moves nothing, so the room is built
+        // from the first and rewritten when the second lands. The second is its own task, so
+        // another pair's ground can run between them.
+        long startedAt = System.currentTimeMillis();
+        Sample sample = sampleTerrain(server, source, seed, pairKey, roll);
+        if (sample == null) return false;
+        publishGround(pairKey, roomName, roll, sample.read());
+        long ground = System.currentTimeMillis() - startedAt;
+        SAMPLER.execute(PortalChunkSamplerQueue.Priority.DECORATION,
+            () -> decorateOne(sample, pairKey, roomName, roll, ground));
+        return true;
+    }
+
+    /**
+     * Record that {@code roll}'s sites had nowhere to stand. True when there is another run to try.
+     * A failure the pair has moved on from (reseeded, another room, another world) counts for nothing.
+     */
+    private static boolean noteFailure(long seed, int pairKey, String roomName, int roll, Source source) {
+        if (seed != cacheSeed) return false;
+        int reseeds = rollOf(pairKey);
+        PortalChunkRetry now = RETRIES.computeIfPresent(pairKey, (key, held) ->
+            held.isFor(roomName) && held.roll(reseeds) == roll ? held.afterFailure() : held);
+        if (now == null || !now.isFor(roomName)) return false;
+        if (now.exhausted()) {
+            LOGGER.warn("[DungeonTrain] Chunk dimension pair {} ('{}', {}) found no ground in {} runs of sites; "
+                + "the room stamps as its plain template", pairKey, roomName, source, PortalChunkRetry.MAX_ATTEMPTS);
+            return false;
+        }
+        return now.roll(reseeds) > roll;
     }
 
     /** A one-chunk sample's second pass: everything that grows on its ground. Sampler thread only. */
@@ -543,7 +576,7 @@ public final class PortalChunkTerrain {
         SampleGenerators.clear();
         READY.clear();
         IN_FLIGHT.clear();
-        FAILED.clear();
+        RETRIES.clear();
         DECORATED.clear();
         ROLLS.clear();
         PortalChunkSources.clear();
@@ -653,11 +686,6 @@ public final class PortalChunkTerrain {
             LOGGER.warn("[DungeonTrain] Ignoring chunk dimension cache budget '{}' (want a positive KiB count)", raw);
         }
         return DEFAULT_BUDGET_KB;
-    }
-
-    /** Say a multi-chunk sample found no ground; see {@link #failed}. */
-    static void markFailed(int pairKey, String roomName) {
-        FAILED.put(pairKey, java.util.Objects.toString(roomName, ""));
     }
 
     // ---- sampling ------------------------------------------------------------
