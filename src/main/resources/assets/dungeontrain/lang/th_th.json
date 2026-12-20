@@ -2177,6 +2177,7 @@
   "gui.dungeontrain.live_copy.live": "นับผล: ถูกคัดลอก ของเดิมอยู่ครบ",
   "gui.dungeontrain.live_copy.test_now": "ทดสอบ: ของที่คุณมีตอนนี้",
   "gui.dungeontrain.live_copy.test_after": "ทดสอบ: หลังคัดลอก ของเก่าจะหายไป",
+  "gui.dungeontrain.live_copy.test_same": "ทดสอบ: เหมือนแบบนับผล",
   "gui.dungeontrain.live_copy.advancements": "ความก้าวหน้า: นับผล %1$s, ทดสอบ %2$s",
   "gui.dungeontrain.live_copy.advancements_after": "ความก้าวหน้า: ทดสอบเพิ่มจาก %1$s เป็น %2$s",
   "gui.dungeontrain.live_copy.rehearse": "ซ้อมวันเปิดตัว",

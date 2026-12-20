@@ -2228,6 +2228,7 @@
   "gui.dungeontrain.live_copy.live": "Gewertet: wird kopiert, bleibt erhalten",
   "gui.dungeontrain.live_copy.test_now": "Test: was du jetzt hast",
   "gui.dungeontrain.live_copy.test_after": "Test: nach dem Kopieren, alte Gegenstände weg",
+  "gui.dungeontrain.live_copy.test_same": "Test: genau wie gewertet",
   "gui.dungeontrain.live_copy.advancements": "Fortschritte: %1$s gewertet, %2$s im Test",
   "gui.dungeontrain.live_copy.advancements_after": "Fortschritte: Test steigt von %1$s auf %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Start proben",

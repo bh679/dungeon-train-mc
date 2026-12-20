@@ -2228,6 +2228,7 @@
   "gui.dungeontrain.live_copy.live": "Classificata: copiata, resta com'è",
   "gui.dungeontrain.live_copy.test_now": "Test: quello che hai ora",
   "gui.dungeontrain.live_copy.test_after": "Test: dopo la copia, vecchi oggetti persi",
+  "gui.dungeontrain.live_copy.test_same": "Test: uguale alla classificata",
   "gui.dungeontrain.live_copy.advancements": "Progressi: %1$s classificati, %2$s in Test",
   "gui.dungeontrain.live_copy.advancements_after": "Progressi: Test passa da %1$s a %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Prova il lancio",

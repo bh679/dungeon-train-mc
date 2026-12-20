@@ -2177,6 +2177,7 @@
   "gui.dungeontrain.live_copy.live": "記録対象：コピー元、変わりません",
   "gui.dungeontrain.live_copy.test_now": "テスト：今の中身",
   "gui.dungeontrain.live_copy.test_after": "テスト：コピー後、元の中身は消えます",
+  "gui.dungeontrain.live_copy.test_same": "テスト：記録対象と同じ",
   "gui.dungeontrain.live_copy.advancements": "進捗：記録対象 %1$s、テスト %2$s",
   "gui.dungeontrain.live_copy.advancements_after": "進捗：テストが %1$s から %2$s に",
   "gui.dungeontrain.live_copy.rehearse": "リリースのリハーサル",

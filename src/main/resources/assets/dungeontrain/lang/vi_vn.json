@@ -2177,6 +2177,7 @@
   "gui.dungeontrain.live_copy.live": "Được tính: được sao chép, giữ nguyên",
   "gui.dungeontrain.live_copy.test_now": "Thử nghiệm: những gì bạn đang có",
   "gui.dungeontrain.live_copy.test_after": "Thử nghiệm: sau khi sao chép, đồ cũ sẽ mất",
+  "gui.dungeontrain.live_copy.test_same": "Thử nghiệm: giống phần được tính",
   "gui.dungeontrain.live_copy.advancements": "Tiến trình: %1$s được tính, %2$s trong Thử nghiệm",
   "gui.dungeontrain.live_copy.advancements_after": "Tiến trình: Thử nghiệm tăng từ %1$s lên %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Diễn tập ra mắt",

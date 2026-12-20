@@ -2836,6 +2836,7 @@
   "gui.dungeontrain.live_copy.live": "Залікова гра: копіюється, не змінюється",
   "gui.dungeontrain.live_copy.test_now": "Тест: що у вас зараз",
   "gui.dungeontrain.live_copy.test_after": "Тест: після копіювання старі предмети зникнуть",
+  "gui.dungeontrain.live_copy.test_same": "Тест: як у заліковій грі",
   "gui.dungeontrain.live_copy.advancements": "Досягнення: залікова гра %1$s, Тест %2$s",
   "gui.dungeontrain.live_copy.advancements_after": "Досягнення: у Тесті з %1$s до %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Репетиція запуску",

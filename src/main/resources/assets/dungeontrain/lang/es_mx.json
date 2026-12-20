@@ -2228,6 +2228,7 @@
   "gui.dungeontrain.live_copy.live": "Clasificatoria: se copia y no cambia",
   "gui.dungeontrain.live_copy.test_now": "Prueba: lo que tienes ahora",
   "gui.dungeontrain.live_copy.test_after": "Prueba: al copiar, se pierde lo anterior",
+  "gui.dungeontrain.live_copy.test_same": "Prueba: igual que la clasificatoria",
   "gui.dungeontrain.live_copy.advancements": "Progresos: %1$s clasificatorios, %2$s en Prueba",
   "gui.dungeontrain.live_copy.advancements_after": "Progresos: Prueba pasa de %1$s a %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Ensayar el lanzamiento",

@@ -2284,6 +2284,7 @@
   "gui.dungeontrain.live_copy.live": "Обычная игра: копируется, не меняется",
   "gui.dungeontrain.live_copy.test_now": "Тест: что у вас сейчас",
   "gui.dungeontrain.live_copy.test_after": "Тест: после копирования старые предметы исчезнут",
+  "gui.dungeontrain.live_copy.test_same": "Тест: как в обычной игре",
   "gui.dungeontrain.live_copy.advancements": "Достижения: обычная игра %1$s, Тест %2$s",
   "gui.dungeontrain.live_copy.advancements_after": "Достижения: в Тесте с %1$s до %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Репетиция запуска",

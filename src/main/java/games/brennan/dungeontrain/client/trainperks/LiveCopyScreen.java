@@ -46,6 +46,7 @@ public final class LiveCopyScreen extends Screen {
     private static final Component LIVE = Component.translatable("gui.dungeontrain.live_copy.live");
     private static final Component TEST_NOW = Component.translatable("gui.dungeontrain.live_copy.test_now");
     private static final Component TEST_AFTER = Component.translatable("gui.dungeontrain.live_copy.test_after");
+    private static final Component TEST_SAME = Component.translatable("gui.dungeontrain.live_copy.test_same");
     private static final Component UNREADABLE = Component.translatable("chat.dungeontrain.live_copy.unreadable");
 
     private final Screen parent;
@@ -96,11 +97,13 @@ public final class LiveCopyScreen extends Screen {
     @Override
     protected void init() {
         boolean stacked = this.width < 2 * LiveCopyChest.WIDTH + GAP + 2 * MARGIN;
-        int chestH = LiveCopyChest.height(this.font, LIVE, TEST_NOW, TEST_AFTER);
+        int chestH = LiveCopyChest.height(this.font, LIVE, TEST_NOW, TEST_AFTER, TEST_SAME);
         int chestsH = stacked ? 2 * chestH + MARGIN : chestH;
         int lh = this.font.lineHeight;
         List<Component> about = rehearsalLines();
-        int fixed = lh + chestsH + 2 * BUTTON_H + ROW_GAP;
+        // The smallest windows only have the height for one row of buttons.
+        boolean oneRow = this.height < 2 * lh + chestsH + 2 * BUTTON_H + ROW_GAP + MIN_SPARE;
+        int fixed = lh + chestsH + (oneRow ? BUTTON_H : 2 * BUTTON_H + ROW_GAP);
         roomForLines = this.height - fixed - about.size() * lh >= MIN_SPARE
             && about.stream().allMatch(line -> this.font.width(line) <= this.width - 2 * MARGIN);
         int linesH = (roomForLines ? about.size() : 1) * lh;
@@ -114,17 +117,20 @@ public final class LiveCopyScreen extends Screen {
             : new LiveCopyChest(this.font, testTitle, x + LiveCopyChest.WIDTH + GAP, y);
         countsY = y + chestsH + gap;
         int rehearseY = countsY + linesH + gap;
-        int buttonsY = rehearseY + BUTTON_H + ROW_GAP;
-        int buttonW = Math.min(MAX_BUTTON_W, (this.width - 2 * MARGIN - GAP) / 2);
-        int left = (this.width - 2 * buttonW - GAP) / 2;
+        int buttonsY = oneRow ? rehearseY : rehearseY + BUTTON_H + ROW_GAP;
+        int between = oneRow ? ROW_GAP : GAP;
+        int perRow = oneRow ? 3 : 2;
+        int buttonW = Math.min(MAX_BUTTON_W, (this.width - 2 * MARGIN - (perRow - 1) * between) / perRow);
+        int left = (this.width - perRow * buttonW - (perRow - 1) * between) / 2;
+        int copyX = oneRow ? left + buttonW + between : left;
         rehearse = addRenderableWidget(Button.builder(Component.translatable("gui.dungeontrain.live_copy.rehearse"),
                 b -> start.accept(request.asRehearsal()))
-            .bounds(left, rehearseY, 2 * buttonW + GAP, BUTTON_H).build());
+            .bounds(left, rehearseY, oneRow ? buttonW : 2 * buttonW + between, BUTTON_H).build());
         if (!roomForLines) rehearse.setTooltip(Tooltip.create(CommonComponents.joinLines(about)));
         copy = addRenderableWidget(Button.builder(Component.translatable("gui.dungeontrain.live_copy.copy"), b -> start.accept(request))
-            .bounds(left, buttonsY, buttonW, BUTTON_H).build());
+            .bounds(copyX, buttonsY, buttonW, BUTTON_H).build());
         skip = addRenderableWidget(Button.builder(Component.translatable("gui.dungeontrain.live_copy.skip"), b -> start.accept(null))
-            .bounds(left + buttonW + GAP, buttonsY, buttonW, BUTTON_H).build());
+            .bounds(copyX + buttonW + between, buttonsY, buttonW, BUTTON_H).build());
     }
 
     @Override
@@ -138,7 +144,7 @@ public final class LiveCopyScreen extends Screen {
         g.drawCenteredString(this.font, this.title, this.width / 2, titleY, TEAL);
         live.render(g, preview.live(), false, preview.readable() ? LIVE : UNREADABLE, preview.readable() ? GREEN : RED);
         test.render(g, chestAfter ? preview.live() : preview.test(), chestAfter,
-            chestAfter ? TEST_AFTER : TEST_NOW, chestAfter ? GREEN : GREY);
+            !chestAfter ? TEST_NOW : rehearsing ? TEST_SAME : TEST_AFTER, chestAfter ? GREEN : GREY);
         var counts = preview.advancements();
         if (rehearsing) {
             List<Component> lines = roomForLines ? rehearsalLines() : rehearsalLines().subList(0, 1);

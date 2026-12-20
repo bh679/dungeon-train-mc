@@ -2279,6 +2279,7 @@
   "gui.dungeontrain.live_copy.live": "Rankingowa: kopiowana, bez zmian",
   "gui.dungeontrain.live_copy.test_now": "Test: to, co masz teraz",
   "gui.dungeontrain.live_copy.test_after": "Test: po skopiowaniu, stare przedmioty przepadną",
+  "gui.dungeontrain.live_copy.test_same": "Test: to samo co rankingowa",
   "gui.dungeontrain.live_copy.advancements": "Postępy: rankingowe %1$s, w Teście %2$s",
   "gui.dungeontrain.live_copy.advancements_after": "Postępy: Test z %1$s na %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Próba premiery",

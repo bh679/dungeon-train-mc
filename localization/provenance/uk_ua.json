@@ -2836,6 +2836,7 @@
   "gui.dungeontrain.live_copy.live": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "40b85fad05908ae8"},
   "gui.dungeontrain.live_copy.test_now": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "e0782bc04cd7eb8c"},
   "gui.dungeontrain.live_copy.test_after": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "079121e4baa35937"},
+  "gui.dungeontrain.live_copy.test_same": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2011b56637f99a95"},
   "gui.dungeontrain.live_copy.advancements": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d80c7814a068df59"},
   "gui.dungeontrain.live_copy.advancements_after": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1045f7fe2afcee6a"},
   "gui.dungeontrain.live_copy.rehearse": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7409424ffc6dd7cf"},

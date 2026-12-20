@@ -2228,6 +2228,7 @@
   "gui.dungeontrain.live_copy.live": "Telt mee: gekopieerd, blijft zoals het is",
   "gui.dungeontrain.live_copy.test_now": "Test: wat je nu hebt",
   "gui.dungeontrain.live_copy.test_after": "Test: na het kopiëren, oude spullen weg",
+  "gui.dungeontrain.live_copy.test_same": "Test: zelfde als wat meetelt",
   "gui.dungeontrain.live_copy.advancements": "Vooruitgang: %1$s meetellend, %2$s in Test",
   "gui.dungeontrain.live_copy.advancements_after": "Vooruitgang: Test gaat van %1$s naar %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Lancering oefenen",

@@ -2177,6 +2177,7 @@
   "gui.dungeontrain.live_copy.live": "Berperingkat: disalin, tidak berubah",
   "gui.dungeontrain.live_copy.test_now": "Uji: yang kamu punya sekarang",
   "gui.dungeontrain.live_copy.test_after": "Uji: setelah disalin, barang lama hilang",
+  "gui.dungeontrain.live_copy.test_same": "Uji: sama dengan berperingkat",
   "gui.dungeontrain.live_copy.advancements": "Kemajuan: %1$s berperingkat, %2$s di Uji",
   "gui.dungeontrain.live_copy.advancements_after": "Kemajuan: Uji naik dari %1$s ke %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Gladi peluncuran",

@@ -2177,6 +2177,7 @@
   "gui.dungeontrain.live_copy.live": "Ranked: kokopyahin, hindi magbabago",
   "gui.dungeontrain.live_copy.test_now": "Test: ang hawak mo ngayon",
   "gui.dungeontrain.live_copy.test_after": "Test: pagkakopya, mawawala ang mga luma",
+  "gui.dungeontrain.live_copy.test_same": "Test: kapareho ng ranked",
   "gui.dungeontrain.live_copy.advancements": "Mga advancement: %1$s sa ranked, %2$s sa Test",
   "gui.dungeontrain.live_copy.advancements_after": "Mga advancement: mula %1$s, magiging %2$s ang Test",
   "gui.dungeontrain.live_copy.rehearse": "Mag-ensayo ng paglulunsad",

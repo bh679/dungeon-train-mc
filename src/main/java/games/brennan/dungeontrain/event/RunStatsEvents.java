@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.event;
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.discord.DeathField;
 import games.brennan.discordpresence.discord.DiscordService;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AllAtOnceAdvancement;
 import games.brennan.dungeontrain.advancement.GlobalPlayerStats;
@@ -228,8 +229,9 @@ public final class RunStatsEvents {
         // lifetime displacement counter below and by every reporter that describes this death.
         RunPosition pos = screenedPosition(player, run);
         // Every death counts as a game played, Free Play included — unlike the lifetime counters
-        // below, this one answers "how much has this player played", not "how did they score".
-        GlobalPlayerStats.addGames(id, 1L);
+        // below, this one answers "how much has this player played", not "how did they score". A perks
+        // test world is kept apart from all of it.
+        if (!PerksGate.isTestWorld()) GlobalPlayerStats.addGames(id, 1L);
         long lifeDeaths;
         long lifeDisplacement;
         if (cheated) {

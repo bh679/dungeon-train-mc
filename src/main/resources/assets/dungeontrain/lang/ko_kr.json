@@ -2177,6 +2177,7 @@
   "gui.dungeontrain.live_copy.live": "랭크: 복사되며 그대로 유지됩니다",
   "gui.dungeontrain.live_copy.test_now": "테스트: 지금 가진 것",
   "gui.dungeontrain.live_copy.test_after": "테스트: 복사 후, 기존 아이템은 사라집니다",
+  "gui.dungeontrain.live_copy.test_same": "테스트: 랭크와 같음",
   "gui.dungeontrain.live_copy.advancements": "발전 과제: 랭크 %1$s개, 테스트 %2$s개",
   "gui.dungeontrain.live_copy.advancements_after": "발전 과제: 테스트가 %1$s개에서 %2$s개로",
   "gui.dungeontrain.live_copy.rehearse": "출시 리허설",

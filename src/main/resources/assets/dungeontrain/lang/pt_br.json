@@ -2228,6 +2228,7 @@
   "gui.dungeontrain.live_copy.live": "Ranqueada: copiada, continua igual",
   "gui.dungeontrain.live_copy.test_now": "Teste: o que você tem agora",
   "gui.dungeontrain.live_copy.test_after": "Teste: após copiar, itens antigos perdidos",
+  "gui.dungeontrain.live_copy.test_same": "Teste: igual à ranqueada",
   "gui.dungeontrain.live_copy.advancements": "Progressos: %1$s ranqueados, %2$s no Teste",
   "gui.dungeontrain.live_copy.advancements_after": "Progressos: Teste vai de %1$s para %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Ensaiar o lançamento",

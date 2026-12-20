@@ -2177,6 +2177,7 @@
   "gui.dungeontrain.live_copy.live": "计入成绩：会被复制，保持不变",
   "gui.dungeontrain.live_copy.test_now": "测试：你现在拥有的",
   "gui.dungeontrain.live_copy.test_after": "测试：复制后，原有物品会丢失",
+  "gui.dungeontrain.live_copy.test_same": "测试：与计入成绩的相同",
   "gui.dungeontrain.live_copy.advancements": "进度：计入成绩 %1$s 项，测试 %2$s 项",
   "gui.dungeontrain.live_copy.advancements_after": "进度：测试从 %1$s 项变为 %2$s 项",
   "gui.dungeontrain.live_copy.rehearse": "上线预演",

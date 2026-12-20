@@ -2839,6 +2839,7 @@
   "gui.dungeontrain.live_copy.live": "Oficial: se copiază, rămâne neschimbat",
   "gui.dungeontrain.live_copy.test_now": "Test: ce ai acum",
   "gui.dungeontrain.live_copy.test_after": "Test: după copiere, obiectele vechi se pierd",
+  "gui.dungeontrain.live_copy.test_same": "Test: la fel ca oficialul",
   "gui.dungeontrain.live_copy.advancements": "Progrese: %1$s oficiale, %2$s în Test",
   "gui.dungeontrain.live_copy.advancements_after": "Progrese: Test trece de la %1$s la %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Repetă lansarea",

@@ -2228,6 +2228,7 @@
   "gui.dungeontrain.live_copy.live": "Compté : copié, reste tel quel",
   "gui.dungeontrain.live_copy.test_now": "Test : ce que tu as maintenant",
   "gui.dungeontrain.live_copy.test_after": "Test : après la copie, anciens objets perdus",
+  "gui.dungeontrain.live_copy.test_same": "Test : pareil qu'en compté",
   "gui.dungeontrain.live_copy.advancements": "Progrès : %1$s comptés, %2$s en Test",
   "gui.dungeontrain.live_copy.advancements_after": "Progrès : Test passe de %1$s à %2$s",
   "gui.dungeontrain.live_copy.rehearse": "Répéter le lancement",
