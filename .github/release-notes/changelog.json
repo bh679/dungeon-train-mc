@@ -49244,6 +49244,39 @@
       "released": true,
       "released_in": "v0.2598.0",
       "released_at": "2026-12-20T03:10:02Z"
+    },
+    {
+      "id": "lucky-pot-photos-land",
+      "version": "0.2599.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Photos from lucky pots no longer burn",
+      "summary": "When Luck makes a pot drop a photo, it now lands safely so you can pick it up, instead of catching fire straight away.",
+      "highlights": [],
+      "pr": 3525,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2600.0",
+      "released_at": "2026-12-20T05:40:22Z"
+    },
+    {
+      "id": "something-secret-3526",
+      "version": "0.2600.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A secret with good timing",
+      "summary": "Something secret now knows how to wait for the right moment.",
+      "highlights": [],
+      "pr": 3526,
+      "date": "2026-12-20",
+      "released": true,
+      "released_in": "v0.2600.0",
+      "released_at": "2026-12-20T05:40:22Z"
     }
   ]
 }
