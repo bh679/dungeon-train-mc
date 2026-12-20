@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
+import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.difficulty.ItemStatLevelScaling;
 import games.brennan.dungeontrain.provenance.ItemProvenance;
@@ -15,11 +16,14 @@ import java.util.OptionalInt;
  * gear is always free before a player would find it again. The share shrinks the deeper the find was. Gear from
  * before found levels were recorded has its level read back from its stats
  * ({@link ItemStatLevelScaling#levelFromStats}), or strong old gear would be free in every new life.</p>
+ *
+ * <p>Taking it earlier costs what a villager values it at, less the share of the way to its level the player
+ * has come.</p>
  */
 public final class DungeonChestLevels {
 
-    /** What each missing level costs, in emeralds. */
-    public static final int EMERALDS_PER_LEVEL = 1;
+    /** Trade Everything values items in sixteenths of an emerald. */
+    private static final int SIXTEENTHS = 16;
 
     /** A price over one part in this many of the bank (5%) is asked about before it is paid. */
     private static final int ASK_ABOVE_PART = 20;
@@ -65,8 +69,23 @@ public final class DungeonChestLevels {
         return price > 0 && price <= bank && (long) price * ASK_ABOVE_PART > bank;
     }
 
-    /** What an item free at {@code itemLevel} costs a player on {@code playerLevel}; 0 once they are there. */
-    public static int price(int itemLevel, int playerLevel) {
-        return Math.max(0, itemLevel - Math.max(0, playerLevel)) * EMERALDS_PER_LEVEL;
+    /** What {@code stack} costs a player on {@code playerLevel} to take now; 0 once it is free. */
+    public static int price(ItemStack stack, int playerLevel) {
+        int itemLevel = of(stack);
+        if (itemLevel <= Math.max(0, playerLevel)) return 0;
+        int worth = TradeEverythingBridge.valueSixteenths(stack);
+        // Nothing to go by (an item Trade Everything won't price): an emerald a level.
+        long sixteenths = worth > 0 ? (long) worth * stack.getCount() : (long) itemLevel * SIXTEENTHS;
+        return price(sixteenths, itemLevel, playerLevel);
+    }
+
+    /**
+     * What an item worth {@code sixteenths} and free at {@code itemLevel} costs on {@code playerLevel}: its whole
+     * worth at level 0, falling evenly to nothing at its level. At least one emerald until then. Pure.
+     */
+    static int price(long sixteenths, int itemLevel, int playerLevel) {
+        int missing = itemLevel - Math.max(0, playerLevel);
+        if (missing <= 0) return 0;
+        return (int) Math.clamp(Math.ceilDiv(sixteenths * missing, (long) itemLevel * SIXTEENTHS), 1, Integer.MAX_VALUE);
     }
 }

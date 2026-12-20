@@ -132,7 +132,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     }
 
     private Component cost(int chestSlot) {
-        return Component.translatable(LANG + "take_now", menu.price(chestSlot));
+        return Component.translatable(LANG + "take_now", String.format(Locale.ROOT, "%,d", menu.price(chestSlot)));
     }
 
     /** Turns the page here and on the server, which shift-clicks into the open set first. */
@@ -196,7 +196,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     /** Greys an item above the player's level and writes what it costs to take now. */
     private void renderPrice(GuiGraphics graphics, Slot slot, int price) {
-        String text = Integer.toString(price);
+        String text = shortCount(price);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, ABOVE_ITEM);
         graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, GREYED);

@@ -54,8 +54,11 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     /** Menu button: buy the next set. A button below it turns to that page. */
     public static final int BUY_BUTTON = 100;
 
-    /** Synced numbers besides the count: the sets owned and shown, and the player's level. */
-    private static final int SETS = 0, SHOWN = 1, LEVEL = 2, STATE_PARTS = 3;
+    /** Synced numbers besides the count: the sets owned and shown. */
+    private static final int SETS = 0, SHOWN = 1, STATE_PARTS = 2;
+
+    /** A price travels as two 16-bit data slots. */
+    private static final int PRICE_PARTS = 2;
 
     private static final int CHEST_SLOTS = DungeonChestSlots.SIZE;
     public static final int EMERALD_SLOT = DungeonChestQuickMove.EMERALD;
@@ -108,10 +111,10 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private String life = "";
     private String depositLife = "";
     private DungeonChestTolls tolls;
-    /** The sets owned and shown and the player's level ({@link #SETS}). */
+    /** The sets owned and shown ({@link #SETS}). */
     private final ContainerData state = new SimpleContainerData(STATE_PARTS);
-    /** Per chest slot: the level its item is still waiting for, 0 when it is free. */
-    private final ContainerData waits = new SimpleContainerData(CHEST_SLOTS);
+    /** Per chest slot: what its item costs to take now, 0 when it is free, low half first. */
+    private final ContainerData prices = new SimpleContainerData(CHEST_SLOTS * PRICE_PARTS);
     /** Client side: the banked emeralds as the server last sent them. */
     private final ContainerData emeraldData;
 
@@ -171,7 +174,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         BackpackSlotAppender.append((AbstractContainerMenuAccessor) this, inventory.player);
         addDataSlots(emeraldData);
         addDataSlots(state);
-        addDataSlots(waits);
+        addDataSlots(prices);
     }
 
     /**
@@ -206,19 +209,22 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     /** What taking chest slot {@code index}'s item now costs, 0 when it is free. */
     public int price(int index) {
-        return waits.get(index) <= 0 || chest.getItem(index).isEmpty() ? 0
-            : DungeonChestLevels.price(waits.get(index), state.get(LEVEL));
+        if (chest.getItem(index).isEmpty()) return 0;
+        int low = prices.get(index * PRICE_PARTS), high = prices.get(index * PRICE_PARTS + 1);
+        return high << 16 | low & 0xFFFF;
     }
 
-    /** Server side: works out what the client is told: the level, the prices and whether a new set shows. */
+    /** Server side: works out what the client is told: the prices and whether a new set shows. */
     private void refresh(ServerPlayer player) {
-        state.set(LEVEL, DifficultyProgression.playerTier(player));
+        int level = DifficultyProgression.playerTier(player);
         state.set(SHOWN, DungeonChestSets.shown(sets(), shownSets(), contents(chest), emeralds));
         for (int i = 0; i < CHEST_SLOTS; i++) {
             ItemStack stack = chest.getItem(i);
             String putIn = tolls.lives().get(i);
             boolean free = !putIn.isEmpty() && (putIn.equals(life) || putIn.equals(depositLife));
-            waits.set(i, free ? 0 : DungeonChestLevels.of(stack));
+            int price = free ? 0 : DungeonChestLevels.price(stack, level);
+            prices.set(i * PRICE_PARTS, price & 0xFFFF);
+            prices.set(i * PRICE_PARTS + 1, price >>> 16);
         }
     }
 

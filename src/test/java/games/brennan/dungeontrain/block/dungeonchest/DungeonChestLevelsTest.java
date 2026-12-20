@@ -101,12 +101,35 @@ class DungeonChestLevelsTest {
     }
 
     @Test
-    void eachMissingLevelCostsOne() {
-        assertEquals(62, DungeonChestLevels.price(63, 1));
-        assertEquals(10, DungeonChestLevels.price(45, 35));
-        assertEquals(0, DungeonChestLevels.price(45, 45));
-        assertEquals(0, DungeonChestLevels.price(45, 80));
-        assertEquals(45, DungeonChestLevels.price(45, -3));
+    void thePriceIsTheWorthFallingEvenlyToNothing() {
+        long worth = 400 * 16;
+        assertEquals(400, DungeonChestLevels.price(worth, 100, 0));
+        assertEquals(400, DungeonChestLevels.price(worth, 100, -3));
+        assertEquals(200, DungeonChestLevels.price(worth, 100, 50));
+        assertEquals(4, DungeonChestLevels.price(worth, 100, 99));
+        assertEquals(0, DungeonChestLevels.price(worth, 100, 100));
+        assertEquals(0, DungeonChestLevels.price(worth, 100, 180));
+        assertEquals(0, DungeonChestLevels.price(worth, 0, 0));
+    }
+
+    @Test
+    void somethingNearlyWorthlessStillCostsAnEmeraldEarly() {
+        assertEquals(1, DungeonChestLevels.price(1, 100, 0));
+        assertEquals(1, DungeonChestLevels.price(1, 100, 99));
+    }
+
+    @Test
+    void theDearestItemsDoNotOverflow() {
+        assertEquals(62_500, DungeonChestLevels.price(1_000_000, 6000, 0));
+        assertEquals(4_000_000, DungeonChestLevels.price(64_000_000, 6000, 0));
+    }
+
+    @Test
+    void strongerGearFoundAtTheSameLevelCostsMore() {
+        int iron = DungeonChestLevels.price(foundAt(Items.IRON_SWORD, 100), 0);
+        int netherite = DungeonChestLevels.price(foundAt(Items.NETHERITE_SWORD, 100), 0);
+        assertTrue(iron >= 1 && netherite > iron, iron + " and " + netherite);
+        assertEquals(0, DungeonChestLevels.price(foundAt(Items.NETHERITE_SWORD, 100), 52));
     }
 
     @Test
