@@ -82,12 +82,18 @@ public record TributeRoomBlob(String owner, String ownerName, CompoundTag snapsh
         return LeaseSnapshots.matchesDims(snapshot, size.getX(), size.getY(), size.getZ());
     }
 
-    /** This blob after a save: the new blocks, one more revision; the report it carried stays. */
+    /** This same save showing {@code newSnapshot}: its photos pointed at pictures this world holds, nothing built. */
+    public TributeRoomBlob withSnapshot(CompoundTag newSnapshot) {
+        return newSnapshot == snapshot ? this
+            : new TributeRoomBlob(owner, ownerName, newSnapshot, revision, savedAtMs, difficulty, report, reportMessage, reportAtMs);
+    }
+
     /** This blob filed under {@code key} (its {@code difficulty}): the room the key's worlds show. */
     public TributeRoomBlob withKey(String key) {
         return new TributeRoomBlob(owner, ownerName, snapshot, revision, savedAtMs, key, report, reportMessage, reportAtMs);
     }
 
+    /** This blob after a save: the new blocks, one more revision; the report it carried stays. */
     public TributeRoomBlob saved(CompoundTag newSnapshot, String newOwnerName, long nowMs, String newDifficulty) {
         return new TributeRoomBlob(owner, newOwnerName, newSnapshot, revision + 1, nowMs, newDifficulty, report, reportMessage, reportAtMs);
     }

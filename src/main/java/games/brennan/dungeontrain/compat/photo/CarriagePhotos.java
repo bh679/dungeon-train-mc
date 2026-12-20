@@ -303,6 +303,22 @@ public final class CarriagePhotos {
 
     // ---- the walk -------------------------------------------------------------
 
+    /** {@code tag} with every photograph in it, at any depth, passed through {@code map}; itself when it holds none. */
+    public static CompoundTag mapPhotos(CompoundTag tag, HolderLookup.Provider registries, UnaryOperator<ItemStack> map) {
+        if (!holdsPhotos(tag)) return tag;
+        CompoundTag copy = tag.copy();
+        visitPhotos(copy, registries, map);
+        return copy;
+    }
+
+    /** Whether there is a photograph anywhere in {@code tag}. Parses nothing. */
+    public static boolean holdsPhotos(Tag tag) {
+        if (tag instanceof ListTag list) return list.stream().anyMatch(CarriagePhotos::holdsPhotos);
+        if (!(tag instanceof CompoundTag compound)) return false;
+        return (isItemTag(compound) && isPhotoTag(compound))
+                || compound.getAllKeys().stream().anyMatch(key -> holdsPhotos(compound.get(key)));
+    }
+
     /**
      * Hand every photograph stack inside {@code tag} to {@code visit} and write back what it returns.
      * An item is any compound with an {@code id} and a {@code count} — block entities and entities

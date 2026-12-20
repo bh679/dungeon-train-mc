@@ -160,4 +160,31 @@ class TributeRunLedgerTest {
             List.of(of(Items.DIAMOND, 15), of(Items.STICK, 2)),
             List.of(of(Items.STICK, 2), of(Items.DIAMOND, 9), of(Items.DIAMOND, 6))));
     }
+
+    /** Stands in for a photo pointed at its kept picture: the same item, told apart by a component. */
+    private static ItemStack settled(ItemStack stack) {
+        if (!stack.is(Items.PAPER) || stack.has(DataComponents.DAMAGE)) return stack;
+        ItemStack out = stack.copy();
+        out.set(DataComponents.DAMAGE, 1);
+        return out;
+    }
+
+    @Test
+    void aSettledPhotoStillComesBackOutAndNoMoreThanWentIn() {
+        TributeRunDeposits settled = new TributeRunDeposits(java.util.Map.of("normal", put(Items.PAPER, 2)))
+            .mapped("normal", TributeRunLedgerTest::settled);
+        List<ItemStack> chest = List.of(settled(of(Items.PAPER, 5)));
+        TributeRunLedger ledger = new TributeRunLedger(settled.under("normal"), chest);
+        assertEquals(2, ledger.allowance(chest.get(0), chest));
+    }
+
+    @Test
+    void settlingDepositsTwiceOrWithoutPhotosChangesNothing() {
+        TributeRunDeposits plain = new TributeRunDeposits(java.util.Map.of("normal", put(Items.DIAMOND, 3)));
+        assertTrue(plain == plain.mapped("normal", TributeRunLedgerTest::settled));
+        TributeRunDeposits once = new TributeRunDeposits(java.util.Map.of("normal", put(Items.PAPER, 1)))
+            .mapped("normal", TributeRunLedgerTest::settled);
+        assertTrue(once == once.mapped("normal", TributeRunLedgerTest::settled));
+        assertTrue(once == once.mapped("hard", TributeRunLedgerTest::settled));
+    }
 }

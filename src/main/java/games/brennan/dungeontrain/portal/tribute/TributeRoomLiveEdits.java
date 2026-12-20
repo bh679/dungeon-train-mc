@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -179,7 +180,8 @@ public final class TributeRoomLiveEdits {
         edits.placed.removeIf(off -> level.getBlockState(origin.offset(off)).isAir());
         CompoundTag delta;
         try {
-            delta = CarriageBlockSnapshot.captureLevelCells(level, standing.origin(), standing.size(), cells, 0).tag();
+            delta = TributePhotos.settle(server,
+                CarriageBlockSnapshot.captureLevelCells(level, standing.origin(), standing.size(), cells, 0).tag());
         } catch (Throwable t) {
             edits.pending.addAll(cells);
             LOGGER.warn("[DungeonTrain] tribute room: could not read {}'s edits on the train: {}", edits.ownerName, t.toString());

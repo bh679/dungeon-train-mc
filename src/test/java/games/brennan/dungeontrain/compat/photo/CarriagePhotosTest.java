@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.compat.photo;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
+import net.minecraft.nbt.ListTag;
 import com.google.gson.JsonArray;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.LeasePhoto;
 import io.github.mortuusars.exposure.Exposure;
@@ -222,5 +224,57 @@ final class CarriagePhotosTest {
         bare.putString("id", "minecraft:stone");
         bare.putInt("count", 1);
         assertFalse(CarriagePhotos.isItemTag(bare));
+    }
+
+    private static CompoundTag photoTag() {
+        CompoundTag components = new CompoundTag();
+        components.put(CarriagePhotos.PHOTOGRAPH_FRAME_KEY, new CompoundTag());
+        CompoundTag item = new CompoundTag();
+        item.putString("id", "exposure:photograph");
+        item.putInt("count", 1);
+        item.put("components", components);
+        return item;
+    }
+
+    private static CompoundTag roomHolding(CompoundTag inside) {
+        CompoundTag blockEntity = new CompoundTag();
+        blockEntity.put("Item", inside);
+        CompoundTag cell = new CompoundTag();
+        cell.put("b", blockEntity);
+        ListTag cells = new ListTag();
+        cells.add(cell);
+        CompoundTag room = new CompoundTag();
+        room.put("cells", cells);
+        return room;
+    }
+
+    @Test
+    @DisplayName("a room's photos are seen in a frame and inside another item")
+    void holdsPhotos() {
+        assertTrue(CarriagePhotos.holdsPhotos(roomHolding(photoTag())));
+        CompoundTag slot = new CompoundTag();
+        slot.put("item", photoTag());
+        ListTag slots = new ListTag();
+        slots.add(slot);
+        CompoundTag components = new CompoundTag();
+        components.put("minecraft:container", slots);
+        CompoundTag box = new CompoundTag();
+        box.putString("id", "minecraft:shulker_box");
+        box.putInt("count", 1);
+        box.put("components", components);
+        assertTrue(CarriagePhotos.holdsPhotos(roomHolding(box)));
+    }
+
+    @Test
+    @DisplayName("a room without photos is handed back as it is, unparsed and uncopied")
+    void mapPhotosLeavesOthers() {
+        CompoundTag stone = new CompoundTag();
+        stone.putString("id", "minecraft:stone");
+        stone.putInt("count", 1);
+        CompoundTag room = roomHolding(stone);
+        assertFalse(CarriagePhotos.holdsPhotos(room));
+        assertSame(room, CarriagePhotos.mapPhotos(room, null, s -> {
+            throw new AssertionError("nothing to map");
+        }));
     }
 }
