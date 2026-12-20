@@ -23,7 +23,7 @@
   "random_books/vaults_of_secrets": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "edf58ffd4940384c"},
   "random_books/void_totem": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7650852024e9151e"},
   "random_books/where_the_writing_goes": {"author": "Fable 5.1 (Claude)", "reviewer": "MrMultibite", "source_hash": "c4ecbebed83b8551", "fields": {"author": "MrMultibite"}},
-  "random_books/zombification": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "4ba07813931d122c"},
+  "random_books/zombification": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "55f06dc97d7c42bf"},
   "starting_books/a_paper_algorithm": {"author": "Fable 5.1 (Claude)", "reviewer": "MrMultibite", "source_hash": "94f91ac75ff3f51e", "fields": {"title": "MrMultibite", "author": "MrMultibite"}},
   "starting_books/blank_pages": {"author": "MrMultibite", "reviewer": "MrMultibite", "source_hash": "ddf3a24bff212949"},
   "starting_books/brennan_intro": {"author": "Fable 5.1 (Claude)", "reviewer": "MrMultibite", "source_hash": "cfee5d7fa07c0e16", "fields": {"title": "MrMultibite", "author": "MrMultibite"}},
