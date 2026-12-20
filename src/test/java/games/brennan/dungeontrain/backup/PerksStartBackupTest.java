@@ -63,7 +63,8 @@ final class PerksStartBackupTest {
     }
 
     private static PerksStartBackup.Sources sources(CompoundTag chests, Map<String, PlayerProgressSnapshot.Advancements> advancements) {
-        return new PerksStartBackup.Sources(id -> chests, id -> advancements, id -> Map.of("hard", Map.of("dungeontrain:health", 2)));
+        return new PerksStartBackup.Sources(id -> chests, id -> advancements, id -> Map.of("hard", Map.of("dungeontrain:health", 2)),
+            id -> ChestsSnapshot.NONE);
     }
 
     private PerksStartBackup.Result send(PlayerBackupSpoolAccess relay, PerksStartBackup.Sources from, UUID start) {
@@ -96,7 +97,8 @@ final class PerksStartBackupTest {
     @Test
     @DisplayName("a player with nothing yet still gets a yes")
     void nothingYet() {
-        var empty = new PerksStartBackup.Sources(id -> new CompoundTag(), id -> Map.of(), id -> Map.of());
+        var empty = new PerksStartBackup.Sources(id -> new CompoundTag(), id -> Map.of(), id -> Map.of(),
+            id -> ChestsSnapshot.NONE);
         assertEquals(PerksStartBackup.Result.SAVED, send(relay(), empty, UUID.randomUUID()));
     }
 
@@ -139,5 +141,16 @@ final class PerksStartBackupTest {
         status.set(400);
         assertEquals(PerksStartBackup.Result.REFUSED, send(relay, sources(chests(1), earned(1)), UUID.randomUUID()));
         assertEquals(0, relay.waiting());
+    }
+
+    @Test
+    @DisplayName("chests that don't read are said to be missing and never hold the run up")
+    void keptChestsNeverBlock() {
+        var from = new PerksStartBackup.Sources(id -> chests(2), id -> earned(1), id -> Map.of(),
+            id -> new ChestsSnapshot(null, null));
+        assertEquals(PerksStartBackup.Result.SAVED, send(relay(), from, UUID.randomUUID()));
+        JsonObject sent = JsonParser.parseString(this.sent.get(0)).getAsJsonObject();
+        assertEquals(2, sent.getAsJsonObject("chests").getAsJsonArray("notes").size());
+        assertTrue(sent.has("blob"));
     }
 }

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.tribute;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.market.MarketWire;
 import net.minecraft.core.component.DataComponents;
@@ -39,6 +40,7 @@ public final class TributeChests {
         boolean ok = TributeChestStore.DEFAULT.setItems(player, key, contents.toTag(registries));
         CHEAPEST.remove(cacheKey(player, key));
         if (ok && !contents.isEmptyOfStacks()) TributeWorldFlag.latch(key);
+        if (ok) PlayerBackupEvents.keptChestChanged(player);
         return ok;
     }
 

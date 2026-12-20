@@ -22,7 +22,8 @@ import java.util.function.Function;
  * backup with the trigger {@value #TRIGGER}; the relay never prunes a player's first one.
  *
  * <p>Taken at the title screen, where no world is open: everything comes from the files. All of it or nothing:
- * a copy that had to leave something out is never sent as if it were whole.</p>
+ * a copy that had to leave something out is never sent as if it were whole. Only the Dungeon and Tribute Chests
+ * may be missing: the copy then says so itself ({@link ChestsSnapshot}), and the run isn't held up for them.</p>
  */
 public final class PerksStartBackup {
 
@@ -43,8 +44,10 @@ public final class PerksStartBackup {
     /** Where the copy comes from; the files in the game, made up in tests. */
     record Sources(Function<UUID, CompoundTag> chests,
                    Function<UUID, Map<String, PlayerProgressSnapshot.Advancements>> advancements,
-                   Function<UUID, Map<String, Map<String, Integer>>> perks) {
-        static final Sources FILES = new Sources(EnderChestFile::read, ProgressBackup::readWhole, PerkProfiles::backupUnlocks);
+                   Function<UUID, Map<String, Map<String, Integer>>> perks,
+                   Function<UUID, ChestsSnapshot> keptChests) {
+        static final Sources FILES = new Sources(EnderChestFile::read, ProgressBackup::readWhole, PerkProfiles::backupUnlocks,
+            ChestsSnapshot::fromFiles);
     }
 
     private final PlayerBackupSpool spool;
@@ -89,7 +92,8 @@ public final class PerksStartBackup {
         Map<String, Map<String, Integer>> perks = sources.perks().apply(player);
         PlayerBackupSnapshot.Meta meta = new PlayerBackupSnapshot.Meta(TRIGGER, null, difficulty, false, false,
             VersionInfo.VERSION, liveSlot);
-        String body = PlayerBackupSnapshot.finish(PlayerBackupSnapshot.withoutWorld(player, name, meta, perks), chests, advancements);
+        String body = PlayerBackupSnapshot.finish(PlayerBackupSnapshot.withoutWorld(player, name, meta, perks,
+            sources.keptChests().apply(player)), chests, advancements);
         if (body == null) return null;
         JsonObject sent = JsonParser.parseString(body).getAsJsonObject();
         // An item too long for the list is still in the raw data, so that has to be there.
