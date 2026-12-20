@@ -1,4 +1,8 @@
 {
+  "all3": {
+    "weight": 1,
+    "optIn": true
+  },
   "armor": 1,
   "bed2": {
     "weight": 1,
@@ -318,6 +322,10 @@
     ]
   },
   "trialvault": 1,
+  "tribute": {
+    "weight": 1,
+    "optIn": true
+  },
   "vase": 1,
   "very_dangerouds_1": 1,
   "watchtv2": {
