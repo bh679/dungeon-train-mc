@@ -5308,6 +5308,7 @@
       "gui.dungeontrain.death_moment.change_view",
       "item.dungeontrain.cosmic_apple",
       "item.dungeontrain.cosmic_apple.tooltip",
+      "item.dungeontrain.cosmic_apple.tooltip.first",
       "message.dungeontrain.cosmic_apple.ender_chest.1",
       "message.dungeontrain.cosmic_apple.ender_chest.2",
       "message.dungeontrain.cosmic_apple.ender_chest.3",
