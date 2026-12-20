@@ -64,6 +64,12 @@ def test_fallback_message_carries_photo_url_last():
 def test_message_falls_back_to_summary_and_omits_missing_image():
     content = nh.build_content({"title": "Z", "summary": "only summary"}, "v1", with_image_link=True)
     assert content.startswith("# Z\n\nonly summary\n\n[Read the full update]")
+
+
+def test_description_linking_the_update_page_gets_no_second_link():
+    link = "[Read the full release notes](<https://dungeon.training/update/#perks>)"
+    content = nh.build_content({"title": "Z", "description": "Hi\n" + link}, "v1.2.0")
+    assert content == "# Z\n\nHi\n" + link
     assert "example.com" not in content
 
 
