@@ -42,6 +42,8 @@ public final class PhotoFrameBlockPlacer {
     /** Neighbour shapes are not updated while the cells go down; the group is half-built until the last one. */
     private static final int PLACE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
+    private static final int NO_ROOM = -1;
+
     private PhotoFrameBlockPlacer() {}
 
     /** The result to hand back from {@code useOn}, or {@code null} to let Exposure place its entity. */
@@ -53,16 +55,29 @@ public final class PhotoFrameBlockPlacer {
         if (player == null) return null;
         Level level = context.getLevel();
         ItemStack stack = context.getItemInHand();
-        BlockPos anchor = context.getClickedPos().relative(facing);
+        BlockPos clicked = context.getClickedPos();
 
+        int size = fittingSize(level, player, stack, clicked, facing);
+        if (size == NO_ROOM) return null;
+        if (!level.isClientSide) place(level, player, stack, facing, size, cellsAt(clicked, facing, size));
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Whether a frame in hand goes up as blocks on {@code clicked}'s {@code facing} side, rather than as Exposure's entity. */
+    public static boolean hangsAsBlock(Level level, Player player, ItemStack stack, BlockPos clicked, Direction facing) {
+        return facing.getAxis().isHorizontal() && fittingSize(level, player, stack, clicked, facing) != NO_ROOM;
+    }
+
+    /** The largest size with room on {@code clicked}'s {@code facing} side, or {@link #NO_ROOM}. */
+    private static int fittingSize(Level level, Player player, ItemStack stack, BlockPos clicked, Direction facing) {
         for (int size = PhotoFrameLayout.MAX_SIZE; size >= 0; size--) {
-            BlockPos master = PhotoFrameLayout.masterForAnchor(anchor, size);
-            List<PhotoFrameLayout.Cell> cells = PhotoFrameLayout.cells(master, facing, size);
-            if (!fits(level, player, stack, facing, cells)) continue;
-            if (!level.isClientSide) place(level, player, stack, facing, size, cells);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            if (fits(level, player, stack, facing, cellsAt(clicked, facing, size))) return size;
         }
-        return null;
+        return NO_ROOM;
+    }
+
+    private static List<PhotoFrameLayout.Cell> cellsAt(BlockPos clicked, Direction facing, int size) {
+        return PhotoFrameLayout.cells(PhotoFrameLayout.masterForAnchor(clicked.relative(facing), size), facing, size);
     }
 
     private static boolean fits(Level level, Player player, ItemStack stack, Direction facing,

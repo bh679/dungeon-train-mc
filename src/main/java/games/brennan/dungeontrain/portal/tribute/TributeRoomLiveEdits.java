@@ -94,6 +94,25 @@ public final class TributeRoomLiveEdits {
         edits.pending.addAll(edits.placed);
     }
 
+    /**
+     * What the block at {@code pos} holds changed, though the block did not: a photo hung in a frame, turned
+     * or taken out. Saved when the owner placed that block; nothing else in the room may be changed at all.
+     */
+    public static void recordEdited(ServerLevel level, BlockPos pos) {
+        if (EDITS.isEmpty()) return;
+        TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
+        Edits edits = standing == null ? null : EDITS.get(standing.pairKey());
+        if (edits == null || !queueEdit(edits.placed, edits.pending, offsetOf(standing, pos))) return;
+        edits.lastChangeTick = level.getServer().getTickCount();
+    }
+
+    /** Queue {@code offset} to be saved when it is one of the owner's {@code placed} cells; whether it was. */
+    static boolean queueEdit(Set<BlockPos> placed, Set<BlockPos> pending, BlockPos offset) {
+        if (!placed.contains(offset)) return false;
+        pending.add(offset);
+        return true;
+    }
+
     private static Edits editsFor(TributeRoomRegistry.Standing standing, ServerPlayer player) {
         if (standing.owner().isEmpty()) return null;
         Edits edits = EDITS.compute(standing.pairKey(),
