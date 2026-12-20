@@ -15,6 +15,8 @@ import java.util.Optional;
 public final class UpdatePage {
 
     public static final String BASE_URL = "https://dungeon.training/update/";
+    /** The page's fixed link to the release that brought perks. */
+    public static final String PERKS_URL = BASE_URL + "#perks";
     /** Shown as the button's destination ("Opens dungeon.training, …"). A site name, not translated. */
     public static final String SITE_NAME = "dungeon.training";
 

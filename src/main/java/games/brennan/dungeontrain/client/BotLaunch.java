@@ -5,6 +5,7 @@ import games.brennan.discordpresence.client.NetworkConsentScreen;
 import games.brennan.discordpresence.config.DiscordCredentials;
 import games.brennan.discordpresence.config.DiscordPresenceClientConfig;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.trainperks.PerksLaunchCardScreen;
 import games.brennan.dungeontrain.client.version.UpdatePromptScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.api.distmarker.Dist;
@@ -16,9 +17,9 @@ import org.slf4j.Logger;
 import java.util.Locale;
 
 /**
- * Lets a client launched by a script or agent get past the two title-screen cards nobody is there to
- * answer: Discord Presence's internet-consent card and DT's update card. With the switch on, neither
- * card ever opens; the title screen just stays.
+ * Lets a client launched by a script or agent get past the title-screen cards nobody is there to
+ * answer: Discord Presence's internet-consent card, and DT's update and perks launch cards. With the
+ * switch on, none of them ever opens; the title screen just stays.
  *
  * <p>Invisible to players by design: no UI, no lang key, no command, no chat line, and inert in release
  * jars ({@link DungeonTrain#isDevBuild()}: any branch but main). It is set only at launch, by {@code -Ddungeontrain.bot=<mode>} or env {@code DUNGEONTRAIN_BOT=<mode>}
@@ -75,6 +76,8 @@ public final class BotLaunch {
                 updateLogged = true;
                 LOGGER.info("[DungeonTrain] bot launch ({}): update card skipped", PROPERTY);
             }
+        } else if (next instanceof PerksLaunchCardScreen) {
+            event.setCanceled(true);
         } else if (next instanceof NetworkConsentScreen) {
             if (MODE == Mode.GRANT) grantConsent();
             event.setCanceled(true);

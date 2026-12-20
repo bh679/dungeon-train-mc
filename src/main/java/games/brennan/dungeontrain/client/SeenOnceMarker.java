@@ -28,6 +28,7 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     static final String FIRST_APPLE_EATEN_FILE = "first-apple-eaten.json";
     static final String TRIBUTE_CHEST_HELP_FILE = "tribute-chest-help-read.json";
     static final String DUNGEON_CHEST_STACK_FILE = "dungeon-chest-stack-of-emeralds.json";
+    static final String PERKS_LAUNCH_CARD_FILE = "perks-launch-card-seen.json";
 
     private static SeenOnceMarker deathCutscene;
     private static SeenOnceMarker deathPerksStory;
@@ -36,6 +37,7 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     private static SeenOnceMarker firstAppleEaten;
     private static SeenOnceMarker tributeChestHelp;
     private static SeenOnceMarker dungeonChestStack;
+    private static SeenOnceMarker perksLaunchCard;
 
     private final Path file;
     private boolean seenThisSession;
@@ -104,6 +106,14 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
             dungeonChestStack = new SeenOnceMarker(PlayerDataPaths.root().resolve(DUNGEON_CHEST_STACK_FILE));
         }
         return dungeonChestStack;
+    }
+
+    /** Whether this player has ever closed the title screen's "Perks are here!" card: it shows once. */
+    public static SeenOnceMarker perksLaunchCard() {
+        if (perksLaunchCard == null) {
+            perksLaunchCard = new SeenOnceMarker(PlayerDataPaths.root().resolve(PERKS_LAUNCH_CARD_FILE));
+        }
+        return perksLaunchCard;
     }
 
     /**
