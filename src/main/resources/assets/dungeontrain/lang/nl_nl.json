@@ -7302,6 +7302,7 @@
   "gui.dungeontrain.perks.death.skip": "Overslaan",
   "gui.dungeontrain.perks.death.next": "Volgende",
   "gui.dungeontrain.perks.story.earned": "%s, dit leven.",
+  "gui.dungeontrain.perks.story.past": "%s, vorige levens.",
   "gui.dungeontrain.perks.story.earned_points": "Goed voor %s.",
   "gui.dungeontrain.perks.story.advancements.one": "%s vooruitgang",
   "gui.dungeontrain.perks.story.advancements.other": "%s vooruitgangen",

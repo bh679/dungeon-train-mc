@@ -7229,6 +7229,7 @@
   "gui.dungeontrain.perks.death.skip": "Laktawan",
   "gui.dungeontrain.perks.death.next": "Susunod",
   "gui.dungeontrain.perks.story.earned": "%s sa buhay na ito.",
+  "gui.dungeontrain.perks.story.past": "%s sa mga nakaraang buhay.",
   "gui.dungeontrain.perks.story.earned_points": "Katumbas ng %s.",
   "gui.dungeontrain.perks.story.advancements.other": "%s advancement",
   "gui.dungeontrain.perks.story.points.other": "%s unlock point",

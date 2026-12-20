@@ -20086,6 +20086,15 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.story.past": {
+    "1": {
+      "label": "how many advancements earned in lives before this one, already worded (\"71 advancements\")",
+      "examples": [
+        "1 advancement",
+        "71 advancements"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.story.earned_points": {
     "1": {
       "label": "the unlock points they earned, already worded (\"7 unlock points\")",
