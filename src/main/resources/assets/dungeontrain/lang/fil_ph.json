@@ -6815,6 +6815,7 @@
   "gui.dungeontrain.death_moment.change_view": "Kaliwa o Kanan para palitan ang tanaw",
   "item.dungeontrain.cosmic_apple": "Cosmic Apple",
   "item.dungeontrain.cosmic_apple.tooltip": "Kainin para sa 1 perk point.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Kainin para i-activate ang isang perk",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Ayaw ng mansanas sa lasa ng kahong ito",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Tumatanggi ang mansanas na pumasok",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Hindi naghahalo ang cosmic at ender",

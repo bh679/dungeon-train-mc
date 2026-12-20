@@ -6955,6 +6955,7 @@
   "gui.dungeontrain.death_moment.change_view": "Lewo lub Prawo, aby zmienić widok",
   "item.dungeontrain.cosmic_apple": "Kosmiczne jabłko",
   "item.dungeontrain.cosmic_apple.tooltip": "Zjedz, by dostać 1 punkt atutu.",
+  "item.dungeontrain.cosmic_apple.tooltip.first": "Zjedz, aby aktywować atut",
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Jabłku nie smakuje ta skrzynia",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Jabłko odmawia wejścia",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Kosmos i Kres się nie mieszają",
