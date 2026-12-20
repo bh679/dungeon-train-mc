@@ -101,12 +101,12 @@ class DungeonChestLevelsTest {
     }
 
     @Test
-    void thePriceIsTheWorthFallingEvenlyToNothing() {
+    void thePriceIsHalfTheWorthFallingEvenlyToNothing() {
         long worth = 400 * 16;
-        assertEquals(400, DungeonChestLevels.price(worth, 100, 0));
-        assertEquals(400, DungeonChestLevels.price(worth, 100, -3));
-        assertEquals(200, DungeonChestLevels.price(worth, 100, 50));
-        assertEquals(4, DungeonChestLevels.price(worth, 100, 99));
+        assertEquals(200, DungeonChestLevels.price(worth, 100, 0));
+        assertEquals(200, DungeonChestLevels.price(worth, 100, -3));
+        assertEquals(100, DungeonChestLevels.price(worth, 100, 50));
+        assertEquals(2, DungeonChestLevels.price(worth, 100, 99));
         assertEquals(0, DungeonChestLevels.price(worth, 100, 100));
         assertEquals(0, DungeonChestLevels.price(worth, 100, 180));
         assertEquals(0, DungeonChestLevels.price(worth, 0, 0));
@@ -120,8 +120,8 @@ class DungeonChestLevelsTest {
 
     @Test
     void theDearestItemsDoNotOverflow() {
-        assertEquals(62_500, DungeonChestLevels.price(1_000_000, 6000, 0));
-        assertEquals(4_000_000, DungeonChestLevels.price(64_000_000, 6000, 0));
+        assertEquals(31_250, DungeonChestLevels.price(1_000_000, 6000, 0));
+        assertEquals(2_000_000, DungeonChestLevels.price(64_000_000, 6000, 0));
     }
 
     /** Trade Everything's gear prices need the running mod, so here only that there is one until the level. */
