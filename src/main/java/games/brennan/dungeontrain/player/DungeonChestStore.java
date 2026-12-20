@@ -14,6 +14,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -51,13 +52,13 @@ public final class DungeonChestStore {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    static final String TAG_ITEMS = "Items";
-    static final String TAG_SLOT = "Slot";
-    static final String TAG_EMERALDS = "Emeralds";
+    public static final String TAG_ITEMS = "Items";
+    public static final String TAG_SLOT = "Slot";
+    public static final String TAG_EMERALDS = "Emeralds";
     /** The life an item was put in during ({@code LifeKey}), on its entry: in that life it comes out free. */
-    static final String TAG_LIFE = "Life";
+    public static final String TAG_LIFE = "Life";
     /** The sets owned and shown ({@link DungeonChestSets}), each left out while it is only the first. */
-    static final String TAG_SETS = "Sets", TAG_SHOWN = "Shown";
+    public static final String TAG_SETS = "Sets", TAG_SHOWN = "Shown";
 
     /**
      * The slot the Tribute Key had (2026-12-09 to 12-14). Saved Tribute Keys load as Trial Keys (an item
@@ -199,6 +200,26 @@ public final class DungeonChestStore {
     public CompoundTag tag(UUID uuid, String profile, boolean onDisk) {
         CompoundTag chest = onDisk ? null : staged.getOrDefault(uuid, Map.of()).get(profile);
         return (chest != null ? chest : read(uuid).getCompound(profile)).copy();
+    }
+
+    /**
+     * Every chest {@code uuid} has, a staged one before the one on disk: for a backup. Empty when there are none,
+     * null when the file does not read; the file is never touched.
+     */
+    @Nullable
+    public CompoundTag current(UUID uuid) {
+        CompoundTag root = onDisk(uuid);
+        Map<String, CompoundTag> waiting = staged.getOrDefault(uuid, Map.of());
+        if (waiting.isEmpty()) return root;
+        CompoundTag out = root == null ? new CompoundTag() : root;
+        for (Map.Entry<String, CompoundTag> chest : waiting.entrySet()) out = withChest(out, chest.getKey(), chest.getValue());
+        return out;
+    }
+
+    /** {@link #current} without the staged chests. Any thread. */
+    @Nullable
+    public CompoundTag onDisk(UUID uuid) {
+        return StoredChestFile.read(file(uuid));
     }
 
     /** Put {@code chest} on disk now as {@code uuid}'s chest on {@code profile}. False when it was not written. */

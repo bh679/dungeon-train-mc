@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.block.dungeonchest;
 
 import com.mojang.datafixers.util.Pair;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
+import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.player.LifeKey;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
@@ -501,6 +502,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         DungeonChestStore.DEFAULT.stage(player.getUUID(), profile,
             new DungeonChestStore.Chest(now.items(), now.lives(), now.emeralds(), now.sets(), now.shown(), List.of()),
             player.registryAccess());
+        PlayerBackupEvents.keptChestChanged(player.getUUID());
     }
 
     private boolean isSaved(DungeonChestStore.Chest now) {

@@ -72,7 +72,7 @@ final class PlayerBackupCheckTest {
         playerdata.putString("probe", "playerdata");
         return PlayerBackupSnapshot.finish(
             new PlayerBackupSnapshot.Captured(player, "José", meta, items, chest, playerdata,
-                Map.of("hard", Map.of("health", 2)), TAKEN), null,
+                Map.of("hard", Map.of("health", 2)), TAKEN, ChestsSnapshot.NONE), null,
             Map.of("hard", new PlayerProgressSnapshot.Advancements(Set.of(MINED), Set.of(), Map.of(), false)));
     }
 

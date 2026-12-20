@@ -52,7 +52,7 @@ final class PlayerBackupSnapshotTest {
         CompoundTag pd = new CompoundTag();
         pd.putString("probe", "playerdata");
         return new PlayerBackupSnapshot.Captured(ID, "AshSeven", meta, items, live, pd,
-            java.util.Map.of("normal", java.util.Map.of("health", 2)), 1_796_969_008_725L);
+            java.util.Map.of("normal", java.util.Map.of("health", 2)), 1_796_969_008_725L, ChestsSnapshot.NONE);
     }
 
     @Test
