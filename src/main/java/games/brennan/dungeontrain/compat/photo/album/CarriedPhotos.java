@@ -136,7 +136,7 @@ public final class CarriedPhotos {
         return KeptPicture.mark(frame, hash, data.getPaletteId(), ColorPalettes.DEFAULT.location());
     }
 
-    private static void mapInventory(Inventory inventory, UnaryOperator<Frame> settle) {
+    static void mapInventory(Inventory inventory, UnaryOperator<Frame> settle) {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack.isEmpty()) continue;
@@ -210,7 +210,7 @@ public final class CarriedPhotos {
      * {@link ExposureIdGuard} could steer it, or one carried in from elsewhere), a copy re-pointed at
      * the kept picture's own id ({@link AlbumImageHash#exposureId}).
      */
-    private static Frame lendFrame(MinecraftServer server, Frame frame) {
+    static Frame lendFrame(MinecraftServer server, Frame frame) {
         Optional<String> album = AlbumPageImages.knownHash(frame);
         if (album.isPresent()) {
             StashPhotos.keepAndLend(server, album.get());

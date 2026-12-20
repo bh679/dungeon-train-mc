@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
 import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import games.brennan.dungeontrain.compat.vista.TvPowerToggle;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
@@ -283,6 +284,7 @@ public final class TributeRoomVisitService {
                     fail(server, job, "no room and no template");
                     return;
                 }
+                blob = blob.withSnapshot(TributePhotos.show(server, blob.snapshot()));
                 job.blob = blob;
                 job.structure = structureAt(job.geometry.origin(), job.roomSize, job.geometry.settings(), blob.toPortalRoomBlob());
                 job.phase = TributeRoomStandJob.Phase.CHUNKS;
@@ -752,6 +754,8 @@ public final class TributeRoomVisitService {
         held.forEach((pos, stack) -> {
             if (overworld.getBlockEntity(pos) instanceof net.mehvahdjukaar.vista.common.tv.TVBlockEntity tv) tv.setItem(0, stack);
         });
+        // The room outlives this world, whose pictures do not: its photos are saved pointing at kept ones.
+        snapshot = TributePhotos.settle(overworld.getServer(), snapshot);
         TributeRoomBlob next = session.blob().saved(snapshot, player.getGameProfile().getName(), System.currentTimeMillis(),
             TributeRoomKeys.keyFor(overworld, player));
         // The death this visit followed rides with the room, so a tribute TV on the train can replay it.

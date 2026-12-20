@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.tribute;
 
+import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModBlocks;
@@ -100,6 +101,7 @@ public final class TributeChestMenu extends ChestMenu {
     /** The menu for {@code player}'s chest under {@code key}, saving to it as it changes. */
     public static TributeChestMenu open(int id, ServerPlayer player, String key, Mode mode, BlockPos pos) {
         TributeChestContents contents = TributeChests.load(player.getUUID(), key, player.registryAccess());
+        settlePhotos(player, key, contents);
         SimpleContainer chest = new SimpleContainer(TributeChestStore.SIZE);
         for (int slot = 0; slot < TributeChestStore.SIZE; slot++) chest.setItem(slot, contents.get(slot).copy());
         TributeChestMenu menu = new TributeChestMenu(id, player.getInventory(), chest, mode, pos);
@@ -114,6 +116,28 @@ public final class TributeChestMenu extends ChestMenu {
         menu.openKey = openKey(player.getUUID(), key);
         OPEN.put(menu.openKey, menu);
         return menu;
+    }
+
+    /**
+     * Give every photo in the chest, in this run's count of what may come back out, and on the player its
+     * kept picture ({@link TributePhotos}). All three together: a photo is told apart by the picture it
+     * points at, so settling only some would leave one put in this run stuck in the chest. Stored at once
+     * when something changed: a photo whose picture was only just found again must not lose it to the next world.
+     */
+    private static void settlePhotos(ServerPlayer player, String key, TributeChestContents contents) {
+        boolean changed = false;
+        for (int slot = 0; slot < TributeChestStore.SIZE; slot++) {
+            ItemStack stack = contents.get(slot);
+            ItemStack settled = TributePhotos.settle(player.getServer(), stack);
+            if (settled == stack) continue;
+            contents.set(slot, settled);
+            changed = true;
+        }
+        TributePhotos.settleInventory(player);
+        TributeRunDeposits deposits = player.getData(ModDataAttachments.TRIBUTE_RUN_DEPOSITS.get());
+        TributeRunDeposits settled = deposits.mapped(key, stack -> TributePhotos.settle(player.getServer(), stack));
+        if (settled != deposits) player.setData(ModDataAttachments.TRIBUTE_RUN_DEPOSITS.get(), settled);
+        if (changed) TributeChests.save(player.getUUID(), key, contents, player.registryAccess());
     }
 
     /** Let this run's own items back out: the slots give no more than that, and the saves keep count. */

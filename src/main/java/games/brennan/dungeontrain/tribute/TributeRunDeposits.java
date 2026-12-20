@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * What a player has put in their Tribute Chest this run and may still take back, by room key (a run can turn
@@ -38,6 +39,17 @@ public record TributeRunDeposits(Map<String, List<Entry>> byKey) {
     /** What was put in the chest under {@code key}. */
     public List<Entry> under(String key) {
         return byKey.getOrDefault(key, List.of());
+    }
+
+    /** A copy with each item under {@code key} passed through {@code map}, its count kept; itself when none changed. */
+    public TributeRunDeposits mapped(String key, UnaryOperator<ItemStack> map) {
+        List<Entry> was = under(key);
+        List<Entry> now = was.stream().map(entry -> {
+            ItemStack item = map.apply(entry.item());
+            return item == entry.item() ? entry : new Entry(item, entry.count());
+        }).toList();
+        for (int i = 0; i < was.size(); i++) if (was.get(i) != now.get(i)) return with(key, now);
+        return this;
     }
 
     /** A copy with {@code entries} as what was put in the chest under {@code key}. */

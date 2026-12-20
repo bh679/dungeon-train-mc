@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.tribute;
 
+import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
 import games.brennan.dungeontrain.block.VaultTribute;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
@@ -86,7 +87,8 @@ public final class TributeVaultOpen {
         List<ItemStack> paid = TributeChests.payOut(sp.getUUID(), key, cap,
             level.getRandom().nextLong(), level.registryAccess());
         if (paid.isEmpty()) level.playSound(null, pos, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS);
-        return paid;
+        // They were put in during another life, whose world held their pictures.
+        return paid.stream().map(stack -> TributePhotos.settle(level.getServer(), stack)).toList();
     }
 
     /** The action-bar line a refused key shows. */
