@@ -887,7 +887,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         return switch (row) {
             // The difficulty new runs start on, remembered locally. Out of a world (or on a remote
             // server) a change is just remembered; in a singleplayer world on another difficulty it goes
-            // through the server's difficulty prompt — save for next run, or abandon and restart now —
+            // through the server's difficulty prompt — save for next run, or abandon this one —
             // and the row shows the answer when the prompt returns here. Showing this screen again does
             // not re-run init() (see onReturn), so arm a rebuild: Cancel must snap the row back.
             case DIFFICULTY -> new Setting(

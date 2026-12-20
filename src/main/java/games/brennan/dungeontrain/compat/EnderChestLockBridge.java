@@ -184,6 +184,7 @@ public final class EnderChestLockBridge {
             games.brennan.dungeontrain.trainperks.LiveCopy.enderChest(player);
             EnderChestCommit.joined(player);
             ChestWrites.joined(player);
+            games.brennan.dungeontrain.player.LoseAllOnDeath.noteOlderItems(player);
         }
     }
 

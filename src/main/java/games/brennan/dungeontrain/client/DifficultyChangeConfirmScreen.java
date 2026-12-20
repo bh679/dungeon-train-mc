@@ -18,7 +18,7 @@ import java.util.List;
  * "Change difficulty to X?" — shown before a difficulty change commits (see
  * {@code DifficultyChangeConfirmEvents}).
  *
- * <p>In a singleplayer run it offers <b>Save for next run</b> and <b>Abandon run &amp; restart now</b>
+ * <p>In a singleplayer run it offers <b>Save for next run</b> and <b>Abandon this run</b>
  * ({@link DifficultyChangeConfirmClient}). On a dedicated server it offers <b>Change at next
  * restart</b>: the run in progress never changes difficulty. Only the Train Editor, which is not a run,
  * still offers <b>Change difficulty</b> in place. With {@code difficultyIsolatedStash} on, the loss
@@ -55,7 +55,7 @@ public final class DifficultyChangeConfirmScreen extends Screen {
     private final Difficulty to;
     private final boolean targetEmpty;
     private final boolean isolated;
-    /** A singleplayer run: "restart now" is on offer and "change in place" is not. */
+    /** A singleplayer run: abandoning is on offer and "change in place" is not. */
     private final boolean runWorld;
     /** An integrated server: this client creates the next world, so "save for next run" means something. */
     private final boolean singleplayer;
@@ -95,8 +95,8 @@ public final class DifficultyChangeConfirmScreen extends Screen {
         out.add(new Choice("gui.dungeontrain.difficulty_confirm.next_run",
                 () -> DifficultyChangeConfirmClient.saveForNextRun(to), true));
         if (runWorld) {
-            out.add(new Choice("gui.dungeontrain.difficulty_confirm.restart_now",
-                    () -> DifficultyChangeConfirmClient.restartNow(to), true));
+            out.add(new Choice("gui.dungeontrain.difficulty_confirm.abandon",
+                    () -> DifficultyChangeConfirmClient.abandonFor(to, this), true));
         } else {
             // The Train Editor: not a run, so it may still change in place.
             out.add(new Choice("gui.dungeontrain.difficulty_confirm.change",
@@ -122,6 +122,8 @@ public final class DifficultyChangeConfirmScreen extends Screen {
                 ? "gui.dungeontrain.difficulty_confirm.body_run"
                 : "gui.dungeontrain.difficulty_confirm.body"), innerW);
 
+        // Perks are only named while they are on (PerksGate): the soft launch keeps them quiet.
+        String perks = games.brennan.dungeonperks.perks.PerksGate.isOnClient() ? "_perks" : "";
         List<FormattedCharSequence> loss = new ArrayList<>();
         if (!singleplayer) {
             if (isolated) {
@@ -129,12 +131,12 @@ public final class DifficultyChangeConfirmScreen extends Screen {
                     "gui.dungeontrain.difficulty_confirm.loss_server", to.getDisplayName(), from.getDisplayName()), innerW));
             }
         } else if (runWorld) {
-            // Restarting ends this run for real: say so before anything about gear.
+            // Abandoning ends this run for real: say so before anything about gear.
             loss.addAll(this.font.split(Component.translatable(
-                "gui.dungeontrain.difficulty_confirm.restart_dies", from.getDisplayName()), innerW));
+                "gui.dungeontrain.difficulty_confirm.abandon_dies", from.getDisplayName(), to.getDisplayName()), innerW));
             if (isolated) {
                 loss.addAll(this.font.split(
-                    Component.translatable("gui.dungeontrain.difficulty_confirm.loss_run"), innerW));
+                    Component.translatable("gui.dungeontrain.difficulty_confirm.loss_run" + perks), innerW));
                 if (targetEmpty) {
                     loss.addAll(this.font.split(Component.translatable(
                         "gui.dungeontrain.difficulty_confirm.empty", to.getDisplayName()), innerW));
@@ -149,8 +151,6 @@ public final class DifficultyChangeConfirmScreen extends Screen {
         }
         lossLines = List.copyOf(loss);
 
-        // Perks are only named while they are on (PerksGate): the soft launch keeps them quiet.
-        String perks = games.brennan.dungeonperks.perks.PerksGate.isOnClient() ? "_perks" : "";
         noteLines = isolated && singleplayer && runWorld
             ? this.font.split(
                 Component.translatable("gui.dungeontrain.difficulty_confirm.kept" + perks, from.getDisplayName()), innerW)
@@ -182,7 +182,7 @@ public final class DifficultyChangeConfirmScreen extends Screen {
 
     /**
      * Act, then go back to the screen the prompt opened over — acting first so that screen shows
-     * the remembered difficulty. "Restart now" closes every screen itself, and that is left be.
+     * the remembered difficulty. "Abandon this run" opens its own confirmation, and that is left be.
      */
     private void respond(Choice choice) {
         if (responded) return;
@@ -201,7 +201,7 @@ public final class DifficultyChangeConfirmScreen extends Screen {
      * cycled to. When this world keeps its difficulty, put the button back on the one in force.
      * (Dungeon Train's own Options row rebuilds itself on return; see its {@code onReturn}.)
      */
-    private void resyncVanillaButton() {
+    void resyncVanillaButton() {
         Minecraft mc = Minecraft.getInstance();
         if (!(parent instanceof OptionsScreen) || mc.level == null) return;
         for (GuiEventListener child : parent.children()) {

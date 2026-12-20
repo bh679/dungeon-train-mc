@@ -1,0 +1,107 @@
+package games.brennan.dungeontrain.player;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * What each of a player's Ender Chests held when perks first came on, kept until they have been to their
+ * tribute room with it ({@link LoseAllOnDeath}). One file beside EnderChestPersistence's own, so it goes
+ * wherever the chest goes: every install on the computer shares that folder.
+ *
+ * <p>A slot with no entry was never looked at, and a file that can't be read has none: both mean the whole
+ * chest is kept, since a chest wrongly kept is a small thing and one wrongly wiped is not.</p>
+ */
+public final class EnderChestOlderItems {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    static final String SUFFIX = ".dtolder";
+    private static final String RELEASED = "released";
+    private static final String ITEMS = "items";
+
+    private EnderChestOlderItems() {}
+
+    /**
+     * @param released they have been to their tribute room: nothing is kept any more
+     * @param items    what was there before, less what has been wiped since
+     */
+    public record Entry(boolean released, List<ItemStack> items) {
+        public static final Entry RELEASED = new Entry(true, List.of());
+    }
+
+    static Path beside(Path chestFile) {
+        return chestFile.resolveSibling(chestFile.getFileName() + SUFFIX);
+    }
+
+    /** The entry for {@code slot}; empty when there is none, or the file can't be read. */
+    public static Optional<Entry> read(Path chestFile, String slot, HolderLookup.Provider registries) {
+        CompoundTag root = load(chestFile);
+        if (!root.contains(slot, Tag.TAG_COMPOUND)) return Optional.empty();
+        CompoundTag entry = root.getCompound(slot);
+        List<ItemStack> items = new ArrayList<>();
+        ListTag list = entry.getList(ITEMS, Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            // One of a mod since removed is gone from the chest too.
+            ItemStack.parse(registries, list.getCompound(i)).ifPresent(items::add);
+        }
+        return Optional.of(new Entry(entry.getBoolean(RELEASED), List.copyOf(items)));
+    }
+
+    /** False when it could not be written. */
+    public static boolean write(Path chestFile, String slot, Entry entry, HolderLookup.Provider registries) {
+        Path file = beside(chestFile);
+        try {
+            ListTag items = new ListTag();
+            for (ItemStack stack : entry.items()) if (!stack.isEmpty()) items.add(stack.save(registries));
+            CompoundTag tag = new CompoundTag();
+            tag.putBoolean(RELEASED, entry.released());
+            tag.put(ITEMS, items);
+            CompoundTag root = load(chestFile);
+            root.put(slot, tag);
+            writeWhole(file, root);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Couldn't write {}: {}", file.getFileName(), e.toString());
+            return false;
+        }
+    }
+
+    /** The chest file was deleted on purpose: start over. */
+    public static void delete(Path chestFile) throws IOException {
+        Files.deleteIfExists(beside(chestFile));
+    }
+
+    /** Written aside and moved in, so a crash can't leave half a file. */
+    static void writeWhole(Path file, CompoundTag root) throws IOException {
+        Files.createDirectories(file.getParent());
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        NbtIo.writeCompressed(root, tmp);
+        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static CompoundTag load(Path chestFile) {
+        Path file = beside(chestFile);
+        if (!Files.isRegularFile(file)) return new CompoundTag();
+        try {
+            return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] {} doesn't read ({}); every chest counts as older", file.getFileName(), e.toString());
+            return new CompoundTag();
+        }
+    }
+}

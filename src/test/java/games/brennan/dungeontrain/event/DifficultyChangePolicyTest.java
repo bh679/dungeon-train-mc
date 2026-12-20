@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DifficultyChangePolicyTest {
 
     @Test
-    @DisplayName("The singleplayer host is prompted (next run or restart now)")
+    @DisplayName("The singleplayer host is prompted (next run or abandon)")
     void hostIsPrompted() {
         assertEquals(Outcome.PROMPT, DifficultyChangePolicy.decide(false, true, true));
     }

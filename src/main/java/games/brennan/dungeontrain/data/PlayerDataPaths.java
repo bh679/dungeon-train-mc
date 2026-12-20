@@ -72,6 +72,8 @@ public final class PlayerDataPaths {
     public static final String DUNGEON_CHEST = "dungeon_chest";
     /** What {@code chest.ChestGuard} took out of a player's Ender Chest. New store: never lived in {@code config/}. */
     public static final String CHEST_UNDONE = "chest-undone";
+    /** Copies of Ender Chests from just before a new run wiped them. New store: never lived in {@code config/}. */
+    public static final String CHEST_WIPED = "chest-wiped";
 
     /**
      * The Live chat report keys ({@code client.live.ReportKeyStore}), a file at the root. A credential: Dungeon Backup
