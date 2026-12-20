@@ -22,10 +22,10 @@ import java.util.Set;
  * while the hotbar, hearts, crosshair, boss bars and every other effect icon stay. F1 is the vanilla
  * way to clear the screen, but it takes the hotbar with it.
  *
- * <p>Most of it is whole HUD layers, cancelled here by name. Three things draw elsewhere and ask
+ * <p>Most of it is whole HUD layers, cancelled here by name. Four things draw elsewhere and ask
  * {@link #isOn()} themselves: the dev read-out ({@code VersionHudOverlay#isDrawing}, so the F3+4 panel
- * stacking under it stays in agreement), the "translated" chat label ({@code LiveChatTranslatedPill})
- * and Jade's tooltip ({@code compat.jade.CleanHudJadeClient}).</p>
+ * stacking under it stays in agreement), the "translated" chat label ({@code LiveChatTranslatedPill}),
+ * advancement cards ({@code ClientAdvancementsCardGateMixin}) and Jade's tooltip ({@code compat.jade.CleanHudJadeClient}).</p>
  *
  * <p>Never saved, and off again on leaving the world: a player who pressed the key by accident must not
  * be left without chat for good. An opened chat box draws itself as usual, so commands can be typed.</p>

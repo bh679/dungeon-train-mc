@@ -13,7 +13,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 
 /**
- * "H" flips the {@link CleanHud}. Both ways say so on the action bar: the line fades in a few seconds,
+ * "U" flips the {@link CleanHud}. Both ways say so on the action bar: the line fades in a few seconds,
  * and without it an accidental press would just look like chat had broken.
  *
  * <p>The inner tick class has a unique simple name: NeoForge silently dedupes inner
@@ -25,7 +25,7 @@ public final class CleanHudHotkeyClient {
     static final KeyMapping KEY = new KeyMapping(
         "key." + DungeonTrain.MOD_ID + ".clean_hud",
         InputConstants.Type.KEYSYM,
-        InputConstants.KEY_H,
+        InputConstants.KEY_U,
         VariantHotkeyClient.CATEGORY
     );
 
