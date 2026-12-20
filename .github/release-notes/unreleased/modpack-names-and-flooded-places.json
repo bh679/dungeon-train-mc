@@ -1,0 +1,22 @@
+{
+  "id": "modpack-names-and-flooded-places",
+  "version": "0.2608.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "performance",
+    "translations",
+    "compatibility",
+    "mobs"
+  ],
+  "title": "Modpacks catch up on names",
+  "summary": "In the modpacks, player-like mobs and villagers no longer turn up without a name in many languages, and repaired items keep their name. On CurseForge, some flooded places along the line also run smoother.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
