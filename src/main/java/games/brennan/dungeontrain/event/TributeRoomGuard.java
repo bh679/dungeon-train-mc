@@ -1,10 +1,14 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.block.PhotographFrameBlock;
+import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
+import games.brennan.dungeontrain.compat.photo.PhotoFrameBlockPlacer;
 import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
+import io.github.mortuusars.exposure.world.item.PhotographFrameItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -44,7 +48,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *       only. Nobody breaks, places, pours, takes from a chest or knocks a frame down (nor does an
  *       arrow, blast, fire or mob) — except that its
  *       owner may place blocks into its empty space and take out again the ones they placed, never what
- *       was already there. What they build is saved to their room ({@link TributeRoomLiveEdits}).</li>
+ *       was already there. A photo frame is the same: its photo is the owner's to hang, turn or take out
+ *       only in a frame they placed. What they build is saved to their room ({@link TributeRoomLiveEdits}).</li>
  *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the room's own TV stays —
  *       it is the room's anchor, and a room without one cannot be saved. TVs the visitor put up are theirs.</li>
  *   <li><b>In the editor</b>: nothing here applies; the Portals plot is in neither set.</li>
@@ -190,6 +195,50 @@ public final class TributeRoomGuard {
     }
 
     /**
+     * Whether {@code player} may not change what the photo frame at {@code pos} holds: the rule for breaking
+     * it, asked of the frame's master cell, which holds the photo whichever cell was clicked.
+     */
+    private static boolean frameDenied(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
+        BlockPos master = PhotographFrameBlock.masterPos(pos, state);
+        TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), master);
+        boolean own = standing != null && ownLiveBuild(owns(level, player, standing), false, false,
+            TributeRoomLiveEdits.placedByOwner(standing, master));
+        return denies(standing != null, visit(master), false, ownVisit(player, master), own);
+    }
+
+    /** Left-clicking a frame takes its photo out: refused ahead of {@code PhotoFrameBlockPlacer}, which does it. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) return;
+        if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
+        BlockPos pos = event.getPos();
+        BlockState state = level.getBlockState(pos);
+        PhotographFrameBlockEntity frame = PhotographFrameBlock.masterEntity(level, pos, state);
+        if (frame == null || !frame.hasPhoto() || !frameDenied(level, player, pos, state)) return;
+        event.setCanceled(true);
+        refuse(player, pos, false);
+    }
+
+    /** Hanging a photo, turning one, or lighting its frame. A click that changes nothing is let through. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onUseFrame(PlayerInteractEvent.RightClickBlock event) {
+        if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
+        BlockPos pos = event.getPos();
+        BlockState state = level.getBlockState(pos);
+        PhotographFrameBlockEntity frame = PhotographFrameBlock.masterEntity(level, pos, state);
+        if (frame == null || !PhotographFrameBlock.changesOnUse(frame, event.getItemStack())
+                || !frameDenied(level, player, pos, state)) return;
+        event.setCanceled(true);
+        refuse(player, pos, false);
+    }
+
+    /** A photo frame going up as Exposure's entity (on a floor or ceiling, or a wall with no room), not as blocks. */
+    private static boolean hangsFrameEntity(ServerLevel level, ServerPlayer player, PlayerInteractEvent.RightClickBlock event) {
+        return event.getItemStack().getItem() instanceof PhotographFrameItem && event.getFace() != null
+            && !PhotoFrameBlockPlacer.hangsAsBlock(level, player, event.getItemStack(), event.getPos(), event.getFace());
+    }
+
+    /**
      * Opening a chest, barrel, furnace, hopper — any block that holds items — is taking from it. Hanging a
      * frame or painting, or standing up an armour stand, adds decor the room never saves.
      */
@@ -201,9 +250,12 @@ public final class TributeRoomGuard {
         BlockState state = level.getBlockState(pos);
         boolean container = state.hasBlockEntity() && level.getBlockEntity(pos) instanceof Container;
         boolean decorItem = event.getItemStack().getItem() instanceof HangingEntityItem
-            || event.getItemStack().getItem() instanceof ArmorStandItem;
+            || event.getItemStack().getItem() instanceof ArmorStandItem
+            || hangsFrameEntity(level, player, event);
         if (!container && !decorItem && !TvBlocks.isTelevision(state)) return;
         event.setCanceled(true);
+        // The client has already spent the item it thought it hung; give it back what the player still holds.
+        if (decorItem) player.inventoryMenu.sendAllDataToRemote();
         refuse(player, pos, false);
     }
 

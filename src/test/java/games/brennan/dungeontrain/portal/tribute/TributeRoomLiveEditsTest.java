@@ -1,11 +1,15 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -79,5 +83,40 @@ class TributeRoomLiveEditsTest {
         assertEquals("kept", out.getString("extra"));
         assertEquals(9, out.getInt("l"));
         assertEquals(stored, base(), "the stored tag is not changed");
+    }
+
+    @Test
+    void anEditIsQueuedOnlyInABlockTheOwnerPlaced() {
+        BlockPos placed = new BlockPos(2, 1, 3);
+        Set<BlockPos> pending = new HashSet<>();
+
+        assertFalse(TributeRoomLiveEdits.queueEdit(Set.of(placed), pending, new BlockPos(2, 1, 4)));
+        assertTrue(pending.isEmpty(), "what was already in the room is never written back");
+
+        assertTrue(TributeRoomLiveEdits.queueEdit(Set.of(placed), pending, placed));
+        assertEquals(Set.of(placed), pending);
+    }
+
+    @Test
+    void aPhotoHungLaterReplacesTheEmptyFrameStored() {
+        CompoundTag stored = base();
+        CompoundTag empty = cell(2, 1, 3, "dungeontrain:photograph_frame");
+        empty.put("b", new CompoundTag());
+        stored.getList("cells", Tag.TAG_COMPOUND).add(empty);
+
+        CompoundTag hung = cell(2, 1, 3, "dungeontrain:photograph_frame");
+        CompoundTag held = new CompoundTag();
+        held.putString("Item", "photo");
+        hung.put("b", held);
+        ListTag set = new ListTag();
+        set.add(hung);
+        CompoundTag delta = new CompoundTag();
+        delta.put("set", set);
+        delta.put("del", new ListTag());
+
+        ListTag cells = TributeRoomLiveEdits.fold(stored, delta).getList("cells", Tag.TAG_COMPOUND);
+
+        assertEquals(3, cells.size(), "the frame is replaced, not added twice");
+        assertTrue(cells.stream().anyMatch(c -> "photo".equals(((CompoundTag) c).getCompound("b").getString("Item"))));
     }
 }
