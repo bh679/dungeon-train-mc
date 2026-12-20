@@ -173,6 +173,11 @@ public final class DungeonChestSlots {
         return id.getPath().endsWith("_totem");
     }
 
+    /** Whether {@code stack} is any of {@link #KEY_IDS}. */
+    static boolean isKey(ItemStack stack) {
+        return KEY_IDS.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+
     /** Whether {@code stack} is key {@code key} of {@link #KEY_IDS}. */
     static boolean isKey(ItemStack stack, int key) {
         return KEY_IDS.get(key).equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
