@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.videotools.CleanHud;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.ActivityStatePacket;
 import games.brennan.dungeontrain.net.CarriageGroupGapPacket;
@@ -168,7 +169,7 @@ public final class VersionHudOverlay {
      * was actually drawn.</p>
      */
     static boolean isDrawing(Minecraft mc) {
-        if (mc.options.hideGui) {
+        if (mc.options.hideGui || CleanHud.isOn()) {
             return false;
         }
         if (mc.player != null && mc.player.isSpectator()) {
