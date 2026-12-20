@@ -7358,6 +7358,7 @@
   "gui.dungeontrain.perks.death.skip": "Пропустити",
   "gui.dungeontrain.perks.death.next": "Далі",
   "gui.dungeontrain.perks.story.earned": "%s за це життя.",
+  "gui.dungeontrain.perks.story.past": "%s за минулі життя.",
   "gui.dungeontrain.perks.story.earned_points": "Це дає %s.",
   "gui.dungeontrain.perks.story.advancements.one": "%s досягнення",
   "gui.dungeontrain.perks.story.advancements.few": "%s досягнення",

@@ -7288,6 +7288,7 @@
   "gui.dungeontrain.perks.death.skip": "Pular",
   "gui.dungeontrain.perks.death.next": "Próximo",
   "gui.dungeontrain.perks.story.earned": "%s nesta vida.",
+  "gui.dungeontrain.perks.story.past": "%s em vidas passadas.",
   "gui.dungeontrain.perks.story.earned_points": "Rendendo %s.",
   "gui.dungeontrain.perks.story.advancements.one": "%s conquista",
   "gui.dungeontrain.perks.story.advancements.other": "%s conquistas",

@@ -7288,6 +7288,7 @@
   "gui.dungeontrain.perks.death.skip": "Passer",
   "gui.dungeontrain.perks.death.next": "Suivant",
   "gui.dungeontrain.perks.story.earned": "%s, dans cette vie.",
+  "gui.dungeontrain.perks.story.past": "%s, dans vos vies passées.",
   "gui.dungeontrain.perks.story.earned_points": "Qui rapportent %s.",
   "gui.dungeontrain.perks.story.advancements.one": "%s progrès",
   "gui.dungeontrain.perks.story.advancements.other": "%s progrès",

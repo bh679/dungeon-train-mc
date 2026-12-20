@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -38,6 +39,13 @@ public final class AdvancementCredit {
         return credited(profilesFor(PerksGate.isTestWorld()),
             key -> GlobalAchievementStore.read(uuid, key),
             key -> GlobalAchievementStore.isUnreadable(uuid, key));
+    }
+
+    /** What {@code credited} held before this life: everything in it this life did not earn. */
+    public static Set<ResourceLocation> before(Collection<ResourceLocation> credited, Collection<ResourceLocation> thisLife) {
+        Set<ResourceLocation> past = new LinkedHashSet<>(credited);
+        past.removeAll(Set.copyOf(thisLife));
+        return past;
     }
 
     /** The profiles that pay: the test profile in a perks test world, otherwise every difficulty's. */

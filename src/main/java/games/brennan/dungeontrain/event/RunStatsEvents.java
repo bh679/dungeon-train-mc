@@ -5,6 +5,7 @@ import games.brennan.discordpresence.discord.DeathField;
 import games.brennan.discordpresence.discord.DiscordService;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.advancement.AdvancementCredit;
 import games.brennan.dungeontrain.advancement.AllAtOnceAdvancement;
 import games.brennan.dungeontrain.advancement.GlobalPlayerStats;
 import games.brennan.dungeontrain.advancement.LifeDisqualification;
@@ -622,6 +623,9 @@ public final class RunStatsEvents {
         long lifeAdvancements = countDungeonTrainAdvancements(player);
         // This life's advancements that earn unlock points, and what they earned (the perks menu's opening line).
         int[] lifeUnlock = games.brennan.dungeonperks.perks.PerkPointEvents.pointsFor(player, run.earnedAdvancements());
+        // The same for the lives before it, on any difficulty.
+        int[] pastUnlock = games.brennan.dungeonperks.perks.PerkPointEvents.pointsFor(player,
+            AdvancementCredit.before(AdvancementCredit.of(player).ids(), run.earnedAdvancements()));
         double lifeDamageDealt = GlobalPlayerStats.totalDamageDealt(id);
         double lifeDamageTaken = GlobalPlayerStats.totalDamageTaken(id);
         if (previousLivesOnly) {
@@ -683,6 +687,8 @@ public final class RunStatsEvents {
                 run.tributeEmeralds(),
                 lifeUnlock[0],
                 lifeUnlock[1],
+                pastUnlock[0],
+                pastUnlock[1],
                 echo
         );
     }

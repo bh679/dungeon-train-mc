@@ -7288,6 +7288,7 @@
   "gui.dungeontrain.perks.death.skip": "Salta",
   "gui.dungeontrain.perks.death.next": "Avanti",
   "gui.dungeontrain.perks.story.earned": "%s in questa vita.",
+  "gui.dungeontrain.perks.story.past": "%s nelle vite passate.",
   "gui.dungeontrain.perks.story.earned_points": "Che fruttano %s.",
   "gui.dungeontrain.perks.story.advancements.one": "%s progresso",
   "gui.dungeontrain.perks.story.advancements.other": "%s progressi",
