@@ -43,8 +43,9 @@ public final class SphereGravityClient {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.isPaused() || !Level.OVERWORLD.equals(player.level().dimension())) return;
+        if (player == null || mc.isPaused()) return;
         lastPull = SphereGravity.Pull.ZERO;
+        if (!Level.OVERWORLD.equals(player.level().dimension())) return;
         if (!SpheresGravityConfig.enabled() || SpheresGravityConfig.strength() <= 0.0) return;
         if (player.isSpectator() || player.getAbilities().flying || player.isFallFlying() || player.isPassenger()) return;
         if (ClientUpsideDownBand.isInPortalTwinSpace(player.getBlockX(), player.getBlockY())) return;
