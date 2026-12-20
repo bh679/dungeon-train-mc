@@ -49207,6 +49207,43 @@
       "released_in": "v0.2596.0",
       "released_at": "2026-12-19T13:07:53Z",
       "pr": 3523
+    },
+    {
+      "id": "one-click-train-rest",
+      "version": "0.2598.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Backed up players rest without being asked twice",
+      "summary": "When your items are safely backed up online, resting at a bed on the train no longer asks you to confirm. If the server can't be reached it tells you, and you can try again.",
+      "highlights": [],
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2598.0",
+      "released_at": "2026-12-20T03:10:02Z"
+    },
+    {
+      "id": "stage-pedestal",
+      "version": "0.2597.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Train editor: pedestals with loot",
+      "summary": "Builders can put pedestals in their carriages and choose the loot that sits on top.",
+      "highlights": [
+        "New Stage Pedestal block that changes to suit each stage, wood stages included.",
+        "Preview the loot in the editor as it cycles through the options.",
+        "Turn on a mod's block tab and its blocks show up in creative search too."
+      ],
+      "pr": 3509,
+      "date": "2026-12-19",
+      "released": true,
+      "released_in": "v0.2598.0",
+      "released_at": "2026-12-20T03:10:02Z"
     }
   ]
 }
