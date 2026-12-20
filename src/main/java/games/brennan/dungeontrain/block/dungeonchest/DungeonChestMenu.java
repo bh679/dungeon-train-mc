@@ -359,7 +359,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         if (DungeonChestQuickMove.depositsFirst(index)) {
             if (DungeonChestEmeralds.banks(stack)) {
                 // Shift-clicked emeralds go to the bank, whole.
-                setEmeralds(emeralds() + stack.getCount());
+                setEmeralds(emeralds() + DungeonChestEmeralds.worth(stack));
                 slot.setByPlayer(ItemStack.EMPTY);
                 return ItemStack.EMPTY;
             }
@@ -431,7 +431,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Something held clicked onto the emerald slot: emeralds bank, all of them on a left click, one on a right
+     * Something held clicked onto the emerald slot: emeralds (or blocks of them) bank, all of them on a left click, one on a right
      * click, however many are banked; anything else does nothing. (Vanilla would swap an emerald with other
      * components, a renamed one, for the bank's whole stack.)
      */
@@ -439,7 +439,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         ItemStack carried = getCarried();
         if (!DungeonChestEmeralds.banks(carried) || (button != 0 && button != 1)) return;
         int amount = button == 0 ? carried.getCount() : 1;
-        setEmeralds(emeralds() + amount);
+        setEmeralds(emeralds() + DungeonChestEmeralds.worth(carried.copyWithCount(amount)));
         setCarried(carried.copyWithCount(carried.getCount() - amount));
     }
 
@@ -451,7 +451,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         if (!(button >= 0 && button < 9 || button == Inventory.SLOT_OFFHAND)) return;
         ItemStack held = inventory.getItem(button);
         if (DungeonChestEmeralds.banks(held)) {
-            setEmeralds(emeralds() + held.getCount());
+            setEmeralds(emeralds() + DungeonChestEmeralds.worth(held));
             inventory.setItem(button, ItemStack.EMPTY);
         } else if (held.isEmpty()) {
             DungeonChestEmeralds.Taken taken =
@@ -501,7 +501,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         ItemStack held = getCarried();
         if (keepHeld && !held.isEmpty()) {
             if (DungeonChestEmeralds.banks(held)) {
-                bank += held.getCount();
+                bank += DungeonChestEmeralds.worth(held);
             } else {
                 List<ItemStack> with = DungeonChestSlots.withHeld(now, held, sets());
                 // As if it were put in: free this life.
@@ -587,6 +587,10 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
         @Override
         public void set(ItemStack stack) {
+            if (stack.is(Items.EMERALD_BLOCK)) {
+                menu.setEmeralds(menu.emeralds() + DungeonChestEmeralds.worth(stack));
+                return;
+            }
             if (!stack.isEmpty() && !stack.is(Items.EMERALD)) return;
             // The change in what the stack shows, so a bank bigger than the stack can show keeps the rest.
             menu.setEmeralds(menu.emeralds() + stack.getCount() - menu.shownEmeralds().getCount());

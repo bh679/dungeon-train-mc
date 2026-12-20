@@ -2916,6 +2916,7 @@
   "gui.dungeontrain.dungeon_chest.unlock": "I-unlock ang set %s",
   "gui.dungeontrain.dungeon_chest.take_now": "Kunin ngayon: %s esmeralda",
   "gui.dungeontrain.dungeon_chest.free_from": "Libre mula sa bagon %s",
+  "gui.dungeontrain.dungeon_chest.no_limit": "(walang limitasyon sa dami)",
   "block.dungeontrain.engine_star": "Bituin ng Makina",
   "block.dungeontrain.mailbox": "Mailbox",
   "chat.dungeontrain.mailbox.arrived": "May dumating para sa iyo sa unahan.",
