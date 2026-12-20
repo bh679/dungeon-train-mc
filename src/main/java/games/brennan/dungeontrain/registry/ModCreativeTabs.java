@@ -280,7 +280,7 @@ public final class ModCreativeTabs {
      */
     public static boolean perkItemsVisible() {
         boolean client = net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT;
-        return perkItemsVisible(PerksLaunch.LAUNCHED, DungeonTrain.isDevBuild(),
+        return perkItemsVisible(PerksLaunch.live(), DungeonTrain.isDevBuild(),
             () -> client && !games.brennan.dungeontrain.client.SeenOnceMarker.perksWorld().isFirstEver());
     }
 
