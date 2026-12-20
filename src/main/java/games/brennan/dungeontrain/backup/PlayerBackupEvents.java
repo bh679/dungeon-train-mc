@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.backup;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.ProgressBackup;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestCommit;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.chest.ChestGuard;
 import games.brennan.dungeontrain.client.VersionInfo;
@@ -54,6 +55,9 @@ import java.util.function.Consumer;
  * caused only by those is a {@code progress_change}. Every backup carries the player's whole progress
  * ({@link PlayerProgressSnapshot}), whatever caused it.</p>
  *
+ * <p>So does a change to their Dungeon Chest or Tribute Chest ({@link #keptChestChanged}): a {@code chest_change}.
+ * Every backup carries both chests whole ({@link ChestsSnapshot}).</p>
+ *
  * <p>A nap prompt takes one at once ({@link #backUpNow}), to know whether the relay has the player's items.</p>
  *
  * <p>Only with internet consent. {@link NetworkConsentMirror} forgets the player during logout, so the
@@ -80,8 +84,10 @@ public final class PlayerBackupEvents {
     private static final int WAKE_RETRY_TICKS = 5 * 60 * 20;
     /** Ender Chest change countdowns; server thread only. */
     private static final BackupDebounce DEBOUNCE = new BackupDebounce();
-    /** Players whose pending countdown includes an Ender Chest change; the rest are progress only. */
+    /** Players whose pending countdown includes an Ender Chest change. */
     private static final Set<UUID> CHEST_CHANGED = new java.util.HashSet<>();
+    /** Players whose pending countdown includes a Dungeon or Tribute Chest change. */
+    private static final Set<UUID> KEPT_CHANGED = new java.util.HashSet<>();
     /** Chest containers already carrying our listener (weak: they go with their player object). */
     private static final Set<Container> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -127,6 +133,7 @@ public final class PlayerBackupEvents {
         STOP_CAPTURES.forEach(PlayerBackupEvents::submit);
         STOP_CAPTURES.clear();
         CHEST_CHANGED.clear();
+        KEPT_CHANGED.clear();
         PerkProfiles.onServerStopped();
         PlayerBackupSpool.get().awaitStores(STOP_WAIT);
         PlayerBackupSpool.napWakes().awaitStores(STOP_WAIT); // a nap used up by this very logout
@@ -143,6 +150,7 @@ public final class PlayerBackupEvents {
     public static void backUp(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         CHEST_CHANGED.remove(player.getUUID());
+        KEPT_CHANGED.remove(player.getUUID());
         DEBOUNCE.forget(player.getUUID()); // this backup covers any pending chest change
         if (!LEAVING_WITH_CONSENT.remove(player.getUUID())) return;
         STOP_CAPTURES.remove(player.getUUID()); // this later backup replaces the stop's capture
@@ -171,19 +179,30 @@ public final class PlayerBackupEvents {
         long now = System.currentTimeMillis();
         for (UUID uuid : DEBOUNCE.due(now)) {
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
-            String trigger = CHEST_CHANGED.remove(uuid) ? "echest_change" : "progress_change";
-            if (player == null) {
-                DEBOUNCE.forget(uuid);
-                continue;
-            }
-            DEBOUNCE.ran(uuid, now);
-            if (NetworkConsentMirror.isGranted(player)) takeBackup(player, trigger);
+            String trigger = trigger(CHEST_CHANGED.contains(uuid), KEPT_CHANGED.contains(uuid));
+            if (player != null && NetworkConsentMirror.isGranted(player)) takeBackup(player, trigger);
+            // After the copy: it stages an open Dungeon Chest itself, which is no news.
+            CHEST_CHANGED.remove(uuid);
+            KEPT_CHANGED.remove(uuid);
+            if (player == null) DEBOUNCE.forget(uuid);
+            else DEBOUNCE.ran(uuid, now);
         }
     }
 
     /** {@code player} just earned an advancement their profile keeps, or unlocked a perk. Server thread. */
     public static void progressChanged(ServerPlayer player) {
         DEBOUNCE.changed(player.getUUID(), System.currentTimeMillis());
+    }
+
+    /** {@code player}'s Dungeon Chest or Tribute Chest now holds something else. Server thread. */
+    public static void keptChestChanged(UUID player) {
+        KEPT_CHANGED.add(player);
+        DEBOUNCE.changed(player, System.currentTimeMillis());
+    }
+
+    /** What a countdown's backup is called: the Ender Chest first, then the kept chests, else progress. */
+    static String trigger(boolean enderChest, boolean keptChest) {
+        return enderChest ? "echest_change" : keptChest ? "chest_change" : "progress_change";
     }
 
     private static void watch(ServerPlayer player) {
@@ -233,6 +252,7 @@ public final class PlayerBackupEvents {
 
     private static PlayerBackupSnapshot.Captured capture(ServerPlayer player, String trigger) {
         ChestGuard.verify(player, "backup");
+        DungeonChestCommit.stageOpen(player); // what was moved on an open screen is in the chest, not the inventory
         MinecraftServer server = player.getServer();
         String world = server != null ? server.getWorldData().getLevelName() : null;
         PlayerBackupSnapshot.Meta meta = new PlayerBackupSnapshot.Meta(
@@ -246,7 +266,8 @@ public final class PlayerBackupEvents {
         CompoundTag playerdata = player.saveWithoutId(new CompoundTag());
         return PlayerBackupSnapshot.capture(player.getUUID(), player.getGameProfile().getName(), meta,
             player.registryAccess(), player.getInventory(), player.experienceLevel,
-            player.getEnderChestInventory(), playerdata, PerkProfiles.backupUnlocks(player.getUUID()));
+            player.getEnderChestInventory(), playerdata, PerkProfiles.backupUnlocks(player.getUUID()),
+            ChestsSnapshot.current(player.getUUID()));
     }
 
     /** ECP's store file for {@code uuid}, read without touching ECP's cache; null if missing or unreadable. */

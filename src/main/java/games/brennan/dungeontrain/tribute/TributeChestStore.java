@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
+import games.brennan.dungeontrain.player.StoredChestFile;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -38,7 +39,7 @@ public final class TributeChestStore {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public static final int SIZE = 27;
-    static final String TAG_ITEMS = "Items";
+    public static final String TAG_ITEMS = "Items";
     static final String TAG_SLOT = "Slot";
 
     public static final TributeChestStore DEFAULT = new TributeChestStore(null);
@@ -68,6 +69,15 @@ public final class TributeChestStore {
         if (!write(uuid, withItems(read(uuid), key, clean))) return false;
         cache.put(cacheKey(uuid, key), clean);
         return true;
+    }
+
+    /**
+     * Every chest {@code uuid} has, whole: for a backup. Empty when there are none, null when the file does not
+     * read; the file is never touched. Any thread.
+     */
+    @Nullable
+    public CompoundTag onDisk(UUID uuid) {
+        return StoredChestFile.read(file(uuid));
     }
 
     /** Whether any player's file holds something under {@code key}. Reads every file: call rarely. */
