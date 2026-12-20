@@ -8,7 +8,7 @@
     "ui"
   ],
   "title": "Effects stay clear of your backpack",
-  "summary": "Effects no longer cover your backpack slots when the recipe book is open in the CurseForge modpack.",
+  "summary": "Effects no longer cover your backpack slots, and their icons show properly.",
   "highlights": [],
   "date": "2026-12-20",
   "released": false,
