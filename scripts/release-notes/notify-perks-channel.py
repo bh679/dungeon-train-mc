@@ -101,6 +101,8 @@ def added_between(since: str, until: str) -> list[str]:
 
 def all_held() -> list[str]:
     folder = os.path.join(REPO_ROOT, HELD_DIR)
+    if not os.path.isdir(folder):  # launched: held.py launch moved the backlog into unreleased/
+        return []
     return held_files([f"{HELD_DIR}/{name}" for name in os.listdir(folder)])
 
 

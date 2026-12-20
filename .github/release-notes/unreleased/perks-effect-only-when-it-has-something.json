@@ -1,0 +1,17 @@
+{
+  "id": "perks-effect-only-when-it-has-something",
+  "version": "0.2655.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Perks effect only shows when it has something to show",
+  "summary": "The Perks effect no longer sits in your effects list when none of your perks have anything to list in it, and hovering a perk's effect no longer pops up an empty box.",
+  "highlights": [],
+  "pr": 3299,
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

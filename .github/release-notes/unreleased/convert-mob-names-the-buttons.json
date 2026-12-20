@@ -1,0 +1,17 @@
+{
+  "id": "convert-mob-names-the-buttons",
+  "version": "0.2655.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Convert Mob says which buttons to press",
+  "summary": "The Convert Mob card now says it plainly: Shift and right click with an empty hand on a hostile mob to turn it to your side.",
+  "highlights": [],
+  "pr": 3506,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

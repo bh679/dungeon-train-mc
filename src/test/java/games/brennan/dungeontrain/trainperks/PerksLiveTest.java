@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /** The relay switching perks on in a version already installed. */
 final class PerksLiveTest {
@@ -32,6 +33,7 @@ final class PerksLiveTest {
     @Test
     @DisplayName("a world keeps the answer it started with; the next one takes the new answer")
     void latchedPerWorld() {
+        assumeFalse(PerksLaunch.LAUNCHED, "perks are on for everyone: nothing left to decide");
         PerksLaunch.latch(false);
         PerksLiveAnswer.resetForTests(true);
         assertFalse(PerksLaunch.live(), "open world: unchanged");
@@ -47,6 +49,7 @@ final class PerksLiveTest {
     @Test
     @DisplayName("on someone else's server only that server's answer counts")
     void remoteServerDecides() {
+        assumeFalse(PerksLaunch.LAUNCHED, "perks are on for everyone: nothing left to decide");
         PerksLiveAnswer.resetForTests(true);
         assertTrue(PerksGate.isOnClient(), "title screen: this version has them");
         PerksLaunch.setInRemoteWorld(true);

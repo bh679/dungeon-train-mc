@@ -25,8 +25,8 @@ one reader: `scripts/release-notes/notify-perks-channel.py` (a release.yml step)
 `held/perks/` entries each release added (git diff since the previous release tag) to a private
 Discord channel only Value Adders can see (`DISCORD_PERKS_WEBHOOK_URL` secret; unset → skipped). `scripts/release-notes/held.py launch <batch>` (in the PR that
 switches the feature on) moves them into `unreleased/`, restamped to the launch version, and
-deletes `batch.json`; `version-bump.yml` then bumps main once per owed bump. Today:
-`held/perks/` (21 entries, 21 bumps), launched by also flipping `PerksLaunch.LAUNCHED`.
+deletes `batch.json`; `version-bump.yml` then bumps main once per owed bump. Nothing is held today:
+`held/perks/` launched as v0.2655.0, with `PerksLaunch.LAUNCHED` flipped in the same PR.
 
 Every script reads and writes through `changelog_io.load_changelog` / `save_changelog`, which
 present one merged `entries` list (ledger first, then the unreleased files ordered by `date`, `id`)
@@ -115,6 +115,7 @@ object, with `id` matching the file name.
 | `feed` | no | Major release only: how the `image` sits in the Instagram feed card (1080×1350). `crop` (the default, same as no field) fills the card and crops the picture; `fit` shows the whole picture, centred above the title band, over a blurred copy of itself, as the story does. Use `fit` for a wide screenshot whose edges matter. `set-major.py --id <entry> --feed fit` (`--feed crop` removes it), before or after release; `preview-social-posts.py` shows both. |
 | `mentions` | no | Major release only: `{"<link text>": {"instagram": "@handle", "tiktok": "@handle"}}`. The relay's Facebook, Instagram and TikTok captions carry the whole `description` as plain text (the summary when it would pass the platform's limit). Instagram and TikTok can't hold links, so a description link shows its text there, or the handle given for that text; Facebook keeps "text (url)". `set-major.py --id <entry> --mention AshSeven instagram @ashyseven7` (repeat; `--clear-mentions` removes them). |
 | `milestone` | no | Major release only: `true` for a moment rather than an update (a store launch, an approval). The update page labels its card "Milestone". `set-major.py --id <entry> --milestone` (`--not-milestone` drops it). |
+| `mega` | no | Major release only: `true` on the release a scheduled-release teaser waits for. The relay reveals the teaser's full page once this entry is released (dp-relay `docs/scheduled-releases.md`). |
 | `notable` | no | Major release only: `true` for the middle tier between a major and a minor update. It still leads the release notes and posts to Discord #highlights, but the update page shows it as a smaller, milestone-sized "Notable update" card (green, with its version and changes). Never with `milestone`. Log it with `append-entry.py --notable` (implies `--major`), or `set-major.py --id <entry> --notable` (`--not-notable` makes it a full major again). |
 | `highlights` | no | Bullet points. |
 | `addresses` | no | Player-reported issues the change fixes or improves: `lag`, `train_vanished` (`--addresses`, repeatable). A player who reports that issue on the death screen while on an older version is told a newer release addresses it. Omitted when empty. |

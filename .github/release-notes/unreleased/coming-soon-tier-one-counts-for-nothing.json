@@ -1,0 +1,19 @@
+{
+  "id": "coming-soon-tier-one-counts-for-nothing",
+  "version": "0.2655.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Unfinished first perks open nothing",
+  "summary": "A class's first perk that is still Coming soon no longer opens the perks behind it. Drift Gift Repaid used to open through the unfinished Drift Chance as soon as Speed revealed the Builder stars; it now needs See Trade Values or Chest Sense first, or points in Bigger Backpacks to take active points. Later Coming soon perks still pass points along solid lines.",
+  "highlights": [
+    "Drift Gift Repaid needs See Trade Values, Chest Sense or Bigger Backpacks first"
+  ],
+  "pr": 3254,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

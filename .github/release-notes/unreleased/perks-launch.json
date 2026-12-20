@@ -1,0 +1,22 @@
+{
+  "id": "perks-launch",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "advancements",
+    "ui"
+  ],
+  "title": "Perks",
+  "summary": "The secret is out, Perks are here! Earn advancements to unlock perks across the perks constellation, eat cosmic apples to activate them each life, and build your own class. Your new tribute room brings the Dungeon Chest, the Tribute Chest and the Tribute Vault.",
+  "highlights": [],
+  "date": "2026-12-21",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "major": true,
+  "mega": true,
+  "description": "The secret is out, Perks are here!\n**11 classes. 53 perks.** Build your own class.\n\n## ✦ Unlock a Perk Forever\n## ✦ Activate Perks Each Life\n## ✦ Tribute Room\nA room that is YOURS.\n## ✦ The Dungeon Chest\n## ✦ Tribute Chest\n## ✦ Tribute Vault\n## ✦ Ender Chest Rework\n⚠️ Your Ender Chest now resets each new life.\n## ✦ Every Secret Change\nEvery one of them, finally revealed.\n\n**How will you play?**",
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/perks-launch.gif"
+}

@@ -146,6 +146,10 @@
           "type": "boolean",
           "description": "Major release only: a moment rather than an update (a store launch, an approval). The web update page labels its card 'Milestone' instead of 'Major release'."
         },
+        "mega": {
+          "type": "boolean",
+          "description": "Major release only: the release a scheduled-release teaser (dp-relay scheduled-releases.js) waits for. The relay reveals its full page once this entry is released."
+        },
         "notable": {
           "type": "boolean",
           "description": "Major release only: the middle tier between major and minor. It still leads the release notes and posts to #highlights, but the web update page shows a smaller, milestone-sized 'Notable update' card. Never together with milestone."

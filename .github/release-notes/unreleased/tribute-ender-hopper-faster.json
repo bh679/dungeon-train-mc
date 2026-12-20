@@ -1,0 +1,17 @@
+{
+  "id": "tribute-ender-hopper-faster",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Faster Ender Chest hopper",
+  "summary": "The hopper under the Ender Chest in your tribute room now moves items into your Tribute Chest twice as fast while you're dead. A full stack takes about 13 seconds instead of 26.",
+  "highlights": [],
+  "pr": 3348,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

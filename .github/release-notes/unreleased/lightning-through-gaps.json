@@ -1,0 +1,16 @@
+{
+  "id": "lightning-through-gaps",
+  "version": "0.2655.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Sacrificial Lightning strikes through gaps",
+  "summary": "Sacrificial Lightning now passes blocks with gaps in them, like iron bars, copper grates, leaves and trapdoors with holes, and strikes past slabs, fences and other small blocks when you can see the mob. Holding the button casts it only once when a block is in reach.",
+  "highlights": [],
+  "pr": 3446,
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

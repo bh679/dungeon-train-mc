@@ -1,0 +1,17 @@
+{
+  "id": "perks-launch-card",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Perks say hello",
+  "summary": "The first time you start the game with perks, a card on the title screen shows you what they are, with a link to read more.",
+  "highlights": [],
+  "pr": 3556,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

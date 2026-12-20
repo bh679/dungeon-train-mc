@@ -1,0 +1,20 @@
+{
+  "id": "perks-sit-out-when-mismatched",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "compatibility",
+    "ui"
+  ],
+  "title": "Keep playing when perks don't fit",
+  "summary": "If your Dungeon Perks and Dungeon Train don't match, the game now starts anyway with perks off and tells you how to fix it. Your unlocked perks and cosmic apples are kept.",
+  "highlights": [
+    "Servers tell players in chat when perks are off."
+  ],
+  "pr": 3507,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

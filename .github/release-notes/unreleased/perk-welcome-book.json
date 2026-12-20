@@ -1,0 +1,17 @@
+{
+  "id": "perk-welcome-book",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "books"
+  ],
+  "title": "A book for your first perks",
+  "summary": "Start a life with a perk unlocked and the lightning brings you a new book about who you could become. It comes back every life until you have read it or eaten 10 cosmic apples, then turns up now and then among the other welcome books.",
+  "highlights": [],
+  "pr": 3503,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

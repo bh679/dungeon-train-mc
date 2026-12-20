@@ -1,0 +1,21 @@
+{
+  "id": "dungeon-chest-free-from-carriage",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "ui"
+  ],
+  "title": "Know when your gear is free again",
+  "summary": "Taking things out of your Dungeon Chest in the tribute room is now free, and hovering an item there shows the carriage it becomes free from on your next run.",
+  "highlights": [
+    "The emerald slot takes blocks of emerald, 9 emeralds each",
+    "The emerald slot says it has no size limit until you first bank a full stack"
+  ],
+  "pr": 3551,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -1,0 +1,17 @@
+{
+  "id": "tribute-chest-take-back",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Take things back out of the Tribute Chest",
+  "summary": "Changed your mind? While you are alive you can now take back what you put in your Tribute Chest this run. What was already in there stays for the vaults to pay out.",
+  "highlights": [],
+  "pr": 3512,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

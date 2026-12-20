@@ -1,0 +1,17 @@
+{
+  "id": "convert-mob-no-teleport",
+  "version": "0.2655.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Converted mobs stay on foot",
+  "summary": "A mob you turn with Convert Mob no longer teleports to you. It walks after you instead, so one you leave behind stays behind.",
+  "highlights": [],
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3366
+}

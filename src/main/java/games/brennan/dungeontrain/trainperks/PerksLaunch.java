@@ -11,8 +11,8 @@ package games.brennan.dungeontrain.trainperks;
  */
 public final class PerksLaunch {
 
-    /** Perks are live in this build whatever the relay says. False until the launch. */
-    public static final boolean LAUNCHED = false;
+    /** Perks are live in this build whatever the relay says. */
+    public static final boolean LAUNCHED = true;
 
     /** The answer the server running in this game started with; null while none runs. */
     private static volatile Boolean latched;

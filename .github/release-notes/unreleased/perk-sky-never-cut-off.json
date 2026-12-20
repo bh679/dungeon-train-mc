@@ -1,0 +1,16 @@
+{
+  "id": "perk-sky-never-cut-off",
+  "version": "0.2655.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Your whole perk sky, everywhere",
+  "summary": "On one stretch of the journey, part of the perk sky was cut off along a straight line. Now every star shows there too, with or without a shader pack.",
+  "highlights": [],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3546
+}

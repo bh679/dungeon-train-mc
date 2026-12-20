@@ -1,0 +1,20 @@
+{
+  "id": "perks-test-copy-live",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Test perks with your own gear",
+  "summary": "The perks test world now asks if you want to copy your live Ender Chest and advancements into Test before it starts. Your live ones stay as they are.",
+  "highlights": [
+    "See both Ender Chests side by side, and point at Copy and start to see what Test will have",
+    "Copying replaces what is in your Test Ender Chest"
+  ],
+  "pr": 3530,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

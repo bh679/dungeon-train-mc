@@ -1,0 +1,17 @@
+{
+  "id": "convert-mob-follows-you",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Converted mobs follow you like a pet",
+  "summary": "A mob you turn with Convert Mob now walks after you once it has nothing left to fight. Keep an eye on it along the train: if it falls behind, it stays behind.",
+  "highlights": [],
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3364
+}

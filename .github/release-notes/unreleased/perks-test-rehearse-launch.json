@@ -1,0 +1,20 @@
+{
+  "id": "perks-test-rehearse-launch",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Rehearse the perks launch",
+  "summary": "The perks test world has a new Rehearse launch button. It clears Test and copies in your live progress, so you can play your first run with perks before you do it for real. Nothing is saved to live.",
+  "highlights": [
+    "Copies your Ender Chest, advancements, tribute room and waiting nap. Perks, the Dungeon Chest and the perk book start blank",
+    "Deaths in a perks test world no longer count towards your total games"
+  ],
+  "pr": 3535,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

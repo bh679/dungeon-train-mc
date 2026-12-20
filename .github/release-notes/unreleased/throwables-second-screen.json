@@ -1,0 +1,17 @@
+{
+  "id": "throwables-second-screen",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "A closer look at Throwables",
+  "summary": "The Throwables card has a new Throws button. It opens a screen with a big icon for each thing you can throw, what it does to whatever it hits, and how much at your points.",
+  "highlights": [],
+  "pr": 3354,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
