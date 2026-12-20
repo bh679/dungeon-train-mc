@@ -104,7 +104,7 @@ public enum ClientOptionsTab {
         // --- General ---
         /**
          * The difficulty every new run starts on, remembered locally. In a singleplayer run, changing it
-         * asks whether to save it for the next run or abandon and restart now — see
+         * asks whether to save it for the next run or abandon this one — see
          * {@code DifficultyChangeConfirmScreen}.
          */
         DIFFICULTY("gui.dungeontrain.options.difficulty"),

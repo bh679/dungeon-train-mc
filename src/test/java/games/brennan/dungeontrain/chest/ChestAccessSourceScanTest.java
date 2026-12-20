@@ -35,13 +35,13 @@ final class ChestAccessSourceScanTest {
         Map.entry("compat/photo/album/StashPhotos.java", 2), Map.entry("event/LiveHeadpieceLootGate.java", 1),
         Map.entry("hack/HackReach.java", 2), Map.entry("loot/VaultFindStamper.java", 1),
         Map.entry("player/EnderChestExpansion.java", 4), Map.entry("player/EnderChestRestore.java", 1),
-        Map.entry("player/LoseAllOnDeath.java", 1), Map.entry("portal/tribute/TributeVisitRestore.java", 2),
+        Map.entry("player/LoseAllOnDeath.java", 3), Map.entry("portal/tribute/TributeVisitRestore.java", 2),
         Map.entry("provenance/HackSweep.java", 1), Map.entry("provenance/HackedFlagSweep.java", 1),
         Map.entry("tribute/TributeHopperCapabilities.java", 1), Map.entry("cheat/ReopenedEnderChest.java", 2),
         // EnderChestCommit.writeAs holds other contents only while they are written, and puts the same stacks back.
         Map.entry("player/EnderChestCommit.java", 4),
         // Readers.
-        Map.entry("backup/PlayerBackupEvents.java", 2), Map.entry("client/menu/NewRunWarning.java", 1),
+        Map.entry("backup/PlayerBackupEvents.java", 2),
         Map.entry("event/LiveEyeLootResolver.java", 1), Map.entry("player/FreePlayEnderChestMenu.java", 1),
         Map.entry("portal/tribute/TributeVisitChest.java", 1),
         // The accessor, and a dev command that puts the slot it borrows back before it returns.

@@ -423,7 +423,7 @@ public final class PauseMenuLayoutHandler {
      * otherwise reboard straight into a fresh world, and a player who deliberately
      * ended the run should see the recap and pick what happens next.</p>
      */
-    private static void abandonRun() {
+    static void abandonRun() {
         InstantRespawnReboard.expectAbandonedRun();
         Minecraft.getInstance().setScreen(null);
         DungeonTrainNet.sendToServer(new AbandonRunPacket());

@@ -106,6 +106,7 @@ public final class EnderChestResetBridge {
     public static boolean clear(UUID uuid) throws Exception {
         EnderChestStore.evict(uuid);
         ChestFileRecord.clear(uuid);
+        games.brennan.dungeontrain.player.EnderChestOlderItems.delete(EnderChestStore.file(uuid));
         return Files.deleteIfExists(EnderChestStore.file(uuid));
     }
 }

@@ -42,5 +42,6 @@ public final class EnderChestLockEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         EnderChestLockBridge.releaseAll();
+        games.brennan.dungeontrain.player.LoseAllOnDeath.forgetVisits();
     }
 }

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.menu;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.player.EnderChestKeep;
 import games.brennan.dungeontrain.player.LoseAllOnDeath;
 import games.brennan.dungeontrain.tribute.TributeStakes;
 import net.minecraft.client.Minecraft;
@@ -13,7 +14,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.slf4j.Logger;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongConsumer;
@@ -30,6 +30,9 @@ import java.util.stream.Stream;
  * the owner's Ender Chest is read from it directly (copies, on the client thread: the player is dead or
  * the game paused at every caller, so nothing is moving it). On a remote server {@code proceed} runs as
  * before.</p>
+ *
+ * <p>Only what would really go is shown and weighed: Ender Chest items still safe from before perks
+ * ({@link LoseAllOnDeath#whatStays}) are counted in a line of their own.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public final class NewRunWarning {
@@ -86,11 +89,14 @@ public final class NewRunWarning {
         }
         List<ItemStack> carried;
         List<ItemStack> enderChest;
+        int safe;
         boolean rule;
         try {
             rule = LoseAllOnDeath.applies(owner);
             carried = AbandonInventoryGrid.carriedBy(owner);
-            enderChest = enderChest(owner);
+            EnderChestKeep chest = LoseAllOnDeath.whatStays(owner);
+            enderChest = chest.lost();
+            safe = chest.keptCount();
         } catch (RuntimeException e) {
             // Never block a new run on the warning: without it the run starts as it always did.
             LOGGER.warn("[DungeonTrain] new-run warning: could not read what {} would lose", owner.getName().getString(), e);
@@ -103,6 +109,7 @@ public final class NewRunWarning {
         }
         List<ItemStack> carriedItems = carried;
         List<ItemStack> enderItems = enderChest;
+        int safeItems = safe;
         Runnable confirmed = () -> {
             if (fromTribute && !ClientDisplayConfig.isTributeLeaveConfirmOptedOut()) {
                 mc.setScreen(new TributeLeaveConfirmScreen(parent, carriedItems, enderItems, proceed, onBack));
@@ -111,7 +118,7 @@ public final class NewRunWarning {
             }
         };
         LongConsumer ask = waitMs -> mc.setScreen(
-                new NewRunConfirmScreen(parent, leaving, carriedItems, enderItems, waitMs, confirmed, onBack));
+                new NewRunConfirmScreen(parent, leaving, carriedItems, enderItems, safeItems, waitMs, confirmed, onBack));
         boolean countdowns = ClientDisplayConfig.isConfirmCountdowns();
         if (!fromTribute || !countdowns) {
             ask.accept(ConfirmCountdown.newRunWaitMs(countdowns));
@@ -143,13 +150,5 @@ public final class NewRunWarning {
     private static ServerPlayer owner(MinecraftServer server) {
         if (server == null || server.getSingleplayerProfile() == null) return null;
         return server.getPlayerList().getPlayer(server.getSingleplayerProfile().getId());
-    }
-
-    private static List<ItemStack> enderChest(ServerPlayer player) {
-        List<ItemStack> out = new ArrayList<>();
-        for (ItemStack stack : player.getEnderChestInventory().getItems()) {
-            if (!stack.isEmpty()) out.add(stack.copy());
-        }
-        return out;
     }
 }

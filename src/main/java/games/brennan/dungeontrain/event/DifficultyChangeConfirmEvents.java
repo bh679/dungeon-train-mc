@@ -35,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * to the run in progress</b>; it only takes effect for the next run ({@link DifficultyChangePolicy}).
  *
  * <ul>
- *   <li>Singleplayer host: the prompt offers "Save for next run" and "Abandon run &amp; restart now",
+ *   <li>Singleplayer host: the prompt offers "Save for next run" and "Abandon this run",
  *       both of which leave this world's difficulty alone. Only the Train Editor, which is not a run,
  *       still changes in place.</li>
  *   <li>LAN guests, and command blocks or functions on an integrated server: refused. Only the host

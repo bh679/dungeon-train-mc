@@ -69,6 +69,7 @@ public final class AbandonConfirmScreen extends Screen {
 
     private final Screen lastScreen;
     private final Runnable proceed;
+    private final Runnable onBack;
     /** Here, not on the button: a resize rebuilds the buttons and must not restart the wait. */
     private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis(),
             ConfirmCountdown.stepOffWaitMs(ClientDisplayConfig.isConfirmCountdowns(), aliveSec()));
@@ -84,9 +85,15 @@ public final class AbandonConfirmScreen extends Screen {
      * @param proceed    the abandon itself, run once the player has confirmed the death
      */
     public AbandonConfirmScreen(Screen lastScreen, Runnable proceed) {
+        this(lastScreen, proceed, () -> {});
+    }
+
+    /** {@link #AbandonConfirmScreen(Screen, Runnable)}, with {@code onBack} run if the player stays aboard. */
+    public AbandonConfirmScreen(Screen lastScreen, Runnable proceed, Runnable onBack) {
         super(Component.translatable("gui.dungeontrain.abandon_confirm.title"));
         this.lastScreen = lastScreen;
         this.proceed = proceed;
+        this.onBack = onBack;
     }
 
     @Override
@@ -184,6 +191,7 @@ public final class AbandonConfirmScreen extends Screen {
     @Override
     public void onClose() {
         Minecraft.getInstance().setScreen(lastScreen);
+        onBack.run();
     }
 
     /**

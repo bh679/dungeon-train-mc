@@ -183,6 +183,7 @@ public final class EnderChestLockBridge {
         if (active) {
             EnderChestCommit.joined(player);
             ChestWrites.joined(player);
+            games.brennan.dungeontrain.player.LoseAllOnDeath.noteOlderItems(player);
         }
     }
 

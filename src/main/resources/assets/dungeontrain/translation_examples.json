@@ -87,6 +87,16 @@
   "chat.dungeontrain.editor.unknown_period": {
     "1": { "label": "what the player typed", "examples": ["xmas", "easter2"] }
   },
+  "gui.dungeontrain.new_run_confirm.older_safe": {
+    "1": {
+      "label": "how many items",
+      "examples": [
+        "41",
+        "3",
+        "128"
+      ]
+    }
+  },
   "gui.dungeontrain.tribute_webhook.renaming": {
     "1": { "label": "the webhook's name as the player typed it, or 'Webhook 3' if it has none", "examples": ["Family server", "Webhook 3"] }
   },
@@ -5303,13 +5313,21 @@
       ]
     }
   },
-  "gui.dungeontrain.difficulty_confirm.restart_dies": {
+  "gui.dungeontrain.difficulty_confirm.abandon_dies": {
     "1": {
       "label": "the difficulty the run being abandoned was played on",
       "examples": [
         "Normal",
         "Hard",
         "Easy"
+      ]
+    },
+    "2": {
+      "label": "the difficulty the next run starts on",
+      "examples": [
+        "Hard",
+        "Peaceful",
+        "Normal"
       ]
     }
   },
