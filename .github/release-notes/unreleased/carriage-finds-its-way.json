@@ -1,0 +1,16 @@
+{
+  "id": "carriage-finds-its-way",
+  "version": "0.2604.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Carriages that led nowhere",
+  "summary": "A few rare carriages never connected, however long you waited. They now open as they should.",
+  "highlights": [],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

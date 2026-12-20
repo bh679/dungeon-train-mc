@@ -149,7 +149,7 @@ public final class PortalChunkDimension {
                 WAITING.remove(pairKey);
                 continue;
             }
-            // Before asking again: asking clears the failure and samples once more.
+            // Every place it could look had no ground, so no cube is coming.
             if (PortalChunkTerrain.failed(pairKey, structure.roomName())) {
                 WAITING.remove(pairKey);
                 // Outside the stamp's stage scope here, so open it again for the frame's placeholders.
