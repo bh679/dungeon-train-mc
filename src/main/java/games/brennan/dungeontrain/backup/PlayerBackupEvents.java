@@ -91,6 +91,7 @@ public final class PlayerBackupEvents {
     public static void onServerStarted(ServerStartedEvent event) {
         stopping = false;
         PlayerBackupSpool.get().drain();
+        PlayerBackupSpool.perksStarts().drain();
         // Naps saved offline, or as the game closed (a crash nap at the title screen), go up now.
         PlayerBackupSpool.naps().drain();
     }

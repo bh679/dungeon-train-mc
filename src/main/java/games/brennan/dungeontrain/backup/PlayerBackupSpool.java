@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -67,6 +68,7 @@ public final class PlayerBackupSpool {
     static final String DIR = "backup-spool";
     static final String SUFFIX = ".json";
     static final String PATH = "/backup/player";
+    static final String PERKS_START_DIR = "perks-start-backup-spool";
     static final String NAP_DIR = "nap-backup-spool";
     static final String NAP_PATH = "/backup/nap";
     static final String NAP_WAKE_DIR = "nap-wake-spool";
@@ -81,6 +83,10 @@ public final class PlayerBackupSpool {
         () -> PlayerDataPaths.dir(DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + PATH),
         body -> BackupProof.withProof(PlayerBackupCheck.mark(body), DungeonTrain.relayBaseUrl()), "Player backup");
 
+    private static final PlayerBackupSpool PERKS_STARTS = new PlayerBackupSpool(
+        () -> PlayerDataPaths.dir(PERKS_START_DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + PATH),
+        body -> BackupProof.withProof(PlayerBackupCheck.mark(body), DungeonTrain.relayBaseUrl()), "Perks start backup");
+
     private static final PlayerBackupSpool NAPS = new PlayerBackupSpool(
         () -> PlayerDataPaths.dir(NAP_DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + NAP_PATH),
         body -> BackupProof.withProof(NapUploadCheck.mark(body), DungeonTrain.relayBaseUrl()), "Nap backup");
@@ -92,6 +98,14 @@ public final class PlayerBackupSpool {
 
     public static PlayerBackupSpool get() {
         return INSTANCE;
+    }
+
+    /**
+     * Player backups taken before a run with early perks ({@link PerksStartBackup}): one waiting file per start
+     * under {@code dungeontrain/perks-start-backup-spool/}, so no later backup ever replaces one.
+     */
+    public static PlayerBackupSpool perksStarts() {
+        return PERKS_STARTS;
     }
 
     /** The nap backup spool: one waiting file per napId under {@code dungeontrain/nap-backup-spool/}. */
@@ -313,6 +327,7 @@ public final class PlayerBackupSpool {
             LOGGER.debug("[DungeonTrain] {} spool unreadable: {}", label, e.toString());
             return 0;
         }
+        waiting.sort(Comparator.comparingLong(PlayerBackupSpool::storedAt)); // the relay keeps them in arrival order
         int sent = 0;
         for (Path file : waiting) {
             String body;
@@ -338,6 +353,19 @@ public final class PlayerBackupSpool {
             tried(file, body, taken);
         }
         return sent;
+    }
+
+    private static long storedAt(Path file) {
+        try {
+            return Files.getLastModifiedTime(file).toMillis();
+        } catch (IOException e) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    /** Is the backup submitted as {@code id} on disk, still to be sent? */
+    boolean isWaiting(UUID id) {
+        return Files.isRegularFile(dir.get().resolve(id + SUFFIX));
     }
 
     static boolean isPermanent(int status) {
