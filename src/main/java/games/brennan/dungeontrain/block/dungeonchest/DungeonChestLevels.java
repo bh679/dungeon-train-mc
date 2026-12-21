@@ -9,7 +9,8 @@ import net.minecraft.world.item.ItemStack;
  * villager values it at undamaged ({@link #worth}), never by where it was found.
  *
  * <p>The free level climbs with the logarithm of the worth ({@link #freeFrom}): dearer gear is always free later, but
- * ever less so. Taking it earlier costs half the worth, less the share of the way to its level the player has come.</p>
+ * ever less so. Taking it earlier costs half the worth at level 0, dropping fast over the first levels and ever more
+ * slowly up to its own ({@link #price}).</p>
  */
 public final class DungeonChestLevels {
 
@@ -17,6 +18,8 @@ public final class DungeonChestLevels {
     private static final int SIXTEENTHS = 16;
     /** At level 0 an item costs one part in this many of its worth: half. */
     private static final int PRICE_PART = 2;
+    /** How steeply the price drops at first: 1 is a straight line, and each step up drops it sooner. */
+    private static final int PRICE_CURVE = 4;
 
     /** A price over one part in this many of the bank (5%) is asked about before it is paid. */
     private static final int ASK_ABOVE_PART = 20;
@@ -71,11 +74,14 @@ public final class DungeonChestLevels {
 
     /**
      * What an item worth {@code sixteenths} and free at {@code itemLevel} costs on {@code playerLevel}: half its
-     * worth at level 0, falling evenly to nothing at its level. At least one emerald until then. Pure.
+     * worth at level 0, times the share of the levels still to go to the power of {@link #PRICE_CURVE}. A quarter of
+     * the way there it costs about a third of that, halfway a sixteenth. At least one emerald until it is free. Pure.
      */
     static int price(long sixteenths, int itemLevel, int playerLevel) {
         int missing = itemLevel - Math.max(0, playerLevel);
         if (missing <= 0) return 0;
-        return (int) Math.clamp(Math.ceilDiv(sixteenths * missing, (long) itemLevel * SIXTEENTHS * PRICE_PART), 1, Integer.MAX_VALUE);
+        double share = Math.min(1.0, missing / (double) itemLevel);
+        double emeralds = sixteenths / (double) (SIXTEENTHS * PRICE_PART) * Math.pow(share, PRICE_CURVE);
+        return (int) Math.clamp((long) Math.ceil(emeralds), 1, Integer.MAX_VALUE);
     }
 }

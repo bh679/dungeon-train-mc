@@ -1,0 +1,17 @@
+{
+  "id": "dungeon-chest-faster-price-drop",
+  "version": "0.2642.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Dungeon Chest gear gets cheaper sooner",
+  "summary": "The price of taking gear out of your Dungeon Chest early now drops much faster as you travel.",
+  "highlights": [],
+  "date": "2026-12-21",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

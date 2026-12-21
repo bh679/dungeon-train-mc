@@ -49868,6 +49868,39 @@
       "released": true,
       "released_in": "v0.2638.0",
       "released_at": "2026-12-21T07:09:11Z"
+    },
+    {
+      "id": "dungeon-chest-clearer-count",
+      "version": "0.2640.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Clearer emerald count",
+      "summary": "The emerald count in your Dungeon Chest now has a bigger, higher dot, so numbers like 1.7k are easy to read at a glance.",
+      "highlights": [],
+      "pr": 3567,
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2640.0",
+      "released_at": "2026-12-21T07:28:26Z"
+    },
+    {
+      "id": "perk-limit-says-total",
+      "version": "0.2639.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "See what a maxed perk needs",
+      "summary": "Click Unlock on a perk that's at its limit and it now tells you how many points you need to have spent on perks to take it further.",
+      "highlights": [],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2640.0",
+      "released_at": "2026-12-21T07:28:26Z"
     }
   ]
 }

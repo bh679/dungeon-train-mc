@@ -38,6 +38,8 @@ import java.util.UUID;
  *
  * <p>Outside any world on purpose. In singleplayer every death ends in a <em>new</em> world, so a room
  * kept in the world would be gone with it; here it is the player's, whatever world they are in.</p>
+ *
+ * <p>Every save is told to {@link games.brennan.dungeontrain.backup.RoomBackups}, which keeps a copy on the relay.</p>
  */
 public final class TributeRoomStore {
 
@@ -171,6 +173,7 @@ public final class TributeRoomStore {
                 long started = System.nanoTime();
                 boolean ok = write(file, blob);
                 LOGGER.debug("[DungeonTrain] tribute room: wrote {} in {} ms", file.getFileName(), (System.nanoTime() - started) / 1_000_000L);
+                if (ok) tellBackups(file);
                 return ok;
             } catch (Throwable t) {
                 // Never let one bad room take the IO thread, or everything queued behind it, down.
@@ -205,7 +208,7 @@ public final class TributeRoomStore {
     }
 
     /** Run {@code task} on the room files' IO thread, in order with every read and write queued so far. */
-    static CompletableFuture<Void> runIo(Runnable task) {
+    public static CompletableFuture<Void> runIo(Runnable task) {
         return CompletableFuture.runAsync(task, IO);
     }
 
@@ -223,6 +226,15 @@ public final class TributeRoomStore {
             LOGGER.warn("[DungeonTrain] tribute room: flush interrupted");
         } catch (ExecutionException | TimeoutException e) {
             LOGGER.warn("[DungeonTrain] tribute room: flush did not finish: {}", e.toString());
+        }
+    }
+
+    /** The relay's copy is a bonus: nothing about it may make a save that landed look failed. */
+    private static void tellBackups(Path file) {
+        try {
+            games.brennan.dungeontrain.backup.RoomBackups.get().saved(file.getFileName().toString());
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] tribute room: {} saved, but not queued for the relay: {}", file.getFileName(), t.toString());
         }
     }
 

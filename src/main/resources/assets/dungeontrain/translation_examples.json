@@ -19520,6 +19520,15 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.refused.gate_total": {
+    "1": {
+      "label": "points that must be spent on perks in total",
+      "examples": [
+        "50",
+        "100"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.ap.one": {
     "1": {
       "label": "how many Advancement Points (one)",
@@ -19534,6 +19543,23 @@
       "examples": [
         "0",
         "5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.ap_more.one": {
+    "1": {
+      "label": "how many Advancement Points are left to spend (one)",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.ap_more.other": {
+    "1": {
+      "label": "how many Advancement Points are left to spend",
+      "examples": [
+        "5",
+        "12"
       ]
     }
   },
@@ -19605,9 +19631,9 @@
   },
   "gui.dungeontrain.perks.card.gate": {
     "1": {
-      "label": "a number of Advancement Points, already worded (\"1 Advancement Point\", \"5 Advancement Points\")",
+      "label": "a number of Advancement Points, already worded (\"1 more Advancement Point\", \"5 more Advancement Points\")",
       "examples": [
-        "40 Advancement Points"
+        "40 more Advancement Points"
       ]
     },
     "2": {
