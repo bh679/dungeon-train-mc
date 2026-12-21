@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.backup;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.portal.tribute.TributeRestoreEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,6 +25,7 @@ public final class RoomBackupEvents {
     public static void onConsent(ServerPlayer player, boolean granted) {
         boolean own = player.getServer() != null && player.getServer().isSingleplayerOwner(player.getGameProfile());
         RoomBackups.get().consent(player.getUUID(), player.getGameProfile().getName(), !own, granted);
+        TributeRestoreEvents.onConsent(player, !own, granted);
     }
 
     @SubscribeEvent
