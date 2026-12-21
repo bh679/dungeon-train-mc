@@ -25,12 +25,14 @@ public final class RoomBackupEvents {
     public static void onConsent(ServerPlayer player, boolean granted) {
         boolean own = player.getServer() != null && player.getServer().isSingleplayerOwner(player.getGameProfile());
         RoomBackups.get().consent(player.getUUID(), player.getGameProfile().getName(), !own, granted);
+        if (own && granted && player.getServer().isSingleplayer()) games.brennan.dungeontrain.client.TributeRoomShareClient.sync();
         TributeRestoreEvents.onConsent(player, !own, granted);
     }
 
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         RoomBackups.get().starting();
+        RoomShare.worldStarted(event.getServer().registryAccess());
     }
 
     @SubscribeEvent
