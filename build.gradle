@@ -319,6 +319,13 @@ neoForge {
             if (botMode) {
                 systemProperty 'dungeontrain.bot', botMode
             }
+
+            // -Ppermissions=save_list = act as if the relay allows this player those extras (comma list), without
+            // asking it; client/PlayerPermissions. Dev builds only.
+            def permissions = project.findProperty('permissions')
+            if (permissions != null) {
+                systemProperty 'dungeontrain.permissions', permissions.toString()
+            }
             // Item-icon dump for the relay's item-values page: ./gradlew runClient -PtradeValueIcons
             // renders every item to run/trade-values-icons/<ns>/<path>.png at the title screen and
             // quits (client/TradeValueIconDump).
