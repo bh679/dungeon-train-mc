@@ -1,0 +1,16 @@
+{
+  "id": "echo-remembers-whole-run",
+  "version": "0.2632.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Your echo remembers the whole run",
+  "summary": "Rest partway through a run and your echo still takes after everything you did before it, not just what came after.",
+  "highlights": [],
+  "date": "2026-12-21",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

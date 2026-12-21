@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.block.dungeonchest.DungeonChestCommit;
 import games.brennan.dungeontrain.backup.NapBackupUpload;
 import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.compat.PlayerMobLifeBridge;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
@@ -271,7 +272,9 @@ public final class NapService {
             runExtras, difficultyOffset).withPlace(placeAt(server, x))
             // The bed's carriage number, so the woken train numbers on from here instead of from 0.
             .withPIdx(spot.carriageOr(
-                games.brennan.dungeontrain.train.TrainCarriageAppender.lastCarriageIndex(player.getUUID())));
+                games.brennan.dungeontrain.train.TrainCarriageAppender.lastCarriageIndex(player.getUUID())))
+            // How they treated PlayerMobs so far, which the echo of this life is made from.
+            .withEchoLife(PlayerMobLifeBridge.exportLife(player));
     }
 
     /** The train's band place at {@code x} plus the world's reverse-slide state, or null with no layout. */
