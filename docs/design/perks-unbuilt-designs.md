@@ -501,6 +501,7 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
 - A player head summons a PlayerMob with that skin and name; a plain one gets the default skin and a
   made-up name. Every other minion gets a made-up name too.
 - **Gear:** a carriage mob's roll at the train's level, with no potion effects.
+- **Health:** half its mob's max hearts, gear and spawn bonuses included, at every point (Brennan, 2026-12-21).
 - **How many:** one per point. Past that the oldest goes. Death: all go. Free Play keeps them. One second
   between summons.
 - **They** follow, teleport to you past 12 blocks, and fight what you hit and what hits you. Nothing on
