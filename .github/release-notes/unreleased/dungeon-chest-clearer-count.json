@@ -9,6 +9,7 @@
   "title": "Clearer emerald count",
   "summary": "The emerald count in your Dungeon Chest now has a bigger, higher dot, so numbers like 1.7k are easy to read at a glance.",
   "highlights": [],
+  "pr": 3567,
   "date": "2026-12-21",
   "released": false,
   "released_in": null,
