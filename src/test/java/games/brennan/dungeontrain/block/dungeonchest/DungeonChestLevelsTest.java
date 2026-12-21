@@ -87,15 +87,27 @@ class DungeonChestLevelsTest {
     }
 
     @Test
-    void thePriceIsHalfTheWorthFallingEvenlyToNothing() {
+    void thePriceIsHalfTheWorthFallingFastAtFirst() {
         long worth = 400 * 16;
-        assertEquals(200, DungeonChestLevels.price(worth, 100, 0));
-        assertEquals(200, DungeonChestLevels.price(worth, 100, -3));
-        assertEquals(100, DungeonChestLevels.price(worth, 100, 50));
-        assertEquals(2, DungeonChestLevels.price(worth, 100, 99));
-        assertEquals(0, DungeonChestLevels.price(worth, 100, 100));
-        assertEquals(0, DungeonChestLevels.price(worth, 100, 180));
+        int[][] levelsAndPrices = {{-3, 200}, {0, 200}, {10, 132}, {25, 64}, {50, 13}, {75, 1}, {99, 1}, {100, 0}, {180, 0}};
+        for (int[] pair : levelsAndPrices) {
+            assertEquals(pair[1], DungeonChestLevels.price(worth, 100, pair[0]), "on level " + pair[0]);
+        }
         assertEquals(0, DungeonChestLevels.price(worth, 0, 0));
+    }
+
+    @Test
+    void everyLevelTakesOffNoMoreThanTheOneBefore() {
+        long worth = 100_000 * 16;
+        int start = DungeonChestLevels.price(worth, 184, 0), lastDrop = start;
+        for (int level = 1; level <= 184; level++) {
+            int drop = DungeonChestLevels.price(worth, 184, level - 1) - DungeonChestLevels.price(worth, 184, level);
+            assertTrue(drop >= 0, "never dearer on level " + level);
+            // Each price is rounded up, which can move a drop by one either way.
+            assertTrue(drop <= lastDrop + 1, "level " + level + " took off " + drop + " after " + lastDrop);
+            lastDrop = drop;
+        }
+        assertTrue(DungeonChestLevels.price(worth, 184, 46) * 3 < start, "a quarter of the way takes off over two thirds");
     }
 
     @Test
