@@ -34,7 +34,7 @@ import java.util.stream.IntStream;
  * The Dungeon Chest screen's container: the chest's sets of gear and its keys ({@link DungeonChestSlots}), its
  * emerald count ({@link DungeonChestEmeralds}) over the player inventory. The emerald count is a slot like
  * any other ({@link EmeraldSlot}), whose stack is the whole bank: it takes any number of emeralds, and a
- * take of more than a stack comes out as diamond blocks. Edible Backpacks' slots come last, as on an ordinary
+ * take of more than a stack comes out as emerald blocks. Edible Backpacks' slots come last, as on an ordinary
  * chest; it draws their panels on any menu that has them.
  *
  * <p>One set shows at a time ({@link #page()}); the others' slots are there but inactive. Gear above the
@@ -577,7 +577,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     /**
      * The emerald slot: its stack is the whole bank, it takes any number of emeralds, and a take goes through
-     * {@link DungeonChestEmeralds#take}, so more than a stack comes out as diamond blocks.
+     * {@link DungeonChestEmeralds#take}, so more than a stack comes out as emerald blocks.
      */
     private static final class EmeraldSlot extends Slot {
         private final DungeonChestMenu menu;
