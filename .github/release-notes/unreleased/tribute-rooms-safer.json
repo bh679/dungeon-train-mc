@@ -1,0 +1,15 @@
+{
+  "id": "tribute-rooms-safer",
+  "version": "0.2643.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Tribute rooms are safer",
+  "summary": "Tribute rooms are now looked after better.",
+  "highlights": [],
+  "date": "2026-12-21",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
