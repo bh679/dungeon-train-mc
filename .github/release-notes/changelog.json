@@ -50032,6 +50032,40 @@
       "released": true,
       "released_in": "v0.2648.0",
       "released_at": "2026-12-21T11:37:50Z"
+    },
+    {
+      "id": "bonus-blocks-every-drifting-carriage",
+      "version": "0.2650.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "loot"
+      ],
+      "title": "Bonus Blocks in more carriages",
+      "summary": "The Bonus Blocks perk now also gives blocks in new drifting carriages, and in your own when they come back. Drifting carriages you make yourself don't count until your next life. A chest you haven't touched is still there after you quit and rejoin.",
+      "highlights": [],
+      "pr": 3576,
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2650.0",
+      "released_at": "2026-12-21T12:39:19Z"
+    },
+    {
+      "id": "more-tribute-rooms",
+      "version": "0.2649.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "More tribute rooms to find",
+      "summary": "Tribute rooms have more to find on the train. If you'd rather keep yours to yourself, switch off Share My Tribute Room in Options.",
+      "highlights": [],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2650.0",
+      "released_at": "2026-12-21T12:39:19Z"
     }
   ]
 }
