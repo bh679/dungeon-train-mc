@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.nap;
 import games.brennan.dungeontrain.cheat.ProfileIntegrity;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.PlayerMobLifeBridge;
 import games.brennan.dungeontrain.worldgen.ReverseSlide;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 import games.brennan.dungeontrain.difficulty.DifficultyOffset;
@@ -449,13 +450,14 @@ public final class NapWake {
     }
 
     /**
-     * The previous life's advancements, stats and narrative progress, written into this fresh world
+     * The previous life's advancements, stats, narrative progress and echo record, written into this fresh world
      * before anyone logs in, so vanilla loads them at login as already earned (no toasts) and the
      * stories carry on where they were.
      */
     private static void carryPreviousLife(MinecraftServer server, UUID owner, NapSnapshot nap) {
         writePlayerFile(server, LevelResource.PLAYER_ADVANCEMENTS_DIR, owner, nap.advancementsJson());
         writePlayerFile(server, LevelResource.PLAYER_STATS_DIR, owner, nap.statsJson());
+        PlayerMobLifeBridge.restoreLife(server.overworld(), owner, nap.echoLife());
         if (nap.narrative().isEmpty()) return;
         try {
             NarrativeProgressData.get(server.overworld()).importFor(owner, nap.narrative());
