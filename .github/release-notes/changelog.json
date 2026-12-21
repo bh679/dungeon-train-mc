@@ -49901,6 +49901,106 @@
       "released": true,
       "released_in": "v0.2640.0",
       "released_at": "2026-12-21T07:28:26Z"
+    },
+    {
+      "id": "disposable-camera-newer-exposure",
+      "version": "0.2644.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Disposable cameras work with newer Exposure versions",
+      "summary": "Taking a photo with a disposable camera now works whichever recent version of the Exposure mod you have installed.",
+      "highlights": [],
+      "pr": 3569,
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2646.0",
+      "released_at": "2026-12-21T09:57:59Z"
+    },
+    {
+      "id": "dungeon-chest-faster-price-drop",
+      "version": "0.2642.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Dungeon Chest gear gets cheaper sooner",
+      "summary": "The price of taking gear out of your Dungeon Chest early now drops much faster as you travel.",
+      "highlights": [],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2646.0",
+      "released_at": "2026-12-21T09:57:59Z"
+    },
+    {
+      "id": "save-fix-reopened-runs",
+      "version": "0.2646.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Save fix",
+      "summary": "If your game closes in the middle of a run, reopening it now carries on properly.",
+      "highlights": [],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2646.0",
+      "released_at": "2026-12-21T09:57:59Z"
+    },
+    {
+      "id": "save-list-button-gone",
+      "version": "0.2641.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Main menu tidy-up",
+      "summary": "The save list button is gone from the main menu.",
+      "highlights": [],
+      "pr": 3565,
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2646.0",
+      "released_at": "2026-12-21T09:57:59Z"
+    },
+    {
+      "id": "tribute-room-unlock-menu",
+      "version": "0.2645.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Unlock perks from the tribute room",
+      "summary": "Opening the perks menu in the tribute room after you die now shows the menu for unlocking perks.",
+      "highlights": [
+        "Works from the perks key, the pause menu and the advancements screen.",
+        "The exit button sits beside Skip."
+      ],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2646.0",
+      "released_at": "2026-12-21T09:57:59Z"
+    },
+    {
+      "id": "tribute-rooms-safer",
+      "version": "0.2643.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Tribute rooms are safer",
+      "summary": "Tribute rooms are now looked after better.",
+      "highlights": [],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2646.0",
+      "released_at": "2026-12-21T09:57:59Z"
     }
   ]
 }
