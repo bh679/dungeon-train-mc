@@ -50066,6 +50066,43 @@
       "released": true,
       "released_in": "v0.2650.0",
       "released_at": "2026-12-21T12:39:19Z"
+    },
+    {
+      "id": "archive-bot-perk-reset",
+      "version": "0.2652.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Reset your perks",
+      "summary": "Changed your mind about your perks? Archive Bots can now reset them and give you every Advancement Point back.",
+      "highlights": [
+        "Bots ask for Cosmic Apples and a mix of books. The more points you have used, the more they want.",
+        "What you hand in is remembered between runs, and counts at any Archive Bot."
+      ],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2652.0",
+      "released_at": "2026-12-21T12:58:42Z",
+      "pr": 3577
+    },
+    {
+      "id": "dungeon-chest-material-prices",
+      "version": "0.2651.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Dungeon Chest prices go by material",
+      "summary": "What gear is made of now sets how cheaply you can take it out of your Dungeon Chest early. Wood and leather are the cheapest for what they're worth, netherite the dearest. Elytra can't be stored.",
+      "highlights": [],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2652.0",
+      "released_at": "2026-12-21T12:58:42Z"
     }
   ]
 }
