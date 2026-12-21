@@ -88,9 +88,10 @@ public final class RelayOutbox {
     /** Paths whose POST carries the player's proof when there is one ({@link RequestProof}), added as it is sent. */
     static final Set<String> PROOF_PATHS = Set.of(
             "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack", "/chest/change",
-            InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH);
+            InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH, RoomRestoreClient.ACK_PATH);
     /** Paths whose 403 means "send it with a proof": held for a later try, not dropped. */
-    static final Set<String> HELD_ON_403_PATHS = Set.of(InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH);
+    static final Set<String> HELD_ON_403_PATHS = Set.of(InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH,
+            RoomRestoreClient.ACK_PATH);
     private static final String BATCH_PATH = "/telemetry/batch";
     /** Batch-POST statuses that mean "this relay can't take the batch" → deliver the items individually. */
     private static final Set<Integer> BATCH_FALLBACK_STATUSES = Set.of(404, 405, 413, 501);
