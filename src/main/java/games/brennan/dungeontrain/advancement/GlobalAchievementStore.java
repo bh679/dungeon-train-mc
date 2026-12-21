@@ -171,13 +171,21 @@ public final class GlobalAchievementStore {
     public static final String SHARED = "shared";
 
     /**
-     * Every partition a player can have a file for — the four difficulties, {@link #SHARED} and the
-     * perks test profile ({@link games.brennan.dungeonperks.perks.PerksGate#TEST_PROFILE}), so a
+     * What the player had earned before each advancement reset, on any difficulty
+     * ({@link KeptAdvancements}). Counted for perk points, never replayed onto the tree.
+     */
+    public static final String KEPT = "kept";
+    /** {@link #KEPT} for perks test worlds, which no real count ever reads. */
+    public static final String TEST_KEPT = PerksGate.TEST_PROFILE + "_kept";
+
+    /**
+     * Every partition a player can have a file for — the four difficulties, {@link #SHARED}, the kept
+     * lists ({@link #KEPT}, {@link #TEST_KEPT}) and the perks test profile ({@link games.brennan.dungeonperks.perks.PerksGate#TEST_PROFILE}), so a
      * revocation or a profile reset reaches that one too.
      */
     private static final List<String> ALL_PARTITIONS = Stream.concat(
         Arrays.stream(Difficulty.values()).map(DifficultyPartition::keyFor),
-        Stream.of(SHARED, games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE)).toList();
+        Stream.of(SHARED, KEPT, TEST_KEPT, PerksGate.TEST_PROFILE)).toList();
 
     private GlobalAchievementStore() {}
 
@@ -464,9 +472,22 @@ public final class GlobalAchievementStore {
         return true;
     }
 
-    /** Empty the perks Test profile, and only that one: every other profile is left as it is. */
+    /**
+     * Add everything {@code from} holds to {@code to}, earned as earned and on trust as on trust. The
+     * editor tab's ids stay behind: every profile already shares them.
+     *
+     * @return the number of ids {@code to} gained
+     */
+    static synchronized int copyInto(UUID playerUuid, String from, String to) {
+        Profile source = cached(new Key(playerUuid, from));
+        return appendAll(playerUuid, to, source.granted().stream().filter(id -> !isShared(id)).toList())
+            + appendAllAbsorbed(playerUuid, to, source.absorbed().stream().filter(id -> !isShared(id)).toList());
+    }
+
+    /** Empty the perks Test profile and its kept list, and only those: every other profile is left as it is. */
     static synchronized void clearTest(UUID playerUuid) {
         store(new Key(playerUuid, PerksGate.TEST_PROFILE), Profile.EMPTY);
+        store(new Key(playerUuid, TEST_KEPT), Profile.EMPTY);
     }
 
     /**

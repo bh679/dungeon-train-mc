@@ -28,4 +28,18 @@ class TributeRoomLotteryTest {
         for (int pair = 0; pair < 600; pair += 3) seen.add(TributeRoomLottery.pick(7L, pair, owners));
         assertEquals(owners.size(), seen.size(), "every owner's room turns up somewhere on the line");
     }
+
+    @Test
+    void threeInFourAreStrangersForAPlayerOnTheirOwn() {
+        assertEquals(0.75, strangers(1), 0.03);
+        assertEquals(0.25, strangers(9), 0.03, "a server's own rooms count one share each");
+        assertEquals(1.0, strangers(0), "nobody's here to stand instead");
+        assertEquals(TributeRoomLottery.isStranger(5L, 12, 1), TributeRoomLottery.isStranger(5L, 12, 1));
+    }
+
+    private static double strangers(int localRooms) {
+        int n = 0;
+        for (int pair = 0; pair < 6000; pair++) if (TributeRoomLottery.isStranger(99L, pair, localRooms)) n++;
+        return n / 6000.0;
+    }
 }

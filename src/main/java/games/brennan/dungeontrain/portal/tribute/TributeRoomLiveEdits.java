@@ -60,7 +60,7 @@ public final class TributeRoomLiveEdits {
 
     /** Whether {@code player} may build in {@code standing}: it is their room, stood from the key their run saves under. */
     public static boolean isOwner(ServerLevel level, ServerPlayer player, TributeRoomRegistry.Standing standing) {
-        return standing != null && !standing.owner().isEmpty()
+        return standing != null && !standing.found() && !standing.owner().isEmpty()
             && standing.owner().equals(TributeRoomStore.dashless(player.getUUID()))
             && standing.key().equals(TributeRoomKeys.keyFor(level, player));
     }

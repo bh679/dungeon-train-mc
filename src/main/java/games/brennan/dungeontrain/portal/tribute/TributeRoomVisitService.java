@@ -216,6 +216,17 @@ public final class TributeRoomVisitService {
             PortalStructure.NO_SALT, blob);
     }
 
+    /** Whether {@code owner}'s room is being stood, stands for a visit (theirs or anybody's), or is being cleared. */
+    static boolean isInUse(UUID owner) {
+        if (JOBS.containsKey(owner) || PREPARED.containsKey(owner) || RESUMING.containsKey(owner)
+            || TributeRoomVisitSessions.isVisiting(owner)) return true;
+        String id = TributeRoomStore.dashless(owner);
+        if (TributeRoomVisitSessions.all().stream().anyMatch(s -> s.blob().owner().equals(id))) return true;
+        synchronized (SWEEPS) {
+            return SWEEPS.stream().anyMatch(s -> s.player().equals(owner));
+        }
+    }
+
     /** Every slot a visit, a room stood ahead, a room standing or a sweep still holds. */
     private static Set<Integer> takenSlots() {
         Set<Integer> taken = new java.util.HashSet<>(TributeRoomVisitSessions.takenSlots());

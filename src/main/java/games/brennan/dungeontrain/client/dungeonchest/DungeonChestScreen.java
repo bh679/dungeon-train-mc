@@ -59,6 +59,8 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     /** Above an item and its count, below the tooltip and what is held. */
     private static final int ABOVE_ITEM = 200;
+    /** The dot in the emerald count: its size, how far below the digits' top it sits, and the text's colours. */
+    private static final int DOT_SIZE = 2, DOT_DROP = 4, WHITE = 0xFFFFFFFF, DOT_SHADOW = 0xFF3F3F3F;
 
     private PageButton back;
     private PageButton forward;
@@ -212,9 +214,24 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         if (count == null && DungeonChestMenu.isEmeraldSlot(slot) && stack.getCount() > 1) {
             count = shortCount(stack.getCount());
         }
-        super.renderSlotContents(graphics, stack, slot, count);
+        int dot = countString == null && count != null ? count.indexOf('.') : -1;
+        // An empty count: the item is drawn without one.
+        super.renderSlotContents(graphics, stack, slot, dot < 0 ? count : "");
+        if (dot >= 0) renderDottedCount(graphics, slot, count.substring(0, dot), count.substring(dot + 1));
         int chestSlot = DungeonChestMenu.chestSlot(slot);
         if (chestSlot >= 0 && menu.price(chestSlot) > 0) renderPrice(graphics, slot, menu.price(chestSlot));
+    }
+
+    /** A count like 1.7k with a big raised dot: the font's own is lost in the slot's white edge, and reads as 17k. */
+    private void renderDottedCount(GuiGraphics graphics, Slot slot, String whole, String rest) {
+        int restX = slot.x + 17 - font.width(rest), dotX = restX - DOT_SIZE, y = slot.y + 9, dotY = y + DOT_DROP;
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, ABOVE_ITEM);
+        graphics.fill(dotX + 1, dotY + 1, dotX + 1 + DOT_SIZE, dotY + 1 + DOT_SIZE, DOT_SHADOW);
+        graphics.fill(dotX, dotY, dotX + DOT_SIZE, dotY + DOT_SIZE, WHITE);
+        graphics.drawString(font, whole, dotX - font.width(whole), y, WHITE);
+        graphics.drawString(font, rest, restX, y, WHITE);
+        graphics.pose().popPose();
     }
 
     /** Greys an item above the player's level and writes what it costs to take now. */

@@ -25,6 +25,10 @@
               "name": "Book Author Chat"
             },
             {
+              "id": "share-tribute-room",
+              "name": "Share My Tribute Room"
+            },
+            {
               "id": "update-notice-chat",
               "name": "New Version Chat"
             },

@@ -124,11 +124,11 @@ final class ClientOptionsTabTest {
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: one hundred rows (five repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: one hundred and one rows (five repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(100, rows.size());
+        assertEquals(101, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -163,6 +163,7 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.POLITICAL_FILTER,
                         ClientOptionsTab.Row.DEV_CHAT,
                         ClientOptionsTab.Row.BOOK_AUTHOR_CHAT,
+                        ClientOptionsTab.Row.SHARE_TRIBUTE_ROOM,
                         ClientOptionsTab.Row.UPDATE_NOTICE_CHAT,
                         ClientOptionsTab.Row.EVENT_REMINDERS,
                         ClientOptionsTab.Row.PROTECT_OWN_PETS,
@@ -262,7 +263,7 @@ final class ClientOptionsTabTest {
 
         // 98 rows (section titles and the perks-only Perk effects, Sky edge, Star layout and Faster sky included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(112, rows.size());
+        assertEquals(113, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }

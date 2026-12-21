@@ -37,10 +37,10 @@ final class ChestAccessSourceScanTest {
         Map.entry("player/EnderChestExpansion.java", 4), Map.entry("player/EnderChestRestore.java", 1),
         Map.entry("player/LoseAllOnDeath.java", 3), Map.entry("portal/tribute/TributeVisitRestore.java", 2),
         Map.entry("provenance/HackSweep.java", 1), Map.entry("provenance/HackedFlagSweep.java", 1),
-        Map.entry("tribute/TributeHopperCapabilities.java", 1), Map.entry("cheat/ReopenedEnderChest.java", 2),
+        Map.entry("tribute/TributeHopperCapabilities.java", 1),
         Map.entry("trainperks/LiveCopy.java", 1),
         // EnderChestCommit.writeAs holds other contents only while they are written, and puts the same stacks back.
-        Map.entry("player/EnderChestCommit.java", 4),
+        Map.entry("player/EnderChestCommit.java", 5),
         // Readers.
         Map.entry("backup/PlayerBackupEvents.java", 2),
         Map.entry("event/LiveEyeLootResolver.java", 1), Map.entry("player/FreePlayEnderChestMenu.java", 1),

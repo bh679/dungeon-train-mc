@@ -207,7 +207,7 @@ public final class PlayerMobPhotoGoal extends Goal {
     private void raiseViewfinder() {
         ItemStack camera = mob.getMainHandItem();
         if (viewfinderUp || !(camera.getItem() instanceof CameraItem item) || !(mob instanceof CameraOperator operator)) return;
-        item.activate(mob, camera);
+        ExposureViewfinder.raise(mob, item, camera);
         CameraInHand inHand = new CameraInHand(holder, item.getOrCreateId(camera), InteractionHand.MAIN_HAND);
         operator.setActiveExposureCamera(inHand);
         Packets.sendToClients(inHand.createSyncPacket(), this::tracks);
@@ -220,7 +220,7 @@ public final class PlayerMobPhotoGoal extends Goal {
         viewfinderUp = false;
         ItemStack camera = mob.getMainHandItem();
         if (camera.getItem() instanceof CameraItem item && item.isActive(camera)) {
-            item.deactivate(mob, camera);
+            ExposureViewfinder.lower(mob, item, camera);
         }
         if (mob instanceof CameraOperator operator) operator.removeActiveExposureCamera();
         Packets.sendToClients(new ActiveCameraRemoveS2CP(mob.getId()), this::tracks);

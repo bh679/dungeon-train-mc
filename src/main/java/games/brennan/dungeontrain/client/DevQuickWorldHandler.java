@@ -56,7 +56,8 @@ import java.util.function.Function;
  * the vanilla Singleplayer slot and toggles their visibility based on
  * {@link VersionInfo#BRANCH} + Shift modifier. Vanilla Singleplayer is always
  * hidden — the ⚙ icon is the single entry point into {@link SelectWorldScreen},
- * and it is revealed by holding Shift rather than shown outright.
+ * and it is shown only to players the relay allows it ({@link PlayerPermissions#SAVE_LIST}),
+ * while they hold Shift.
  *
  * <p>Visibility matrix:</p>
  * <pre>
@@ -68,10 +69,8 @@ import java.util.function.Function;
  *   dev    | yes   | [ New World (survival, DT preset) | ⚙ world list ]
  * </pre>
  *
- * <p>The world list is a rare errand — a player starts a fresh run far more often than they
- * return to an old save — so the unlabelled cog is not worth a permanent slot on the menu. It
- * sits behind Shift, the same modifier that reveals the Train Builder on the row below, and the
- * survival New World button takes the freed width when it is hidden.</p>
+ * <p>The ⚙ is there only for a player allowed it on the dashboard; for everyone else the survival
+ * New World button takes its width, with or without Shift.</p>
  *
  * <p>For an approved perks tester, until perks launch, Shift also makes the survival New World start their
  * live runs with perks on; see {@code trainperks.EarlyPerks}.</p>
@@ -194,6 +193,7 @@ public final class DevQuickWorldHandler {
         Button settingsIcon = buildSettingsIcon(
                 spX + wideW + GAP, spY, iconW, spH, titleScreen);
 
+        PlayerPermissions.refresh();
         // Approved perks testers start their live runs with perks on by holding Shift.
         games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
         games.brennan.dungeontrain.trainperks.EarlyPerks.setLocalPlayer(
@@ -244,13 +244,16 @@ public final class DevQuickWorldHandler {
 
     /**
      * One read of the Shift key drives both decisions in a frame: which New World row shows, and
-     * whether the ⚙ world-list icon is revealed beside it.
+     * whether the ⚙ world-list icon is revealed beside it, for a player allowed it.
      */
     private static void applyVisibility() {
         boolean shift = Screen.hasShiftDown();
         // Holding Shift is asking for perks: check again if the answer is due (it is rate
         // limited, so most frames do nothing). A player who linked Discord here sees it appear.
-        if (shift) games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
+        if (shift) {
+            games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
+            PlayerPermissions.refresh();
+        }
         applyVisibility(currentMode(shift), shift);
     }
 
@@ -270,9 +273,8 @@ public final class DevQuickWorldHandler {
         // on main builds or behind the shift modifier.
         perf.visible = !showRow;
         survival.visible = showRow;
-        // The world list is Shift-only. On main that is the whole gating; on dev the survival row
-        // is behind Shift anyway, so the cog rides in with it exactly as before.
-        boolean showSettings = showRow && shift;
+        // The world list needs Shift and the relay's say-so for this player, on dev builds too.
+        boolean showSettings = showRow && shift && PlayerPermissions.has(PlayerPermissions.SAVE_LIST);
         settings.visible = showSettings;
         // New World absorbs the cog's square when it is hidden, so the row reads as one finished
         // button rather than a button with a hole next to it. Both edges are derived from the cog's
