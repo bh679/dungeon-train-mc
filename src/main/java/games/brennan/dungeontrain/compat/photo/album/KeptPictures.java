@@ -35,6 +35,11 @@ public final class KeptPictures {
         return StashPhotoStore.get().image(hash).or(() -> StashPhotoStore.carried().image(hash));
     }
 
+    /** Keep {@code png} under {@code hash}, as a photo saved on this computer is. False when it was not. */
+    public static boolean keep(String hash, byte[] png) {
+        return StashPhotoStore.get().put(hash, png);
+    }
+
     private static int collect(Tag tag, TreeSet<String> hashes) {
         int unknown = 0;
         if (tag instanceof ListTag list) {

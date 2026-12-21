@@ -82,6 +82,11 @@ public final class TributeRoomRegistry {
         STANDING.remove(pairKey);
     }
 
+    /** Whether a room of {@code owner} (dashless) stands anywhere on the train. */
+    static boolean isStanding(String owner) {
+        return STANDING.values().stream().anyMatch(s -> s.owner().equals(owner));
+    }
+
     /** The room standing for {@code pairKey}, or null. */
     @Nullable
     public static Standing byPair(int pairKey) {

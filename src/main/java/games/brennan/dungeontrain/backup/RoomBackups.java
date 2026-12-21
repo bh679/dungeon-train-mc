@@ -88,6 +88,11 @@ public final class RoomBackups {
         return INSTANCE;
     }
 
+    /** This game folder's id, as its rooms are filed under on the relay. */
+    public String place() {
+        return ledger.place();
+    }
+
     /** {@code player}'s answer on internet features, known a moment after they join. With a yes, their rooms go up. */
     public void consent(UUID player, String name, boolean hosted, boolean granted) {
         if (!granted) {

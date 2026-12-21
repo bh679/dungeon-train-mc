@@ -76,6 +76,11 @@ public final class TributeVisitRecordStore {
         return list().stream().anyMatch(f -> name(f).startsWith(player + ".") && name(f).endsWith(SUFFIX));
     }
 
+    /** Whether {@code player} has a record under {@code key} waiting to be put back. */
+    boolean has(UUID player, String key) {
+        return Files.isRegularFile(file(player, key));
+    }
+
     /** Whether a record, waiting or already put back, holds what {@code player} carried in {@code world}. */
     boolean holdsItemsFrom(UUID player, String world) {
         return list().stream().filter(f -> name(f).endsWith(SUFFIX) || name(f).endsWith(RESTORED))
