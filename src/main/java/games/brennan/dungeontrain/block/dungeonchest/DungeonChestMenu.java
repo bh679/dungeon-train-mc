@@ -163,7 +163,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         if (profile != null && inventory.player instanceof ServerPlayer sp) startLife(sp);
     }
 
-    private static SimpleContainer holding(DungeonChestStore.Chest kept) {
+    /** The slots' own copies of {@code kept}'s stacks: a shared one, changed in a slot, would never count as unsaved. */
+    static SimpleContainer holding(DungeonChestStore.Chest kept) {
         SimpleContainer chest = new SimpleContainer(CHEST_SLOTS);
         for (int i = 0; i < CHEST_SLOTS; i++) chest.setItem(i, kept.items().get(i).copy());
         return chest;
@@ -524,12 +525,16 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     private boolean isSaved(DungeonChestStore.Chest now) {
-        return now.emeralds() == lastSaved.emeralds() && now.sets() == lastSaved.sets()
-            && now.shown() == lastSaved.shown() && now.lives().equals(lastSaved.lives())
-            && sameStacks(now.items(), lastSaved.items());
+        return sameChest(now, lastSaved);
     }
 
-    private static List<ItemStack> contents(Container container) {
+    /** Whether {@code a} and {@code b} hold the same, down to each stack's count. */
+    static boolean sameChest(DungeonChestStore.Chest a, DungeonChestStore.Chest b) {
+        return a.emeralds() == b.emeralds() && a.sets() == b.sets() && a.shown() == b.shown()
+            && a.lives().equals(b.lives()) && sameStacks(a.items(), b.items());
+    }
+
+    static List<ItemStack> contents(Container container) {
         List<ItemStack> out = new ArrayList<>(container.getContainerSize());
         for (int i = 0; i < container.getContainerSize(); i++) out.add(container.getItem(i).copy());
         return out;
