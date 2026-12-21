@@ -49783,6 +49783,22 @@
       "released": true,
       "released_in": "v0.2631.0",
       "released_at": "2026-12-20T18:09:30Z"
+    },
+    {
+      "id": "echo-remembers-whole-run",
+      "version": "0.2632.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Your echo remembers the whole run",
+      "summary": "Rest partway through a run and your echo still takes after everything you did before it, not just what came after.",
+      "highlights": [],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2633.0",
+      "released_at": "2026-12-21T03:24:53Z"
     }
   ]
 }
