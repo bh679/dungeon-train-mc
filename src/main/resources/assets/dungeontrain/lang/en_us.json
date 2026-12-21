@@ -7515,6 +7515,7 @@
   "gui.dungeontrain.archive.reads.empty": "Books you read will be listed here.",
   "gui.dungeontrain.archive.reads.by": "by %s",
   "gui.dungeontrain.archive.reset.used": "Points used: %s",
+  "gui.dungeontrain.archive.reset.apples": "Cosmic Apples",
   "gui.dungeontrain.archive.reset.books": "Books",
   "gui.dungeontrain.archive.reset.give": "Give these to any Archive Bot.",
   "gui.dungeontrain.archive.reset.paid": "Paid in full.",

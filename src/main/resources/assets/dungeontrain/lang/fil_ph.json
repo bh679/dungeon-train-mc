@@ -7442,6 +7442,7 @@
   "gui.dungeontrain.archive.reads.empty": "Dito ililista ang mga aklat na nabasa mo.",
   "gui.dungeontrain.archive.reads.by": "ni %s",
   "gui.dungeontrain.archive.reset.used": "Nagamit na puntos: %s",
+  "gui.dungeontrain.archive.reset.apples": "Mga Cosmic Apple",
   "gui.dungeontrain.archive.reset.books": "Mga aklat",
   "gui.dungeontrain.archive.reset.give": "Ibigay ang mga ito sa kahit anong Archive Bot.",
   "gui.dungeontrain.archive.reset.paid": "Bayad na lahat.",

@@ -7442,6 +7442,7 @@
   "gui.dungeontrain.archive.reads.empty": "Buku yang kamu baca akan tercantum di sini.",
   "gui.dungeontrain.archive.reads.by": "oleh %s",
   "gui.dungeontrain.archive.reset.used": "Poin terpakai: %s",
+  "gui.dungeontrain.archive.reset.apples": "Apel Kosmik",
   "gui.dungeontrain.archive.reset.books": "Buku",
   "gui.dungeontrain.archive.reset.give": "Berikan ini ke Robot Arsip mana pun.",
   "gui.dungeontrain.archive.reset.paid": "Lunas.",

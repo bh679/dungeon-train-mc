@@ -59,7 +59,7 @@ final class ArchiveResetView {
     private static void apples(ArchiveCanvas c, int x, int y, int w, ArchiveState.Reset r) {
         String count = r.apples() + " / " + r.applesNeed();
         int cw = c.width(count, 0.7f);
-        c.fitted(ArchiveCanvas.tr("item.dungeontrain.cosmic_apple"), x, y, 0.7f, w - cw - 4, ArchiveCanvas.AMBER);
+        c.fitted(ArchiveCanvas.tr(K + "apples"), x, y, 0.7f, w - cw - 4, ArchiveCanvas.AMBER);
         c.text(count, x + w - cw, y, 0.7f, r.apples() >= r.applesNeed() ? ArchiveCanvas.AMBER : ArchiveCanvas.MID);
         c.box(x, y + 8, w, 5, ArchiveCanvas.SHADOW);
         float part = r.applesNeed() <= 0 ? 0 : Math.min(1f, r.apples() / (float) r.applesNeed());

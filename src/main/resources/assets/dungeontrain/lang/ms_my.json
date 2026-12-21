@@ -7442,6 +7442,7 @@
   "gui.dungeontrain.archive.reads.empty": "Buku yang anda baca akan disenaraikan di sini.",
   "gui.dungeontrain.archive.reads.by": "oleh %s",
   "gui.dungeontrain.archive.reset.used": "Mata digunakan: %s",
+  "gui.dungeontrain.archive.reset.apples": "Epal Kosmik",
   "gui.dungeontrain.archive.reset.books": "Buku",
   "gui.dungeontrain.archive.reset.give": "Berikan ini kepada mana-mana Robot Arkib.",
   "gui.dungeontrain.archive.reset.paid": "Dibayar penuh.",

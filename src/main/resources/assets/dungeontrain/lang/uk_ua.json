@@ -7591,6 +7591,7 @@
   "gui.dungeontrain.archive.reads.empty": "Тут з'являться книжки, які ти прочитаєш.",
   "gui.dungeontrain.archive.reads.by": "автор: %s",
   "gui.dungeontrain.archive.reset.used": "Витрачено очок: %s",
+  "gui.dungeontrain.archive.reset.apples": "Космічні яблука",
   "gui.dungeontrain.archive.reset.books": "Книги",
   "gui.dungeontrain.archive.reset.give": "Віддайте це будь-якому роботу-архіваріусу.",
   "gui.dungeontrain.archive.reset.paid": "Сплачено повністю.",

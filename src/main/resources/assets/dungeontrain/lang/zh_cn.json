@@ -7456,6 +7456,7 @@
   "gui.dungeontrain.archive.reads.empty": "你读过的书会列在这里。",
   "gui.dungeontrain.archive.reads.by": "作者：%s",
   "gui.dungeontrain.archive.reset.used": "已用点数：%s",
+  "gui.dungeontrain.archive.reset.apples": "宇宙苹果",
   "gui.dungeontrain.archive.reset.books": "书",
   "gui.dungeontrain.archive.reset.give": "把这些交给任意一个档案机器人。",
   "gui.dungeontrain.archive.reset.paid": "已全部付清。",

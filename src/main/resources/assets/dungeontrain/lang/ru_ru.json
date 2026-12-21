@@ -7594,6 +7594,7 @@
   "gui.dungeontrain.archive.reads.empty": "Здесь появятся прочитанные тобой книги.",
   "gui.dungeontrain.archive.reads.by": "автор: %s",
   "gui.dungeontrain.archive.reset.used": "Потрачено очков: %s",
+  "gui.dungeontrain.archive.reset.apples": "Космические яблоки",
   "gui.dungeontrain.archive.reset.books": "Книги",
   "gui.dungeontrain.archive.reset.give": "Отдайте это любому роботу-архивисту.",
   "gui.dungeontrain.archive.reset.paid": "Оплачено полностью.",

@@ -7442,6 +7442,7 @@
   "gui.dungeontrain.archive.reads.empty": "หนังสือที่คุณอ่านจะแสดงที่นี่",
   "gui.dungeontrain.archive.reads.by": "โดย %s",
   "gui.dungeontrain.archive.reset.used": "แต้มที่ใช้ไป: %s",
+  "gui.dungeontrain.archive.reset.apples": "แอปเปิลจักรวาล",
   "gui.dungeontrain.archive.reset.books": "หนังสือ",
   "gui.dungeontrain.archive.reset.give": "ให้สิ่งเหล่านี้แก่หุ่นยนต์บรรณารักษ์ตัวใดก็ได้",
   "gui.dungeontrain.archive.reset.paid": "จ่ายครบแล้ว",
