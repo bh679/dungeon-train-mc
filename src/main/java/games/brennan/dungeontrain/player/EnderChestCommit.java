@@ -22,6 +22,7 @@ import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
@@ -42,8 +43,7 @@ import java.util.UUID;
  *
  * <p>The order is the Dungeon Chest's: what left the chest leaves its file, then the inventory is saved, then
  * the chest is written whole (by EnderChestPersistence itself). On a tribute visit the visit's record already
- * covers both, so this stands aside. Runs after {@code ReopenedEnderChest}, which decides what the chest may
- * hold. Server thread only.</p>
+ * covers both, so this stands aside. Server thread only.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class EnderChestCommit {
@@ -117,6 +117,15 @@ public final class EnderChestCommit {
         if (!OwnerSave.write(player)) {
             LOGGER.warn("[DungeonTrain] Ender Chest: {}'s inventory didn't reach level.dat first", player.getGameProfile().getName());
         }
+    }
+
+    /** What was moved on the chest's own screen is on disk as it closes, not at the next autosave. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onMenuClosed(PlayerContainerEvent.Close event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.hasDisconnected()) return;
+        Container chest = player.getEnderChestInventory();
+        if (event.getContainer().slots.stream().noneMatch(slot -> slot.container == chest)) return;
+        if (changed(player)) MarketSave.now(player);
     }
 
     /** EnderChestPersistence writes the chest as the player leaves, before the game saves them. */

@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.chest;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,10 +11,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * When a player's Ender Chest is checked. One handler does both checks of a moment, in order: first
- * {@link ChestGuard} (did anything change it that shouldn't), then {@link ReopenedEnderChest} (may it hold
- * what the player put in). Both must be done before EnderChestPersistence writes it (NORMAL, LOW for a game
- * mode), so they run at HIGHEST.
+ * When a player's Ender Chest is checked ({@link ChestGuard}: did anything change it that shouldn't). That must
+ * be done before EnderChestPersistence writes it (NORMAL, LOW for a game mode), so it runs at HIGHEST.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class ChestSequence {
@@ -51,7 +48,6 @@ public final class ChestSequence {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         beforeWrite(player, "logout");
-        ReopenedEnderChest.forget(player);
         ChestReports.send(player);
     }
 
@@ -98,7 +94,7 @@ public final class ChestSequence {
     }
 
     private static void beforeWrite(ServerPlayer player, String why) {
-        ChestWrites.write(player, why, () -> ReopenedEnderChest.commit(player));
+        ChestGuard.verify(player, why);
         ChestWrites.aboutToSave(player);
     }
 }
