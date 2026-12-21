@@ -21,7 +21,7 @@ class DungeonChestEmeraldsTest {
 
     /** The bank plus what came out, in emeralds. */
     private static long worth(DungeonChestEmeralds.Taken t) {
-        long out = t.out().is(Items.DIAMOND_BLOCK)
+        long out = t.out().is(Items.EMERALD_BLOCK)
             ? (long) t.out().getCount() * DungeonChestEmeralds.EMERALDS_PER_BLOCK
             : t.out().getCount();
         return t.bank() + out;
@@ -41,21 +41,27 @@ class DungeonChestEmeraldsTest {
     }
 
     @Test
-    void moreThanAStackComesOutAsDiamondBlocks() {
+    void moreThanAStackComesOutAsEmeraldBlocks() {
         var half = DungeonChestEmeralds.take(200, 100);
-        assertTrue(half.out().is(Items.DIAMOND_BLOCK));
+        assertTrue(half.out().is(Items.EMERALD_BLOCK));
         assertEquals(11, half.out().getCount(), "100 emeralds pay for 11 blocks");
         assertEquals(200 - 99, half.bank(), "the odd emerald stays banked");
         assertEquals(200, worth(half));
     }
 
     @Test
-    void diamondBlocksStopAtAStack() {
+    void emeraldBlocksStopAtAStack() {
         var all = DungeonChestEmeralds.take(30_000, 30_000);
-        assertTrue(all.out().is(Items.DIAMOND_BLOCK));
+        assertTrue(all.out().is(Items.EMERALD_BLOCK));
         assertEquals(64, all.out().getCount());
         assertEquals(30_000 - 64 * 9, all.bank());
         assertEquals(30_000, worth(all));
+    }
+
+    @Test
+    void blocksTakenAndPutBackLeaveTheSameCount() {
+        var t = DungeonChestEmeralds.take(1000, 1000);
+        assertEquals(1000, t.bank() + DungeonChestEmeralds.worth(t.out()));
     }
 
     @Test
