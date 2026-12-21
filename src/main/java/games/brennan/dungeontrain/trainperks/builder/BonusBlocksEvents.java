@@ -45,16 +45,17 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Hands out <b>Bonus Blocks</b> ({@link BonusBlocks}): once a second, each player with the perk who
- * is at least a carriage away from another player's drifting carriage gets their share of its blocks
- * put in its one Bonus Blocks chest, once per carriage per life.
+ * is at least a carriage away from a drifting carriage gets their share of its blocks put in its one
+ * Bonus Blocks chest, once per carriage per life. New, returning and other players' carriages all
+ * count; one the player made this life by setting an engine down does not ({@link #markMade}).
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class BonusBlocksEvents {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int PERIOD_TICKS = 20;
-    /** Every kind a carriage could hand out, most counted first, by relay id; kept for the session. */
-    private static final Map<Integer, List<Block>> PALETTES = new ConcurrentHashMap<>();
+    /** Every kind a carriage could hand out, most counted first, by {@link BonusBlocks#carriageKey}; kept for the session. */
+    private static final Map<String, List<Block>> PALETTES = new ConcurrentHashMap<>();
     private static final int PALETTE_KEEP = 128;
 
     private BonusBlocksEvents() {}
@@ -92,6 +93,17 @@ public final class BonusBlocksEvents {
         BonusBlocksContext.expectBreak(inst.subLevelId, pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** {@code player} made this drifting carriage by setting an engine down: no share from it this life. */
+    public static void markMade(ServerPlayer player, SharedCarriageRegistry.Instance inst) {
+        markSpent(player, BonusBlocks.carriageKey(inst.nameId(), inst.relayId()));
+    }
+
+    private static void markSpent(ServerPlayer player, String key) {
+        List<String> spent = player.getData(ModDataAttachments.BONUS_BLOCKS_LIFE.get());
+        List<String> updated = BonusBlocks.withSpent(spent, key);
+        if (updated != spent) player.setData(ModDataAttachments.BONUS_BLOCKS_LIFE.get(), updated);
+    }
+
     private static Map<UUID, ManagedShip> shipsOf(ServerLevel level) {
         Map<UUID, ManagedShip> out = new HashMap<>();
         for (Trains.Carriage c : Trains.allCarriages(level)) out.put(c.ship().subLevelId(), c.ship());
@@ -99,25 +111,16 @@ public final class BonusBlocksEvents {
     }
 
     private static void tick(ServerPlayer player, ServerLevel level, int rank, Map<UUID, ManagedShip> ships) {
-        List<String> had = player.getData(ModDataAttachments.BONUS_BLOCKS_LIFE.get());
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) {
-            if (!eligible(inst, level, player)) continue;
-            String id = String.valueOf(inst.relayId());
-            if (had.contains(id)) continue;
+            if (inst.level != level || inst.isCulled()) continue;
+            String key = BonusBlocks.carriageKey(inst.nameId(), inst.relayId());
+            if (key.isEmpty()) continue;
+            List<String> spent = player.getData(ModDataAttachments.BONUS_BLOCKS_LIFE.get());
+            if (BonusBlocks.isSpent(spent, inst.nameId(), inst.relayId())) continue;
             ManagedShip ship = ships.get(inst.subLevelId);
             if (ship == null || !isAway(player, ship, inst) || !isLoaded(level, inst)) continue;
-            if (give(player, level, inst, rank)) {
-                List<String> updated = new ArrayList<>(had);
-                updated.add(id);
-                had = List.copyOf(updated);
-                player.setData(ModDataAttachments.BONUS_BLOCKS_LIFE.get(), had);
-            }
+            if (give(player, level, inst, key, rank)) markSpent(player, key);
         }
-    }
-
-    private static boolean eligible(SharedCarriageRegistry.Instance inst, ServerLevel level, ServerPlayer player) {
-        return inst.level == level && !inst.isCulled() && inst.leasedFromPool && inst.relayId() != null
-            && !inst.isAuthoredBy(player.getUUID());
     }
 
     /** Outside the carriage and the one beside it, measured along the deck in the carriage's own frame. */
@@ -135,8 +138,9 @@ public final class BonusBlocksEvents {
     }
 
     /** Adds the player's share; true once the carriage has had its go for this life (even if nothing fitted). */
-    private static boolean give(ServerPlayer player, ServerLevel level, SharedCarriageRegistry.Instance inst, int rank) {
-        List<Block> palette = PALETTES.computeIfAbsent(inst.relayId(), k -> palette(level, inst));
+    private static boolean give(ServerPlayer player, ServerLevel level, SharedCarriageRegistry.Instance inst,
+                                String key, int rank) {
+        List<Block> palette = PALETTES.computeIfAbsent(key, k -> palette(level, inst));
         if (palette.isEmpty()) return true;
         ChestBlockEntity chest = BonusBlocksChest.find(level, inst);
         if (chest == null) chest = BonusBlocksChest.place(level, inst);
@@ -144,7 +148,7 @@ public final class BonusBlocksEvents {
         List<ItemStack> share = share(palette, rank, player.getRandom());
         int added = BonusBlocksChest.add(chest, share);
         LOGGER.debug("[DungeonTrain] Bonus Blocks: {} items of {} kinds for {} in drifting carriage {}",
-            added, share.size(), player.getGameProfile().getName(), inst.relayId());
+            added, share.size(), player.getGameProfile().getName(), key);
         return true;
     }
 
