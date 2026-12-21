@@ -80,12 +80,67 @@ class UncleanWorldTest {
     }
 
     @Test
-    void aRankedRunStaysRankedThoughReopeningPutsTheBadgeOn() throws Exception {
+    void aRankedRunStaysRankedHoweverOftenItIsReopened() {
         open(1, false);
-        assertFalse(open(2, false).getBoolean("wasFreePlay"));
-        wearBadge();
-        assertFalse(open(3, true).getBoolean("wasFreePlay"), "crashed again: that badge came from reopening");
+        for (int i = 2; i < 5; i++) assertFalse(open(i, false).getBoolean("wasFreePlay"));
         assertFalse(UncleanWorld.wasFreePlayRun(world, PLAYER));
+    }
+
+    @Test
+    void aRunThatTurnedFreePlayAfterAReopeningIsRememberedAtTheNext() throws Exception {
+        open(1, false);
+        open(2, false);
+        wearBadge();
+        assertTrue(UncleanWorld.wasFreePlayRun(world, PLAYER), "a crash rest sees it straight away");
+        assertTrue(open(3, true).getBoolean("wasFreePlay"));
+    }
+
+    @Test
+    void anOlderVersionsBadgeIsNotBelievedUntilTheWorldStopsProperly() throws Exception {
+        CompoundTag old = new CompoundTag();
+        old.putLong("since", 1);
+        Files.createDirectories(data());
+        NbtIo.writeCompressed(old, data().resolve(UncleanWorld.RECORD));
+        UncleanWorld.markUnfinished(world);
+        wearBadge();
+        assertFalse(UncleanWorld.wasFreePlayRun(world, PLAYER), "that version put it on every reopened world");
+        assertFalse(open(2, true).getBoolean("wasFreePlay"));
+        assertFalse(open(3, true).getBoolean("wasFreePlay"), "crashed before the badge could come off");
+        UncleanWorld.close(data());
+        assertTrue(UncleanWorld.wasFreePlayRun(world, PLAYER), "saved by this version, so it means something");
+    }
+
+    @Test
+    void onlyWhatHappenedOnTheOlderVersionCountsAsHeld() throws Exception {
+        CompoundTag old = new CompoundTag();
+        old.putLong("since", 100);
+        Files.createDirectories(data());
+        NbtIo.writeCompressed(old, data().resolve(UncleanWorld.RECORD));
+        open(200, false);
+        UncleanWorld.close(data());
+        CompoundTag now = open(300, false);
+        assertFalse(UncleanWorld.wasHeld(now, 99), "before it was reopened: a Ranked run's");
+        assertTrue(UncleanWorld.wasHeld(now, 150));
+        assertFalse(UncleanWorld.wasHeld(now, 200), "since the update it is Ranked again");
+        assertFalse(UncleanWorld.wasHeld(null, 150));
+    }
+
+    @Test
+    void aWorldFirstReopenedOnThisVersionWasNeverHeld() {
+        open(100, false);
+        CompoundTag now = open(200, false);
+        assertFalse(UncleanWorld.wasHeld(now, 250));
+    }
+
+    @Test
+    void anOlderVersionsFreePlayRunStaysFreePlay() throws Exception {
+        CompoundTag old = new CompoundTag();
+        old.putLong("since", 1);
+        old.putBoolean("wasFreePlay", true);
+        Files.createDirectories(data());
+        NbtIo.writeCompressed(old, data().resolve(UncleanWorld.RECORD));
+        assertTrue(open(2, false).getBoolean("wasFreePlay"));
+        assertTrue(UncleanWorld.wasFreePlayRun(world, PLAYER));
     }
 
     @Test

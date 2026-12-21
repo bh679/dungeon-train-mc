@@ -6892,8 +6892,6 @@
   "gui.dungeontrain.low_memory.ok": "Percebi",
   "gui.dungeontrain.low_memory.dont_show": "Não mostrar novamente",
   "chat.dungeontrain.free_play.cause.keep_inventory": "Neste mundo, «Manter inventário» está ligado.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Este mundo fechou sem guardar corretamente. O que levavas contigo ainda pode ir para o teu Baú de Ender.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "Isso veio de um mundo que não foi guardado corretamente, por isso não pode ir para o teu Baú de Ender.",
   "chat.dungeontrain.free_play.cause.server_command": "O servidor executou %s neste mundo.",
   "chat.dungeontrain.free_play.cause.world_setting": "Neste mundo, %s está mais fácil do que o normal.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Os teus ficheiros de progresso guardados foram alterados fora do jogo.",

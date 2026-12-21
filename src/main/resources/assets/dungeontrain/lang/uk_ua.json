@@ -293,8 +293,6 @@
   "chat.dungeontrain.free_play.ais_fix": "Натисни тут, щоб відновити стандартні налаштування, а потім перезапусти гру, щоб грати як звично.",
   "chat.dungeontrain.free_play.cause.portal_rate": "У цьому світі змінено частоту появи вимірних вагонів.",
   "chat.dungeontrain.free_play.cause.keep_inventory": "У цьому світі увімкнено збереження інвентарю.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Цей світ закрився, не зберігшись як слід. Те, що було при тобі, все ще можна покласти у твою скриню Краю.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "Це зі світу, який не зберігся як слід, тож у твою скриню Краю його не покласти.",
   "chat.dungeontrain.free_play.cause.server_command": "Сервер виконав %s у цьому світі.",
   "chat.dungeontrain.free_play.cause.world_setting": "У цьому світі %s налаштовано легше, ніж зазвичай.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Ваші збережені файли прогресу було змінено поза грою.",

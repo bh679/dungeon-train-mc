@@ -394,7 +394,7 @@ public final class CheatDetectionEvents {
                 Component.translatable("chat.dungeontrain.free_play.cause.custom_content_played"));
         }
         if (UncleanWorld.isWorldFreePlay()) {
-            // World-level: the game was closed without saving this world. Permanent, and no fix to offer.
+            // World-level: the run was already Free Play when this world closed without saving. Permanent.
             RunIntegrity.applyFreePlayEffect(player);
             RunIntegrity.sendFreePlayNotice(player, UncleanWorld.cause());
         }

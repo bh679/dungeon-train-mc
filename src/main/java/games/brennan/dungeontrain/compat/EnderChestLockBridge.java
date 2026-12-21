@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.compat;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
@@ -110,12 +109,10 @@ public final class EnderChestLockBridge {
     }
 
     /**
-     * Is {@code player} locked onto the Free Play Ender Chest? True for every cause of Free Play but one: in
-     * a world that never finished saving, and whose run was Ranked until then, they keep their own chest, which then takes only what they were
-     * carrying ({@link ReopenedEnderChest}).
+     * Is {@code player} locked onto the Free Play Ender Chest? True for every cause of Free Play.
      */
     public static boolean usesFreePlayChest(ServerPlayer player) {
-        return RunIntegrity.isFreePlayApartFromUncleanWorld(player);
+        return RunIntegrity.isCheated(player);
     }
 
     /** {@link #effectiveSlotKey} as it would be in game mode {@code gameMode}. */
@@ -157,9 +154,7 @@ public final class EnderChestLockBridge {
             return;
         }
         ChestWrites.swap(player, () -> {
-            ReopenedEnderChest.beforeSwap(player);
             EnderChestCommit.swap(player, () -> EnderChestStore.refreshSlot(player));
-            ReopenedEnderChest.rebase(player);
         });
     }
 

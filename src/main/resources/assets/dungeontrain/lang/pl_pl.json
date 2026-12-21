@@ -6962,8 +6962,6 @@
   "gui.dungeontrain.low_memory.ok": "Rozumiem",
   "gui.dungeontrain.low_memory.dont_show": "Nie pokazuj więcej",
   "chat.dungeontrain.free_play.cause.keep_inventory": "W tym świecie włączone jest „Zachowaj ekwipunek”.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Ten świat zamknął się bez poprawnego zapisu. To, co masz przy sobie, nadal może trafić do twojej Skrzyni Kresu.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "To pochodzi ze świata, który nie zapisał się poprawnie, więc nie może trafić do twojej Skrzyni Kresu.",
   "chat.dungeontrain.free_play.cause.server_command": "Serwer użył %s w tym świecie.",
   "chat.dungeontrain.free_play.cause.world_setting": "W tym świecie %s jest ustawione łatwiej niż zwykle.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Twoje zapisane pliki postępu zostały zmienione poza grą.",

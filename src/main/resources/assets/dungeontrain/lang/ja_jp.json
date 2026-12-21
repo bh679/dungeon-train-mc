@@ -6822,8 +6822,6 @@
   "gui.dungeontrain.low_memory.ok": "わかった",
   "gui.dungeontrain.low_memory.dont_show": "今後表示しない",
   "chat.dungeontrain.free_play.cause.keep_inventory": "このワールドでは「インベントリを保持」が有効です。",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "このワールドは正しく保存されないまま終了しました。持っていた物は、今もエンダーチェストに入れられます。",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "それは正しく保存されなかったワールドの物なので、エンダーチェストには入れられません。",
   "chat.dungeontrain.free_play.cause.server_command": "サーバーがこのワールドで%sを実行した。",
   "chat.dungeontrain.free_play.cause.world_setting": "このワールドでは%sが通常より易しく設定されています。",
   "chat.dungeontrain.free_play.cause.profile_tampered": "保存された進行状況のファイルがゲーム外で変更されました。",
