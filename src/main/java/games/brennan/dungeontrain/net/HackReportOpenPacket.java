@@ -27,6 +27,6 @@ public record HackReportOpenPacket() implements CustomPacketPayload {
     }
 
     public static void handle(HackReportOpenPacket packet, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> HackReportFlowScreen.open(null, "", "", "command", HackReportFlow.NO_SLOT));
+        ctx.enqueueWork(() -> HackReportFlowScreen.open(null, "", "", "command", HackReportFlow.NO_SLOTS));
     }
 }

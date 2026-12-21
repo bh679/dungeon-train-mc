@@ -2,15 +2,19 @@ package games.brennan.dungeontrain.client.widget;
 
 import games.brennan.dungeontrain.mixin.client.EditBoxAccessor;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -48,6 +52,29 @@ public class ExpandingEditBox extends EditBox {
     private static final int ICON_COLOR = 0xFFA0A0A0;
     private static final int ICON_HOVER_COLOR = 0xFFFFFFFF;
 
+    /** The end button ({@link #setEndButton}): one item icon, and the room it takes from the text. */
+    private static final int END_ICON = 16;
+    static final int END_ROOM = END_ICON + 2;
+    private static final int END_BG = 0xFF2C2C2C;
+    private static final int END_BG_HOVER = 0xFF5A5A5A;
+    private static final int END_EDGE = 0xFF404040;
+    private static final int END_HOVER_FRAME = 0xFFFFFFFF;
+    /** Above an item icon, as vanilla draws stack counts. */
+    private static final int COUNT_Z = 200;
+
+    /** A small button in the box's bottom-right corner, drawn as an item. */
+    public interface EndButton {
+        /** The item drawn as the icon. */
+        ItemStack icon();
+
+        /** The number in the icon's corner; below 2 draws none. */
+        int count();
+
+        List<Component> tooltip();
+
+        void press();
+    }
+
     private final Font font;
     private final int baseHeight;
     private int maxHeight;
@@ -62,6 +89,7 @@ public class ExpandingEditBox extends EditBox {
     private @Nullable Runnable onLayoutChange;
     private @Nullable Runnable onFullscreen;
     private boolean alwaysExpanded;
+    private @Nullable EndButton endButton;
 
     public ExpandingEditBox(Font font, int x, int y, int width, int height, Component message) {
         super(font, x, y, width, height, message);
@@ -93,6 +121,23 @@ public class ExpandingEditBox extends EditBox {
         boolean shownBefore = onFullscreen != null;
         this.onFullscreen = action;
         if (shownBefore != (action != null)) relayout(true); // the icon's room changes the wrap
+    }
+
+    /** Show {@code button} at the end of the box, or none (null). The text keeps clear of it. */
+    public void setEndButton(@Nullable EndButton button) {
+        boolean shownBefore = endButton != null;
+        this.endButton = button;
+        if (shownBefore != (button != null)) relayout(true);
+    }
+
+    /** Vanilla lays out, scrolls and clicks one-line text by this width. */
+    @Override
+    public int getInnerWidth() {
+        return super.getInnerWidth() - endRoom();
+    }
+
+    private int endRoom() {
+        return endButton != null ? END_ROOM : 0;
     }
 
     /** Always a text area, even empty: the full-screen editor's box. */
@@ -143,16 +188,29 @@ public class ExpandingEditBox extends EditBox {
         return expanded ? Math.max(baseHeight, max) : baseHeight;
     }
 
+    /**
+     * The text width the full-screen icon takes in a box {@code height} tall: none above an end button (it already
+     * keeps that column clear), unless the box is too short to stack the two and the icon sits beside it. Pure.
+     */
+    static int iconRoom(boolean endButton, int height) {
+        return endButton && stacks(height) ? 0 : ICON + PAD;
+    }
+
+    /** Whether the full-screen icon fits above the end button in a box {@code height} tall. Pure. */
+    static boolean stacks(int height) {
+        return height >= PAD + ICON + 2 + END_ROOM;
+    }
+
     private void relayout(boolean force) {
         String value = getValue();
-        boolean exp = alwaysExpanded || overflows(font.width(value), baseWidth);
-        int w = getInnerWidth() - (exp && onFullscreen != null ? ICON + PAD : 0);
+        boolean exp = alwaysExpanded || overflows(font.width(value), baseWidth - endRoom());
+        int h = heightFor(exp, baseHeight, maxHeight);
+        int w = getInnerWidth() - (exp && onFullscreen != null ? iconRoom(endButton != null, h) : 0);
         if (force || !value.equals(wrappedValue) || w != wrappedWidth) {
             lines = TextWrap.lines(font.getSplitter(), value, w);
             wrappedValue = value;
             wrappedWidth = w;
         }
-        int h = heightFor(exp, baseHeight, maxHeight);
         if (h != getHeight() || exp != expanded) {
             expanded = exp;
             setHeight(h);
@@ -175,6 +233,11 @@ public class ExpandingEditBox extends EditBox {
     @Override
     public void onClick(double mouseX, double mouseY) {
         relayout(false);
+        if (overEndButton(mouseX, mouseY)) {
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            endButton.press();
+            return;
+        }
         if (!isExpanded()) {
             super.onClick(mouseX, mouseY);
             return;
@@ -214,7 +277,45 @@ public class ExpandingEditBox extends EditBox {
     }
 
     private int iconX() {
-        return getX() + getWidth() - PAD - ICON;
+        int beside = endButton != null && !stacks(getHeight()) ? END_ROOM : 0;
+        return getX() + getWidth() - PAD - ICON - beside;
+    }
+
+    private int endX() {
+        return getX() + getWidth() - END_ROOM;
+    }
+
+    private int endY() {
+        return getY() + getHeight() - END_ROOM;
+    }
+
+    private boolean overEndButton(double mouseX, double mouseY) {
+        return endButton != null && isVisible() && mouseX >= endX() && mouseX < endX() + END_ICON
+            && mouseY >= endY() && mouseY < endY() + END_ICON;
+    }
+
+    private void drawEndButton(GuiGraphics g, int mouseX, int mouseY) {
+        EndButton button = endButton;
+        if (button == null || !isVisible()) return;
+        int x = endX();
+        int y = endY();
+        boolean hover = overEndButton(mouseX, mouseY);
+        g.fill(x - 1, y, x, y + END_ICON, END_EDGE);
+        if (isExpanded()) g.fill(x - 1, y - 1, x + END_ICON, y, END_EDGE);
+        g.fill(x, y, x + END_ICON, y + END_ICON, hover ? END_BG_HOVER : END_BG);
+        g.renderItem(button.icon(), x, y);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, COUNT_Z);
+        if (button.count() > 1) {
+            String n = Integer.toString(button.count());
+            g.drawString(font, n, x + END_ICON + 1 - font.width(n), y + END_ICON - LINE_H + 2, 0xFFFFFF, true);
+        }
+        if (hover) g.renderOutline(x, y, END_ICON, END_ICON, END_HOVER_FRAME);
+        g.pose().popPose();
+        Screen screen = Minecraft.getInstance().screen;
+        if (hover && screen != null) {
+            screen.setTooltipForNextRenderPass(button.tooltip().stream().map(Component::getVisualOrderText).toList());
+        }
     }
 
     /** Four corner brackets: the usual "full screen" mark. */
@@ -244,6 +345,7 @@ public class ExpandingEditBox extends EditBox {
         relayout(false);
         if (!isExpanded()) {
             super.renderWidget(g, mouseX, mouseY, partialTick);
+            drawEndButton(g, mouseX, mouseY);
             return;
         }
         if (!isVisible()) return;
@@ -287,5 +389,6 @@ public class ExpandingEditBox extends EditBox {
             }
         }
         if (onFullscreen != null) drawIcon(g, mouseX, mouseY);
+        drawEndButton(g, mouseX, mouseY);
     }
 }

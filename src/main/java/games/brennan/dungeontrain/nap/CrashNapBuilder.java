@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.nap;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.UncleanWorld;
+import games.brennan.dungeontrain.compat.EchoLifeCarry;
 import games.brennan.dungeontrain.data.SaveFreePlayProbe;
 import games.brennan.dungeontrain.data.SavedDataFile;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
@@ -51,6 +52,7 @@ public final class CrashNapBuilder {
     private static final String STATS_DIR = "stats";
     private static final String TAG_DATA = "Data";
     private static final String TAG_PLAYER = "Player";
+    private static final String TAG_TIME = "Time";
     private static final String TAG_DIFFICULTY = "Difficulty";
     private static final String TAG_HEALTH = "Health";
     private static final String TAG_POS = "Pos";
@@ -121,7 +123,8 @@ public final class CrashNapBuilder {
             // Not one more: a crash is not a nap the player took.
             PlayerRunState.extrasWithNapSaves(gate.napSaves()),
             world.getInt(TAG_DIFFICULTY_OFFSET)).withPlace(placeAt(cycle, x, world))
-            .withMarket(MarketHandOver.read(levelDir, owner));
+            .withMarket(MarketHandOver.read(levelDir, owner))
+            .withEchoLife(EchoLifeCarry.export(savedData(levelDir, EchoLifeCarry.DATA_NAME), owner, levelData.getLong(TAG_TIME)));
         return new Built(nap, slot);
     }
 

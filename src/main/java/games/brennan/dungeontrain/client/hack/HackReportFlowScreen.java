@@ -56,12 +56,12 @@ public final class HackReportFlowScreen extends Screen {
     }
 
     /**
-     * Open the form on the next frame. {@code category} "" asks what kind of hack first; {@code slot} is the
-     * inventory slot the picker starts ticked (-1 for the held item); {@code parent} is shown again after.
+     * Open the form on the next frame. {@code category} "" asks what kind of hack first; {@code slots} are the
+     * inventory slots the picker starts with ticked (none: the held item); {@code parent} is shown again after.
      */
-    public static void open(Screen parent, String category, String comment, String source, int slot) {
+    public static void open(Screen parent, String category, String comment, String source, List<Integer> slots) {
         Minecraft mc = Minecraft.getInstance();
-        Screen form = screen(parent, category, comment, source, slot);
+        Screen form = screen(parent, category, comment, source, slots);
         mc.tell(() -> {
             if (mc.player == null) return;
             mc.setScreen(form);
@@ -69,8 +69,8 @@ public final class HackReportFlowScreen extends Screen {
     }
 
     /** The form itself, as {@link #open} would show it, for a caller that sets its own screen. */
-    public static Screen screen(Screen parent, String category, String comment, String source, int slot) {
-        HackReportFlow flow = HackReportFlow.start(category, comment, source, slot);
+    public static Screen screen(Screen parent, String category, String comment, String source, List<Integer> slots) {
+        HackReportFlow flow = HackReportFlow.start(category, comment, source, slots);
         return new HackReportFlowScreen(parent, flow, category == null || category.isEmpty());
     }
 
@@ -195,16 +195,17 @@ public final class HackReportFlowScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** A hacked item goes on to the picker; anything else is sent now, about the held item. */
+    /** A hacked item goes on to the picker; anything else is sent now. */
     private void finish() {
         String comment = flow.comment().trim();
         if (flow.isItem()) {
             HackReportPickerScreen.open(parent, flow.category(), comment, flow.found(), flow.when(), flow.source(),
-                flow.slot());
+                flow.slots());
             return;
         }
-        DungeonTrainNet.sendToServer(new HackReportPacket(flow.category(), comment, "", "", flow.source(),
-            HackReportPacket.HELD));
+        // Items picked on /bug go with any kind of report; with none, it is about the held item.
+        List<Integer> slots = flow.slots().isEmpty() ? List.of(HackReportPacket.HELD) : flow.slots();
+        DungeonTrainNet.sendToServer(new HackReportPacket(flow.category(), comment, "", "", flow.source(), slots));
         onClose();
     }
 
