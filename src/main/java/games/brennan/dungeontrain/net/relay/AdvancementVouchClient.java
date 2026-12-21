@@ -42,6 +42,11 @@ public final class AdvancementVouchClient {
 
     /** {@code confirmed} runs on the HTTP thread with the vouched ids, only when the relay answered some. */
     public static void ask(UUID player, String difficulty, Collection<String> ids, Consumer<List<String>> confirmed) {
+        askAll(player, difficulty, ids, answer -> { if (!answer.isEmpty()) confirmed.accept(answer); });
+    }
+
+    /** As {@link #ask}, but {@code answered} also hears that the relay vouches for none of them. */
+    public static void askAll(UUID player, String difficulty, Collection<String> ids, Consumer<List<String>> answered) {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/advancements/vouch"))
                     .timeout(REQUEST_TIMEOUT)
@@ -60,8 +65,7 @@ public final class AdvancementVouchClient {
                                 LOGGER.info("[DungeonTrain] vouch -> HTTP {}", resp.statusCode());
                                 return;
                             }
-                            List<String> answer = parse(resp.body(), Set.copyOf(ids));
-                            if (!answer.isEmpty()) confirmed.accept(answer);
+                            answered.accept(parse(resp.body(), Set.copyOf(ids)));
                         } catch (Throwable t) {
                             LOGGER.info("[DungeonTrain] vouch answer failed: {}", t.toString());
                         }

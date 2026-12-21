@@ -1195,6 +1195,7 @@ public final class AchievementEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         UUID uuid = player.getUUID();
         StartAgainAdvancement.disarm(uuid); // drop a pending arm from a disconnect mid-command
+        KeptAdvancements.onLogout(uuid);
         GlobalPlayerStats.flush(uuid);
         GlobalPlayerStats.evict(uuid);
         BurritoClock.evict(uuid);

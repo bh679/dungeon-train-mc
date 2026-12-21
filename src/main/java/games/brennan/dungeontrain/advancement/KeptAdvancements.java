@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.advancement;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeonperks.perks.PerkProfiles;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.relay.AdvancementRevokeClient;
@@ -15,8 +16,10 @@ import org.slf4j.Logger;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -35,6 +38,9 @@ import java.util.stream.Collectors;
 public final class KeptAdvancements {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** Players whose old reset the relay hasn't answered for yet, so their count may be too low. */
+    private static final Set<UUID> AWAITING_RELAY = ConcurrentHashMap.newKeySet();
 
     private KeptAdvancements() {}
 
@@ -61,12 +67,15 @@ public final class KeptAdvancements {
      * A player holding "It's Not That Simple" may have reset before this list existed. They held the
      * burrito to do it, so that is kept at once; for the rest, ask the relay which advancements it saw this
      * player earn cleanly on that difficulty and keep the ones nothing credits yet. Login, after the
-     * replay. Asked at every login they hold it, so a failed answer is simply tried again.
+     * replay. Asked at every login they hold it, so a failed answer is simply tried again. Until it
+     * answers their count is not trusted ({@link #isAwaitingRelay}), so the login recount can't take back
+     * perks the answer is about to pay for.
      */
     public static void recoverOnLogin(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null || PerksGate.isTestWorld()) return;
         UUID uuid = player.getUUID();
+        AWAITING_RELAY.remove(uuid);
         if (!GlobalAchievementStore.read(uuid, AdvancementProfiles.currentKey(player)).contains(StartAgainAdvancement.ID)) return;
         keepConfirmed(uuid, List.of(CompletionistAdvancement.ID), revokedIds(uuid));
         if (!DungeonTrainConfig.isWorldInfoToRelay()) return;
@@ -75,14 +84,29 @@ public final class KeptAdvancements {
         List<String> missing = AdvancementVouch.gameplayIds(missing(all, AdvancementCredit.of(player).ids()));
         if (missing.isEmpty()) return;
         String name = player.getName().getString();
-        AdvancementVouchClient.ask(uuid, DifficultyPartition.keyFor(player.level()), missing, confirmed -> server.execute(() -> {
+        AWAITING_RELAY.add(uuid);
+        AdvancementVouchClient.askAll(uuid, DifficultyPartition.keyFor(player.level()), missing, confirmed -> server.execute(() -> {
+            AWAITING_RELAY.remove(uuid);
             List<ResourceLocation> ids = confirmed.stream().map(ResourceLocation::tryParse).filter(id -> id != null).toList();
             int added = keepConfirmed(uuid, ids, revokedIds(uuid));
             if (added > 0) {
                 LOGGER.info("[DungeonTrain] {} reset their advancements before they were kept; the relay's record gave back {}",
                     name, added);
             }
+            // Nothing to restore: this is Dungeon Perks' way to have the points counted again now.
+            ServerPlayer online = server.getPlayerList().getPlayer(uuid);
+            if (online != null) PerkProfiles.restoreUnlocks(online, Map.of());
         }));
+    }
+
+    /** Is {@code uuid}'s count waiting on the relay's answer about an old reset? */
+    static boolean isAwaitingRelay(UUID uuid) {
+        return AWAITING_RELAY.contains(uuid);
+    }
+
+    /** Logout: a new login asks again. */
+    public static void onLogout(UUID uuid) {
+        AWAITING_RELAY.remove(uuid);
     }
 
     /** {@code all} without the ids already credited. */

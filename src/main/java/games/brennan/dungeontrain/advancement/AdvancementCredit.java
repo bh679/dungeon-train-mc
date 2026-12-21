@@ -42,7 +42,7 @@ public final class AdvancementCredit {
         UUID uuid = player.getUUID();
         return credited(countedFor(PerksGate.isTestWorld()),
             key -> GlobalAchievementStore.read(uuid, key),
-            key -> GlobalAchievementStore.isUnreadable(uuid, key));
+            key -> GlobalAchievementStore.isUnreadable(uuid, key) || KeptAdvancements.isAwaitingRelay(uuid));
     }
 
     /** What {@code credited} held before this life: everything in it this life did not earn. */
