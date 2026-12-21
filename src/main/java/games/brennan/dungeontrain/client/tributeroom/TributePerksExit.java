@@ -18,12 +18,14 @@ import org.lwjgl.glfw.GLFW;
 /**
  * The death screens' "exit" chip on the perks menu while it is fullscreen off the tribute room's TV: the
  * way back onto the TV, as Esc is. The menu is the Dungeon Perks mod's, so the chip is drawn over it, in
- * the corner of its header that a death menu leaves empty.
+ * its header, left of the Skip button.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class TributePerksExit {
 
-    private static final int HEIGHT = 14, RIGHT = 10, TOP = 5, PAD = 8;
+    /** Clear of the menu's own Skip button (80 wide, 8 in from the right), with a gap between the two. */
+    private static final int RIGHT = 8 + 80 + 6;
+    private static final int HEIGHT = 14, TOP = 5, PAD = 8;
     private static final int BG = 0x66000000, BG_HOVER = 0x99FFFFFF;
     private static final int BORDER = 0xFF2A2D33, TEXT = 0xFF8A909A, TEXT_HOVER = 0xFF101010;
 
