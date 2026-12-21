@@ -163,7 +163,8 @@ class FoundTributeRoomsTest {
         assertEquals(7, back.mobKills());
         assertEquals(345.5, back.distanceBlocks());
         assertEquals(6000L, back.trainTimeTicks());
-        assertEquals("Bitey", back.mostUsedWeapon().getHoverName().getString());
+        assertTrue(back.mostUsedWeapon().is(Items.IRON_SWORD));
+        assertFalse(back.mostUsedWeapon().has(DataComponents.CUSTOM_NAME), "what it is called stays home too");
         assertTrue(back.armorChest().is(Items.SHULKER_BOX));
         assertEquals(DeathNarrative.EMPTY, back.narrative());
         assertNull(back.echo());

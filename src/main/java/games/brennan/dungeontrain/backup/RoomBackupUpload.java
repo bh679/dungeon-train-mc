@@ -25,7 +25,7 @@ import java.util.function.Function;
  * <pre>
  * { "v": 1, "uuid", "name", "key", "place", "dedicated", "rev", "savedAt", "items", "blocks", "modVersion", "sha",
  *   "state": "ok"|"unreadable"|"too_large", "blob": "&lt;base64 of the room file, byte for byte&gt;",
- *   "pictures": {"&lt;hash&gt;": "&lt;base64 PNG&gt;"}, "picturesMissing": n, "bytes": n, "share": bool, "recap": base64 }
+ *   "pictures": {"&lt;hash&gt;": "&lt;base64 PNG&gt;"}, "picturesMissing": n, "bytes": n, "recap": base64 }
  * </pre>
  *
  * <p>The room file has every block and everything in its chests, but a photo only names its picture, so those

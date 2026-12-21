@@ -59,10 +59,18 @@ final class FoundRoomLock {
         return out;
     }
 
-    /** {@code gear} (a recap's) with the same done to its items. */
+    /** What is written on an item: left out of a recap, where it would be new words to check at every death. */
+    private static final Set<String> WRITTEN = Set.of("minecraft:custom_name", "minecraft:item_name", "minecraft:lore",
+        "minecraft:written_book_content", "minecraft:writable_book_content");
+
+    /** {@code gear} (a recap's) with the same done to its items, and nothing written on them. */
     static CompoundTag lockGear(CompoundTag gear) {
         CompoundTag out = CosmicAppleNbtStrip.withoutApples(gear).copy();
         clean(out, Set.of());
+        for (String slot : out.getAllKeys()) {
+            CompoundTag parts = out.getCompound(slot).getCompound("components");
+            WRITTEN.forEach(parts::remove);
+        }
         return out;
     }
 

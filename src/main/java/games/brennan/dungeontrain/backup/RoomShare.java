@@ -2,11 +2,9 @@ package games.brennan.dungeontrain.backup;
 
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.client.TributeRoomShareClient;
 import games.brennan.dungeontrain.portal.tribute.TributeRecap;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomBlob;
 import net.minecraft.core.RegistryAccess;
-import net.neoforged.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -14,7 +12,8 @@ import java.util.Base64;
 
 /**
  * What a tribute room's upload says for the copy other players may meet (relay {@code tribute-rooms.js}, which builds it):
- * {@code share}, the owner's own switch, and {@code recap}, their last death in a form any install can read.
+ * {@code recap}, the owner's last death in a form any install can read. Their switch is not in it: an upload can arrive
+ * late, or from another computer of theirs ({@code TributeRoomShareClient} sends that on its own).
  *
  * <p>Only from the owner's own game. A server can't prove whose room it sends, so the relay never shows those.</p>
  */
@@ -34,7 +33,6 @@ final class RoomShare {
 
     static void add(JsonObject body, @Nullable TributeRoomBlob room, boolean hosted) {
         if (hosted || room == null) return;
-        if (FMLEnvironment.dist != null && FMLEnvironment.dist.isClient()) body.addProperty("share", TributeRoomShareClient.isOn());
         RegistryAccess access = registries;
         if (access == null || !room.hasReport()) return;
         try {
