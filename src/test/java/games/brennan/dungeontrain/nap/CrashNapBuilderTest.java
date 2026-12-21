@@ -1,11 +1,14 @@
 package games.brennan.dungeontrain.nap;
 
+import games.brennan.dungeontrain.compat.EchoLifeCarry;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.world.WorldDataFixtures;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
+import games.brennan.playermob.player.PlayerLifeRecord;
+import games.brennan.playermob.player.PlayerLifeStore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
@@ -358,5 +361,22 @@ class CrashNapBuilderTest {
         CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
         assertTrue(b.nap().cheated());
         assertEquals("freeplay-hard", b.slot());
+    }
+
+    @Test
+    void theEchoRecordComesAlong(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        assertTrue(built(build(dir)).echoLife().isEmpty(), "never dealt with a PlayerMob");
+        PlayerLifeStore life = new PlayerLifeStore();
+        life.credit(OWNER, PlayerLifeRecord.Signal.ATTACK, 30f);
+        saved(dir, EchoLifeCarry.DATA_NAME, life.save(new CompoundTag(), null));
+        assertEquals(30f, PlayerLifeStore.load(built(build(dir)).echoLife(), null).current(OWNER).damageDealt());
+    }
+
+    @Test
+    void anUnreadableEchoRecordStillMakesANap(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        Files.writeString(dir.resolve("data").resolve(EchoLifeCarry.DATA_NAME + ".dat"), "not nbt");
+        assertTrue(built(build(dir)).echoLife().isEmpty());
     }
 }

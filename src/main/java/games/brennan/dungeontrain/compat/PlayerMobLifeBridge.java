@@ -3,12 +3,16 @@ package games.brennan.dungeontrain.compat;
 import com.mojang.logging.LogUtils;
 import games.brennan.playermob.player.PlayerLifeRecord;
 import games.brennan.playermob.player.PlayerLifeStore;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 
+import java.util.UUID;
+
 /**
- * Credits conduct <em>into</em> PlayerMob's per-life record — the only bridge in this package that
+ * Credits conduct <em>into</em> PlayerMob's per-life record, and carries that record across a nap — the only bridge in this package that
  * runs that way round. Every other one ({@link PlayerMobSocialBridge}, {@link PlayerMobSpawnBridge},
  * {@link FreePlayBridge}) installs an observer and waits to be told something; this one does the
  * telling.
@@ -67,6 +71,40 @@ public final class PlayerMobLifeBridge {
                 LOGGER.warn("[DungeonTrain] Could not credit generosity to PlayerMob — "
                         + "echoes will not read it this session.", t);
             }
+        }
+    }
+
+    /**
+     * {@code player}'s life so far as PlayerMob records it, for a nap to carry ({@link EchoLifeCarry});
+     * empty when there is none or it can't be read.
+     */
+    public static CompoundTag exportLife(ServerPlayer player) {
+        if (!ModList.get().isLoaded("playermob")) return new CompoundTag();
+        try {
+            ServerLevel overworld = player.server.overworld();
+            CompoundTag saved = PlayerLifeStore.get(overworld).save(new CompoundTag(), player.registryAccess());
+            return EchoLifeCarry.export(saved, player.getUUID(), overworld.getGameTime());
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] Could not read {}'s life from PlayerMob: their echo will only know "
+                    + "what they do after the nap", player.getName().getString(), t);
+            return new CompoundTag();
+        }
+    }
+
+    /**
+     * Puts a nap's {@link #exportLife} back as {@code owner}'s life in this world, in place of any they
+     * have here. Other players' lives are kept. An empty {@code life} changes nothing.
+     */
+    public static void restoreLife(ServerLevel overworld, UUID owner, CompoundTag life) {
+        if (life.isEmpty() || !ModList.get().isLoaded("playermob")) return;
+        try {
+            CompoundTag here = PlayerLifeStore.get(overworld).save(new CompoundTag(), overworld.registryAccess());
+            PlayerLifeStore merged = PlayerLifeStore.load(EchoLifeCarry.merge(here, owner, life), overworld.registryAccess());
+            merged.setDirty();
+            overworld.getDataStorage().set(EchoLifeCarry.DATA_NAME, merged);
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] Could not give PlayerMob the life of {} back after a nap: their echo "
+                    + "will only know what they do from here", owner, t);
         }
     }
 }
