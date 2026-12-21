@@ -9,6 +9,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
@@ -102,9 +103,10 @@ public final class DungeonChestSlots {
         return stack.isEmpty() || accepts(kind(index), stack);
     }
 
-    /** Whether a slot of {@code kind} takes {@code stack}. */
+    /** Whether a slot of {@code kind} takes {@code stack}. None takes elytra, though they are worn like a chestplate. */
     public static boolean accepts(Kind kind, ItemStack stack) {
         if (stack.isEmpty()) return true;
+        if (stack.getItem() instanceof ElytraItem) return false;
         return switch (kind) {
             case HELMET -> wornIn(stack, EquipmentSlot.HEAD);
             case CHESTPLATE -> wornIn(stack, EquipmentSlot.CHEST);
@@ -142,7 +144,8 @@ public final class DungeonChestSlots {
         };
     }
 
-    private static boolean wornIn(ItemStack stack, EquipmentSlot slot) {
+    /** Whether {@code stack} is worn in {@code slot}, elytra included. */
+    public static boolean wornIn(ItemStack stack, EquipmentSlot slot) {
         Equipable equipable = Equipable.get(stack);
         return equipable != null && equipable.getEquipmentSlot() == slot;
     }
