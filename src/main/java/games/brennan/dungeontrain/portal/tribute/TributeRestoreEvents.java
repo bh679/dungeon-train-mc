@@ -34,7 +34,7 @@ import java.util.UUID;
  *
  * <p>Asked once per join, a few seconds in, when everything a join restores is settled, and only while nobody is
  * using the room ({@link #isClear}); until then it waits, for as long as the player stays. The relay's one-time
- * go-ahead is asked for right before the room is written. What the player has is read on the same tick, so what
+ * go-ahead is asked for right before the room is written, and given back if the room is in use by the time it comes. What the player has is read on the same tick, so what
  * they took out of the room is not put into it again.</p>
  *
  * <p>Only the room of the difficulty being played: that is the one whose chests are open to compare with.</p>
@@ -113,11 +113,15 @@ public final class TributeRestoreEvents {
 
     private static void step(MinecraftServer server, ServerPlayer player, Task task) {
         String key = TributeRoomKeys.keyFor(server.overworld(), player);
-        if (task.who != null && !task.who.key().equals(key)) {
-            // Their run changed difficulty or turned Free Play, so its chests are not this room's.
-            if (task.claimed()) return;
-            task.step = Step.ASK;
+        boolean sameRun = task.who == null || task.who.key().equals(key);
+        if (task.claimed() && (!sameRun || !isClear(player, key))) {
+            // Never held on to: an admin who cancels a claimed restore must be able to count on it.
+            TASKS.remove(player.getUUID());
+            RoomRestoreClient.refused(player.getUUID(), task.offer.id(), "busy");
+            return;
         }
+        // Their run changed difficulty or turned Free Play, so its chests are not this room's.
+        if (!sameRun) task.step = Step.ASK;
         if (key.equals(PerksGate.TEST_PROFILE) || !isClear(player, key)) return;
         switch (task.step) {
             case ASK -> ask(server, player, task, key);
