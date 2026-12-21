@@ -50,7 +50,7 @@ final class StashOfferTest {
         for (Item item : List.of(Items.IRON_SWORD, Items.STONE_PICKAXE, Items.GOLDEN_BOOTS, Items.TRIAL_KEY, Items.EMERALD)) {
             assertTrue(StashOffer.shouldAsk(empty(), 0, of(item)), item.toString());
         }
-        assertFalse(StashOffer.shouldAsk(empty(), 0, of(Items.DIRT, Items.BREAD)));
+        assertFalse(StashOffer.shouldAsk(empty(), 0, of(Items.DIRT, Items.BREAD, Items.ELYTRA)));
         assertFalse(StashOffer.shouldAsk(empty(), 0, List.of()));
     }
 

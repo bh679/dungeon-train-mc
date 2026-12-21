@@ -181,7 +181,7 @@ public final class TributeStashMenu extends DungeonChestMenu {
                     && getContainerSlot() < Inventory.INVENTORY_SIZE + DungeonChestSlots.ARMOUR_COUNT) {
                 // Worn: boots first, where the Dungeon Chest has the helmet first.
                 int armour = DungeonChestSlots.ARMOUR_COUNT - 1 - (getContainerSlot() - Inventory.INVENTORY_SIZE);
-                return DungeonChestSlots.accepts(armour, stack);
+                return stack.isEmpty() || DungeonChestSlots.wornIn(stack, DungeonChestSlots.equipmentSlot(armour));
             }
             return !(container instanceof ShulkerBoxBlockEntity) || stack.getItem().canFitInsideContainerItems();
         }

@@ -54,7 +54,7 @@ class DungeonChestLevelsTest {
     @Test
     void somethingNobodyBuysIsFree() {
         assertEquals(0, DungeonChestLevels.freeFrom(-1));
-        assertEquals(0, DungeonChestLevels.price(-1, DungeonChestLevels.freeFrom(-1), 0));
+        assertEquals(0, DungeonChestLevels.price(-1, 50, DungeonChestLevels.freeFrom(-1), 0));
     }
 
     @Test
@@ -87,39 +87,49 @@ class DungeonChestLevelsTest {
     }
 
     @Test
-    void thePriceIsHalfTheWorthFallingFastAtFirst() {
+    void thePriceIsTheWorthLessTheDiscountFallingFastAtFirst() {
         long worth = 400 * 16;
         int[][] levelsAndPrices = {{-3, 200}, {0, 200}, {10, 132}, {25, 64}, {50, 13}, {75, 1}, {99, 1}, {100, 0}, {180, 0}};
         for (int[] pair : levelsAndPrices) {
-            assertEquals(pair[1], DungeonChestLevels.price(worth, 100, pair[0]), "on level " + pair[0]);
+            assertEquals(pair[1], DungeonChestLevels.price(worth, 50, 100, pair[0]), "on level " + pair[0]);
         }
-        assertEquals(0, DungeonChestLevels.price(worth, 0, 0));
+        assertEquals(0, DungeonChestLevels.price(worth, 50, 0, 0));
+    }
+
+    @Test
+    void theDiscountScalesThePriceOnEveryLevel() {
+        long worth = 400 * 16;
+        assertEquals(80, DungeonChestLevels.price(worth, 80, 100, 0));
+        assertEquals(240, DungeonChestLevels.price(worth, 40, 100, 0));
+        assertEquals(26, DungeonChestLevels.price(worth, 80, 100, 25));
+        assertEquals(1, DungeonChestLevels.price(worth, 80, 100, 99));
+        assertEquals(0, DungeonChestLevels.price(worth, 80, 100, 100));
     }
 
     @Test
     void everyLevelTakesOffNoMoreThanTheOneBefore() {
         long worth = 100_000 * 16;
-        int start = DungeonChestLevels.price(worth, 184, 0), lastDrop = start;
+        int start = DungeonChestLevels.price(worth, 50, 184, 0), lastDrop = start;
         for (int level = 1; level <= 184; level++) {
-            int drop = DungeonChestLevels.price(worth, 184, level - 1) - DungeonChestLevels.price(worth, 184, level);
+            int drop = DungeonChestLevels.price(worth, 50, 184, level - 1) - DungeonChestLevels.price(worth, 50, 184, level);
             assertTrue(drop >= 0, "never dearer on level " + level);
             // Each price is rounded up, which can move a drop by one either way.
             assertTrue(drop <= lastDrop + 1, "level " + level + " took off " + drop + " after " + lastDrop);
             lastDrop = drop;
         }
-        assertTrue(DungeonChestLevels.price(worth, 184, 46) * 3 < start, "a quarter of the way takes off over two thirds");
+        assertTrue(DungeonChestLevels.price(worth, 50, 184, 46) * 3 < start, "a quarter of the way takes off over two thirds");
     }
 
     @Test
     void somethingNearlyWorthlessStillCostsAnEmeraldEarly() {
-        assertEquals(1, DungeonChestLevels.price(1, 100, 0));
-        assertEquals(1, DungeonChestLevels.price(1, 100, 99));
+        assertEquals(1, DungeonChestLevels.price(1, 50, 100, 0));
+        assertEquals(1, DungeonChestLevels.price(1, 50, 100, 99));
     }
 
     @Test
     void theDearestItemsDoNotOverflow() {
-        assertEquals(31_250, DungeonChestLevels.price(1_000_000, 6000, 0));
-        assertEquals(2_000_000, DungeonChestLevels.price(64_000_000, 6000, 0));
+        assertEquals(31_250, DungeonChestLevels.price(1_000_000, 50, 6000, 0));
+        assertEquals(2_000_000, DungeonChestLevels.price(64_000_000, 50, 6000, 0));
     }
 
     @Test

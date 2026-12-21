@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -82,11 +83,18 @@ class DungeonChestSlotsTest {
         assertTrue(takes(DungeonChestSlots.Kind.HELMET, Items.TURTLE_HELMET));
         assertFalse(takes(DungeonChestSlots.Kind.HELMET, Items.DIAMOND_BOOTS));
         assertTrue(takes(DungeonChestSlots.Kind.CHESTPLATE, Items.NETHERITE_CHESTPLATE));
-        assertTrue(takes(DungeonChestSlots.Kind.CHESTPLATE, Items.ELYTRA));
         assertFalse(takes(DungeonChestSlots.Kind.CHESTPLATE, Items.IRON_LEGGINGS));
         assertTrue(takes(DungeonChestSlots.Kind.LEGGINGS, Items.IRON_LEGGINGS));
         assertTrue(takes(DungeonChestSlots.Kind.BOOTS, Items.LEATHER_BOOTS));
         assertFalse(takes(DungeonChestSlots.Kind.BOOTS, Items.STONE));
+    }
+
+    @Test
+    void noSlotTakesElytraThoughTheyAreStillWorn() {
+        for (DungeonChestSlots.Kind kind : DungeonChestSlots.Kind.values()) {
+            assertFalse(takes(kind, Items.ELYTRA), kind.toString());
+        }
+        assertTrue(DungeonChestSlots.wornIn(new ItemStack(Items.ELYTRA), EquipmentSlot.CHEST));
     }
 
     @Test
