@@ -157,8 +157,9 @@ public final class ModDataAttachments {
         );
 
     /**
-     * Per-life list of the drifting carriages (relay ids) that have already given this player their
-     * Bonus Blocks share ({@code perks/effects/builder/BonusBlocksEvents}). Saved so a relog does not
+     * Per-life list of the drifting carriages (name ids; relay ids in older saves) that owe this player
+     * no Bonus Blocks share: they gave one already, or the player made them this life by setting an
+     * engine down ({@code trainperks/builder/BonusBlocksEvents}). Saved so a relog does not
      * hand them out again; not {@code copyOnDeath}, so a new life starts empty.
      */
     public static final Supplier<AttachmentType<List<String>>> BONUS_BLOCKS_LIFE =

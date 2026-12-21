@@ -415,13 +415,15 @@ Bonus Blocks is now Builder's **tier 1**: on 2026-12-14 it swapped places, tier 
 Chance, which became tier 2 (still Coming soon). The ladder below is unchanged.
 
 **Mechanics**
-- When another player's drifting (shared) carriage joins the train, a plain chest named
+- When a drifting (shared) carriage joins the train (newly spawned, another player's, or the Builder's
+  own coming back; widened by Brennan 2026-12-21), a plain chest named
   "Bonus Blocks" is set down at the first free floor spot by that carriage's door.
 - The chest holds that carriage's own most-used blocks: the top `Kinds` block types by count in
   its template (full blocks and stairs/slabs/fences alike; no containers, no air, no rails).
   Each kind is one stack of a random size in the current `Stack size` range.
-- Once per carriage per life, tracked by carriage id in a per-life attachment. Never for the
-  Builder's own builds, never for rooms. The chest is an ordinary chest: break it, keep it.
+- Once per carriage per life, tracked by carriage name id in a per-life attachment. It counts when the
+  chest is first touched, so a chest nobody reached is put out again if the train is rebuilt. Never for a
+  carriage the Builder made that life by setting a Drifting Engine down, never for rooms. The chest is an ordinary chest: break it, keep it.
 - Ladder (no cap on kinds; stack size doubles every 5 points, 64 is the limit):
 
   | Pts | Kinds | Stack size (random, per kind) |

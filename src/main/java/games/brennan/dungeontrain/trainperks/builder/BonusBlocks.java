@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * The arithmetic of <b>Bonus Blocks</b> ({@value #ID}), confirmed 2026-10-29
- * ({@code docs/design/perks-unbuilt-designs.md} § Builder): a share of another player's drifting
+ * ({@code docs/design/perks-unbuilt-designs.md} § Builder): a share of a drifting
  * carriage's own most-used blocks, put in one shared chest by its entrance.
  *
  * <p>Kinds = 3 + r, no cap. Stack size is a random size in (2, 8) × 2^floor(r/5), both ends
@@ -61,6 +61,32 @@ public final class BonusBlocks {
             .thenComparing(e -> idOf.apply(e.getKey())));
         List<K> out = new ArrayList<>();
         for (int i = 0; i < Math.min(n, entries.size()); i++) out.add(entries.get(i).getKey());
+        return List.copyOf(out);
+    }
+
+    /**
+     * What a carriage is remembered by: its name id, kept from first spawn through upload and return,
+     * else its relay id. Empty when it has neither, and then it cannot hand anything out.
+     */
+    public static String carriageKey(String nameId, Integer relayId) {
+        if (nameId != null && !nameId.isEmpty()) return nameId;
+        return relayId == null ? "" : String.valueOf(relayId);
+    }
+
+    /**
+     * Whether this life's list already holds the carriage, because it paid out or because the player
+     * made it. Relay ids are checked too: lists saved before name ids were used hold those.
+     */
+    public static boolean isSpent(List<String> spent, String nameId, Integer relayId) {
+        return (nameId != null && !nameId.isEmpty() && spent.contains(nameId))
+            || (relayId != null && spent.contains(String.valueOf(relayId)));
+    }
+
+    /** {@code spent} with {@code key} on it; the same list when there is nothing to add. */
+    public static List<String> withSpent(List<String> spent, String key) {
+        if (key.isEmpty() || spent.contains(key)) return spent;
+        List<String> out = new ArrayList<>(spent);
+        out.add(key);
         return List.copyOf(out);
     }
 

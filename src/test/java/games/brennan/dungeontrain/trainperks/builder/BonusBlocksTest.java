@@ -65,4 +65,27 @@ class BonusBlocksTest {
         assertFalse(BonusBlocks.isAway(8.5, 9));
         assertTrue(BonusBlocks.isAway(9, 9));
     }
+
+    @Test
+    @DisplayName("A carriage is remembered by its name id, else its relay id")
+    void carriageKey() {
+        assertEquals("AB-12", BonusBlocks.carriageKey("AB-12", 7));
+        assertEquals("AB-12", BonusBlocks.carriageKey("AB-12", null));
+        assertEquals("7", BonusBlocks.carriageKey("", 7));
+        assertEquals("", BonusBlocks.carriageKey("", null));
+        assertEquals("", BonusBlocks.carriageKey(null, null));
+    }
+
+    @Test
+    @DisplayName("A carriage made or paid out this life stays spent when it comes back from the relay")
+    void spentCarriages() {
+        List<String> spent = BonusBlocks.withSpent(List.of(), BonusBlocks.carriageKey("AB-12", null));
+        assertTrue(BonusBlocks.isSpent(spent, "AB-12", null));
+        assertTrue(BonusBlocks.isSpent(spent, "AB-12", 7));
+        assertFalse(BonusBlocks.isSpent(spent, "CD-34", 7));
+        assertTrue(BonusBlocks.isSpent(List.of("7"), "AB-12", 7)); // a list saved with relay ids
+        assertFalse(BonusBlocks.isSpent(List.of(), "", null));
+        assertEquals(spent, BonusBlocks.withSpent(spent, "AB-12"));
+        assertEquals(List.of(), BonusBlocks.withSpent(List.of(), ""));
+    }
 }
