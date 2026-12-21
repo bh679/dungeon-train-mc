@@ -16,6 +16,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -40,6 +41,8 @@ final class RoomBackupUpload {
     static final int MAX_BYTES = 8 * 1024 * 1024;
     /** The key of a room file from before rooms were keyed that doesn't say its difficulty. */
     static final String NO_KEY = "unfiled";
+
+    private static final Set<String> AIR = Set.of("minecraft:air", "minecraft:cave_air", "minecraft:void_air");
 
     /** Who is sending, and from which game folder. {@code hosted}: this game is not their own (a server, a LAN host). */
     record Sender(String uuid, String name, boolean hosted, String place, String modVersion) {}
@@ -66,7 +69,7 @@ final class RoomBackupUpload {
             o.addProperty("rev", room.revision());
             o.addProperty("savedAt", room.savedAtMs());
             o.addProperty("items", items(room.snapshot()));
-            o.addProperty("blocks", room.snapshot().getList("cells", Tag.TAG_COMPOUND).size());
+            o.addProperty("blocks", blocks(room.snapshot()));
         }
         o.addProperty("bytes", file.bytes().length);
         if (file.bytes().length > MAX_BYTES) {
@@ -111,6 +114,12 @@ final class RoomBackupUpload {
             LOGGER.warn("[DungeonTrain] Tribute room {} doesn't read, backed up as it is: {}", file.fileName(), e.toString());
             return null;
         }
+    }
+
+    /** How many blocks a room holds. Its cells list the air too, when it began as the template. */
+    static long blocks(CompoundTag snapshot) {
+        return snapshot.getList("cells", Tag.TAG_COMPOUND).stream()
+            .filter(cell -> !AIR.contains(((CompoundTag) cell).getCompound("s").getString("Name"))).count();
     }
 
     /** How many items {@code tag} holds: every stack at any depth, so what is in a box in a chest counts, and the box. */

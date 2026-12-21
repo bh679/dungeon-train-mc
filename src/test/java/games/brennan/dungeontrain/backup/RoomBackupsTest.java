@@ -106,6 +106,11 @@ final class RoomBackupsTest {
         cell.put("be", be);
         ListTag cells = new ListTag();
         cells.add(cell);
+        CompoundTag air = new CompoundTag();
+        air.putString("Name", "minecraft:air");
+        CompoundTag empty = new CompoundTag();
+        empty.put("s", air);
+        cells.add(empty);
         CompoundTag snapshot = new CompoundTag();
         snapshot.put("cells", cells);
         Path file = rooms.resolve(fileName);
