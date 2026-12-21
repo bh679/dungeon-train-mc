@@ -6965,8 +6965,6 @@
   "gui.dungeontrain.low_memory.ok": "Понятно",
   "gui.dungeontrain.low_memory.dont_show": "Больше не показывать",
   "chat.dungeontrain.free_play.cause.keep_inventory": "В мире включено сохранение инвентаря.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Этот мир закрылся, не сохранившись как следует. То, что было при вас, всё ещё можно убрать в эндер-сундук.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "Это из мира, который не сохранился как следует, поэтому в эндер-сундук его не убрать.",
   "chat.dungeontrain.free_play.cause.server_command": "Сервер выполнил %s в этом мире.",
   "chat.dungeontrain.free_play.cause.world_setting": "В этом мире %s настроено легче обычного.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Ваши сохранённые файлы прогресса были изменены вне игры.",

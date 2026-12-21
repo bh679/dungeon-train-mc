@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/bh679/dungeon-train-mc",
   "1.21.1": {
+    "0.2646.0": "**New Feature \u00d73 \u00b7 Bug Fix \u00d73 \u00b7 Menus & UI \u00d72 \u00b7 Compatibility \u00d71 \u00b7 Loot \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2646.0\n\n**Save fix**\n\nIf your game closes in the middle of a run, reopening it now carries on properly.\n\n### 0.2645.0\n\n**Unlock perks from the tribute room**\n\nOpening the perks menu in the tribute room after you die now shows the menu for unlocking perks.\n\n- Works from the perks key, the pause menu and the advancements screen.\n- The exit button sits beside Skip.\n\n### 0.2644.0\n\n**Disposable cameras work with newer Exposure versions**\n\nTaking a photo with a disposable camera now works whichever recent version of the Exposure mod you have installed.\n\n### 0.2643.0\n\n**Tribute rooms are safer**\n\nTribute rooms are now looked after better.\n\n### 0.2642.0\n\n**Dungeon Chest gear gets cheaper sooner**\n\nThe price of taking gear out of your Dungeon Chest early now drops much faster as you travel.\n\n### 0.2641.0\n\n**Main menu tidy-up**\n\nThe save list button is gone from the main menu.",
     "0.2640.0": "**Menus & UI \u00d72 \u00b7 New Feature \u00d71 \u00b7 Bug Fix \u00d71**\n\n### 0.2640.0\n\n**Clearer emerald count**\n\nThe emerald count in your Dungeon Chest now has a bigger, higher dot, so numbers like 1.7k are easy to read at a glance.\n\n### 0.2639.0\n\n**See what a maxed perk needs**\n\nClick Unlock on a perk that's at its limit and it now tells you how many points you need to have spent on perks to take it further.",
     "0.2638.0": "**Bug Fix \u00d72 \u00b7 Loot \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2638.0\n\n**Dungeon Chest gives emerald blocks**\n\nTaking more than a stack of emeralds out of your Dungeon Chest now gives emerald blocks.\n\n### 0.2637.0\n\n**Effects no longer squash together**\n\nYour status effects now sit apart from each other in the inventory, and only overlap when there's no room left on screen.",
     "0.2636.0": "**New Feature \u00d72 \u00b7 Mobs \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2636.0\n\n**Summon Mob: half the hearts**\n\nMobs you summon now have half the hearts their kind normally has, so keep an eye on them in a fight.\n\n### 0.2634.0\n\n**Show us the item**\n\nReporting a bug about an item? Click the chest at the end of the /bug text box and pick the items it's about. They go along with your report.",
@@ -24,11 +25,10 @@
     "0.2584.0": "**New Feature \u00d71 \u00b7 Menus & UI \u00d71**\n\n### 0.2584.0\n\n**Bring back a hidden Live viewer**\n\nWearing a TV but not seeing the stream? The Live viewer may be switched off. There is now a Live viewer switch in the Stream options, and chat tells you how to bring it back when you put on a TV while it is hidden.",
     "0.2583.0": "**Bug Fix \u00d73 \u00b7 New Feature \u00d71**\n\n### 0.2583.0\n\n**Photo album fix**\n\nPhoto albums hold on to their pictures better.\n\n### 0.2582.0\n\n**A secret that knows its limits**\n\nSomething secret now sits out quietly when it doesn't fit, instead of spoiling the trip.\n\n### 0.2581.0\n\n**A secret in fewer words**\n\nSomething the developer hid now says less, and says it sooner.\n\n### 0.2580.0\n\n**A secret in plainer words**\n\nSomething secret now tells you exactly which buttons it wants.",
     "0.2578.0": "**New Feature \u00d72 \u00b7 Loot \u00d71**\n\n### 0.2578.0\n\n**Left where you'll find it**\n\nSomething secret now has a few words for you.\n\n### 0.2577.0\n\n**New arrows to find**\n\nSome of the arrows you find on the train now do something different.",
-    "0.2576.0": "**Bug Fix \u00d71 \u00b7 Community \u00d71**\n\n### 0.2576.0\n\n**Quieter Live chat for streamers**\n\nWhen someone else goes live alongside you, your Live chat carries on as normal, with no extra messages.",
-    "0.2575.0": "**Bug Fix \u00d71 \u00b7 Mobs \u00d71**\n\n### 0.2575.0\n\n**Pets stay visible**\n\nPets no longer turn invisible while following you."
+    "0.2576.0": "**Bug Fix \u00d71 \u00b7 Community \u00d71**\n\n### 0.2576.0\n\n**Quieter Live chat for streamers**\n\nWhen someone else goes live alongside you, your Live chat carries on as normal, with no extra messages."
   },
   "promos": {
-    "1.21.1-latest": "0.2640.0",
-    "1.21.1-recommended": "0.2640.0"
+    "1.21.1-latest": "0.2646.0",
+    "1.21.1-recommended": "0.2646.0"
   }
 }

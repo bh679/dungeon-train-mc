@@ -6825,8 +6825,6 @@
   "gui.dungeontrain.low_memory.ok": "Sige",
   "gui.dungeontrain.low_memory.dont_show": "Huwag nang ipakita",
   "chat.dungeontrain.free_play.cause.keep_inventory": "Naka-on ang \"Keep Inventory\" sa mundong ito.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Nagsara ang mundong ito nang hindi maayos na na-save. Puwede pa ring ilagay sa Ender Chest mo ang mga dala mo noon.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "Galing iyan sa mundong hindi maayos na na-save, kaya hindi iyan puwede sa Ender Chest mo.",
   "chat.dungeontrain.free_play.cause.server_command": "Pinatakbo ng server ang %s sa mundong ito.",
   "chat.dungeontrain.free_play.cause.world_setting": "Mas madali kaysa karaniwan ang %s sa mundong ito.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Binago ang iyong mga naka-save na file ng progreso sa labas ng laro.",

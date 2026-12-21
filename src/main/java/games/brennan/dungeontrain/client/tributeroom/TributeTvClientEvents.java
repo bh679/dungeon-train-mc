@@ -1,10 +1,12 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
+import games.brennan.dungeonperks.client.perks.PerksScreen;
 import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.portal.tribute.TributeTvButton;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -176,6 +178,23 @@ public final class TributeTvClientEvents {
         if (!TributeTvVisit.isActive()) return;
         if (!(event.getNewScreen() instanceof ReceivingLevelScreen) && !(event.getNewScreen() instanceof LevelLoadingScreen)) return;
         if (event.getCurrentScreen() instanceof TributeArrivalScreen) event.setCanceled(true);
+    }
+
+    /**
+     * The perks menu opened in the room (P, the pause menu, the advancements star) is the one for the run
+     * that just ended: it unlocks perks, as on the TV, rather than putting points into them.
+     */
+    @SubscribeEvent
+    public static void onPerksOpening(ScreenEvent.Opening event) {
+        if (!(event.getNewScreen() instanceof PerksScreen opening) || !TributeTvVisit.opensUnlockMenu(opening)) return;
+        Screen menu = TributeTvVisit.unlockMenuForWindow();
+        if (menu != null) {
+            event.setNewScreen(menu);
+            return;
+        }
+        // Next tick: opening another screen from inside this event would nest one opening in the other.
+        event.setCanceled(true);
+        Minecraft.getInstance().tell(TributeTvVisit::openNewUnlockMenu);
     }
 
     /** A left click on the TV is a click on the page too, never a swing at the block. */

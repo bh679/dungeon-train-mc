@@ -6825,8 +6825,6 @@
   "gui.dungeontrain.low_memory.ok": "Mengerti",
   "gui.dungeontrain.low_memory.dont_show": "Jangan tampilkan lagi",
   "chat.dungeontrain.free_play.cause.keep_inventory": "Di dunia ini \"Simpan Inventaris\" sedang menyala.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Dunia ini tertutup tanpa tersimpan dengan benar. Barang yang kamu bawa masih bisa masuk ke Peti Ender milikmu.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "Itu berasal dari dunia yang tidak tersimpan dengan benar, jadi tidak bisa masuk ke Peti Ender milikmu.",
   "chat.dungeontrain.free_play.cause.server_command": "Server menjalankan %s di dunia ini.",
   "chat.dungeontrain.free_play.cause.world_setting": "Dunia ini mengatur %s lebih mudah dari biasanya.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "File progres tersimpanmu diubah di luar game.",

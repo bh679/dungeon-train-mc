@@ -293,8 +293,6 @@
   "chat.dungeontrain.free_play.ais_fix": "Apasă aici ca să restaurezi setările implicite, apoi repornește jocul ca să joci normal.",
   "chat.dungeontrain.free_play.cause.portal_rate": "Cât de des apar vagoanele dimensionale a fost modificat în această lume.",
   "chat.dungeontrain.free_play.cause.keep_inventory": "Keep Inventory este activat în această lume.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Această lume s-a închis fără să se salveze corect. Ce aveai la tine poate ajunge în continuare în Cufărul tău Ender.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "Acela vine dintr-o lume care nu s-a salvat corect, așa că nu poate ajunge în Cufărul tău Ender.",
   "chat.dungeontrain.free_play.cause.server_command": "Serverul a rulat %s în această lume.",
   "chat.dungeontrain.free_play.cause.world_setting": "În această lume, %s este setat mai ușor decât de obicei.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Fișierele tale de progres salvate au fost modificate în afara jocului.",

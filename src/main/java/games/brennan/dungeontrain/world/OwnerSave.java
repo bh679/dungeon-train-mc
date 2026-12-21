@@ -27,8 +27,10 @@ public final class OwnerSave {
      * returns. Nothing to do for anyone but the owner. False when it did not get there.
      */
     public static boolean write(ServerPlayer player) {
-        if (!isOwner(player)) return true;
         MinecraftServer server = player.getServer();
+        // Here too: the autosave writes players before chunks.
+        if (server != null && !WorldStorageSave.now(server)) return false;
+        if (!isOwner(player)) return true;
         ((MinecraftServerStorageAccessor) server).dungeontrain$storageSource().saveDataTag(
             server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
         // The periodic autosave hands that write to a background thread: wait for it.

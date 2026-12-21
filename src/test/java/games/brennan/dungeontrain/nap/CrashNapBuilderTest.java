@@ -239,18 +239,27 @@ class CrashNapBuilderTest {
         assertEquals("freeplay-hard", b.slot());
     }
 
-    /** Reopened after a force-close, then crashed for real: the rest keeps that world's Free Play. */
+    /** Reopened after a force-close, then crashed for real: the rest is what the run was all along. */
     @Test
-    void aWorldReopenedUnfinishedGoesToTheFreePlaySlot(@TempDir Path dir) throws Exception {
+    void aRankedWorldReopenedUnfinishedStaysRanked(@TempDir Path dir) throws Exception {
         crashedRun(dir);
-        java.nio.file.Files.createDirectories(dir.resolve("data"));
-        java.nio.file.Files.writeString(dir.resolve("data/dungeontrain_open"), "");
-        assertEquals("survival-hard", assertInstanceOf(CrashNapBuilder.Built.class, build(dir)).slot(),
-            "a first crash is still a clean run");
-        java.nio.file.Files.writeString(dir.resolve("data/dungeontrain_reopened.dat"), "");
+        CompoundTag record = reopened(dir);
         CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
-        assertTrue(b.nap().cheated());
+        assertFalse(b.nap().cheated());
+        assertEquals("survival-hard", b.slot());
+        record.putBoolean("wasFreePlay", true);
+        net.minecraft.nbt.NbtIo.writeCompressed(record, dir.resolve("data/dungeontrain_reopened.dat"));
+        b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertTrue(b.nap().cheated(), "its run was Free Play before");
         assertEquals("freeplay-hard", b.slot());
+    }
+
+    private static CompoundTag reopened(Path dir) throws Exception {
+        CompoundTag record = new CompoundTag();
+        record.putLong("since", 1);
+        Files.createDirectories(dir.resolve("data"));
+        net.minecraft.nbt.NbtIo.writeCompressed(record, dir.resolve("data/dungeontrain_reopened.dat"));
+        return record;
     }
 
     @Test
