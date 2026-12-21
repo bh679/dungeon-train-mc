@@ -120,6 +120,8 @@ public enum ClientOptionsTab {
         BOOK_AUTHOR_CHAT("gui.dungeontrain.options.book_author_chat"),
         /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
         PROTECT_OWN_PETS("gui.dungeontrain.options.protect_own_pets"),
+        /** Other players may find your tribute room on their trains — see {@code TributeRoomShareClient}. */
+        SHARE_TRIBUTE_ROOM("gui.dungeontrain.options.share_tribute_room"),
         /** The wait on the red buttons that end a run or lose items. */
         CONFIRM_COUNTDOWNS("gui.dungeontrain.options.confirm_countdowns"),
         /** "Dungeon Train X is out" chat line when a release lands mid-session. */
@@ -463,6 +465,7 @@ public enum ClientOptionsTab {
                 // from. Its Livestreaming switch lives on the Stream tab.
                 rows.add(Row.DEV_CHAT);
                 rows.add(Row.BOOK_AUTHOR_CHAT);
+                rows.add(Row.SHARE_TRIBUTE_ROOM);
                 rows.add(Row.UPDATE_NOTICE_CHAT);
                 rows.add(Row.EVENT_REMINDERS);
                 rows.add(Row.PROTECT_OWN_PETS);

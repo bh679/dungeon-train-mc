@@ -2948,6 +2948,14 @@ public final class PortalCarriageEvents {
             return existing;
         }
 
+        // Not while the strangers' tribute rooms this world picked are still being read back in: the
+        // moment it has them, this pair stands the same one again.
+        if (existing == null && games.brennan.dungeontrain.portal.tribute.TributeRooms.TEMPLATE.equals(planned.roomName())
+            && !games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.ready()) {
+            NO_TWIN_WHY.put(pairKey, "waiting for this world's found tribute rooms");
+            return existing;
+        }
+
         // Far enough to want a new one, but not while copies of the room are still standing: the
         // erase below would have to sweep all of them in a single tick. The tiler is shedding them a
         // few per tick, faster than the train can travel the drift distance, so this waits rather
@@ -3014,7 +3022,7 @@ public final class PortalCarriageEvents {
                 }
             }
             // A tribute room carried as a bare live copy is still its owner's.
-            carried = games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.withOwner(pairKey, planned, carried);
+            carried = games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.withOwner(level, pairKey, planned, carried);
             if (carried != null) planned = planned.withBlob(carried);
             // The room's OWN mobs go with the room, before anything is carried: the stamp below rolls
             // and spawns a fresh set for the new site, and clearIntruders spares anything carrying
@@ -3054,7 +3062,7 @@ public final class PortalCarriageEvents {
         // world's own.
         if (existing == null) {
             games.brennan.dungeontrain.portal.PortalRoomBlob remembered = games.brennan.dungeontrain.portal.tribute
-                .TributeRoomRegistry.withOwner(pairKey, planned, recallRemembered(level, pairKey, planned));
+                .TributeRoomRegistry.withOwner(level, pairKey, planned, recallRemembered(level, pairKey, planned));
             if (remembered != null) {
                 planned = planned.withBlob(remembered);
                 PortalRoomMemory.markTouched(level, pairKey, dims);

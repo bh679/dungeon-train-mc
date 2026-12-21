@@ -1208,6 +1208,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case PROTECT_OWN_PETS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isProtectOwnPetsEnabled(),
                     ClientDisplayConfig::setProtectOwnPets), key + ".tip");
 
+            // Other players may find your tribute room on their trains.
+            case SHARE_TRIBUTE_ROOM -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isTributeRoomShared(),
+                    ClientDisplayConfig::setTributeRoomShared), key + ".tip");
+
             // The wait before "Step off and die" and "Lose it all and board" work.
             case CONFIRM_COUNTDOWNS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isConfirmCountdowns(),
                     ClientDisplayConfig::setConfirmCountdowns), key + ".tip");

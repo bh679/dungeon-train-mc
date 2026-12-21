@@ -51,6 +51,11 @@ public final class TributeRoomEnterEvents {
      */
     private static void sendReport(ServerLevel level, ServerPlayer player, TributeRoomRegistry.Standing standing) {
         if (standing.owner().isEmpty()) return;
+        if (standing.found()) {
+            TributeRoomBlob found = games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.of(level, standing.pairKey());
+            if (found != null) show(level, player, standing, found);
+            return;
+        }
         MinecraftServer server = level.getServer();
         TributeRoomStore.loadByOwnerAsync(standing.owner(), standing.key()).whenComplete((blob, error) -> server.execute(() -> {
             if (error != null || blob == null || blob.isEmpty() || player.hasDisconnected() || player.level() != level) return;
