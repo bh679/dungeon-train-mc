@@ -1,0 +1,17 @@
+{
+  "id": "disposable-camera-newer-exposure",
+  "version": "0.2642.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility"
+  ],
+  "title": "Disposable cameras work with newer Exposure versions",
+  "summary": "Taking a photo with a disposable camera now works whichever recent version of the Exposure mod you have installed.",
+  "highlights": [],
+  "pr": 3569,
+  "date": "2026-12-21",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

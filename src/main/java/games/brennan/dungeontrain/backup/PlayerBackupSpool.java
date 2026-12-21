@@ -59,7 +59,8 @@ import java.util.function.Supplier;
  * <p>Player backups are sealed as they are stored and checked as they are sent ({@link PlayerBackupCheck}).</p>
  *
  * <p>{@link #naps()} is a second spool on the same machinery for nap backups ({@link NapBackupUpload}):
- * its own folder and route, keyed by napId, so one nap never replaces another.</p>
+ * its own folder and route, keyed by napId, so one nap never replaces another. {@link RoomBackups} has one
+ * for tribute rooms, keyed by room.</p>
  */
 public final class PlayerBackupSpool {
 
@@ -384,6 +385,11 @@ public final class PlayerBackupSpool {
     }
 
     static Sender httpSender(Supplier<String> url) {
+        return httpSender(url, Duration.ofSeconds(30));
+    }
+
+    /** {@code timeout}: how long one body may take, sending it included. */
+    static Sender httpSender(Supplier<String> url, Duration timeout) {
         HttpClient http = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(8))
@@ -391,7 +397,7 @@ public final class PlayerBackupSpool {
         return body -> {
             try {
                 HttpRequest req = HttpRequest.newBuilder(URI.create(url.get()))
-                    .timeout(Duration.ofSeconds(30))
+                    .timeout(timeout)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();

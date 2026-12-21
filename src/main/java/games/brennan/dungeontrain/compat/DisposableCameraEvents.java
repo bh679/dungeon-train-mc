@@ -157,7 +157,7 @@ public final class DisposableCameraEvents {
      */
     private static void startPrint(ServerPlayer player, CameraItem item, ItemStack camera, long now) {
         if (item.isActive(camera)) {
-            item.deactivate(player, camera);
+            ExposureViewfinder.lower(player, item, camera);
             ((CameraOperator) player).removeActiveExposureCamera();
         }
         player.getCooldowns().removeCooldown(item);
