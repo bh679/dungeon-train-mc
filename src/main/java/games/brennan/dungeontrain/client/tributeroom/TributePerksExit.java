@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
+import games.brennan.dungeonperks.client.perks.PerksHotkeyClient;
 import games.brennan.dungeonperks.client.perks.PerksScreen;
 import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.client.Minecraft;
@@ -60,6 +61,15 @@ public final class TributePerksExit {
         if (!over(menu.width, event.getMouseX(), event.getMouseY())) return;
         event.setCanceled(true);
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        TributeTvVisit.leaveZoom(menu);
+    }
+
+    /** The perks key that brought the menu up takes it down too, back onto the TV: not on to the recap, as Next is. */
+    @SubscribeEvent
+    public static void onKey(ScreenEvent.KeyPressed.Pre event) {
+        if (!PerksHotkeyClient.key().matches(event.getKeyCode(), event.getScanCode())) return;
+        if (!(event.getScreen() instanceof PerksScreen menu) || !TributeTvVisit.isLifted(menu)) return;
+        event.setCanceled(true);
         TributeTvVisit.leaveZoom(menu);
     }
 }
