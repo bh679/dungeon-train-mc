@@ -113,6 +113,7 @@ public final class FoundTributeRooms {
             // Its blocks as a visitor left them are the same room, so that memory goes too.
             data.forgetTributeRoomPick(pick.getKey());
             PortalRoomMemory.forget(level, pick.getKey());
+            TributeRoomStore.runIo(() -> delete(directory(level.getServer()), id));
             LOGGER.info("[DungeonTrain] tribute room: pair {} lets go of found room {} ({})", pick.getKey(), id,
                 down.contains(id) ? "taken down" : "its file is gone");
         }
@@ -280,6 +281,14 @@ public final class FoundTributeRooms {
             Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] tribute room: found room {} not kept in this world: {}", room.id(), e.toString());
+        }
+    }
+
+    private static void delete(Path dir, int id) {
+        try {
+            Files.deleteIfExists(dir.resolve(id + ".nbt"));
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] tribute room: found room {} let go of but its file stays: {}", id, e.toString());
         }
     }
 

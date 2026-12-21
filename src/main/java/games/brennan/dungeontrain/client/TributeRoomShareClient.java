@@ -32,6 +32,8 @@ public final class TributeRoomShareClient {
 
     /** Tell the relay, if it doesn't know this answer yet. Any thread; returns at once. */
     public static void sync() {
+        // With internet features off nothing is sent; the answer waits for a join with them on.
+        if (!games.brennan.discordpresence.config.DiscordPresenceClientConfig.isGranted()) return;
         boolean share = isOn();
         if (share == ClientDisplayConfig.isTributeRoomShareTold() || !SENDING.compareAndSet(false, true)) return;
         String base = DungeonTrain.relayBaseUrl();
