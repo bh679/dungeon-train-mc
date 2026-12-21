@@ -88,7 +88,7 @@ public final class HackReportPrompt {
         ChatClickTokens.clear(CLICK_ACTION);
         switch (step) {
             case STEP_SEND -> {
-                HackReportFlowScreen.open(null, HackReportFlow.ITEM, "", "prompt", slot);
+                HackReportFlowScreen.open(null, HackReportFlow.ITEM, "", "prompt", java.util.List.of(slot));
                 LOGGER.info("[DungeonTrain] Hack prompt: opened the report form for slot {}", slot);
             }
             default -> note("chat.dungeontrain.hack_report.declined");

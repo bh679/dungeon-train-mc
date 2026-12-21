@@ -1,0 +1,17 @@
+{
+  "id": "bug-report-items",
+  "version": "0.2633.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Show us the item",
+  "summary": "Reporting a bug about an item? Click the chest at the end of the /bug text box and pick the items it's about. They go along with your report.",
+  "highlights": [],
+  "pr": 3561,
+  "date": "2026-12-21",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

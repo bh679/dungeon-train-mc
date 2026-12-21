@@ -5,12 +5,14 @@ import games.brennan.dungeontrain.hack.HackFound;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class HackReportFlowTest {
 
     private static HackReportFlow fresh() {
-        return HackReportFlow.start("", "", "command", HackReportFlow.NO_SLOT);
+        return HackReportFlow.start("", "", "command", HackReportFlow.NO_SLOTS);
     }
 
     @Test
@@ -64,10 +66,10 @@ class HackReportFlowTest {
     @Test
     @DisplayName("The chat prompt opens on How did you find it, and Back from there closes")
     void promptStartsAtFound() {
-        HackReportFlow f = HackReportFlow.start("item", "", "prompt", 7);
+        HackReportFlow f = HackReportFlow.start("item", "", "prompt", List.of(7, 9));
         assertEquals(Step.FOUND, f.first(false));
         assertNull(f.prev(Step.FOUND, false));
-        assertEquals(7, f.slot());
+        assertEquals(List.of(7, 9), f.withFound("echo").withComment("x").slots());
     }
 
     @Test

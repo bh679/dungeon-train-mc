@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.mixin.client;
 
 import games.brennan.discordpresence.client.SurveyScreen;
 import games.brennan.discordpresence.network.SurveyQuestionPayload;
+import games.brennan.dungeontrain.client.bug.BugItemPicks;
 import games.brennan.dungeontrain.client.hack.HackReportForm;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -72,7 +73,9 @@ public abstract class SurveyScreenHackReportButtonMixin {
     private void dungeontrain$openHackForm(CallbackInfo ci) {
         String note = dungeontrain$hackNote;
         dungeontrain$hackNote = null;
-        if (note != null) HackReportForm.open(Minecraft.getInstance().screen, note, "bug");
+        // Items picked with the text box's chest button start ticked in the form's picker.
+        List<Integer> items = this instanceof BugItemPicks picks ? picks.dungeontrain$pickedItems() : List.of();
+        if (note != null) HackReportForm.open(Minecraft.getInstance().screen, note, "bug", items);
     }
 
     @Unique
