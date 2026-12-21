@@ -221,6 +221,7 @@
     "dungeontrain:dungeon_train/archive_leaderboards": true,
     "dungeontrain:dungeon_train/archive_my_books": true,
     "dungeontrain:dungeon_train/archive_my_reads": true,
+    "dungeontrain:dungeon_train/archive_reset_perks": true,
     "dungeontrain:dungeon_train/archive_printed": true,
     "dungeontrain:dungeon_train/archive_printed_5": true,
     "dungeontrain:dungeon_train/archive_printed_20": true

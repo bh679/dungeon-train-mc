@@ -28,7 +28,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "267"; // 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
+    public static final String PROTOCOL_VERSION = "268"; // 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
 
     private DungeonTrainNet() {}
 
@@ -52,6 +52,7 @@ public final class DungeonTrainNet {
         registrar.playToServer(ArchiveStateRequestPacket.TYPE, ArchiveStateRequestPacket.STREAM_CODEC, ArchiveStateRequestPacket::handle);
         registrar.playToServer(ArchiveSortPacket.TYPE, ArchiveSortPacket.STREAM_CODEC, ArchiveSortPacket::handle);
         registrar.playToServer(ArchivePrintPacket.TYPE, ArchivePrintPacket.STREAM_CODEC, ArchivePrintPacket::handle);
+        registrar.playToServer(ArchiveResetPacket.TYPE, ArchiveResetPacket.STREAM_CODEC, ArchiveResetPacket::handle);
         registrar.playToServer(ArchiveBoardRequestPacket.TYPE, ArchiveBoardRequestPacket.STREAM_CODEC, ArchiveBoardRequestPacket::handle);
         registrar.playToClient(ArchiveBoardPacket.TYPE, ArchiveBoardPacket.STREAM_CODEC, ArchiveBoardPacket::handle);
         registrar.playToClient(ArchiveStatePacket.TYPE, ArchiveStatePacket.STREAM_CODEC, ArchiveStatePacket::handle);

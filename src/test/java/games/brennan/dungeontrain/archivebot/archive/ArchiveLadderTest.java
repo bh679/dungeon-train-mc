@@ -71,8 +71,14 @@ class ArchiveLadderTest {
     void heldBackProgramsAreOffTheMenuAndNeverUnlock() {
         org.junit.jupiter.api.Assertions.assertFalse(ArchiveProgram.menu().contains(ArchiveProgram.WIKI));
         java.util.Set<ArchiveProgram> all = java.util.EnumSet.allOf(ArchiveProgram.class);
-        java.util.Set<ArchiveProgram> upToReads = java.util.EnumSet.range(ArchiveProgram.LIFE_STATS, ArchiveProgram.MY_READS);
-        org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.empty(), ArchiveLadder.unlockFor(all, upToReads));
+        java.util.Set<ArchiveProgram> wholeMenu = java.util.EnumSet.copyOf(ArchiveProgram.menu());
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.empty(), ArchiveLadder.unlockFor(all, wholeMenu));
+    }
+
+    @Test
+    void resetPerksNeedsOnlyLifeStats() {
+        assertEquals(ArchiveLadder.State.LOCKED, ArchiveLadder.state(RESET_PERKS, NONE));
+        assertEquals(ArchiveLadder.State.READY, ArchiveLadder.state(RESET_PERKS, EnumSet.of(LIFE_STATS)));
     }
 
     @Test

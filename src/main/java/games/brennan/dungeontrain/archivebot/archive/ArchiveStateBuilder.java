@@ -24,7 +24,8 @@ final class ArchiveStateBuilder {
                               String sortKey, String sortTitle) {
         return new ArchiveState(List.copyOf(record.unlocks()), record.sortedCount(), life(player),
             lifetime(player.getUUID()), boards(player), justUnlocked, sortKey, sortTitle,
-            record.printPoints(), record.request(), reads(ArchiveReadsStore.read(player.getUUID())));
+            record.printPoints(), record.request(), reads(ArchiveReadsStore.read(player.getUUID())),
+            ArchiveResetEvents.view(player, record));
     }
 
     /** My Reads rows, newest first, with up-votes the relay has told us about. */

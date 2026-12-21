@@ -8,6 +8,7 @@ import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
 import games.brennan.dungeontrain.net.ArchiveBoardRequestPacket;
 import games.brennan.dungeontrain.net.ArchiveClosedPacket;
 import games.brennan.dungeontrain.net.ArchivePrintPacket;
+import games.brennan.dungeontrain.net.ArchiveResetPacket;
 import games.brennan.dungeontrain.net.ArchiveSortPacket;
 import games.brennan.dungeontrain.net.ArchiveStateRequestPacket;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Archive Bot's face: an amber terminal with a menu bar of eight programs. Programs unlock one
+ * The Archive Bot's face: an amber terminal with a menu of programs. Programs unlock one
  * step at a time (see {@link ArchiveLadder}); a locked one says how to unlock it, or which program
  * to unlock first. Data comes from the server in {@link ArchiveState}.
  */
@@ -47,6 +48,13 @@ public final class ArchiveBotScreen extends Screen {
     private ArchiveState.Board openBoard;
     private int rowPage;
     private int readsPage;
+    private int resetPage;
+    /** The Reset perks page is asking "are you sure?". */
+    private boolean confirmReset;
+    /** Points used when the player confirmed a reset, until the server answers; 0 when none is under way. */
+    private int resetAsked;
+    /** Points a reset just gave back, for its result page; 0 when not showing one. */
+    private int resetDone;
     private int bodyHeight = 1;
     private int bodyWidth = 1;
     private List<ArchiveCanvas.Hit> hits = List.of();
@@ -84,6 +92,10 @@ public final class ArchiveBotScreen extends Screen {
     /** New data from the server. Shows an unlock or a sort prompt it carries. */
     void accept(ArchiveState next) {
         state = next;
+        if (resetAsked > 0) {
+            if (next.reset().used() == 0) resetDone = resetAsked;
+            resetAsked = 0;
+        }
         ArchiveProgram.byId(next.justUnlocked()).ifPresent(p -> {
             celebrating = p;
             page = Page.UNLOCKED;
@@ -126,6 +138,7 @@ public final class ArchiveBotScreen extends Screen {
         boardPage = 0;
         openBoard = null;
         readsPage = 0;
+        leaveReset();
         page = ArchiveLadder.state(p, unlocked()) == ArchiveLadder.State.OPEN ? Page.PROGRAM : Page.DENIED;
         // Opening the bot set the server fetching any boards it lacked; by now they have usually landed.
         if (page == Page.PROGRAM && p == ArchiveProgram.LEADERBOARDS) {
@@ -136,6 +149,23 @@ public final class ArchiveBotScreen extends Screen {
     private void home() {
         page = Page.HOME;
         program = null;
+        leaveReset();
+    }
+
+    private void leaveReset() {
+        resetPage = 0;
+        confirmReset = false;
+        resetDone = 0;
+    }
+
+    private void resetPerks() {
+        confirmReset = false;
+        resetAsked = state.reset().used();
+        PacketDistributor.sendToServer(new ArchiveResetPacket(entityId));
+    }
+
+    private void turnReset(int by) {
+        resetPage = Math.floorMod(resetPage + by, ArchiveResetView.pages(state.reset(), bodyHeight));
     }
 
     private void afterUnlock() {
@@ -233,6 +263,12 @@ public final class ArchiveBotScreen extends Screen {
                 else ArchiveBoardViews.list(c, x, y, w, h, openBoard, rowPage, this::turnBoards, () -> openBoard = null);
             }
             case MY_READS -> ArchiveViews.reads(c, x, y, w, h, state, readsPage, this::print);
+            case RESET_PERKS -> {
+                if (resetDone > 0) ArchiveResetView.done(c, x, y, w, h, resetDone, this::home);
+                else if (confirmReset && state.reset().paid()) ArchiveResetView.confirm(c, x, y, w, h, state.reset().used(),
+                    () -> confirmReset = false, this::resetPerks);
+                else ArchiveResetView.price(c, x, y, w, h, state.reset(), resetPage, this::turnReset, () -> confirmReset = true);
+            }
             default -> ArchiveViews.comingSoon(c, x, y, w, h, program);
         }
     }
@@ -314,6 +350,10 @@ public final class ArchiveBotScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (page == Page.PROGRAM && program == ArchiveProgram.LEADERBOARDS && state != null) {
             turnBoards(scrollY < 0 ? 1 : -1);
+            return true;
+        }
+        if (page == Page.PROGRAM && program == ArchiveProgram.RESET_PERKS && state != null) {
+            turnReset(scrollY < 0 ? 1 : -1);
             return true;
         }
         if (page == Page.PROGRAM && program == ArchiveProgram.MY_READS && state != null && !state.reads().isEmpty()) {

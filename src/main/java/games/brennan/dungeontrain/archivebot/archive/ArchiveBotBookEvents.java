@@ -51,12 +51,14 @@ public final class ArchiveBotBookEvents {
 
     private ArchiveBotBookEvents() {}
 
+    /** What a handed-over book did: unlocked a program, and/or paid towards a perk reset. */
+    public record Received(boolean unlocked, boolean paidReset) {}
+
     /**
      * Called by the bot after it accepts {@code book} and before it takes it from the hand. No-throw.
-     * Returns true when the book unlocked a program. The screen stays closed: an unlock is shown the
-     * next time the player opens it.
+     * The screen stays closed: an unlock is shown the next time the player opens it.
      */
-    public static boolean onBookReceived(ServerPlayer player, ArchiveBotEntity bot, ItemStack book, boolean uploadedAsOwn) {
+    public static Received onBookReceived(ServerPlayer player, ArchiveBotEntity bot, ItemStack book, boolean uploadedAsOwn) {
         try {
             UUID id = player.getUUID();
             ArchiveRecord record = ArchiveStore.read(id);
@@ -67,6 +69,9 @@ public final class ArchiveBotBookEvents {
             if (book.is(net.minecraft.world.item.Items.WRITTEN_BOOK) && now.request().wants(book)) {
                 now = now.withHandedIn(1, player.getRandom());
             }
+            now = ArchiveResetEvents.ready(player, now);
+            boolean paidReset = ArchiveResetEvents.takes(player, now, book) > 0;
+            if (paidReset) now = ArchiveResetEvents.withHandedIn(player, now, book, 1);
             ArchiveStore.save(id, now);
             Pending pending = null;
             if (SORTING) {
@@ -76,10 +81,10 @@ public final class ArchiveBotBookEvents {
             String unlockedId = unlocked.map(ArchiveProgram::id).orElse("");
             if (bot.isReader(player)) send(player, bot, unlockedId, pending);
             else CELEBRATIONS.remember(id, unlockedId);
-            return unlocked.isPresent();
+            return new Received(unlocked.isPresent(), paidReset);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Archive: hand-over bookkeeping failed: {}", e.toString());
-            return false;
+            return new Received(false, false);
         }
     }
 
@@ -146,28 +151,59 @@ public final class ArchiveBotBookEvents {
     }
 
     /**
-     * Whether {@code held} is what this player's print request asks for (signed books excepted: they go
-     * through the archive and count in {@link #onBookReceived}).
+     * Whether {@code held} is what this player's print request or perk reset asks for (signed books excepted:
+     * they go through the archive and count in {@link #onBookReceived}).
      */
-    public static boolean wantsForPrint(ServerPlayer player, ItemStack held) {
+    public static boolean wantsItems(ServerPlayer player, ItemStack held) {
         if (held.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) return false;
-        return ArchiveStore.read(player.getUUID()).withRequestReady(player.getRandom()).request().wants(held);
+        return ArchiveResetEvents.wants(player, held) || ArchiveStore.read(player.getUUID()).withRequestReady(player.getRandom()).request().wants(held);
     }
 
     /**
-     * The player handed {@code held} towards their print request. Takes up to what is still needed from
-     * the stack and returns how many were taken (0 when it isn't what is asked for).
+     * The player handed {@code held} towards their print request and perk reset. Every item taken counts for
+     * both, so it takes up to what the one that needs more still wants. Returns how many were taken (0 when
+     * neither asks for it).
      */
     public static int onRequestItems(ServerPlayer player, ArchiveBotEntity bot, ItemStack held) {
         UUID id = player.getUUID();
-        ArchiveRecord record = ArchiveStore.read(id).withRequestReady(player.getRandom());
-        if (held.is(net.minecraft.world.item.Items.WRITTEN_BOOK) || !record.request().wants(held)) return 0;
-        int take = Math.min(held.getCount(), record.request().remaining());
+        if (held.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) return 0;
+        ArchiveRecord record = ArchiveResetEvents.ready(player, ArchiveStore.read(id).withRequestReady(player.getRandom()));
+        int print = record.request().wants(held) ? Math.min(held.getCount(), record.request().remaining()) : 0;
+        int reset = ArchiveResetEvents.takes(player, record, held);
+        int take = Math.max(print, reset);
         if (take <= 0) return 0;
+        ArchiveRecord next = ArchiveResetEvents.withHandedIn(player, record, held, reset);
+        if (print > 0) next = next.withHandedIn(print, player.getRandom());
         held.shrink(take);
-        ArchiveStore.save(id, record.withHandedIn(take, player.getRandom()));
+        ArchiveStore.save(id, next);
         if (bot.isReader(player)) send(player, bot, "", PENDING_SORT.get(id));
         return take;
+    }
+
+    /**
+     * The player handed a stack of Cosmic Apples to the bot: the first unlocks Reset perks, and all count
+     * towards its price. Returns how many were taken (0 when the bot has no use for them).
+     */
+    public static int onApples(ServerPlayer player, ArchiveBotEntity bot, ItemStack held) {
+        UUID id = player.getUUID();
+        ArchiveRecord record = ArchiveStore.read(id);
+        int take = ArchiveResetEvents.applesTaken(player, record, held);
+        if (take <= 0) return 0;
+        held.shrink(take);
+        boolean unlocks = !record.programs().contains(ArchiveProgram.RESET_PERKS);
+        if (unlocks) unlock(player, ArchiveProgram.RESET_PERKS);
+        ArchiveRecord now = ArchiveResetEvents.ready(player, ArchiveStore.read(id));
+        ArchiveStore.save(id, now.withResetPrice(now.reset().withApples(take)));
+        String unlocked = unlocks ? ArchiveProgram.RESET_PERKS.id() : "";
+        if (bot.isReader(player)) send(player, bot, unlocked, PENDING_SORT.get(id));
+        else CELEBRATIONS.remember(id, unlocked);
+        return take;
+    }
+
+    /** The player confirmed a perk reset. The screen is told the result either way: no points used once it worked. */
+    public static void onReset(ServerPlayer player, ArchiveBotEntity bot) {
+        ArchiveResetEvents.reset(player);
+        send(player, bot, "", PENDING_SORT.get(player.getUUID()));
     }
 
     /**
@@ -198,7 +234,7 @@ public final class ArchiveBotBookEvents {
 
     private static void send(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked, Pending pending) {
         ArchiveRecord stored = ArchiveStore.read(player.getUUID());
-        ArchiveRecord record = stored.withRequestReady(player.getRandom());
+        ArchiveRecord record = ArchiveResetEvents.ready(player, stored.withRequestReady(player.getRandom()));
         if (record != stored) ArchiveStore.save(player.getUUID(), record);
         ArchiveState state = ArchiveStateBuilder.build(player, record, justUnlocked,
             pending == null ? "" : pending.key(), pending == null ? "" : pending.title());

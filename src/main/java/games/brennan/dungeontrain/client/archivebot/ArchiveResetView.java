@@ -1,0 +1,154 @@
+package games.brennan.dungeontrain.client.archivebot;
+
+import games.brennan.dungeontrain.archivebot.archive.ArchiveProgram;
+import games.brennan.dungeontrain.archivebot.archive.ArchiveResetItem;
+import games.brennan.dungeontrain.archivebot.archive.ArchiveResetPrice;
+import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+
+import java.util.List;
+import java.util.function.IntConsumer;
+
+/** The RESET PERKS program: the price and what is handed in, "are you sure?", and the result. */
+final class ArchiveResetView {
+
+    private static final String K = "gui.dungeontrain.archive.reset.";
+    private static final int ROW = 8;
+    /** Space above the list (title, apples, the books heading) and below it (the hint and the button). */
+    private static final int LIST_TOP = 41;
+    private static final int FOOT = 25;
+
+    private ArchiveResetView() {}
+
+    /** Lines of the book list that fit a page {@code h} tall. */
+    static int linesPerPage(int h) {
+        return Math.max(1, (h - LIST_TOP - FOOT) / ROW);
+    }
+
+    static int pages(ArchiveState.Reset r, int h) {
+        return ArchiveBoardViews.pages(r.lines().size(), linesPerPage(h));
+    }
+
+    // ---- the price ------------------------------------------------------------------------------
+
+    static void price(ArchiveCanvas c, int x, int y, int w, int h, ArchiveState.Reset r, int page,
+                      IntConsumer turn, Runnable reset) {
+        c.fitted(ArchiveViews.name(ArchiveProgram.RESET_PERKS), x, y + 1, 1.2f, (int) (w * 0.55f), ArchiveCanvas.AMBER);
+        String used = ArchiveCanvas.tr(K + "used", r.used());
+        float us = c.fitScale(used, 0.7f, (int) (w * 0.42f));
+        c.text(used, x + w - c.width(used, us), y + 3, us, ArchiveCanvas.MID);
+        if (r.offRecord() || r.used() <= 0) {
+            String why = ArchiveCanvas.tr(K + (r.offRecord() ? "free_play" : "none"));
+            c.wrapped(why, x + 4, y + h / 2 - 8, 0.85f, w - 8, 3, ArchiveCanvas.MID);
+            return;
+        }
+        apples(c, x, y + 16, w, r);
+        int pages = pages(r, h);
+        int p = Math.floorMod(page, pages);
+        booksHeading(c, x, y + 32, w, r, p, pages, turn);
+        int per = linesPerPage(h);
+        List<ArchiveResetPrice.Line> lines = r.lines();
+        for (int i = 0; i < per && p * per + i < lines.size(); i++) {
+            line(c, x, y + LIST_TOP + i * ROW, w, lines.get(p * per + i));
+        }
+        c.fitted(ArchiveCanvas.tr(K + (r.paid() ? "paid" : "give")), x, y + h - 21, 0.6f, w, ArchiveCanvas.MID);
+        button(c, x, y + h, r.paid(), reset);
+    }
+
+    private static void apples(ArchiveCanvas c, int x, int y, int w, ArchiveState.Reset r) {
+        String count = r.apples() + " / " + r.applesNeed();
+        int cw = c.width(count, 0.7f);
+        c.fitted(ArchiveCanvas.tr(K + "apples"), x, y, 0.7f, w - cw - 4, ArchiveCanvas.AMBER);
+        c.text(count, x + w - cw, y, 0.7f, r.apples() >= r.applesNeed() ? ArchiveCanvas.AMBER : ArchiveCanvas.MID);
+        c.box(x, y + 8, w, 5, ArchiveCanvas.SHADOW);
+        float part = r.applesNeed() <= 0 ? 0 : Math.min(1f, r.apples() / (float) r.applesNeed());
+        c.fill(x + 1, y + 9, (int) ((w - 2) * part), 3, ArchiveCanvas.AMBER);
+    }
+
+    /** "BOOKS   < 1/2 >   3 / 28"; the arrows only when the list needs more than one page. */
+    private static void booksHeading(ArchiveCanvas c, int x, int y, int w, ArchiveState.Reset r, int page, int pages,
+                                     IntConsumer turn) {
+        float s = 0.7f;
+        c.text(ArchiveCanvas.tr(K + "books"), x, y, s, ArchiveCanvas.AMBER);
+        String count = r.booksDone() + " / " + r.booksNeed();
+        c.text(count, x + w - c.width(count, s), y, s,
+            r.booksDone() >= r.booksNeed() ? ArchiveCanvas.AMBER : ArchiveCanvas.MID);
+        if (pages <= 1) return;
+        String at = (page + 1) + "/" + pages;
+        int atW = c.width(at, s);
+        int left = x + w / 2 - atW / 2;
+        c.text(at, left, y, s, ArchiveCanvas.DIM);
+        arrow(c, "<", left - 9, y, s, () -> turn.accept(-1));
+        arrow(c, ">", left + atW + 5, y, s, () -> turn.accept(1));
+    }
+
+    private static void arrow(ArchiveCanvas c, String glyph, int x, int y, float s, Runnable action) {
+        boolean hot = c.hovered(x - 3, y - 2, 10, 10);
+        c.text(glyph, x, y, s, hot ? 0xFFFFE08A : ArchiveCanvas.AMBER);
+        c.click(x - 3, y - 2, 10, 10, action);
+    }
+
+    private static void line(ArchiveCanvas c, int x, int y, int w, ArchiveResetPrice.Line l) {
+        boolean done = l.have() >= l.amount();
+        int colour = done ? ArchiveCanvas.DIM : ArchiveCanvas.AMBER;
+        c.box(x + 1, y, 5, 5, colour);
+        if (done) c.fill(x + 2, y + 1, 3, 3, colour);
+        String count = l.have() + " / " + l.amount();
+        int cw = c.width(count, 0.65f);
+        c.text(count, x + w - cw, y, 0.65f, colour);
+        c.fitted(label(l.item()), x + 10, y, 0.65f, w - cw - 16, colour);
+    }
+
+    /** RESET PERKS along the bottom edge {@code bottom}: a button once paid, greyed out until then. */
+    private static void button(ArchiveCanvas c, int x, int bottom, boolean paid, Runnable reset) {
+        String label = ArchiveViews.name(ArchiveProgram.RESET_PERKS);
+        int bh = c.lineHeight(0.7f) + 4;
+        if (paid) {
+            c.button(label, x, bottom - bh, 0.7f, reset);
+            return;
+        }
+        c.box(x, bottom - bh, c.width(label, 0.7f) + 8, bh, ArchiveCanvas.SHADOW);
+        c.text(label, x + 4, bottom - bh + 2, 0.7f, ArchiveCanvas.SHADOW);
+    }
+
+    /** A line's name: vanilla's own for plain items, ours for the kinds of signed book. */
+    private static String label(ArchiveResetItem item) {
+        Item plain = switch (item) {
+            case QUILL -> Items.WRITABLE_BOOK;
+            case BOOK -> Items.BOOK;
+            case INK -> Items.INK_SAC;
+            case GLOW -> Items.GLOW_INK_SAC;
+            case PAPER -> Items.PAPER;
+            case LEATHER -> Items.LEATHER;
+            default -> null;
+        };
+        return plain == null ? ArchiveCanvas.tr(K + "item." + item.id())
+            : ArchiveCanvas.upper(plain.getDescription().getString());
+    }
+
+    // ---- are you sure? --------------------------------------------------------------------------
+
+    static void confirm(ArchiveCanvas c, int x, int y, int w, int h, int points, Runnable back, Runnable reset) {
+        int cx = x + w / 2;
+        int top = y + Math.max(0, h / 2 - 40);
+        c.centredFit(ArchiveCanvas.tr(K + "confirm"), cx, top, 2f, w - 4, ArchiveCanvas.AMBER);
+        c.wrapped(ArchiveCanvas.tr(K + "confirm.body", points), x + w / 10, top + 22, 0.85f, w * 4 / 5, 4, ArchiveCanvas.MID);
+        String no = "< " + ArchiveCanvas.tr("gui.back");
+        String yes = ArchiveCanvas.tr(K + "confirm.yes");
+        int bx = cx - (c.width(no, 0.85f) + c.width(yes, 0.85f) + 26) / 2;
+        bx += c.button(no, bx, top + 66, 0.85f, back) + 10;
+        c.button(yes, bx, top + 66, 0.85f, reset);
+    }
+
+    // ---- done -----------------------------------------------------------------------------------
+
+    static void done(ArchiveCanvas c, int x, int y, int w, int h, int points, Runnable home) {
+        int cx = x + w / 2;
+        int top = y + Math.max(0, h / 2 - 36);
+        c.centredFit(ArchiveCanvas.tr(K + "done"), cx, top, 2f, w - 4, ArchiveCanvas.AMBER);
+        c.wrapped(ArchiveCanvas.tr(K + "done.body", points), x + w / 10, top + 24, 0.85f, w * 4 / 5, 3, ArchiveCanvas.MID);
+        String back = "< " + ArchiveCanvas.tr("gui.dungeontrain.archive.home");
+        c.button(back, cx - (c.width(back, 0.85f) + 8) / 2, top + 54, 0.85f, home);
+    }
+}

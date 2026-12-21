@@ -12,6 +12,7 @@ dungeontrain:dungeon_train/archive_my_stats
 dungeontrain:dungeon_train/archive_printed
 dungeontrain:dungeon_train/archive_printed_20
 dungeontrain:dungeon_train/archive_printed_5
+dungeontrain:dungeon_train/archive_reset_perks
 dungeontrain:dungeon_train/assassination_attempt
 dungeontrain:dungeon_train/ate_edible_backpack
 dungeontrain:dungeon_train/back_from_the_brink
