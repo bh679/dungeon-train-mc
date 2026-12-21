@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * Which advancements pay a player's Advancement Points: the ones {@link GlobalAchievementStore} banked,
@@ -24,6 +25,9 @@ import java.util.function.Predicate;
  * <p>Every difficulty's profile counts, each advancement once however many of them hold it: one set of
  * perk unlocks serves them all. A perks test world counts only the test profile, which no real profile
  * ever sees.</p>
+ *
+ * <p>What a player had earned before an advancement reset still pays: the kept list
+ * ({@link KeptAdvancements}) is counted with the profiles.</p>
  */
 public final class AdvancementCredit {
 
@@ -36,7 +40,7 @@ public final class AdvancementCredit {
     /** {@link PerksHost#creditedAdvancements} for Dungeon Train. */
     public static PerksHost.Credited of(ServerPlayer player) {
         UUID uuid = player.getUUID();
-        return credited(profilesFor(PerksGate.isTestWorld()),
+        return credited(countedFor(PerksGate.isTestWorld()),
             key -> GlobalAchievementStore.read(uuid, key),
             key -> GlobalAchievementStore.isUnreadable(uuid, key));
     }
@@ -51,6 +55,12 @@ public final class AdvancementCredit {
     /** The profiles that pay: the test profile in a perks test world, otherwise every difficulty's. */
     static List<String> profilesFor(boolean testWorld) {
         return testWorld ? List.of(PerksGate.TEST_PROFILE) : DIFFICULTY_PROFILES;
+    }
+
+    /** Everything the count reads: the profiles that pay plus their kept list. */
+    static List<String> countedFor(boolean testWorld) {
+        return Stream.concat(profilesFor(testWorld).stream(),
+            Stream.of(testWorld ? GlobalAchievementStore.TEST_KEPT : GlobalAchievementStore.KEPT)).toList();
     }
 
     /**
