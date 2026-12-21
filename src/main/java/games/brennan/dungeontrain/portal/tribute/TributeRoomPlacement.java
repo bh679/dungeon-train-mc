@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A pair that rolled the tribute room stands a player's saved room rather than the bare template —
- * one drawn by {@link TributeRoomLottery} from this server's store. With nothing saved yet the template
- * itself stands, which is what every player's room starts as.
+ * A pair that rolled the tribute room stands a player's saved room rather than the bare template:
+ * a stranger's from the relay ({@link FoundTributeRooms}), or one drawn by {@link TributeRoomLottery} from this
+ * server's store. With nothing saved yet the template itself stands, which is what every player's room starts as.
  */
 public final class TributeRoomPlacement {
 
@@ -62,10 +62,15 @@ public final class TributeRoomPlacement {
         // Only rooms of this world's own difficulty, or Free Play rooms on a Free Play world.
         String key = TributeRoomKeys.keyFor(level, null);
         List<String> owners = TributeRoomStore.owners(key);
+        Vec3i size = planned.roomSize();
+        TributeRoomBlob stranger = strangersRoom(level, pairKey, key, size, owners.size());
+        if (stranger != null) {
+            LOGGER.info("[DungeonTrain] tribute room: pair {} stands {}'s room, found on the relay", pairKey, stranger.ownerName());
+            return planned.withBlob(stranger.toPortalRoomBlob());
+        }
         String owner = TributeRoomLottery.pick(level.getSeed(), pairKey, owners);
         if (owner == null) return planned;
         Optional<TributeRoomBlob> blob = TributeRoomStore.loadByOwner(owner, key);
-        Vec3i size = planned.roomSize();
         if (blob.isEmpty() || !blob.get().matches(size)) {
             LOGGER.info("[DungeonTrain] tribute room: pair {} drew {} but their room is missing or not {}x{}x{} — the template stands",
                 pairKey, owner, size.getX(), size.getY(), size.getZ());
@@ -73,6 +78,24 @@ public final class TributeRoomPlacement {
         }
         LOGGER.info("[DungeonTrain] tribute room: pair {} stands {}'s room (rev {})", pairKey, blob.get().ownerName(), blob.get().revision());
         return planned.withBlob(shown(level, blob.get()).toPortalRoomBlob());
+    }
+
+    /**
+     * The stranger's room {@code pairKey} stands, or null for one of this server's own. Decided once: a pair keeps
+     * its answer in this world, also when it wanted a stranger's room and none was waiting.
+     */
+    @org.jetbrains.annotations.Nullable
+    private static TributeRoomBlob strangersRoom(ServerLevel level, int pairKey, String key, Vec3i size, int localRooms) {
+        if (games.brennan.dungeontrain.portal.PortalTestSession.isTestStamp(pairKey)) return null;
+        games.brennan.dungeontrain.world.DungeonTrainWorldData data = games.brennan.dungeontrain.world.DungeonTrainWorldData.get(level);
+        if (data.tributeRoomPicks().containsKey(pairKey)) {
+            TributeRoomBlob kept = FoundTributeRooms.standing(level, pairKey);
+            return kept != null && kept.matches(size) ? kept : null;
+        }
+        TributeRoomBlob drawn = TributeRoomLottery.isStranger(level.getSeed(), pairKey, localRooms)
+            ? FoundTributeRooms.take(level, pairKey, key, size) : null;
+        if (drawn == null) data.rememberTributeRoomPick(pairKey, games.brennan.dungeontrain.world.DungeonTrainWorldData.OWN_TRIBUTE_ROOM);
+        return drawn;
     }
 
     /** {@code blob} with the pictures of its photos in this world. */

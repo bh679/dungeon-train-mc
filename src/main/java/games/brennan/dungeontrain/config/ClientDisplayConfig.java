@@ -351,6 +351,9 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue BOOK_COPY_BUTTON;
     /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
     public static final ModConfigSpec.BooleanValue PROTECT_OWN_PETS;
+    /** Whether other players may meet this player's tribute rooms, and what the relay was last told ({@code TributeRoomShareClient}). */
+    public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARED;
+    public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARE_TOLD;
     /** Sable: Ragdolls' own "Ragdoll" key. Off (unassigned) by default — see {@code client.RagdollKeybindDefault}. */
     public static final ModConfigSpec.BooleanValue RAGDOLL_KEY;
     /** The wait on the red buttons that end a run or lose items. See {@link #isConfirmCountdowns()}. */
@@ -552,6 +555,8 @@ public final class ClientDisplayConfig {
         BOOK_AUTHOR_BURN_CHAT = pair.getLeft().bookAuthorBurnChat;
         BOOK_COPY_BUTTON = pair.getLeft().bookCopyButton;
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
+        TRIBUTE_ROOM_SHARED = pair.getLeft().tributeRoomShared;
+        TRIBUTE_ROOM_SHARE_TOLD = pair.getLeft().tributeRoomShareTold;
         RAGDOLL_KEY = pair.getLeft().ragdollKey;
         CONFIRM_COUNTDOWNS = pair.getLeft().confirmCountdowns;
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
@@ -1074,6 +1079,16 @@ public final class ClientDisplayConfig {
                 .define("protectOwnPets", true);
         b.pop();
 
+        b.push("tributeRoom");
+        ModConfigSpec.BooleanValue tributeRoomShared = b
+                .comment("Let other players find your tribute room on their trains. They never see what is in your chests.",
+                         "Toggle in-game via Options > Dungeon Train > General. On by default.")
+                .define("shareMyTributeRoom", true);
+        ModConfigSpec.BooleanValue tributeRoomShareTold = b
+                .comment("What the server was last told about the setting above. Kept by the game.")
+                .define("shareMyTributeRoomTold", true);
+        b.pop();
+
         b.push("ragdoll");
         ModConfigSpec.BooleanValue ragdollKey = b
                 .comment("Sable: Ragdolls' key that ragdolls yourself. Off by default: the key stays unassigned.",
@@ -1214,7 +1229,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, tributeRoomShared, tributeRoomShareTold, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1716,6 +1731,29 @@ public final class ClientDisplayConfig {
      */
     public static boolean isProtectOwnPetsEnabled() {
         return !isLoaded() || PROTECT_OWN_PETS.get();
+    }
+
+    /** May other players meet this player's tribute rooms? Unloaded reads as on, the default. */
+    public static boolean isTributeRoomShared() {
+        return !isLoaded() || TRIBUTE_ROOM_SHARED.get();
+    }
+
+    public static void setTributeRoomShared(boolean value) {
+        if (!isLoaded()) return;
+        TRIBUTE_ROOM_SHARED.set(value);
+        TRIBUTE_ROOM_SHARED.save();
+        games.brennan.dungeontrain.client.TributeRoomShareClient.sync();
+    }
+
+    /** What the relay was last told about it. */
+    public static boolean isTributeRoomShareTold() {
+        return !isLoaded() || TRIBUTE_ROOM_SHARE_TOLD.get();
+    }
+
+    public static void setTributeRoomShareTold(boolean value) {
+        if (!isLoaded()) return;
+        TRIBUTE_ROOM_SHARE_TOLD.set(value);
+        TRIBUTE_ROOM_SHARE_TOLD.save();
     }
 
     /** Is Sable: Ragdolls' self-ragdoll key on? Off by default; unloaded reads as off. */
@@ -2877,6 +2915,8 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue bookAuthorBurnChat,
             ModConfigSpec.BooleanValue bookCopyButton,
             ModConfigSpec.BooleanValue protectOwnPets,
+            ModConfigSpec.BooleanValue tributeRoomShared,
+            ModConfigSpec.BooleanValue tributeRoomShareTold,
             ModConfigSpec.BooleanValue ragdollKey,
             ModConfigSpec.BooleanValue confirmCountdowns,
             ModConfigSpec.BooleanValue updateNoticeChat,

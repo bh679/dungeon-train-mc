@@ -68,6 +68,10 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_BREAK_BLOCKS_ON_CONTACT_OVERRIDE = "breakBlocksOnContactOverride";
     private static final String TAG_USED_CARRIAGE_IDS = "usedSharedCarriageIds";
     private static final String TAG_OWN_SHELF_PAIRS = "ownShelfPairs";
+    private static final String TAG_TRIBUTE_ROOM_PICKS = "tributeRoomPicks";
+    /** A pair that drew no stranger's tribute room: one of this computer's stands there, or the bare one. */
+    public static final int OWN_TRIBUTE_ROOM = 0;
+    private static final int MAX_TRIBUTE_ROOM_PICKS = 256;
     private static final String TAG_AUTHOR_ROOM_PICKS = "authorRoomPicks";
     private static final String TAG_VISIT_RULED_PICKS = "visitRuledRoomPicks";
     private static final String TAG_BUILDER_MODE = "builderMode";
@@ -458,6 +462,8 @@ public final class DungeonTrainWorldData extends SavedData {
      * re-rolled without it could come back as a different room. Serialized as a flat int array.
      */
     private final java.util.Set<Integer> ownShelfPairs = new java.util.LinkedHashSet<>();
+    /** Whose tribute room each pair drew: the relay's id of a stranger's, or {@link #OWN_TRIBUTE_ROOM}. */
+    private final java.util.Map<Integer, Integer> tributeRoomPicks = new java.util.LinkedHashMap<>();
 
     /** Most author-room picks remembered; well past the pairs that can stand at once. */
     private static final int MAX_AUTHOR_ROOM_PICKS = 512;
@@ -685,6 +691,8 @@ public final class DungeonTrainWorldData extends SavedData {
         data.usedCarriageIds.loadFrom(tag.getIntArray(TAG_USED_CARRIAGE_IDS));
         // Empty for an absent key too, so a world saved before this was tracked has boosted nothing.
         for (int pairKey : tag.getIntArray(TAG_OWN_SHELF_PAIRS)) data.ownShelfPairs.add(pairKey);
+        int[] tributePicks = tag.getIntArray(TAG_TRIBUTE_ROOM_PICKS);
+        for (int i = 0; i + 1 < tributePicks.length; i += 2) data.tributeRoomPicks.put(tributePicks[i], tributePicks[i + 1]);
         // Absent on every world saved before author rooms were rolled together → nothing remembered.
         net.minecraft.nbt.CompoundTag picks = tag.getCompound(TAG_AUTHOR_ROOM_PICKS);
         for (String key : picks.getAllKeys()) {
@@ -850,6 +858,10 @@ public final class DungeonTrainWorldData extends SavedData {
         if (!ownShelfPairs.isEmpty()) {
             tag.putIntArray(TAG_OWN_SHELF_PAIRS,
                 ownShelfPairs.stream().mapToInt(Integer::intValue).toArray());
+        }
+        if (!tributeRoomPicks.isEmpty()) {
+            tag.putIntArray(TAG_TRIBUTE_ROOM_PICKS, tributeRoomPicks.entrySet().stream()
+                .flatMapToInt(e -> java.util.stream.IntStream.of(e.getKey(), e.getValue())).toArray());
         }
         if (!authorRoomPicks.isEmpty()) {
             net.minecraft.nbt.CompoundTag picks = new net.minecraft.nbt.CompoundTag();
@@ -1667,6 +1679,26 @@ public final class DungeonTrainWorldData extends SavedData {
     /** Remember that {@code pairKey}'s room was rolled with the own-books library weighted up. */
     public void markOwnShelfPair(int pairKey) {
         if (ownShelfPairs.add(pairKey)) setDirty();
+    }
+
+    /** Whose tribute room each pair drew ({@link #OWN_TRIBUTE_ROOM} or a relay id), by pair key. Read only. */
+    public java.util.Map<Integer, Integer> tributeRoomPicks() {
+        return java.util.Collections.unmodifiableMap(tributeRoomPicks);
+    }
+
+    /** Remember whose tribute room {@code pairKey} drew. The oldest are forgotten first: the train is long past them. */
+    public void rememberTributeRoomPick(int pairKey, int id) {
+        Integer before = tributeRoomPicks.put(pairKey, id);
+        if (before != null && before == id) return;
+        while (tributeRoomPicks.size() > MAX_TRIBUTE_ROOM_PICKS) {
+            tributeRoomPicks.remove(tributeRoomPicks.keySet().iterator().next());
+        }
+        setDirty();
+    }
+
+    /** {@code pairKey} draws its tribute room afresh next time. */
+    public void forgetTributeRoomPick(int pairKey) {
+        if (tributeRoomPicks.remove(pairKey) != null) setDirty();
     }
 
     /** The room {@code pairKey} rolled through a group's visit rules, or null. */

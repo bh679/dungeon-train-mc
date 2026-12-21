@@ -119,12 +119,14 @@ public final class TributeRoomEvents {
         TributeRoomVisitService.tick(event.getServer());
         games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.tick(event.getServer());
         games.brennan.dungeontrain.portal.tribute.TributeSiteCache.tick(event.getServer());
+        games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.tick(event.getServer());
     }
 
     /** A perks world gets the kept visit site written in, or starts keeping one ({@code TributeSiteCache}). */
     @SubscribeEvent
     public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
         games.brennan.dungeontrain.portal.tribute.TributeSiteCache.onServerStarted(event.getServer());
+        games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.onServerStarted(event.getServer());
     }
 
     /**
@@ -147,5 +149,6 @@ public final class TributeRoomEvents {
         games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.clear();
         games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.clear();
         games.brennan.dungeontrain.portal.tribute.LastDeathReports.clear();
+        games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.reset();
     }
 }

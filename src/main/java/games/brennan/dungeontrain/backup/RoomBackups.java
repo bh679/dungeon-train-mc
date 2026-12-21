@@ -49,6 +49,8 @@ public final class RoomBackups {
     /** Up to about 11 MB goes out, so a slow connection gets longer than an ordinary backup. */
     static final Duration SEND_TIMEOUT = Duration.ofMinutes(5);
     private static final int UUID_CHARS = 32;
+    /** Changed when an upload starts saying more about the same room, so every room goes up once more. 2: share, recap. */
+    static final String SENT_AS = "/2";
     private static final String SUFFIX = ".nbt";
 
     private static final RoomBackups INSTANCE = new RoomBackups(
@@ -194,7 +196,7 @@ public final class RoomBackups {
             LOGGER.warn("[DungeonTrain] Tribute room {} not read for the relay: {}", fileName, e.toString());
             return;
         }
-        String sha = RoomBackupLedger.sha256(bytes);
+        String sha = RoomBackupLedger.sha256(bytes) + SENT_AS;
         if (ledger.has(relay.get(), fileName, sha)) return;
         RoomBackupUpload.Sender who = new RoomBackupUpload.Sender(TributeRoomStore.dashless(owner), player.name(),
             player.hosted(), ledger.place(), String.valueOf(VersionInfo.VERSION));
