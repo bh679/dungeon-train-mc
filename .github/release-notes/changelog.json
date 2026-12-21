@@ -49799,6 +49799,41 @@
       "released": true,
       "released_in": "v0.2633.0",
       "released_at": "2026-12-21T03:24:53Z"
+    },
+    {
+      "id": "bug-report-items",
+      "version": "0.2634.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Show us the item",
+      "summary": "Reporting a bug about an item? Click the chest at the end of the /bug text box and pick the items it's about. They go along with your report.",
+      "highlights": [],
+      "pr": 3561,
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2636.0",
+      "released_at": "2026-12-21T03:53:31Z"
+    },
+    {
+      "id": "summon-mob-half-hearts",
+      "version": "0.2636.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Summon Mob: half the hearts",
+      "summary": "Mobs you summon now have half the hearts their kind normally has, so keep an eye on them in a fight.",
+      "highlights": [],
+      "date": "2026-12-21",
+      "released": true,
+      "released_in": "v0.2636.0",
+      "released_at": "2026-12-21T03:53:31Z",
+      "pr": 3560
     }
   ]
 }
