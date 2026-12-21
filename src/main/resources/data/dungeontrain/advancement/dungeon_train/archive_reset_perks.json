@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/archive_life_stats",
+  "display": {
+    "icon": {
+      "id": "dungeontrain:cosmic_apple"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.archive_reset_perks.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.archive_reset_perks.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "action": {
+      "trigger": "dungeontrain:gameplay_action",
+      "conditions": {
+        "actionId": "archive_unlock_reset_perks"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "action"
+    ]
+  ]
+}

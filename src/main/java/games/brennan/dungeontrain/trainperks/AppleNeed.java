@@ -10,6 +10,7 @@ import games.brennan.dungeonperks.perks.PerkTreeLoader;
 import games.brennan.dungeonperks.perks.Perks;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeonperks.perks.item.CosmicAppleHoldings;
+import games.brennan.dungeonperks.perks.registry.PerkItems;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,7 +22,7 @@ import java.util.function.Predicate;
 /**
  * Whether anyone still has a use for a cosmic apple. Apples buy perk ranks for this life; once every rank a
  * player could buy is bought, or their balance plus the apples they carry already pays for the ranks still
- * open, more apples are dead loot. Apples stop turning up ({@link CosmicAppleDrops}, {@link TimedPotApple},
+ * open, more apples are dead loot, unless an Archive Bot is still owed some for a perk reset. Apples stop turning up ({@link CosmicAppleDrops}, {@link TimedPotApple},
  * {@link FirstAppleBoost}) while nobody online needs one, and come back on their own when someone does
  * (a new unlock, a new life). Judged live, unlike {@link CosmicAppleDrops#open}, which never closes again.
  */
@@ -70,9 +71,22 @@ public final class AppleNeed {
 
     // ---- server ----
 
-    /** True when {@code player} has no use for another apple this life. */
+    /** True when {@code player} has no use for another apple this life, for their ranks or for a perk reset. */
     public static boolean satisfied(ServerPlayer player) {
         if (PerkPoints.isUnlimited(player)) return true;
+        return ranksSatisfied(player) && resetSatisfied(player);
+    }
+
+    /**
+     * True when the plain Cosmic Apples {@code player} carries cover what an Archive Bot still asks for
+     * their perk reset; always, until they unlock Reset perks there.
+     */
+    private static boolean resetSatisfied(ServerPlayer player) {
+        int owed = games.brennan.dungeontrain.archivebot.archive.ArchiveResetEvents.applesOwed(player);
+        return owed <= 0 || player.getInventory().countItem(PerkItems.COSMIC_APPLE.get()) >= owed;
+    }
+
+    private static boolean ranksSatisfied(ServerPlayer player) {
         PerkRegistry.bootstrap();
         PerkState state = Perks.state(player);
         int open = openRanks(state, PerkTreeLoader.get(), PerkRegistry::isBuilt);

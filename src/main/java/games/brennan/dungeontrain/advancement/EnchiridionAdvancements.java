@@ -55,6 +55,7 @@ public final class EnchiridionAdvancements {
             "dungeon_train/archive_leaderboards",
             "dungeon_train/archive_my_books",
             "dungeon_train/archive_my_reads",
+            "dungeon_train/archive_reset_perks",
             // printing read books from My Reads, 1 / 5 / 20 (ArchiveAdvancements#grantPrints)
             "dungeon_train/archive_printed",
             "dungeon_train/archive_printed_5",

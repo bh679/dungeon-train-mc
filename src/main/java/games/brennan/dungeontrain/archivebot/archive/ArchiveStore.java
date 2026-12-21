@@ -14,8 +14,10 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -118,7 +120,41 @@ public final class ArchiveStore {
             String item = r.has("item") && r.get("item").isJsonPrimitive() ? r.get("item").getAsString() : "";
             request = new ArchivePrintRequest(item, count(r, "amount"), count(r, "have"));
         }
-        return new ArchiveRecord(unlocks, sorts, notes, request, count(o, "earned"), count(o, "printed"));
+        return new ArchiveRecord(unlocks, sorts, notes, request, count(o, "earned"), count(o, "printed"),
+            decodeReset(o));
+    }
+
+    /** The perk reset's progress; a slot this version doesn't know is left out, so a new one is rolled for it. */
+    private static ArchiveResetPrice decodeReset(JsonObject o) {
+        if (!o.has("reset") || !o.get("reset").isJsonObject()) return ArchiveResetPrice.NONE;
+        JsonObject r = o.getAsJsonObject("reset");
+        List<ArchiveResetPrice.Slot> slots = new ArrayList<>();
+        if (r.has("slots") && r.get("slots").isJsonArray()) {
+            for (JsonElement e : r.getAsJsonArray("slots")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject s = e.getAsJsonObject();
+                if (!s.has("item") || !s.get("item").isJsonPrimitive()) continue;
+                ArchiveResetItem.byId(s.get("item").getAsString()).ifPresent(item ->
+                    slots.add(new ArchiveResetPrice.Slot(item, count(s, "amount"), count(s, "have"))));
+            }
+        }
+        return new ArchiveResetPrice(count(r, "resets"), count(r, "apples"), slots);
+    }
+
+    private static JsonObject encodeReset(ArchiveResetPrice reset) {
+        JsonObject r = new JsonObject();
+        r.addProperty("resets", reset.resets());
+        r.addProperty("apples", reset.apples());
+        JsonArray slots = new JsonArray();
+        for (ArchiveResetPrice.Slot slot : reset.slots()) {
+            JsonObject s = new JsonObject();
+            s.addProperty("item", slot.item().id());
+            s.addProperty("amount", slot.amount());
+            s.addProperty("have", slot.have());
+            slots.add(s);
+        }
+        r.add("slots", slots);
+        return r;
     }
 
     private static int count(JsonObject o, String key) {
@@ -153,6 +189,7 @@ public final class ArchiveStore {
         }
         if (record.earned() > 0) o.addProperty("earned", record.earned());
         if (record.printed() > 0) o.addProperty("printed", record.printed());
+        if (!record.reset().equals(ArchiveResetPrice.NONE)) o.add("reset", encodeReset(record.reset()));
         return o;
     }
 

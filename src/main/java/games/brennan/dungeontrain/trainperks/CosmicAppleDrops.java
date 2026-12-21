@@ -56,7 +56,8 @@ public final class CosmicAppleDrops {
     /**
      * Apples only turn up once someone online has spent this many unlock points: before the first
      * perk is unlocked there is nothing to spend an apple's points on. Judged when a group
-     * generates; unlocks are never taken back, so once open it stays open.
+     * generates; only a perk reset at an Archive Bot takes unlocks back, and
+     * the next unlock opens it again.
      */
     static final int UNLOCK_SPENT_TO_OPEN = 1;
 

@@ -22,10 +22,11 @@ import java.util.function.Function;
  * @param printPoints  print points to spend (My Reads)
  * @param request      what the bots ask for the next print, with how many are handed in
  * @param reads        books this player has read, newest first (at most {@link #MAX_READS})
+ * @param reset        the Reset perks page: the price and what is handed in
  */
 public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> life, List<Stat> lifetime,
                            List<Board> boards, String justUnlocked, String sortKey, String sortTitle,
-                           int printPoints, ArchivePrintRequest request, List<Read> reads) {
+                           int printPoints, ArchivePrintRequest request, List<Read> reads, Reset reset) {
 
     /** Most My Reads rows sent to the screen. */
     public static final int MAX_READS = 200;
@@ -83,6 +84,46 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
     /** A My Reads row: {@code up} is its up-votes, or -1 when unknown. */
     public record Read(String key, String title, String author, int up, boolean printable) {}
 
+    /**
+     * The Reset perks page. {@code offRecord}: this run is Free Play or Test mode, which can neither pay nor reset.
+     *
+     * @param used      Advancement Points used
+     * @param apples    Cosmic Apples handed in, of {@code applesNeed}
+     * @param booksDone books of the price handed in, of {@code booksNeed}
+     * @param lines     what makes up those books, one line per item
+     */
+    public record Reset(int used, int apples, int applesNeed, int booksDone, int booksNeed,
+                        List<ArchiveResetPrice.Line> lines, boolean offRecord) {
+
+        public Reset {
+            lines = List.copyOf(lines);
+        }
+
+        public boolean paid() {
+            return used > 0 && apples >= applesNeed && booksDone >= booksNeed;
+        }
+
+        void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(used);
+            buf.writeVarInt(apples);
+            buf.writeVarInt(applesNeed);
+            buf.writeVarInt(booksDone);
+            buf.writeVarInt(booksNeed);
+            writeList(buf, lines, (b, l) -> {
+                b.writeEnum(l.item());
+                b.writeVarInt(l.amount());
+                b.writeVarInt(l.have());
+            });
+            buf.writeBoolean(offRecord);
+        }
+
+        static Reset read(FriendlyByteBuf buf) {
+            return new Reset(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                readList(buf, b -> new ArchiveResetPrice.Line(b.readEnum(ArchiveResetItem.class), b.readVarInt(), b.readVarInt())),
+                buf.readBoolean());
+        }
+    }
+
     public ArchiveState {
         unlocks = List.copyOf(unlocks);
         life = List.copyOf(life);
@@ -118,6 +159,7 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
             buf.writeVarInt(r.up() + 1);
             buf.writeBoolean(r.printable());
         }
+        reset.write(buf);
     }
 
     public static ArchiveState read(FriendlyByteBuf buf) {
@@ -139,7 +181,7 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
                 buf.readVarInt() - 1, buf.readBoolean()));
         }
         return new ArchiveState(unlocks, sorted, life, lifetime, boards, justUnlocked, sortKey, sortTitle,
-            points, request, reads);
+            points, request, reads, Reset.read(buf));
     }
 
     private static void writeStat(FriendlyByteBuf buf, Stat s) {

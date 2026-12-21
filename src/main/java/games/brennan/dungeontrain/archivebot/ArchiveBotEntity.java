@@ -1,7 +1,9 @@
 package games.brennan.dungeontrain.archivebot;
 
 import games.brennan.dungeontrain.archivebot.archive.ArchiveBotBookEvents;
+import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.archivebot.archive.ArchivePrintRequest;
+import games.brennan.dungeontrain.archivebot.archive.ArchiveResetEvents;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.CloseArchivePacket;
@@ -375,13 +377,19 @@ public class ArchiveBotEntity extends PathfinderMob {
             giver = player.getUUID();
             faceTicks = FACE_TICKS;
         }
-        // Paper, ink, leather, plain books and Book and Quills pay towards a print. Only what the player's
-        // request asks for is taken; signed books always go the archive way and count there.
+        // Any perk apple is an offer, never eaten here: plain Cosmic Apples pay towards a perk reset, the rest are refused.
+        if (isPerkApple(held)) {
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            if (player instanceof ServerPlayer sp) takeApples(sp, held);
+            return InteractionResult.CONSUME;
+        }
+        // Paper, ink, leather, plain books and Book and Quills pay towards a print or a perk reset. Only what
+        // the player is asked for is taken; signed books always go the archive way and count there.
         if (!held.is(Items.WRITTEN_BOOK) && ArchivePrintRequest.isRequestable(held)) {
             if (level().isClientSide) return InteractionResult.SUCCESS;
             if (player instanceof ServerPlayer sp) {
-                if (ArchiveBotBookEvents.wantsForPrint(sp, held)) {
-                    takeForPrint(sp, held);
+                if (ArchiveBotBookEvents.wantsItems(sp, held)) {
+                    takeItems(sp, held);
                     return InteractionResult.CONSUME;
                 }
                 if (!held.is(Items.WRITABLE_BOOK)) {
@@ -394,6 +402,11 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (!bookish) return InteractionResult.PASS;
         if (!level().isClientSide && player instanceof ServerPlayer sp) handOver(sp, held);
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    private static boolean isPerkApple(ItemStack held) {
+        return held.is(PerkItems.COSMIC_APPLE.get()) || held.is(PerkItems.CELESTIAL_BITE.get())
+            || held.is(PerkItems.VIOLET_CORE.get());
     }
 
     /** Turn to face {@code player}, then open the archive for them ({@link #tryOpenPending}). */
@@ -432,15 +445,16 @@ public class ArchiveBotEntity extends PathfinderMob {
     }
 
     private void handOver(ServerPlayer player, ItemStack held) {
-        long now = level().getGameTime();
-        Long last = lastHandover.get(player.getUUID());
-        if (last != null && now - last < HANDOVER_GAP_TICKS) return;
-        lastHandover.put(player.getUUID(), now);
-        getLookControl().setLookAt(player, 30f, 30f);
+        if (!startHandover(player)) return;
 
         ArchiveBotBooks.Decision decision = ArchiveBotBooks.decide(ArchiveBotHandover.read(player, held));
         switch (decision) {
-            case REFUSE_UNSIGNED, REFUSE_CANNOT_SHARE -> refuse();
+            case REFUSE_UNSIGNED -> refuse();
+            // Not shared, but a perk reset can still ask for it: kept without uploading.
+            case REFUSE_CANNOT_SHARE -> {
+                if (ArchiveResetEvents.wants(player, held)) keep(player, held, false);
+                else refuse();
+            }
             case UPLOAD_AND_KEEP -> {
                 ArchiveBotHandover.upload(player, held);
                 keep(player, held, true);
@@ -450,17 +464,31 @@ public class ArchiveBotEntity extends PathfinderMob {
         }
     }
 
-    private void takeForPrint(ServerPlayer player, ItemStack held) {
+    private void takeItems(ServerPlayer player, ItemStack held) {
+        if (!startHandover(player)) return;
+        if (ArchiveBotBookEvents.onRequestItems(player, this, held) > 0) received(player);
+    }
+
+    private void takeApples(ServerPlayer player, ItemStack held) {
+        if (!startHandover(player)) return;
+        if (held.is(PerkItems.COSMIC_APPLE.get()) && ArchiveBotBookEvents.onApples(player, this, held) > 0) received(player);
+        else refuse();
+    }
+
+    /** Turn to {@code player} for a hand-over; false when their last one was only just now. */
+    private boolean startHandover(ServerPlayer player) {
         long now = level().getGameTime();
         Long last = lastHandover.get(player.getUUID());
-        if (last != null && now - last < HANDOVER_GAP_TICKS) return;
+        if (last != null && now - last < HANDOVER_GAP_TICKS) return false;
         lastHandover.put(player.getUUID(), now);
         getLookControl().setLookAt(player, 30f, 30f);
-        if (ArchiveBotBookEvents.onRequestItems(player, this, held) > 0) {
-            receiveTicks = RECEIVE_TICKS;
-            giftedSinceOpen.add(player.getUUID());
-            playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8f, 1.4f);
-        }
+        return true;
+    }
+
+    private void received(ServerPlayer player) {
+        receiveTicks = RECEIVE_TICKS;
+        giftedSinceOpen.add(player.getUUID());
+        playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8f, 1.4f);
     }
 
     private void refuse() {
@@ -469,28 +497,28 @@ public class ArchiveBotEntity extends PathfinderMob {
     }
 
     private void keep(ServerPlayer player, ItemStack held, boolean uploaded) {
-        receiveTicks = RECEIVE_TICKS;
-        giftedSinceOpen.add(player.getUUID());
         heal(BOOK_HEAL);
-        onBookAccepted(player, held, uploaded);
+        boolean spent = onBookAccepted(player, held, uploaded);
         ItemStack book = held.split(1);
-        books.add(book);
+        // A book spent on a perk reset is gone: held, it would drop when the bot dies and could pay again.
+        if (!spent) books.add(book);
         while (books.size() > MAX_BOOKS) books.remove(0);
-        playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8f, 1.4f);
+        received(player);
         LOGGER.debug("[DungeonTrain] ArchiveBot: {} handed a book (uploaded={}), now holds {}",
             player.getName().getString(), uploaded, books.size());
     }
 
     /**
      * A book was accepted from {@code player} and is about to be taken. {@code book} is still the
-     * stack in their hand. Seam for the archive UI, which classifies the book and records unlocks.
+     * stack in their hand. Seam for the archive UI, which classifies the book and records unlocks. Returns
+     * true when the book paid towards a perk reset.
      */
-    protected void onBookAccepted(ServerPlayer player, ItemStack book, boolean uploadedAsOwn) {
+    protected boolean onBookAccepted(ServerPlayer player, ItemStack book, boolean uploadedAsOwn) {
         // The archive stays closed: what the book unlocked is shown the next time the player opens it, and
         // a chime says something new is waiting. The stack is still whole here (it is split after this returns).
-        if (ArchiveBotBookEvents.onBookReceived(player, this, book, uploadedAsOwn)) {
-            playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f, 1.2f);
-        }
+        ArchiveBotBookEvents.Received result = ArchiveBotBookEvents.onBookReceived(player, this, book, uploadedAsOwn);
+        if (result.unlocked()) playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f, 1.2f);
+        return result.paidReset();
     }
 
     /** True when {@code player} is the one this bot is serving (the archive screen is open for them). */

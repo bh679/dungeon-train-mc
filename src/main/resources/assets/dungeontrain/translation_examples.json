@@ -20750,6 +20750,15 @@
   "gui.dungeontrain.archive.reads.by": {
     "1": { "label": "the book's author, a name as written", "examples": ["Tess Ironside", "A Passenger"] }
   },
+  "gui.dungeontrain.archive.reset.used": {
+    "1": { "label": "how many Advancement Points the player has spent on perks", "examples": ["20", "122"] }
+  },
+  "gui.dungeontrain.archive.reset.confirm.body": {
+    "1": { "label": "how many Advancement Points the player gets back", "examples": ["20", "122"] }
+  },
+  "gui.dungeontrain.archive.reset.done.body": {
+    "1": { "label": "how many Advancement Points the player got back", "examples": ["20", "122"] }
+  },
   "gui.dungeontrain.crash_recovery.recovered.body_waits": {
     "1": { "label": "the kind of run: Free Play, Ranked, or a difficulty, already translated", "examples": ["Free Play", "Ranked", "Hard"] }
   },

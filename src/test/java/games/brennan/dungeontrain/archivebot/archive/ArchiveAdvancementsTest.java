@@ -55,14 +55,15 @@ class ArchiveAdvancementsTest {
     }
 
     @Test
-    @DisplayName("Each advancement follows the one before it, in unlock order")
+    @DisplayName("Each advancement follows the one its program needs first")
     void chainFollowsUnlockOrder() throws IOException {
-        String parent = "dungeontrain:dungeon_train/the_enchiridion";
         for (ArchiveProgram p : ArchiveProgram.menu()) {
+            List<ArchiveProgram> needs = p.prerequisites();
+            String parent = needs.isEmpty() ? "dungeontrain:dungeon_train/the_enchiridion"
+                : "dungeontrain:dungeon_train/archive_" + needs.get(0).id();
             JsonObject root = JsonParser.parseString(Files.readString(DIR.resolve("archive_" + p.id() + ".json")))
                 .getAsJsonObject();
             assertEquals(parent, root.get("parent").getAsString(), p.id());
-            parent = "dungeontrain:dungeon_train/archive_" + p.id();
         }
     }
 

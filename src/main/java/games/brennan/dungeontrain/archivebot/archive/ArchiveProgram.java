@@ -4,9 +4,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The Archive Bot's eight programs, in menu order, which is also unlock order (every program's
- * prerequisites come before it). Each unlocks once its prerequisites are unlocked
- * and the player hands a bot the right kind of book (or, for the last two, has sorted enough books).
+ * The Archive Bot's programs, in menu order; every program's prerequisites come before it. Each unlocks once its prerequisites are unlocked
+ * and the player hands a bot the right kind of book (or a Cosmic Apple for {@link #RESET_PERKS}, or, for the last two, has sorted enough books).
  * {@link #id} is the stable key saved locally and on the relay: never rename one.
  */
 public enum ArchiveProgram {
@@ -15,6 +14,7 @@ public enum ArchiveProgram {
     LEADERBOARDS("leaderboards", true, true),
     MY_BOOKS("my_books", false, true),
     MY_READS("my_reads", true, true),
+    RESET_PERKS("reset_perks", true, true),
     // Held back for now: never listed and never unlocked until shown again.
     WIKI("wiki", false, false),
     ARCHIVE("archive", false, false),
@@ -61,6 +61,7 @@ public enum ArchiveProgram {
             case LEADERBOARDS -> List.of(MY_STATS);
             case MY_BOOKS -> List.of(LEADERBOARDS);
             case MY_READS -> List.of(MY_BOOKS);
+            case RESET_PERKS -> List.of(LIFE_STATS);
             case WIKI -> List.of(MY_READS);
             case ARCHIVE -> List.of(WIKI);
             case BOARD -> List.of(ARCHIVE);

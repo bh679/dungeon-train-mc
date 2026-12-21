@@ -1,0 +1,157 @@
+package games.brennan.dungeontrain.archivebot.archive;
+
+import games.brennan.dungeontrain.archivebot.archive.ArchiveResetPrice.Line;
+import games.brennan.dungeontrain.archivebot.archive.ArchiveResetPrice.Slot;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.util.RandomSource;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+
+import static games.brennan.dungeontrain.archivebot.archive.ArchiveResetItem.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ArchiveResetPriceTest {
+
+    @TempDir
+    Path dir;
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @AfterEach
+    void reset() {
+        ArchiveStore.resetForTests();
+    }
+
+    private static ArchiveResetPrice of(Slot... slots) {
+        return new ArchiveResetPrice(0, 0, List.of(slots));
+    }
+
+    @Test
+    void priceIsAFifthInApplesAndATwentiethInBooks() {
+        int[][] expected = {{0, 0, 0}, {1, 1, 1}, {20, 4, 1}, {21, 5, 2}, {60, 12, 3}, {122, 25, 7}, {555, 111, 28}};
+        for (int[] e : expected) {
+            assertEquals(e[1], ArchiveResetPrice.applesFor(e[0]), e[0] + " points: apples");
+            assertEquals(e[2], ArchiveResetPrice.booksFor(e[0]), e[0] + " points: books");
+        }
+    }
+
+    @Test
+    void repeatsShareOneLine() {
+        ArchiveResetPrice p = of(new Slot(QUILL, 1, 0), new Slot(PAPER, 40, 5), new Slot(QUILL, 6, 0), new Slot(QUILL, 1, 1));
+        assertEquals(List.of(new Line(QUILL, 8, 1), new Line(PAPER, 40, 5)), p.lines(80));
+        assertEquals(1, p.booksDone(80));
+    }
+
+    @Test
+    void aStackFillsEverySlotOfItsLineAndNoMore() {
+        ArchiveResetPrice p = of(new Slot(PAPER, 40, 0), new Slot(START, 1, 0), new Slot(PAPER, 50, 0));
+        ArchiveResetPrice some = p.withItem(PAPER, 64, 60);
+        assertEquals(26, some.wanted(PAPER, 60));
+        assertEquals(1, some.booksDone(60));
+        ArchiveResetPrice all = some.withItem(PAPER, 64, 60);
+        assertEquals(0, all.wanted(PAPER, 60));
+        assertEquals(2, all.booksDone(60));
+        assertSame(all, all.withItem(PAPER, 64, 60));
+    }
+
+    @Test
+    void usingMorePointsOnlyAddsToTheList() {
+        RandomSource random = RandomSource.create(7);
+        ArchiveResetPrice few = ArchiveResetPrice.NONE.withSlotsFor(40, random).withApples(3);
+        ArchiveResetPrice more = few.withSlotsFor(200, random);
+        assertEquals(10, more.slots().size());
+        assertEquals(few.slots(), more.slots().subList(0, 2));
+        assertEquals(3, more.apples());
+        assertSame(more, more.withSlotsFor(20, random));
+        assertEquals(1, more.lines(20).size());
+    }
+
+    @Test
+    void paidNeedsEveryAppleAndBook() {
+        ArchiveResetPrice p = of(new Slot(TALLY, 1, 0));
+        assertFalse(p.withApples(4).paid(20));
+        assertFalse(p.withItem(TALLY, 1, 20).withApples(3).paid(20));
+        assertTrue(p.withItem(TALLY, 1, 20).withApples(4).paid(20));
+        assertFalse(p.withItem(TALLY, 1, 20).withApples(4).paid(40), "more points used, more to pay");
+        assertFalse(ArchiveResetPrice.NONE.paid(0), "nothing to reset");
+    }
+
+    @Test
+    void rolledSlotsCanBeEveryKindAndAlwaysFinish() {
+        ArchiveResetPrice p = ArchiveResetPrice.NONE.withSlotsFor(20 * 2000, RandomSource.create(1));
+        for (ArchiveResetItem item : ArchiveResetItem.values()) {
+            assertTrue(p.wanted(item, 40000) > 0, item + " never asked for");
+            p = p.withItem(item, Integer.MAX_VALUE, 40000);
+        }
+        assertEquals(2000, p.booksDone(40000));
+    }
+
+    @Test
+    void aBookFillsItsOwnKindBeforeAnySignedBook() {
+        assertEquals(List.of(TALLY, ANY), ArchiveResetBooks.signed(false, true, false, false, false));
+        assertEquals(List.of(ANY), ArchiveResetBooks.signed(false, false, false, false, false));
+    }
+
+    @Test
+    void applesUnlockThenCountAndExtrasAreRefused() {
+        ArchiveRecord fresh = ArchiveRecord.EMPTY;
+        assertEquals(0, ArchiveResetEvents.applesTaken(fresh, false, 60, 8), "Life stats comes first");
+        ArchiveRecord life = fresh.withUnlock(ArchiveProgram.LIFE_STATS);
+        assertEquals(8, ArchiveResetEvents.applesTaken(life, false, 60, 8));
+        assertEquals(1, ArchiveResetEvents.applesTaken(life, false, 0, 8), "one apple unlocks it");
+        assertEquals(0, ArchiveResetEvents.applesTaken(life, true, 60, 8), "Free Play never pays");
+        ArchiveRecord open = life.withUnlock(ArchiveProgram.RESET_PERKS)
+            .withResetPrice(ArchiveResetPrice.NONE.withApples(8));
+        assertEquals(4, ArchiveResetEvents.applesTaken(open, false, 60, 8));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open.withResetPrice(open.reset().withApples(4)), false, 60, 8));
+    }
+
+    @Test
+    void progressIsSaved() {
+        ArchiveStore.useDirectoryForTests(dir);
+        UUID id = UUID.randomUUID();
+        ArchiveResetPrice p = new ArchiveResetPrice(2, 5, List.of(new Slot(PAPER, 48, 20), new Slot(NOTE, 1, 1)));
+        ArchiveStore.save(id, ArchiveRecord.EMPTY.withResetPrice(p));
+        ArchiveStore.useDirectoryForTests(dir);
+        assertEquals(p, ArchiveStore.read(id).reset());
+    }
+
+    @Test
+    void aFileFromBeforeResetsStillLoads() throws Exception {
+        ArchiveStore.useDirectoryForTests(dir);
+        UUID id = UUID.randomUUID();
+        Files.writeString(dir.resolve(id + ".archive.json"), "{\"unlocks\":[\"life_stats\"],\"sorts\":{},\"earned\":3}");
+        ArchiveRecord r = ArchiveStore.read(id);
+        assertEquals(ArchiveResetPrice.NONE, r.reset());
+        assertEquals(3, r.earned());
+    }
+
+    @Test
+    void aSpentPriceNeverComesBack() {
+        ArchiveStore.useDirectoryForTests(dir);
+        UUID id = UUID.randomUUID();
+        ArchiveRecord paid = ArchiveStore.save(id,
+            ArchiveRecord.EMPTY.withResetPrice(of(new Slot(TALLY, 1, 1)).withApples(4)));
+        ArchiveStore.save(id, paid.withResetPrice(paid.reset().withReset()));
+        assertEquals(new ArchiveResetPrice(1, 0, List.of()), ArchiveStore.read(id).reset());
+        ArchiveStore.save(id, paid);
+        assertEquals(new ArchiveResetPrice(1, 0, List.of()), ArchiveStore.read(id).reset());
+        ArchiveStore.save(id, ArchiveStore.read(id).union(new ArchiveRecord(java.util.Set.of("my_stats"), java.util.Map.of())));
+        assertEquals(1, ArchiveStore.read(id).reset().resets());
+    }
+}
