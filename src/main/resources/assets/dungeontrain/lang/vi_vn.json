@@ -6822,8 +6822,6 @@
   "gui.dungeontrain.low_memory.ok": "Đã hiểu",
   "gui.dungeontrain.low_memory.dont_show": "Không hiện lại",
   "chat.dungeontrain.free_play.cause.keep_inventory": "Thế giới này đang bật \"Giữ hành trang\".",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Thế giới này đã đóng mà chưa lưu đúng cách. Những gì bạn đang mang vẫn có thể cất vào Rương Ender của bạn.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "Món đó đến từ một thế giới chưa được lưu đúng cách, nên không thể cất vào Rương Ender của bạn.",
   "chat.dungeontrain.free_play.cause.server_command": "Máy chủ đã chạy %s trong thế giới này.",
   "chat.dungeontrain.free_play.cause.world_setting": "Thế giới này đặt %s dễ hơn bình thường.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Các tệp tiến trình đã lưu của bạn đã bị thay đổi bên ngoài trò chơi.",

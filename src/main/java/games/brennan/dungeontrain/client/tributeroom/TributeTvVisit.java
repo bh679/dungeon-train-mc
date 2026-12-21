@@ -5,6 +5,7 @@ import games.brennan.dungeonperks.client.perks.draw.TvRedrawPolicy;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.DeathScreenLayoutHandler;
 import games.brennan.dungeonperks.client.perks.PerksHud;
+import games.brennan.dungeonperks.client.perks.PerksScreen;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.TributeRoomVisitEndPacket;
 import games.brennan.dungeontrain.net.TributeRoomVisitPacket;
@@ -583,6 +584,40 @@ public final class TributeTvVisit {
             mc.setScreen(null);
         }
         texture.attach(perksScreen);
+    }
+
+    /**
+     * Whether a perks menu being opened should be the unlock menu instead: the run is over and the player is
+     * in the room, so there are no more points to put into perks, only perks to unlock. {@code deathMenu}:
+     * the one opening is the unlock menu already.
+     */
+    static boolean opensUnlockMenu(Phase phase, boolean deathMenu) {
+        return phase == Phase.WATCHING && !deathMenu;
+    }
+
+    static boolean opensUnlockMenu(PerksScreen opening) {
+        return opensUnlockMenu(phase, opening.isDeathMenu());
+    }
+
+    /**
+     * The visit's unlock menu, about to come up on the window: the one the TV shows, put back on the TV first
+     * if the recap was on it, so Esc and the exit chip take it down again ({@link #leaveZoom}). Null when
+     * this visit has none yet (stood back in the room after a crash or a rejoin): {@link #openNewUnlockMenu}.
+     */
+    @Nullable
+    static Screen unlockMenuForWindow() {
+        if (perksScreen != null && texture != null && texture.screen() != perksScreen) {
+            if (recapScreen != null) recapScreen.blurTextField();
+            texture.attach(perksScreen);
+        }
+        return perksScreen;
+    }
+
+    /** An unlock menu for a visit that never had one, kept for the next time. Closing it goes back to the room. */
+    static void openNewUnlockMenu() {
+        if (phase != Phase.WATCHING || perksScreen != null) return;
+        PerksScreen.openForDeath(() -> null);
+        if (Minecraft.getInstance().screen instanceof PerksScreen menu) perksScreen = menu;
     }
 
     /** Whether {@code screen} is this visit's own recap with the perks menu to go back to: the ✦ chip. */

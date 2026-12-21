@@ -270,8 +270,6 @@
   "chat.dungeontrain.free_play.ais_fix": "Click here to restore the default settings, then restart the game to play normally.",
   "chat.dungeontrain.free_play.cause.portal_rate": "How often dimensional carriages appear has been changed in this world.",
   "chat.dungeontrain.free_play.cause.keep_inventory": "Keep Inventory is on in this world.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "This world closed without saving properly. What you were carrying can still go in your Ender Chest.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "That came from a world that didn't save properly, so it can't go in your Ender Chest.",
   "chat.dungeontrain.free_play.cause.server_command": "The server ran %s in this world.",
   "chat.dungeontrain.free_play.cause.world_setting": "This world has %s set easier than normal.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Your saved progress files were changed outside the game.",

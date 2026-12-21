@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
 import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.net.relay.InventoryRestoreClient.EnderChest;
@@ -84,7 +83,6 @@ public final class EnderChestRestore {
         Plan<ItemStack> plan = plan(targets, live.getContainerSize(), live::getItem, ItemStack::isEmpty);
         ChestWrites.write(player, "restore", () -> plan.placements().forEach(live::setItem));
         displacedOut.addAll(plan.displaced());
-        ReopenedEnderChest.rebase(player);
         try {
             ChestWrites.checkpoint(player);
         } catch (RuntimeException | LinkageError e) {

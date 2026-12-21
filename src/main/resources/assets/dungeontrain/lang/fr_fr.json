@@ -6892,8 +6892,6 @@
   "gui.dungeontrain.low_memory.ok": "Compris",
   "gui.dungeontrain.low_memory.dont_show": "Ne plus afficher",
   "chat.dungeontrain.free_play.cause.keep_inventory": "« Conserver l'inventaire » est activé dans ce monde.",
-  "chat.dungeontrain.free_play.cause.unfinished_save": "Ce monde s'est fermé sans être bien sauvegardé. Ce que tu portais peut toujours aller dans ton coffre de l'Ender.",
-  "chat.dungeontrain.unfinished_save.ender_chest_refused": "Cela vient d'un monde qui n'a pas été bien sauvegardé, donc ça ne peut pas aller dans ton coffre de l'Ender.",
   "chat.dungeontrain.free_play.cause.server_command": "Le serveur a exécuté %s dans ce monde.",
   "chat.dungeontrain.free_play.cause.world_setting": "Ce monde a %s réglé plus facile que la normale.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Tes fichiers de progression sauvegardés ont été modifiés en dehors du jeu.",

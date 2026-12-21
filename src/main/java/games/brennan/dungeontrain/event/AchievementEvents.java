@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.advancement.AdvancementAwards;
 import games.brennan.dungeontrain.advancement.AdvancementVouch;
 import games.brennan.dungeontrain.advancement.GlobalLivestreamStats;
 import games.brennan.dungeontrain.advancement.AdvancementRevocations;
+import games.brennan.dungeontrain.advancement.KeptAdvancements;
 import games.brennan.dungeontrain.advancement.TotemJourneyAdvancements;
 import games.brennan.dungeontrain.advancement.BurritoClock;
 import games.brennan.dungeontrain.advancement.CompletionistAdvancement;
@@ -1164,6 +1165,8 @@ public final class AchievementEvents {
         // Advancements the developer gave this player (relay awards): granted as real earns once the
         // relay answers, after the replay above so one already held elsewhere is just "already done".
         AdvancementAwards.fetchAndApply(player);
+        // Reset their advancements before the kept list existed: give back what paid them perk points.
+        KeptAdvancements.recoverOnLogin(player);
         // Vanilla sent this player's command tree before any of the above ran. If they hold the
         // banked capstone — replayed just now, or granted just now — /advancement revoke @s
         // everything is theirs to run, so send the tree again with it in.
@@ -1192,6 +1195,7 @@ public final class AchievementEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         UUID uuid = player.getUUID();
         StartAgainAdvancement.disarm(uuid); // drop a pending arm from a disconnect mid-command
+        KeptAdvancements.onLogout(uuid);
         GlobalPlayerStats.flush(uuid);
         GlobalPlayerStats.evict(uuid);
         BurritoClock.evict(uuid);
@@ -1300,6 +1304,8 @@ public final class AchievementEvents {
         ServerPlayer player = event.getParseResults().getContext().getSource().getPlayer();
         if (player == null) return;
         if (!StartAgainAdvancement.isSelfRevokeEverything(event.getParseResults().getReader().getString())) return;
+        // Any reset by a player who earned the burrito, the first or a later one: their perk points stay.
+        if (StartAgainAdvancement.holdsBankedCapstone(player)) KeptAdvancements.beforeReset(player);
         if (!StartAgainAdvancement.armIfEligible(player)) return;   // not earning it: vanilla revoke as usual
         // Earning it: clear only what the capstone is made of, not everything (see StartAgainAdvancement#wipe).
         event.setCanceled(true);

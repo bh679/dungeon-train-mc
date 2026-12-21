@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.mixin.MinecraftServerStorageAccessor;
 import games.brennan.dungeontrain.mixin.PlayerListPlayerIoAccessor;
 import games.brennan.dungeontrain.mixin.PlayerListSaveInvoker;
+import games.brennan.dungeontrain.world.WorldStorageSave;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
@@ -28,7 +29,8 @@ import java.util.WeakHashMap;
  * not their stats or advancements files, which hold no items. A singleplayer host's inventory is read
  * back from {@code level.dat}, so for the host the full {@code PlayerList.save} still runs (the
  * integrated server's override refreshes the copy {@code level.dat} is written from) and then
- * {@code level.dat}. No chunk save, and nobody else's file.</p>
+ * {@code level.dat}. Of the world only the storage blocks players used since they were last written
+ * ({@link WorldStorageSave}), and nobody else's file.</p>
  *
  * <p>Each save is stamped ({@link MarketPlayerData#withStamp}) with the world id and the player's next
  * save sequence, and the sequence goes into the {@link MarketLedger} only after the player file is on
@@ -67,7 +69,8 @@ public final class MarketSave {
 
     static boolean now(ServerPlayer player, @Nullable MarketLedger ledger) {
         MinecraftServer server = player.getServer();
-        if (server == null) return false;
+        // First what the items came out of, or this save says they are in both.
+        if (server == null || !WorldStorageSave.now(server)) return false;
         long seq = 0;
         if (ledger != null && !ledger.isClosed()) {
             MarketPlayerData data = MarketEscrows.data(player);

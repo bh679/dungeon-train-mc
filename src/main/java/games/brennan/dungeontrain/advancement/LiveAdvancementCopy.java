@@ -3,10 +3,8 @@ package games.brennan.dungeontrain.advancement;
 import games.brennan.dungeonperks.perks.PerksGate;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -27,15 +25,10 @@ public final class LiveAdvancementCopy {
     public static int intoTest(UUID uuid) {
         int added = 0;
         for (String profile : AdvancementCredit.DIFFICULTY_PROFILES) {
-            Set<ResourceLocation> unverified = GlobalAchievementStore.unverified(uuid, profile);
-            List<ResourceLocation> earned = new ArrayList<>();
-            List<ResourceLocation> onTrust = new ArrayList<>();
-            for (ResourceLocation id : own(GlobalAchievementStore.read(uuid, profile))) {
-                (unverified.contains(id) ? onTrust : earned).add(id);
-            }
-            added += GlobalAchievementStore.appendAll(uuid, PerksGate.TEST_PROFILE, earned);
-            added += GlobalAchievementStore.appendAllAbsorbed(uuid, PerksGate.TEST_PROFILE, onTrust);
+            added += GlobalAchievementStore.copyInto(uuid, profile, PerksGate.TEST_PROFILE);
         }
+        // Earned before a reset: kept for perk points in Test too, but not put back on its tree.
+        GlobalAchievementStore.copyInto(uuid, GlobalAchievementStore.KEPT, GlobalAchievementStore.TEST_KEPT);
         Set<ResourceLocation> finished = GlobalAchievementStore.read(uuid, PerksGate.TEST_PROFILE);
         for (String profile : AdvancementCredit.DIFFICULTY_PROFILES) {
             for (Map.Entry<ResourceLocation, Set<String>> started : GlobalCriteriaProgress.read(uuid, profile).entrySet()) {
