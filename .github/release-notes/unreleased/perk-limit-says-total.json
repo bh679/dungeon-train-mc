@@ -1,0 +1,16 @@
+{
+  "id": "perk-limit-says-total",
+  "version": "0.2639.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "See what a maxed perk needs",
+  "summary": "Click Unlock on a perk that's at its limit and it now tells you how many points you need to have spent on perks to take it further.",
+  "highlights": [],
+  "date": "2026-12-21",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
