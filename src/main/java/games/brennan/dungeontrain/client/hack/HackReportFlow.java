@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.client.hack;
 
 import games.brennan.dungeontrain.hack.HackFound;
 
+import java.util.List;
+
 /**
  * Where {@link HackReportFlowScreen} is and what it has: what kind of hack (category), how a hacked item was
  * found, when (drifting carriage or echo only), and the comment every report ends with. Immutable; each answer
@@ -12,12 +14,13 @@ import games.brennan.dungeontrain.hack.HackFound;
  *            └ other ──────────────────────────────────▶ COMMENT ─▶ send
  * </pre>
  */
-public record HackReportFlow(String category, String found, String when, String comment, String source, int slot) {
+public record HackReportFlow(String category, String found, String when, String comment, String source,
+                            List<Integer> slots) {
 
     public enum Step { CATEGORY, FOUND, WHEN, COMMENT }
 
-    /** No prompted slot: the picker starts on the held item. */
-    public static final int NO_SLOT = -1;
+    /** No slots picked beforehand: the picker starts on the held item. */
+    public static final List<Integer> NO_SLOTS = List.of();
 
     /** The category that asks how the item was found and ends in the item picker. */
     public static final String ITEM = "item";
@@ -28,11 +31,12 @@ public record HackReportFlow(String category, String found, String when, String 
         when = HackFound.when(found, when);
         comment = comment == null ? "" : comment;
         source = source == null ? "command" : source;
+        slots = slots == null ? List.of() : slots.stream().filter(s -> s != null && s >= 0).toList();
     }
 
     /** A new report; {@code category} "" asks for it first. */
-    public static HackReportFlow start(String category, String comment, String source, int slot) {
-        return new HackReportFlow(category, "", "", comment, source, slot);
+    public static HackReportFlow start(String category, String comment, String source, List<Integer> slots) {
+        return new HackReportFlow(category, "", "", comment, source, slots);
     }
 
     public boolean isItem() {
@@ -41,20 +45,20 @@ public record HackReportFlow(String category, String found, String when, String 
 
     public HackReportFlow withCategory(String c) {
         // A different kind of hack starts its questions over; the comment stays.
-        return ITEM.equals(c) ? new HackReportFlow(c, found, when, comment, source, slot)
-            : new HackReportFlow(c, "", "", comment, source, slot);
+        return ITEM.equals(c) ? new HackReportFlow(c, found, when, comment, source, slots)
+            : new HackReportFlow(c, "", "", comment, source, slots);
     }
 
     public HackReportFlow withFound(String f) {
-        return new HackReportFlow(category, f, f.equals(found) ? when : "", comment, source, slot);
+        return new HackReportFlow(category, f, f.equals(found) ? when : "", comment, source, slots);
     }
 
     public HackReportFlow withWhen(String w) {
-        return new HackReportFlow(category, found, w, comment, source, slot);
+        return new HackReportFlow(category, found, w, comment, source, slots);
     }
 
     public HackReportFlow withComment(String c) {
-        return new HackReportFlow(category, found, when, c, source, slot);
+        return new HackReportFlow(category, found, when, c, source, slots);
     }
 
     /** The step a flow opens on: the category when it is not known yet. */

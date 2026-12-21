@@ -45,7 +45,9 @@ public final class BugReportSink {
      * upload answers a developer log request (whether the full set was asked for).
      */
     public static CompletableFuture<Outcome> accept(ServerPlayer player, String optionLabel, String systemInfo,
-                                                    List<LogBlob> files, @Nullable Boolean devRequestFull) {
+                                                    List<LogBlob> logs, @Nullable Boolean devRequestFull) {
+        // The items the player picked for this report travel with its logs, archived and resent alike.
+        List<LogBlob> files = devRequestFull == null ? BugReportItems.withItemsFile(player, logs) : logs;
         boolean hasFiles = files != null && !files.isEmpty();
         boolean hasSpec = systemInfo != null && !systemInfo.isBlank();
         if (!hasFiles && !hasSpec) {

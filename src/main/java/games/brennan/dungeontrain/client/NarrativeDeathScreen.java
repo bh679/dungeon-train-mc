@@ -3139,7 +3139,7 @@ public final class NarrativeDeathScreen extends Screen {
             // "Report Hack": the hack-report form opens over this page and comes back to it; Next Screen then
             // moves on as for any sent answer (HackReportForm).
             if (bugPage && !alreadySent && opensHackForm()) {
-                openChild(games.brennan.dungeontrain.client.hack.HackReportForm.screen(this, comments.getOrDefault(BUG_REPORT_ID, ""), "death"));
+                openChild(games.brennan.dungeontrain.client.hack.HackReportForm.screen(this, comments.getOrDefault(BUG_REPORT_ID, ""), "death", List.of()));
                 return;
             }
             // A bug was just reported: answer it on the page that follows. The shortcut / tour /

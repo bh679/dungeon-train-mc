@@ -6,6 +6,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.List;
+
 /**
  * The bug question's "Hack Report" answer opens the hack report form ({@link HackReportFlowScreen}) instead of
  * sending a bare report: from {@code /bug} ({@code SurveyScreenHackReportButtonMixin}) and from the death
@@ -29,17 +31,17 @@ public final class HackReportForm {
     }
 
     /** Opens the hack report form over {@code parent} (which it returns to); see {@link #screen}. */
-    public static void open(Screen parent, String note, String source) {
+    public static void open(Screen parent, String note, String source, List<Integer> slots) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        mc.setScreen(screen(parent, note, source));
+        mc.setScreen(screen(parent, note, source, slots));
     }
 
     /**
      * The hack report form over {@code parent}, asking what kind of hack first, its comment box holding
-     * {@code note}, its report sent with {@code source} ("bug" or "death"); for a caller's own setScreen.
+     * {@code note}, its report sent with {@code source} ("bug" or "death"); {@code slots} start ticked in its item picker. For a caller's own setScreen.
      */
-    public static Screen screen(Screen parent, String note, String source) {
-        return HackReportFlowScreen.screen(parent, "", note == null ? "" : note, source, HackReportFlow.NO_SLOT);
+    public static Screen screen(Screen parent, String note, String source, List<Integer> slots) {
+        return HackReportFlowScreen.screen(parent, "", note == null ? "" : note, source, slots);
     }
 }
