@@ -7036,7 +7036,7 @@
   "gui.dungeontrain.perks.refused.gate": "進捗ポイントを%s使うと、パークを%sより上げられます。",
   "gui.dungeontrain.perks.refused.gate_total": "これをさらに解放するには、パークに合計%sポイントを使う必要があります。",
   "gui.dungeontrain.perks.ap.other": "進捗ポイント %s",
-  "gui.dungeontrain.perks.ap_more.other": "進捗ポイントをあと%s",
+  "gui.dungeontrain.perks.ap_more.other": "進捗ポイントあと%s",
   "gui.dungeontrain.perks.classes": "クラス",
   "gui.dungeontrain.perks.classes.hide": "クラスを隠す",
   "gui.dungeontrain.perks.classes.hide_all": "すべてのクラスを隠す",
