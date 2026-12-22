@@ -45,6 +45,18 @@ public final class TributeVaultPayout {
         return emeralds * SIXTEENTHS_PER_EMERALD * (keyed ? KEY_MULTIPLIER : 1);
     }
 
+    /**
+     * The first carriage from spawn whose vault pays one item worth {@code unitValue} sixteenths without a
+     * key: the smallest step depth whose plain cap covers it. 0 when every vault does.
+     */
+    public static int keylessCarriage(long unitValue) {
+        long base = capSixteenths(0, false);
+        if (unitValue <= base) return 0;
+        long perStep = (long) EMERALDS_PER_STEP * SIXTEENTHS_PER_EMERALD;
+        long steps = (unitValue - base + perStep - 1) / perStep;
+        return (int) Math.min(Integer.MAX_VALUE, steps * CARRIAGES_PER_STEP);
+    }
+
     /** Whether any single item in {@code slots} fits under {@code cap}: the vault has something to pay. */
     public static boolean anyFits(List<Slot> slots, long cap) {
         for (Slot s : slots) {

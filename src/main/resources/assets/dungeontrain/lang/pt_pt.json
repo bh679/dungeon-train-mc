@@ -2685,6 +2685,7 @@
   "block.dungeontrain.tribute_chest": "Baú de tributo",
   "container.dungeontrain.tribute_chest": "Baú de tributo",
   "gui.dungeontrain.tribute_chest.help": "Os cofres de tributo do comboio tiram os seus itens deste baú",
+  "gui.dungeontrain.tribute_chest.available_from": "Disponível a partir da carruagem %s",
   "chat.dungeontrain.tribute_chest.not_yours": "Este baú não é teu",
   "chat.dungeontrain.tribute_chest.run_only": "Daqui só podes recuperar o que guardaste nesta partida",
   "chat.dungeontrain.tribute_chest.deposit_only": "Daqui só podes guardar itens",

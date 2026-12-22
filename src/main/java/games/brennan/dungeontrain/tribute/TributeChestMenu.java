@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.tribute;
 
 import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
 import games.brennan.dungeontrain.market.MarketSave;
+import games.brennan.dungeontrain.net.TributeChestAvailabilityPacket;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModBlocks;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -17,8 +18,10 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -57,8 +60,15 @@ public final class TributeChestMenu extends ChestMenu {
     /** The chest as it was last stored; only in {@link Mode#RUN}. */
     private List<ItemStack> stored = List.of();
 
+    /** Who has the chest open: told what carriage each item comes out of a vault without a key. */
+    private final Player viewer;
+    /** The chest's items when {@link #availability} was last worked out, and what was sent for them. */
+    private ItemStack[] availabilityFor = new ItemStack[0];
+    private int[] availability;
+
     private TributeChestMenu(int id, Inventory inventory, Container chest, Mode mode, BlockPos pos) {
         super(MenuType.GENERIC_9x3, id, inventory, chest, 3);
+        this.viewer = inventory.player;
         this.mode = mode;
         this.pos = pos.immutable();
         this.chest = chest;
@@ -247,6 +257,43 @@ public final class TributeChestMenu extends ChestMenu {
         ItemStack returning = held.copyWithCount(back);
         moveItemStackTo(returning, 0, TributeChestStore.SIZE, false);
         setCarried(held.copyWithCount(held.getCount() - back + returning.getCount()));
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        sendAvailability();
+    }
+
+    /**
+     * Tell the viewer, for each item, the first carriage whose Tribute Vault pays it without a key
+     * ({@link TributeVaultPayout#keylessCarriage}), when the chest's items changed since last time.
+     */
+    private void sendAvailability() {
+        if (!(viewer instanceof ServerPlayer sp)) return;
+        int size = chest.getContainerSize();
+        if (!itemsChanged(size)) return;
+        int[] carriages = new int[size];
+        for (int i = 0; i < size; i++) {
+            ItemStack stack = availabilityFor[i];
+            carriages[i] = stack.isEmpty() ? 0 : TributeVaultPayout.keylessCarriage(TributeChests.unitValue(stack));
+        }
+        if (Arrays.equals(carriages, availability)) return;
+        availability = carriages;
+        PacketDistributor.sendToPlayer(sp, new TributeChestAvailabilityPacket(containerId, carriages));
+    }
+
+    /** Whether the chest holds other items than last time; if so, remembers the new ones. */
+    private boolean itemsChanged(int size) {
+        boolean changed = availabilityFor.length != size;
+        if (!changed) {
+            for (int i = 0; i < size && !changed; i++) changed = !ItemStack.matches(availabilityFor[i], chest.getItem(i));
+        }
+        if (!changed) return false;
+        ItemStack[] now = new ItemStack[size];
+        for (int i = 0; i < size; i++) now[i] = chest.getItem(i).copy();
+        availabilityFor = now;
+        return true;
     }
 
     /** Open only while the chest still stands and is in reach, as a vanilla chest's menu is. */
