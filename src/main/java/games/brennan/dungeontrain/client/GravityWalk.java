@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.worldgen.GravityRoll;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -37,6 +38,8 @@ public final class GravityWalk {
     private static boolean grounded, floorContact;
     /** Walkable surfaces stood on last tick, by their normal's axis (floor/ceiling: Y; walls: Z). */
     private static boolean onY, onZ;
+    /** Which way each stood-on surface lies from the player (−1 below / to −Z, +1 above / to +Z). */
+    private static double ySide, zSide;
     /** The roll the local player's body follows ({@link #advanceBody}). */
     private static double bodyTheta;
     private static boolean bodyStarted;
@@ -156,9 +159,15 @@ public final class GravityWalk {
         if (grounded) in = GravityFrame.alongSurface(in[0], in[1], in[2], onY, onZ);
 
         Vec3 v = player.getDeltaMovement().add(in[0], in[1], in[2]);
+        if (grounded && player.isShiftKeyDown()) v = sneakGuard(player, v);
         player.setDeltaMovement(v);
         Vec3 before = player.position();
-        player.move(MoverType.SELF, v);
+        movingInFrame = true;
+        try {
+            player.move(MoverType.SELF, v);
+        } finally {
+            movingInFrame = false;
+        }
         Vec3 moved = player.position().subtract(before);
         contacts(v, moved, dir);
 
@@ -180,20 +189,98 @@ public final class GravityWalk {
         pendingVelocity = null;
     }
 
+    /** True only during {@link #move}'s own {@code player.move}, so vanilla's edge guard stands aside for it. */
+    private static boolean movingInFrame;
+
+    public static boolean isMovingInFrame() {
+        return movingInFrame;
+    }
+
+    /** Steps a sneaking move is cut back by while it would leave a surface, as vanilla's edge guard does. */
+    private static final double SNEAK_STEP = 0.05;
+    /** How far past a surface the sneak guard looks for it. */
+    private static final double SNEAK_PROBE = 0.05;
+
+    /**
+     * Sneaking keeps the player on the surfaces they stand on, whichever way gravity points: the move along
+     * them is cut back, axis by axis like vanilla's {@code maybeBackOffFromEdge}, until every surface stood on
+     * is still under the player at the end of it. So they can't step off an edge, or from one surface onto
+     * another. Vanilla's own guard only looks straight down and is skipped while this one runs
+     * ({@code PlayerSneakGravityMixin}).
+     */
+    private static Vec3 sneakGuard(LocalPlayer player, Vec3 v) {
+        boolean freeY = !onY, freeZ = !onZ;
+        double x = v.x, y = freeY ? v.y : 0.0, z = freeZ ? v.z : 0.0;
+        double ny = freeY ? 0.0 : v.y, nz = freeZ ? 0.0 : v.z;
+        x = backOff(player, x, 0);
+        if (freeY) y = backOff(player, y, 1);
+        if (freeZ) z = backOff(player, z, 2);
+        while ((x != 0.0 || y != 0.0 || z != 0.0) && !supported(player, x, y, z)) {
+            x = shrink(x);
+            y = shrink(y);
+            z = shrink(z);
+        }
+        return new Vec3(x, ny + y, nz + z);
+    }
+
+    /** One axis of the guard: {@code amount} along axis {@code axis} (0 X, 1 Y, 2 Z), cut back until supported. */
+    private static double backOff(LocalPlayer player, double amount, int axis) {
+        double a = amount;
+        while (a != 0.0 && !supported(player, axis == 0 ? a : 0.0, axis == 1 ? a : 0.0, axis == 2 ? a : 0.0)) {
+            a = shrink(a);
+        }
+        return a;
+    }
+
+    private static double shrink(double a) {
+        if (Math.abs(a) <= SNEAK_STEP) return 0.0;
+        return a - Math.signum(a) * SNEAK_STEP;
+    }
+
+    /** True when, moved by {@code (dx, dy, dz)}, every surface the player stands on is still right against them. */
+    private static boolean supported(LocalPlayer player, double dx, double dy, double dz) {
+        AABB b = player.getBoundingBox().move(dx, dy, dz);
+        if (onY && !touches(player, ySide < 0
+                ? new AABB(b.minX, b.minY - SNEAK_PROBE, b.minZ, b.maxX, b.minY, b.maxZ)
+                : new AABB(b.minX, b.maxY, b.minZ, b.maxX, b.maxY + SNEAK_PROBE, b.maxZ))) return false;
+        if (onZ && !touches(player, zSide < 0
+                ? new AABB(b.minX, b.minY, b.minZ - SNEAK_PROBE, b.maxX, b.maxY, b.minZ)
+                : new AABB(b.minX, b.minY, b.maxZ, b.maxX, b.maxY, b.maxZ + SNEAK_PROBE))) return false;
+        return true;
+    }
+
+    /**
+     * True when {@code box} overlaps a block — the world's or a train's. The train's blocks are Sable's and
+     * vanilla's {@code noCollision} cannot see them, so they are asked of Sable the way Sable's own edge guard
+     * asks ({@code CanFallAtleastHelper}, Sable 2.0.6).
+     */
+    private static boolean touches(LocalPlayer player, AABB box) {
+        if (!player.level().noCollision(player, box)) return true;
+        return dev.ryanhcode.sable.mixinhelpers.CanFallAtleastHelper.canFallAtleastWithSubLevels(player.level(), box) != null;
+    }
+
     /** Which sides stopped the move; ground is any of them walkable for this gravity. */
     private static void contacts(Vec3 wanted, Vec3 moved, double[] dir) {
         grounded = false;
         floorContact = false;
         onY = false;
         onZ = false;
+        ySide = 0;
+        zSide = 0;
         double[][] axes = {{wanted.x, moved.x, 1, 0, 0}, {wanted.y, moved.y, 0, 1, 0}, {wanted.z, moved.z, 0, 0, 1}};
         for (double[] a : axes) {
             if (Math.abs(a[0]) < EPS || Math.abs(a[1]) >= Math.abs(a[0]) - EPS) continue;
             double s = -Math.signum(a[0]);   // the face's normal points back against the move
             if (GravityFrame.walkable(s * a[2], s * a[3], s * a[4], dir)) {
                 grounded = true;
-                if (a[3] > 0) onY = true;
-                if (a[4] > 0) onZ = true;
+                if (a[3] > 0) {
+                    onY = true;
+                    ySide = Math.signum(a[0]);
+                }
+                if (a[4] > 0) {
+                    onZ = true;
+                    zSide = Math.signum(a[0]);
+                }
                 if (a[3] > 0 && s > 0) floorContact = true;
             }
         }

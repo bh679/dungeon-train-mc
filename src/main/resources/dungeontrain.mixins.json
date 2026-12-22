@@ -311,6 +311,7 @@
     "client.EntityTurnGravityMixin",
     "client.LivingEntityTravelGravityMixin",
     "client.CameraGravityEyeMixin",
+    "client.PlayerSneakGravityMixin",
     "client.DebugScreenOverlayDepthMixin",
     "client.BookViewScreenAccessor",
     "client.TooltipAccessor",
