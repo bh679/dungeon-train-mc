@@ -50342,6 +50342,95 @@
       "released": true,
       "released_in": "v0.2665.0",
       "released_at": "2026-12-22T11:15:58Z"
+    },
+    {
+      "id": "echo-camera-stuck-shot",
+      "version": "0.2671.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Camera fix",
+      "summary": "A camera picked up from an echo finishes the photo it was taking, then works like any other spent camera.",
+      "highlights": [],
+      "pr": 3597,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2671.0",
+      "released_at": "2026-12-22T12:08:52Z"
+    },
+    {
+      "id": "elytra-trade-value",
+      "version": "0.2670.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Elytras are worth much more",
+      "summary": "Villagers now pay a lot more for an elytra, and much more again if it has Unbreaking or Mending. Listing one with the Riding Trader now costs its full worth.",
+      "highlights": [],
+      "pr": 3596,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2671.0",
+      "released_at": "2026-12-22T12:08:52Z"
+    },
+    {
+      "id": "holy-senity-totem",
+      "version": "0.2668.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "Holy Senity",
+      "summary": "A new totem you craft from nine: a Totem of Undying in the middle, Void Totems on its four sides, and a Feather, Boom, Fire and any curse totem in the corners. It saves you from everything, even the void, and leaves no curse.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2671.0",
+      "released_at": "2026-12-22T12:08:52Z"
+    },
+    {
+      "id": "lover-perks-help-summons",
+      "version": "0.2669.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "ui"
+      ],
+      "title": "Lover perks help your summons",
+      "summary": "Share Hearts, Aura and Save Ally now help the mobs you summon, and the mobs you convert if you want them to. Each of these perks has Helps switches on its card to choose who it helps: players, friends, pets, summons and converts.",
+      "highlights": [
+        "Your summoned mobs get your hearts, your aura's buffs and Save Ally's rescue",
+        "Converted mobs too, once you switch them on",
+        "Pick who each perk helps from its card, or its new Helps page"
+      ],
+      "pr": 3595,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2671.0",
+      "released_at": "2026-12-22T12:08:52Z"
+    },
+    {
+      "id": "perk-cooldown-blink",
+      "version": "0.2667.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Perk cooldowns blink when nearly ready",
+      "summary": "A perk's cooldown icon now blinks through the last part of its cooldown, faster as it gets close, so you can see it's about to be ready again.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2671.0",
+      "released_at": "2026-12-22T12:08:52Z"
     }
   ]
 }
