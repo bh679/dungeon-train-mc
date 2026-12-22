@@ -183,6 +183,7 @@
   "container.dungeontrain.enderchest.separator": " · ",
   "container.dungeontrain.enderchest.free_play": "Main Bebas",
   "container.dungeontrain.enderchest.test_mode": "Ujian",
+  "container.dungeontrain.enderchest.tribute_hint": "Isi lama Peti Ender anda kini disimpan dalam Peti Ufti anda",
   "gui.dungeontrain.enderchest.expand": "Besarkan",
   "gui.dungeontrain.enderchest.expand.tooltip": "Main Bebas sahaja: besarkan Peti Ender ini kepada %1$s slot — %2$s baris lagi di atas dan %3$s lajur lagi di setiap sisi. Saiznya kekal begitu dalam setiap dunia Main Bebas.",
   "gui.dungeontrain.enderchest.shrink": "Kecilkan",

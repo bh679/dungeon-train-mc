@@ -206,6 +206,7 @@
   "container.dungeontrain.enderchest.separator": " · ",
   "container.dungeontrain.enderchest.free_play": "Vrij Spel",
   "container.dungeontrain.enderchest.test_mode": "Test",
+  "container.dungeontrain.enderchest.tribute_hint": "De oude inhoud van je enderkist ligt nu in je schattingskist",
   "gui.dungeontrain.enderchest.expand": "Vergroten",
   "gui.dungeontrain.enderchest.expand.tooltip": "Alleen in Vrij Spel: vergroot deze Enderkist tot %1$s vakken — %2$s rijen extra erboven en %3$s kolommen extra aan elke kant. Hij houdt die grootte in elke Vrij Spel-wereld.",
   "gui.dungeontrain.enderchest.shrink": "Verkleinen",
