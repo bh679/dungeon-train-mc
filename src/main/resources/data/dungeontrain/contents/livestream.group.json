@@ -34,6 +34,10 @@
     {
       "id": "watchtv2",
       "weight": 2
+    },
+    {
+      "id": "lounge",
+      "weight": 2
     }
   ]
 }

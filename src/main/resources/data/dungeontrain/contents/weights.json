@@ -4,6 +4,14 @@
     "optIn": true
   },
   "armor": 1,
+  "bar": {
+    "weight": 1,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
+    "optIn": true
+  },
   "bed2": {
     "weight": 1,
     "name": "crib"
@@ -156,6 +164,14 @@
     "minLevel": 1,
     "optIn": true
   },
+  "farmy": {
+    "weight": 1,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
+    "optIn": true
+  },
   "featurefancy": {
     "weight": 1,
     "builder": {
@@ -164,12 +180,32 @@
     }
   },
   "fire": 4,
+  "fish": {
+    "weight": 1,
+    "optIn": true
+  },
   "icefeature": {
     "weight": 1,
     "name": "ice"
   },
+  "kitchen_dine": {
+    "weight": 7,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
+    "optIn": true
+  },
   "livestream": {
     "weight": 1,
+    "optIn": true
+  },
+  "lounge": {
+    "weight": 1,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
     "optIn": true
   },
   "maze": 4,
@@ -222,6 +258,14 @@
     "weight": 1,
     "name": "corners"
   },
+  "observation": {
+    "weight": 1,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
+    "optIn": true
+  },
   "passanger": {
     "weight": 8,
     "optIn": true
@@ -257,6 +301,14 @@
       "name": "Collapseofsmth"
     }
   },
+  "psdiag": {
+    "weight": 0,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
+    "optIn": true
+  },
   "reading_room_dark_oak": {
     "weight": 1,
     "builder": {
@@ -285,10 +337,26 @@
       "name": "Collapseofsmth"
     }
   },
+  "room": {
+    "weight": 1,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
+    "optIn": true
+  },
   "sand": 0,
   "sav": {
     "weight": 1,
     "name": "desertmobs"
+  },
+  "sermon": {
+    "weight": 1,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
+    "optIn": true
   },
   "shop": 6,
   "statue": 1,

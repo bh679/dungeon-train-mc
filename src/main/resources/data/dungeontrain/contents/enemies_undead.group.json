@@ -260,6 +260,10 @@
     {
       "id": "enemies3",
       "weight": 3
+    },
+    {
+      "id": "observation",
+      "weight": 4
     }
   ]
 }
