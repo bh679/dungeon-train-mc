@@ -295,7 +295,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Nie układaj zup w stosy",
   "gui.dungeontrain.soup_stacking.enable": "Włącz (Swobodna Gra)",
   "gui.dungeontrain.renamed_sell.title": "Sprzedać %s?",
-  "gui.dungeontrain.renamed_sell.body": "Zmieniłeś nazwę tego przedmiotu. Gdy weźmiesz szmaragdy, osadnik go zatrzyma.",
   "gui.dungeontrain.renamed_sell.keep": "Zatrzymaj",
   "gui.dungeontrain.renamed_sell.sell": "Sprzedaj",
   "gui.dungeontrain.journeymap_radar.title": "Radar istot",

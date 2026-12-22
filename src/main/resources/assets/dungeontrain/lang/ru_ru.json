@@ -295,7 +295,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Не складывать супы",
   "gui.dungeontrain.soup_stacking.enable": "Включить (Свободная игра)",
   "gui.dungeontrain.renamed_sell.title": "Продать %s?",
-  "gui.dungeontrain.renamed_sell.body": "Вы переименовали этот предмет. Как только вы заберёте изумруды, он останется у жителя.",
   "gui.dungeontrain.renamed_sell.keep": "Оставить",
   "gui.dungeontrain.renamed_sell.sell": "Продать",
   "gui.dungeontrain.journeymap_radar.title": "Радар существ",

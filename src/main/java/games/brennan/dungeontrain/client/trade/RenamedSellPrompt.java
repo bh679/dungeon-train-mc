@@ -23,14 +23,13 @@ import java.util.UUID;
  * "Sell Grandpa's Sword?": asked on the trade screen when the player takes a trade whose payment
  * holds an item they renamed on an anvil ({@link RenamedItems}). Drawn over the open
  * {@link MerchantScreen} by {@code MerchantScreenSellConfirmMixin} rather than as a screen of its own,
- * so the trade menu stays open underneath. The item sits on the left (hover for its tooltip); while
+ * so the trade menu stays open underneath. The item sits on top, above the question (hover for its tooltip); while
  * "Sell it" is hovered the slot shows what the trade pays instead. "Keep it" and Esc drop the click;
  * "Sell it" sends the held click as the ordinary container click. Client only.
  */
 public final class RenamedSellPrompt {
 
     private static final String KEY_TITLE = "gui.dungeontrain.renamed_sell.title";
-    private static final String KEY_BODY = "gui.dungeontrain.renamed_sell.body";
     private static final String KEY_KEEP = "gui.dungeontrain.renamed_sell.keep";
     private static final String KEY_SELL = "gui.dungeontrain.renamed_sell.sell";
 
@@ -38,13 +37,12 @@ public final class RenamedSellPrompt {
     public static final int RESULT_SLOT = 2;
     private static final int COST_SLOTS = 2;
 
-    private static final int CARD_W = 260;
+    private static final int CARD_W = 200;
     private static final int PAD = 12;
     private static final int SLOT_SIZE = 18;
-    private static final int SLOT_GAP = 10;
     private static final int LINE_STEP = 11;
-    private static final int GAP_TITLE = 6;
-    private static final int GAP_BODY = 10;
+    private static final int GAP_SLOT = 8;
+    private static final int GAP_BUTTONS = 10;
     private static final int BUTTON_H = 20;
     private static final int BUTTON_GAP = 8;
     /** Above the trade screen's items and tooltips. */
@@ -155,42 +153,36 @@ public final class RenamedSellPrompt {
     public void render(GuiGraphics g, float partialTick) {
         if (!stillValid()) return;
         Font font = Minecraft.getInstance().font;
-        int textX0 = PAD + SLOT_SIZE + SLOT_GAP;
-        int textW = CARD_W - textX0 - PAD;
-        Component name = renamed.getHoverName();
-        List<FormattedCharSequence> title = font.split(Component.translatable(KEY_TITLE, name), textW);
-        List<FormattedCharSequence> body = font.split(Component.translatable(KEY_BODY), textW);
-        int textH = title.size() * LINE_STEP + GAP_TITLE + body.size() * LINE_STEP;
-        int cardH = PAD + Math.max(textH, SLOT_SIZE) + GAP_BODY + BUTTON_H + PAD;
+        int innerW = CARD_W - 2 * PAD;
+        List<FormattedCharSequence> title =
+            font.split(Component.translatable(KEY_TITLE, renamed.getHoverName()), innerW);
+        int cardH = PAD + SLOT_SIZE + GAP_SLOT + title.size() * LINE_STEP + GAP_BUTTONS + BUTTON_H + PAD;
         int x = (screen.width - CARD_W) / 2;
         int y = Math.max(8, (screen.height - cardH) / 2);
+        int centerX = x + CARD_W / 2;
 
-        int buttonsY = y + PAD + Math.max(textH, SLOT_SIZE) + GAP_BODY;
-        int buttonW = (textW - BUTTON_GAP) / 2;
-        keepButton.setRectangle(buttonW, BUTTON_H, x + textX0, buttonsY);
-        sellButton.setRectangle(textW - buttonW - BUTTON_GAP, BUTTON_H, x + textX0 + buttonW + BUTTON_GAP, buttonsY);
+        int sx = centerX - SLOT_SIZE / 2;
+        int sy = y + PAD;
+        int titleY = sy + SLOT_SIZE + GAP_SLOT;
+        int buttonsY = titleY + title.size() * LINE_STEP + GAP_BUTTONS;
+        int buttonW = (innerW - BUTTON_GAP) / 2;
+        keepButton.setRectangle(buttonW, BUTTON_H, x + PAD, buttonsY);
+        sellButton.setRectangle(innerW - buttonW - BUTTON_GAP, BUTTON_H, x + PAD + buttonW + BUTTON_GAP, buttonsY);
 
         g.pose().pushPose();
         g.pose().translate(0, 0, Z);
         g.fillGradient(0, 0, screen.width, screen.height, BACKDROP_TOP, BACKDROP_BOTTOM);
         drawPanel(g, x, y, CARD_W, cardH);
 
-        int ty = y + PAD;
+        int ty = titleY;
         for (FormattedCharSequence line : title) {
-            g.drawString(font, line, x + textX0, ty, COLOR_TEXT, false);
-            ty += LINE_STEP;
-        }
-        ty += GAP_TITLE;
-        for (FormattedCharSequence line : body) {
-            g.drawString(font, line, x + textX0, ty, COLOR_TEXT, false);
+            g.drawString(font, line, centerX - font.width(line) / 2, ty, COLOR_TEXT, false);
             ty += LINE_STEP;
         }
 
         keepButton.render(g, mouseX, mouseY, partialTick);
         sellButton.render(g, mouseX, mouseY, partialTick);
 
-        int sx = x + PAD;
-        int sy = y + PAD;
         ItemStack shown = sellButton.isHovered() ? screen.getMenu().getSlot(RESULT_SLOT).getItem() : renamed;
         drawSlot(g, sx, sy);
         g.renderItem(shown, sx + 1, sy + 1);

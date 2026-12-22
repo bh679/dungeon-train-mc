@@ -249,7 +249,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Huwag ipatong ang sabaw",
   "gui.dungeontrain.soup_stacking.enable": "Buksan (Malayang Paglalaro)",
   "gui.dungeontrain.renamed_sell.title": "Ibenta ang %s?",
-  "gui.dungeontrain.renamed_sell.body": "Pinalitan mo ang pangalan nito. Kapag kinuha mo na ang mga esmeralda, sa taganayon na ito.",
   "gui.dungeontrain.renamed_sell.keep": "Itago",
   "gui.dungeontrain.renamed_sell.sell": "Ibenta",
   "gui.dungeontrain.journeymap_radar.title": "Radar ng Entity",

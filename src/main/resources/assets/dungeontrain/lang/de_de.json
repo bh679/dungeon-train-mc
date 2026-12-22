@@ -272,7 +272,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Suppen nicht stapelbar lassen",
   "gui.dungeontrain.soup_stacking.enable": "Einschalten (Freies Spiel)",
   "gui.dungeontrain.renamed_sell.title": "%s verkaufen?",
-  "gui.dungeontrain.renamed_sell.body": "Du hast das umbenannt. Sobald du die Smaragde nimmst, behält der Dorfbewohner es.",
   "gui.dungeontrain.renamed_sell.keep": "Behalten",
   "gui.dungeontrain.renamed_sell.sell": "Verkaufen",
   "gui.dungeontrain.journeymap_radar.title": "Entity-Radar",

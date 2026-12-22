@@ -322,7 +322,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Keep soups unstackable",
   "gui.dungeontrain.soup_stacking.enable": "Turn on (Free Play)",
   "gui.dungeontrain.renamed_sell.title": "Sell %s?",
-  "gui.dungeontrain.renamed_sell.body": "You renamed this. Once you take the emeralds, the villager keeps it.",
   "gui.dungeontrain.renamed_sell.keep": "Keep it",
   "gui.dungeontrain.renamed_sell.sell": "Sell it",
   "gui.dungeontrain.journeymap_radar.title": "Entity Radar",

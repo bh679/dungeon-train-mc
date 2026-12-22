@@ -272,7 +272,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Manter sopas sem empilhar",
   "gui.dungeontrain.soup_stacking.enable": "Ativar (Jogo Livre)",
   "gui.dungeontrain.renamed_sell.title": "Vender %s?",
-  "gui.dungeontrain.renamed_sell.body": "Você renomeou isto. Assim que pegar as esmeraldas, o aldeão fica com ele.",
   "gui.dungeontrain.renamed_sell.keep": "Ficar com ele",
   "gui.dungeontrain.renamed_sell.sell": "Vender",
   "gui.dungeontrain.journeymap_radar.title": "Radar de entidades",

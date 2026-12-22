@@ -249,7 +249,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "保持汤不可堆叠",
   "gui.dungeontrain.soup_stacking.enable": "开启（自由模式）",
   "gui.dungeontrain.renamed_sell.title": "出售%s？",
-  "gui.dungeontrain.renamed_sell.body": "这是你改过名的物品。一旦拿走绿宝石，村民就会留下它。",
   "gui.dungeontrain.renamed_sell.keep": "留着",
   "gui.dungeontrain.renamed_sell.sell": "出售",
   "gui.dungeontrain.journeymap_radar.title": "实体雷达",

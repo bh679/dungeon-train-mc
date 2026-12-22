@@ -345,7 +345,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Залишити супи без стакання",
   "gui.dungeontrain.soup_stacking.enable": "Увімкнути (Вільна гра)",
   "gui.dungeontrain.renamed_sell.title": "Продати %s?",
-  "gui.dungeontrain.renamed_sell.body": "Ви перейменували цей предмет. Щойно ви заберете смарагди, він залишиться в селянина.",
   "gui.dungeontrain.renamed_sell.keep": "Залишити",
   "gui.dungeontrain.renamed_sell.sell": "Продати",
   "gui.dungeontrain.journeymap_radar.title": "Радар істот",

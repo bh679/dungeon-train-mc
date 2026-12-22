@@ -272,7 +272,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Soepen niet stapelbaar houden",
   "gui.dungeontrain.soup_stacking.enable": "Aanzetten (Vrij Spel)",
   "gui.dungeontrain.renamed_sell.title": "%s verkopen?",
-  "gui.dungeontrain.renamed_sell.body": "Je hebt dit hernoemd. Zodra je de smaragden pakt, houdt de dorpeling het.",
   "gui.dungeontrain.renamed_sell.keep": "Houden",
   "gui.dungeontrain.renamed_sell.sell": "Verkopen",
   "gui.dungeontrain.journeymap_radar.title": "Entiteitenradar",

@@ -272,7 +272,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Mantener sopas sin apilar",
   "gui.dungeontrain.soup_stacking.enable": "Activar (Juego Libre)",
   "gui.dungeontrain.renamed_sell.title": "¿Vender %s?",
-  "gui.dungeontrain.renamed_sell.body": "Le cambiaste el nombre. En cuanto cojas las esmeraldas, el aldeano se lo queda.",
   "gui.dungeontrain.renamed_sell.keep": "Quedármelo",
   "gui.dungeontrain.renamed_sell.sell": "Venderlo",
   "gui.dungeontrain.journeymap_radar.title": "Radar de entidades",

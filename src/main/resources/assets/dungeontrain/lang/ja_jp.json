@@ -249,7 +249,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "スタックしないままにする",
   "gui.dungeontrain.soup_stacking.enable": "有効にする（フリープレイ）",
   "gui.dungeontrain.renamed_sell.title": "%sを売りますか？",
-  "gui.dungeontrain.renamed_sell.body": "名前を付けたアイテムです。エメラルドを受け取ると、村人のものになります。",
   "gui.dungeontrain.renamed_sell.keep": "手元に残す",
   "gui.dungeontrain.renamed_sell.sell": "売る",
   "gui.dungeontrain.journeymap_radar.title": "エンティティレーダー",

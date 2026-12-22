@@ -249,7 +249,6 @@
   "gui.dungeontrain.soup_stacking.keep_off": "Giữ súp không xếp chồng",
   "gui.dungeontrain.soup_stacking.enable": "Bật (Chơi Tự do)",
   "gui.dungeontrain.renamed_sell.title": "Bán %s?",
-  "gui.dungeontrain.renamed_sell.body": "Bạn đã đổi tên vật phẩm này. Khi bạn nhận ngọc lục bảo, dân làng sẽ giữ nó.",
   "gui.dungeontrain.renamed_sell.keep": "Giữ lại",
   "gui.dungeontrain.renamed_sell.sell": "Bán",
   "gui.dungeontrain.journeymap_radar.title": "Radar thực thể",
