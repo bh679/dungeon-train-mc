@@ -45,9 +45,15 @@ public final class TributeChestHelpButton extends AbstractWidget {
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (timer.update(tipShowing(), Util.getMillis())) SeenOnceMarker.tributeChestHelp().markSeen();
-        Colours colours = timer.showsRead() ? READ : UNREAD;
-        int x0 = getX();
-        int y0 = getY();
+        draw(g, getX(), getY(), !timer.showsRead(), isHovered());
+    }
+
+    /**
+     * The button's face at {@code (x0, y0)}, {@link #SIZE} square: dark green while {@code unread}, else grey.
+     * Also drawn by {@link EnderChestTributeHintClient}, so the game's two "?"s look alike.
+     */
+    static void draw(GuiGraphics g, int x0, int y0, boolean unread, boolean hovered) {
+        Colours colours = unread ? UNREAD : READ;
         int x1 = x0 + SIZE;
         int y1 = y0 + SIZE;
         // A raised button: black outline with its corners left off, lit top-left, shaded bottom-right.
@@ -58,7 +64,7 @@ public final class TributeChestHelpButton extends AbstractWidget {
         g.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, colours.face());
         // The game's own "?" (5x7 pixels), centred on the 7x7 face; yellow on hover, as vanilla buttons do.
         Font font = Minecraft.getInstance().font;
-        g.drawString(font, "?", x0 + 3, y0 + 2, isHovered() ? GLYPH_HOVER : GLYPH, false);
+        g.drawString(font, "?", x0 + 3, y0 + 2, hovered ? GLYPH_HOVER : GLYPH, false);
     }
 
     /** When vanilla shows a widget's tooltip: under the mouse, or reached with the keyboard. */

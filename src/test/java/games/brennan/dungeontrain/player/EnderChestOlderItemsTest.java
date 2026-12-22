@@ -106,4 +106,22 @@ class EnderChestOlderItemsTest {
         assertTrue(EnderChestOlderItems.read(chest, "survival|perktest", registries).isEmpty());
         assertTrue(EnderChestOlderItems.read(chest, "survival", registries).orElseThrow().released());
     }
+
+    @Test
+    @DisplayName("The played-before flag sits beside the chests' entries and leaves them alone")
+    void playedBeforeFlag() {
+        Path chest = dir.resolve("player.dat");
+        assertTrue(EnderChestOlderItems.playedBefore(chest).isEmpty(), "never decided");
+        assertFalse(EnderChestOlderItems.hasAnyEntry(chest));
+        assertTrue(EnderChestOlderItems.markPlayedBefore(chest, false));
+        assertFalse(EnderChestOlderItems.hasAnyEntry(chest), "the flag is not a chest");
+        EnderChestOlderItems.write(chest, "survival", Entry.RELEASED, registries);
+        assertTrue(EnderChestOlderItems.hasAnyEntry(chest));
+        assertEquals(java.util.Optional.of(false), EnderChestOlderItems.playedBefore(chest), "writing a chest keeps the flag");
+        assertTrue(EnderChestOlderItems.markPlayedBefore(chest, true));
+        assertEquals(java.util.Optional.of(true), EnderChestOlderItems.playedBefore(chest));
+        assertTrue(EnderChestOlderItems.read(chest, "survival", registries).orElseThrow().released(), "and the flag keeps the chest");
+        assertTrue(EnderChestOlderItems.forget(chest, "survival"));
+        assertEquals(java.util.Optional.of(true), EnderChestOlderItems.playedBefore(chest), "forgetting a chest keeps the flag");
+    }
 }

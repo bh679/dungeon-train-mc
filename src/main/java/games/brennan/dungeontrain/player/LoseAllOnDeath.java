@@ -70,12 +70,33 @@ public final class LoseAllOnDeath {
         if (!applies(player)) return;
         Path file = EnderChestStore.file(player.getUUID());
         String slot = EnderChestLockBridge.effectiveSlotKey(player);
-        if (EnderChestOlderItems.read(file, slot, player.registryAccess()).isPresent()) return;
+        boolean noted = EnderChestOlderItems.read(file, slot, player.registryAccess()).isPresent();
         List<ItemStack> chest = player.getEnderChestInventory().getItems();
+        playedBeforeNow(EnderChestOlderItems.playedBefore(file), EnderChestOlderItems.hasAnyEntry(file), noted,
+            chest.stream().anyMatch(s -> !s.isEmpty()))
+            .ifPresent(playedBefore -> EnderChestOlderItems.markPlayedBefore(file, playedBefore));
+        if (noted) return;
         if (EnderChestOlderItems.write(file, slot, new EnderChestOlderItems.Entry(false, chest), player.registryAccess())) {
             LOGGER.info("[DungeonTrain] Ender Chest of {} ({}): {} stack(s) from before are safe until their tribute room",
                 player.getGameProfile().getName(), slot, chest.stream().filter(s -> !s.isEmpty()).count());
         }
+    }
+
+    /**
+     * Whether they played before perks, when that should be written now; empty to leave it. Decided once from the
+     * notes already made (only a player from before this was written has any), then set by any chest first noted
+     * with something in it, which can only have been put there before perks.
+     *
+     * @param stored      what the file says, empty when never decided
+     * @param hadEntries  the file already noted some chest
+     * @param slotNoted   this chest was noted before
+     * @param chestHasItems this chest holds anything now
+     */
+    static Optional<Boolean> playedBeforeNow(Optional<Boolean> stored, boolean hadEntries, boolean slotNoted,
+                                             boolean chestHasItems) {
+        boolean fromThisChest = !slotNoted && chestHasItems;
+        if (stored.isEmpty()) return Optional.of(hadEntries || fromThisChest);
+        return !stored.get() && fromThisChest ? Optional.of(true) : Optional.empty();
     }
 
     /** {@code player} sees their tribute room around them: they can save what is in this chest. */

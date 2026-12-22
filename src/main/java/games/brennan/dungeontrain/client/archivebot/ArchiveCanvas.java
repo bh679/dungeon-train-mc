@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.archivebot;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -69,6 +70,24 @@ final class ArchiveCanvas {
         g.pose().translate(x, y, 0);
         g.pose().scale(scale, scale, 1);
         g.drawString(font, s, 0, 0, colour, false);
+        g.pose().popPose();
+    }
+
+    /** {@code s} in the font's bold style: a section heading. */
+    private static Component bold(String s) {
+        return Component.literal(s).withStyle(ChatFormatting.BOLD);
+    }
+
+    int boldWidth(String s, float scale) {
+        return Math.round(font.width(bold(s)) * scale);
+    }
+
+    /** Draw {@code s} in bold with its top-left at (x, y), at {@code scale}. */
+    void boldText(String s, int x, int y, float scale, int colour) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, bold(s), 0, 0, colour, false);
         g.pose().popPose();
     }
 

@@ -53,7 +53,10 @@ public final class TributeHopperCapabilities {
     @Nullable
     private static IItemHandler enderChestAt(@Nullable Level level, BlockPos pos) {
         ServerPlayer visitor = visitorAt(level, pos);
-        return visitor == null ? null : new EnderChestHopperOutput(visitor.getEnderChestInventory(),
+        if (visitor == null) return null;
+        // No hopper ever carries a Cosmic Apple out of an Ender Chest: any there goes first.
+        games.brennan.dungeontrain.item.CosmicAppleEnderChestSweep.clean(visitor);
+        return new EnderChestHopperOutput(visitor.getEnderChestInventory(),
             take -> ChestWrites.write(visitor, "hopper", take));
     }
 
