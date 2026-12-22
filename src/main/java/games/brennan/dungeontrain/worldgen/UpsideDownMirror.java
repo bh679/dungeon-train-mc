@@ -57,12 +57,6 @@ public final class UpsideDownMirror {
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
-    /** Decorrelates the overworld-reveal island mask from the mirror-disperse mask in the exit crossfade. */
-    private static final long OW_ISLAND_SALT = 0x9E3779B97F4A7C15L;
-
-    /** Enlarges the exit-crossfade island noise (bigger islands, proportionally bigger gaps). */
-    private static final int EXIT_ISLAND_NOISE_SCALE = 4;
-
     private UpsideDownMirror() {}
 
     // Local-position packing for a MirrorPlan entry: dx/dz in [0,15] (4 bits each), y stored as an
@@ -339,35 +333,34 @@ public final class UpsideDownMirror {
                     // Ceiling cap (STRETCH): truncate the reflected ceiling above the cap.
                     if (ns != AIR && y > ceilCapY) ns = AIR;
 
-                    // Exit crossfade: mirror disperses into islands while the overworld fades back in.
+                    // Exit crossfade: mirror disperses into islands while the overworld fades back in. Both
+                    // gates read ONE noise value, so their islands interlock: the overworld owns every cell its
+                    // gate passes (even where its own block is air) and the mirror keeps the rest. That makes
+                    // ownership a pure function of (seed, x, y, z) the client can repeat to flip only the
+                    // mirrored blocks (UpsideDownBand#exitOverworldOwns, UpsideDownRenderFlip).
                     if (inExit[dx]) {
+                        boolean needNoise = !exitOwKeepAll[dx]
+                                || (ns != AIR && !exitMirrorKeepAll[dx] && !exitMirrorDropAll[dx]);
+                        double n = needNoise ? UpsideDownBand.exitIslandNoise(seed, worldX, y, worldZ) : 0.0;
                         if (ns != AIR) {
                             if (exitMirrorDropAll[dx]) {
                                 ns = AIR;
-                            } else if (!exitMirrorKeepAll[dx]) {
-                                if (Disintegration.coherentNoise(seed, worldX, y, worldZ, EXIT_ISLAND_NOISE_SCALE) >= exitDisperse[dx]) {
-                                    ns = AIR;
-                                }
+                            } else if (!exitMirrorKeepAll[dx] && n >= exitDisperse[dx]) {
+                                ns = AIR;
                             }
                         }
                         BlockState ow = col[y - minY];
-                        if (ow != AIR) {
-                            if (ow.hasBlockEntity()) {
-                                if (keepsNativeBlockEntity(ow)) ns = ow;   // native BE — leave it exactly in place (identity Y)
+                        if (ow != AIR && ow.hasBlockEntity()) {
+                            if (keepsNativeBlockEntity(ow)) ns = ow;   // native BE — leave it exactly in place (identity Y)
+                        } else if (exitOwKeepAll[dx]
+                                || UpsideDownBand.exitOverworldOwns(n, exitReveal[dx], y, bedY)) {
+                            if (ow == AIR) {
+                                ns = AIR;                              // the overworld owns this cell: its air wins too
+                            } else if (ow.getBlock() instanceof LiquidBlock) {
+                                ns = ow.getFluidState().is(FluidTags.WATER) ? Blocks.WATER.defaultBlockState() : AIR;
                             } else {
-                                boolean place = exitOwKeepAll[dx];
-                                if (!place) {
-                                    double pRemove = Disintegration.removalProbabilityFromRamp(1.0 - exitReveal[dx], y, bedY);
-                                    place = Disintegration.coherentNoise(seed ^ OW_ISLAND_SALT, worldX, y, worldZ, EXIT_ISLAND_NOISE_SCALE) >= pRemove;
-                                }
-                                if (place) {
-                                    if (ow.getBlock() instanceof LiquidBlock) {
-                                        ns = ow.getFluidState().is(FluidTags.WATER) ? Blocks.WATER.defaultBlockState() : AIR;
-                                    } else {
-                                        BlockState stable = FallingBlockAnchor.stableEquivalent(ow);
-                                        ns = stable != null ? stable : ow; // survives → returning overworld (fallables anchored)
-                                    }
-                                }
+                                BlockState stable = FallingBlockAnchor.stableEquivalent(ow);
+                                ns = stable != null ? stable : ow; // survives → returning overworld (fallables anchored)
                             }
                         }
                     }
