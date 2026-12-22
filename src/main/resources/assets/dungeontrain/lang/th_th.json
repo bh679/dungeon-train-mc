@@ -4370,6 +4370,7 @@
   "dungeontrain.leaderboard.builder_time.header": "ใครใช้เวลาสร้างนานที่สุด",
   "dungeontrain.leaderboard.burrito_fastest.header": "ใครได้เบอร์ริโตครบทุกอย่างโดยใช้เวลาบนขบวนน้อยที่สุด",
   "dungeontrain.leaderboard.challenge_fastest.header": "ใครผ่าน \"ความท้าทาย\" ได้เร็วที่สุด",
+  "dungeontrain.leaderboard.emeralds_held.header": "ใครมีมรกตในหีบดันเจี้ยนมากที่สุด?",
   "dungeontrain.leaderboard.live_stream_time.header": "ใครสวมไลฟ์อายนานที่สุด",
   "dungeontrain.leaderboard.live_view_time.header": "ใครดูถ่ายทอดสดทางทีวีนานที่สุด",
   "dungeontrain.leaderboard.live_gifts.header": "ใครส่งต่อไลฟ์อายบ่อยที่สุด",

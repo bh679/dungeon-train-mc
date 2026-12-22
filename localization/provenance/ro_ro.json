@@ -5282,6 +5282,7 @@
   "dungeontrain.leaderboard.builder_time.header": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "44bbb32d550cf328"},
   "dungeontrain.leaderboard.burrito_fastest.header": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "d2cc074926ee5e5d"},
   "dungeontrain.leaderboard.challenge_fastest.header": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c6ece59758771754"},
+  "dungeontrain.leaderboard.emeralds_held.header": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f73922eb32716c9b"},
   "dungeontrain.leaderboard.live_stream_time.header": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "89661e8faa816490"},
   "dungeontrain.leaderboard.live_view_time.header": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "837212bae2ebfa7f"},
   "dungeontrain.leaderboard.live_gifts.header": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "7ff8496d89eebebc"},
