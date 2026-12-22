@@ -183,6 +183,7 @@
   "container.dungeontrain.enderchest.separator": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "588da410532073f8"},
   "container.dungeontrain.enderchest.free_play": {"author": "ShadowsVoid_vn", "reviewer": "ShadowsVoid_vn", "source_hash": "54e153469e082194"},
   "container.dungeontrain.enderchest.test_mode": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "532eaabd9574880d"},
+  "container.dungeontrain.enderchest.tribute_hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "769b91130e5b96c1"},
   "gui.dungeontrain.enderchest.expand": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "07548c2c6511d4d1"},
   "gui.dungeontrain.enderchest.expand.tooltip": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "c4744617a43bae2e"},
   "gui.dungeontrain.enderchest.shrink": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "33435b9713584d37"},

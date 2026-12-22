@@ -229,6 +229,7 @@
   "container.dungeontrain.enderchest.separator": " · ",
   "container.dungeontrain.enderchest.free_play": "Swobodna Gra",
   "container.dungeontrain.enderchest.test_mode": "Test",
+  "container.dungeontrain.enderchest.tribute_hint": "Dawna zawartość twojej Skrzyni Kresu jest teraz w twojej Skrzyni daniny",
   "gui.dungeontrain.enderchest.expand": "Rozszerz",
   "gui.dungeontrain.enderchest.expand.tooltip": "Tylko w Swobodnej Grze: powiększa tę skrzynię Kresu do %1$s miejsc — o %2$s rzędów więcej u góry i o %3$s kolumn więcej z każdej strony. Zachowa ten rozmiar w każdym świecie Swobodnej Gry.",
   "gui.dungeontrain.enderchest.shrink": "Zmniejsz",

@@ -183,6 +183,7 @@
   "container.dungeontrain.enderchest.separator": " · ",
   "container.dungeontrain.enderchest.free_play": "โหมดเล่นอิสระ",
   "container.dungeontrain.enderchest.test_mode": "ทดสอบ",
+  "container.dungeontrain.enderchest.tribute_hint": "ของเดิมในหีบเอนเดอร์ของคุณตอนนี้เก็บอยู่ในหีบบรรณาการของคุณแล้ว",
   "gui.dungeontrain.enderchest.expand": "ขยาย",
   "gui.dungeontrain.enderchest.expand.tooltip": "เฉพาะโหมดเล่นอิสระ: ขยายหีบเอนเดอร์นี้เป็น %1$s ช่อง — เพิ่มอีก %2$s แถวด้านบน และอีก %3$s คอลัมน์ในแต่ละด้าน ขนาดนี้จะคงอยู่ในทุกโลกของโหมดเล่นอิสระ",
   "gui.dungeontrain.enderchest.shrink": "ย่อ",
