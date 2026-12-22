@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.compat.TradeValueTable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.fml.ModList;
 
 import java.util.function.ToIntFunction;
@@ -23,6 +24,20 @@ public final class MarketValue {
     public static long of(ItemStack stack) {
         boolean te = ModList.get() != null && ModList.get().isLoaded("tradeeverything");
         return of(stack, te ? TradeEverythingBridge::valueSixteenths : s -> -1, 0);
+    }
+
+    /** The part of {@link #of} that is elytras, inside boxes and bundles too (charged a higher fee). */
+    public static long elytraPart(ItemStack stack) {
+        boolean te = ModList.get() != null && ModList.get().isLoaded("tradeeverything");
+        return elytraPart(stack, te ? TradeEverythingBridge::valueSixteenths : s -> -1, 0);
+    }
+
+    static long elytraPart(ItemStack stack, ToIntFunction<ItemStack> single, int depth) {
+        if (stack.isEmpty() || depth > MAX_DEPTH) return 0;
+        if (stack.is(Items.ELYTRA)) return of(stack, single, depth);
+        long total = 0;
+        for (ItemStack inner : MarketWire.contents(stack)) total += elytraPart(inner, single, depth + 1);
+        return total;
     }
 
     /** {@code single} prices ONE item (count 1); negative means "no value". Test seam. */
