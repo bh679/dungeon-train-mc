@@ -50308,6 +50308,40 @@
       "released": true,
       "released_in": "v0.2664.0",
       "released_at": "2026-12-22T10:27:28Z"
+    },
+    {
+      "id": "dimensional-fish-stay-put",
+      "version": "0.2665.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train",
+        "mobs"
+      ],
+      "title": "Fish fix",
+      "summary": "Fish in some dimensional carriages now stay where they belong.",
+      "highlights": [],
+      "pr": 3591,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2665.0",
+      "released_at": "2026-12-22T11:15:58Z"
+    },
+    {
+      "id": "perk-sky-closes-when-unaffordable",
+      "version": "0.2666.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Perks sky closes when you can't buy more",
+      "summary": "The perks sky now closes as soon as the points you have left can't pay for another perk.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2665.0",
+      "released_at": "2026-12-22T11:15:58Z"
     }
   ]
 }
