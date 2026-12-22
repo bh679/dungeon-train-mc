@@ -290,7 +290,7 @@ public final class PlayerJoinEvents {
                 games.brennan.dungeontrain.worldgen.density.NetherBandContext.current();
         boolean othersideAvailable = bandCtx != null && bandCtx.netherCoreBiomes() != null
                 && bandCtx.netherCoreBiomes().hasOtherside();
-        DungeonTrainNet.sendTo(player, new VoidBandSyncPacket(bandData.dims().length(),
+        DungeonTrainNet.sendTo(player, new VoidBandSyncPacket(bandData.dims().length(), bandData.dims().width(),
                 bandData.startsWithTrain(), bandData.getTrainY(), WorldFloor.bedrockY(bandLevel),
                 bandData.getGenerationSeed(), othersideAvailable));
         // How far the reversed bands behind spawn have slid back (worldgen.ReverseSlide).
