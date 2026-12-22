@@ -76,9 +76,12 @@ class ArchiveLadderTest {
     }
 
     @Test
-    void resetPerksNeedsOnlyLifeStats() {
+    void resetPerksNeedsMyBooks() {
         assertEquals(ArchiveLadder.State.LOCKED, ArchiveLadder.state(RESET_PERKS, NONE));
-        assertEquals(ArchiveLadder.State.READY, ArchiveLadder.state(RESET_PERKS, EnumSet.of(LIFE_STATS)));
+        assertEquals(ArchiveLadder.State.LOCKED, ArchiveLadder.state(RESET_PERKS, EnumSet.of(LIFE_STATS, MY_STATS, LEADERBOARDS)));
+        assertEquals(List.of(MY_BOOKS), ArchiveLadder.missing(RESET_PERKS, EnumSet.of(LIFE_STATS, MY_STATS, LEADERBOARDS)));
+        assertEquals(ArchiveLadder.State.READY,
+            ArchiveLadder.state(RESET_PERKS, EnumSet.of(LIFE_STATS, MY_STATS, LEADERBOARDS, MY_BOOKS)));
     }
 
     @Test
