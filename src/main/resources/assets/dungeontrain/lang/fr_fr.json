@@ -7056,7 +7056,7 @@
   "perk.dungeontrain.re-enchant.name": "Réenchanter",
   "perk.dungeontrain.re-enchant.desc": "Les objets enchantés peuvent retourner sur la table et garder leurs enchantements.",
   "perk.dungeontrain.enchant-max.name": "Enchantement max",
-  "perk.dungeontrain.enchant-max.desc": "Les enchantements peuvent dépasser leur niveau maximum normal. Chaque point en renforce davantage.",
+  "perk.dungeontrain.enchant-max.desc": "Les enchantements peuvent dépasser leur niveau maximum normal. Chaque point en renforce davantage et relève la limite « Trop cher ! » de l'enclume.",
   "perk.dungeontrain.enchant-bonus.name": "Bonus d'enchantement",
   "perk.dungeontrain.enchant-bonus.desc": "Les enchantements de l'équipement porté ou tenu agissent plus fort. Chaque point en renforce davantage.",
   "perk.dungeontrain.health.name": "Santé",

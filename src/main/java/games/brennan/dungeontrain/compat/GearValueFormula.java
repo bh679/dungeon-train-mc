@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.compat;
 
+import games.brennan.dungeontrain.difficulty.EnchantSoftCurves;
+
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -398,9 +400,12 @@ public final class GearValueFormula {
         return Math.pow(rd, power) + power * Math.pow(rd, power - 1) * (r - rd);
     }
 
-    /** Vanilla Unbreaking: tools skip 1 in (level+1) hits; armour only 60% + 40%/(level+1) of them. */
+    /**
+     * How many times longer Unbreaking makes gear last: tools skip all but 1 in (level+1) hits (vanilla);
+     * armour skips {@link EnchantSoftCurves#unbreakingArmourSkip} of its wear, vanilla up to III.
+     */
     static double unbreakingMultiplier(int level, boolean armor) {
-        return armor ? 1 / (0.6 + 0.4 / (level + 1)) : level + 1;
+        return armor ? 1 / (1 - EnchantSoftCurves.unbreakingArmourSkip(level)) : level + 1;
     }
 
     /** {@code SPECIAL} gear comes in one material, so its enchantments are worth their set price. */

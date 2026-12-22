@@ -7126,7 +7126,7 @@
   "perk.dungeontrain.re-enchant.name": "Перезачарование",
   "perk.dungeontrain.re-enchant.desc": "Зачарованные предметы можно снова положить на стол, сохранив их чары.",
   "perk.dungeontrain.enchant-max.name": "Максимум зачарований",
-  "perk.dungeontrain.enchant-max.desc": "Зачарования могут превышать обычный максимальный уровень. Каждое очко усиливает больше из них.",
+  "perk.dungeontrain.enchant-max.desc": "Зачарования могут превышать обычный максимальный уровень. Каждое очко усиливает больше из них и поднимает предел «Слишком дорого!» у наковальни.",
   "perk.dungeontrain.enchant-bonus.name": "Бонус зачарований",
   "perk.dungeontrain.enchant-bonus.desc": "Чары на надетом или удерживаемом снаряжении работают сильнее. Каждое очко усиливает больше из них.",
   "perk.dungeontrain.health.name": "Здоровье",

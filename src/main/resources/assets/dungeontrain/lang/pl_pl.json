@@ -7126,7 +7126,7 @@
   "perk.dungeontrain.re-enchant.name": "Ponowne zaklinanie",
   "perk.dungeontrain.re-enchant.desc": "Zaklęte przedmioty mogą wrócić na stół i zachować swoje zaklęcia.",
   "perk.dungeontrain.enchant-max.name": "Maksimum zaklęć",
-  "perk.dungeontrain.enchant-max.desc": "Zaklęcia mogą przekroczyć swój normalny maksymalny poziom. Każdy punkt wzmacnia więcej z nich.",
+  "perk.dungeontrain.enchant-max.desc": "Zaklęcia mogą przekroczyć swój normalny maksymalny poziom. Każdy punkt wzmacnia więcej z nich i podnosi limit „Zbyt drogie!” kowadła.",
   "perk.dungeontrain.enchant-bonus.name": "Premia do zaklęć",
   "perk.dungeontrain.enchant-bonus.desc": "Zaklęcia na noszonym lub trzymanym sprzęcie działają mocniej. Każdy punkt wzmacnia więcej z nich.",
   "perk.dungeontrain.health.name": "Zdrowie",

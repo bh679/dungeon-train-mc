@@ -7030,7 +7030,7 @@
   "perk.dungeontrain.re-enchant.name": "Re-enchant",
   "perk.dungeontrain.re-enchant.desc": "Enchanted items can go back on the table and keep what they have.",
   "perk.dungeontrain.enchant-max.name": "Enchant Max",
-  "perk.dungeontrain.enchant-max.desc": "Enchantments can go past their normal maximum level. Each point raises more of them.",
+  "perk.dungeontrain.enchant-max.desc": "Enchantments can go past their normal maximum level. Each point raises more of them and lifts the anvil's Too Expensive limit.",
   "perk.dungeontrain.enchant-bonus.name": "Enchant Bonus",
   "perk.dungeontrain.enchant-bonus.desc": "Enchantments on gear you wear or hold work higher. Each point raises more of them.",
   "perk.dungeontrain.health.name": "Health",

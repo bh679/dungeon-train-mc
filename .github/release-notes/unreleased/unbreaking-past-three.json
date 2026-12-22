@@ -1,0 +1,22 @@
+{
+  "id": "unbreaking-past-three",
+  "version": "0.2693.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Unbreaking keeps going past III",
+  "summary": "Armour with Unbreaking above III now lasts longer at every level, instead of levelling off. Enchant Max also lifts the anvil's Too Expensive limit, so you can keep merging higher.",
+  "highlights": [
+    "Armour Unbreaking keeps improving at every level past III, getting closer to 80% of wear saved",
+    "Enchant Max raises the anvil's Too Expensive limit with every point",
+    "Enchantment levels above X now show as numerals (XI, XII and up)"
+  ],
+  "pr": 3620,
+  "date": "2026-12-22",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

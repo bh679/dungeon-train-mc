@@ -6986,7 +6986,7 @@
   "perk.dungeontrain.re-enchant.name": "Muling Mag-enchant",
   "perk.dungeontrain.re-enchant.desc": "Maibabalik sa table ang mga naka-enchant na item at mananatili ang mayroon sila.",
   "perk.dungeontrain.enchant-max.name": "Max na Enchant",
-  "perk.dungeontrain.enchant-max.desc": "Maaaring lumampas ang mga enchantment sa karaniwan nilang max level. Bawat point ay nagpapataas ng mas marami sa mga ito.",
+  "perk.dungeontrain.enchant-max.desc": "Maaaring lumampas ang mga enchantment sa karaniwan nilang max level. Bawat point ay nagpapataas ng mas marami sa mga ito at nagpapataas ng limitasyong Too Expensive ng anvil.",
   "perk.dungeontrain.enchant-bonus.name": "Bonus ng Enchant",
   "perk.dungeontrain.enchant-bonus.desc": "Mas mataas ang epekto ng mga enchantment sa gear na suot o hawak mo. Bawat point ay nagpapataas ng mas marami sa mga ito.",
   "perk.dungeontrain.health.name": "Kalusugan",
