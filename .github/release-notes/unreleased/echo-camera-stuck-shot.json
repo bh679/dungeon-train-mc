@@ -1,0 +1,17 @@
+{
+  "id": "echo-camera-stuck-shot",
+  "version": "0.2668.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Camera fix",
+  "summary": "A camera picked up from an echo no longer gets stuck as if it had just taken a photo. It finishes its photo instead.",
+  "highlights": [],
+  "pr": 3597,
+  "date": "2026-12-22",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
