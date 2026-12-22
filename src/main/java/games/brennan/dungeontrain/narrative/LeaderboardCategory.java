@@ -139,7 +139,11 @@ public enum LeaderboardCategory {
     // The least time aboard a player took to earn The Challenge (AllAtOnceAdvancement), timed over the
     // one life that earned it: the life's own clock (PlayerRunState#trainTimeTicks). Lower wins like
     // the burrito. Scope.NONE, not RUN: it is the time of a single feat, not a counter a life builds.
-    CHALLENGE_FASTEST("challenge_fastest", "challenge_fastest", "Fastest Challenge", Scope.NONE, Format.DURATION);
+    CHALLENGE_FASTEST("challenge_fastest", "challenge_fastest", "Fastest Challenge", Scope.NONE, Format.DURATION),
+    // The emeralds a player holds right now in their Live Dungeon Chest (every difficulty's, never Free Play
+    // or the perk test's), read off their newest backup on the relay. A balance, not a record: it falls when
+    // they spend. Scope.NONE because it is neither one life's count nor a total over lives.
+    EMERALDS_HELD("emeralds_held", "emeralds_held", "Richest Passenger", Scope.NONE, Format.COUNT);
 
     /**
      * Which span of play a board measures — the flag that turns a pair of boards into one subject
