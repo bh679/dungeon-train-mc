@@ -512,6 +512,29 @@ public final class PortalCarriageEvents {
     }
 
     /**
+     * True when {@code (x, y, z)} is inside a dimensional room — the room itself, its copies and the
+     * clearance around it, but <b>not</b> either corridor (the hallway copy a player walks through), and
+     * a tribute room visit. Gravity is normal in here and rolls with the train everywhere else
+     * ({@code worldgen.GravityBody}), corridors included: they are part of the train.
+     */
+    public static boolean isInDimensionalRoom(CarriageDims dims, double x, double y, double z) {
+        if (games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions.contains(x, y, z)) return true;
+        if (STRUCTURES.isEmpty()) return false;
+        for (PortalStructure structure : STRUCTURES.values()) {
+            AABB box = structureBox(dims, structure);
+            int pad = structure.fogPad();
+            if (pad > 0) box = box.inflate(pad, 0.0, pad);
+            if (!box.contains(x, y, z)) continue;
+            if (PortalCarriageBuilder.allCorridorMask(structure, dims)
+                    .covers(Mth.floor(x), Mth.floor(y), Mth.floor(z))) {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * The pair whose structure — room body <b>and</b> corridors — contains {@code (x, y, z)}, or
      * {@code null} for anywhere else.
      *

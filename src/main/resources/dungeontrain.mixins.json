@@ -7,6 +7,8 @@
   "plugin": "games.brennan.dungeontrain.mixin.CoreMixinPlugin",
   "mixins": [
     "LivingEntityDeadHealthGuardMixin",
+    "EntityGravityBodyMixin",
+    "LivingEntityGravityStepMixin",
     "LootModifierManagerOrderMixin",
     "ChunkGeneratorSearchBudgetMixin",
     "HopperTributeRoomMixin",
@@ -308,6 +310,7 @@
     "client.LocalPlayerFlyDoubleTapSprintMixin",
     "client.EntityTurnGravityMixin",
     "client.LivingEntityTravelGravityMixin",
+    "client.CameraGravityEyeMixin",
     "client.DebugScreenOverlayDepthMixin",
     "client.BookViewScreenAccessor",
     "client.TooltipAccessor",

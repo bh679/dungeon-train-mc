@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.worldgen.GravityBody;
 import games.brennan.dungeontrain.worldgen.GravityFrame;
 import games.brennan.dungeontrain.worldgen.GravityRoll;
 import net.minecraft.client.player.LocalPlayer;
@@ -33,6 +34,8 @@ public final class GravityWalk {
     /** The world rotation last set from the local look, to tell when something else turned the player. */
     private static float setYaw, setPitch;
     private static boolean grounded, floorContact;
+    /** The side the hitbox lay along last tick ({@link GravityBody#axis}). */
+    private static int lastAxis;
     private static boolean walkedThisTick;
 
     private GravityWalk() {}
@@ -59,6 +62,11 @@ public final class GravityWalk {
 
     /** Start, keep or stop the gravity frame for this tick, and keep the world rotation in step with the roll. */
     public static void update(LocalPlayer player, boolean applies) {
+        int axis = GravityBody.axis(GravityBody.theta(player));
+        if (axis != lastAxis) {
+            recenter(player, lastAxis, axis);
+            lastAxis = axis;
+        }
         double theta = applies ? GravityRoll.angleAt(player.getX()) : 0.0;
         if (theta == 0.0) {
             active = false;
@@ -81,6 +89,36 @@ public final class GravityWalk {
         localPitch = Mth.clamp(localPitch + dPitch * 0.15, -90.0, 90.0);
         applyWorldLook(player, GravityRoll.angleAt(player.getX()));
         return true;
+    }
+
+    /**
+     * The hitbox just turned to another side ({@link GravityBody}): move the player so the box keeps its
+     * centre, or, if that is blocked, the nearest free spot along the new "up" within half a body length.
+     */
+    private static void recenter(LocalPlayer player, int from, int to) {
+        double w = player.getBbWidth(), h = player.getBbHeight();
+        Vec3 c = GravityBody.center(player.position(), h, from);
+        Vec3 feet = GravityBody.feetFor(c, h, to);
+        Vec3 up = GravityBody.upAxis(to);
+        Vec3 chosen = feet;
+        search:
+        for (double k = 0.0; k <= h / 2.0 + 1e-9; k += 0.1) {
+            for (double sgn : new double[] {1.0, -1.0}) {
+                Vec3 f = feet.add(up.scale(k * sgn));
+                if (player.level().noCollision(player, GravityBody.box(f, w, h, to))) {
+                    chosen = f;
+                    break search;
+                }
+            }
+        }
+        Vec3 d = chosen.subtract(player.position());
+        player.setPos(chosen);
+        player.xo += d.x;
+        player.yo += d.y;
+        player.zo += d.z;
+        player.xOld += d.x;
+        player.yOld += d.y;
+        player.zOld += d.z;
     }
 
     private static boolean externallyTurned(LocalPlayer player) {
@@ -190,5 +228,6 @@ public final class GravityWalk {
         floorContact = false;
         walkedThisTick = false;
         pendingVelocity = null;
+        lastAxis = 0;
     }
 }

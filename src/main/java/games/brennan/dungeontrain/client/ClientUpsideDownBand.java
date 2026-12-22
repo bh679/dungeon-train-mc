@@ -35,6 +35,12 @@ public final class ClientUpsideDownBand {
     private static volatile int trainY = 0;
     private static volatile int bedrockY = Integer.MIN_VALUE;
 
+    static {
+        // GravityBody (common) asks the client side whether this world has bands and whether the local player is in a dimensional room
+        games.brennan.dungeontrain.worldgen.GravityBody.setClientHooks(ClientUpsideDownBand::startsWithTrain,
+                p -> p == net.minecraft.client.Minecraft.getInstance().player && GravityRoomClient.inRoom());
+    }
+
     private ClientUpsideDownBand() {}
 
     /**

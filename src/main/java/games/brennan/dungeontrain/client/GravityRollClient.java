@@ -1,13 +1,13 @@
 package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.worldgen.GravityBody;
 import games.brennan.dungeontrain.worldgen.GravityFrame;
 import games.brennan.dungeontrain.worldgen.GravityRoll;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -111,10 +111,8 @@ public final class GravityRollClient {
         GravityWalk.reset();
     }
 
+    /** The body follows the roll here ({@link GravityBody#theta}): not flying, riding, or in a dimensional room. */
     private static boolean applies(LocalPlayer player) {
-        if (!Level.OVERWORLD.equals(player.level().dimension())) return false;
-        if (!ClientUpsideDownBand.startsWithTrain()) return false;
-        if (player.isSpectator() || player.getAbilities().flying || player.isFallFlying() || player.isPassenger()) return false;
-        return !ClientUpsideDownBand.isInPortalTwinSpace(player.getBlockX(), player.getBlockY());
+        return GravityBody.theta(player) != 0.0;
     }
 }
