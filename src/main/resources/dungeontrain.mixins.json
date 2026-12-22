@@ -306,6 +306,8 @@
     "client.ViewfinderOverlaySelfieHintMixin",
     "client.BiomeColorsTwinMixin",
     "client.LocalPlayerFlyDoubleTapSprintMixin",
+    "client.EntityTurnGravityMixin",
+    "client.LivingEntityTravelGravityMixin",
     "client.DebugScreenOverlayDepthMixin",
     "client.BookViewScreenAccessor",
     "client.TooltipAccessor",

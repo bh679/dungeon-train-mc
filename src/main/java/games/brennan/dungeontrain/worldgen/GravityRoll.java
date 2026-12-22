@@ -45,6 +45,17 @@ public final class GravityRoll {
         return new double[] {0.0, -Math.cos(theta), -Math.sin(theta)};
     }
 
+    /**
+     * Velocity after a jump against gravity {@code dir}: the part of {@code v} along "up" (minus {@code dir})
+     * is replaced by {@code jumpPower}, the rest kept — vanilla's jump (vertical speed set to the jump power)
+     * turned to wherever up now is.
+     */
+    public static double[] jumpVelocity(double vx, double vy, double vz, double[] dir, double jumpPower) {
+        double ux = -dir[0], uy = -dir[1], uz = -dir[2];
+        double along = vx * ux + vy * uy + vz * uz;
+        return new double[] {vx + (jumpPower - along) * ux, vy + (jumpPower - along) * uy, vz + (jumpPower - along) * uz};
+    }
+
     /** True when the band is on and this world X is inside a rolling span (lap 2 or later). */
     public static boolean activeAt(int worldX) {
         if (!DungeonTrainCommonConfig.isUpsideDownEnabled()) return false;
