@@ -1,11 +1,13 @@
 package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -20,7 +22,7 @@ import java.util.List;
 /**
  * The "?" at the end of the Ender Chest's title row, for a player whose old Ender Chest contents are in their
  * Tribute Chest ({@code tribute.EnderChestTributeHint} says which menu). Shown only while the chest is
- * empty; hovering it says where the contents went.
+ * empty; hovering it says where the contents went, and what the Tribute Chest's own "?" says about it.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class EnderChestTributeHintClient {
@@ -88,7 +90,15 @@ public final class EnderChestTributeHintClient {
         TributeChestHelpButton.draw(graphics, x, y, false, hovered);
         graphics.pose().popPose();
         if (hovered) {
-            graphics.renderTooltip(font, font.split(Component.translatable(KEY), TOOLTIP_WIDTH), mouseX, mouseY);
+            graphics.renderTooltip(font, tooltipLines(font), mouseX, mouseY);
         }
+    }
+
+    /** The tip, then what the Tribute Chest's own "?" says about the chest, greyed. */
+    private static List<FormattedCharSequence> tooltipLines(Font font) {
+        List<FormattedCharSequence> lines = new ArrayList<>(font.split(Component.translatable(KEY), TOOLTIP_WIDTH));
+        lines.addAll(font.split(Component.translatable(TributeChestHelpButton.HELP_KEY).withStyle(ChatFormatting.GRAY),
+            TOOLTIP_WIDTH));
+        return lines;
     }
 }
