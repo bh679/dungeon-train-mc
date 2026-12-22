@@ -23,7 +23,7 @@ import java.util.UUID;
  * "Sell Grandpa's Sword?": asked on the trade screen when the player takes a trade whose payment
  * holds an item they renamed on an anvil ({@link RenamedItems}). Drawn over the open
  * {@link MerchantScreen} by {@code MerchantScreenSellConfirmMixin} rather than as a screen of its own,
- * so the trade menu stays open underneath. The item sits on top, above the question (hover for its tooltip); while
+ * so the trade menu stays open underneath. The item sits beside the question (hover for its tooltip); while
  * "Sell it" is hovered the slot shows what the trade pays instead. "Keep it" and Esc drop the click;
  * "Sell it" sends the held click as the ordinary container click. Client only.
  */
@@ -37,11 +37,11 @@ public final class RenamedSellPrompt {
     public static final int RESULT_SLOT = 2;
     private static final int COST_SLOTS = 2;
 
-    private static final int CARD_W = 200;
+    private static final int CARD_W = 220;
     private static final int PAD = 12;
     private static final int SLOT_SIZE = 18;
     private static final int LINE_STEP = 11;
-    private static final int GAP_SLOT = 8;
+    private static final int GAP_SLOT = 6;
     private static final int GAP_BUTTONS = 10;
     private static final int BUTTON_H = 20;
     private static final int BUTTON_GAP = 8;
@@ -155,16 +155,22 @@ public final class RenamedSellPrompt {
         Font font = Minecraft.getInstance().font;
         int innerW = CARD_W - 2 * PAD;
         List<FormattedCharSequence> title =
-            font.split(Component.translatable(KEY_TITLE, renamed.getHoverName()), innerW);
-        int cardH = PAD + SLOT_SIZE + GAP_SLOT + title.size() * LINE_STEP + GAP_BUTTONS + BUTTON_H + PAD;
+            font.split(Component.translatable(KEY_TITLE, renamed.getHoverName()), innerW - SLOT_SIZE - GAP_SLOT);
+        int titleW = 0;
+        for (FormattedCharSequence line : title) titleW = Math.max(titleW, font.width(line));
+        int titleH = title.size() * LINE_STEP;
+        int rowH = Math.max(SLOT_SIZE, titleH);
+        int cardH = PAD + rowH + GAP_BUTTONS + BUTTON_H + PAD;
         int x = (screen.width - CARD_W) / 2;
         int y = Math.max(8, (screen.height - cardH) / 2);
-        int centerX = x + CARD_W / 2;
 
-        int sx = centerX - SLOT_SIZE / 2;
-        int sy = y + PAD;
-        int titleY = sy + SLOT_SIZE + GAP_SLOT;
-        int buttonsY = titleY + title.size() * LINE_STEP + GAP_BUTTONS;
+        // Item and question share one row, centred together.
+        int rowW = SLOT_SIZE + GAP_SLOT + titleW;
+        int sx = x + (CARD_W - rowW) / 2;
+        int sy = y + PAD + (rowH - SLOT_SIZE) / 2;
+        int textX = sx + SLOT_SIZE + GAP_SLOT;
+        int titleY = y + PAD + (rowH - titleH) / 2 + 1;
+        int buttonsY = y + PAD + rowH + GAP_BUTTONS;
         int buttonW = (innerW - BUTTON_GAP) / 2;
         keepButton.setRectangle(buttonW, BUTTON_H, x + PAD, buttonsY);
         sellButton.setRectangle(innerW - buttonW - BUTTON_GAP, BUTTON_H, x + PAD + buttonW + BUTTON_GAP, buttonsY);
@@ -176,7 +182,7 @@ public final class RenamedSellPrompt {
 
         int ty = titleY;
         for (FormattedCharSequence line : title) {
-            g.drawString(font, line, centerX - font.width(line) / 2, ty, COLOR_TEXT, false);
+            g.drawString(font, line, textX, ty, COLOR_TEXT, false);
             ty += LINE_STEP;
         }
 
