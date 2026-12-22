@@ -50189,6 +50189,53 @@
       "released": true,
       "released_in": "v0.2657.0",
       "released_at": "2026-12-22T08:34:02Z"
+    },
+    {
+      "id": "debuff-aura-glowing",
+      "version": "0.2660.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Debuff Aura: Glowing joins at full range",
+      "summary": "Debuff Aura never starts with Glowing any more. When Glowing is drawn it reaches as far as your other debuffs straight away, and your next point goes to the next debuff, so the aura has everything sooner and starts gaining levels earlier.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2660.0",
+      "released_at": "2026-12-22T09:35:23Z"
+    },
+    {
+      "id": "debuff-aura-harm",
+      "version": "0.2658.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Debuff Aura: Harm",
+      "summary": "Debuff Aura's Poison and Wither are now one debuff, Harm, which gives each mob whatever hurts it: undead take damage from Healing, spiders get Wither, and everything else gets Poison. With one debuff fewer to unlock, the aura has all its debuffs by rank 21 and starts gaining levels sooner.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2660.0",
+      "released_at": "2026-12-22T09:35:23Z"
+    },
+    {
+      "id": "tribute-room-fix-1222",
+      "version": "0.2659.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "Tribute rooms now behave as intended.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2660.0",
+      "released_at": "2026-12-22T09:35:23Z"
     }
   ]
 }
