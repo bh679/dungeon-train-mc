@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.client.trade;
 
 import games.brennan.dungeontrain.trader.ExtraCostMenu;
 import games.brennan.dungeontrain.trader.RenamedItems;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -52,11 +51,16 @@ public final class RenamedSellPrompt {
     private static final float Z = 500f;
     private static final int OFF_SCREEN = -10_000;
 
-    private static final int BACKDROP_DIM = 0x99000000;
-    private static final int CARD_BG = 0xF01A1A1E;
-    private static final int CARD_BORDER = 0xFF3A3A42;
-    private static final int COLOR_TITLE = 0xFFFFFFFF;
-    private static final int COLOR_BODY = 0xFFE0E0E0;
+    /** Vanilla's screen background dim ({@code Screen#renderTransparentBackground}). */
+    private static final int BACKDROP_TOP = 0xC0101010;
+    private static final int BACKDROP_BOTTOM = 0xD0101010;
+    /** Vanilla container panel: black outline, white top-left bevel, dark grey bottom-right, grey fill. */
+    private static final int PANEL_OUTLINE = 0xFF000000;
+    private static final int PANEL_LIGHT = 0xFFFFFFFF;
+    private static final int PANEL_SHADOW = 0xFF555555;
+    private static final int PANEL_FILL = 0xFFC6C6C6;
+    /** Vanilla's container label grey, drawn without a shadow. */
+    private static final int COLOR_TEXT = 0xFF404040;
     private static final int SLOT_DARK = 0xFF373737;
     private static final int SLOT_LIGHT = 0xFFFFFFFF;
     private static final int SLOT_FILL = 0xFF8B8B8B;
@@ -153,7 +157,7 @@ public final class RenamedSellPrompt {
         Font font = Minecraft.getInstance().font;
         int textX0 = PAD + SLOT_SIZE + SLOT_GAP;
         int textW = CARD_W - textX0 - PAD;
-        Component name = Component.empty().append(renamed.getHoverName()).withStyle(ChatFormatting.YELLOW);
+        Component name = renamed.getHoverName();
         List<FormattedCharSequence> title = font.split(Component.translatable(KEY_TITLE, name), textW);
         List<FormattedCharSequence> body = font.split(Component.translatable(KEY_BODY), textW);
         int textH = title.size() * LINE_STEP + GAP_TITLE + body.size() * LINE_STEP;
@@ -168,18 +172,17 @@ public final class RenamedSellPrompt {
 
         g.pose().pushPose();
         g.pose().translate(0, 0, Z);
-        g.fill(0, 0, screen.width, screen.height, BACKDROP_DIM);
-        g.fill(x - 1, y - 1, x + CARD_W + 1, y + cardH + 1, CARD_BORDER);
-        g.fill(x, y, x + CARD_W, y + cardH, CARD_BG);
+        g.fillGradient(0, 0, screen.width, screen.height, BACKDROP_TOP, BACKDROP_BOTTOM);
+        drawPanel(g, x, y, CARD_W, cardH);
 
         int ty = y + PAD;
         for (FormattedCharSequence line : title) {
-            g.drawString(font, line, x + textX0, ty, COLOR_TITLE);
+            g.drawString(font, line, x + textX0, ty, COLOR_TEXT, false);
             ty += LINE_STEP;
         }
         ty += GAP_TITLE;
         for (FormattedCharSequence line : body) {
-            g.drawString(font, line, x + textX0, ty, COLOR_BODY);
+            g.drawString(font, line, x + textX0, ty, COLOR_TEXT, false);
             ty += LINE_STEP;
         }
 
@@ -196,6 +199,15 @@ public final class RenamedSellPrompt {
             g.renderTooltip(font, shown, mouseX, mouseY);
         }
         g.pose().popPose();
+    }
+
+    /** The grey bevelled panel every vanilla container screen is drawn on. */
+    private static void drawPanel(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x + 1, y, x + w - 1, y + h, PANEL_OUTLINE);
+        g.fill(x, y + 1, x + w, y + h - 1, PANEL_OUTLINE);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, PANEL_SHADOW);
+        g.fill(x + 1, y + 1, x + w - 3, y + h - 3, PANEL_LIGHT);
+        g.fill(x + 3, y + 3, x + w - 3, y + h - 3, PANEL_FILL);
     }
 
     private static void drawSlot(GuiGraphics g, int x, int y) {
