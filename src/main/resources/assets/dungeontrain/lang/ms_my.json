@@ -7216,6 +7216,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 blok untuk semua",
   "gui.dungeontrain.perks.aura.debuff.level": "tahap %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Satu debuff",
+  "gui.dungeontrain.perks.aura.effect.harm": "Cedera",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Racun, Layu atau Penyembuhan, mana-mana yang mencederakan",
   "gui.dungeontrain.perks.enchant_group.1": "Perlindungan",
   "gui.dungeontrain.perks.enchant_group.2": "Kecekapan",
   "gui.dungeontrain.perks.enchant_group.3": "Tuah",

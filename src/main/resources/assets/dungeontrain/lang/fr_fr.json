@@ -7290,6 +7290,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 bloc pour tous",
   "gui.dungeontrain.perks.aura.debuff.level": "un niveau %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Un affaiblissement",
+  "gui.dungeontrain.perks.aura.effect.harm": "Dégâts",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Poison, Wither ou Soin instantané, selon ce qui le blesse",
   "gui.dungeontrain.perks.enchant_group.1": "Protection",
   "gui.dungeontrain.perks.enchant_group.2": "Efficacité",
   "gui.dungeontrain.perks.enchant_group.3": "Chance",

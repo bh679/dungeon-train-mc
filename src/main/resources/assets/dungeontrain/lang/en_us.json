@@ -7264,6 +7264,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 block to all",
   "gui.dungeontrain.perks.aura.debuff.level": "a level %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "A debuff",
+  "gui.dungeontrain.perks.aura.effect.harm": "Harm",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Poison, Wither or Healing, whichever hurts",
   "gui.dungeontrain.perks.enchant_group.1": "Protection",
   "gui.dungeontrain.perks.enchant_group.2": "Efficiency",
   "gui.dungeontrain.perks.enchant_group.3": "Luck",

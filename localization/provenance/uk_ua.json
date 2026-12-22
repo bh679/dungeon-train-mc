@@ -7361,6 +7361,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "e4a921016125b505"},
   "gui.dungeontrain.perks.aura.debuff.level": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ff2ad09597d7f6f4"},
   "gui.dungeontrain.perks.aura.debuff.unknown": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "3a65a2128f9ea204"},
+  "gui.dungeontrain.perks.aura.effect.harm": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "84efb34057239ad0"},
+  "gui.dungeontrain.perks.aura.effect.harm.desc": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "34503e6f3c904492"},
   "gui.dungeontrain.perks.enchant_group.1": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "0e97ad021672d434"},
   "gui.dungeontrain.perks.enchant_group.2": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "87b180c8f2042d97"},
   "gui.dungeontrain.perks.enchant_group.3": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "382e766581df7c49"},

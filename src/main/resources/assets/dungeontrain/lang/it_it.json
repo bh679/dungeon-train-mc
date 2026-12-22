@@ -7290,6 +7290,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 blocco a tutti",
   "gui.dungeontrain.perks.aura.debuff.level": "un livello %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Un malus",
+  "gui.dungeontrain.perks.aura.effect.harm": "Danno",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Veleno, Avvizzimento o Cura istantanea, a seconda di cosa ferisce",
   "gui.dungeontrain.perks.enchant_group.1": "Protezione",
   "gui.dungeontrain.perks.enchant_group.2": "Efficienza",
   "gui.dungeontrain.perks.enchant_group.3": "Fortuna",

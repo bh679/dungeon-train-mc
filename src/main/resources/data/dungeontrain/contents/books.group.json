@@ -235,6 +235,10 @@
       "phases": [
         "END"
       ]
+    },
+    {
+      "id": "room",
+      "weight": 1
     }
   ]
 }

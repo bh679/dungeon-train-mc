@@ -7230,6 +7230,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "全部 +1 方塊",
   "gui.dungeontrain.perks.aura.debuff.level": "%s 級",
   "gui.dungeontrain.perks.aura.debuff.unknown": "一個減益",
+  "gui.dungeontrain.perks.aura.effect.harm": "傷害",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "中毒、凋零或立即治療，取能造成傷害者",
   "gui.dungeontrain.perks.enchant_group.1": "保護",
   "gui.dungeontrain.perks.enchant_group.2": "效率",
   "gui.dungeontrain.perks.enchant_group.3": "幸運",
