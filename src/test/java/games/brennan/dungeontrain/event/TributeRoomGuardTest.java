@@ -97,4 +97,11 @@ class TributeRoomGuardTest {
         assertTrue(frameDenied(false, false, false, true, false), "somebody else's death visit");
         assertFalse(frameDenied(false, false, false, false, false), "the editor, and frames outside tribute rooms");
     }
+
+    @Test
+    void placementInYourOwnRoomUnlocksTheTributeTab() {
+        assertTrue(TributeRoomGuard.placedInOwnRoom(true, false), "your own live room");
+        assertTrue(TributeRoomGuard.placedInOwnRoom(false, true), "your own death visit");
+        assertFalse(TributeRoomGuard.placedInOwnRoom(false, false), "someone else's room, or no room at all");
+    }
 }

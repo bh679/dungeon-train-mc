@@ -1,0 +1,28 @@
+{
+  "parent": "dungeontrain:dungeon_train/tab_tribute",
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_rose"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.tribute_complete.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.tribute_complete.description"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "mirrored": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "mirrored"
+    ]
+  ]
+}

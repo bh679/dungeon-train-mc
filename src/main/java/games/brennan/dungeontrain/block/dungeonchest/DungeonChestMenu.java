@@ -135,7 +135,10 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         Player player = inventory.player;
         DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.load(player.getUUID(), profile, player.registryAccess());
         DungeonChestMenu menu = new DungeonChestMenu(id, inventory, holding(kept), kept, blockEntity, profile);
-        if (player instanceof ServerPlayer sp) menu.startLife(sp);
+        if (player instanceof ServerPlayer sp) {
+            menu.startLife(sp);
+            DungeonChestAdvancements.grant(sp, menu.sets());
+        }
         if (!kept.spill().isEmpty() && player instanceof ServerPlayer sp) {
             // What the retired Tribute Key slot held that the Trial Key slot couldn't take: to the player,
             // and the chest saved without it.
@@ -301,6 +304,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         state.set(SETS, sets() + 1);
         refresh(player);
         DungeonChestCommit.now(player);
+        DungeonChestAdvancements.grant(player, sets());
         return true;
     }
 

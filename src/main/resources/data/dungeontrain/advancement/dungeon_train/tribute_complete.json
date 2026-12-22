@@ -1,0 +1,28 @@
+{
+  "parent": "dungeontrain:dungeon_train/gate_tribute",
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_rose"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.tribute_complete.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.tribute_complete.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ]
+}

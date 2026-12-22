@@ -40,6 +40,10 @@ dungeontrain:dungeon_train/drift_fuel_engine
 dungeontrain:dungeon_train/drift_fuel_room
 dungeontrain:dungeon_train/drift_left_behind
 dungeontrain:dungeon_train/drift_rearranged
+dungeontrain:dungeon_train/dungeon_chest_set_2
+dungeontrain:dungeon_train/dungeon_chest_set_3
+dungeontrain:dungeon_train/dungeon_chest_set_4
+dungeontrain:dungeon_train/dungeon_chest_set_5
 dungeontrain:dungeon_train/echo_befriend
 dungeontrain:dungeon_train/echo_encounter
 dungeontrain:dungeon_train/echo_kill
@@ -128,6 +132,7 @@ dungeontrain:dungeon_train/signed_shared_book
 dungeontrain:dungeon_train/submitted_death_note
 dungeontrain:dungeon_train/submitted_love_note
 dungeontrain:dungeon_train/summon_the_creator
+dungeontrain:dungeon_train/tab_tribute
 dungeontrain:dungeon_train/taking_notes
 dungeontrain:dungeon_train/thats_what_friends_are_for
 dungeontrain:dungeon_train/the_challenge
@@ -143,6 +148,7 @@ dungeontrain:dungeon_train/three_melons
 dungeontrain:dungeon_train/totem_pole
 dungeontrain:dungeon_train/train_explored
 dungeontrain:dungeon_train/train_inside_a_train
+dungeontrain:dungeon_train/tribute_complete
 dungeontrain:dungeon_train/upgraded_backpack
 dungeontrain:dungeon_train/used_pillar_stairs
 dungeontrain:dungeon_train/used_tunnel_stairs

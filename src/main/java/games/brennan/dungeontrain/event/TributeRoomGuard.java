@@ -58,6 +58,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class TributeRoomGuard {
 
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+
     private TributeRoomGuard() {}
 
     /**
@@ -181,16 +183,39 @@ public final class TributeRoomGuard {
         }
     }
 
-    /** What the owner placed in their live room, once nothing has refused it: theirs to take out, and saved. */
+    /** The {@code gameplay_action} that unlocks the Tribute advancement tab: a block placed in your own tribute room. */
+    public static final String PLACE_ACTION = "tribute_room_place";
+
+    /**
+     * What the owner placed in their live room, once nothing has refused it: theirs to take out, and saved.
+     * A placement in their own room, live or on a death visit, also earns the Tribute tab's head.
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlaced(BlockEvent.EntityPlaceEvent event) {
-        if (event.isCanceled() || TributeRoomRegistry.isEmpty() || !(event.getLevel() instanceof ServerLevel level)
+        if (event.isCanceled() || quiet() || !(event.getLevel() instanceof ServerLevel level)
                 || !(event.getEntity() instanceof ServerPlayer player)) return;
         java.util.List<net.neoforged.neoforge.common.util.BlockSnapshot> cells = event instanceof BlockEvent.EntityMultiPlaceEvent multi
             ? multi.getReplacedBlockSnapshots() : java.util.List.of(event.getBlockSnapshot());
+        boolean ownRoom = false;
         for (net.neoforged.neoforge.common.util.BlockSnapshot cell : cells) {
             TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), cell.getPos());
-            if (owns(level, player, standing)) TributeRoomLiveEdits.recordPlaced(player, standing, cell.getPos());
+            boolean ownsLive = owns(level, player, standing);
+            if (ownsLive) TributeRoomLiveEdits.recordPlaced(player, standing, cell.getPos());
+            ownRoom |= placedInOwnRoom(ownsLive, ownVisit(player, cell.getPos()));
+        }
+        if (ownRoom) grantPlaced(player);
+    }
+
+    /** Whether a placement counts as one in the player's own tribute room: their live room, or their own visit. Pure. */
+    static boolean placedInOwnRoom(boolean ownsLiveRoom, boolean inOwnVisit) {
+        return ownsLiveRoom || inOwnVisit;
+    }
+
+    private static void grantPlaced(ServerPlayer player) {
+        try {
+            games.brennan.dungeontrain.advancement.ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, PLACE_ACTION);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Tribute room: place advancement grant failed: {}", e.toString());
         }
     }
 

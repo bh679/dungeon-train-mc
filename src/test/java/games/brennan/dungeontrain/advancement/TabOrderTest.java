@@ -27,10 +27,10 @@ class TabOrderTest {
     }
 
     @Test
-    @DisplayName("the shipped order: Dungeon Train, Train Explorer, Challenges, Others, Enchiridion, Darkroom, Secret Menu")
+    @DisplayName("the shipped order: Dungeon Train, Train Explorer, Challenges, Others, Enchiridion, Darkroom, Tribute, Secret Menu")
     void shippedOrder() {
         assertEquals(List.of(DT + "root", DT + "tab_train_explorer", DT + "tab_challenges", DT + "tab_others",
-                DT + "the_enchiridion", "dungeontrain:enchiridion/darkroom", "dungeontrain:secrete_menu/root",
+                DT + "the_enchiridion", "dungeontrain:enchiridion/darkroom", DT + "tab_tribute", "dungeontrain:secrete_menu/root",
                 "dungeontrain:editor/root"),
             TabGateways.layout().order());
     }

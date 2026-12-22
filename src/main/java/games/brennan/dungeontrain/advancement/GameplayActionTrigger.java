@@ -42,6 +42,10 @@ import java.util.Optional;
  *   <li>{@code archive_printed_1} / {@code archive_printed_5} / {@code archive_printed_20} — printed that
  *       many read books from My Reads; also fired on every bot open so older prints catch up
  *       ({@code ArchiveAdvancements#grantPrints})</li>
+ *   <li>{@code dungeon_chest_set_<n>} — bought set n (2 to 5) of the Dungeon Chest, or opened the chest
+ *       owning it ({@code block/dungeonchest/DungeonChestAdvancements})</li>
+ *   <li>{@code tribute_room_place} — placed a block in your own tribute room, live or on a death visit;
+ *       unlocks the Tribute tab ({@code event/TributeRoomGuard#onPlaced})</li>
  *   <li>{@code crafted_upgraded_backpack} — crafted the 3×3 compressed backpack</li>
  *   <li>{@code maxed_backpack_slots} — unlocked every backpack slot the config allows</li>
  *   <li>{@code no_container_100_carts} / {@code no_container_1000_carts} — carriages

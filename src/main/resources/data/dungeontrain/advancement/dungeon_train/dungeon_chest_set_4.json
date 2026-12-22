@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/dungeon_chest_set_3",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_chestplate"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.dungeon_chest_set_4.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.dungeon_chest_set_4.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "action": {
+      "trigger": "dungeontrain:gameplay_action",
+      "conditions": {
+        "actionId": "dungeon_chest_set_4"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "action"
+    ]
+  ]
+}

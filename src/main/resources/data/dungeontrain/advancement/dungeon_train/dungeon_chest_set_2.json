@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/tab_tribute",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_chestplate"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.dungeon_chest_set_2.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.dungeon_chest_set_2.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "action": {
+      "trigger": "dungeontrain:gameplay_action",
+      "conditions": {
+        "actionId": "dungeon_chest_set_2"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "action"
+    ]
+  ]
+}
