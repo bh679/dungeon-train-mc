@@ -28,7 +28,7 @@ public abstract class CameraGravityEyeMixin {
     private void dungeontrain$cameraAtGravityEye(BlockGetter level, Entity entity, boolean detached, boolean mirror,
                                                  float partialTick, CallbackInfo ci) {
         if (!(entity instanceof Player p)) return;
-        if (GravityBody.theta(p) == 0.0) return;
+        if (GravityBody.bodyTheta(p) == 0.0) return;
         Vec3 feet = new Vec3(Mth.lerp(partialTick, p.xo, p.getX()), Mth.lerp(partialTick, p.yo, p.getY()), Mth.lerp(partialTick, p.zo, p.getZ()));
         Vec3 vanilla = feet.add(0.0, p.getEyeHeight(), 0.0);
         setPosition(getPosition().add(p.getEyePosition(partialTick).subtract(vanilla)));

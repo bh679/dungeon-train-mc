@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * A player's hitbox and eyes follow gravity while it rolls ({@link GravityBody}): the box lies along the
- * nearest of the four directions around the track, and the eyes sit toward "up". Both sides, so collisions,
+ * A player's hitbox and eyes follow gravity while it rolls ({@link GravityBody}): the box is sized around
+ * the turned body, anchored like vanilla's, and the eyes sit along "up" from its feet. Both sides, so collisions,
  * reach checks and aiming agree between the server and the client.
  */
 @Mixin(Entity.class)
@@ -22,16 +22,15 @@ public abstract class EntityGravityBodyMixin {
     @Inject(method = "makeBoundingBox", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$gravityBox(CallbackInfoReturnable<AABB> cir) {
         if (!((Object) this instanceof Player p)) return;
-        double theta = GravityBody.theta(p);
-        int a = GravityBody.axis(theta);
-        if (a == 0) return;
-        cir.setReturnValue(GravityBody.box(p.position(), p.getBbWidth(), p.getBbHeight(), a));
+        double theta = GravityBody.bodyTheta(p);
+        if (theta == 0.0) return;
+        cir.setReturnValue(GravityBody.box(p.position(), p.getBbWidth(), p.getBbHeight(), theta));
     }
 
     @Inject(method = "getEyePosition()Lnet/minecraft/world/phys/Vec3;", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$gravityEye(CallbackInfoReturnable<Vec3> cir) {
         if (!((Object) this instanceof Player p)) return;
-        double theta = GravityBody.theta(p);
+        double theta = GravityBody.bodyTheta(p);
         if (theta == 0.0) return;
         cir.setReturnValue(GravityBody.eye(p.position(), p.getBbWidth(), p.getBbHeight(), p.getEyeHeight(), theta));
     }
@@ -39,7 +38,7 @@ public abstract class EntityGravityBodyMixin {
     @Inject(method = "getEyePosition(F)Lnet/minecraft/world/phys/Vec3;", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$gravityEyeLerped(float partialTick, CallbackInfoReturnable<Vec3> cir) {
         if (!((Object) this instanceof Player p)) return;
-        double theta = GravityBody.theta(p);
+        double theta = GravityBody.bodyTheta(p);
         if (theta == 0.0) return;
         Vec3 feet = new Vec3(Mth.lerp(partialTick, p.xo, p.getX()), Mth.lerp(partialTick, p.yo, p.getY()), Mth.lerp(partialTick, p.zo, p.getZ()));
         cir.setReturnValue(GravityBody.eye(feet, p.getBbWidth(), p.getBbHeight(), p.getEyeHeight(), theta));
@@ -48,7 +47,7 @@ public abstract class EntityGravityBodyMixin {
     @Inject(method = "getEyeY", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$gravityEyeY(CallbackInfoReturnable<Double> cir) {
         if (!((Object) this instanceof Player p)) return;
-        double theta = GravityBody.theta(p);
+        double theta = GravityBody.bodyTheta(p);
         if (theta == 0.0) return;
         cir.setReturnValue(GravityBody.eye(p.position(), p.getBbWidth(), p.getBbHeight(), p.getEyeHeight(), theta).y);
     }

@@ -17,8 +17,8 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * Draws a player turned with gravity ({@link GravityBody}): feet toward gravity, turned by the full roll
- * angle about the middle of their hitbox. While drawn, the player's head and body angles are swapped for the
+ * Draws a player turned with gravity ({@link GravityBody}): feet toward gravity, turned by the roll
+ * about their feet, as their hitbox is. While drawn, the player's head and body angles are swapped for the
  * ones in their own turned frame, so they look where they really look; Post puts the world angles back.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
@@ -33,16 +33,13 @@ public final class GravityBodyRender {
     public static void onPre(RenderPlayerEvent.Pre event) {
         if (event.isCanceled()) return;
         Player p = event.getEntity();
-        double theta = GravityBody.theta(p);
+        double theta = GravityBody.bodyTheta(p);
         if (theta == 0.0) return;
-        int a = GravityBody.axis(theta);
-        double h = p.getBbHeight();
-        Vec3 toCenter = GravityBody.upAxis(a).scale(h / 2.0);
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        pose.translate(toCenter.x, toCenter.y, toCenter.z);
+        Vec3 feet = GravityBody.feetOffset(p.getBbWidth(), p.getBbHeight(), theta);
+        pose.translate(feet.x, feet.y, feet.z);
         pose.mulPose(Axis.XP.rotation((float) theta));
-        pose.translate(0.0, -h / 2.0, 0.0);
 
         float[] w = {p.yBodyRot, p.yBodyRotO, p.yHeadRot, p.yHeadRotO, p.getXRot(), p.xRotO};
         SAVED.put(p, w);

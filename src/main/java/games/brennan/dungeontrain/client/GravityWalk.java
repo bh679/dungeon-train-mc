@@ -20,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
  *       {@code travel} still runs, so Sable carries the player with the train.</li>
  *   <li><b>Stand</b>: any surface the last move was stopped by counts as ground when its normal is within
  *       {@link GravityFrame#WALKABLE_DEGREES} of "up" — floor, wall or ceiling, two at once in a corner. Standing
- *       gives ground friction, ground speed and lets vanilla's jump fire (turned by {@code GravityRollClient}).</li>
+ *       gives ground friction and speed, walks along the surface, never slides down it
+ *       ({@link GravityFrame#stand}) and lets vanilla's jump fire (turned by {@code GravityRollClient}).</li>
  * </ul>
  */
 public final class GravityWalk {
@@ -34,8 +35,11 @@ public final class GravityWalk {
     /** The world rotation last set from the local look, to tell when something else turned the player. */
     private static float setYaw, setPitch;
     private static boolean grounded, floorContact;
-    /** The side the hitbox lay along last tick ({@link GravityBody#axis}). */
-    private static int lastAxis;
+    /** Walkable surfaces stood on last tick, by their normal's axis (floor/ceiling: Y; walls: Z). */
+    private static boolean onY, onZ;
+    /** The roll the local player's body follows ({@link #advanceBody}). */
+    private static double bodyTheta;
+    private static boolean bodyStarted;
     private static boolean walkedThisTick;
 
     private GravityWalk() {}
@@ -62,11 +66,8 @@ public final class GravityWalk {
 
     /** Start, keep or stop the gravity frame for this tick, and keep the world rotation in step with the roll. */
     public static void update(LocalPlayer player, boolean applies) {
-        int axis = GravityBody.axis(GravityBody.theta(player));
-        if (axis != lastAxis) {
-            recenter(player, lastAxis, axis);
-            lastAxis = axis;
-        }
+        advanceBody(GravityBody.theta(player));
+        bodyStarted = true;
         double theta = applies ? GravityRoll.angleAt(player.getX()) : 0.0;
         if (theta == 0.0) {
             active = false;
@@ -91,34 +92,24 @@ public final class GravityWalk {
         return true;
     }
 
+    /** Most the body turns per tick toward a sudden change of roll (radians): about a second for 60°. */
+    private static final double BODY_TURN_PER_TICK = Math.toRadians(3.0);
+
     /**
-     * The hitbox just turned to another side ({@link GravityBody}): move the player so the box keeps its
-     * centre, or, if that is blocked, the nearest free spot along the new "up" within half a body length.
+     * Advance the local player's body roll one tick toward the roll gravity has now, by the shortest way and at
+     * most {@link #BODY_TURN_PER_TICK}. Following the roll as the train rides it moves far less than that a tick,
+     * so it is matched exactly; only a sudden change (flying, gliding, riding, a dimensional room's doorway) is
+     * eased, so the hitbox never lands inside the floor or wall it was against.
      */
-    private static void recenter(LocalPlayer player, int from, int to) {
-        double w = player.getBbWidth(), h = player.getBbHeight();
-        Vec3 c = GravityBody.center(player.position(), h, from);
-        Vec3 feet = GravityBody.feetFor(c, h, to);
-        Vec3 up = GravityBody.upAxis(to);
-        Vec3 chosen = feet;
-        search:
-        for (double k = 0.0; k <= h / 2.0 + 1e-9; k += 0.1) {
-            for (double sgn : new double[] {1.0, -1.0}) {
-                Vec3 f = feet.add(up.scale(k * sgn));
-                if (player.level().noCollision(player, GravityBody.box(f, w, h, to))) {
-                    chosen = f;
-                    break search;
-                }
-            }
-        }
-        Vec3 d = chosen.subtract(player.position());
-        player.setPos(chosen);
-        player.xo += d.x;
-        player.yo += d.y;
-        player.zo += d.z;
-        player.xOld += d.x;
-        player.yOld += d.y;
-        player.zOld += d.z;
+    private static void advanceBody(double raw) {
+        double d = Math.IEEEremainder(raw - bodyTheta, 2.0 * Math.PI);
+        if (Math.abs(d) <= BODY_TURN_PER_TICK) bodyTheta = raw;
+        else bodyTheta += Math.signum(d) * BODY_TURN_PER_TICK;
+    }
+
+    /** The local player's body roll for {@code GravityBody#bodyTheta} (the raw roll before the first tick). */
+    public static double easedBodyTheta(double raw) {
+        return bodyStarted ? bodyTheta : raw;
     }
 
     private static boolean externallyTurned(LocalPlayer player) {
@@ -162,6 +153,7 @@ public final class GravityWalk {
                 : SURFACE_FRICTION;
         float speed = grounded ? player.getSpeed() * (0.21600002f / (slip * slip * slip)) : 0.02f;
         double[] in = GravityFrame.toWorld(theta, inputX(input, speed, localYaw), 0.0, inputZ(input, speed, localYaw));
+        if (grounded) in = GravityFrame.alongSurface(in[0], in[1], in[2], onY, onZ);
 
         Vec3 v = player.getDeltaMovement().add(in[0], in[1], in[2]);
         player.setDeltaMovement(v);
@@ -171,8 +163,9 @@ public final class GravityWalk {
         contacts(v, moved, dir);
 
         Vec3 after = player.getDeltaMovement();
-        double friction = grounded ? slip * 0.91 : 0.91;
-        double[] d = GravityFrame.dragAndFall(after.x, after.y, after.z, dir, player.getGravity(), friction);
+        double[] d = grounded
+                ? GravityFrame.stand(after.x, after.y, after.z, dir, player.getGravity(), slip * 0.91, onY, onZ)
+                : GravityFrame.dragAndFall(after.x, after.y, after.z, dir, player.getGravity(), 0.91);
         pendingVelocity = new Vec3(d[0], d[1], d[2]);
         walkedThisTick = true;
         return after;
@@ -191,12 +184,16 @@ public final class GravityWalk {
     private static void contacts(Vec3 wanted, Vec3 moved, double[] dir) {
         grounded = false;
         floorContact = false;
+        onY = false;
+        onZ = false;
         double[][] axes = {{wanted.x, moved.x, 1, 0, 0}, {wanted.y, moved.y, 0, 1, 0}, {wanted.z, moved.z, 0, 0, 1}};
         for (double[] a : axes) {
             if (Math.abs(a[0]) < EPS || Math.abs(a[1]) >= Math.abs(a[0]) - EPS) continue;
             double s = -Math.signum(a[0]);   // the face's normal points back against the move
             if (GravityFrame.walkable(s * a[2], s * a[3], s * a[4], dir)) {
                 grounded = true;
+                if (a[3] > 0) onY = true;
+                if (a[4] > 0) onZ = true;
                 if (a[3] > 0 && s > 0) floorContact = true;
             }
         }
@@ -228,6 +225,7 @@ public final class GravityWalk {
         floorContact = false;
         walkedThisTick = false;
         pendingVelocity = null;
-        lastAxis = 0;
+        bodyTheta = 0.0;
+        bodyStarted = false;
     }
 }

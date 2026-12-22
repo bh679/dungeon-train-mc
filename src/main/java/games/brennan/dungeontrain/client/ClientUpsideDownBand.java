@@ -38,7 +38,8 @@ public final class ClientUpsideDownBand {
     static {
         // GravityBody (common) asks the client side whether this world has bands and whether the local player is in a dimensional room
         games.brennan.dungeontrain.worldgen.GravityBody.setClientHooks(ClientUpsideDownBand::startsWithTrain,
-                p -> p == net.minecraft.client.Minecraft.getInstance().player && GravityRoomClient.inRoom());
+                p -> p == net.minecraft.client.Minecraft.getInstance().player && GravityRoomClient.inRoom(),
+                (p, raw) -> p == net.minecraft.client.Minecraft.getInstance().player ? GravityWalk.easedBodyTheta(raw) : raw);
     }
 
     private ClientUpsideDownBand() {}

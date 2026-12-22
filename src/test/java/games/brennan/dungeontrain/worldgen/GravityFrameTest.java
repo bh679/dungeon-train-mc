@@ -111,4 +111,26 @@ final class GravityFrameTest {
         if (d < -180) d += 360;
         return d;
     }
+
+    @Test
+    @DisplayName("standing on a walkable floor at 60 degrees: no slide, only pressed into it")
+    void standNoSlide() {
+        double[] g60 = GravityRoll.direction(Math.toRadians(60));
+        double[] v = {0, 0, 0};
+        for (int i = 0; i < 40; i++) v = GravityFrame.stand(v[0], 0.0, v[2], g60, 0.08, 0.546, true, false);
+        assertEquals(0.0, v[2], EPS, "no sideways slide");
+        assertTrue(v[1] < 0, "pressed into the floor");
+        double[] corner = GravityFrame.stand(0, 0, 0, g60, 0.08, 0.546, true, true);
+        assertTrue(corner[1] < 0 && corner[2] < 0, "in a corner both surfaces are pressed");
+    }
+
+    @Test
+    @DisplayName("walking keys follow the surface stood on at full speed")
+    void walkAlongSurface() {
+        double[] w = GravityFrame.alongSurface(0.0, 0.05, 0.0866, true, false);
+        assertEquals(0.0, w[1], EPS);
+        assertEquals(0.1, w[2], 1e-4);
+        double[] straight = GravityFrame.alongSurface(0.0, 0.1, 0.0, true, false);
+        assertEquals(0.1, straight[1], EPS, "walking straight at the surface is left alone");
+    }
 }

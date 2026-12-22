@@ -12,24 +12,21 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleBiFunction;
 
 /**
  * A player's body while gravity rolls ({@link GravityRoll}): feet toward gravity. Worked out the same way on
  * both sides from the player's position and state, so the server and every client agree with no packet.
  *
  * <ul>
- *   <li><b>Hitbox</b>: collision boxes can't tilt, so the box lies along whichever of the four directions
- *       around the track (down, left, up, right) is nearest gravity, switching at the 45° marks. The box
- *       keeps its centre when it switches ({@code client.GravityWalk} moves the player's position to match).</li>
- *   <li><b>Eyes</b>: from the box centre toward "up" (smoothly, with the roll), kept inside the box.</li>
- *   <li><b>Model</b>: drawn turned by the full roll angle about the box centre ({@code client.GravityBodyRender}).</li>
+ *   <li><b>Hitbox</b>: collision boxes can't tilt, so the box is the one around the turned body, sized
+ *       continuously by the angle and anchored at its bottom centre like vanilla's ({@link #box}).</li>
+ *   <li><b>Eyes</b>: eye height from the feet along "up" ({@link #eye}).</li>
+ *   <li><b>Model</b>: drawn turned by the roll about the feet ({@code client.GravityBodyRender}).</li>
  * </ul>
- * The player's position is still the "feet" corner the box grows from, along {@link #upAxis}.
+ * The player's position stays the box's bottom centre; the feet sit at {@link #feetOffset} from it.
  */
 public final class GravityBody {
-
-    /** Keeps the eyes this far inside the box. */
-    private static final double EYE_MARGIN = 0.05;
 
     /** Client: whether this world has bands at all (set from the server's sync). */
     private static volatile BooleanSupplier clientTrainWorld = () -> false;
@@ -38,9 +35,26 @@ public final class GravityBody {
 
     private GravityBody() {}
 
-    public static void setClientHooks(BooleanSupplier trainWorld, Predicate<Player> inRoom) {
+    /** Client: the local player's body roll, eased after a sudden change of {@link #theta} (see {@link #bodyTheta}). */
+    private static volatile ToDoubleBiFunction<Player, Double> clientBody = (p, raw) -> raw;
+
+    public static void setClientHooks(BooleanSupplier trainWorld, Predicate<Player> inRoom,
+                                      ToDoubleBiFunction<Player, Double> body) {
         clientTrainWorld = trainWorld;
         clientInRoom = inRoom;
+        clientBody = body;
+    }
+
+    /**
+     * The roll the body's hitbox, eyes and model follow. The same as {@link #theta}, except on the local
+     * player's client after it changes suddenly (flying, gliding, riding, a dimensional room's doorway): there
+     * the body turns to it over about a second ({@code client.GravityWalk}), so its box never jumps into what
+     * it stands on. Gravity itself ({@link #theta}) changes at once.
+     */
+    public static double bodyTheta(Player p) {
+        double raw = theta(p);
+        Level level = p.level();
+        return level != null && level.isClientSide() ? clientBody.applyAsDouble(p, raw) : raw;
     }
 
     /**
@@ -73,51 +87,49 @@ public final class GravityBody {
         return Math.floorMod((int) Math.round(theta / (Math.PI / 2)), 4);
     }
 
-    /** Unit "up" of box axis {@code a}: from the feet to the head. */
-    public static Vec3 upAxis(int a) {
-        return switch (a) {
-            case 1 -> new Vec3(0, 0, 1);
-            case 2 -> new Vec3(0, -1, 0);
-            case 3 -> new Vec3(0, 0, -1);
-            default -> new Vec3(0, 1, 0);
-        };
-    }
-
-    /** The box of a body of width {@code w}, height {@code h} with its feet at {@code feet}, lying along axis {@code a}. */
-    public static AABB box(Vec3 feet, double w, double h, int a) {
-        double r = w / 2.0;
-        Vec3 up = upAxis(a);
-        Vec3 head = feet.add(up.scale(h));
-        return new AABB(Math.min(feet.x, head.x), Math.min(feet.y, head.y), Math.min(feet.z, head.z),
-                Math.max(feet.x, head.x), Math.max(feet.y, head.y), Math.max(feet.z, head.z))
-                .inflate(up.x == 0 ? r : 0, up.y == 0 ? r : 0, up.z == 0 ? r : 0);
-    }
-
-    /** Box centre for feet at {@code feet}. */
-    public static Vec3 center(Vec3 feet, double h, int a) {
-        return feet.add(upAxis(a).scale(h / 2.0));
-    }
-
-    /** Feet position that puts a box of axis {@code a} at centre {@code c}. */
-    public static Vec3 feetFor(Vec3 c, double h, int a) {
-        return c.subtract(upAxis(a).scale(h / 2.0));
+    /**
+     * The hitbox at body roll {@code theta} for a player at {@code pos}: the box around the body turned by
+     * {@code theta}, {@code h|cos θ| + w|sin θ|} tall and {@code h|sin θ| + w|cos θ|} wide across the track.
+     *
+     * <p><b>The position stays the box's bottom centre, as in vanilla.</b> Sable builds its own collision shape
+     * for a player from the position on exactly that assumption; a box placed any other way around the position
+     * (feet in the middle of a lying body) has Sable's shape and the real one disagree, and Sable shoves the
+     * player every tick to reconcile them. So the box keeps vanilla's anchor and only its size turns with the
+     * body; the body itself turns about its feet inside it ({@link #feetOffset}).</p>
+     *
+     * <p><b>Continuous in the angle.</b> At 0 it is vanilla's box; it widens and shortens smoothly through
+     * 1.7 × 1.7 at 45° to lying at 90°, and is vanilla's box again upside down. As the train rides along it
+     * changes by a ten-thousandth of a block a tick, so it never reaches suddenly into the floor or a carriage
+     * wall, which neither side could check for (the train's blocks are Sable's).</p>
+     */
+    public static AABB box(Vec3 pos, double w, double h, double theta) {
+        double c = Math.abs(Math.cos(theta)), s = Math.abs(Math.sin(theta));
+        double ys = h * c + w * s, zs = h * s + w * c, r = w / 2.0;
+        return new AABB(pos.x - r, pos.y, pos.z - zs / 2.0, pos.x + r, pos.y + ys, pos.z + zs / 2.0);
     }
 
     /**
-     * Eye position: from the box centre {@code eyeHeight − h/2} toward "up" at roll {@code theta}, clamped inside
-     * the box so the camera never pokes through a wall.
+     * Where the body's feet are, from the position, at roll {@code theta}: the body turned about its feet fills
+     * {@link #box} exactly. At 0 the feet are the position; upside down they are at the top of the box.
      */
-    public static Vec3 eye(Vec3 feet, double w, double h, double eyeHeight, double theta) {
-        int a = axis(theta);
-        Vec3 c = center(feet, h, a);
-        double[] d = GravityRoll.direction(theta);
-        double k = eyeHeight - h / 2.0;
-        Vec3 e = c.add(-d[0] * k, -d[1] * k, -d[2] * k);
-        AABB b = box(feet, w, h, a).deflate(EYE_MARGIN);
-        return new Vec3(clamp(e.x, b.minX, b.maxX), clamp(e.y, b.minY, b.maxY), clamp(e.z, b.minZ, b.maxZ));
+    public static Vec3 feetOffset(double w, double h, double theta) {
+        double c = Math.cos(theta), s = Math.sin(theta), r = w / 2.0;
+        // body corners relative to its feet: a·(c, s) + b·(−s, c), a ∈ {0, h}, b ∈ {−r, r}
+        double minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+        for (double a : new double[] {0.0, h}) {
+            for (double b : new double[] {-r, r}) {
+                minY = Math.min(minY, a * c - b * s);
+                double z = a * s + b * c;
+                minZ = Math.min(minZ, z);
+                maxZ = Math.max(maxZ, z);
+            }
+        }
+        return new Vec3(0.0, -minY, -(minZ + maxZ) / 2.0);
     }
 
-    private static double clamp(double v, double lo, double hi) {
-        return v < lo ? lo : (v > hi ? hi : v);
+    /** Eye position for a player at {@code pos}: {@code eyeHeight} from the feet along "up" at body roll {@code theta}. */
+    public static Vec3 eye(Vec3 pos, double w, double h, double eyeHeight, double theta) {
+        return pos.add(feetOffset(w, h, theta)).add(0.0, eyeHeight * Math.cos(theta), eyeHeight * Math.sin(theta));
     }
+
 }

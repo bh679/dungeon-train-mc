@@ -17,6 +17,6 @@ public abstract class LivingEntityGravityStepMixin {
 
     @Inject(method = "maxUpStep", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$noStepOffTheFloor(CallbackInfoReturnable<Float> cir) {
-        if ((Object) this instanceof Player p && GravityBody.axis(GravityBody.theta(p)) != 0) cir.setReturnValue(0.0f);
+        if ((Object) this instanceof Player p && GravityBody.axis(GravityBody.bodyTheta(p)) != 0) cir.setReturnValue(0.0f);
     }
 }

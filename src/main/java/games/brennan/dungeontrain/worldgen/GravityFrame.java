@@ -87,4 +87,32 @@ public final class GravityFrame {
         double a = (along - g) * 0.98;
         return new double[] {px * friction + a * ux, py * friction + a * uy, pz * friction + a * uz};
     }
+
+    /**
+     * Velocity after one tick standing on walkable surfaces whose normals lie along Y ({@code onY}) and/or Z
+     * ({@code onZ}). Gravity only presses into those surfaces — its part along them is dropped, so a player
+     * stands still on any walkable surface instead of sliding down it like a slope — and only motion into them
+     * is dragged like falling ({@code 0.98}); motion along them gets ground {@code friction}.
+     */
+    public static double[] stand(double vx, double vy, double vz, double[] dir, double g, double friction,
+                                 boolean onY, boolean onZ) {
+        double nx = vx * friction;
+        double ny = onY ? vy * 0.98 + g * dir[1] : vy * friction;
+        double nz = onZ ? vz * 0.98 + g * dir[2] : vz * friction;
+        return new double[] {nx, ny, nz};
+    }
+
+    /**
+     * Walking input moved onto the surfaces stood on: its part into them (along Y for {@code onY}, Z for
+     * {@code onZ}) taken out and the rest scaled back to full speed, so keys walk along a floor or wall rather
+     * than into or up off it. Unchanged when that leaves nothing (walking straight at the surface).
+     */
+    public static double[] alongSurface(double x, double y, double z, boolean onY, boolean onZ) {
+        double len = Math.sqrt(x * x + y * y + z * z);
+        double ny = onY ? 0.0 : y, nz = onZ ? 0.0 : z;
+        double l2 = Math.sqrt(x * x + ny * ny + nz * nz);
+        if (l2 < 1e-9 || len < 1e-9) return new double[] {x, y, z};
+        double k = len / l2;
+        return new double[] {x * k, ny * k, nz * k};
+    }
 }
