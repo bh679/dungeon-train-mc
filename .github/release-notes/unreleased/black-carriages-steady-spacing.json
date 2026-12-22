@@ -1,0 +1,17 @@
+{
+  "id": "black-carriages-steady-spacing",
+  "version": "0.2653.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "train",
+    "balance"
+  ],
+  "title": "Steadier black carriages",
+  "summary": "Black carriages now turn up at a steady pace: never two within two carriage groups, and never more than ten groups without one.",
+  "highlights": [],
+  "date": "2026-12-22",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
