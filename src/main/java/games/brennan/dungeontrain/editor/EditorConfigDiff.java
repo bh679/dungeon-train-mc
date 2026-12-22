@@ -95,7 +95,7 @@ public final class EditorConfigDiff {
         Path name = file.getFileName();
         if (name == null || !Files.isRegularFile(file)) return false;
         String n = name.toString();
-        return n.equals(WEIGHTS_FILE) || n.equals(TUNNEL_GROUPS_FILE);
+        return n.equals(WEIGHTS_FILE) || n.equals(TUNNEL_GROUPS_FILE) || n.equals(LAYOUT_WEIGHTS_FILE);
     }
 
     /** {@code src/main/resources/data/dungeontrain} in a writable dev checkout, else null. */
@@ -134,6 +134,17 @@ public final class EditorConfigDiff {
 
     private static final String WEIGHTS_FILE = "weights.json";
     private static final String TUNNEL_GROUPS_FILE = "groups.json";
+    private static final String LAYOUT_WEIGHTS_FILE = "layout-weights.json";
+
+    /** Re-read every store that holds a weight, so an undone weight shows at once. */
+    private static void reloadWeightStores() {
+        games.brennan.dungeontrain.train.CarriageWeights.reload();
+        games.brennan.dungeontrain.train.CarriageContentsWeights.reload();
+        games.brennan.dungeontrain.train.WholeWeights.reload();
+        games.brennan.dungeontrain.train.LayoutWeights.reload();
+        games.brennan.dungeontrain.track.variant.TrackVariantWeights.reload();
+        games.brennan.dungeontrain.tunnel.TunnelGroupStore.reload();
+    }
 
     /** Testable form of {@link #scan()} — same contract, explicit root. */
     public static Map<String, String> scan(Path root) {
@@ -257,21 +268,13 @@ public final class EditorConfigDiff {
     private static void invalidateFor(String relPath) {
         String path = relPath.replace('\\', '/');
 
-        if (Path.of(relPath).isAbsolute()) {
-            // A file outside the write directory: the install's carriage weights or a shipped
-            // weights file. Re-read every weight store; they are cheap and this is one undo.
-            games.brennan.dungeontrain.train.CarriageWeights.reload();
-            games.brennan.dungeontrain.train.CarriageContentsWeights.reload();
-            games.brennan.dungeontrain.track.variant.TrackVariantWeights.reload();
-            games.brennan.dungeontrain.tunnel.TunnelGroupStore.reload();
-            return;
-        }
-        if (path.equals("weights.json")) {
-            // Weights, spawn gates and stage links all live in this one file, and
-            // three registries read it.
-            games.brennan.dungeontrain.train.CarriageWeights.reload();
-            games.brennan.dungeontrain.train.CarriageContentsWeights.reload();
-            games.brennan.dungeontrain.track.variant.TrackVariantWeights.reload();
+        String fileName = path.substring(path.lastIndexOf('/') + 1);
+        if (Path.of(relPath).isAbsolute() || fileName.equals(WEIGHTS_FILE)
+            || fileName.equals(LAYOUT_WEIGHTS_FILE) || path.equals("tunnels/" + TUNNEL_GROUPS_FILE)) {
+            // Every weights file — root, whole rooms/halves/groups, tracks, a shipped copy — is
+            // read by one of these stores. Re-reading all of them is cheap and this is one undo;
+            // a narrower rule missed whole-room weights, which kept the undone value in memory.
+            reloadWeightStores();
             return;
         }
         if (path.equals("stages.json")) {
