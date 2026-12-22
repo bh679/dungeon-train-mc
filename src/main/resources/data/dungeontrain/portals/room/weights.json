@@ -38,7 +38,7 @@
   },
   "backrooms": {
     "weight": 1,
-    "mode": "endless_repetition/dynamic/off/random:20:10/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
+    "mode": "endless_repetition/dynamic/off/random:45:10/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
   },
   "beam": {
     "weight": 3,
