@@ -14,8 +14,9 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li><b>Look</b>: the mouse turns a local yaw/pitch; the player's real (world) rotation is that look turned
  *       into the world, so aiming and clicking follow the crosshair.</li>
- *   <li><b>Walk</b>: replaces vanilla's normal (on foot, not swimming) travel. Keys move in the plane across
- *       gravity, friction and drag work in that frame, and gravity pulls along the roll.</li>
+ *   <li><b>Walk</b>: replaces vanilla's on-foot move (not swimming). Keys move in the plane across gravity,
+ *       friction and drag work in that frame, and gravity pulls along the roll. The rest of vanilla's
+ *       {@code travel} still runs, so Sable carries the player with the train.</li>
  *   <li><b>Stand</b>: any surface the last move was stopped by counts as ground when its normal is within
  *       {@link GravityFrame#WALKABLE_DEGREES} of "up" — floor, wall or ceiling, two at once in a corner. Standing
  *       gives ground friction, ground speed and lets vanilla's jump fire (turned by {@code GravityRollClient}).</li>
@@ -98,16 +99,24 @@ public final class GravityWalk {
         setPitch = pitch;
     }
 
+    /** Velocity and ground state to set once vanilla's {@code travel} has finished ({@link #finishTravel}). */
+    private static Vec3 pendingVelocity;
+
     /**
-     * Vanilla's on-foot travel, in the gravity frame. Returns false (vanilla travels) when the frame is off or
-     * the player is swimming, in lava, gliding, flying or on a ladder.
+     * Vanilla's on-foot move, in the gravity frame: replaces {@code handleRelativeFrictionAndCalculateMovement}
+     * (keys, then {@code move}) and works out the drag and gravity that {@link #finishTravel} applies once
+     * vanilla's {@code travel} has run to its end. Only the move is replaced, not all of {@code travel}, so
+     * Sable's hook at the end of {@code travel} still carries the player with the train they stand in or on.
+     * Returns null (vanilla moves) when the frame is off or the player is swimming, in lava, gliding, flying,
+     * on a ladder or riding something.
      */
-    public static boolean travel(LocalPlayer player, Vec3 input) {
-        if (!active) return false;
+    public static Vec3 move(LocalPlayer player, Vec3 input) {
+        pendingVelocity = null;
+        if (!active) return null;
         if (player.isInWater() || player.isInLava() || player.isFallFlying() || player.getAbilities().flying
-                || player.onClimbable() || player.isPassenger()) return false;
+                || player.onClimbable() || player.isPassenger()) return null;
         double theta = GravityRoll.angleAt(player.getX());
-        if (theta == 0.0) return false;
+        if (theta == 0.0) return null;
         double[] dir = GravityRoll.direction(theta);
 
         float slip = floorContact
@@ -117,6 +126,7 @@ public final class GravityWalk {
         double[] in = GravityFrame.toWorld(theta, inputX(input, speed, localYaw), 0.0, inputZ(input, speed, localYaw));
 
         Vec3 v = player.getDeltaMovement().add(in[0], in[1], in[2]);
+        player.setDeltaMovement(v);
         Vec3 before = player.position();
         player.move(MoverType.SELF, v);
         Vec3 moved = player.position().subtract(before);
@@ -125,12 +135,18 @@ public final class GravityWalk {
         Vec3 after = player.getDeltaMovement();
         double friction = grounded ? slip * 0.91 : 0.91;
         double[] d = GravityFrame.dragAndFall(after.x, after.y, after.z, dir, player.getGravity(), friction);
-        player.setDeltaMovement(d[0], d[1], d[2]);
+        pendingVelocity = new Vec3(d[0], d[1], d[2]);
+        walkedThisTick = true;
+        return after;
+    }
+
+    /** End of vanilla's {@code travel}: replace its world-down drag and gravity with the gravity frame's. */
+    public static void finishTravel(LocalPlayer player) {
+        if (pendingVelocity == null) return;
+        player.setDeltaMovement(pendingVelocity);
         player.setOnGround(grounded);
         if (grounded) player.resetFallDistance();
-        player.calculateEntityAnimation(false);
-        walkedThisTick = true;
-        return true;
+        pendingVelocity = null;
     }
 
     /** Which sides stopped the move; ground is any of them walkable for this gravity. */
@@ -173,5 +189,6 @@ public final class GravityWalk {
         grounded = false;
         floorContact = false;
         walkedThisTick = false;
+        pendingVelocity = null;
     }
 }
