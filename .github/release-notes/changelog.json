@@ -50431,6 +50431,23 @@
       "released": true,
       "released_in": "v0.2671.0",
       "released_at": "2026-12-22T12:08:52Z"
+    },
+    {
+      "id": "room-design-tweaks-backrooms-paths",
+      "version": "0.2672.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "Room design tweaks",
+      "summary": "Two rooms on the train got a fresh look.",
+      "highlights": [],
+      "pr": 3598,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2673.0",
+      "released_at": "2026-12-22T12:38:56Z"
     }
   ]
 }
