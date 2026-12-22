@@ -63,6 +63,12 @@ public final class ChangelogTimeline {
         return done;
     }
 
+    /** When page {@code i} first comes on, from the start of the first pass. */
+    public long startOf(int i) {
+        if (i <= 0 || ends.length == 0) return 0;
+        return ends[Math.min(i, ends.length) - 1];
+    }
+
     /** When the line on screen at {@code t} comes off; {@code t} itself once a one-shot timeline has ended. */
     public long endOfLineAt(long t) {
         int i = indexAt(t);

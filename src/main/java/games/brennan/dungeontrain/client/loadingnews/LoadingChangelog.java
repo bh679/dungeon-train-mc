@@ -28,7 +28,7 @@ public final class LoadingChangelog {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** The counter and the change on screen right now. */
-    public record Shown(Component header, Component line) {}
+    public record Shown(Component header, Component line, boolean paused) {}
 
     private static PlayedVersions played;
     private static boolean launchRecorded;
@@ -40,6 +40,7 @@ public final class LoadingChangelog {
     private static List<String> pages = List.of();
     private static int[] entryOfPage = new int[0];
     private static ChangelogTimeline timeline;
+    private static ChangelogPlayer player;
     private static long holdUntilMs = -1L;
 
     private LoadingChangelog() {}
@@ -67,9 +68,9 @@ public final class LoadingChangelog {
         if (timeline == null) return Optional.empty();
         long t = nowMs();
         if (!pick.loop()) {
-            played().markSeen(pick.start() + entriesDone(timeline.completedAt(t)));
+            played().markSeen(pick.start() + entriesDone(player.pagesDone(t)));
         }
-        int page = timeline.indexAt(t);
+        int page = player.page(t);
         if (page < 0) return Optional.empty();
         int i = entryOfPage[page];
         int number = pick.start() + i + 1;
@@ -79,7 +80,7 @@ public final class LoadingChangelog {
                 .map(v -> Component.translatable("gui.dungeontrain.loading.changelog.since", v.toString(), number, total))
                 .orElseGet(() -> Component.translatable("gui.dungeontrain.loading.changelog.release",
                         entry.releasedIn().toString(), number, total));
-        return Optional.of(new Shown(header, Component.literal(pages.get(page))));
+        return Optional.of(new Shown(header, Component.literal(pages.get(page)), player.paused()));
     }
 
     /** Changes whose every page has had its time, from how many pages have. */
@@ -96,7 +97,28 @@ public final class LoadingChangelog {
     /** How far the stories' clock starts behind the loading clock: the changelog's own time once ON has finished. */
     public static long storyOffsetMs() {
         ensureDecided();
-        return timeline == null || pick.loop() ? 0L : timeline.totalMs();
+        return timeline == null ? 0L : player.endedAt();
+    }
+
+    /** The arrows: pause and step one page ({@code direction} -1 back, +1 forward). */
+    public static void step(int direction) {
+        ensureDecided();
+        if (player == null) return;
+        long t = nowMs();
+        if (direction < 0) player.prev(t); else player.next(t);
+        holdUntilMs = -1L;
+    }
+
+    /** The play button: carry on auto-advancing from the page on screen. */
+    public static void resume() {
+        ensureDecided();
+        if (player == null) return;
+        player.resume(nowMs());
+        holdUntilMs = -1L;
+    }
+
+    public static boolean paused() {
+        return player != null && player.paused();
     }
 
     /**
@@ -106,8 +128,9 @@ public final class LoadingChangelog {
     public static boolean holdFinished() {
         ensureDecided();
         if (timeline == null) return true;
+        if (player.paused()) return false; // reading at their own pace: Space gets them in
         long t = nowMs();
-        if (holdUntilMs < 0) holdUntilMs = timeline.endOfLineAt(t);
+        if (holdUntilMs < 0) holdUntilMs = player.endOfPage(t);
         return t >= holdUntilMs;
     }
 
@@ -119,6 +142,7 @@ public final class LoadingChangelog {
         pages = List.of();
         entryOfPage = new int[0];
         timeline = null;
+        player = null;
         holdUntilMs = -1L;
     }
 
@@ -145,6 +169,7 @@ public final class LoadingChangelog {
         entryOfPage = owners.stream().mapToInt(Integer::intValue).toArray();
         long[] durations = pages.stream().mapToLong(ChangelogTimeline::lineMs).toArray();
         timeline = new ChangelogTimeline(durations, pick.loop());
+        player = new ChangelogPlayer(timeline, pick.loop());
         LOGGER.info("[DungeonTrain] Loading changelog: showing {} of {} changes{}", shown.size(),
                 pick.entries().size(), pick.loop() ? ", looping" : "");
     }

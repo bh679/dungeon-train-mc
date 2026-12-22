@@ -63,8 +63,8 @@ public record ChangelogPick(List<LedgerEntry> entries, int start, boolean loop, 
         return title + ": " + summary;
     }
 
-    /** Most characters on one loading-screen page: three lines of the story slot. */
-    static final int PAGE_CHARS = 120;
+    /** Most characters on one loading-screen page: two lines of the story slot, leaving room for the play button. */
+    static final int PAGE_CHARS = 85;
 
     /**
      * {@link #lineText} cut into pages that fit the story slot, at sentence ends where it can, else

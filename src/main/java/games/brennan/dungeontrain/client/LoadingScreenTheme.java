@@ -26,6 +26,8 @@ public final class LoadingScreenTheme {
     public static final int PCT = 0xFF7E828E;
     public static final int TIP_LABEL = 0xFF6E7280;
     public static final int TIP_TEXT = 0xFF9A9EAC;
+    /** The changelog's arrows while it plays: there, but quieter than the text. */
+    private static final int DIM_ARROW = 0xFF4A4D58;
 
     // Death-screen train palette (matches NarrativeDeathScreen.drawTrain).
     private static final int RAIL = 0xFF43454E;
@@ -156,27 +158,35 @@ public final class LoadingScreenTheme {
     }
 
     /**
-     * A dim, centred, word-wrapped status/story line. Used for both the rotating
-     * {@link LoadingStories} line and, on the first screen, the live
-     * {@code BootstrapProgress} phase label.
-     */
-    /**
      * The story slot every loading screen shares: {@link LoadingStories#currentLine()}, with the
      * changelog's small counter above it when the changelog has the line.
      */
     public static void drawStoryLine(GuiGraphics g, Font font, int cx, int y, int maxWidth, float alpha) {
-        Component line = LoadingStories.currentLine();
-        java.util.Optional<Component> header = LoadingStories.currentHeader();
-        if (header.isPresent()) {
-            int color = scaleAlpha(TIP_LABEL, alpha);
-            if (textVisible(color)) {
-                g.drawCenteredString(font, header.get(), cx, y, color);
-            }
-            y += font.lineHeight + 4;
+        java.util.Optional<games.brennan.dungeontrain.client.loadingnews.LoadingChangelog.Shown> shown =
+                games.brennan.dungeontrain.client.loadingnews.LoadingChangelog.current();
+        if (shown.isEmpty()) {
+            games.brennan.dungeontrain.client.loadingnews.ChangelogNav.clear();
+            drawTip(g, font, LoadingStories.currentLine(), cx, y, maxWidth, alpha);
+            return;
         }
+        int labelColor = scaleAlpha(TIP_LABEL, alpha);
+        if (textVisible(labelColor)) {
+            g.drawCenteredString(font, shown.get().header(), cx, y, labelColor);
+        }
+        y += font.lineHeight + 4;
+        Component line = shown.get().line();
         drawTip(g, font, line, cx, y, maxWidth, alpha);
+        int lines = font.getSplitter().splitLines(line, maxWidth, line.getStyle()).size();
+        games.brennan.dungeontrain.client.loadingnews.ChangelogNav.draw(g, cx, y, maxWidth,
+                lines * (font.lineHeight + 2), shown.get().paused(),
+                scaleAlpha(DIM_ARROW, alpha), scaleAlpha(TIP_TEXT, alpha));
     }
 
+    /**
+     * A dim, centred, word-wrapped status/story line. Used for both the rotating
+     * {@link LoadingStories} line and, on the first screen, the live
+     * {@code BootstrapProgress} phase label.
+     */
     public static void drawTip(GuiGraphics g, Font font, Component tip, int cx, int y, int maxWidth) {
         drawTip(g, font, tip, cx, y, maxWidth, 1.0f);
     }
