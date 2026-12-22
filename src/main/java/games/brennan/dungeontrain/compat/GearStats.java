@@ -19,6 +19,7 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TridentItem;
@@ -82,6 +83,7 @@ public final class GearStats {
         if (stack.getItem() instanceof TridentItem) return Optional.of(Slot.TRIDENT);
         if (stack.getItem() instanceof MaceItem) return Optional.of(Slot.MACE);
         if (stack.getItem() instanceof ShieldItem) return Optional.of(Slot.SHIELD);
+        if (stack.is(Items.ELYTRA)) return Optional.of(Slot.ELYTRA);
         if (stack.getItem() instanceof ArmorItem armor) {
             return switch (armor.getType()) {
                 case HELMET -> Optional.of(Slot.HELMET);

@@ -13,6 +13,7 @@ import io.github.mortuusars.exposure.world.camera.frame.Frame;
 import io.github.mortuusars.exposure.world.entity.CameraOperator;
 import io.github.mortuusars.exposure.world.item.StackedPhotographsItem;
 import io.github.mortuusars.exposure.world.item.camera.CameraItem;
+import io.github.mortuusars.exposure.world.item.camera.ShutterState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -102,6 +103,7 @@ public final class DisposableCameraEvents {
 
     private static void tickCamera(ServerPlayer player, Inventory inventory, int slot, ItemStack camera) {
         long now = player.level().getGameTime();
+        settleForeignClock(camera, (CameraItem) camera.getItem(), now);
         Frame onStack = camera.get(Exposure.DataComponents.PHOTOGRAPH_FRAME);
         if (onStack != null) {
             takeFrame(player, camera, onStack, now);
@@ -129,6 +131,23 @@ public final class DisposableCameraEvents {
         }
         if (now - printStart >= PRINT_TICKS) {
             printAndBurn(player, inventory, slot, camera);
+        }
+    }
+
+    /**
+     * A camera shot under another world's clock (an echo's, from a world further along) has its shutter
+     * and print times still in the future here, so it would wait forever: shot, unraisable, never printed.
+     * Close such a shutter and bring the stamps to now, so the shot finishes from this tick.
+     */
+    private static void settleForeignClock(ItemStack camera, CameraItem item, long now) {
+        ShutterState shutter = item.getShutter().getState(camera);
+        if (shutter.isOpen() && DisposableCamera.fromAnotherClock(shutter.openedAtTick(), now)) {
+            item.getShutter().setState(camera, ShutterState.closed());
+        }
+        for (String key : new String[] {DisposableCamera.NBT_SHOT_TICK, DisposableCamera.NBT_PRINT_START}) {
+            if (DisposableCamera.fromAnotherClock(DisposableCamera.tick(camera, key), now)) {
+                DisposableCamera.setTick(camera, key, now);
+            }
         }
     }
 

@@ -310,7 +310,8 @@ public final class MarketService {
     /** What listing {@code stack} would cost right now: {@code open, max, percent, fee, value}. Reads the box. */
     public static CompletableFuture<MarketResult> quote(ServerPlayer player, ItemStack stack) {
         long value = MarketValue.of(stack);
-        return box(player).thenApply(r -> r.ok() ? MarketResult.success(quoteFor(value, r.data().get("open").getAsInt())) : r);
+        long elytra = MarketValue.elytraPart(stack);
+        return box(player).thenApply(r -> r.ok() ? MarketResult.success(quoteFor(value, elytra, r.data().get("open").getAsInt())) : r);
     }
 
     /**
@@ -319,16 +320,22 @@ public final class MarketService {
      */
     public static CompletableFuture<MarketResult> quote(ServerPlayer player, ItemStack stack, int openKnown) {
         if (!isOpenFor(player)) return CompletableFuture.completedFuture(MarketResult.failure("unavailable"));
-        return CompletableFuture.completedFuture(MarketResult.success(quoteFor(MarketValue.of(stack), Math.max(0, openKnown))));
+        return CompletableFuture.completedFuture(MarketResult.success(
+            quoteFor(MarketValue.of(stack), MarketValue.elytraPart(stack), Math.max(0, openKnown))));
     }
 
     /** The quote body for an item worth {@code value} with {@code open} listings open. Pure. */
     static JsonObject quoteFor(long value, int open) {
+        return quoteFor(value, 0, open);
+    }
+
+    /** As {@link #quoteFor(long, int)}, where {@code elytra} of the value is elytras. Pure. */
+    static JsonObject quoteFor(long value, long elytra, int open) {
         JsonObject q = new JsonObject();
         q.addProperty("open", open);
         q.addProperty("max", MarketFee.MAX_OPEN_LISTINGS);
         q.addProperty("percent", MarketFee.percent(open));
-        q.addProperty("fee", MarketFee.emeralds(value, open));
+        q.addProperty("fee", MarketFee.emeralds(value, elytra, open));
         q.addProperty("value", value);
         return q;
     }
@@ -357,7 +364,7 @@ public final class MarketService {
         boolean hasPrice = price > 0;
         if (price < 0 || price > EmeraldPrice.MAX) return refused(player, List.of(stack), "bad_ask");
         if (!hasAsk && !hasPrice && (book == null || book.isBlank())) return refused(player, List.of(stack), "no_terms");
-        int fee = MarketFee.emeralds(MarketValue.of(stack), openBefore);
+        int fee = MarketFee.emeralds(MarketValue.of(stack), MarketValue.elytraPart(stack), openBefore);
         if (fee < 0) return refused(player, List.of(stack), "too_many_listings");
         // The trader's fee is the seller's alone, taken from the inventory: emeralds or blocks, with change.
         if (!MarketGive.takeEmeraldValue(player, fee)) return refused(player, List.of(stack), "need_emeralds");

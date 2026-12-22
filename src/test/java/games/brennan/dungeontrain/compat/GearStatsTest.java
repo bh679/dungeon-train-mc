@@ -79,13 +79,14 @@ final class GearStatsTest {
     }
 
     @Test
-    @DisplayName("bows, crossbows, tridents, maces and shields are priced gear; fishing rods are not")
+    @DisplayName("bows, crossbows, tridents, maces, shields and elytras are priced gear; fishing rods are not")
     void specialSlots() {
         assertEquals(Optional.of(Slot.BOW), GearStats.slotOf(new ItemStack(Items.BOW)));
         assertEquals(Optional.of(Slot.CROSSBOW), GearStats.slotOf(new ItemStack(Items.CROSSBOW)));
         assertEquals(Optional.of(Slot.TRIDENT), GearStats.slotOf(new ItemStack(Items.TRIDENT)));
         assertEquals(Optional.of(Slot.MACE), GearStats.slotOf(new ItemStack(Items.MACE)));
         assertEquals(Optional.of(Slot.SHIELD), GearStats.slotOf(new ItemStack(Items.SHIELD)));
+        assertEquals(Optional.of(Slot.ELYTRA), GearStats.slotOf(new ItemStack(Items.ELYTRA)));
         assertEquals(Optional.empty(), GearStats.slotOf(new ItemStack(Items.FISHING_ROD)));
     }
 

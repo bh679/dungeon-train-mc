@@ -373,7 +373,7 @@ final class ConsignmentSession {
         q.addProperty("open", open);
         q.addProperty("max", MarketFee.MAX_OPEN_LISTINGS);
         q.addProperty("percent", MarketFee.percent(open));
-        q.addProperty("fee", MarketFee.emeralds(value, open));
+        q.addProperty("fee", MarketFee.emeralds(value, MarketValue.elytraPart(stack), open));
         q.addProperty("value", value);
         return q;
     }

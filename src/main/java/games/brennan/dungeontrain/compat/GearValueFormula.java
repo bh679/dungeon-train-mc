@@ -18,7 +18,8 @@ import java.util.function.Function;
  *
  * <p>Enchantments that change a stat (Sharpness, Protection, Efficiency, Unbreaking …) add that
  * stat and go through the same formula, so they are worth more on better gear. The rest are a set
- * emerald price on a diamond item times a per-material multiplier. Mending is
+ * emerald price on a diamond item times a per-material multiplier. Elytras are set prices
+ * ({@link #elytraEmeralds}). Elsewhere Mending is
  * {@value #MENDING_MULTIPLIER}× what the item's durability is worth.</p>
  *
  * <p>Bows, crossbows, tridents, maces and shields have no iron version to score against, so a plain
@@ -37,7 +38,7 @@ public final class GearValueFormula {
         SWORD(Category.WEAPON), SPEAR(Category.WEAPON), AXE(Category.TOOL), PICKAXE(Category.TOOL), SHOVEL(Category.TOOL), HOE(Category.TOOL),
         HELMET(Category.ARMOR), CHESTPLATE(Category.ARMOR), LEGGINGS(Category.ARMOR), BOOTS(Category.ARMOR),
         BOW(Category.SPECIAL), CROSSBOW(Category.SPECIAL), TRIDENT(Category.SPECIAL), MACE(Category.SPECIAL),
-        SHIELD(Category.SPECIAL);
+        SHIELD(Category.SPECIAL), ELYTRA(Category.SPECIAL);
 
         public final Category category;
 
@@ -116,6 +117,14 @@ public final class GearValueFormula {
 
     /** Emeralds a shield gains for each time its {@code √(durability ÷ plain)} goes up by one. */
     static final double SHIELD_DURABILITY_EMERALDS = 8;
+
+    // ---- elytra: set prices, Brennan's numbers ----
+    /** A plain, unworn elytra. Wear lowers only this part, by {@code √(durability left ÷ max)}. */
+    static final double ELYTRA_PLAIN_EMERALDS = 40;
+    /** Each level of Unbreaking on an elytra. */
+    static final double ELYTRA_UNBREAKING_EMERALDS_PER_LEVEL = 4;
+    /** Mending on an elytra: 50 emerald blocks. */
+    static final double ELYTRA_MENDING_EMERALDS = 450;
 
     // ---- enchantments ----
     /** Share of carriage mobs that are undead, for Smite. */
@@ -248,6 +257,7 @@ public final class GearValueFormula {
 
     /** The item's value in emeralds with its enchantments (keyed by vanilla id path, e.g. {@code sharpness}). */
     public static double emeralds(Stats item, Reference ref, Map<String, Integer> enchants) {
+        if (item.slot() == Slot.ELYTRA) return elytraEmeralds(item, enchants);
         Stats boosted = item;
         double flat = 0;
         double keep = 1;
@@ -278,6 +288,25 @@ public final class GearValueFormula {
     }
 
     /**
+     * An elytra: {@link #ELYTRA_PLAIN_EMERALDS} less for wear, plus a set price for Unbreaking and
+     * Mending, times any curses. Needs no reference item.
+     */
+    static double elytraEmeralds(Stats item, Map<String, Integer> enchants) {
+        double wear = Math.min(1, Math.sqrt(Math.max(0, item.durability()) / Math.max(1, item.maxDurability())));
+        double total = ELYTRA_PLAIN_EMERALDS * wear;
+        double keep = 1;
+        for (Map.Entry<String, Integer> e : enchants.entrySet()) {
+            Enchant ench = ENCHANTS.get(e.getKey());
+            int level = Math.min(e.getValue(), MAX_PRICED_LEVEL);
+            if (ench == null || level <= 0) continue;
+            if (ench.curse() > 0) keep *= 1 - ench.curse();
+            else if (ench.unbreaking()) total += ELYTRA_UNBREAKING_EMERALDS_PER_LEVEL * level;
+            else if (ench.mending()) total += ELYTRA_MENDING_EMERALDS;
+        }
+        return total * keep;
+    }
+
+    /**
      * An enchanted book: the plain book plus, for each enchantment, the most it adds to any of the
      * netherite items it fits ({@code netherite} gives that slot's netherite stats and reference).
      */
@@ -293,6 +322,7 @@ public final class GearValueFormula {
             }
             double best = 0;
             for (Slot slot : ench.on()) {
+                if (slot == Slot.ELYTRA) continue; // set prices; a Mending book is not worth 50 emerald blocks
                 Map.Entry<Stats, Reference> item = netherite.apply(slot);
                 if (item == null) continue;
                 double plain = emeralds(item.getKey(), item.getValue(), Map.of());

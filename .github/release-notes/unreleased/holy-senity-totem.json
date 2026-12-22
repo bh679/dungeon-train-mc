@@ -1,0 +1,16 @@
+{
+  "id": "holy-senity-totem",
+  "version": "0.2668.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Holy Senity",
+  "summary": "A new totem you craft from nine: a Totem of Undying in the middle, Void Totems on its four sides, and a Feather, Boom, Fire and any curse totem in the corners. It saves you from everything, even the void, and leaves no curse.",
+  "highlights": [],
+  "date": "2026-12-22",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
