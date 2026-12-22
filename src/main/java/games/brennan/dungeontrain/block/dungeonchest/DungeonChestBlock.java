@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -107,6 +108,8 @@ public class DungeonChestBlock extends AbstractChestBlock<DungeonChestBlockEntit
 
     private static void open(ServerPlayer player, DungeonChestBlockEntity chest) {
         String profile = DungeonChestStore.profileKey(player);
+        // Counts as opening a chest, in vanilla's statistics as in DT's own chest counts (AchievementEvents).
+        player.awardStat(Stats.OPEN_CHEST);
         player.openMenu(new SimpleMenuProvider(
             (id, inventory, p) -> DungeonChestMenu.server(id, inventory, chest, profile),
             Component.translatable("container.dungeontrain.dungeon_chest")));
