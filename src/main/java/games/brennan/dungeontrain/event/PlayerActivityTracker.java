@@ -454,6 +454,18 @@ public final class PlayerActivityTracker {
         }
     }
 
+    /**
+     * Game time of this player's last sign of presence on either clock — a look change or any other
+     * input — or {@code -1} if the tracker has not seen them. Read by {@code AfkRewind} to measure how
+     * far the train carried an idle player.
+     */
+    public static long lastPresenceTick(UUID uuid) {
+        Long look = LAST_LOOK_TICK.get(uuid);
+        Long input = LAST_INPUT_TICK.get(uuid);
+        if (look == null && input == null) return -1L;
+        return Math.max(look == null ? Long.MIN_VALUE : look, input == null ? Long.MIN_VALUE : input);
+    }
+
     /** Does this player's client report a pause screen open? */
     public static boolean isPaused(UUID uuid) {
         return PAUSED.contains(uuid);

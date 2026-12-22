@@ -84,4 +84,32 @@ final class AfkAutoPauseTest {
         assertFalse(lookMoved(359.8f, 0f, 0.1f, 0f));
         assertTrue(lookMoved(359f, 0f, 1f, 0f));
     }
+
+    @Test
+    @DisplayName("ranked single player: the pause comes even with the setting off")
+    void forcedIgnoresSetting() {
+        assertTrue(shouldPause(120 * SECOND, false, false, false, false, false, false, true));
+        assertFalse(shouldPause(120 * SECOND, false, false, false, false, false, false, false),
+            "multiplayer still obeys the setting");
+        assertFalse(shouldPause(119 * SECOND, false, false, false, false, false, false, true),
+            "the threshold is unchanged");
+        assertFalse(shouldPause(300 * SECOND, false, false, false, true, true, false, true), "never in Free Play");
+        assertFalse(shouldPause(300 * SECOND, false, false, false, true, false, true, true), "never in VR");
+        assertFalse(shouldPause(300 * SECOND, false, false, true, true, false, false, true), "once per spell");
+        assertTrue(AfkAutoPause.isForced(true, false));
+        assertFalse(AfkAutoPause.isForced(true, true));
+        assertFalse(AfkAutoPause.isForced(false, false));
+    }
+
+    @Test
+    @DisplayName("focus loss pauses only where forced, only with vanilla's focus pause off, once")
+    void focusLoss() {
+        assertTrue(AfkAutoPause.shouldPauseOnFocusLoss(true, false, false, false, false, false));
+        assertFalse(AfkAutoPause.shouldPauseOnFocusLoss(false, false, false, false, false, false), "not forced");
+        assertFalse(AfkAutoPause.shouldPauseOnFocusLoss(true, true, false, false, false, false), "window focused");
+        assertFalse(AfkAutoPause.shouldPauseOnFocusLoss(true, false, true, false, false, false), "vanilla pauses itself");
+        assertFalse(AfkAutoPause.shouldPauseOnFocusLoss(true, false, false, true, false, false), "already paused");
+        assertFalse(AfkAutoPause.shouldPauseOnFocusLoss(true, false, false, false, true, false), "once per spell");
+        assertFalse(AfkAutoPause.shouldPauseOnFocusLoss(true, false, false, false, false, true), "VR");
+    }
 }
