@@ -6744,7 +6744,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": "길들인 내 동물을 내가 다치게 하지 않도록 합니다. 주먹, 휩쓸기, 화살은 펫을 피해 갑니다. 폭발은 여전히 피해를 주며, 다른 플레이어와 몹도 다치게 할 수 있습니다.",
   "gui.dungeontrain.options.share_tribute_room": "내 헌정 방 공유",
   "gui.dungeontrain.options.share_tribute_room.hint": "다른 사람의 열차에 나타날 수 있음",
-  "gui.dungeontrain.options.share_tribute_room.tip": "다른 플레이어가 자신의 열차에서 당신의 헌정 방을 만날 수 있습니다. 상자 안의 물건은 절대 보이지 않으며, 사진은 먼저 확인을 거칩니다. 끄면 당신의 방이 빠집니다.",
+  "gui.dungeontrain.options.share_tribute_room.tip": "다른 플레이어가 자신의 열차에서 당신의 헌정 방을 만날 수 있습니다. 상자 안의 물건은 절대 보이지 않으며, 사진은 먼저 확인을 거칩니다. 끄면 인터넷 기능이 켜지는 대로 당신의 방이 빠집니다.",
   "gui.dungeontrain.options.confirm_countdowns": "확인 카운트다운",
   "gui.dungeontrain.options.confirm_countdowns.hint": "런을 끝내기 전에 잠시 대기",
   "gui.dungeontrain.options.confirm_countdowns.tip": "런을 끝내거나 아이템을 잃게 하는 빨간 버튼이 몇 초 뒤에 작동하게 하여 잘못 누르는 일을 막습니다. 끄면 바로 사용할 수 있습니다.",

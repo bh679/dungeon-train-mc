@@ -4763,7 +4763,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": "Stop yourself hurting your own tamed animals. Punches, sweeps and arrows pass them by. Explosions still hurt them, and so can other players and mobs.",
   "gui.dungeontrain.options.share_tribute_room": "Share My Tribute Room",
   "gui.dungeontrain.options.share_tribute_room.hint": "Others may find it on their train",
-  "gui.dungeontrain.options.share_tribute_room.tip": "Other players can come across your tribute room on their own trains. They never see what is in your chests, and photos are checked first. Off takes your rooms out.",
+  "gui.dungeontrain.options.share_tribute_room.tip": "Other players can come across your tribute room on their own trains. They never see what is in your chests, and photos are checked first. Off takes your rooms out, once internet features are on.",
   "gui.dungeontrain.options.confirm_countdowns": "Confirm Countdowns",
   "gui.dungeontrain.options.confirm_countdowns.hint": "Wait before you can end a run",
   "gui.dungeontrain.options.confirm_countdowns.tip": "Makes the red buttons that end your run or lose your items wait a few seconds, so a misclick can't press them. Turn it off to use them right away.",

@@ -64,8 +64,11 @@ public final class FoundTributeRooms {
     private static final String NAME = "[A-Za-z0-9_]{1,16}";
     private static final String OWNER = "[0-9a-f]{32}";
 
-    /** One stranger's room, ready to stand. {@code photos}: the pictures it may show, by hash. */
-    record Found(int id, TributeRoomBlob blob, Map<String, String> photos) {}
+    /**
+     * One stranger's room, ready to stand. {@code photos}: the pictures it may show, by hash. {@code kidSafe}: drawn
+     * from the relay's kid-safe rooms, so a world in Kid mode may show it.
+     */
+    record Found(int id, TributeRoomBlob blob, Map<String, String> photos, boolean kidSafe) {}
 
     private static final List<Found> waiting = new ArrayList<>();
     /** The rooms this world's pairs have picked, by relay id. */
@@ -146,8 +149,9 @@ public final class FoundTributeRooms {
         if (level.players().isEmpty() || !PerksGate.isOn() || !SharedCarriageGate.canLease()) return;
         String key = TributeRoomKeys.keyFor(level, null);
         if (PerksGate.TEST_PROFILE.equals(key)) return;
-        // Free Play switched on mid-run: the rooms waiting are of the other kind.
-        waiting.removeIf(room -> !key.equals(room.blob().difficulty()));
+        // Free Play or Kid mode switched on mid-run: the rooms waiting may be of the other kind.
+        boolean kid = SharedCarriageGate.leasesKidSafeOnly();
+        waiting.removeIf(room -> !key.equals(room.blob().difficulty()) || !shows(room.kidSafe(), kid));
         if (waiting.size() >= WAITING || System.currentTimeMillis() < nextAskMs) return;
         ask(server, level, key);
     }
@@ -161,7 +165,7 @@ public final class FoundTributeRooms {
         boolean kid = SharedCarriageGate.leasesKidSafeOnly();
         TributeRoomStore.supplyIo(() -> exclude(met, TributeRoomStore.owners(key)))
             .thenCompose(skip -> TributeRoomClient.draw(key, size, WAITING, kid, skip))
-            .thenApply(drawn -> drawn == null ? null : drawn.stream().flatMap(d -> open(d, key, size, registries).stream()).toList())
+            .thenApply(drawn -> drawn == null ? null : drawn.stream().flatMap(d -> open(d, key, size, registries, kid).stream()).toList())
             .exceptionally(e -> {
                 LOGGER.warn("[DungeonTrain] tribute room: strangers' rooms not drawn: {}", e.toString());
                 return null;
@@ -191,8 +195,17 @@ public final class FoundTributeRooms {
         return Stream.concat(met.stream(), local.stream()).distinct().limit(MAX_EXCLUDE).toList();
     }
 
-    /** A drawn room opened, emptied again and checked; empty when anything about it is off. */
+    /** Whether a room may stand in a world: Kid mode shows only rooms drawn kid-safe. Pure. */
+    static boolean shows(boolean roomKidSafe, boolean kidMode) {
+        return roomKidSafe || !kidMode;
+    }
+
     static Optional<Found> open(TributeRoomClient.Drawn drawn, String key, Vec3i size, RegistryAccess registries) {
+        return open(drawn, key, size, registries, false);
+    }
+
+    /** A drawn room opened, emptied again and checked; empty when anything about it is off. */
+    static Optional<Found> open(TributeRoomClient.Drawn drawn, String key, Vec3i size, RegistryAccess registries, boolean kidSafe) {
         try {
             if (!key.equals(drawn.key()) || !drawn.owner().matches(OWNER) || !drawn.name().matches(NAME) || drawn.id() <= 0) {
                 return Optional.empty();
@@ -201,7 +214,7 @@ public final class FoundTributeRooms {
             CompoundTag snap = TributeRoomLegacy.migrate(FoundRoomLock.lock(tag.getCompound("snap"), drawn.photos().keySet()));
             TributeRoomBlob blob = new TributeRoomBlob(drawn.owner(), drawn.name(), snap, 1, 0L, key);
             if (!blob.matches(size)) return Optional.empty();
-            return Optional.of(new Found(drawn.id(), withRecap(blob, tag.getCompound("recap"), registries), drawn.photos()));
+            return Optional.of(new Found(drawn.id(), withRecap(blob, tag.getCompound("recap"), registries), drawn.photos(), kidSafe));
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] tribute room: found room {} doesn't open: {}", drawn.id(), e.toString());
             return Optional.empty();
@@ -236,11 +249,30 @@ public final class FoundTributeRooms {
         return show(level, room);
     }
 
-    /** The stranger's room {@code pairKey} picked in this world, or null. */
+    /**
+     * The stranger's room {@code pairKey} picked in this world, or null. A pick Kid mode may not show (switched on
+     * since it was drawn) is let go, as one taken down is: the pair draws again.
+     */
     @Nullable
     static TributeRoomBlob standing(ServerLevel level, int pairKey) {
         Found room = roomOf(level, pairKey);
-        return room == null ? null : show(level, room);
+        if (room == null) return null;
+        if (!shows(room.kidSafe(), SharedCarriageGate.leasesKidSafeOnly())) {
+            letGo(level, pairKey, room.id());
+            LOGGER.info("[DungeonTrain] tribute room: pair {} lets go of found room {} (Kid mode)", pairKey, room.id());
+            return null;
+        }
+        return show(level, room);
+    }
+
+    /** {@code pairKey} forgets the room it picked, and what visitors left in it; its file goes once no pair keeps it. */
+    private static void letGo(ServerLevel level, int pairKey, int id) {
+        DungeonTrainWorldData data = DungeonTrainWorldData.get(level);
+        data.forgetTributeRoomPick(pairKey);
+        PortalRoomMemory.forget(level, pairKey);
+        if (data.tributeRoomPicks().containsValue(id)) return;
+        kept.remove(id);
+        TributeRoomStore.runIo(() -> delete(directory(level.getServer()), id));
     }
 
     /** As {@link #standing}, only read: nothing is sent for. */
@@ -273,6 +305,7 @@ public final class FoundTributeRooms {
         CompoundTag photos = new CompoundTag();
         room.photos().forEach(photos::putString);
         tag.put("photos", photos);
+        tag.putBoolean("kidSafe", room.kidSafe());
         Path file = dir.resolve(room.id() + ".nbt");
         try {
             Files.createDirectories(dir);
@@ -304,7 +337,8 @@ public final class FoundTributeRooms {
                 Map<String, String> photos = new HashMap<>();
                 CompoundTag saved = tag.getCompound("photos");
                 saved.getAllKeys().forEach(hash -> photos.put(hash, saved.getString(hash)));
-                out.put(id, new Found(id, blob, Map.copyOf(photos)));
+                // Rooms kept before this was written down count as not kid-safe.
+                out.put(id, new Found(id, blob, Map.copyOf(photos), tag.getBoolean("kidSafe")));
             } catch (IOException | RuntimeException e) {
                 LOGGER.warn("[DungeonTrain] tribute room: found room {} in this world doesn't read: {}", id, e.toString());
             }
