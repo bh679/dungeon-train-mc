@@ -297,9 +297,15 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         refresh(player);
     }
 
+    /** Whether items and emeralds move in and out here. Only some stash screens say no. */
+    public boolean movesItems() {
+        return true;
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (!sameProfile(player)) return false;
+        if (id == BUY_BUTTON && !movesItems()) return false;
         if (id == BUY_BUTTON) return !(player instanceof ServerPlayer serverPlayer) || profile == null || buy(serverPlayer);
         if (id < 0 || id >= shownSets()) return false;
         page = id;

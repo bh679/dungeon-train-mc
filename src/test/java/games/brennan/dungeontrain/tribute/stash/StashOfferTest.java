@@ -83,4 +83,13 @@ final class StashOfferTest {
             .stream().filter(i -> i != 3).toList());
         assertEquals(List.of(), StashOffer.fitting(groups, List.of(0, 1, 2, 3, 4), new StashOffer.Room(3, 0)));
     }
+
+    @Test
+    @DisplayName("items move on the stash screen only when leaving the first ever run")
+    void firstEverRun() {
+        assertTrue(StashOffer.isFirstEverRun(0, false), "abandoned before any death");
+        assertTrue(StashOffer.isFirstEverRun(1, true), "died: this run already counted");
+        assertFalse(StashOffer.isFirstEverRun(1, false), "abandoned the second run");
+        assertFalse(StashOffer.isFirstEverRun(2, true), "died in the second run");
+    }
 }

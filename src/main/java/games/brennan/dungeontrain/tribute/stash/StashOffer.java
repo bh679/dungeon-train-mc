@@ -21,6 +21,14 @@ public final class StashOffer {
 
     private StashOffer() {}
 
+    /**
+     * Whether the run being left is the player's first ever, so items may still be moved on the stash screen.
+     * {@code games} already counts this run if it ended in death.
+     */
+    static boolean isFirstEverRun(long games, boolean dead) {
+        return games - (dead ? 1 : 0) <= 0;
+    }
+
     /** Whether the Dungeon Chest has a kind of slot for {@code stack}. */
     static boolean isStashable(ItemStack stack) {
         if (stack.isEmpty()) return false;
