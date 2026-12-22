@@ -894,8 +894,13 @@ public final class CarriagePlacer {
             GateContext gateCtx = carriageIndex == CarriageContentsPlacer.EDITOR_SENTINEL_PIDX
                 ? null
                 : GateContext.forCarriageAtWorldX(level, groupAnchorWorldX, carriageIndex, dims.length());
-            CarriageContents contents = CarriageContentsRegistry.pick(config.seed(), carriageIndex, variant, gateCtx);
-            RestStopPlan.Kind restStop = restStopKind(variant, config, carriageIndex, gateCtx);
+            boolean enderCarrier = carriageIndex != CarriageContentsPlacer.EDITOR_SENTINEL_PIDX
+                && BlackCarriagePlan.VARIANT_ID.equals(variant.id());
+            CarriageContents contents = enderCarrier
+                ? pickEnderRoom(config.seed(), carriageIndex, variant, gateCtx)
+                : CarriageContentsRegistry.pick(config.seed(), carriageIndex, variant, gateCtx);
+            RestStopPlan.Kind restStop = enderCarrier ? RestStopPlan.Kind.NONE
+                : restStopKind(variant, config, carriageIndex, gateCtx);
             if (restStop != RestStopPlan.Kind.NONE) {
                 contents = CarriageContentsRegistry.find(restStop.contentsId()).orElse(contents);
             }
@@ -935,6 +940,21 @@ public final class CarriagePlacer {
                 origin, carriageIndex, placeBlocks, spawnEntities, t.toString());
             return null;
         }
+    }
+
+    /**
+     * The room of a black carriage: always the Ender Chest room (its group still rolls which version),
+     * since {@link #plannedBlack} only places black where that room fits. Editor previews don't come here.
+     */
+    static CarriageContents pickEnderRoom(long seed, int carriageIndex, CarriageVariant variant, GateContext gateCtx) {
+        CarriageContentsAllowList onlyEnder = new CarriageContentsAllowList(
+            java.util.Set.of(), java.util.Set.of(BlackCarriagePlan.CONTENTS_ID));
+        java.util.function.Predicate<String> ender = id -> BlackCarriagePlan.CONTENTS_ID.equals(id);
+        if (!CarriageContentsRegistry.anyAllowed(onlyEnder, ender)) {
+            return CarriageContentsRegistry.pick(seed, carriageIndex, variant, gateCtx);
+        }
+        return CarriageContentsRegistry.pick(seed, carriageIndex, onlyEnder, gateCtx,
+            ender.and(CarriageContentsRegistry.sizeFilter(sizeOf(variant))));
     }
 
     /**
@@ -1675,8 +1695,9 @@ public final class CarriagePlacer {
 
     /**
      * The black carriage when {@link BlackCarriagePlan} puts one at index {@code i}, else null: also
-     * null when no {@code black} template is registered, its weight is 0 (off), or its gate excludes
-     * {@code gateCtx}.
+     * null when no {@code black} template is registered, its weight is 0 (off), its gate excludes
+     * {@code gateCtx}, or the Ender Chest room it carries ({@link BlackCarriagePlan#CONTENTS_ID}) can't
+     * go here. A null sends the index to the ordinary draw, which never holds black.
      */
     private static CarriageVariant plannedBlack(int i, CarriageGenerationConfig config, CarriageWeights weights,
                                                 GateContext gateCtx) {
@@ -1684,9 +1705,17 @@ public final class CarriagePlacer {
         CarriageVariant black = CarriageVariantRegistry.find(BlackCarriagePlan.VARIANT_ID).orElse(null);
         if (black == null) return null;
         if (gateCtx != null && !gateCtx.allows(weights.gateFor(BlackCarriagePlan.VARIANT_ID))) return null;
+        if (!enderRoomFits(gateCtx)) return null;
         int groupSize = config.groupSize();
         if (!BlackCarriagePlan.isBlack(config.seed(), i, groupSize, portalGroups(groupSize))) return null;
         return black;
+    }
+
+    /** Whether the Ender Chest room exists and its own contents gate lets it stand at {@code gateCtx}. */
+    static boolean enderRoomFits(GateContext gateCtx) {
+        if (CarriageContentsRegistry.find(BlackCarriagePlan.CONTENTS_ID).isEmpty()) return false;
+        return gateCtx == null
+            || gateCtx.allows(CarriageContentsWeights.current().gateFor(BlackCarriagePlan.CONTENTS_ID));
     }
 
     /**
