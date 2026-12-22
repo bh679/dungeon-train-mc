@@ -250,4 +250,32 @@ final class GearValueFormulaTest {
         double bow = GearValueFormula.emeralds(PLAIN_BOW, BOWS, Map.of("power", 5));
         assertEquals(GearValueFormula.ENCHANTED_BOOK_EMERALDS + bow - BOW_EMERALDS, book, 1e-9);
     }
+
+    private static Stats elytra(double durability) {
+        return new Stats(Slot.ELYTRA, "", 1, 4, 0, 0, 0, 0, 0, durability, 432, false);
+    }
+
+    @Test
+    @DisplayName("an elytra is 40 emeralds, +4 a level of Unbreaking, +50 emerald blocks for Mending")
+    void elytras() {
+        Stats fresh = elytra(432);
+        assertEquals(40, GearValueFormula.emeralds(fresh, null, Map.of()), 1e-9);
+        assertEquals(44, GearValueFormula.emeralds(fresh, null, Map.of("unbreaking", 1)), 1e-9);
+        assertEquals(52, GearValueFormula.emeralds(fresh, null, Map.of("unbreaking", 3)), 1e-9);
+        assertEquals(490, GearValueFormula.emeralds(fresh, null, Map.of("mending", 1)), 1e-9);
+        assertEquals(502, GearValueFormula.emeralds(fresh, null, Map.of("unbreaking", 3, "mending", 1)), 1e-9);
+        assertEquals(502 * 0.85, GearValueFormula.emeralds(fresh, null,
+            Map.of("unbreaking", 3, "mending", 1, "vanishing_curse", 1)), 1e-9);
+        assertEquals(40 * 0.75, GearValueFormula.emeralds(fresh, null, Map.of("binding_curse", 1)), 1e-9);
+        // wear lowers the base only; the enchant bonuses stay whole
+        assertEquals(20 + 450, GearValueFormula.emeralds(elytra(108), null, Map.of("mending", 1)), 1e-9);
+    }
+
+    @Test
+    @DisplayName("Mending and Unbreaking books ignore the elytra's set prices")
+    void elytraLeftOutOfBooks() {
+        double mending = GearValueFormula.bookEmeralds(Map.of("mending", 1),
+            slot -> slot == Slot.ELYTRA ? Map.entry(elytra(432), BOWS) : null);
+        assertEquals(GearValueFormula.ENCHANTED_BOOK_EMERALDS, mending, 1e-9);
+    }
 }

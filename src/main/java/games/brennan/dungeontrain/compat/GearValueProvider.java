@@ -24,7 +24,7 @@ import java.util.OptionalInt;
 
 /**
  * Trade Everything value provider for swords, spears, tools, armour, bows, crossbows, tridents, maces,
- * shields and enchanted books, priced by
+ * shields, elytras and enchanted books, priced by
  * {@link GearValueFormula} from the stack's own stats and enchantments. Everything else returns
  * empty and falls through to Trade Everything's recipe valuation.
  *
@@ -113,6 +113,7 @@ public final class GearValueProvider {
 
     /** What {@code item} is scored against: the slot's iron item, or the plain {@code item} itself. */
     private static Reference reference(Slot slot, Item item) {
+        if (slot == Slot.ELYTRA) return null; // set prices (GearValueFormula#elytraEmeralds)
         if (slot.category != Category.SPECIAL) return reference(slot);
         Reference swords = reference(Slot.SWORD);
         Stats plain = GearStats.read(new ItemStack(item), slot);
