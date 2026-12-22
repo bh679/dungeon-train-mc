@@ -2061,6 +2061,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "내가 보낸 번역을 더 자세히 확인해야 할 때 멘션해 주세요.",
   "gui.dungeontrain.options.account.pings.echo": "내 메아리",
   "gui.dungeontrain.options.account.pings.echo.tip": "누군가 내 메아리를 만나면 멘션해 주세요.",
+  "gui.dungeontrain.options.account.pings.book_of_day": "오늘의 책",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "내가 쓴 책이 오늘의 책으로 뽑히면 멘션해 줘.",
   "chat.dungeontrain.discord.options_hint": "멘션받을 게시물은 옵션 → Dungeon Train… → 계정에서 고를 수 있습니다.",
   "gui.dungeontrain.ai_policy.title": "AI 정책",
   "gui.dungeontrain.ai_policy.subtitle": "Dungeon Train에서 무엇이 AI로 만들어졌고, 무엇이 아닌지.",

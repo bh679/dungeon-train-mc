@@ -2061,6 +2061,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "Ping saya apabila terjemahan yang saya hantar perlu disemak dengan lebih teliti.",
   "gui.dungeontrain.options.account.pings.echo": "Gema anda",
   "gui.dungeontrain.options.account.pings.echo.tip": "Ping saya apabila seseorang bertemu gema saya.",
+  "gui.dungeontrain.options.account.pings.book_of_day": "Buku Hari Ini",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "Ping saya apabila buku yang saya tulis dipilih sebagai Buku Hari Ini.",
   "chat.dungeontrain.discord.options_hint": "Pilih siaran yang akan ping anda di Pilihan → Dungeon Train… → Akaun.",
   "gui.dungeontrain.ai_policy.title": "Dasar AI",
   "gui.dungeontrain.ai_policy.subtitle": "Apa dalam Dungeon Train yang dibuat oleh AI dan yang tidak.",

@@ -2168,6 +2168,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6e19b58a3e62ab39"},
   "gui.dungeontrain.options.account.pings.echo": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "cf74cdc142c2a67d"},
   "gui.dungeontrain.options.account.pings.echo.tip": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "4765a0918c37371d"},
+  "gui.dungeontrain.options.account.pings.book_of_day": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ded8f3d734ad287a"},
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a9943fdafcaded16"},
   "chat.dungeontrain.discord.options_hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "715278d69585a723"},
   "gui.dungeontrain.ai_policy.title": {"author": "helluvaboy", "reviewer": "helluvaboy", "source_hash": "680f91c8ecf5d2fb"},
   "gui.dungeontrain.ai_policy.subtitle": {"author": "helluvaboy", "reviewer": "helluvaboy", "source_hash": "f45a61f30b3f69ba"},

@@ -2112,6 +2112,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "Menciona-me quando uma tradução que enviei precisar de uma análise mais atenta.",
   "gui.dungeontrain.options.account.pings.echo": "O teu eco",
   "gui.dungeontrain.options.account.pings.echo.tip": "Menciona-me quando alguém encontrar o meu eco.",
+  "gui.dungeontrain.options.account.pings.book_of_day": "Livro do dia",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "Menciona-me quando um livro que escrevi for escolhido como Livro do dia.",
   "chat.dungeontrain.discord.options_hint": "Escolhe que publicações te mencionam em Opções → Dungeon Train… → Conta.",
   "gui.dungeontrain.ai_policy.title": "Política de IA",
   "gui.dungeontrain.ai_policy.subtitle": "O que no Dungeon Train é e não é feito por IA.",

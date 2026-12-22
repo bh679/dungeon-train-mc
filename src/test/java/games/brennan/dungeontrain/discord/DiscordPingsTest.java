@@ -46,7 +46,7 @@ class DiscordPingsTest {
     @DisplayName("wire ids match the relay's PING_TYPES and round-trip")
     void wireIds() {
         assertEquals(java.util.List.of("death", "own_tribute", "photo_tributed", "milestone",
-                        "translation_review", "echo"),
+                        "translation_review", "echo", "book_of_day"),
                 java.util.Arrays.stream(PingType.values()).map(PingType::wireId).toList());
         for (PingType t : PingType.values()) assertEquals(t, PingType.byWireId(t.wireId()).orElseThrow());
         assertEquals(java.util.Optional.empty(), PingType.byWireId("nope"));

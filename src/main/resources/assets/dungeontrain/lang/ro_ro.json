@@ -2373,6 +2373,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "Menționează-mă când o traducere trimisă de mine trebuie verificată mai atent.",
   "gui.dungeontrain.options.account.pings.echo": "Echo-ul tău",
   "gui.dungeontrain.options.account.pings.echo.tip": "Menționează-mă când cineva îmi întâlnește Echo-ul.",
+  "gui.dungeontrain.options.account.pings.book_of_day": "Cartea zilei",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "Menționează-mă când o carte scrisă de mine este aleasă Cartea zilei.",
   "chat.dungeontrain.discord.options_hint": "Alege ce postări te menționează în Opțiuni → Dungeon Train… → Cont.",
   "gui.dungeontrain.ai_policy.title": "Politica AI",
   "gui.dungeontrain.ai_policy.subtitle": "Ce este și ce nu este făcut de AI în Dungeon Train.",

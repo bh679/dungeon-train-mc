@@ -2061,6 +2061,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "自分が送った翻訳を詳しく確認する必要があるときにメンションする。",
   "gui.dungeontrain.options.account.pings.echo": "自分のエコー",
   "gui.dungeontrain.options.account.pings.echo.tip": "誰かが自分のエコーに出会ったときにメンションする。",
+  "gui.dungeontrain.options.account.pings.book_of_day": "今日の本",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "自分が書いた本が「今日の本」に選ばれたらメンションする。",
   "chat.dungeontrain.discord.options_hint": "メンションを受け取る投稿は オプション → Dungeon Train… → アカウント で選べます。",
   "gui.dungeontrain.ai_policy.title": "AIポリシー",
   "gui.dungeontrain.ai_policy.subtitle": "Dungeon Train の何がAIで作られていて、何がそうでないか。",

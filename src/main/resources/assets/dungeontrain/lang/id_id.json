@@ -2061,6 +2061,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "Ping aku saat terjemahan yang kukirim perlu diperiksa lebih teliti.",
   "gui.dungeontrain.options.account.pings.echo": "Gemamu",
   "gui.dungeontrain.options.account.pings.echo.tip": "Ping aku saat seseorang bertemu gemaku.",
+  "gui.dungeontrain.options.account.pings.book_of_day": "Buku Hari Ini",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "Ping saya saat buku yang saya tulis dipilih sebagai Buku Hari Ini.",
   "chat.dungeontrain.discord.options_hint": "Pilih postingan mana yang mem-ping kamu di Opsi → Dungeon Train… → Akun.",
   "gui.dungeontrain.ai_policy.title": "Kebijakan AI",
   "gui.dungeontrain.ai_policy.subtitle": "Apa saja di Dungeon Train yang dibuat AI dan yang bukan.",
