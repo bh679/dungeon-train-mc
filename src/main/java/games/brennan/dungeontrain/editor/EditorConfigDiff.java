@@ -57,7 +57,93 @@ public final class EditorConfigDiff {
      * that finds files, so a first-ever save is still undoable.</p>
      */
     public static Map<String, String> scan() {
-        return scan(UserContentPaths.activeWriteDir());
+        Path root = UserContentPaths.activeWriteDir();
+        Map<String, String> out = scan(root);
+        out.putAll(scanOutside(root, outsideFiles()));
+        return out;
+    }
+
+    /**
+     * Weight files the editor writes <b>outside</b> the active write directory, so a weight
+     * change made there is undoable too:
+     * <ul>
+     *   <li>the carriage {@code weights.json}, which {@code CarriageWeights} keeps under
+     *       {@link UserContentPaths#root()} whichever package is active; and</li>
+     *   <li>in a dev checkout, the shipped {@code weights.json} / {@code tunnels/groups.json}
+     *       files under {@code src/main/resources}, which every weight store also writes so an
+     *       in-game tweak ships. Without them Cmd+Z put the install's copy back and left the
+     *       shipped one changed.</li>
+     * </ul>
+     * Found by file name, not by a list of stores, so a weight store added later is covered.
+     */
+    static List<Path> outsideFiles() {
+        List<Path> out = new ArrayList<>();
+        out.add(games.brennan.dungeontrain.train.CarriageWeights.configPath());
+        Path data = sourceDataDirOrNull();
+        if (data != null) {
+            try (Stream<Path> walk = Files.walk(data)) {
+                walk.filter(EditorConfigDiff::isShippedWeightFile).forEach(out::add);
+            } catch (IOException | UncheckedIOException e) {
+                LOGGER.warn("[DungeonTrain] EditorConfigDiff: scan of {} failed — shipped weight "
+                    + "changes in this action will not be undoable: {}", data, e.toString());
+            }
+        }
+        return out;
+    }
+
+    private static boolean isShippedWeightFile(Path file) {
+        Path name = file.getFileName();
+        if (name == null || !Files.isRegularFile(file)) return false;
+        String n = name.toString();
+        return n.equals(WEIGHTS_FILE) || n.equals(TUNNEL_GROUPS_FILE) || n.equals(LAYOUT_WEIGHTS_FILE);
+    }
+
+    /** {@code src/main/resources/data/dungeontrain} in a writable dev checkout, else null. */
+    @Nullable
+    private static Path sourceDataDirOrNull() {
+        Path gameDir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get();
+        Path projectRoot = gameDir == null ? null : gameDir.toAbsolutePath().getParent();
+        if (projectRoot == null) return null;
+        Path resources = projectRoot.resolve("src/main/resources");
+        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
+        Path data = resources.resolve("data/dungeontrain");
+        return Files.isDirectory(data) ? data : null;
+    }
+
+    /**
+     * The {@code files} not already under {@code root}, keyed by absolute path. An absolute key
+     * still works everywhere a relative one does: {@code root.resolve(absolute)} is the absolute
+     * path itself, so {@link #read} and {@link #restore} need no second form. A file that does
+     * not exist yet is simply absent, so its creation diffs as "was null" and undo deletes it.
+     */
+    static Map<String, String> scanOutside(Path root, List<Path> files) {
+        Map<String, String> out = new HashMap<>();
+        Path normRoot = root.toAbsolutePath().normalize();
+        for (Path f : files) {
+            if (f == null) continue;
+            Path abs = f.toAbsolutePath().normalize();
+            if (abs.startsWith(normRoot) || !Files.isRegularFile(abs)) continue;
+            try {
+                out.put(abs.toString(), Files.readString(abs, StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                LOGGER.debug("[DungeonTrain] EditorConfigDiff: skipping unreadable {}: {}", abs, e.toString());
+            }
+        }
+        return out;
+    }
+
+    private static final String WEIGHTS_FILE = "weights.json";
+    private static final String TUNNEL_GROUPS_FILE = "groups.json";
+    private static final String LAYOUT_WEIGHTS_FILE = "layout-weights.json";
+
+    /** Re-read every store that holds a weight, so an undone weight shows at once. */
+    private static void reloadWeightStores() {
+        games.brennan.dungeontrain.train.CarriageWeights.reload();
+        games.brennan.dungeontrain.train.CarriageContentsWeights.reload();
+        games.brennan.dungeontrain.train.WholeWeights.reload();
+        games.brennan.dungeontrain.train.LayoutWeights.reload();
+        games.brennan.dungeontrain.track.variant.TrackVariantWeights.reload();
+        games.brennan.dungeontrain.tunnel.TunnelGroupStore.reload();
     }
 
     /** Testable form of {@link #scan()} — same contract, explicit root. */
@@ -182,12 +268,13 @@ public final class EditorConfigDiff {
     private static void invalidateFor(String relPath) {
         String path = relPath.replace('\\', '/');
 
-        if (path.equals("weights.json")) {
-            // Weights, spawn gates and stage links all live in this one file, and
-            // three registries read it.
-            games.brennan.dungeontrain.train.CarriageWeights.reload();
-            games.brennan.dungeontrain.train.CarriageContentsWeights.reload();
-            games.brennan.dungeontrain.track.variant.TrackVariantWeights.reload();
+        String fileName = path.substring(path.lastIndexOf('/') + 1);
+        if (Path.of(relPath).isAbsolute() || fileName.equals(WEIGHTS_FILE)
+            || fileName.equals(LAYOUT_WEIGHTS_FILE) || path.equals("tunnels/" + TUNNEL_GROUPS_FILE)) {
+            // Every weights file — root, whole rooms/halves/groups, tracks, a shipped copy — is
+            // read by one of these stores. Re-reading all of them is cheap and this is one undo;
+            // a narrower rule missed whole-room weights, which kept the undone value in memory.
+            reloadWeightStores();
             return;
         }
         if (path.equals("stages.json")) {

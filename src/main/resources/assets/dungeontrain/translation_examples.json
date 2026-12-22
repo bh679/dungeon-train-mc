@@ -5,6 +5,7 @@
   "gui.dungeontrain.dungeon_chest.set": { "1": { "label": "the set number, from 1 up", "examples": ["1", "2"] } },
   "gui.dungeontrain.dungeon_chest.unlock": { "1": { "label": "the number of the next set", "examples": ["2", "3"] } },
   "gui.dungeontrain.dungeon_chest.take_now": { "1": { "label": "how many emeralds taking the item now costs", "examples": ["20", "124"] } },
+  "gui.dungeontrain.tribute_chest.available_from": { "1": { "label": "the first carriage whose Tribute Vault gives the item without a key", "examples": ["115", "1,005"] } },
   "gui.dungeontrain.dungeon_chest.free_from": { "1": { "label": "the carriage the item costs nothing from", "examples": ["460", "1,500"] } },
   "command.dungeontrain.socials.unknown": { "1": { "label": "the words /socials takes, comma separated (never translated)", "examples": ["youtube, tiktok, instagram, x, threads, bluesky, twitch, kick, facebook, discord"] } },
   "command.dungeontrain.socials.wait": { "1": { "label": "how long until /socials can be used again", "examples": ["40s", "4m 20s"] } },
