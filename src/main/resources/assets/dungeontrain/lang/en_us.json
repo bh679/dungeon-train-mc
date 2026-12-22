@@ -2316,6 +2316,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "Ping me when a translation I sent in needs a closer look.",
   "gui.dungeontrain.options.account.pings.echo": "Your echo",
   "gui.dungeontrain.options.account.pings.echo.tip": "Ping me when someone meets my echo.",
+  "gui.dungeontrain.options.account.pings.book_of_day": "Book of the Day",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "Ping me when a book I wrote is picked as Book of the Day.",
   "chat.dungeontrain.discord.options_hint": "Choose which posts ping you in Options → Dungeon Train… → Account.",
   "gui.dungeontrain.ai_policy.title": "AI Policy",
   "gui.dungeontrain.ai_policy.subtitle": "What in Dungeon Train is and is not made by AI.",

@@ -2112,6 +2112,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "Vermeld me wanneer een vertaling die ik heb ingestuurd beter bekeken moet worden.",
   "gui.dungeontrain.options.account.pings.echo": "Jouw echo",
   "gui.dungeontrain.options.account.pings.echo.tip": "Ping me wanneer iemand mijn echo tegenkomt.",
+  "gui.dungeontrain.options.account.pings.book_of_day": "Boek van de dag",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "Ping me wanneer een boek dat ik schreef gekozen wordt als Boek van de dag.",
   "chat.dungeontrain.discord.options_hint": "Kies bij welke berichten je genoemd wordt in Opties → Dungeon Train… → Account.",
   "gui.dungeontrain.ai_policy.title": "AI-beleid",
   "gui.dungeontrain.ai_policy.subtitle": "Wat er in Dungeon Train wel en niet door AI is gemaakt.",

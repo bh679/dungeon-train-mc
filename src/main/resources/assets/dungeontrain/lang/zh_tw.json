@@ -2061,6 +2061,8 @@
   "gui.dungeontrain.options.account.pings.translation_review.tip": "當我提交的翻譯需要仔細查看時提及我。",
   "gui.dungeontrain.options.account.pings.echo": "你的回聲",
   "gui.dungeontrain.options.account.pings.echo.tip": "有人遇到我的回聲時提醒我。",
+  "gui.dungeontrain.options.account.pings.book_of_day": "每日之書",
+  "gui.dungeontrain.options.account.pings.book_of_day.tip": "當我寫的書被選為每日之書時提及我。",
   "chat.dungeontrain.discord.options_hint": "在 選項 → Dungeon Train… → 帳戶 中選擇哪些貼文會提及你。",
   "gui.dungeontrain.ai_policy.title": "AI 政策",
   "gui.dungeontrain.ai_policy.subtitle": "Dungeon Train 中哪些是、哪些不是由 AI 製作的。",

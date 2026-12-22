@@ -19,7 +19,9 @@ public enum PingType {
     /** The review thread opened when a translation they submitted needs a look. */
     TRANSLATION_REVIEW("translation_review"),
     /** Another player met their echo, and the encounter story is posted. */
-    ECHO("echo");
+    ECHO("echo"),
+    /** A book they wrote is posted as Book of the Day (or International Book of the Week). The relay alone sends it. */
+    BOOK_OF_DAY("book_of_day");
 
     private final String wireId;
 
