@@ -135,6 +135,10 @@
     {
       "id": "craft7",
       "weight": 2
+    },
+    {
+      "id": "kitchen_dine",
+      "weight": 3
     }
   ]
 }
