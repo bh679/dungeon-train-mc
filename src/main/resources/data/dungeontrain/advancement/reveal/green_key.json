@@ -1,0 +1,15 @@
+{
+  "criteria": {
+    "held": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dungeontrain:dungeon_trial_key"
+          }
+        ]
+      }
+    }
+  },
+  "sends_telemetry_event": false
+}
