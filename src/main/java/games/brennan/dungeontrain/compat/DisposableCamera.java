@@ -114,6 +114,15 @@ public final class DisposableCamera {
         return tag.contains(key, Tag.TAG_LONG) ? tag.getLong(key) : -1L;
     }
 
+    /**
+     * True for a game-time stamp later than {@code now}: written under another world's clock. An echo
+     * carries its life's camera as it was at death, so a camera shot just before dying can arrive in a
+     * world whose clock is behind (the next world, or a stranger's) with every stamp still to come.
+     */
+    static boolean fromAnotherClock(long stamp, long now) {
+        return stamp > now;
+    }
+
     static void setTick(ItemStack stack, String key, long gameTime) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putLong(key, gameTime));
     }
