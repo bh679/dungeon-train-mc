@@ -16,7 +16,7 @@ final class ArchiveResetView {
     private static final String K = "gui.dungeontrain.archive.reset.";
     private static final int ROW = 8;
     /** Space above the list (title, apples, the books heading) and below it (the hint and the button). */
-    private static final int LIST_TOP = 41;
+    private static final int LIST_TOP = 45;
     private static final int FOOT = 25;
 
     private ArchiveResetView() {}
@@ -46,7 +46,7 @@ final class ArchiveResetView {
         apples(c, x, y + 16, w, r);
         int pages = pages(r, h);
         int p = Math.floorMod(page, pages);
-        booksHeading(c, x, y + 32, w, r, p, pages, turn);
+        booksHeading(c, x, y + 34, w, r, p, pages, turn);
         int per = linesPerPage(h);
         List<ArchiveResetPrice.Line> lines = r.lines();
         for (int i = 0; i < per && p * per + i < lines.size(); i++) {
@@ -70,14 +70,16 @@ final class ArchiveResetView {
         c.fill(x + 1, y + 9, (int) ((w - 2) * part), 3, ArchiveCanvas.AMBER);
     }
 
-    /** "BOOKS   < 1/2 >   3 / 28"; the arrows only when the list needs more than one page. */
+    /** "BOOKS   < 1/2 >   3 / 28" in bold over a rule; the arrows only when the list needs more than one page. */
     private static void booksHeading(ArchiveCanvas c, int x, int y, int w, ArchiveState.Reset r, int page, int pages,
                                      IntConsumer turn) {
         float s = 0.7f;
-        c.text(ArchiveCanvas.tr(K + "books"), x, y, s, ArchiveCanvas.AMBER);
+        // Bold, with a rule under it, so the books read as their own section below the apples.
+        c.boldText(ArchiveCanvas.tr(K + "books"), x, y, s, ArchiveCanvas.AMBER);
         String count = r.booksDone() + " / " + r.booksNeed();
-        c.text(count, x + w - c.width(count, s), y, s,
+        c.boldText(count, x + w - c.boldWidth(count, s), y, s,
             r.booksDone() >= r.booksNeed() ? ArchiveCanvas.AMBER : ArchiveCanvas.MID);
+        c.fill(x, y + c.lineHeight(s) + 2, w, 1, ArchiveCanvas.SHADOW);
         if (pages <= 1) return;
         String at = (page + 1) + "/" + pages;
         int atW = c.width(at, s);
