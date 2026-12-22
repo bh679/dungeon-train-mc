@@ -941,6 +941,7 @@
   "chat.dungeontrain.live_gift.give_failed": "Não foi possível oferecer o teu Olho em Direto a %s. Talvez tenha saído.",
   "chat.dungeontrain.live_gift.give_expired": "Esse presente já não pode ser enviado.",
   "chat.dungeontrain.live_gift.afk_offered": "Estiveste ausente durante algum tempo, por isso o teu Olho em Direto está a ser oferecido a todos os espetadores. Quem aceitar primeiro fica com ele.",
+  "chat.dungeontrain.afk_rewind": "Estiveste ausente, por isso o comboio voltou ao sítio onde saíste.",
   "chat.dungeontrain.live_gift.offer": "%s oferece-te a emissão. Ficar com o Olho em Direto?",
   "chat.dungeontrain.live_gift.offer_all": "%s oferece o Olho em Direto a todos os espetadores. Aceita primeiro para ficares com ele.",
   "chat.dungeontrain.live.close_call.prompt": "%s está a aproximar-se de um desafio raro.",

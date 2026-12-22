@@ -6640,6 +6640,17 @@ public final class TrainCarriageAppender {
     }
 
     /**
+     * A rewind ({@link TrainMotionFreeze#rewind}) just moved every carriage of this train back by
+     * {@code dx} blocks along X. Shift the stored line fix by the same amount, so the ticks before the
+     * next live fix lands still extrapolate from where the train now is. A new record, not a mutation.
+     */
+    public static void shiftLineFixForRewind(UUID trainId, double dx) {
+        if (trainId == null || dx == 0.0 || !Double.isFinite(dx)) return;
+        LINE_FIX.computeIfPresent(trainId, (id, f) -> new LineFix(f.anchor(), f.backPadMinX() + dx,
+            f.gameTick(), f.frozenTicksAtFix(), f.velX(), f.originX() + dx, f.originY(), f.originZ()));
+    }
+
+    /**
      * Refresh the train's line fix from its tail-most visible group that is placed, unfrozen
      * (a frozen body's AABB is stale) and surfaced (non-zero AABB). Returns the freshest fix
      * available — the one just taken, or the previous one when no group qualifies this tick.

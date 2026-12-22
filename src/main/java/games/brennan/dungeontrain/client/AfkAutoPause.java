@@ -5,9 +5,11 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.AfkRewindPacket;
 import games.brennan.dungeontrain.net.PlayerPausedPacket;
 import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -66,6 +68,18 @@ public final class AfkAutoPause {
     /** Has this idle spell already paused the game? Cleared by the next input. */
     private static boolean firedThisSpell = false;
 
+    /** Wall-clock ms the rewind request went out; {@code 0} = none waiting. See {@link #beginPause}. */
+    private static long rewindRequestedMs = 0L;
+
+    /** Was the pause screen-over when the rewind was requested? Carried into the pause report. */
+    private static boolean rewindOverScreen = false;
+
+    /** Has this spell of the window being unfocused already paused the game? */
+    private static boolean firedThisFocusLoss = false;
+
+    /** Longest wait for the server's rewind answer before pausing anyway. */
+    static final long REWIND_ACK_TIMEOUT_MS = 1_000L;
+
     private static float lastYaw = Float.NaN;
     private static float lastPitch = Float.NaN;
     private static double lastCursorX = Double.NaN;
@@ -88,8 +102,35 @@ public final class AfkAutoPause {
     public static boolean shouldPause(long idleMs, boolean screenOpen, boolean onPauseMenu,
                                       boolean firedThisSpell, boolean enabled, boolean freePlay,
                                       boolean vrActive) {
-        if (!enabled || onPauseMenu || freePlay || vrActive || firedThisSpell) return false;
+        return shouldPause(idleMs, screenOpen, onPauseMenu, firedThisSpell, enabled, freePlay, vrActive, false);
+    }
+
+    /**
+     * As above, with {@code forced}: a ranked single-player run, where the pause is not optional —
+     * the setting is ignored, since turning it off was the way to ride a band AFK. The pause still
+     * never comes in Free Play, in VR, or twice in one idle spell.
+     */
+    public static boolean shouldPause(long idleMs, boolean screenOpen, boolean onPauseMenu,
+                                      boolean firedThisSpell, boolean enabled, boolean freePlay,
+                                      boolean vrActive, boolean forced) {
+        if (!(enabled || forced) || onPauseMenu || freePlay || vrActive || firedThisSpell) return false;
         return idleMs >= thresholdMs(screenOpen);
+    }
+
+    /** Is the AFK pause compulsory here: single player, and not Free Play? */
+    public static boolean isForced(boolean singleplayer, boolean freePlay) {
+        return singleplayer && !freePlay;
+    }
+
+    /**
+     * Pause because the window lost focus? Only where the pause is compulsory, only when vanilla's own
+     * focus pause is off (F3+P), once per unfocused spell, never over the pause menu or in VR.
+     */
+    public static boolean shouldPauseOnFocusLoss(boolean forced, boolean windowActive,
+                                                 boolean vanillaPausesOnFocusLoss, boolean onPauseMenu,
+                                                 boolean firedThisFocusLoss, boolean vrActive) {
+        return forced && !windowActive && !vanillaPausesOnFocusLoss && !onPauseMenu
+            && !firedThisFocusLoss && !vrActive;
     }
 
     /**
@@ -159,6 +200,8 @@ public final class AfkAutoPause {
             // Left the world: the next join starts fresh, as if just at the keyboard.
             lastInputMs = 0L;
             firedThisSpell = false;
+            rewindRequestedMs = 0L;
+            firedThisFocusLoss = false;
             lastYaw = lastPitch = Float.NaN;
             lastCursorX = lastCursorY = Double.NaN;
             return;
@@ -171,18 +214,85 @@ public final class AfkAutoPause {
             return;
         }
         boolean screenOpen = mc.screen != null;
-        long idleMs = System.currentTimeMillis() - lastInputMs;
-        if (shouldPause(idleMs, screenOpen, ClientActivityReporter.onGameMenu(), firedThisSpell,
-                ClientDisplayConfig.isAfkPauseEnabled(), mc.player.hasEffect(ModMobEffects.FREE_PLAY),
-                VrCompat.isVivecraftPresent())) {
+        long now = System.currentTimeMillis();
+        long idleMs = now - lastInputMs;
+        if (rewindRequestedMs != 0L) {
+            // Waiting for the train to roll back: pause on the answer, or anyway after a second.
+            if (now - rewindRequestedMs >= REWIND_ACK_TIMEOUT_MS) {
+                LOGGER.info("[DungeonTrain] Auto-pause: no rewind answer in {} ms, pausing", REWIND_ACK_TIMEOUT_MS);
+                finishPause(mc);
+            }
+            return;
+        }
+        // A screen that pauses the game by itself (a book, the photo viewer) has already stopped the
+        // world in single player: nothing is moving, so nothing to pause or roll back.
+        if (screenOpen && mc.screen.isPauseScreen() && mc.hasSingleplayerServer()) return;
+        boolean freePlay = mc.player.hasEffect(ModMobEffects.FREE_PLAY);
+        boolean forced = isForced(mc.hasSingleplayerServer(), freePlay);
+        boolean onPauseMenu = ClientActivityReporter.onGameMenu();
+        boolean vr = VrCompat.isVivecraftPresent();
+        if (mc.isWindowActive()) firedThisFocusLoss = false;
+        if (shouldPause(idleMs, screenOpen, onPauseMenu, firedThisSpell,
+                ClientDisplayConfig.isAfkPauseEnabled(), freePlay, vr, forced)) {
             firedThisSpell = true;
             LOGGER.info("[DungeonTrain] Auto-pause: idle {} s{}", idleMs / 1000L,
                 screenOpen ? " on " + mc.screen.getClass().getSimpleName() : "");
-            mc.pauseGame(false);
-            // After the ordinary pause report, so the server counts this pause as an auto-pause.
-            DungeonTrainNet.sendToServer(new PlayerPausedPacket(true, screenOpen
-                ? PlayerPausedPacket.CAUSE_AUTO_SCREEN : PlayerPausedPacket.CAUSE_AUTO_WORLD));
+            beginPause(mc, forced, idleMs, screenOpen);
+        } else if (shouldPauseOnFocusLoss(forced, mc.isWindowActive(), mc.options.pauseOnLostFocus,
+                onPauseMenu, firedThisFocusLoss, vr)) {
+            firedThisFocusLoss = true;
+            LOGGER.info("[DungeonTrain] Auto-pause: window lost focus, idle {} s", idleMs / 1000L);
+            beginPause(mc, forced, idleMs, screenOpen);
         }
+    }
+
+    /**
+     * Where the pause is compulsory, ask the server to roll the train back over the ground it covered
+     * while the player was idle and pause on its answer ({@link #onRewindAck}): once the menu is open
+     * in single player the world stops, so the server must move first. Elsewhere, pause now.
+     */
+    private static void beginPause(Minecraft mc, boolean forced, long idleMs, boolean screenOpen) {
+        rewindOverScreen = screenOpen;
+        if (!forced) {
+            finishPause(mc);
+            return;
+        }
+        rewindRequestedMs = System.currentTimeMillis();
+        DungeonTrainNet.sendToServer(new AfkRewindPacket(idleMs));
+    }
+
+    /** The server answered the rewind request: pause now. Client thread. */
+    public static void onRewindAck(boolean rewound) {
+        if (rewindRequestedMs == 0L) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            rewindRequestedMs = 0L;
+            return;
+        }
+        if (rewound) {
+            LOGGER.info("[DungeonTrain] Auto-pause: train rolled back, pausing");
+            AfkRewindClientGuard.arm();
+        }
+        finishPause(mc);
+    }
+
+    private static void finishPause(Minecraft mc) {
+        rewindRequestedMs = 0L;
+        // Minecraft.pauseGame does nothing while any screen is up, so an inventory or chest left open
+        // kept the world (and the train) running however long the player was away. Close it first;
+        // a container is closed through the player, so the server knows too.
+        if (mc.screen != null && !mc.screen.isPauseScreen()) {
+            LOGGER.info("[DungeonTrain] Auto-pause: closing {} to pause", mc.screen.getClass().getSimpleName());
+            if (mc.screen instanceof AbstractContainerScreen<?> && mc.player != null) {
+                mc.player.closeContainer();
+            } else {
+                mc.setScreen(null);
+            }
+        }
+        mc.pauseGame(false);
+        // After the ordinary pause report, so the server counts this pause as an auto-pause.
+        DungeonTrainNet.sendToServer(new PlayerPausedPacket(true, rewindOverScreen
+            ? PlayerPausedPacket.CAUSE_AUTO_SCREEN : PlayerPausedPacket.CAUSE_AUTO_WORLD));
     }
 
     /**

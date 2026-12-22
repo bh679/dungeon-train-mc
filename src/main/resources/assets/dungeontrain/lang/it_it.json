@@ -941,6 +941,7 @@
   "chat.dungeontrain.live_gift.give_failed": "Impossibile offrire il tuo Occhio Live a %s. Forse se n'è andato.",
   "chat.dungeontrain.live_gift.give_expired": "Quel regalo non può più essere inviato.",
   "chat.dungeontrain.live_gift.afk_offered": "Sei via da un po', quindi il tuo Occhio Live è offerto a tutti gli spettatori. Il primo che accetta lo prende.",
+  "chat.dungeontrain.afk_rewind": "Eri via, quindi il treno è tornato dove ti eri allontanato.",
   "chat.dungeontrain.live_gift.offer": "%s ti offre la diretta. Prendi l'Occhio Live?",
   "chat.dungeontrain.live_gift.offer_all": "%s offre l'Occhio Live a tutti gli spettatori. Accetta per primo per averlo.",
   "chat.dungeontrain.live.close_call.prompt": "%s si sta avvicinando a una sfida rara.",
