@@ -15147,6 +15147,15 @@
       ]
     }
   },
+  "gui.dungeontrain.renamed_sell.title": {
+    "1": {
+      "label": "the name the player gave the item on an anvil",
+      "examples": [
+        "Grandpa's Sword",
+        "Lucky Pick"
+      ]
+    }
+  },
   "gui.dungeontrain.journeymap_radar.body": {
     "1": {
       "label": "the shared Free Play explanation (translated once, under gui.dungeontrain.free_play.explained)",
