@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * How the Stage Blocks (and Track Stage Blocks) creative tabs are laid out, each group starting at
- * the left edge of a row: the wood solids with their stairs and slab, the wood fittings, the stone
+ * the left edge of a row: the wood solids with their stairs and slab, the wood fittings, the furniture and shelf (Stage Blocks only), the stone
  * kinds two to a row (block, stairs, slab, wall — a blank slot between the pair, so the shapes line
  * up as columns), terracotta beside concrete, glass, then the numbered blocks and shapes as one run
  * along the bottom.
@@ -106,6 +106,12 @@ public final class StageBlocksTabLayout {
             px + "planks", px + "leaves", px + "wood_stairs", px + "wood_slab"));
         rows.add(List.of(px + "fence", px + "fence_gate", px + "wood_button",
             px + "wood_pressure_plate", px + "door", px + "trapdoor"));
+
+        // Furniture and shelf: the carriage set only.
+        if (px.equals("stage_")) {
+            List<String> f = StagePlaceholderBlocks.FURNITURE;
+            rows.add(pair(f.subList(0, 3), f.subList(3, 4)));
+        }
 
         List<List<String>> stones = new ArrayList<>();
         for (StoneKind kind : StoneKind.values()) {

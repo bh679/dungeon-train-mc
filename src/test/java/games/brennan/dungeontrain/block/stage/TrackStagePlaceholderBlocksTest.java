@@ -29,7 +29,7 @@ final class TrackStagePlaceholderBlocksTest {
         assertEquals(69, track.size());
         List<String> expected = new ArrayList<>();
         for (String name : stage) {
-            if (name.equals(StagePlaceholderBlocks.PEDESTAL)) continue; // the carriage set's own slot
+            if (name.equals(StagePlaceholderBlocks.PEDESTAL) || StagePlaceholderBlocks.FURNITURE.contains(name)) continue; // the carriage set's own slots
             expected.add("trackstage_" + name.substring("stage_".length()));
         }
         assertEquals(expected, track);
@@ -55,7 +55,8 @@ final class TrackStagePlaceholderBlocksTest {
         List<String> names = StageBlocksTabLayout.trackNames();
         assertEquals(new HashSet<>(TrackStagePlaceholderBlocks.names()), new HashSet<>(names));
         assertEquals(TrackStagePlaceholderBlocks.names().size(), names.size());
-        assertEquals(StageBlocksTabLayout.rows().size(), StageBlocksTabLayout.trackRows().size());
+        // Stage Blocks has one row more: the furniture and shelf, which have no Track Stage twins.
+        assertEquals(StageBlocksTabLayout.rows().size() - 1, StageBlocksTabLayout.trackRows().size());
         List<String> padded = StageBlocksTabLayout.trackPadded(names, StageBlocksTabLayout.GAP);
         assertEquals(StageBlocksTabLayout.trackRows().size() * StageBlocksTabLayout.COLUMNS, padded.size());
         List<String> short_ = names.subList(1, names.size());

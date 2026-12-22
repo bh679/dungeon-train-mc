@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_shelf_body",
+  "textures": {
+    "all": "dungeontrain:block/stage_planks",
+    "particle": "dungeontrain:block/stage_planks"
+  }
+}
