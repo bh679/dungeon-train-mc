@@ -82,7 +82,7 @@ public final class SphereGravityServer {
                     bySection = new Long2ObjectOpenHashMap<>();
                 }
                 if (!seen.add(e) || !level.isPositionEntityTicking(e.blockPosition())) continue;
-                if (PortalTwinSpace.isInside(level, e.getBlockX(), e.getY())) continue;
+                if (games.brennan.dungeontrain.portal.DimensionalRoomEffects.isExempt(level, e)) continue;
                 pull(level, e, reach, bySection);
             }
         }
@@ -125,7 +125,7 @@ public final class SphereGravityServer {
      * which vanilla's flight check reads as flying and kicks. Clear the count while any sphere pulls them.
      */
     private static void keepAloft(ServerLevel level, ServerPlayer player, double reach) {
-        if (PortalTwinSpace.isInside(level, player.getBlockX(), player.getY())) return;
+        if (games.brennan.dungeontrain.portal.DimensionalRoomEffects.isExempt(level, player)) return;
         double midY = player.getY() + player.getBbHeight() * 0.5;
         List<SphereField.Sphere> spheres = SpheresBand.spheresNear(level, player.getX(), midY, player.getZ(), reach);
         if (spheres.isEmpty()) return;

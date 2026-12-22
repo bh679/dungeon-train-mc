@@ -70,7 +70,7 @@ public final class WindClientEvents {
             return;
         }
         // A dimensional carriage is somewhere else entirely: no wind, no streaks, no sound.
-        if (ClientUpsideDownBand.isInPortalTwinSpace((int) Math.floor(player.getX()), (int) Math.floor(player.getY()))) {
+        if (games.brennan.dungeontrain.client.ClientDimensionalRoom.contains(player.getX(), player.getY())) {
             stillWindy(level);
             AmbientWind.release();
             WindFeel.calm();
