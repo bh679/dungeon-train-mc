@@ -1,0 +1,17 @@
+{
+  "id": "room-design-tweaks-backrooms-paths",
+  "version": "0.2672.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "train"
+  ],
+  "title": "Room design tweaks",
+  "summary": "Two rooms on the train got a fresh look.",
+  "highlights": [],
+  "pr": 3598,
+  "date": "2026-12-22",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
