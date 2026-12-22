@@ -50,7 +50,11 @@ final class ArchiveResetView {
         int per = linesPerPage(h);
         List<ArchiveResetPrice.Line> lines = r.lines();
         for (int i = 0; i < per && p * per + i < lines.size(); i++) {
-            line(c, x, y + LIST_TOP + i * ROW, w, lines.get(p * per + i));
+            int index = p * per + i;
+            int rowY = y + LIST_TOP + i * ROW;
+            // Every other row gets a faint band, so the eye can follow a name across to its count.
+            if (index % 2 == 1) c.fill(x, rowY - 1, w, ROW, ArchiveCanvas.FAINT);
+            line(c, x, rowY, w, lines.get(index));
         }
         c.fitted(ArchiveCanvas.tr(K + (r.paid() ? "paid" : "give")), x, y + h - 21, 0.6f, w, ArchiveCanvas.MID);
         button(c, x, y + h, r.paid(), reset);
