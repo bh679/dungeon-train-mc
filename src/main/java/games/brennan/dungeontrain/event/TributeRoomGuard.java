@@ -289,8 +289,9 @@ public final class TributeRoomGuard {
         } else {
             event.setUseItem(TriState.FALSE);
         }
-        // The client may already have spent what it thought it used; give it back what the player still holds.
-        if (!item && !held.isEmpty()) player.inventoryMenu.sendAllDataToRemote();
+        // The client may already have spent what it used, or picked up what it thought the block gave (a pot's
+        // plant): put its inventory back to what the player really holds.
+        if (!block || (!item && !held.isEmpty())) player.inventoryMenu.sendAllDataToRemote();
         if (!block) refuse(player, pos, false);
     }
 
