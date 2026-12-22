@@ -75,6 +75,30 @@ class TributeChestStoreTest {
     }
 
     @Test
+    void sanitizeKeepsNoCosmicApples() {
+        CompoundTag shulker = item(2, "minecraft:shulker_box", 1);
+        CompoundTag parts = new CompoundTag();
+        ListTag inside = new ListTag();
+        CompoundTag wrapped = new CompoundTag();
+        wrapped.putInt("slot", 0);
+        CompoundTag core = new CompoundTag();
+        core.putString("id", "dungeontrain:violet_core");
+        core.putInt("count", 1);
+        wrapped.put("item", core);
+        inside.add(wrapped);
+        parts.put("minecraft:container", inside);
+        shulker.put("components", parts);
+        ListTag clean = TributeChestStore.sanitize(list(
+            item(0, "dungeontrain:cosmic_apple", 1),
+            item(1, "minecraft:bread", 1),
+            shulker));
+        assertEquals(2, clean.size());
+        assertEquals("minecraft:bread", clean.getCompound(0).getString("id"));
+        assertEquals("minecraft:shulker_box", clean.getCompound(1).getString("id"));
+        assertFalse(clean.toString().contains("violet_core"), clean.toString());
+    }
+
+    @Test
     void corruptFileIsMovedAsideNotLost() throws IOException {
         TributeChestStore store = new TributeChestStore(dir);
         UUID uuid = UUID.randomUUID();
