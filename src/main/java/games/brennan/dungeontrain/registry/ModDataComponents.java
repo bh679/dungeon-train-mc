@@ -3,12 +3,15 @@ package games.brennan.dungeontrain.registry;
 import com.mojang.serialization.Codec;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.trainperks.builder.DriftGiftTag;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.UUID;
 
 /**
  * Dungeon Train's item data components. Registered from the mod constructor on the mod bus like
@@ -44,6 +47,15 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<DriftGiftTag>> DRIFT_GIFT_PAID =
         COMPONENTS.registerComponentType("drift_gift_paid",
             b -> b.persistent(DriftGiftTag.CODEC));
+
+    /**
+     * Who last gave a stack its custom name on an anvil ({@code trader/RenamedItems}). Names from
+     * anywhere else (AIN's generated gear names, albums, books) never carry it. The trade screen asks
+     * before that player sells the item. Persistent, synced: the client decides whether to ask.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> RENAMED_BY =
+        COMPONENTS.registerComponentType("renamed_by",
+            b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
 
     private ModDataComponents() {}
 
