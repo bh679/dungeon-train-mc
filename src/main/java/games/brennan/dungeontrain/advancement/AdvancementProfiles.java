@@ -86,10 +86,12 @@ public final class AdvancementProfiles {
      * display). This captures vanilla, Dungeon Train, and other mods' advancements alike, while
      * excluding the hidden display-less {@code recipes/*} tree — the same partition
      * {@link CompletionistAdvancement} uses to skip recipe-style advancements. The one display-less
-     * exception is {@link TotemReveal#MARKER}, so a first totem is remembered in every world.
+     * exceptions are {@link TotemReveal#MARKER} and {@link GreenKeyReveal#MARKER}, so a first totem and a
+     * first green key are remembered in every world.
      */
     public static boolean shouldPersist(AdvancementHolder holder) {
-        return holder.value().display().isPresent() || TotemReveal.MARKER.equals(holder.id());
+        return holder.value().display().isPresent() || TotemReveal.MARKER.equals(holder.id())
+            || GreenKeyReveal.MARKER.equals(holder.id());
     }
 
     /**

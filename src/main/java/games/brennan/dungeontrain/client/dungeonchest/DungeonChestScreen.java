@@ -43,6 +43,8 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     static final int AFFORDABLE = 0x80FF20, TOO_DEAR = 0xFF5555;
     private static final int LABEL = 0x404040;
     private static final int GREYED = 0x9E8B8B8B, FADED = 0x8CC6C6C6;
+    /** The window's own grey, as on the texture. */
+    private static final int PANEL = 0xFFC6C6C6;
     /** The arrows either side of the page count, in the title band. */
     private static final int BACK_X = 98, FORWARD_X = 147, ARROW_Y = 3, COUNT_X = 134, TITLE_Y = 6;
     private static final int UNLOCK_Y = 16;
@@ -342,6 +344,14 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     private void renderLockedPage(GuiGraphics graphics) {
         if (isLockedPage()) renderLockedRow(graphics);
+        if (!menu.showsGreenKey()) hideGreenKeySpot(graphics);
+    }
+
+    /** Before the first green key: its spot's frame painted over with the panel, as if it were never there. */
+    private void hideGreenKeySpot(GuiGraphics graphics) {
+        int x = leftPos + DungeonChestMenu.KEY_X - 1 + (DungeonChestMenu.GREEN_KEY_SLOT - DungeonChestSlots.FIRST_KEY_SLOT) * 18;
+        int y = topPos + DungeonChestMenu.KEY_Y - 1;
+        graphics.fill(x, y, x + 18, y + 18, PANEL);
     }
 
     /** A set still to buy: its slots' outlines, faded, under the button. */
