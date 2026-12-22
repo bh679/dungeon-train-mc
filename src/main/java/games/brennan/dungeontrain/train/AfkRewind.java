@@ -9,7 +9,13 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.registry.ModMobEffects;
 import games.brennan.dungeontrain.ship.CarriageDeck;
+import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +28,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3dc;
 import org.slf4j.Logger;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +67,23 @@ public final class AfkRewind {
     /** Longest rewind (ticks): the 5-minute screen threshold plus a few seconds of slack. */
     static final long MAX_REWIND_TICKS = 20L * (300L + 10L);
 
+    /**
+     * Shorter idle than this (10 s) rolls nothing back: a window losing focus a second after the last
+     * key press would otherwise jolt the train back a couple of blocks for nothing.
+     */
+    static final long MIN_REWIND_TICKS = 200L;
+
+    /** How long the landing chunks are held loaded: long enough for the jump to land and settle. */
+    private static final int LANDING_TICKET_TICKS = 100;
+
+    /**
+     * Holds the chunks the train lands in. Without it a rear carriage jumps into an unloaded chunk,
+     * Sable parks it, and Sable and DT then both bring it back ("Plot already exists").
+     */
+    private static final TicketType<ChunkPos> LANDING_TICKET =
+        TicketType.create("dungeontrain_afk_rewind_landing", Comparator.comparingLong(ChunkPos::toLong),
+            LANDING_TICKET_TICKS);
+
     /** Ticks after the rewind before the ack, so Sable has carried the rider before the world stops. */
     static final int ACK_DELAY_TICKS = 3;
 
@@ -73,7 +97,11 @@ public final class AfkRewind {
     private record WindowStart(long tick, Map<UUID, Long> frozenByTrain) {}
 
     /** A rewind waiting for Sable to carry the rider before the client is told to pause. */
-    private record Pending(long ackAtTick, Vec3 expected, long blocks) {}
+    private record Pending(long requestTick, long ackAtTick, Vec3 expected, long blocks, double dx, double velX,
+                           List<Rider> riders) {}
+
+    /** A loose entity on the train (item, mob, pet) and where it stood when the rewind was asked for. */
+    private record Rider(UUID id, Vec3 from) {}
 
     private static final Map<UUID, WindowStart> WINDOW_START = new HashMap<>();
     private static final Map<UUID, Long> LAST_REWIND_TICK = new HashMap<>();
@@ -92,7 +120,8 @@ public final class AfkRewind {
         if (windowStart < 0L || now <= windowStart) return 0L;
         long idle = Math.min(now - windowStart, Math.max(0L, clientIdleTicks));
         long moving = idle - Math.max(0L, frozenInWindow);
-        return Math.max(0L, Math.min(MAX_REWIND_TICKS, moving));
+        if (moving < MIN_REWIND_TICKS) return 0L;
+        return Math.min(MAX_REWIND_TICKS, moving);
     }
 
     /** May this player be rewound at all? See the class note. */
@@ -131,12 +160,20 @@ public final class AfkRewind {
             DungeonTrainNet.sendTo(player, new AfkRewindAckPacket(false));
             return;
         }
-        apply(player, trainId, ticks, dx, now);
+        apply(player, trainId, train.getValue(), ticks, dx, now);
     }
 
-    private static void apply(ServerPlayer player, UUID trainId, long ticks, double dx, long now) {
+    private static void apply(ServerPlayer player, UUID trainId, List<Trains.Carriage> carriages,
+                              long ticks, double dx, long now) {
         UUID uuid = player.getUUID();
+        ServerLevel level = player.serverLevel();
+        loadLanding(level, carriages, dx);
+        List<Rider> riders = looseRiders(level, carriages, player);
         TrainMotionFreeze.rewind(trainId, ticks);
+        // Now, not at the ack: one left where it stood is in front of the train once it has jumped, and
+        // the train clears what is in front of it (TrainTickEvents#killEntitiesAhead) — pets included.
+        int moved = moveRiders(level, riders, dx);
+        if (moved > 0) LOGGER.info("[DungeonTrain] AFK rewind: moved {} loose item(s)/mob(s) back with the train", moved);
         TrainCarriageAppender.shiftLineFixForRewind(trainId, dx);
         long blocks = Math.round(Math.abs(dx));
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).subtractDistance(Math.abs(dx));
@@ -144,7 +181,8 @@ public final class AfkRewind {
         BoardingProgressEvents.forgetDistanceBaseline(uuid);
         LAST_REWIND_TICK.put(uuid, now);
         WINDOW_START.put(uuid, new WindowStart(now, frozenSnapshot()));
-        PENDING.put(uuid, new Pending(now + ACK_DELAY_TICKS, player.position().add(dx, 0.0, 0.0), blocks));
+        PENDING.put(uuid, new Pending(now, now + ACK_DELAY_TICKS, player.position().add(dx, 0.0, 0.0), blocks, dx,
+            velocityX(carriages), riders));
         LOGGER.info("[DungeonTrain] AFK rewind: {} {} ticks, {} blocks (train {})",
             player.getGameProfile().getName(), ticks, blocks, trainId);
     }
@@ -170,20 +208,124 @@ public final class AfkRewind {
 
     /** Sable has had its ticks: check the player came along, tell them, let the client pause. */
     private static void finish(ServerPlayer player, Pending pending) {
-        Map.Entry<UUID, List<Trains.Carriage>> train = trainUnder(player.serverLevel(), player);
-        if (train == null && player.position().distanceTo(pending.expected()) > FALLBACK_DISTANCE) {
-            LOGGER.warn("[DungeonTrain] AFK rewind: {} was not carried ({} from expected), moving them",
-                player.getGameProfile().getName(),
-                String.format("%.1f", player.position().distanceTo(pending.expected())));
-            Vec3 to = pending.expected();
-            player.teleportTo(player.serverLevel(), to.x, to.y, to.z, player.getYRot(), player.getXRot());
-            BoardingProgressEvents.forgetDistanceBaseline(player.getUUID());
+        // Put the player exactly where the jump should have left them, carried on by the ticks since.
+        // Sable's carry through a one-tick jump is not to be trusted with them: its inherited velocity
+        // can read the jump as speed and fling them hundreds of blocks (seen in testing). Shed it here
+        // for the server; the client sheds its own copy on the ack, which is the one that moves them.
+        long since = player.serverLevel().getGameTime() - pending.requestTick();
+        Vec3 to = pending.expected().add(TrainTransformProvider.travelDistance(pending.velX(), since), 0.0, 0.0);
+        double off = player.position().distanceTo(to);
+        SableEntityCarry.shed(player);
+        player.connection.teleport(to.x, to.y, to.z, player.getYRot(), player.getXRot());
+        BoardingProgressEvents.forgetDistanceBaseline(player.getUUID());
+        if (off > FALLBACK_DISTANCE) {
+            LOGGER.warn("[DungeonTrain] AFK rewind: {} was {} blocks from their spot, put back",
+                player.getGameProfile().getName(), String.format("%.1f", off));
         }
+        int fixed = settleRiders(player.serverLevel(), pending);
+        if (fixed > 0) LOGGER.info("[DungeonTrain] AFK rewind: put {} rider(s) back after the jump", fixed);
         player.sendSystemMessage(Component.translatable("chat.dungeontrain.afk_rewind"));
         DungeonTrainNet.sendTo(player, new AfkRewindAckPacket(true));
     }
 
     // --------------------------------------------------------------- helpers
+
+    /**
+     * Load, now and for {@link #LANDING_TICKET_TICKS}, every chunk the train will stand in once moved
+     * {@code dx} along X. Synchronous: these are chunks the train passed minutes ago, so they are
+     * generated and come off disk. Once the ticket lapses they unload like any the train leaves behind.
+     */
+    private static void loadLanding(ServerLevel level, List<Trains.Carriage> carriages, double dx) {
+        double minX = Double.POSITIVE_INFINITY, maxX = Double.NEGATIVE_INFINITY;
+        double minZ = Double.POSITIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
+        for (Trains.Carriage c : carriages) {
+            var bb = c.ship().worldAABB();
+            minX = Math.min(minX, bb.minX()); maxX = Math.max(maxX, bb.maxX());
+            minZ = Math.min(minZ, bb.minZ()); maxZ = Math.max(maxZ, bb.maxZ());
+        }
+        if (!Double.isFinite(minX) || !Double.isFinite(minZ)) return;
+        int loaded = 0;
+        long startNs = System.nanoTime();
+        for (int cx = (int) Math.floor((minX + dx) / 16.0); cx <= (int) Math.floor((maxX + dx) / 16.0); cx++) {
+            for (int cz = (int) Math.floor(minZ / 16.0); cz <= (int) Math.floor(maxZ / 16.0); cz++) {
+                ChunkPos pos = new ChunkPos(cx, cz);
+                level.getChunkSource().addRegionTicket(LANDING_TICKET, pos, 1, pos);
+                if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+                    level.getChunk(cx, cz);
+                    loaded++;
+                }
+            }
+        }
+        if (loaded > 0) {
+            LOGGER.info("[DungeonTrain] AFK rewind: loaded {} landing chunk(s) first in {} ms", loaded,
+                (System.nanoTime() - startNs) / 1_000_000L);
+        }
+    }
+
+    /**
+     * Items, mobs and pets standing in the train. Sable carries the player through the jump but not
+     * these, so {@link #moveRiders} puts them back where they stood relative to it.
+     */
+    private static List<Rider> looseRiders(ServerLevel level, List<Trains.Carriage> carriages, ServerPlayer player) {
+        List<Rider> out = new java.util.ArrayList<>();
+        for (Trains.Carriage c : carriages) {
+            var bb = c.ship().worldAABB();
+            AABB box = new AABB(bb.minX() - 1.0, bb.minY(), bb.minZ() - 1.0, bb.maxX() + 1.0, bb.maxY() + 1.0, bb.maxZ() + 1.0);
+            for (Entity e : level.getEntities((Entity) null, box, e -> !(e instanceof Player) && !e.isPassenger())) {
+                if (CarriageDeck.isOnTrainFootprint(carriages, e)) out.add(new Rider(e.getUUID(), e.position()));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /**
+     * Move each rider back with the train, to where it stood shifted by {@code dx}. Same tick as the
+     * rewind, before the carriages have moved: it waits a tick in the air where its carriage arrives.
+     */
+    private static int moveRiders(ServerLevel level, List<Rider> riders, double dx) {
+        int moved = 0;
+        for (Rider r : riders) {
+            Entity e = level.getEntity(r.id());
+            if (e == null || !e.isAlive()) continue;
+            place(e, r.from().add(dx, 0.0, 0.0));
+            moved++;
+        }
+        return moved;
+    }
+
+    /**
+     * A few ticks on: any rider not where the train left it (Sable carried it through the jump as well,
+     * or it slid) goes back to its spot. Returns how many had to be put back.
+     */
+    private static int settleRiders(ServerLevel level, Pending pending) {
+        int fixed = 0;
+        for (Rider r : pending.riders()) {
+            Entity e = level.getEntity(r.id());
+            if (e == null || !e.isAlive()) {
+                LOGGER.debug("[DungeonTrain] AFK rewind rider {}: gone after the move", r.id());
+                continue;
+            }
+            Vec3 expected = r.from().add(pending.dx(), 0.0, 0.0);
+            double off = Math.abs(e.getX() - expected.x);
+            LOGGER.debug("[DungeonTrain] AFK rewind rider {} ({}): {} blocks from its spot", r.id(),
+                e.getType().getDescriptionId(), String.format("%.1f", off));
+            if (off > FALLBACK_DISTANCE) {
+                place(e, expected);
+                fixed++;
+            }
+        }
+        return fixed;
+    }
+
+    private static void place(Entity e, Vec3 to) {
+        e.teleportTo(to.x, to.y, to.z);
+        e.setDeltaMovement(Vec3.ZERO);
+        e.resetFallDistance();
+    }
+
+    private static double velocityX(List<Trains.Carriage> carriages) {
+        return carriages.isEmpty() ? 0.0 : carriages.get(0).provider().getTargetVelocity().x();
+    }
 
     /** The later of the player's last sign of presence and their last rewind; -1 if unknown. */
     private static long windowStart(UUID uuid) {

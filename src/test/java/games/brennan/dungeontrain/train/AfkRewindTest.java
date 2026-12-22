@@ -59,6 +59,13 @@ class AfkRewindTest {
     }
 
     @Test
+    @DisplayName("under 10 seconds of moving idle rolls nothing back (a window losing focus mid-play)")
+    void minimum() {
+        assertEquals(0L, rewindTicks(10_000L, 10_000L - 199L, 199L, 0L));
+        assertEquals(200L, rewindTicks(10_000L, 10_000L - 200L, 200L, 0L));
+    }
+
+    @Test
     @DisplayName("only a lone, living, ranked player on an integrated server")
     void eligibility() {
         assertTrue(eligible(false, 1, true, false, false));

@@ -265,7 +265,10 @@ public final class AfkAutoPause {
             rewindRequestedMs = 0L;
             return;
         }
-        if (rewound) LOGGER.info("[DungeonTrain] Auto-pause: train rolled back, pausing");
+        if (rewound) {
+            LOGGER.info("[DungeonTrain] Auto-pause: train rolled back, pausing");
+            AfkRewindClientGuard.arm();
+        }
         finishPause(mc);
     }
 
