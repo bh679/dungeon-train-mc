@@ -7289,6 +7289,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 Block für alle",
   "gui.dungeontrain.perks.aura.debuff.level": "Stufe %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Eine Schwächung",
+  "gui.dungeontrain.perks.aura.effect.harm": "Schaden",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Vergiftung, Ausdörrung oder Direktheilung, je nachdem, was schadet",
   "gui.dungeontrain.perks.enchant_group.1": "Schutz",
   "gui.dungeontrain.perks.enchant_group.2": "Effizienz",
   "gui.dungeontrain.perks.enchant_group.3": "Glück",

@@ -7360,6 +7360,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 блок усім",
   "gui.dungeontrain.perks.aura.debuff.level": "рівень %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Ослаблення",
+  "gui.dungeontrain.perks.aura.effect.harm": "Шкода",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Отруєння, Іссушення або Зцілення, залежно від того, що шкодить",
   "gui.dungeontrain.perks.enchant_group.1": "Захист",
   "gui.dungeontrain.perks.enchant_group.2": "Ефективність",
   "gui.dungeontrain.perks.enchant_group.3": "Удача",

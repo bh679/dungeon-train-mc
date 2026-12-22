@@ -7215,6 +7215,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 khối cho tất cả",
   "gui.dungeontrain.perks.aura.debuff.level": "cấp %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Một hiệu ứng bất lợi",
+  "gui.dungeontrain.perks.aura.effect.harm": "Sát thương",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Độc, Khô héo hoặc Hồi máu, tùy cái nào gây hại",
   "gui.dungeontrain.perks.enchant_group.1": "Bảo vệ",
   "gui.dungeontrain.perks.enchant_group.2": "Hiệu suất",
   "gui.dungeontrain.perks.enchant_group.3": "May mắn",

@@ -7289,6 +7289,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 bloco para todos",
   "gui.dungeontrain.perks.aura.debuff.level": "um nível %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Um efeito negativo",
+  "gui.dungeontrain.perks.aura.effect.harm": "Dano",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Veneno, Decomposição ou Cura instantânea, o que causar dano",
   "gui.dungeontrain.perks.enchant_group.1": "Proteção",
   "gui.dungeontrain.perks.enchant_group.2": "Eficiência",
   "gui.dungeontrain.perks.enchant_group.3": "Sorte",

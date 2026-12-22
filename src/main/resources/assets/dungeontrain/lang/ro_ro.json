@@ -7363,6 +7363,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 bloc pentru toți",
   "gui.dungeontrain.perks.aura.debuff.level": "un nivel %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "O slăbire",
+  "gui.dungeontrain.perks.aura.effect.harm": "Rănire",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Otrăvire, Ofilire sau Vindecare, oricare rănește",
   "gui.dungeontrain.perks.enchant_group.1": "Protecție",
   "gui.dungeontrain.perks.enchant_group.2": "Eficiență",
   "gui.dungeontrain.perks.enchant_group.3": "Noroc",

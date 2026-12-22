@@ -7215,6 +7215,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "전체 +1블록",
   "gui.dungeontrain.perks.aura.debuff.level": "%s 레벨",
   "gui.dungeontrain.perks.aura.debuff.unknown": "약화 효과",
+  "gui.dungeontrain.perks.aura.effect.harm": "피해",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "독, 시듦, 즉시 회복 중 피해를 주는 것",
   "gui.dungeontrain.perks.enchant_group.1": "보호",
   "gui.dungeontrain.perks.enchant_group.2": "효율",
   "gui.dungeontrain.perks.enchant_group.3": "행운",

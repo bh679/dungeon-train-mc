@@ -7215,6 +7215,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 blok untuk semua",
   "gui.dungeontrain.perks.aura.debuff.level": "level %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Sebuah debuff",
+  "gui.dungeontrain.perks.aura.effect.harm": "Luka",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Racun, Layu, atau Penyembuhan, mana pun yang melukai",
   "gui.dungeontrain.perks.enchant_group.1": "Perlindungan",
   "gui.dungeontrain.perks.enchant_group.2": "Efisiensi",
   "gui.dungeontrain.perks.enchant_group.3": "Keberuntungan",
