@@ -199,12 +199,13 @@ final class CandlePotVariantsTest {
     }
 
     @Test
-    @DisplayName("Every shipped flower pot variant is Random, except the dog bowls in worf and condition-matched pots")
+    @DisplayName("Every shipped flower pot variant is Random or picks from 2+ plants, except dog bowls, empty table pots and condition-matched pots")
     void shippedPotsAreRandom() throws java.io.IOException {
         java.nio.file.Path root = games.brennan.dungeontrain.RepoPaths.root().resolve("src/main/resources/data/dungeontrain");
         HolderLookup.RegistryLookup<Block> blocks = BuiltInRegistries.BLOCK.asLookup();
         int random = 0;
         int bowls = 0;
+        int empty = 0;
         int matched = 0;
         List<java.nio.file.Path> files;
         try (var walk = java.nio.file.Files.walk(root)) {
@@ -212,6 +213,9 @@ final class CandlePotVariantsTest {
         }
         for (java.nio.file.Path file : files) {
             boolean dogBowls = file.endsWith("contents/worf.variants.json");
+            // Rooms whose author left some pots empty on purpose (cups and bowls on the tables).
+            boolean emptyPotsAllowed = file.endsWith("contents/bar.variants.json")
+                || file.endsWith("contents/kitchen_dine.variants.json");
             var variants = JsonParser.parseString(java.nio.file.Files.readString(file))
                 .getAsJsonObject().getAsJsonObject("variants");
             if (variants == null) continue;
@@ -225,8 +229,13 @@ final class CandlePotVariantsTest {
                     if (dogBowls) {
                         assertTrue(s.pot().isDefault(), "dog bowl must stay an empty pot: " + where);
                         bowls++;
+                    } else if (emptyPotsAllowed && s.pot().isDefault()) {
+                        empty++;
                     } else if (s.condition().isDefault()) {
-                        assertTrue(s.pot().isRandom(), "pot should be Random: " + where);
+                        // Random, or a set of two or more plants the author picked: either way the
+                        // pot still varies. Only a single fixed plant needs a group condition.
+                        assertTrue(s.pot().isRandom() || s.pot().plants().size() >= 2,
+                            "pot should be Random or list two or more plants: " + where);
                         random++;
                     } else {
                         // A pot option shown only under a group condition is matched to its
@@ -240,6 +249,7 @@ final class CandlePotVariantsTest {
         // Every shipped pot is checked above; the total only grows as rooms are added, so pin a floor.
         assertTrue(random >= 64, "shipped Random pots: " + random);
         assertEquals(2, bowls, "worf dog bowls");
+        assertTrue(empty >= 8, "empty table pots in bar and kitchen_dine: " + empty);
         assertTrue(matched >= 2, "condition-matched pots (cmra_lobby orchid/poppy): " + matched);
     }
 
