@@ -7123,7 +7123,7 @@
   "perk.dungeontrain.re-enchant.name": "Перезачарування",
   "perk.dungeontrain.re-enchant.desc": "Зачаровані предмети можна знову покласти на стіл, зберігши їхні чари.",
   "perk.dungeontrain.enchant-max.name": "Максимум зачарувань",
-  "perk.dungeontrain.enchant-max.desc": "Зачарування можуть перевищувати звичайний максимальний рівень. Кожне очко посилює більше з них.",
+  "perk.dungeontrain.enchant-max.desc": "Зачарування можуть перевищувати звичайний максимальний рівень. Кожне очко посилює більше з них і піднімає межу «Задорого!» у ковадла.",
   "perk.dungeontrain.enchant-bonus.name": "Бонус зачарувань",
   "perk.dungeontrain.enchant-bonus.desc": "Чари на спорядженні, яке ви носите чи тримаєте, діють сильніше. Кожне очко посилює більше з них.",
   "perk.dungeontrain.health.name": "Здоров'я",

@@ -7000,7 +7000,7 @@
   "perk.dungeontrain.re-enchant.name": "重新附魔",
   "perk.dungeontrain.re-enchant.desc": "已附魔的物品可以放回附魔台，並保留原有的附魔。",
   "perk.dungeontrain.enchant-max.name": "附魔上限",
-  "perk.dungeontrain.enchant-max.desc": "附魔可以超過正常的最高等級。每個點數會提升更多附魔。",
+  "perk.dungeontrain.enchant-max.desc": "附魔可以超過正常的最高等級。每個點數會提升更多附魔，並提高鐵砧的「太貴了！」上限。",
   "perk.dungeontrain.enchant-bonus.name": "附魔加成",
   "perk.dungeontrain.enchant-bonus.desc": "你穿戴或手持裝備上的附魔效果更強。每個點數會提升更多附魔。",
   "perk.dungeontrain.health.name": "生命值",

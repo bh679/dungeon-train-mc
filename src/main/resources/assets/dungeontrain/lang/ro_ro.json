@@ -7126,7 +7126,7 @@
   "perk.dungeontrain.re-enchant.name": "Re-vrăjire",
   "perk.dungeontrain.re-enchant.desc": "Obiectele vrăjite pot reveni pe masă și își păstrează ce au.",
   "perk.dungeontrain.enchant-max.name": "Vrăjire Maximă",
-  "perk.dungeontrain.enchant-max.desc": "Vrăjile pot trece de nivelul lor maxim normal. Fiecare punct ridică mai multe dintre ele.",
+  "perk.dungeontrain.enchant-max.desc": "Vrăjile pot trece de nivelul lor maxim normal. Fiecare punct ridică mai multe dintre ele și urcă limita „Prea scump!” a nicovalei.",
   "perk.dungeontrain.enchant-bonus.name": "Bonus Vrăjire",
   "perk.dungeontrain.enchant-bonus.desc": "Vrăjile de pe echipamentul purtat sau ținut în mână merg mai sus. Fiecare punct ridică mai multe dintre ele.",
   "perk.dungeontrain.health.name": "Viață",

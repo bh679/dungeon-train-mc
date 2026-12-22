@@ -7056,7 +7056,7 @@
   "perk.dungeontrain.re-enchant.name": "Opnieuw betoveren",
   "perk.dungeontrain.re-enchant.desc": "Betoverde voorwerpen kunnen terug op de tafel en houden wat ze hebben.",
   "perk.dungeontrain.enchant-max.name": "Betoveringsmaximum",
-  "perk.dungeontrain.enchant-max.desc": "Betoveringen kunnen boven hun normale maximumniveau uitkomen. Elk punt verhoogt er meer van.",
+  "perk.dungeontrain.enchant-max.desc": "Betoveringen kunnen boven hun normale maximumniveau uitkomen. Elk punt verhoogt er meer van en verhoogt de 'Te duur!'-grens van het aambeeld.",
   "perk.dungeontrain.enchant-bonus.name": "Betoveringsbonus",
   "perk.dungeontrain.enchant-bonus.desc": "Betoveringen op uitrusting die je draagt of vasthoudt werken sterker. Elk punt verhoogt er meer van.",
   "perk.dungeontrain.health.name": "Gezondheid",

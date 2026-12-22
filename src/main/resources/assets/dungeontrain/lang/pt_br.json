@@ -7056,7 +7056,7 @@
   "perk.dungeontrain.re-enchant.name": "Reencantar",
   "perk.dungeontrain.re-enchant.desc": "Itens encantados podem voltar à mesa e manter o que têm.",
   "perk.dungeontrain.enchant-max.name": "Encantamento Máximo",
-  "perk.dungeontrain.enchant-max.desc": "Encantamentos podem passar do nível máximo normal. Cada ponto aumenta mais deles.",
+  "perk.dungeontrain.enchant-max.desc": "Encantamentos podem passar do nível máximo normal. Cada ponto aumenta mais deles e eleva o limite de “Caro demais!” da bigorna.",
   "perk.dungeontrain.enchant-bonus.name": "Bônus de Encantamento",
   "perk.dungeontrain.enchant-bonus.desc": "Encantamentos em equipamentos que você veste ou segura funcionam em nível mais alto. Cada ponto aumenta mais deles.",
   "perk.dungeontrain.health.name": "Vida",

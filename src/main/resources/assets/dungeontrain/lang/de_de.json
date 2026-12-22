@@ -7056,7 +7056,7 @@
   "perk.dungeontrain.re-enchant.name": "Neu verzaubern",
   "perk.dungeontrain.re-enchant.desc": "Verzauberte Gegenstände können zurück auf den Zaubertisch und behalten ihre Verzauberungen.",
   "perk.dungeontrain.enchant-max.name": "Verzauberungsmaximum",
-  "perk.dungeontrain.enchant-max.desc": "Verzauberungen können über ihre normale Maximalstufe hinausgehen. Jeder Punkt verstärkt mehr davon.",
+  "perk.dungeontrain.enchant-max.desc": "Verzauberungen können über ihre normale Maximalstufe hinausgehen. Jeder Punkt verstärkt mehr davon und hebt die „Zu teuer!“-Grenze des Ambosses an.",
   "perk.dungeontrain.enchant-bonus.name": "Verzauberungsbonus",
   "perk.dungeontrain.enchant-bonus.desc": "Verzauberungen auf getragener oder gehaltener Ausrüstung wirken stärker. Jeder Punkt verstärkt mehr davon.",
   "perk.dungeontrain.health.name": "Gesundheit",

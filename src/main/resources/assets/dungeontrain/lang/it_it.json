@@ -7056,7 +7056,7 @@
   "perk.dungeontrain.re-enchant.name": "Reincanta",
   "perk.dungeontrain.re-enchant.desc": "Gli oggetti incantati possono tornare sul tavolo e mantenere i loro incantesimi.",
   "perk.dungeontrain.enchant-max.name": "Incantamento Massimo",
-  "perk.dungeontrain.enchant-max.desc": "Gli incantesimi possono superare il loro livello massimo normale. Ogni punto ne potenzia di più.",
+  "perk.dungeontrain.enchant-max.desc": "Gli incantesimi possono superare il loro livello massimo normale. Ogni punto ne potenzia di più e alza il limite «Troppo costoso!» dell'incudine.",
   "perk.dungeontrain.enchant-bonus.name": "Bonus Incantamento",
   "perk.dungeontrain.enchant-bonus.desc": "Gli incantesimi sull'equipaggiamento indossato o tenuto agiscono più forte. Ogni punto ne potenzia di più.",
   "perk.dungeontrain.health.name": "Salute",

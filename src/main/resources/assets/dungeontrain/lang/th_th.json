@@ -6986,7 +6986,7 @@
   "perk.dungeontrain.re-enchant.name": "เอนแชนต์ซ้ำ",
   "perk.dungeontrain.re-enchant.desc": "ไอเท็มที่เอนแชนต์แล้ววางกลับบนโต๊ะได้และคงของเดิมไว้",
   "perk.dungeontrain.enchant-max.name": "เอนแชนต์สูงสุด",
-  "perk.dungeontrain.enchant-max.desc": "เอนแชนต์เกินระดับสูงสุดปกติได้ ทุกแต้มเพิ่มระดับให้มากขึ้น",
+  "perk.dungeontrain.enchant-max.desc": "เอนแชนต์เกินระดับสูงสุดปกติได้ ทุกแต้มเพิ่มระดับให้มากขึ้น และเพิ่มขีดจำกัด “แพงเกินไป!” ของทั่ง",
   "perk.dungeontrain.enchant-bonus.name": "โบนัสเอนแชนต์",
   "perk.dungeontrain.enchant-bonus.desc": "เอนแชนต์บนอุปกรณ์ที่คุณสวมหรือถือทำงานแรงขึ้น ทุกแต้มเพิ่มระดับให้มากขึ้น",
   "perk.dungeontrain.health.name": "พลังชีวิต",
