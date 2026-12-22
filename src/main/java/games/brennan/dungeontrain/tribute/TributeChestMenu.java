@@ -17,6 +17,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import games.brennan.dungeontrain.item.CosmicAppleEnderChestRefusal;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -312,7 +313,9 @@ public final class TributeChestMenu extends ChestMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
-        if (!allowed(slotId, button, clickType)) {
+        // A Cosmic Apple never goes in, in any mode: the chest outlives the run, and apples don't.
+        if (!allowed(slotId, button, clickType)
+                || CosmicAppleEnderChestRefusal.refusesApple(this, slotId, button, clickType, player, s -> s.container == chest)) {
             sendAllDataToRemote();
             return;
         }

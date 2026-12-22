@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
+import games.brennan.dungeontrain.item.CosmicAppleNbtStrip;
 import games.brennan.dungeontrain.player.StoredChestFile;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -112,7 +113,11 @@ public final class TributeChestStore {
         return next;
     }
 
-    /** Entries with an in-range slot and an item id, one per slot (the first wins). */
+    /**
+     * Entries with an in-range slot and an item id, one per slot (the first wins), without Cosmic Apples: an apple
+     * is left out, and one inside a box or bundle is taken out of it ({@link CosmicAppleNbtStrip}). The chest
+     * refuses them on the way in; this keeps one that got past, or was stored before, from reaching a next run.
+     */
     static ListTag sanitize(ListTag items) {
         ListTag out = new ListTag();
         boolean[] used = new boolean[SIZE];
@@ -121,8 +126,9 @@ public final class TributeChestStore {
             if (!entry.contains(TAG_SLOT, Tag.TAG_ANY_NUMERIC) || !entry.contains("id", Tag.TAG_STRING)) continue;
             int slot = entry.getInt(TAG_SLOT);
             if (slot < 0 || slot >= SIZE || used[slot]) continue;
+            if (CosmicAppleNbtStrip.isApple(entry)) continue;
             used[slot] = true;
-            out.add(entry.copy());
+            out.add(CosmicAppleNbtStrip.withoutApples(entry).copy());
         }
         return out;
     }
