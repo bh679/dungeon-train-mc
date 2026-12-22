@@ -31,7 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * drifting carriage ({@link SharedCarriageLookup#byBlockPos}), the way the carriage advancements tell a
  * carriage chest apart. Only clicks into the menu's own slots count, never the player's inventory.</p>
  *
- * <p>Storage in the player's own tribute room gets the first line too: the room is saved without its apples
+ * <p>Storage in the player's own tribute room (on their death visit, or standing on the train) gets the first line
+ * too: the room is saved without its apples
  * ({@code portal.tribute.TributeRoomBlob}), so one put there is gone next run.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -69,7 +70,7 @@ public final class CosmicAppleDriftNotice {
         SharedCarriageRegistry.Instance inst = SharedCarriageLookup.byBlockPos(level, event.getPos());
         if (inst != null && !inst.isCulled()) {
             PENDING.put(player.getUUID(), new Pending(level.getGameTime(), MESSAGE_KEYS));
-        } else if (inOwnTributeRoom(level, event.getPos())) {
+        } else if (inOwnTributeRoom(level, player, event.getPos())) {
             // Tribute rooms keep no Cosmic Apples (portal.tribute.TributeRoomBlob): it goes in, but not into next run.
             PENDING.put(player.getUUID(), new Pending(level.getGameTime(), TRIBUTE_ROOM_KEYS));
         } else {
@@ -108,8 +109,14 @@ public final class CosmicAppleDriftNotice {
         }
     }
 
-    /** A block of a tribute room standing as its owner's own (not a stranger's, which is never saved). */
-    private static boolean inOwnTributeRoom(ServerLevel level, net.minecraft.core.BlockPos pos) {
+    /**
+     * A block of {@code player}'s own tribute room: on their death visit to it (where its chests open and what is put
+     * in them is saved), or standing on the train as their own (not a stranger's, which is never saved).
+     */
+    private static boolean inOwnTributeRoom(ServerLevel level, ServerPlayer player, net.minecraft.core.BlockPos pos) {
+        games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions.Session visit =
+            games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions.get(player.getUUID());
+        if (visit != null && visit.window().isInside(pos)) return true;
         games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.Standing room =
             games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.at(level.dimension(), pos);
         return room != null && !room.found();
