@@ -69,8 +69,10 @@ public final class GravityWalk {
 
     /** Start, keep or stop the gravity frame for this tick, and keep the world rotation in step with the roll. */
     public static void update(LocalPlayer player, boolean applies) {
+        double bodyBefore = easedBodyTheta(GravityBody.theta(player));
         advanceBody(GravityBody.theta(player));
         bodyStarted = true;
+        restOnGravitySide(player, bodyBefore, bodyTheta);
         double theta = applies ? GravityRoll.angleAt(player.getX()) : 0.0;
         if (theta == 0.0) {
             active = false;
@@ -115,6 +117,30 @@ public final class GravityWalk {
         return bodyStarted ? bodyTheta : raw;
     }
 
+    /**
+     * The body turned from {@code from} to {@code to} (the roll moved on, or the body is easing after a sudden
+     * change), so the hitbox changed size ({@link GravityBody#box}). Move the player so the box keeps the faces
+     * gravity presses it against and grows or shrinks only away from them: a box that grew into the wall it rests
+     * on would be inside it, where the game no longer stops it and the server keeps putting it back. A box sized
+     * by the roll alone (vanilla's bottom anchor) does exactly that the moment gravity leans toward a wall.
+     */
+    private static void restOnGravitySide(LocalPlayer player, double from, double to) {
+        if (from == to) return;
+        double w = player.getBbWidth(), h = player.getBbHeight();
+        Vec3 pos = player.position();
+        AABB a = GravityBody.box(pos, w, h, from);
+        AABB b = GravityBody.box(pos, w, h, to);
+        double[] g = GravityRoll.direction(to);
+        double dy = g[1] > 1e-6 ? a.maxY - b.maxY : 0.0;               // bottom stays put already
+        double dz = g[2] < -1e-6 ? a.minZ - b.minZ : g[2] > 1e-6 ? a.maxZ - b.maxZ : 0.0;
+        if (Math.abs(dy) < 1e-12 && Math.abs(dz) < 1e-12) return;
+        player.setPos(pos.x, pos.y + dy, pos.z + dz);
+        player.yo += dy;
+        player.zo += dz;
+        player.yOld += dy;
+        player.zOld += dz;
+    }
+
     private static boolean externallyTurned(LocalPlayer player) {
         return Math.abs(Mth.wrapDegrees(player.getYRot() - setYaw)) > 0.5f || Math.abs(player.getXRot() - setPitch) > 0.5f;
     }
@@ -156,7 +182,7 @@ public final class GravityWalk {
                 : SURFACE_FRICTION;
         float speed = grounded ? player.getSpeed() * (0.21600002f / (slip * slip * slip)) : 0.02f;
         double[] in = GravityFrame.toWorld(theta, inputX(input, speed, localYaw), 0.0, inputZ(input, speed, localYaw));
-        if (grounded) in = GravityFrame.alongSurface(in[0], in[1], in[2], onY, onZ);
+        if (grounded) in = GravityFrame.alongSurface(in[0], in[1], in[2], onY, ySide, onZ, zSide);
 
         Vec3 v = player.getDeltaMovement().add(in[0], in[1], in[2]);
         if (grounded && player.isShiftKeyDown()) v = sneakGuard(player, v);

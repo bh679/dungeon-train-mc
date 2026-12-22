@@ -8,6 +8,8 @@
   "mixins": [
     "LivingEntityDeadHealthGuardMixin",
     "EntityGravityBodyMixin",
+    "EntityGravityResizeMixin",
+    "PlayerGravityPoseFitMixin",
     "LivingEntityGravityStepMixin",
     "LootModifierManagerOrderMixin",
     "ChunkGeneratorSearchBudgetMixin",

@@ -125,12 +125,21 @@ final class GravityFrameTest {
     }
 
     @Test
-    @DisplayName("walking keys follow the surface stood on at full speed")
+    @DisplayName("walking keys follow the surface stood on, and walking into a wall in a corner walks up it")
     void walkAlongSurface() {
-        double[] w = GravityFrame.alongSurface(0.0, 0.05, 0.0866, true, false);
+        // on the floor only, keys tilted up off it walk along it at full speed
+        double[] w = GravityFrame.alongSurface(0.0, 0.05, -0.0866, true, -1, false, 0);
         assertEquals(0.0, w[1], EPS);
-        assertEquals(0.1, w[2], 1e-4);
-        double[] straight = GravityFrame.alongSurface(0.0, 0.1, 0.0, true, false);
-        assertEquals(0.1, straight[1], EPS, "walking straight at the surface is left alone");
+        assertEquals(-0.1, w[2], 1e-4);
+        // floor-and-left-wall corner at 45 degrees, facing the wall: up the wall
+        double[] up = GravityFrame.alongSurface(0.0, 0.0707, -0.0707, true, -1, true, -1);
+        assertEquals(0.1, up[1], 1e-4);
+        assertEquals(0.0, up[2], EPS);
+        // same corner, facing away from the wall: along the floor
+        double[] away = GravityFrame.alongSurface(0.0, -0.0707, 0.0707, true, -1, true, -1);
+        assertEquals(0.0, away[1], EPS);
+        assertEquals(0.1, away[2], 1e-4);
+        double[] straight = GravityFrame.alongSurface(0.0, -0.1, 0.0, true, -1, false, 0);
+        assertEquals(-0.1, straight[1], EPS, "walking straight at the surface is left alone");
     }
 }

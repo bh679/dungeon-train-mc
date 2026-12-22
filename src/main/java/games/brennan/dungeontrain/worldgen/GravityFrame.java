@@ -103,15 +103,32 @@ public final class GravityFrame {
     }
 
     /**
-     * Walking input moved onto the surfaces stood on: its part into them (along Y for {@code onY}, Z for
-     * {@code onZ}) taken out and the rest scaled back to full speed, so keys walk along a floor or wall rather
-     * than into or up off it. Unchanged when that leaves nothing (walking straight at the surface).
+     * Walking input moved onto the surfaces stood on, at full speed. {@code onY}/{@code onZ} say which surfaces
+     * are stood on (floor or ceiling, a wall) and {@code ySide}/{@code zSide} which way each lies (−1 / +1).
+     *
+     * <ul>
+     *   <li><b>Walking into a surface stood on</b> (in a corner, toward the wall): that surface is the one walked
+     *       along — its part of the input goes, the rest stays, even where that lifts off the other surface. So
+     *       walking at a wall in a floor-and-wall corner walks up the wall, the way the player faces.</li>
+     *   <li><b>Otherwise</b>: the parts that would lift off a surface stood on go, so keys walk along the floor
+     *       or wall rather than up off it.</li>
+     * </ul>
+     * Unchanged when that leaves nothing (walking straight at a single surface).
      */
-    public static double[] alongSurface(double x, double y, double z, boolean onY, boolean onZ) {
+    public static double[] alongSurface(double x, double y, double z, boolean onY, double ySide, boolean onZ, double zSide) {
         double len = Math.sqrt(x * x + y * y + z * z);
-        double ny = onY ? 0.0 : y, nz = onZ ? 0.0 : z;
+        if (len < 1e-9) return new double[] {x, y, z};
+        double intoY = onY ? y * ySide : 0.0, intoZ = onZ ? z * zSide : 0.0;
+        double ny = y, nz = z;
+        if (intoY > 1e-9 || intoZ > 1e-9) {
+            if (intoY >= intoZ) ny = 0.0;
+            else nz = 0.0;
+        } else {
+            if (onY && intoY < 0.0) ny = 0.0;
+            if (onZ && intoZ < 0.0) nz = 0.0;
+        }
         double l2 = Math.sqrt(x * x + ny * ny + nz * nz);
-        if (l2 < 1e-9 || len < 1e-9) return new double[] {x, y, z};
+        if (l2 < 1e-9) return new double[] {x, y, z};
         double k = len / l2;
         return new double[] {x * k, ny * k, nz * k};
     }
