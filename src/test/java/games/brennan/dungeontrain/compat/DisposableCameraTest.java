@@ -38,6 +38,15 @@ final class DisposableCameraTest {
     }
 
     @Test
+    @DisplayName("only a stamp later than now is from another world's clock")
+    void foreignClock() {
+        assertTrue(DisposableCamera.fromAnotherClock(5_000_000L, 1_000L));
+        assertFalse(DisposableCamera.fromAnotherClock(999L, 1_000L));
+        assertFalse(DisposableCamera.fromAnotherClock(1_000L, 1_000L));
+        assertFalse(DisposableCamera.fromAnotherClock(-1L, 1_000L));
+    }
+
+    @Test
     @DisplayName("print timer stamps read back, and are unset (-1) until written")
     void tickStamps() {
         ItemStack stack = new ItemStack(Items.STICK);
