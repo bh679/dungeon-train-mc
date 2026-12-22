@@ -527,7 +527,7 @@
    "id": "debuff-aura",
    "cls": "c9",
    "name": "Debuff Aura",
-   "desc": "Hostiles near you get debuffs drawn each life (Weakness, Slowness, Glowing, and Harm: Poison, Wither or Healing, whichever hurts): one at 1 block growing to 4 by rank 4, a second from rank 5, more debuffs and range with rank.",
+   "desc": "Hostiles near you get debuffs drawn each life (Weakness, Slowness, Glowing, and Harm: Poison, Wither or Healing, whichever hurts): one at 1 block growing to 4 by rank 4, a second from rank 5 (Glowing, never first, arrives at full range), more debuffs and range with rank.",
    "x": 597.7,
    "y": 432.6,
    "at3d": [
