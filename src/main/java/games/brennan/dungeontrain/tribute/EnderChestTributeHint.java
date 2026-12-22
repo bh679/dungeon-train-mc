@@ -9,16 +9,20 @@ import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Players from before perks had their Ender Chest emptied into their Tribute Chest by the tribute room
  * hopper, and then found it empty. When one of them opens an Ender Chest while their Tribute Chest holds
- * something, the client is told it may show a "?" saying where the old contents went
+ * something, the client is told it may show a "?" saying where the old contents went, and what is there
  * ({@code client.EnderChestTributeHintClient}, which shows it only while the chest is empty).
  *
  * <p>Never in Free Play: the rule ({@link LoseAllOnDeath#applies}) must hold, and Free Play's chest is never
@@ -45,13 +49,23 @@ public final class EnderChestTributeHint {
             boolean playedBefore = EnderChestOlderItems.playedBefore(EnderChestStore.file(player.getUUID())).orElse(false);
             if (!playedBefore) return;
             String key = TributeRoomKeys.keyFor(player.serverLevel(), player);
-            boolean tributeHasItems = TributeChestStore.DEFAULT.hasItems(player.getUUID(), key);
-            if (shouldSend(true, playedBefore, tributeHasItems)) {
-                PacketDistributor.sendToPlayer(player, new EnderChestTributeHintPacket(chest.containerId));
+            List<ItemStack> tributeItems = stacks(TributeChests.load(player.getUUID(), key, player.registryAccess()));
+            if (shouldSend(true, playedBefore, !tributeItems.isEmpty())) {
+                PacketDistributor.sendToPlayer(player, new EnderChestTributeHintPacket(chest.containerId, tributeItems));
             }
         } catch (RuntimeException e) {
             // Only a hint: never let it get in the way of opening the chest.
             LOGGER.warn("[DungeonTrain] Ender Chest hint for {} skipped: {}", player.getGameProfile().getName(), e.toString());
         }
+    }
+
+    /** The chest's non-empty stacks, in slot order: what the tooltip shows. */
+    static List<ItemStack> stacks(TributeChestContents contents) {
+        List<ItemStack> out = new ArrayList<>();
+        for (int slot = 0; slot < TributeChestStore.SIZE; slot++) {
+            ItemStack stack = contents.get(slot);
+            if (!stack.isEmpty()) out.add(stack.copy());
+        }
+        return List.copyOf(out);
     }
 }
