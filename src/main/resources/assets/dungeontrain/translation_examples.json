@@ -1205,6 +1205,52 @@
       ]
     }
   },
+  "gui.dungeontrain.loading.changelog.since": {
+    "1": {
+      "label": "the Dungeon Train version this computer last ran before this one",
+      "examples": [
+        "0.2665.0",
+        "1.2.0"
+      ]
+    },
+    "2": {
+      "label": "which change this is, counting from 1",
+      "examples": [
+        "3",
+        "1"
+      ]
+    },
+    "3": {
+      "label": "how many changes there are in all",
+      "examples": [
+        "14",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.loading.changelog.release": {
+    "1": {
+      "label": "the version number of the Dungeon Train release these changes came in",
+      "examples": [
+        "0.2671.0",
+        "1.2.0"
+      ]
+    },
+    "2": {
+      "label": "which change this is, counting from 1",
+      "examples": [
+        "3",
+        "1"
+      ]
+    },
+    "3": {
+      "label": "how many changes there are in all",
+      "examples": [
+        "14",
+        "2"
+      ]
+    }
+  },
   "chat.dungeontrain.update_notice": {
     "1": {
       "label": "the version number of the new Dungeon Train release",

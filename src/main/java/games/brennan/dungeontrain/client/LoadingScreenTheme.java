@@ -87,7 +87,7 @@ public final class LoadingScreenTheme {
         drawTitle(g, font, Component.translatable("gui.dungeontrain.loading.title"), cx, cy - 30, a * (1f - finish));
         drawFillingTrain(g, font, railLeft, railW, railY, progress, animNanos, a);
         drawPercent(g, font, progress, cx, cy + 34, a * (1f - finish));
-        drawTip(g, font, LoadingStories.currentLine(), cx, cy + 52, TIP_MAX_WIDTH, a);
+        drawStoryLine(g, font, cx, cy + 52, TIP_MAX_WIDTH, a);
     }
 
     /** Opaque gradient fill replacing the vanilla world blur/grid — never a flash of vanilla UI. */
@@ -160,6 +160,23 @@ public final class LoadingScreenTheme {
      * {@link LoadingStories} line and, on the first screen, the live
      * {@code BootstrapProgress} phase label.
      */
+    /**
+     * The story slot every loading screen shares: {@link LoadingStories#currentLine()}, with the
+     * changelog's small counter above it when the changelog has the line.
+     */
+    public static void drawStoryLine(GuiGraphics g, Font font, int cx, int y, int maxWidth, float alpha) {
+        Component line = LoadingStories.currentLine();
+        java.util.Optional<Component> header = LoadingStories.currentHeader();
+        if (header.isPresent()) {
+            int color = scaleAlpha(TIP_LABEL, alpha);
+            if (textVisible(color)) {
+                g.drawCenteredString(font, header.get(), cx, y, color);
+            }
+            y += font.lineHeight + 4;
+        }
+        drawTip(g, font, line, cx, y, maxWidth, alpha);
+    }
+
     public static void drawTip(GuiGraphics g, Font font, Component tip, int cx, int y, int maxWidth) {
         drawTip(g, font, tip, cx, y, maxWidth, 1.0f);
     }
