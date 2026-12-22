@@ -50506,6 +50506,171 @@
       "released": true,
       "released_in": "v0.2676.0",
       "released_at": "2026-12-22T13:14:21Z"
+    },
+    {
+      "id": "black-carriages-carry-ender-room",
+      "version": "0.2677.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "Black carriages hold the Ender Chest room",
+      "summary": "Every black carriage now has the Ender Chest room inside.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2680.0",
+      "released_at": "2026-12-22T14:05:10Z"
+    },
+    {
+      "id": "elytra-wind",
+      "version": "0.2679.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Elytras feel the wind",
+      "summary": "Gliding on an elytra now catches the wind out along the line. A crosswind drifts you sideways, a headwind slows you down and a tailwind carries you further.",
+      "highlights": [],
+      "pr": 3605,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2680.0",
+      "released_at": "2026-12-22T14:05:10Z"
+    },
+    {
+      "id": "loading-screen-changelog",
+      "version": "0.2680.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "What's new on the loading screen",
+      "summary": "A new Loading Changelog option in Options, General tab, shows what changed since the version you last played while the world loads. Use the arrows to read at your own pace, and play to carry on. On shows each change once, then the usual stories come back. Only shows the changelog every time.",
+      "highlights": [],
+      "pr": 3604,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2680.0",
+      "released_at": "2026-12-22T14:05:10Z"
+    },
+    {
+      "id": "stash-screen-first-run-only",
+      "version": "0.2678.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Leaving a run shows your Dungeon Chest",
+      "summary": "When you leave a run, the screen with your Dungeon Chest now only shows what you have. Stash your things in a Dungeon Chest on the train before you go. On your very first run you can still put things in from that screen.",
+      "highlights": [],
+      "pr": 3606,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2680.0",
+      "released_at": "2026-12-22T14:05:10Z"
+    },
+    {
+      "id": "debuff-aura-start-2",
+      "version": "0.2682.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Debuff Aura: bigger from the start",
+      "summary": "Debuff Aura now reaches 2 blocks from your first point, and its second debuff arrives at your third point, so all four debuffs and their level ups come sooner.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2683.0",
+      "released_at": "2026-12-22T15:47:52Z"
+    },
+    {
+      "id": "hide-editor-blocks-jei",
+      "version": "0.2683.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor",
+        "compatibility"
+      ],
+      "title": "Cleaner JEI list",
+      "summary": "Builder-only blocks no longer show up in JEI.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2683.0",
+      "released_at": "2026-12-22T15:47:52Z"
+    },
+    {
+      "id": "loading-screen-story-13",
+      "version": "0.2681.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "ui"
+      ],
+      "title": "New loading story",
+      "summary": "A new story for the loading screen.",
+      "highlights": [],
+      "pr": 3607,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2683.0",
+      "released_at": "2026-12-22T15:47:52Z"
+    },
+    {
+      "id": "stash-screen-only-what-you-could-lose",
+      "version": "0.2684.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Fewer stash reminders when you leave",
+      "summary": "When you leave a run, the Dungeon Chest reminder now only comes up for things you are carrying or keeping in your Ender Chest. Your Tribute Chest and the chests and shulker boxes in your room are kept anyway, so they no longer bring it up. When the reminder does show, they are still listed.",
+      "highlights": [],
+      "pr": 3610,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2683.0",
+      "released_at": "2026-12-22T15:47:52Z"
+    },
+    {
+      "id": "fair-play-update-2612b",
+      "version": "0.2685.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2686.0",
+      "released_at": "2026-12-22T16:54:42Z"
+    },
+    {
+      "id": "roman-room-no-pedestal",
+      "version": "0.2686.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Room tidy",
+      "summary": "Removed a stray pedestal from one of the rooms.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2686.0",
+      "released_at": "2026-12-22T16:54:42Z"
     }
   ]
 }

@@ -362,6 +362,7 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue CONFIRM_COUNTDOWNS;
     /** Chat line when a new Dungeon Train release lands mid-session — see {@code LiveUpdateNotice}. */
     public static final ModConfigSpec.BooleanValue UPDATE_NOTICE_CHAT;
+    public static final ModConfigSpec.EnumValue<LoadingChangelogMode> LOADING_CHANGELOG;
     public static final ModConfigSpec.BooleanValue EVENT_REMINDERS;
     /** Once-a-session boot card + chat line when the game has too little memory — see {@code LowMemoryNotice}. */
     public static final ModConfigSpec.BooleanValue LOW_MEMORY_NOTICE_CHAT;
@@ -563,6 +564,7 @@ public final class ClientDisplayConfig {
         RAGDOLL_KEY = pair.getLeft().ragdollKey;
         CONFIRM_COUNTDOWNS = pair.getLeft().confirmCountdowns;
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
+        LOADING_CHANGELOG = pair.getLeft().loadingChangelog;
         EVENT_REMINDERS = pair.getLeft().eventReminders;
         LOW_MEMORY_NOTICE_CHAT = pair.getLeft().lowMemoryNoticeChat;
         LOW_DISK_WARNING = pair.getLeft().lowDiskWarning;
@@ -1117,6 +1119,12 @@ public final class ClientDisplayConfig {
                          "announced, never the small automatic patch releases. Checks update.json on GitHub",
                          "every 10 minutes while you are in a world; nothing about you is sent. On by default.")
                 .define("updateNoticeChat", true);
+        ModConfigSpec.EnumValue<LoadingChangelogMode> loadingChangelog = b
+                .comment("What the loading screen's story line shows. OFF: the usual stories. ON: what changed since the",
+                         "version you last played on this computer, each change once, then the stories again. ONLY: the",
+                         "changelog on every loading screen, never the stories. The changelog is the one the Versions",
+                         "page downloads from GitHub at the title screen; without it the stories show. Default OFF.")
+                .defineEnum("loadingChangelog", LoadingChangelogMode.OFF);
         ModConfigSpec.BooleanValue eventReminders = b
                 .comment("Event reminders: chat lines 24 hours, 12 hours, 1 hour and 10 minutes before a community event on",
                          "dungeon.training/update, and when it starts. Synced to the server, which skips you when",
@@ -1236,7 +1244,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1808,6 +1816,17 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         UPDATE_NOTICE_CHAT.set(value);
         UPDATE_NOTICE_CHAT.save();
+    }
+
+    /** What the loading screen's story line shows. Pre-load, {@link LoadingChangelogMode#OFF}. */
+    public static LoadingChangelogMode getLoadingChangelogMode() {
+        return isLoaded() ? LOADING_CHANGELOG.get() : LoadingChangelogMode.OFF;
+    }
+
+    public static void setLoadingChangelogMode(LoadingChangelogMode value) {
+        if (!isLoaded() || value == null || LOADING_CHANGELOG.get() == value) return;
+        LOADING_CHANGELOG.set(value);
+        LOADING_CHANGELOG.save();
     }
 
     /**
@@ -2933,6 +2952,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue ragdollKey,
             ModConfigSpec.BooleanValue confirmCountdowns,
             ModConfigSpec.BooleanValue updateNoticeChat,
+            ModConfigSpec.EnumValue<LoadingChangelogMode> loadingChangelog,
             ModConfigSpec.BooleanValue eventReminders,
             ModConfigSpec.BooleanValue lowMemoryNoticeChat,
             ModConfigSpec.EnumValue<LowDiskWarningMode> lowDiskWarning,

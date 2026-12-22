@@ -33,6 +33,10 @@
               "name": "New Version Chat"
             },
             {
+              "id": "loading-changelog",
+              "name": "Loading Changelog"
+            },
+            {
               "id": "event-reminders",
               "name": "Event reminders"
             },

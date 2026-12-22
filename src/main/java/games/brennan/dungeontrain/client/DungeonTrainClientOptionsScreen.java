@@ -1220,6 +1220,18 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case UPDATE_NOTICE_CHAT -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isUpdateNoticeChatEnabled(),
                     ClientDisplayConfig::setUpdateNoticeChat), key + ".tip");
 
+            // What the loading screen's story line shows: stories, the changelog since the last
+            // version played here (once), or the changelog every time.
+            case LOADING_CHANGELOG -> Setting.of(
+                    CycleButton.<games.brennan.dungeontrain.config.LoadingChangelogMode>builder(m -> Component.translatable(
+                                    key + "." + m.name().toLowerCase(java.util.Locale.ROOT)))
+                            .withValues(games.brennan.dungeontrain.config.LoadingChangelogMode.values())
+                            .withInitialValue(ClientDisplayConfig.getLoadingChangelogMode())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, m) -> ClientDisplayConfig.setLoadingChangelogMode(m)),
+                    key + ".tip");
+
             // Community-event countdown lines. The server sends them, so a flip re-syncs it.
             case EVENT_REMINDERS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isEventReminders(), on -> {
                     ClientDisplayConfig.setEventReminders(on);

@@ -101,6 +101,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** Every way of taking an item comes through here, so the question is asked for all of them. */
     @Override
     protected void slotClicked(@Nullable Slot slot, int slotId, int button, ClickType type) {
+        if (!menu.movesItems()) return;
         int chestSlot = slot == null ? -1 : DungeonChestMenu.chestSlot(slot);
         boolean takes = type != ClickType.QUICK_CRAFT && type != ClickType.PICKUP_ALL && type != ClickType.CLONE;
         if (takes && chestSlot >= 0 && DungeonChestLevels.asksFirst(menu.price(chestSlot), menu.emeralds())) {
@@ -182,7 +183,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         forward.visible = menu.page() < menu.shownSets() - 1;
         // A clicked arrow keeps the focus, and with it the lit-up look.
         if (getFocused() instanceof PageButton && !minecraft.getLastInputType().isKeyboard()) setFocused(null);
-        if (!isLockedPage()) {
+        if (!isLockedPage() || !menu.movesItems()) {
             if (unlock != null) removeWidget(unlock);
             unlock = null;
             return;

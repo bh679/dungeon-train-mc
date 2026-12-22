@@ -1,14 +1,16 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.loadingnews.LoadingChangelog;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * The rotating story line shown on both loading screens — one of twelve short
+ * The rotating story line shown on both loading screens — one of thirteen short
  * verses (a fellow passenger's uncertain, musing take on the train, in the
  * voice established by {@code Faulthurst} — see
  * {@code narratives/random_books/musings_of_faulthurst.json}), picked once
@@ -17,10 +19,13 @@ import java.util.stream.IntStream;
  * {@link LoadingSequenceProgress} clock, not by load progress, so the story
  * keeps reading at a steady pace regardless of how fast the world loads, and
  * continues uninterrupted across the handoff between the two screens.
+ *
+ * <p>With the Loading Changelog setting on, {@link LoadingChangelog} takes this line over and the
+ * story only resumes, from its first line, once the changelog has had its turn.</p>
  */
 public final class LoadingStories {
 
-    private static final int[] STORY_LINE_COUNTS = { 11, 12, 16, 35, 30, 25, 29, 26, 47, 31, 21, 26 };
+    private static final int[] STORY_LINE_COUNTS = { 11, 12, 16, 35, 30, 25, 29, 26, 47, 31, 21, 26, 29 };
 
     private static final long MIN_LINE_MS = 1200;
     private static final long MAX_LINE_MS = 6000;
@@ -43,19 +48,34 @@ public final class LoadingStories {
             .collect(Collectors.toUnmodifiableList());
     }
 
-    /** The line to show right now for this login's picked story. Loops once the story finishes. */
+    /** The line to show right now: the changelog's when it has the line, else this login's story, looping. */
     public static Component currentLine() {
+        Optional<LoadingChangelog.Shown> changelog = LoadingChangelog.current();
+        if (changelog.isPresent()) return changelog.get().line();
         ensurePicked();
-        long elapsedMs = LoadingSequenceProgress.animNanos() / 1_000_000L;
+        long elapsedMs = storyElapsedMs();
         long t = totalMs <= 0 ? 0 : elapsedMs % totalMs;
         return Component.translatable(pickedKeys.get(indexForTime(t)));
     }
 
-    /** True once every line of the picked story has had its full time on screen (does not reset when it loops). */
+    /** The small counter above a changelog line ("New since v… · 3 of 14"); empty for a story line. */
+    public static Optional<Component> currentHeader() {
+        return LoadingChangelog.current().map(LoadingChangelog.Shown::header);
+    }
+
+    /**
+     * True once every line of the picked story has had its full time on screen (does not reset when
+     * it loops). With the changelog showing, once the change on screen has had its time instead.
+     */
     public static boolean isFinished() {
+        if (LoadingChangelog.activeThisLogin()) return LoadingChangelog.holdFinished();
         ensurePicked();
+        return storyElapsedMs() >= totalMs;
+    }
+
+    private static long storyElapsedMs() {
         long elapsedMs = LoadingSequenceProgress.animNanos() / 1_000_000L;
-        return elapsedMs >= totalMs;
+        return Math.max(0L, elapsedMs - LoadingChangelog.storyOffsetMs());
     }
 
     private static void ensurePicked() {
@@ -92,5 +112,6 @@ public final class LoadingStories {
         pickedKeys = null;
         cumulativeMs = null;
         totalMs = 0;
+        LoadingChangelog.reset();
     }
 }

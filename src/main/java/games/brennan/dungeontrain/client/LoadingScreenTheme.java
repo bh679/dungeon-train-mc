@@ -26,6 +26,8 @@ public final class LoadingScreenTheme {
     public static final int PCT = 0xFF7E828E;
     public static final int TIP_LABEL = 0xFF6E7280;
     public static final int TIP_TEXT = 0xFF9A9EAC;
+    /** The changelog's arrows while it plays: there, but quieter than the text. */
+    private static final int DIM_ARROW = 0xFF4A4D58;
 
     // Death-screen train palette (matches NarrativeDeathScreen.drawTrain).
     private static final int RAIL = 0xFF43454E;
@@ -87,7 +89,7 @@ public final class LoadingScreenTheme {
         drawTitle(g, font, Component.translatable("gui.dungeontrain.loading.title"), cx, cy - 30, a * (1f - finish));
         drawFillingTrain(g, font, railLeft, railW, railY, progress, animNanos, a);
         drawPercent(g, font, progress, cx, cy + 34, a * (1f - finish));
-        drawTip(g, font, LoadingStories.currentLine(), cx, cy + 52, TIP_MAX_WIDTH, a);
+        drawStoryLine(g, font, cx, cy + 52, TIP_MAX_WIDTH, a);
     }
 
     /** Opaque gradient fill replacing the vanilla world blur/grid — never a flash of vanilla UI. */
@@ -153,6 +155,31 @@ public final class LoadingScreenTheme {
         if (!textVisible(color)) return;
         String pct = (int) Math.round(Mth.clamp(progress, 0.0, 1.0) * 100.0) + "%";
         g.drawCenteredString(font, pct, cx, cy, color);
+    }
+
+    /**
+     * The story slot every loading screen shares: {@link LoadingStories#currentLine()}, with the
+     * changelog's small counter above it when the changelog has the line.
+     */
+    public static void drawStoryLine(GuiGraphics g, Font font, int cx, int y, int maxWidth, float alpha) {
+        java.util.Optional<games.brennan.dungeontrain.client.loadingnews.LoadingChangelog.Shown> shown =
+                games.brennan.dungeontrain.client.loadingnews.LoadingChangelog.current();
+        if (shown.isEmpty()) {
+            games.brennan.dungeontrain.client.loadingnews.ChangelogNav.clear();
+            drawTip(g, font, LoadingStories.currentLine(), cx, y, maxWidth, alpha);
+            return;
+        }
+        int labelColor = scaleAlpha(TIP_LABEL, alpha);
+        if (textVisible(labelColor)) {
+            g.drawCenteredString(font, shown.get().header(), cx, y, labelColor);
+        }
+        y += font.lineHeight + 4;
+        Component line = shown.get().line();
+        drawTip(g, font, line, cx, y, maxWidth, alpha);
+        int lines = font.getSplitter().splitLines(line, maxWidth, line.getStyle()).size();
+        games.brennan.dungeontrain.client.loadingnews.ChangelogNav.draw(g, cx, y, maxWidth,
+                lines * (font.lineHeight + 2), shown.get().paused(),
+                scaleAlpha(DIM_ARROW, alpha), scaleAlpha(TIP_TEXT, alpha));
     }
 
     /**

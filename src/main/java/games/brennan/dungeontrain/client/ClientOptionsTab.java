@@ -126,6 +126,8 @@ public enum ClientOptionsTab {
         CONFIRM_COUNTDOWNS("gui.dungeontrain.options.confirm_countdowns"),
         /** "Dungeon Train X is out" chat line when a release lands mid-session. */
         UPDATE_NOTICE_CHAT("gui.dungeontrain.options.update_notice_chat"),
+        /** The changelog in place of the loading screen's story — see {@code loadingnews.LoadingChangelog}. */
+        LOADING_CHANGELOG("gui.dungeontrain.options.loading_changelog"),
         /** Chat countdown before community events — see {@code EventCountdownTicker}. Synced to the server. */
         EVENT_REMINDERS("gui.dungeontrain.options.event_reminders"),
         /** Once-a-session "give Minecraft more memory" boot card + chat line — see {@code LowMemoryNotice}. */
@@ -467,6 +469,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.BOOK_AUTHOR_CHAT);
                 rows.add(Row.SHARE_TRIBUTE_ROOM);
                 rows.add(Row.UPDATE_NOTICE_CHAT);
+                rows.add(Row.LOADING_CHANGELOG);
                 rows.add(Row.EVENT_REMINDERS);
                 rows.add(Row.PROTECT_OWN_PETS);
                 rows.add(Row.CONFIRM_COUNTDOWNS);

@@ -26,7 +26,7 @@ opens `http://127.0.0.1:8796`, which shows:
 
 In game, **F3 + 8** opens the wind panel: start X, how far past it you are, the stage there, the wind now and
 the wind the streaks show (2 s ahead by default), whether you are exposed (or why not), and a 10 s graph of wind / shown /
-push applied. `airFactor` multiplies the push on players and mobs while they are off the ground.
+push applied. `airFactor` multiplies the push on players and mobs while they are off the ground; `elytraFactor` multiplies it again while gliding on an elytra.
 
 Units: push is blocks/tick² at multiplier 1. A grounded player settles at about 2.2× that in blocks/tick
-(walking is about 0.22), airborne about 11×.
+(walking is about 0.22), airborne about 11×, gliding about 100× (so `elytraFactor` keeps it small).
