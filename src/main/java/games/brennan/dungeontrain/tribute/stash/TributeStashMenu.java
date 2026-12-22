@@ -85,7 +85,9 @@ public final class TributeStashMenu extends DungeonChestMenu {
         if (!kept.spill().isEmpty()) return false; // handed over as the chest itself is opened
         StashSources found = StashSources.find(player);
         StashSources shown = found.shownIn(room, kept.items());
-        if (!StashOffer.shouldAsk(kept.items(), kept.emeralds(), shown.stacks())) {
+        // Judged on everything found, not only what fits on the screen, so room chests never crowd out what is on you.
+        List<StashSources.Source> foundIn = found.items().stream().map(StashSources.Item::source).toList();
+        if (!StashOffer.shouldAsk(kept.items(), kept.emeralds(), foundIn, found.stacks())) {
             found.close(player);
             return false;
         }
