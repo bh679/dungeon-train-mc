@@ -1770,6 +1770,7 @@
       "block.dungeontrain.tribute_chest",
       "container.dungeontrain.tribute_chest",
       "gui.dungeontrain.tribute_chest.help",
+      "gui.dungeontrain.tribute_chest.available_from",
       "chat.dungeontrain.tribute_chest.not_yours",
       "chat.dungeontrain.tribute_chest.run_only",
       "chat.dungeontrain.tribute_chest.deposit_only",
