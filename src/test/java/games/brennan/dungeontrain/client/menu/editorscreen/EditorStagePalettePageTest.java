@@ -39,7 +39,7 @@ final class EditorStagePalettePageTest {
         int colours = rows.size() - 5;
         assertEquals(EditorStagePalettePage.Kind.HEADING, rows.get(colours).kind(), "Colours heading");
         int woodCells = rows.subList(8, colours).stream().mapToInt(r -> r.names().size()).sum();
-        assertEquals(14, woodCells, "the whole wood set");
+        assertEquals(18, woodCells, "the whole wood set, furniture and shelf included");
         List<EditorStagePalettePage.Row> colourRows = rows.subList(colours + 1, rows.size());
         for (EditorStagePalettePage.Row r : colourRows) {
             assertEquals(EditorStagePalettePage.Kind.LABELLED, r.kind(), r.text());
@@ -51,7 +51,7 @@ final class EditorStagePalettePageTest {
         assertEquals(List.of("stage_glass_primary", "stage_glass_secondary"), colourRows.get(2).names());
         assertEquals(List.of("stage_glass_pane_primary", "stage_glass_pane_secondary"), colourRows.get(3).names());
         int all = rows.stream().mapToInt(r -> r.names().size()).sum();
-        assertEquals(10 + 7 + 14 + 11, all);
+        assertEquals(10 + 7 + 18 + 11, all);
     }
 
     @Test

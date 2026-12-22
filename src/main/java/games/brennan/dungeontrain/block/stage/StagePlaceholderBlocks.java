@@ -31,7 +31,9 @@ import java.util.Locale;
  * {@link StoneKind}s) resolved through its {@link StageStoneFamily}, and six colour slots
  * ({@code stage_terracotta_<role>} / {@code stage_concrete_<role>} for the {@link #COLOUR_ROLES})
  * read straight from the stage's author-chosen colours, plus two stained glass, two stained glass
- * pane and one glazed terracotta slot in the stage's {@link StageAccentColour}s. Each placeholder
+ * pane and one glazed terracotta slot in the stage's {@link StageAccentColour}s, the Stage Pedestal, and
+ * the {@link #FURNITURE}: BetterNether / BetterEnd's chair, taburet and bar stool and VanillaBackport's shelf
+ * in the stage's wood ({@link StageWoodFamily#furniture}, {@link StageWoodFamily#shelf}). Each placeholder
  * extends the matching vanilla base class so builders orient it normally and the block-state
  * properties carry over on swap via {@link StageBlockReplacer#transfer}.</p>
  *
@@ -53,6 +55,9 @@ public final class StagePlaceholderBlocks {
 
     /** The Stage Pedestal's registry name: a BetterEnd pedestal of the stage's stone, holding one loot item. */
     public static final String PEDESTAL = "stage_pedestal";
+
+    /** The furniture and shelf placeholders: carriage set only, after the pedestal (no Track Stage twins). */
+    public static final List<String> FURNITURE = List.of("stage_chair", "stage_taburet", "stage_bar_stool", "stage_shelf");
 
     /** Colour-slot roles, in palette slot order (0 primary, 1 secondary, 2 background). */
     public static final List<String> COLOUR_ROLES = PlaceholderBlockSet.COLOUR_ROLES;

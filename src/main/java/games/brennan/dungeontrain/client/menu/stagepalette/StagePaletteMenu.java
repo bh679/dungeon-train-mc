@@ -50,7 +50,8 @@ public final class StagePaletteMenu {
     public enum Column {
         BLOCK("block"), STAIRS("stairs"), SLAB("slab"), WALL("wall"), BUTTON("button"), PLATE("plate"), PEDESTAL("pedestal"),
         FENCE("fence"), GATE("gate"), DOOR("door"), TRAPDOOR("trapdoor"), LOG("log"),
-        STRIPPED_LOG("stripped_log"), WOOD("wood"), STRIPPED_WOOD("stripped_wood"), LEAVES("leaves");
+        STRIPPED_LOG("stripped_log"), WOOD("wood"), STRIPPED_WOOD("stripped_wood"), LEAVES("leaves"),
+        CHAIR("chair"), TABURET("taburet"), BAR_STOOL("bar_stool"), SHELF("shelf");
 
         private final String key;
 
@@ -157,6 +158,10 @@ public final class StagePaletteMenu {
         wood.put(Column.WOOD, "stage_wood");
         wood.put(Column.STRIPPED_WOOD, "stage_stripped_wood");
         wood.put(Column.LEAVES, "stage_leaves");
+        wood.put(Column.CHAIR, "stage_chair");
+        wood.put(Column.TABURET, "stage_taburet");
+        wood.put(Column.BAR_STOOL, "stage_bar_stool");
+        wood.put(Column.SHELF, "stage_shelf");
         rows.add(Row.family(RowGroup.WOOD, CellKind.WOOD_HEADER, wood));
         rows.add(Row.family(RowGroup.STONE, CellKind.STONE_HEADER, Map.of()));
         for (StoneKind kind : StoneKind.values()) {
