@@ -17,7 +17,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * "Share My Tribute Room": whether other players may meet this player's tribute rooms on their trains. On by default.
  *
  * <p>The relay is told at once, with a proof of the account, and again on the next join if it couldn't be. Until it has
- * been told, a change is remembered as {@code tributeRoomShareTold}.</p>
+ * been told, a change is remembered per account ({@link TributeRoomShareTold}): several accounts can play from one game
+ * folder, and each has its own rooms on the relay.</p>
  */
 public final class TributeRoomShareClient {
 
@@ -35,21 +36,27 @@ public final class TributeRoomShareClient {
         // With internet features off nothing is sent; the answer waits for a join with them on.
         if (!games.brennan.discordpresence.config.DiscordPresenceClientConfig.isGranted()) return;
         boolean share = isOn();
-        if (share == ClientDisplayConfig.isTributeRoomShareTold() || !SENDING.compareAndSet(false, true)) return;
+        String uuid = Minecraft.getInstance().getUser().getProfileId().toString().replace("-", "");
+        java.util.List<String> told = TributeRoomShareTold.seeded(ClientDisplayConfig.tributeRoomShareToldBy(), uuid,
+            ClientDisplayConfig.isTributeRoomShareTold());
+        ClientDisplayConfig.setTributeRoomShareToldBy(told);
+        if (!TributeRoomShareTold.needsTelling(told, uuid, share)) return;
+        if (!SENDING.compareAndSet(false, true)) return;
         String base = DungeonTrain.relayBaseUrl();
         JsonObject body = new JsonObject();
-        body.addProperty("uuid", Minecraft.getInstance().getUser().getProfileId().toString().replace("-", ""));
+        body.addProperty("uuid", uuid);
         body.addProperty("share", share);
         // The proof is a Mojang round trip.
         CompletableFuture.supplyAsync(() -> JsonParser.parseString(BackupProof.withProof(body.toString(), base)).getAsJsonObject())
             .thenCompose(TributeRoomClient::share)
-            .whenComplete((told, error) -> Minecraft.getInstance().execute(() -> {
+            .whenComplete((ok, error) -> Minecraft.getInstance().execute(() -> {
                 SENDING.set(false);
-                if (error != null || !Boolean.TRUE.equals(told)) {
+                if (error != null || !Boolean.TRUE.equals(ok)) {
                     LOGGER.info("[DungeonTrain] Share My Tribute Room ({}) not told to the relay yet; tried again at the next join", share);
                     return;
                 }
-                ClientDisplayConfig.setTributeRoomShareTold(share);
+                ClientDisplayConfig.setTributeRoomShareToldBy(
+                    TributeRoomShareTold.with(ClientDisplayConfig.tributeRoomShareToldBy(), uuid, share));
                 if (share != isOn()) sync(); // flipped again meanwhile
             }));
     }

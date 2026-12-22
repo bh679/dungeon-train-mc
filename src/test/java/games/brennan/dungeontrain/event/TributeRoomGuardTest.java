@@ -97,4 +97,28 @@ class TributeRoomGuardTest {
         assertTrue(frameDenied(false, false, false, true, false), "somebody else's death visit");
         assertFalse(frameDenied(false, false, false, false, false), "the editor, and frames outside tribute rooms");
     }
+
+    @Test
+    void lookOnlyRoomsLetYouWalkThroughAndReadOnly() {
+        assertTrue(TributeRoomGuard.passage(Blocks.OAK_DOOR.defaultBlockState()));
+        assertTrue(TributeRoomGuard.passage(Blocks.SPRUCE_TRAPDOOR.defaultBlockState()));
+        assertTrue(TributeRoomGuard.passage(Blocks.BIRCH_FENCE_GATE.defaultBlockState()));
+        for (var block : new net.minecraft.world.level.block.Block[] {Blocks.FLOWER_POT, Blocks.POTTED_POPPY, Blocks.COMPOSTER,
+                Blocks.LAVA_CAULDRON, Blocks.SWEET_BERRY_BUSH, Blocks.BEEHIVE, Blocks.CAKE, Blocks.CANDLE, Blocks.NOTE_BLOCK,
+                Blocks.CHISELED_BOOKSHELF, Blocks.DECORATED_POT, Blocks.CRAFTING_TABLE, Blocks.CHEST, Blocks.LEVER,
+                Blocks.STONE_BUTTON, Blocks.RED_BED, Blocks.LECTERN}) {
+            var state = block.defaultBlockState();
+            assertFalse(TributeRoomGuard.blockUseAllowed(TributeRoomGuard.passage(state), TributeRoomGuard.readsLectern(state)),
+                block.toString());
+        }
+        var withBook = Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK, true);
+        assertTrue(TributeRoomGuard.readsLectern(withBook));
+        assertFalse(TributeRoomGuard.readsLectern(Blocks.LECTERN.defaultBlockState()), "an empty lectern takes a book: refused");
+    }
+
+    @Test
+    void anItemOnlyActsInALookOnlyRoomToPlaceBlocks() {
+        assertTrue(TributeRoomGuard.itemUseAllowed(true));
+        assertFalse(TributeRoomGuard.itemUseAllowed(false));
+    }
 }

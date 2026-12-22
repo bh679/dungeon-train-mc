@@ -90,7 +90,8 @@ public final class TributeRoomPlacement {
         games.brennan.dungeontrain.world.DungeonTrainWorldData data = games.brennan.dungeontrain.world.DungeonTrainWorldData.get(level);
         if (data.tributeRoomPicks().containsKey(pairKey)) {
             TributeRoomBlob kept = FoundTributeRooms.standing(level, pairKey);
-            return kept != null && kept.matches(size) ? kept : null;
+            // Still picked: this pair's answer stands. Let go of just now (Kid mode): it draws again below.
+            if (data.tributeRoomPicks().containsKey(pairKey)) return kept != null && kept.matches(size) ? kept : null;
         }
         TributeRoomBlob drawn = TributeRoomLottery.isStranger(level.getSeed(), pairKey, localRooms)
             ? FoundTributeRooms.take(level, pairKey, key, size) : null;
