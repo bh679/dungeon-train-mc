@@ -50103,6 +50103,92 @@
       "released": true,
       "released_in": "v0.2652.0",
       "released_at": "2026-12-21T12:58:42Z"
+    },
+    {
+      "id": "black-carriages-steady-spacing",
+      "version": "0.2654.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "balance"
+      ],
+      "title": "Steadier black carriages",
+      "summary": "Black carriages now turn up at a steady pace: never two within two carriage groups, and never more than ten groups without one.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2657.0",
+      "released_at": "2026-12-22T08:34:02Z"
+    },
+    {
+      "id": "editor-rooms-bar-lounge-kitchen",
+      "version": "0.2657.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "loot",
+        "balance"
+      ],
+      "title": "New carriage rooms",
+      "summary": "Nine new rooms can now turn up on the train, and some of their shelves come stocked. Trial vault rooms turn up a little more often.",
+      "highlights": [],
+      "pr": 3579,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2657.0",
+      "released_at": "2026-12-22T08:34:02Z"
+    },
+    {
+      "id": "editor-weight-undo",
+      "version": "0.2653.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Undo weight changes in the editor",
+      "summary": "Changed a weight in the Train Editor by mistake? Ctrl+Z (Cmd+Z on Mac) now puts it back, and Ctrl+Y brings it back again.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2657.0",
+      "released_at": "2026-12-22T08:34:02Z"
+    },
+    {
+      "id": "reset-perks-needs-my-books",
+      "version": "0.2656.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Reset perks comes later",
+      "summary": "The Archive Bot's Reset perks program now opens once you have unlocked My books. If you already have it, you keep it.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2657.0",
+      "released_at": "2026-12-22T08:34:02Z",
+      "pr": 3583
+    },
+    {
+      "id": "tribute-chest-available-from-carriage",
+      "version": "0.2655.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "ui"
+      ],
+      "title": "Tribute Chest shows when items come out without a key",
+      "summary": "Hover an item in your Tribute Chest to see the first carriage whose Tribute Vault will give it to you without a Trial Key.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2657.0",
+      "released_at": "2026-12-22T08:34:02Z"
     }
   ]
 }
