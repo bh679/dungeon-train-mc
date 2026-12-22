@@ -50448,6 +50448,64 @@
       "released": true,
       "released_in": "v0.2673.0",
       "released_at": "2026-12-22T12:38:56Z"
+    },
+    {
+      "id": "book-of-day-author-ping",
+      "version": "0.2675.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books",
+        "ui"
+      ],
+      "title": "Book of the Day tags its writer",
+      "summary": "Linked your Discord? When a book you wrote is picked as Book of the Day, you now get tagged on the post.",
+      "highlights": [
+        "New \"Book of the Day\" switch in Options, Account tab"
+      ],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2676.0",
+      "released_at": "2026-12-22T13:14:21Z",
+      "pr": 3601
+    },
+    {
+      "id": "dungeon-chest-green-key-spot",
+      "version": "0.2676.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Green key spot appears when you find one",
+      "summary": "The Dungeon Chest no longer shows a spot for green keys until you find your first one. From then on the spot is there for good.",
+      "highlights": [],
+      "pr": 3602,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2676.0",
+      "released_at": "2026-12-22T13:14:21Z"
+    },
+    {
+      "id": "stage-furniture-shelves",
+      "version": "0.2674.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Train editor: chairs, stools and shelves",
+      "summary": "Builders can furnish their carriages with chairs, stools, bar stools and shelves that match each stage's wood.",
+      "highlights": [
+        "New Stage Chair, Stage Stool, Stage Bar Stool and Stage Shelf blocks.",
+        "Every stage gets them, each in its own wood."
+      ],
+      "pr": 3599,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2676.0",
+      "released_at": "2026-12-22T13:14:21Z"
     }
   ]
 }
