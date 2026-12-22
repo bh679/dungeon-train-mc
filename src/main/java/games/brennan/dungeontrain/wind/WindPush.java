@@ -32,6 +32,11 @@ public final class WindPush {
      */
     static final double TAPER = 0.25;
     /**
+     * {@link #MAX_DOWNWIND_SPEED} for a glider: above normal elytra glide speed, so a tailwind still carries you
+     * along, but below rocket speed, so it never adds to a boost.
+     */
+    static final double MAX_GLIDE_DOWNWIND_SPEED = 1.6;
+    /**
      * Speed along X or Z (blocks/tick) under which Minecraft treats a living thing as standing still: it zeroes
      * each axis below this every tick, so a smaller push never moves it.
      */
@@ -69,6 +74,7 @@ public final class WindPush {
     public static double accel(Entity e, WindSample w, WindProfile profile, double extra) {
         double wind = w.strength() * extra;
         if (e instanceof LivingEntity living && !living.onGround()) wind *= profile.airFactor();
+        if (gliding(e)) wind *= profile.elytraFactor();
         double mass = mass(e);
         if (e.onGround()) wind -= profile.weight().threshold(mass);
         if (wind <= 0.0) return 0.0;
@@ -101,7 +107,7 @@ public final class WindPush {
      */
     public static double apply(Entity e, WindSample w, WindProfile profile, double extra) {
         if (ProjectilePush.stuck(e)) return 0.0;
-        double a = accel(e, w, profile, extra) * taper(e.getDeltaMovement(), w);
+        double a = accel(e, w, profile, extra) * taper(e.getDeltaMovement(), w, gliding(e));
         if (a <= 0.0) return 0.0;
         Vec3 v = e.getDeltaMovement();
         e.setDeltaMovement(v.x + w.dirX() * a, v.y, v.z + w.dirZ() * a);
@@ -109,9 +115,18 @@ public final class WindPush {
         return a;
     }
 
-    /** 1 well under the downwind cap, easing to 0 across the last {@link #TAPER} of it. */
-    static double taper(Vec3 v, WindSample w) {
+    /** Whether {@code e} is gliding on an elytra. */
+    public static boolean gliding(Entity e) {
+        return e instanceof LivingEntity living && living.isFallFlying();
+    }
+
+    /**
+     * 1 well under the downwind cap ({@link #MAX_GLIDE_DOWNWIND_SPEED} while gliding), easing to 0 across the last
+     * {@link #TAPER} of it.
+     */
+    static double taper(Vec3 v, WindSample w, boolean gliding) {
+        double cap = gliding ? MAX_GLIDE_DOWNWIND_SPEED : MAX_DOWNWIND_SPEED;
         double downwind = v.x * w.dirX() + v.z * w.dirZ();
-        return Math.max(0.0, Math.min(1.0, (MAX_DOWNWIND_SPEED - downwind) / TAPER));
+        return Math.max(0.0, Math.min(1.0, (cap - downwind) / TAPER));
     }
 }
