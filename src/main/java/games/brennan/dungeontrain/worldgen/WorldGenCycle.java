@@ -2107,6 +2107,43 @@ public record WorldGenCycle(long startX, int owGap,
         return layout == null ? 0 : runAt(worldX);
     }
 
+    /**
+     * Progress {@code 0..1} through the upside-down occurrence at {@code worldX}, measured from where the
+     * world flips (the band's first block) to the middle of its Reassembly, or {@code -1} outside that
+     * span. Base coordinates, so the same on every doubling run. Drives {@link GravityRoll}.
+     */
+    public double upsideDownRollFraction(double worldX) {
+        int x = (int) Math.floor(worldX);
+        long local = spanLocal(CycleLayout.Type.UPSIDE_DOWN, x);
+        if (local < 0L) return -1.0;
+        long span = udBandLenAt(x) + udExitFadeLenAt(x) / 2L;
+        if (span <= 0L || local > span) return -1.0;
+        // a base step is 2^run world blocks on later runs: add the part of it already travelled, so the
+        // fraction moves smoothly with the train instead of in 2^run-block steps
+        double sub = 0.0;
+        if (layout != null) {
+            long low = runLowX(x);
+            if (low != Long.MIN_VALUE) {
+                int k = runAt(x);
+                sub = ((worldX - low) / (double) (1L << k)) - ((x - low) >> k);
+            }
+        }
+        return Math.min(1.0, (local + sub) / span);
+    }
+
+    /**
+     * Progress past the end of the roll span (the Reassembly's middle) in blocks of base coordinate, or
+     * {@code -1} when {@code worldX} is not in the Reassembly's second half. Used to fade the wind back in.
+     */
+    public long upsideDownRollAfter(int worldX) {
+        long local = spanLocal(CycleLayout.Type.UPSIDE_DOWN, worldX);
+        if (local < 0L) return -1L;
+        long span = udBandLenAt(worldX) + udExitFadeLenAt(worldX) / 2L;
+        long after = local - span;
+        long end = udBandLenAt(worldX) + udExitFadeLenAt(worldX);
+        return (after <= 0L || local >= end) ? -1L : after;
+    }
+
     /** World X of base coordinate {@code u} in forward doubling run {@code k} (layout only). */
     public long worldXOfBase(int k, long u) {
         return startX + CycleLayout.runStart(k, layout.period()) + (u << k);

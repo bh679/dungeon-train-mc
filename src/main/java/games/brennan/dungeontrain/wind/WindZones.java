@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.config.SpheresProgressionConfig;
 import games.brennan.dungeontrain.worldgen.NetherBandBiomes;
 import games.brennan.dungeontrain.worldgen.BandSky;
+import games.brennan.dungeontrain.worldgen.GravityRoll;
 import games.brennan.dungeontrain.worldgen.SunkZone;
 import games.brennan.dungeontrain.worldgen.legacy.LegacyBandKind;
 import games.brennan.dungeontrain.worldgen.legacy.LegacyBands;
@@ -25,6 +26,8 @@ import net.minecraft.world.level.biome.Biomes;
  *       ({@link #spheresVoidAt}).</li>
  *   <li><b>Under a Nether sky</b> — no wind ({@link #NETHER_FACTOR}), fading with the sky; where any is left
  *       the streaks turn orange.</li>
+ *   <li><b>While gravity rolls</b> (the upside-down band from lap 2 on, to the middle of its Reassembly) — no
+ *       wind; it comes back over {@link GravityRoll#WIND_RETURN_BLOCKS} after ({@link GravityRoll#windCut}).</li>
  *   <li><b>Riding high</b> over the sunk approach to the Amplified band and the Amplified band itself — 1.5x
  *       wind ({@link #HIGH_UP_FACTOR}).</li>
  *   <li><b>Over the sky islands</b> (Caves of Chaos, Skylands, Floating) — calmer, slower, gappier wind
@@ -67,7 +70,8 @@ public final class WindZones {
         double nether = nether(cycle, x);
         double spheres = spheresVoid(cycle, x);
         double high = isHighUp(cycle, x) ? HIGH_UP_FACTOR : 1.0;
-        return (1.0 - end) * (1.0 - (1.0 - NETHER_FACTOR) * nether) * (1.0 - spheres) * high;
+        double roll = GravityRoll.windCut(cycle, x);
+        return (1.0 - end) * (1.0 - (1.0 - NETHER_FACTOR) * nether) * (1.0 - spheres) * (1.0 - roll) * high;
     }
 
     /**

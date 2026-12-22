@@ -54,6 +54,11 @@ public final class ClientUpsideDownBand {
         bedrockY = Integer.MIN_VALUE;
     }
 
+    /** True once the server has said this world starts with a train (its bands exist). */
+    public static boolean startsWithTrain() {
+        return startsWithTrain;
+    }
+
     /**
      * Upside-down atmosphere intensity {@code t} in {@code [0,1]} at a world-X: 0 outside the band
      * (or when the band is disabled / this world has no train), ramping to 1 across the mirrored core.
