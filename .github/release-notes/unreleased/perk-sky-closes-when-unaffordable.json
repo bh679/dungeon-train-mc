@@ -7,7 +7,7 @@
     "ui"
   ],
   "title": "Perks sky closes when you can't buy more",
-  "summary": "The perks sky now closes as soon as the points you have left can't pay for another perk, instead of staying open until every last point is gone.",
+  "summary": "The perks sky now closes as soon as the points you have left can't pay for another perk.",
   "highlights": [],
   "date": "2026-12-22",
   "released": false,
