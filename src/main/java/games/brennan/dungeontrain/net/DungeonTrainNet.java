@@ -28,7 +28,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "268"; // 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
+    public static final String PROTOCOL_VERSION = "269"; // 269: the Tribute Chest says what carriage items come out without a key. 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
 
     private DungeonTrainNet() {}
 
@@ -46,6 +46,7 @@ public final class DungeonTrainNet {
         registrar.playToServer(ConsignmentActionPacket.TYPE, ConsignmentActionPacket.STREAM_CODEC, ConsignmentActionPacket::handle);
         registrar.playToClient(VariantHoverPacket.TYPE, VariantHoverPacket.STREAM_CODEC, VariantHoverPacket::handle);
         registrar.playToClient(CarriageIndexPacket.TYPE, CarriageIndexPacket.STREAM_CODEC, CarriageIndexPacket::handle);
+        registrar.playToClient(TributeChestAvailabilityPacket.TYPE, TributeChestAvailabilityPacket.STREAM_CODEC, TributeChestAvailabilityPacket::handle);
         registrar.playToClient(OpenArchivePacket.TYPE, OpenArchivePacket.STREAM_CODEC, OpenArchivePacket::handle);
         registrar.playToClient(CloseArchivePacket.TYPE, CloseArchivePacket.STREAM_CODEC, CloseArchivePacket::handle);
         registrar.playToServer(ArchiveClosedPacket.TYPE, ArchiveClosedPacket.STREAM_CODEC, ArchiveClosedPacket::handle);

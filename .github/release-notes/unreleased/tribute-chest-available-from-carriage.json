@@ -1,0 +1,17 @@
+{
+  "id": "tribute-chest-available-from-carriage",
+  "version": "0.2654.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "ui"
+  ],
+  "title": "Tribute Chest shows when items come out without a key",
+  "summary": "Hover an item in your Tribute Chest to see the first carriage whose Tribute Vault will give it to you without a Trial Key.",
+  "highlights": [],
+  "date": "2026-12-22",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
