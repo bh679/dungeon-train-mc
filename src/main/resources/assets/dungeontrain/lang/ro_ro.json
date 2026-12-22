@@ -4827,7 +4827,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": "Te împiedică să-ți rănești propriile animale îmblânzite. Pumnii, loviturile circulare și săgețile le ocolesc. Exploziile le rănesc în continuare, la fel ca alți jucători și mobii.",
   "gui.dungeontrain.options.share_tribute_room": "Distribuie camera mea de tribut",
   "gui.dungeontrain.options.share_tribute_room.hint": "Alții o pot găsi în trenul lor",
-  "gui.dungeontrain.options.share_tribute_room.tip": "Alți jucători pot da peste camera ta de tribut în propriile trenuri. Nu văd niciodată ce ai în cufere, iar fotografiile sunt verificate înainte. Dezactivat, camerele tale sunt scoase.",
+  "gui.dungeontrain.options.share_tribute_room.tip": "Alți jucători pot da peste camera ta de tribut în propriile trenuri. Nu văd niciodată ce ai în cufere, iar fotografiile sunt verificate înainte. Dezactivat, camerele tale sunt scoase de îndată ce funcțiile de internet sunt pornite.",
   "gui.dungeontrain.options.confirm_countdowns": "Numărători la confirmare",
   "gui.dungeontrain.options.confirm_countdowns.hint": "Așteaptă înainte să poți încheia o tură",
   "gui.dungeontrain.options.confirm_countdowns.tip": "Face ca butoanele roșii care îți încheie tura sau te fac să-ți pierzi obiectele să aștepte câteva secunde, ca să nu le apeși din greșeală. Oprește opțiunea ca să le folosești imediat.",

@@ -195,4 +195,22 @@ class FoundTributeRoomsTest {
         assertEquals("Alex was slain by Zombie", blob.reportMessage());
         assertEquals(7, LastDeathReports.decode(blob.report(), registries).mobKills());
     }
+
+    @Test
+    void kidModeShowsOnlyRoomsDrawnKidSafe() {
+        assertTrue(FoundTributeRooms.shows(true, true));
+        assertFalse(FoundTributeRooms.shows(false, true), "drawn for grown-ups, Kid mode on since");
+        assertTrue(FoundTributeRooms.shows(false, false));
+        assertTrue(FoundTributeRooms.shows(true, false));
+    }
+
+    @Test
+    void whetherARoomWasDrawnKidSafeIsKeptInTheWorld(@TempDir Path dir) {
+        FoundTributeRooms.Found kidSafe = FoundTributeRooms.open(drawn(room(leaky()), Map.of()), "hard", SIZE, registries, true).orElseThrow();
+        FoundTributeRooms.write(dir, kidSafe);
+        assertTrue(FoundTributeRooms.readAll(dir, Set.of(7)).get(7).kidSafe());
+        FoundTributeRooms.Found grownUp = FoundTributeRooms.open(drawn(room(leaky()), Map.of()), "hard", SIZE, registries).orElseThrow();
+        FoundTributeRooms.write(dir, grownUp);
+        assertFalse(FoundTributeRooms.readAll(dir, Set.of(7)).get(7).kidSafe());
+    }
 }

@@ -3,30 +3,29 @@ package games.brennan.dungeontrain.event;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.PhotographFrameBlock;
 import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
-import games.brennan.dungeontrain.compat.photo.PhotoFrameBlockPlacer;
-import games.brennan.dungeontrain.compat.vista.TvBlocks;
+import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
-import io.github.mortuusars.exposure.world.item.PhotographFrameItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
-import net.minecraft.world.item.ArmorStandItem;
-import net.minecraft.world.item.HangingEntityItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -37,6 +36,7 @@ import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 
@@ -45,7 +45,7 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *
  * <ul>
  *   <li><b>On the live train</b> (a pair that rolled somebody's room, {@link TributeRoomRegistry}): look
- *       only. Nobody breaks, places, pours, takes from a chest or knocks a frame down (nor does an
+ *       only. Nobody breaks, places, pours, uses a block (doors and reading a lectern aside) or knocks a frame down (nor does an
  *       arrow, blast, fire or mob) — except that its
  *       owner may place blocks into its empty space and take out again the ones they placed, never what
  *       was already there. A photo frame is the same: its photo is the owner's to hang, turn or take out
@@ -232,15 +232,44 @@ public final class TributeRoomGuard {
         refuse(player, pos, false);
     }
 
-    /** A photo frame going up as Exposure's entity (on a floor or ceiling, or a wall with no room), not as blocks. */
-    private static boolean hangsFrameEntity(ServerLevel level, ServerPlayer player, PlayerInteractEvent.RightClickBlock event) {
-        return event.getItemStack().getItem() instanceof PhotographFrameItem && event.getFace() != null
-            && !PhotoFrameBlockPlacer.hangsAsBlock(level, player, event.getItemStack(), event.getPos(), event.getFace());
+    /**
+     * Whether a right-click may reach the block itself in a look-only room: only to walk through (a door,
+     * trapdoor or gate) or to read a lectern's book. Pure. Everything else a block does on a click can
+     * change the room or hand something out of it: a flower pot's plant, a full composter, a cauldron's
+     * lava, berries, honey, a chest.
+     */
+    static boolean blockUseAllowed(boolean passage, boolean readsLectern) {
+        return passage || readsLectern;
+    }
+
+    /** Whether the held item may act on a block in a look-only room: only to place blocks, which the place rules judge. Pure. */
+    static boolean itemUseAllowed(boolean placesBlocks) {
+        return placesBlocks;
+    }
+
+    /** A door, trapdoor or gate: the way through the room. */
+    static boolean passage(BlockState state) {
+        var block = state.getBlock();
+        return block instanceof net.minecraft.world.level.block.DoorBlock || block instanceof net.minecraft.world.level.block.TrapDoorBlock
+            || block instanceof net.minecraft.world.level.block.FenceGateBlock
+            || state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS) || state.is(BlockTags.FENCE_GATES);
+    }
+
+    /** A lectern with a book to read; a story lectern always shows its story. */
+    static boolean readsLectern(BlockState state) {
+        return state.getBlock() instanceof NarrativeLecternBlock
+            || (state.getBlock() instanceof LecternBlock && state.getValue(LecternBlock.HAS_BOOK));
+    }
+
+    /** Whether {@code pos} is a live room, or another player's visit: look-only for {@code player}. */
+    public static boolean isLookOnly(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        return !quiet() && lookOnly(level, player, pos);
     }
 
     /**
-     * Opening a chest, barrel, furnace, hopper — any block that holds items — is taking from it. Hanging a
-     * frame or painting, or standing up an armour stand, adds decor the room never saves.
+     * Look-only means a right-click changes nothing: the block does nothing ({@link #blockUseAllowed}) and the
+     * item in hand does nothing to it ({@link #itemUseAllowed}). Placing a block is let through to the place
+     * rules, which let the owner build into their own room's empty space. Photo frames have their own rule.
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
@@ -248,15 +277,22 @@ public final class TributeRoomGuard {
         BlockPos pos = event.getPos();
         if (!lookOnly(level, player, pos)) return;
         BlockState state = level.getBlockState(pos);
-        boolean container = state.hasBlockEntity() && level.getBlockEntity(pos) instanceof Container;
-        boolean decorItem = event.getItemStack().getItem() instanceof HangingEntityItem
-            || event.getItemStack().getItem() instanceof ArmorStandItem
-            || hangsFrameEntity(level, player, event);
-        if (!container && !decorItem && !TvBlocks.isTelevision(state)) return;
-        event.setCanceled(true);
-        // The client has already spent the item it thought it hung; give it back what the player still holds.
-        if (decorItem) player.inventoryMenu.sendAllDataToRemote();
-        refuse(player, pos, false);
+        if (state.getBlock() instanceof PhotographFrameBlock) return; // onUseFrame
+        ItemStack held = event.getItemStack();
+        boolean block = blockUseAllowed(passage(state), readsLectern(state));
+        boolean item = itemUseAllowed(held.getItem() instanceof BlockItem);
+        if (block && item) return;
+        if (!block && !item) {
+            event.setCanceled(true);
+        } else if (!block) {
+            event.setUseBlock(TriState.FALSE);
+        } else {
+            event.setUseItem(TriState.FALSE);
+        }
+        // The client may already have spent what it used, or picked up what it thought the block gave (a pot's
+        // plant): put its inventory back to what the player really holds.
+        if (!block || (!item && !held.isEmpty())) player.inventoryMenu.sendAllDataToRemote();
+        if (!block) refuse(player, pos, false);
     }
 
     /** Pouring a bucket into the room: the block it would land in is in the room. */

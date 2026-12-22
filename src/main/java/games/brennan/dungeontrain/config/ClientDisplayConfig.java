@@ -354,6 +354,8 @@ public final class ClientDisplayConfig {
     /** Whether other players may meet this player's tribute rooms, and what the relay was last told ({@code TributeRoomShareClient}). */
     public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARED;
     public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARE_TOLD;
+    /** The same, per account ({@code TributeRoomShareTold}); the flag above is read only until this has an entry. */
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> TRIBUTE_ROOM_SHARE_TOLD_BY;
     /** Sable: Ragdolls' own "Ragdoll" key. Off (unassigned) by default — see {@code client.RagdollKeybindDefault}. */
     public static final ModConfigSpec.BooleanValue RAGDOLL_KEY;
     /** The wait on the red buttons that end a run or lose items. See {@link #isConfirmCountdowns()}. */
@@ -557,6 +559,7 @@ public final class ClientDisplayConfig {
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
         TRIBUTE_ROOM_SHARED = pair.getLeft().tributeRoomShared;
         TRIBUTE_ROOM_SHARE_TOLD = pair.getLeft().tributeRoomShareTold;
+        TRIBUTE_ROOM_SHARE_TOLD_BY = pair.getLeft().tributeRoomShareToldBy;
         RAGDOLL_KEY = pair.getLeft().ragdollKey;
         CONFIRM_COUNTDOWNS = pair.getLeft().confirmCountdowns;
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
@@ -1087,6 +1090,10 @@ public final class ClientDisplayConfig {
         ModConfigSpec.BooleanValue tributeRoomShareTold = b
                 .comment("What the server was last told about the setting above. Kept by the game.")
                 .define("shareMyTributeRoomTold", true);
+        ModConfigSpec.ConfigValue<List<? extends String>> tributeRoomShareToldBy = b
+                .comment("What the server was last told about the setting above, per account. Kept by the game.")
+                .defineListAllowEmpty("shareMyTributeRoomToldBy", () -> List.<String>of(), () -> "",
+                        o -> o instanceof String);
         b.pop();
 
         b.push("ragdoll");
@@ -1229,7 +1236,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, tributeRoomShared, tributeRoomShareTold, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1750,10 +1757,15 @@ public final class ClientDisplayConfig {
         return !isLoaded() || TRIBUTE_ROOM_SHARE_TOLD.get();
     }
 
-    public static void setTributeRoomShareTold(boolean value) {
-        if (!isLoaded()) return;
-        TRIBUTE_ROOM_SHARE_TOLD.set(value);
-        TRIBUTE_ROOM_SHARE_TOLD.save();
+    /** What the relay was last told, per account ({@code TributeRoomShareTold}); empty pre-load. */
+    public static List<String> tributeRoomShareToldBy() {
+        return isLoaded() ? List.copyOf(TRIBUTE_ROOM_SHARE_TOLD_BY.get()) : List.of();
+    }
+
+    public static void setTributeRoomShareToldBy(List<String> entries) {
+        if (!isLoaded() || tributeRoomShareToldBy().equals(entries)) return;
+        TRIBUTE_ROOM_SHARE_TOLD_BY.set(List.copyOf(entries));
+        TRIBUTE_ROOM_SHARE_TOLD_BY.save();
     }
 
     /** Is Sable: Ragdolls' self-ragdoll key on? Off by default; unloaded reads as off. */
@@ -2917,6 +2929,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue protectOwnPets,
             ModConfigSpec.BooleanValue tributeRoomShared,
             ModConfigSpec.BooleanValue tributeRoomShareTold,
+            ModConfigSpec.ConfigValue<List<? extends String>> tributeRoomShareToldBy,
             ModConfigSpec.BooleanValue ragdollKey,
             ModConfigSpec.BooleanValue confirmCountdowns,
             ModConfigSpec.BooleanValue updateNoticeChat,
