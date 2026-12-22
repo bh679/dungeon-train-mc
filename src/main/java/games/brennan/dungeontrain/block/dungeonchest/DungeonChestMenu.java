@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
 import com.mojang.datafixers.util.Pair;
+import games.brennan.dungeontrain.advancement.GreenKeyReveal;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.player.DungeonChestStore;
@@ -58,8 +59,11 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     /** Menu button: buy the next set. A button below it turns to that page. */
     public static final int BUY_BUTTON = 100;
 
-    /** Synced numbers besides the count: the sets owned and shown. */
-    private static final int SETS = 0, SHOWN = 1, STATE_PARTS = 2;
+    /** Synced numbers besides the count: the sets owned and shown, and 1 once the green key spot shows. */
+    private static final int SETS = 0, SHOWN = 1, GREEN_KEY = 2, STATE_PARTS = 3;
+
+    /** The green key's slot: hidden until the player's first green key ({@link GreenKeyReveal}). */
+    public static final int GREEN_KEY_SLOT = DungeonChestSlots.FIRST_KEY_SLOT + 2;
 
     /** A price travels as two 16-bit data slots, and so does a carriage. */
     private static final int NUMBER_PARTS = 2;
@@ -231,6 +235,11 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         return DungeonChestSets.clamp(state.get(SETS));
     }
 
+    /** Whether the green key spot shows: the player has found a green key, in this life or any other. */
+    public boolean showsGreenKey() {
+        return state.get(GREEN_KEY) != 0;
+    }
+
     /** How many pages there are to turn: the sets they have, and the next one once it shows. */
     public int shownSets() {
         return Math.max(sets(), DungeonChestSets.clamp(state.get(SHOWN)));
@@ -266,6 +275,11 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         int level = DifficultyProgression.playerTier(player);
         boolean visiting = TributeRoomVisitSessions.isVisiting(player.getUUID());
         state.set(SHOWN, DungeonChestSets.shown(sets(), shownSets(), contents(chest), emeralds));
+        // Never hidden again once shown; a chest that already holds a green key (stored before the spot was
+        // hidden) shows it too.
+        if (!showsGreenKey() && (GreenKeyReveal.hasFound(player) || !chest.getItem(GREEN_KEY_SLOT).isEmpty())) {
+            state.set(GREEN_KEY, 1);
+        }
         for (int i = 0; i < CHEST_SLOTS; i++) {
             ItemStack stack = chest.getItem(i);
             String putIn = tolls.lives().get(i);
@@ -647,12 +661,14 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
         @Override
         public boolean isActive() {
+            if (chestIndex == GREEN_KEY_SLOT && !menu.showsGreenKey()) return false;
             int set = DungeonChestSlots.set(chestIndex);
             return set < 0 || set == menu.page && set < menu.sets();
         }
 
         @Override
         public boolean mayPlace(ItemStack stack) {
+            if (chestIndex == GREEN_KEY_SLOT && !menu.showsGreenKey()) return false;
             return DungeonChestSlots.set(chestIndex) < menu.sets() && DungeonChestSlots.accepts(chestIndex, stack);
         }
 
