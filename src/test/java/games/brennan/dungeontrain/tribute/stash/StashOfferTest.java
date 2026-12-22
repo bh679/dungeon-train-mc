@@ -92,4 +92,18 @@ final class StashOfferTest {
         assertFalse(StashOffer.isFirstEverRun(1, false), "abandoned the second run");
         assertFalse(StashOffer.isFirstEverRun(2, true), "died in the second run");
     }
+
+    @Test
+    @DisplayName("only items on you or in the Ender Chest ask; the Tribute Chest and room chests are kept anyway")
+    void asksOnlyForItemsAtRisk() {
+        List<ItemStack> outside = of(Items.EMERALD, Items.IRON_SWORD);
+        for (StashSources.Source kept : List.of(StashSources.Source.TRIBUTE_CHEST, StashSources.Source.OTHER_CHESTS)) {
+            assertFalse(StashOffer.shouldAsk(empty(), 0, List.of(kept, kept), outside), kept.toString());
+        }
+        for (StashSources.Source atRisk : List.of(StashSources.Source.ON_YOU, StashSources.Source.ENDER_CHEST)) {
+            assertTrue(StashOffer.shouldAsk(empty(), 0, List.of(StashSources.Source.OTHER_CHESTS, atRisk), outside), atRisk.toString());
+        }
+        assertFalse(StashOffer.shouldAsk(empty(), 0, List.of(StashSources.Source.OTHER_CHESTS, StashSources.Source.ON_YOU),
+            of(Items.EMERALD, Items.DIRT)), "only dirt on you");
+    }
 }
