@@ -224,8 +224,12 @@ public final class GravityWalk {
 
     /** Steps a sneaking move is cut back by while it would leave a surface, as vanilla's edge guard does. */
     private static final double SNEAK_STEP = 0.05;
-    /** How far past a surface the sneak guard looks for it. */
-    private static final double SNEAK_PROBE = 0.05;
+    /**
+     * How far past a surface the sneak guard looks for it: a step's height, as vanilla's guard looks down. Much
+     * thinner and Sable never reports the train's deck under it (its test needs a real overlap), so sneaking on
+     * the train froze in place.
+     */
+    private static final double SNEAK_PROBE = 0.6;
 
     /**
      * Sneaking keeps the player on the surfaces they stand on, whichever way gravity points: the move along
