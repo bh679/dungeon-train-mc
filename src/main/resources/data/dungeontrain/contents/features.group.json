@@ -190,20 +190,20 @@
     },
     {
       "id": "trialvault",
-      "weight": 9
+      "weight": 8
     },
     {
       "id": "trailvault2",
-      "weight": 6,
+      "weight": 5,
       "stage": "copper"
     },
     {
       "id": "trialvault3",
-      "weight": 5
+      "weight": 4
     },
     {
       "id": "trailvault4",
-      "weight": 7
+      "weight": 6
     },
     {
       "id": "farmy",
