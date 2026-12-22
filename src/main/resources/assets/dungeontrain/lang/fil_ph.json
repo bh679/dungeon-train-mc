@@ -7216,6 +7216,8 @@
   "gui.dungeontrain.perks.aura.debuff.all": "+1 bloke sa lahat",
   "gui.dungeontrain.perks.aura.debuff.level": "isang level %s",
   "gui.dungeontrain.perks.aura.debuff.unknown": "Isang debuff",
+  "gui.dungeontrain.perks.aura.effect.harm": "Pinsala",
+  "gui.dungeontrain.perks.aura.effect.harm.desc": "Lason, Wither o Paggaling, alinman ang nakakasakit",
   "gui.dungeontrain.perks.enchant_group.1": "Protection",
   "gui.dungeontrain.perks.enchant_group.2": "Efficiency",
   "gui.dungeontrain.perks.enchant_group.3": "Luck",
