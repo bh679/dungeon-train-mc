@@ -51,7 +51,7 @@ public record WindProfile(boolean enabled, double headingDeg, double sneakFactor
     public static final int DEFAULT_REVERSE_BAND_SHIFT = 7;
 
     /** Default {@link #elytraFactor} when the file leaves it out. */
-    public static final double DEFAULT_ELYTRA_FACTOR = 0.75;
+    public static final double DEFAULT_ELYTRA_FACTOR = 1.0;
 
     public WindProfile(boolean enabled, double headingDeg, double sneakFactor, double airFactor,
                        int visualLeadTicks, Multipliers multipliers, Weight weight, Curves curves) {
