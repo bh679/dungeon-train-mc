@@ -134,6 +134,14 @@ public final class ThirdPartyMixinTargets {
                         "(Ljava/lang/String;Ljava/util/function/BiConsumer;)V"))),
             Map.of(), "BCLib's world-patch backup prompt shows when opening an older Dungeon Train world", false)),
 
+        Map.entry(MIXIN_PACKAGE + "bclib.BclibChairStampSeatMixin", new Spec(
+            Map.of("org.betterx.bclib.furniture.block.AbstractChair", List.of(
+                invokes("onPlace", "org/betterx/bclib/furniture/block/AbstractChair", "createEntity",
+                        "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;"
+                        + "Lnet/minecraft/core/BlockPos;)Lorg/betterx/bclib/furniture/entity/EntityChair;"))),
+            Map.of(), "chairs DT builds spawn their seat early, as before, and sitting in one can drop a player "
+                    + "through the floor", false)),
+
         // ── BetterEnd ────────────────────────────────────────────────────────────────────────────
         Map.entry(MIXIN_PACKAGE + "betterend.BetterEndChorusCosmeticMixin", new Spec(
             Map.of(BE + "generator.GeneratorOptions", List.of(method("changeChorusPlant", "()Z"))),
