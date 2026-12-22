@@ -56,4 +56,21 @@ class LoseAllOnDeathTest {
         assertEquals(0, LoseAllOnDeath.whatStays(chest, true, Optional.empty()).keptCount(), "visited, never noted");
         assertEquals(0, LoseAllOnDeath.whatStays(chest, false, Optional.of(Entry.RELEASED)).keptCount(), "visited before");
     }
+
+    @Test
+    @DisplayName("Played before perks: decided once from older notes, then set by a chest first noted full")
+    void playedBeforeNow() {
+        Optional<Boolean> never = Optional.empty();
+        assertEquals(Optional.of(true), LoseAllOnDeath.playedBeforeNow(never, true, true, false), "noted under perks before");
+        assertEquals(Optional.of(true), LoseAllOnDeath.playedBeforeNow(never, false, false, true), "first note finds items");
+        assertEquals(Optional.of(false), LoseAllOnDeath.playedBeforeNow(never, false, false, false), "new player, empty chest");
+        assertEquals(Optional.of(false), LoseAllOnDeath.playedBeforeNow(never, false, true, true),
+            "a chest noted before says nothing new");
+        assertEquals(Optional.of(true), LoseAllOnDeath.playedBeforeNow(Optional.of(false), true, false, true),
+            "another chest first noted full");
+        assertEquals(Optional.empty(), LoseAllOnDeath.playedBeforeNow(Optional.of(false), true, true, true),
+            "items added since the note are not from before");
+        assertEquals(Optional.empty(), LoseAllOnDeath.playedBeforeNow(Optional.of(false), false, false, false));
+        assertEquals(Optional.empty(), LoseAllOnDeath.playedBeforeNow(Optional.of(true), false, false, false), "never unset");
+    }
 }

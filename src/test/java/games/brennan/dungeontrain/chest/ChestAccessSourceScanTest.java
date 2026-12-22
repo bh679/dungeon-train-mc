@@ -45,7 +45,7 @@ final class ChestAccessSourceScanTest {
         // Readers.
         Map.entry("backup/PlayerBackupEvents.java", 2),
         Map.entry("event/LiveEyeLootResolver.java", 1), Map.entry("player/FreePlayEnderChestMenu.java", 1),
-        Map.entry("portal/tribute/TributeVisitChest.java", 1),
+        Map.entry("portal/tribute/TributeVisitChest.java", 1), Map.entry("tribute/EnderChestTributeHint.java", 1),
         // Slots on an open screen, which the guard watches like the chest's own.
         Map.entry("tribute/stash/StashSources.java", 1),
         // The accessor, and a dev command that puts the slot it borrows back before it returns.
