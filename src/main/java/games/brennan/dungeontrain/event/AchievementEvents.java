@@ -66,6 +66,8 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import games.brennan.dungeonperks.perks.PerksGate;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
@@ -191,13 +193,15 @@ public final class AchievementEvents {
      * <p>{@link ChestBlock} covers both regular and trapped chests (in vanilla 1.21.1
      * {@code TrappedChestBlock extends ChestBlock}). {@link EnderChestBlock} does NOT extend it and
      * is deliberately out — an ender chest is the player's own, and only disqualifies "Contained
-     * Loop". Decorated pots are out too: vases have always been fair game for this streak.</p>
+     * Loop". Decorated pots are out too: vases have always been fair game for this streak.
+     * The {@link DungeonChestBlock} is in: opening one counts as opening a chest, even though it
+     * holds the player's own gear (it never feeds the unique-chest streak, having no world loot).</p>
      *
      * <p>Shared by the open path ({@link #onRightClickBlock}) and the break path
      * ({@link #onBlockBreak}) so the two can never drift apart on what counts as loot.</p>
      */
     static boolean isLootContainer(Block block) {
-        return block instanceof ChestBlock || block instanceof BarrelBlock;
+        return block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof DungeonChestBlock;
     }
 
     @SubscribeEvent
@@ -225,6 +229,9 @@ public final class AchievementEvents {
         // Skip the "sneaking-with-block-to-place" case so adjacent placements
         // don't get counted as chest opens.
         if (player.isShiftKeyDown() && event.getItemStack().getItem() instanceof BlockItem) return;
+        // A Dungeon Chest only opens where perks are on (DungeonChestBlock#useWithoutItem); a click
+        // that opens nothing is not a chest open.
+        if (block instanceof DungeonChestBlock && (!PerksGate.isOn(player) || player.isSpectator())) return;
         // Debounce duplicate-fire on the same pos within a short window.
         UUID uuid = player.getUUID();
         long tick = event.getLevel().getGameTime();
