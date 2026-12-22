@@ -2634,6 +2634,7 @@
   "block.dungeontrain.tribute_chest": "Peti Upeti",
   "container.dungeontrain.tribute_chest": "Peti Upeti",
   "gui.dungeontrain.tribute_chest.help": "Brankas Upeti di kereta mengambil isinya dari peti ini",
+  "gui.dungeontrain.tribute_chest.available_from": "Tersedia mulai gerbong %s",
   "chat.dungeontrain.tribute_chest.not_yours": "Peti ini bukan milikmu",
   "chat.dungeontrain.tribute_chest.run_only": "Dari sini kamu hanya bisa mengambil kembali barang yang kamu masukkan di permainan ini",
   "chat.dungeontrain.tribute_chest.deposit_only": "Dari sini kamu hanya bisa memasukkan barang",

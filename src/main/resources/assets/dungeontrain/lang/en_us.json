@@ -3248,6 +3248,7 @@
   "block.dungeontrain.tribute_chest": "Tribute Chest",
   "container.dungeontrain.tribute_chest": "Tribute Chest",
   "gui.dungeontrain.tribute_chest.help": "Tribute Vaults on the train source from this chest",
+  "gui.dungeontrain.tribute_chest.available_from": "Available from carriage %s",
   "chat.dungeontrain.tribute_chest.not_yours": "This chest isn't yours",
   "chat.dungeontrain.tribute_chest.run_only": "From here you can only take back what you put in this run",
   "chat.dungeontrain.tribute_chest.deposit_only": "From here you can only put items in",

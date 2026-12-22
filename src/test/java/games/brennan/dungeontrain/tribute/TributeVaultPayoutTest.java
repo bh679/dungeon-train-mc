@@ -31,6 +31,21 @@ class TributeVaultPayoutTest {
     }
 
     @Test
+    void keylessCarriageIsTheFirstVaultWhosePlainCapCoversTheItem() {
+        assertEquals(0, TributeVaultPayout.keylessCarriage(1));
+        assertEquals(0, TributeVaultPayout.keylessCarriage(50 * 16));
+        assertEquals(5, TributeVaultPayout.keylessCarriage(50 * 16 + 1));
+        assertEquals(5, TributeVaultPayout.keylessCarriage(52 * 16));
+        assertEquals(10, TributeVaultPayout.keylessCarriage(52 * 16 + 1));
+        assertEquals(1000, TributeVaultPayout.keylessCarriage(450 * 16));
+        for (long v = 1; v < 20_000; v += 37) {
+            int d = TributeVaultPayout.keylessCarriage(v);
+            assertTrue(TributeVaultPayout.capSixteenths(d, false) >= v);
+            if (d > 0) assertTrue(TributeVaultPayout.capSixteenths(d - 1, false) < v);
+        }
+    }
+
+    @Test
     void drawNeverPassesTheCapAndSplitsStacks() {
         List<TributeVaultPayout.Slot> slots = List.of(
             new TributeVaultPayout.Slot(0, 64, 16),   // 64 emeralds' worth

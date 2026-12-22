@@ -61,7 +61,7 @@ public enum ArchiveProgram {
             case LEADERBOARDS -> List.of(MY_STATS);
             case MY_BOOKS -> List.of(LEADERBOARDS);
             case MY_READS -> List.of(MY_BOOKS);
-            case RESET_PERKS -> List.of(LIFE_STATS);
+            case RESET_PERKS -> List.of(MY_BOOKS);
             case WIKI -> List.of(MY_READS);
             case ARCHIVE -> List.of(WIKI);
             case BOARD -> List.of(ARCHIVE);

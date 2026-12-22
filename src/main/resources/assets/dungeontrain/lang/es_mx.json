@@ -2685,6 +2685,7 @@
   "block.dungeontrain.tribute_chest": "Cofre de tributo",
   "container.dungeontrain.tribute_chest": "Cofre de tributo",
   "gui.dungeontrain.tribute_chest.help": "Las bóvedas de tributo del tren se nutren de este cofre",
+  "gui.dungeontrain.tribute_chest.available_from": "Disponible desde el vagón %s",
   "chat.dungeontrain.tribute_chest.not_yours": "Este cofre no es tuyo",
   "chat.dungeontrain.tribute_chest.run_only": "Desde aquí solo puedes recuperar lo que metiste en esta partida",
   "chat.dungeontrain.tribute_chest.deposit_only": "Desde aquí solo puedes meter objetos",

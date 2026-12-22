@@ -2634,6 +2634,7 @@
   "block.dungeontrain.tribute_chest": "貢ぎ物のチェスト",
   "container.dungeontrain.tribute_chest": "貢ぎ物のチェスト",
   "gui.dungeontrain.tribute_chest.help": "列車の貢ぎ物の金庫は、このチェストから中身を取り出す",
+  "gui.dungeontrain.tribute_chest.available_from": "%s号車から入手可能",
   "chat.dungeontrain.tribute_chest.not_yours": "これはあなたのチェストではありません",
   "chat.dungeontrain.tribute_chest.run_only": "ここでは今回のランで入れたものしか取り出せません",
   "chat.dungeontrain.tribute_chest.deposit_only": "ここではアイテムを入れることしかできません",

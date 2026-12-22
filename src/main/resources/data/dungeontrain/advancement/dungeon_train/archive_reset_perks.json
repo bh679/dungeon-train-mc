@@ -1,5 +1,5 @@
 {
-  "parent": "dungeontrain:dungeon_train/archive_life_stats",
+  "parent": "dungeontrain:dungeon_train/archive_my_books",
   "display": {
     "icon": {
       "id": "dungeontrain:cosmic_apple"

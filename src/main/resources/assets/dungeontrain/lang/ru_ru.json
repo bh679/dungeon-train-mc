@@ -2741,6 +2741,7 @@
   "block.dungeontrain.tribute_chest": "Сундук дани",
   "container.dungeontrain.tribute_chest": "Сундук дани",
   "gui.dungeontrain.tribute_chest.help": "Хранилища дани в поезде берут предметы из этого сундука",
+  "gui.dungeontrain.tribute_chest.available_from": "Доступно с вагона %s",
   "chat.dungeontrain.tribute_chest.not_yours": "Это не ваш сундук",
   "chat.dungeontrain.tribute_chest.run_only": "Отсюда можно забрать только то, что вы положили в этом забеге",
   "chat.dungeontrain.tribute_chest.deposit_only": "Отсюда можно только класть предметы",

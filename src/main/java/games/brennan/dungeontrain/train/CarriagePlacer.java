@@ -1567,8 +1567,10 @@ public final class CarriagePlacer {
     public static CarriageVariant enclosedVariantForIndex(int i, CarriageGenerationConfig config, GateContext gateCtx) {
         CarriageVariant v = variantForIndex(i, config, CarriageWeights.current(), gateCtx);
         if (!isAnyFlatbed(v)) return v;
+        CarriageVariant black = plannedBlack(i, config, CarriageWeights.current(), gateCtx);
+        if (black != null) return black;
         List<CarriageVariant> pool =
-            filterOutFlatbed(filterOutPortal(CarriageVariantRegistry.allVariants()));
+            filterOutFlatbed(filterOutBlack(filterOutPortal(CarriageVariantRegistry.allVariants())));
         if (pool.isEmpty()) return v; // fallback to whatever variantForIndex gave
         return weightedSeededPick(config.seed(), i, pool, CarriageWeights.current(), gateCtx);
     }
@@ -1609,21 +1611,30 @@ public final class CarriagePlacer {
         // asked. Filtered structurally rather than left to a weight of 0: LOOPING ignores weights
         // entirely and would cycle a corridor into the train, and the weights now carry the split
         // between the two corridor kinds so they can no longer be zero.
-        List<CarriageVariant> variants = filterOutPortal(CarriageVariantRegistry.allVariants());
-        if (variants.isEmpty()) {
+        List<CarriageVariant> allVariants = filterOutPortal(CarriageVariantRegistry.allVariants());
+        // Black carriages are spaced by BlackCarriagePlan, never by the weighted draw.
+        List<CarriageVariant> variants = config.mode() == CarriageGenerationMode.LOOPING
+            ? allVariants : filterOutBlack(allVariants);
+        if (variants.isEmpty()) variants = allVariants;
+        if (allVariants.isEmpty()) {
             // Defensive: registry should always have the four built-ins, but
             // if tests clear() it we still need a well-defined answer.
             return FLATBED_VARIANT;
         }
         return switch (config.mode()) {
             case LOOPING -> variants.get(Math.floorMod(i, variants.size()));
-            case RANDOM -> weightedSeededPick(config.seed(), i, variants, weights, gateCtx);
+            case RANDOM -> {
+                CarriageVariant black = plannedBlack(i, config, weights, gateCtx);
+                yield black != null ? black : weightedSeededPick(config.seed(), i, variants, weights, gateCtx);
+            }
             case RANDOM_GROUPED -> {
                 int cycleLen = config.groupSize() + 1;
                 int pos = Math.floorMod(i, cycleLen);
                 if (pos == config.groupSize()) {
                     yield FLATBED_VARIANT;
                 }
+                CarriageVariant black = plannedBlack(i, config, weights, gateCtx);
+                if (black != null) yield black;
                 List<CarriageVariant> nonFlatbed = filterOutFlatbed(variants);
                 if (nonFlatbed.isEmpty()) {
                     // Only the flatbed registered — no meaningful "group member"
@@ -1650,6 +1661,50 @@ public final class CarriagePlacer {
             out.add(v);
         }
         return out;
+    }
+
+    /** The pool without the black carriage, which only {@link BlackCarriagePlan} places. */
+    private static List<CarriageVariant> filterOutBlack(List<CarriageVariant> variants) {
+        List<CarriageVariant> out = new ArrayList<>(variants.size());
+        for (CarriageVariant v : variants) {
+            if (BlackCarriagePlan.VARIANT_ID.equals(v.id())) continue;
+            out.add(v);
+        }
+        return out;
+    }
+
+    /**
+     * The black carriage when {@link BlackCarriagePlan} puts one at index {@code i}, else null: also
+     * null when no {@code black} template is registered, its weight is 0 (off), or its gate excludes
+     * {@code gateCtx}.
+     */
+    private static CarriageVariant plannedBlack(int i, CarriageGenerationConfig config, CarriageWeights weights,
+                                                GateContext gateCtx) {
+        if (weights.weightFor(BlackCarriagePlan.VARIANT_ID) <= 0) return null;
+        CarriageVariant black = CarriageVariantRegistry.find(BlackCarriagePlan.VARIANT_ID).orElse(null);
+        if (black == null) return null;
+        if (gateCtx != null && !gateCtx.allows(weights.gateFor(BlackCarriagePlan.VARIANT_ID))) return null;
+        int groupSize = config.groupSize();
+        if (!BlackCarriagePlan.isBlack(config.seed(), i, groupSize, portalGroups(groupSize))) return null;
+        return black;
+    }
+
+    /**
+     * Which group ordinals hold a portal on the running server's train, from the portal lottery's own
+     * pure draw (not a rebuild's recorded verdict, so every reader gets the same answer). No server
+     * (unit tests, editor previews off-server): none.
+     */
+    private static java.util.function.LongPredicate portalGroups(int groupSize) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return g -> false;
+        ServerLevel overworld = server.overworld();
+        if (overworld == null) return g -> false;
+        PortalCarriageSelection.Rate rate = PortalCarriageSelection.rateFor(overworld);
+        if (rate.isOff()) return g -> false;
+        long seed = PortalCarriageSelection.generationSeed(overworld);
+        int gate = PortalCarriageSelection.firstEligibleGroup();
+        int size = Math.max(1, groupSize);
+        return g -> PortalCarriageSelection.isPortalGroup((int) (g * size), size, rate, seed, gate);
     }
 
     private static List<CarriageVariant> filterOutFlatbed(List<CarriageVariant> variants) {

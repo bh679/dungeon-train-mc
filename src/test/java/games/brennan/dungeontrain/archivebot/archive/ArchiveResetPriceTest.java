@@ -110,8 +110,11 @@ class ArchiveResetPriceTest {
     @Test
     void applesUnlockThenCountAndExtrasAreRefused() {
         ArchiveRecord fresh = ArchiveRecord.EMPTY;
-        assertEquals(0, ArchiveResetEvents.applesTaken(fresh, false, 60, 8), "Life stats comes first");
-        ArchiveRecord life = fresh.withUnlock(ArchiveProgram.LIFE_STATS);
+        assertEquals(0, ArchiveResetEvents.applesTaken(fresh, false, 60, 8), "nothing unlocked yet");
+        assertEquals(0, ArchiveResetEvents.applesTaken(fresh.withUnlock(ArchiveProgram.LIFE_STATS), false, 60, 8),
+            "My books comes first");
+        ArchiveRecord life = fresh.withUnlock(ArchiveProgram.LIFE_STATS).withUnlock(ArchiveProgram.MY_STATS)
+            .withUnlock(ArchiveProgram.LEADERBOARDS).withUnlock(ArchiveProgram.MY_BOOKS);
         assertEquals(8, ArchiveResetEvents.applesTaken(life, false, 60, 8));
         assertEquals(1, ArchiveResetEvents.applesTaken(life, false, 0, 8), "one apple unlocks it");
         assertEquals(0, ArchiveResetEvents.applesTaken(life, true, 60, 8), "Free Play never pays");

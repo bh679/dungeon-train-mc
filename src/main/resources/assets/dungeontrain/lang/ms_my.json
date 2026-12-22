@@ -2634,6 +2634,7 @@
   "block.dungeontrain.tribute_chest": "Peti Ufti",
   "container.dungeontrain.tribute_chest": "Peti Ufti",
   "gui.dungeontrain.tribute_chest.help": "Bilik Kebal Ufti di kereta api mengambil isinya dari peti ini",
+  "gui.dungeontrain.tribute_chest.available_from": "Tersedia dari gerabak %s",
   "chat.dungeontrain.tribute_chest.not_yours": "Peti ini bukan milik anda",
   "chat.dungeontrain.tribute_chest.run_only": "Dari sini anda hanya boleh mengambil semula barang yang anda masukkan dalam larian ini",
   "chat.dungeontrain.tribute_chest.deposit_only": "Dari sini anda hanya boleh memasukkan barang",
