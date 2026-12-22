@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.net.AfkRewindPacket;
 import games.brennan.dungeontrain.net.PlayerPausedPacket;
 import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -223,6 +224,9 @@ public final class AfkAutoPause {
             }
             return;
         }
+        // A screen that pauses the game by itself (a book, the photo viewer) has already stopped the
+        // world in single player: nothing is moving, so nothing to pause or roll back.
+        if (screenOpen && mc.screen.isPauseScreen() && mc.hasSingleplayerServer()) return;
         boolean freePlay = mc.player.hasEffect(ModMobEffects.FREE_PLAY);
         boolean forced = isForced(mc.hasSingleplayerServer(), freePlay);
         boolean onPauseMenu = ClientActivityReporter.onGameMenu();
@@ -274,6 +278,17 @@ public final class AfkAutoPause {
 
     private static void finishPause(Minecraft mc) {
         rewindRequestedMs = 0L;
+        // Minecraft.pauseGame does nothing while any screen is up, so an inventory or chest left open
+        // kept the world (and the train) running however long the player was away. Close it first;
+        // a container is closed through the player, so the server knows too.
+        if (mc.screen != null && !mc.screen.isPauseScreen()) {
+            LOGGER.info("[DungeonTrain] Auto-pause: closing {} to pause", mc.screen.getClass().getSimpleName());
+            if (mc.screen instanceof AbstractContainerScreen<?> && mc.player != null) {
+                mc.player.closeContainer();
+            } else {
+                mc.setScreen(null);
+            }
+        }
         mc.pauseGame(false);
         // After the ordinary pause report, so the server counts this pause as an auto-pause.
         DungeonTrainNet.sendToServer(new PlayerPausedPacket(true, rewindOverScreen
