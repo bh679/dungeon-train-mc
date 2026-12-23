@@ -95,7 +95,7 @@ public final class EchoDropClaims {
         // Lost to the void: the gear is gone either way, so it must not use up the echo's one drop.
         // Nobody here uses the internet: this install decides for its own echoes. One the relay sent needs the relay.
         if (isInVoid(level, mob) || ledger().isUsed(key)
-                || open.asker() == null && HackedEchoItems.relayEcho(mob).isPresent()) {
+                || open.asker() == null && EchoMending.isFromRelay(mob)) {
             dropPlain(mob, held);
             return;
         }

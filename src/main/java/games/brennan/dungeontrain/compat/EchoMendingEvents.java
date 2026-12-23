@@ -29,24 +29,24 @@ public final class EchoMendingEvents {
     private static final String UNNAMED_FRIEND = "a friend";
 
     /** The echo spawning right now and what its friends would be called. */
-    private record Spawning(UUID leader, String key, Set<String> friendNames, long gameTime) {}
+    private record Spawning(UUID leader, String key, boolean remote, Set<String> friendNames, long gameTime) {}
 
     private static Spawning spawning;
 
     private EchoMendingEvents() {}
 
     /** PlayerMob turned {@code mob} into the life {@code record}, local or from the relay. */
-    static void onEchoSpawned(PlayerMobEntity mob, ReincarnationRecord record) {
+    static void onEchoSpawned(PlayerMobEntity mob, ReincarnationRecord record, boolean remote) {
         String key = EchoMending.echoKey(record.playerId(), record.snapshot());
-        EchoMending.mark(mob, mob.getInventory().getItems(), key);
+        EchoMending.mark(mob, mob.getInventory().getItems(), key, remote);
         Set<String> names = record.friendSnapshots().stream()
             .map(EchoMendingEvents::friendName).collect(Collectors.toUnmodifiableSet());
-        spawning = names.isEmpty() ? null : new Spawning(mob.getUUID(), key, names, mob.level().getGameTime());
+        spawning = names.isEmpty() ? null : new Spawning(mob.getUUID(), key, remote, names, mob.level().getGameTime());
     }
 
-    /** A note's echo wears {@code gear}, what {@code author} died with; every note of that death shares the key. */
+    /** A note's echo wears {@code gear}, what {@code author} died with; every note of that death shares the key, and notes travel. */
     public static void onNoteEchoGeared(PlayerMobEntity mob, UUID author, CompoundTag gear) {
-        EchoMending.mark(mob, mob.getInventory().getItems(), EchoMending.echoKey(author, gear));
+        EchoMending.mark(mob, mob.getInventory().getItems(), EchoMending.echoKey(author, gear), true);
     }
 
     private static String friendName(CompoundTag friend) {
@@ -66,7 +66,8 @@ public final class EchoMendingEvents {
         if (mob.getCustomName() == null || EchoMending.keyOf(mob).isPresent()) return;
         String name = mob.getCustomName().getString();
         if (now.friendNames().contains(name)) {
-            EchoMending.mark(mob, mob.getInventory().getItems(), EchoMending.friendKey(now.key(), name));
+            EchoMending.mark(mob, mob.getInventory().getItems(), EchoMending.friendKey(now.key(), name),
+                now.remote());
         }
     }
 

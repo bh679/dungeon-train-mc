@@ -42,7 +42,7 @@ public final class PlayerMobSpawnBridge {
             @Override
             public void onEchoSpawned(PlayerMobEntity mob, ReincarnationRecord record, boolean remote) {
                 try {
-                    EchoMendingEvents.onEchoSpawned(mob, record);
+                    EchoMendingEvents.onEchoSpawned(mob, record, remote);
                 } catch (Throwable t) {
                     LOGGER.warn("[DungeonTrain] PlayerMob echo: could not mark its gear", t);
                 }

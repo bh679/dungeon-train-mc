@@ -37,10 +37,11 @@ import java.util.stream.Collectors;
  */
 public final class EchoMending {
 
-    /** Persistent-data compound: {@code key} (hash) + {@code items} (signature to how many are left). */
+    /** Persistent-data compound: {@code key} (hash), {@code items} (signature to how many are left), {@code relay}. */
     static final String TAG = "dungeontrain_echo_mending";
     private static final String TAG_KEY = "key";
     private static final String TAG_ITEMS = "items";
+    private static final String TAG_RELAY = "relay";
     /** Persistent-data uuid: names this one life of the echo to the relay, so it is counted once. */
     private static final String TAG_CLAIM = "dungeontrain_echo_claim";
     private static final int KEY_HEX_CHARS = 32;
@@ -85,14 +86,23 @@ public final class EchoMending {
 
     // ---------------- marking at spawn ----------------
 
-    /** Marks {@code mob} as echo {@code key} with the Mending items it holds now. */
-    public static void mark(LivingEntity mob, Iterable<ItemStack> pack, String key) {
+    /** Marks {@code mob} as echo {@code key}, sent by the relay or the player's own, with the Mending items it holds now. */
+    public static void mark(LivingEntity mob, Iterable<ItemStack> pack, String key, boolean fromRelay) {
         Map<String, Integer> items = new HashMap<>();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             count(mob.getItemBySlot(slot), items);
         }
         pack.forEach(stack -> count(stack, items));
-        write(mob, key, items);
+        CompoundTag tag = new CompoundTag();
+        tag.putString(TAG_KEY, key);
+        tag.putBoolean(TAG_RELAY, fromRelay);
+        tag.put(TAG_ITEMS, listOf(items));
+        mob.getPersistentData().put(TAG, tag);
+    }
+
+    /** True when other players can meet this echo too: only the relay knows whether it has dropped before. */
+    static boolean isFromRelay(Entity mob) {
+        return mob.getPersistentData().getCompound(TAG).getBoolean(TAG_RELAY);
     }
 
     /** The echo key {@code mob} was marked with. */
@@ -124,7 +134,7 @@ public final class EchoMending {
         Map<String, Integer> own = ownIn(left, stack);
         Map<String, Integer> after = new HashMap<>(left);
         own.forEach((sig, n) -> after.computeIfPresent(sig, (s, have) -> have > n ? have - n : null));
-        keyOf(mob).ifPresent(key -> write(mob, key, after));
+        if (keyOf(mob).isPresent()) mob.getPersistentData().getCompound(TAG).put(TAG_ITEMS, listOf(after));
         return own;
     }
 
@@ -173,13 +183,10 @@ public final class EchoMending {
         return items.getAllKeys().stream().collect(Collectors.toMap(sig -> sig, items::getInt));
     }
 
-    private static void write(Entity mob, String key, Map<String, Integer> items) {
+    private static CompoundTag listOf(Map<String, Integer> items) {
         CompoundTag list = new CompoundTag();
         items.forEach(list::putInt);
-        CompoundTag tag = new CompoundTag();
-        tag.putString(TAG_KEY, key);
-        tag.put(TAG_ITEMS, list);
-        mob.getPersistentData().put(TAG, tag);
+        return list;
     }
 
     private static String hash(String text) {
