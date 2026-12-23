@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL11;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -155,25 +157,57 @@ public final class LiveRecOverlay {
     /** The line as it stands now, for drawing and for clicks. */
     private record View(LiveHudLayout layout, String viewers, List<FormattedCharSequence> hint) {}
 
+    /**
+     * Everything a {@link View} is worked out from. {@code hintKey} is the mic key the hint names, or null while
+     * there is no hint; the last three decide how wide text is.
+     */
+    private record Inputs(int viewers, boolean mic, boolean bars, boolean screen, boolean postMortem,
+                          @Nullable LivePillSlot.Bounds tag, int boxLeft, int topInset, @Nullable Component hintKey,
+                          Language language, boolean unicodeFont, boolean japaneseGlyphs) {}
+
+    @Nullable private static Inputs lastInputs;
+    @Nullable private static View lastView;
+
+    /** The line for this moment, worked out again only when one of its {@link Inputs} changed. Render thread only. */
     private static View view(Minecraft mc) {
-        Font font = mc.font;
+        Inputs in = inputs(mc);
+        // During a resource reload the language and the fonts change at different moments: remember nothing.
+        if (mc.getOverlay() != null) {
+            lastInputs = null;
+            lastView = null;
+            return view(mc.font, in);
+        }
+        if (lastView == null || !in.equals(lastInputs)) {
+            lastView = view(mc.font, in);
+            lastInputs = in;
+        }
+        return lastView;
+    }
+
+    private static Inputs inputs(Minecraft mc) {
         LiveStreamController live = LiveStreamController.get();
-        int guiW = mc.getWindow().getGuiScaledWidth();
-        int count = live.viewerCount();
+        boolean screen = mc.screen != null;
+        return new Inputs(live.viewerCount(), LiveMic.enabled(), LiveMic.on() && LiveMic.transmitting(), screen,
+            live.postMortem(), screen ? null : LivePillSlot.bounds(mc.getWindow().getGuiScaledWidth()),
+            LiveHeadViewer.streamerBoxLeft(mc), LiveHudStyle.topInset(mc),
+            !screen && micHintShowing() ? LiveMicHotkeys.toggleKeyName() : null,
+            Language.getInstance(), mc.options.forceUnicodeFont().get(), mc.options.japaneseGlyphVariants().get());
+    }
+
+    private static View view(Font font, Inputs in) {
+        int count = in.viewers();
         String full = count < 0 ? "" : LiveHudLayout.viewers(count);
         String brief = count < 0 ? "" : LiveHudLayout.shortViewers(count);
-        boolean screen = mc.screen != null;
         var parts = new LiveHudLayout.Parts(font.width(LABEL),
-            count < 0 ? -1 : font.width(full), count < 0 ? -1 : font.width(brief), LiveMic.enabled(), LiveMic.on() && LiveMic.transmitting(),
-            screen, live.postMortem() ? font.width(END_STREAM) : 0, screen ? null : LivePillSlot.bounds(guiW),
-            LiveHeadViewer.streamerBoxLeft(mc));
-        List<FormattedCharSequence> hint = !screen && micHintShowing()
-            ? font.split(Component.translatable("gui.dungeontrain.live.mic_hint", LiveMicHotkeys.toggleKeyName()),
+            count < 0 ? -1 : font.width(full), count < 0 ? -1 : font.width(brief), in.mic(), in.bars(),
+            in.screen(), in.postMortem() ? font.width(END_STREAM) : 0, in.tag(), in.boxLeft());
+        List<FormattedCharSequence> hint = in.hintKey() != null
+            ? font.split(Component.translatable("gui.dungeontrain.live.mic_hint", in.hintKey()),
                 LiveHudLayout.hintWidth(parts))
             : List.of();
         int hintW = 0;
         for (FormattedCharSequence line : hint) hintW = Math.max(hintW, font.width(line));
-        LiveHudLayout layout = LiveHudLayout.of(parts, hintW, hint.size(), LiveHudStyle.topInset(mc));
+        LiveHudLayout layout = LiveHudLayout.of(parts, hintW, hint.size(), in.topInset());
         return new View(layout, layout.fullNumber() ? full : brief, hint);
     }
 

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.live;
 
+import games.brennan.dungeontrain.moderation.CompiledWords;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -107,5 +108,19 @@ class StreamableScreensTest {
     void theDiscordLinkScreenNeverGoesOut() {
         // It shows a link code large: a viewer could spend it first.
         assertFalse(shown(line("games.brennan.dungeontrain.client.credits.DiscordLinkScreen", SCREEN), false));
+    }
+
+    @Test
+    void aNewWordListIsAskedAboutTheSameNameAgain() {
+        CompiledWords before = CompiledWords.EMPTY;
+        CompiledWords after = new CompiledWords(java.util.List.of("gloopy"), java.util.List.of(), java.util.List.of(),
+            java.util.List.of(), java.util.List.of());
+        assertTrue(StreamableScreens.cleanName("gloopy", before, before));
+        assertTrue(StreamableScreens.cleanName("gloopy", before, before));
+        assertFalse(StreamableScreens.cleanName("gloopy", after, before), "a word the relay just added");
+        assertFalse(StreamableScreens.cleanName("gloopy", before, after), "a mild word counts too");
+        assertTrue(StreamableScreens.cleanName("gloopy", before, before));
+        assertTrue(StreamableScreens.cleanName("Pickaxe", after, before));
+        assertFalse(StreamableScreens.cleanName("gloopy", after, before));
     }
 }

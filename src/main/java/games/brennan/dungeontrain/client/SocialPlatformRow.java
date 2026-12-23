@@ -97,9 +97,10 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
     @Override
     public void render(GuiGraphics g, int index, int top, int left, int width, int height,
                        int mouseX, int mouseY, boolean hovered, float partialTick) {
-        boolean faded = SocialSwitches.allOff(ClientDisplayConfig.socialsOff(), ClientDisplayConfig.isPublicPosts(), platform);
-        syncValue(streams, Kind.STREAM);
-        syncValue(posts, Kind.POST);
+        List<String> off = ClientDisplayConfig.socialsOff();
+        boolean faded = SocialSwitches.allOff(off, ClientDisplayConfig.isPublicPosts(), platform);
+        syncValue(off, streams, Kind.STREAM);
+        syncValue(off, posts, Kind.POST);
         syncTooltips();
         int y = top + (height - SettingsRowList.CONTROL_H) / 2;
         if (streams != null) streams.setPosition(left + width - SWITCH_W - COLUMN_STEP, y);
@@ -124,9 +125,9 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
     }
 
     /** Follow a switch the relay had off (turned off on another computer), or wouldn't turn back on. */
-    private void syncValue(@Nullable CycleButton<Boolean> button, Kind kind) {
+    private void syncValue(List<String> off, @Nullable CycleButton<Boolean> button, Kind kind) {
         if (button == null) return;
-        boolean on = SocialSwitches.isOn(ClientDisplayConfig.socialsOff(), platform, kind);
+        boolean on = SocialSwitches.isOn(off, platform, kind);
         if (button.getValue() == on) return;
         button.setValue(on);
         onChange.run();
@@ -172,6 +173,9 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
     /** The small line over the switches that names their columns. */
     static final class Columns extends SettingsRowList.Entry {
 
+        private static final Component STREAMS = Component.translatable(columnKey(Kind.STREAM));
+        private static final Component POSTS = Component.translatable(columnKey(Kind.POST));
+
         private final Font font;
 
         Columns(Font font) {
@@ -183,8 +187,8 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
                            int mouseX, int mouseY, boolean hovered, float partialTick) {
             int y = top + height - font.lineHeight;
             int posts = left + width - SWITCH_W / 2;
-            g.drawCenteredString(font, Component.translatable(columnKey(Kind.STREAM)), posts - COLUMN_STEP, y, SettingsRowList.HINT_COLOR);
-            g.drawCenteredString(font, Component.translatable(columnKey(Kind.POST)), posts, y, SettingsRowList.HINT_COLOR);
+            g.drawCenteredString(font, STREAMS, posts - COLUMN_STEP, y, SettingsRowList.HINT_COLOR);
+            g.drawCenteredString(font, POSTS, posts, y, SettingsRowList.HINT_COLOR);
         }
 
         @Override
@@ -199,10 +203,15 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
     }
 
     /** A platform's white mark in the settings list's icon box. */
-    record Mark(SocialPlatform platform) implements SettingsRowList.Icon {
+    record Mark(SocialPlatform platform, ResourceLocation sprite) implements SettingsRowList.Icon {
 
         /** The sprites' size; Discord's is drawn by hand, pixel for pixel. */
         private static final int SPRITE = 64;
+
+        Mark(SocialPlatform platform) {
+            this(platform, ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID,
+                    "textures/gui/social/mark/" + platform.id() + ".png"));
+        }
 
         @Override
         public void draw(GuiGraphics g, int x, int y) {
@@ -211,8 +220,6 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
 
         void draw(GuiGraphics g, int x, int y, float strength) {
             int size = platform == SocialPlatform.DISCORD ? SettingsRowList.ICON : SPRITE;
-            ResourceLocation sprite = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID,
-                    "textures/gui/social/mark/" + platform.id() + ".png");
             RenderSystem.enableBlend();
             g.setColor(1f, 1f, 1f, strength);
             g.blit(sprite, x, y, SettingsRowList.ICON, SettingsRowList.ICON, 0f, 0f, size, size, size, size);
