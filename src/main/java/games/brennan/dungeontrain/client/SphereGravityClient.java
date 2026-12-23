@@ -48,7 +48,7 @@ public final class SphereGravityClient {
         if (!Level.OVERWORLD.equals(player.level().dimension())) return;
         if (!SpheresGravityConfig.enabled() || SpheresGravityConfig.strength() <= 0.0) return;
         if (player.isSpectator() || player.getAbilities().flying || player.isFallFlying() || player.isPassenger()) return;
-        if (ClientUpsideDownBand.isInPortalTwinSpace(player.getBlockX(), player.getBlockY())) return;
+        if (ClientDimensionalRoom.contains(player.getX(), player.getY())) return;
         double midY = player.getY() + player.getBbHeight() * 0.5;
         List<SphereField.Sphere> spheres = ClientSphereField.spheresNear(player.getX(), midY, player.getZ(),
                 SphereGravityPush.lookupReach());

@@ -1,0 +1,17 @@
+{
+  "id": "dimensional-carriages-keep-weather-outside",
+  "version": "0.2696.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Dimensional carriages keep the weather outside",
+  "summary": "Step inside a dimensional carriage and the cold, the wind and the sky outside stay outside.",
+  "highlights": [],
+  "pr": 3622,
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
