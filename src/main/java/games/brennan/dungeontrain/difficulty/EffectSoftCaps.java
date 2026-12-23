@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.difficulty;
 
 /**
- * Soft caps for potion effects deep-train mobs roll far past vanilla's levels. Two top out in vanilla: Resistance V+ blocks every
- * hit and Regeneration VI+ heals every tick. Deep-train mobs roll both far past those levels, so
- * from level V up each effect follows a curve that keeps improving but never reaches its limit.
+ * Soft caps for potion effects deep-train mobs roll far past vanilla's levels. Two top out in
+ * vanilla: Resistance V+ blocks every hit and Regeneration VI+ heals every tick. From level V up each
+ * of them follows a curve that keeps improving but never reaches its limit.
  * Levels I-IV are vanilla. Applied to every entity by {@code event.ResistanceSoftCapEvents} and
  * {@code mixin.RegenerationSoftCapMixin}.
  *
