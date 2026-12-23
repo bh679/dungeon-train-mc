@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.client.loadingnews.ChangelogStats;
 import games.brennan.dungeontrain.client.loadingnews.LoadingChangelog;
+import games.brennan.dungeontrain.client.loadingnews.StoryReads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -16,7 +17,7 @@ import java.util.stream.IntStream;
  * verses (a fellow passenger's uncertain, musing take on the train, in the
  * voice established by {@code Faulthurst} — see
  * {@code narratives/random_books/musings_of_faulthurst.json}), picked once
- * per login. Lines advance one at a time, each held on screen for a duration
+ * per login from those this computer has shown the fewest times ({@link StoryReads}). Lines advance one at a time, each held on screen for a duration
  * proportional to its length — driven by the shared
  * {@link LoadingSequenceProgress} clock, not by load progress, so the story
  * keeps reading at a steady pace regardless of how fast the world loads, and
@@ -38,10 +39,6 @@ public final class LoadingStories {
     private static final long MAX_LINE_MS = 6000;
     private static final long BASE_LINE_MS = 650;
     private static final long PER_CHAR_MS = 55;
-
-    private static final List<List<String>> STORIES = IntStream.range(0, STORY_LINE_COUNTS.length)
-        .mapToObj(i -> storyKeys(i + 1, STORY_LINE_COUNTS[i]))
-        .toList();
 
     private static List<String> pickedKeys;
     private static long[] cumulativeMs;
@@ -71,11 +68,20 @@ public final class LoadingStories {
         return Component.translatable(key);
     }
 
-    /** A random story; never the changelog one when this jar has no numbers for it. */
+    /**
+     * A random story among those shown the fewest times on this computer, counted as shown from
+     * here; never the changelog one when this jar has no numbers for it.
+     */
     private static List<String> pickStory() {
-        List<List<String>> choices = ChangelogStats.get().isPresent() ? STORIES
-            : IntStream.range(0, STORIES.size()).filter(i -> i != CHANGELOG_STORY - 1).mapToObj(STORIES::get).toList();
-        return choices.get(ThreadLocalRandom.current().nextInt(choices.size()));
+        boolean hasStats = ChangelogStats.get().isPresent();
+        List<Integer> choices = IntStream.rangeClosed(1, STORY_LINE_COUNTS.length)
+            .filter(story -> hasStats || story != CHANGELOG_STORY)
+            .boxed().toList();
+        StoryReads reads = LoadingChangelog.storyReads();
+        List<Integer> least = reads.state().leastShown(choices);
+        int story = least.get(ThreadLocalRandom.current().nextInt(least.size()));
+        reads.markShown(story, choices);
+        return storyKeys(story, STORY_LINE_COUNTS[story - 1]);
     }
 
     /** The line to show right now: the changelog's when it has the line, else this login's story, looping. */

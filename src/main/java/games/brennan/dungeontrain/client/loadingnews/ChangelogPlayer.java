@@ -17,8 +17,10 @@ public final class ChangelogPlayer {
     /** Auto time is {@code now - offsetMs}. */
     private long offsetMs;
     private int pausedPage = -1;
-    /** Pages the player has stepped forward past (or onto the end of), for seen counting. */
-    private int steppedPast;
+    /** The most pages, from the first, that have been on screen. */
+    private int furthest;
+    /** Stepped back from the first page to the last: pages between weren't shown, so stop counting. */
+    private boolean wrappedBack;
     /** When a one-shot changelog was stepped past its end; -1 until then. */
     private long endedAtMs = -1L;
 
@@ -45,23 +47,26 @@ public final class ChangelogPlayer {
         int target = current + 1;
         if (target >= timeline.size()) {
             if (!loop) {
-                steppedPast = timeline.size();
                 endedAtMs = now;
                 pausedPage = -1;
                 return;
             }
             target = 0;
         }
-        steppedPast = Math.max(steppedPast, target);
         pausedPage = target;
+        pagesShown(now);
     }
 
     /** Pause and step one page back. */
     public void prev(long now) {
         int current = page(now);
         if (current < 0) return;
+        pagesShown(now);
         int target = current - 1;
-        if (target < 0) target = loop ? timeline.size() - 1 : 0;
+        if (target < 0) {
+            target = loop ? timeline.size() - 1 : 0;
+            wrappedBack = loop;
+        }
         pausedPage = target;
     }
 
@@ -72,11 +77,15 @@ public final class ChangelogPlayer {
         pausedPage = -1;
     }
 
-    /** Pages that have had their time or been stepped past, first pass only. */
-    public int pagesDone(long now) {
+    /** Pages, from the first, that have been on screen by {@code now}, the one there now included. */
+    public int pagesShown(long now) {
         if (endedAtMs >= 0) return timeline.size();
-        int auto = paused() ? 0 : timeline.completedAt(now - offsetMs);
-        return Math.max(steppedPast, auto);
+        if (!wrappedBack) {
+            int reached = paused() ? pausedPage + 1
+                    : Math.min(timeline.size(), timeline.completedAt(now - offsetMs) + 1);
+            furthest = Math.max(furthest, reached);
+        }
+        return furthest;
     }
 
     /** When the stories take over: never for a looping changelog (0, unused). */
@@ -90,5 +99,12 @@ public final class ChangelogPlayer {
     public long endOfPage(long now) {
         if (page(now) < 0) return now;
         return offsetMs + timeline.endOfLineAt(now - offsetMs);
+    }
+
+    /** When {@code lastPage}, the page on screen or a later one in this pass, comes off, auto-advancing. */
+    public long endOfPages(long now, int lastPage) {
+        int page = page(now);
+        if (page < 0) return now;
+        return endOfPage(now) + timeline.startOf(lastPage + 1) - timeline.startOf(page + 1);
     }
 }
