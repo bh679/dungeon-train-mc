@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongPredicate;
 
 /**
  * Decides which carriages along the train belong to a portal, and in what part.
@@ -447,6 +448,23 @@ public final class PortalCarriageSelection {
         if (rebuild != null) return rebuild.portal();
         return isPortalGroup(carriageIndex, DungeonTrainConfig.getGroupSize(), rateFor(level), generationSeed(level),
                 firstEligibleGroup());
+    }
+
+    /**
+     * Which group ordinals hold a portal on this server's train, for {@link CarriagePlacer}'s carriage
+     * pick: the overworld's lottery, whichever level is asked. Always the lottery's own draw and never a
+     * rebuild's recorded verdict, so every reader gets the same answer.
+     */
+    public static LongPredicate portalGroups(ServerLevel level, int groupSize) {
+        ServerLevel overworld = level.getServer().overworld();
+        return portalGroups(groupSize, rateFor(overworld), generationSeed(overworld), firstEligibleGroup());
+    }
+
+    /** {@link #portalGroups(ServerLevel, int)} with its inputs supplied — the pure form. */
+    public static LongPredicate portalGroups(int groupSize, Rate rate, long worldSeed, int firstEligibleGroup) {
+        if (rate.isOff()) return g -> false;
+        int size = Math.max(1, groupSize);
+        return g -> isPortalGroup((int) (g * size), size, rate, worldSeed, firstEligibleGroup);
     }
 
     /**
