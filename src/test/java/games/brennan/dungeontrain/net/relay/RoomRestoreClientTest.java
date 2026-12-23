@@ -90,11 +90,11 @@ final class RoomRestoreClientTest {
         yes.addProperty("id", "rr_1");
         yes.addProperty("nonce", "a".repeat(32));
         String signed = SignedRelayDocTestSupport.answer(keys, "room-restore-claim", BARE, NOW + 1, yes).toString();
-        assertTrue(RoomRestoreClient.claimAccepted(signed, sent, NOW, keys.getPublic()));
-        assertFalse(RoomRestoreClient.claimAccepted(signed, RoomRestoreClient.claimBody(WHO, "rr_1", "b".repeat(32)), NOW, keys.getPublic()));
+        assertTrue(RoomRestoreClient.CLAIM.accepted(signed, sent, NOW, keys.getPublic()));
+        assertFalse(RoomRestoreClient.CLAIM.accepted(signed, RoomRestoreClient.claimBody(WHO, "rr_1", "b".repeat(32)), NOW, keys.getPublic()));
         String nap = SignedRelayDocTestSupport.answer(keys, "nap-restore-claim", BARE, NOW + 1, yes).toString();
-        assertFalse(RoomRestoreClient.claimAccepted(nap, sent, NOW, keys.getPublic()));
-        assertFalse(RoomRestoreClient.claimAccepted("{\"ok\":true,\"first\":false}", sent, NOW, keys.getPublic()));
+        assertFalse(RoomRestoreClient.CLAIM.accepted(nap, sent, NOW, keys.getPublic()));
+        assertFalse(RoomRestoreClient.CLAIM.accepted("{\"ok\":true,\"first\":false}", sent, NOW, keys.getPublic()));
     }
 
     @Test

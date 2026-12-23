@@ -3,21 +3,12 @@ package games.brennan.dungeontrain.client.trainperks;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.logging.LogUtils;
-import games.brennan.discordpresence.config.DiscordPresenceClientConfig;
 import games.brennan.dungeontrain.DungeonTrain;
-import net.minecraft.client.Minecraft;
+import games.brennan.dungeontrain.client.CachedRelayAnswer;
 import net.minecraft.client.User;
-import org.slf4j.Logger;
 
-import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.util.UUID;
 
 /**
  * Whether this player is an approved perks tester, for whom holding Shift on the title
@@ -35,8 +26,6 @@ import java.util.UUID;
  */
 public final class PerkTesterStatus {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
-
     private static final long TTL_MS = 10 * 60_000L;
     /** How often a "no" is asked again while a link code is out. */
     static final long PENDING_TTL_MS = 30_000L;
@@ -46,13 +35,8 @@ public final class PerkTesterStatus {
     /** Dev builds only: {@code -Ddungeontrain.perktester=true|false} answers without asking. */
     private static final String DEV_OVERRIDE_PROPERTY = "dungeontrain.perktester";
 
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(Duration.ofSeconds(5))
-            .build();
-
-    private static volatile boolean tester = false;
-    private static volatile long fetchedAt = 0L;
+    private static final CachedRelayAnswer<Boolean> TESTER =
+            new CachedRelayAnswer<>("perk tester", false, PerkTesterStatus::parse);
     /** When the player last asked for a link code, or 0. */
     private static volatile long linkStartedAt = 0L;
 
@@ -62,18 +46,20 @@ public final class PerkTesterStatus {
     public static boolean isTester() {
         Boolean forced = devOverride();
         if (forced != null) return forced;
-        return consented() && tester;
+        return CachedRelayAnswer.consented() && TESTER.get();
     }
 
     /** Ask the relay if the answer is older than ten minutes (or missing). Off-thread, no callback. */
     public static void refresh() {
-        if (devOverride() != null || !consented()) return;
-        if (!due(System.currentTimeMillis(), fetchedAt, tester, linkStartedAt)) return;
-        User user = Minecraft.getInstance().getUser();
-        if (user == null || user.getProfileId() == null) return;
-        // Stamped at request time: a failed fetch never calls back, so this alone spaces retries.
-        fetchedAt = System.currentTimeMillis();
-        fetch(user.getProfileId(), user.getName());
+        if (devOverride() != null || !CachedRelayAnswer.consented()) return;
+        if (!due(System.currentTimeMillis(), TESTER.askedAt(), TESTER.get(), linkStartedAt)) return;
+        TESTER.ask(PerkTesterStatus::path);
+    }
+
+    private static String path(User user) {
+        String name = user.getName();
+        return "/perk-testers/check?uuid=" + user.getProfileId().toString().replace("-", "")
+                + (name == null || name.isBlank() ? "" : "&name=" + URLEncoder.encode(name, StandardCharsets.UTF_8));
     }
 
     /**
@@ -92,7 +78,7 @@ public final class PerkTesterStatus {
      * tester's button never blinks off while the new answer is on its way.
      */
     public static void invalidate() {
-        fetchedAt = 0L;
+        TESTER.forgetAsked();
     }
 
     /** The player asked for a link code: until it is used or expires, a "no" is re-asked often. */
@@ -110,46 +96,10 @@ public final class PerkTesterStatus {
         return o.get("tester").getAsBoolean();
     }
 
-    private static void fetch(UUID uuid, String name) {
-        try {
-            String url = DungeonTrain.relayBaseUrl() + "/perk-testers/check?uuid="
-                    + uuid.toString().replace("-", "")
-                    + (name == null || name.isBlank() ? "" : "&name=" + URLEncoder.encode(name, StandardCharsets.UTF_8));
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(10))
-                    .header("Accept", "application/json")
-                    .GET()
-                    .build();
-            HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
-                try {
-                    if (err != null || resp.statusCode() / 100 != 2) {
-                        LOGGER.debug("[DungeonTrain] perk tester check failed: {}",
-                                err != null ? err.toString() : "HTTP " + resp.statusCode());
-                        return;
-                    }
-                    Boolean answer = parse(resp.body());
-                    if (answer != null) tester = answer;
-                } catch (Throwable t) {
-                    LOGGER.debug("[DungeonTrain] perk tester check parse failed: {}", t.toString());
-                }
-            });
-        } catch (Throwable t) {
-            LOGGER.debug("[DungeonTrain] perk tester check failed to start: {}", t.toString());
-        }
-    }
-
     private static Boolean devOverride() {
         if (!DungeonTrain.isDevBuild()) return null;
         String v = System.getProperty(DEV_OVERRIDE_PROPERTY);
         if (v == null || v.isBlank()) return null;
         return Boolean.parseBoolean(v.trim());
-    }
-
-    private static boolean consented() {
-        try {
-            return DiscordPresenceClientConfig.isGranted();
-        } catch (Throwable t) {
-            return false;
-        }
     }
 }

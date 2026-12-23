@@ -10,18 +10,14 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -50,16 +46,11 @@ public final class RoomRestoreClient {
     static final String PENDING_PATH = "/room-restore/pending";
     static final String CLAIM_PATH = "/room-restore/claim";
     static final String ACK_PATH = "/room-restore/ack";
-    /** Seconds before each claim retry (same nonce, so a lost yes comes back the same). */
-    private static final long[] CLAIM_RETRY_DELAYS_SECONDS = {3L, 8L};
-    private static final Duration CLAIM_TIMEOUT = Duration.ofSeconds(20);
+    static final SignedRelayClaim CLAIM = new SignedRelayClaim("room restore", CLAIM_PATH, CLAIM_KIND,
+        Duration.ofSeconds(20), SignedRelayClaim.RESTORE_RETRY_DELAYS, List.of("id", "nonce"));
     /** Up to about 11 MB comes down. */
     private static final Duration FETCH_TIMEOUT = Duration.ofMinutes(5);
-    // Pin HTTP/1.1 for local cleartext testing; see BookStatsClient.
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-        .version(HttpClient.Version.HTTP_1_1)
-        .connectTimeout(Duration.ofSeconds(8))
-        .build();
+    private static final RelayConnection RELAY = new RelayConnection("room restores", Duration.ofSeconds(8));
 
     private RoomRestoreClient() {}
 
@@ -91,7 +82,7 @@ public final class RoomRestoreClient {
                 .header("Accept", "application/json")
                 .GET()
                 .build();
-            HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
+            RELAY.sendAsync(req, false).whenComplete((resp, err) -> {
                 boolean ok = err == null && resp.statusCode() / 100 == 2;
                 if (!ok) LOGGER.debug("[DungeonTrain] room restore fetch: {}", err != null ? err.toString() : "HTTP " + resp.statusCode());
                 callback.accept(new Reply(ok, ok ? parse(resp.body(), who, System.currentTimeMillis(), null) : null));
@@ -103,7 +94,7 @@ public final class RoomRestoreClient {
     }
 
     static String query(Asker who) {
-        return "?uuid=" + noDashes(who.player()) + "&key=" + who.key() + "&place=" + who.place().replace("-", "")
+        return "?uuid=" + InventoryRestoreClient.noDashes(who.player()) + "&key=" + who.key() + "&place=" + who.place().replace("-", "")
             + "&hosted=" + (who.hosted() ? 1 : 0);
     }
 
@@ -115,7 +106,7 @@ public final class RoomRestoreClient {
     static Offer parse(String body, Asker who, long nowMs, @Nullable PublicKey key) {
         try {
             JsonObject o = JsonParser.parseString(body).getAsJsonObject();
-            String uuid = noDashes(who.player());
+            String uuid = InventoryRestoreClient.noDashes(who.player());
             Optional<JsonObject> doc = key == null
                 ? SignedRelayDoc.read(o, KIND, uuid, nowMs)
                 : SignedRelayDoc.read(o, KIND, uuid, nowMs, key);
@@ -143,75 +134,18 @@ public final class RoomRestoreClient {
      * true only for a relay-signed yes to this very claim. Errors, 429 and 5xx retry with the same nonce.
      */
     public static void claim(Asker who, String id, Consumer<Boolean> callback) {
-        sendClaim(claimBody(who, id, InventoryRestoreClient.newNonce()), 0, callback);
+        CLAIM.send(claimBody(who, id, InventoryRestoreClient.newNonce()), callback);
     }
 
     static JsonObject claimBody(Asker who, String id, String nonce) {
         JsonObject body = new JsonObject();
-        body.addProperty("uuid", noDashes(who.player()));
+        body.addProperty("uuid", InventoryRestoreClient.noDashes(who.player()));
         body.addProperty("key", who.key());
         body.addProperty("place", who.place().replace("-", ""));
         body.addProperty("hosted", who.hosted());
         body.addProperty("id", id);
         body.addProperty("nonce", nonce);
         return body;
-    }
-
-    private static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback) {
-        String base = DungeonTrain.relayBaseUrl();
-        UUID player = RequestProof.uuidOf(body.toString());
-        RequestProof.obtain(player, base).whenComplete((proof, err) -> {
-            try {
-                sendClaim(body, attempt, callback, base, player, proof);
-            } catch (RuntimeException e) {
-                LOGGER.info("[DungeonTrain] room restore claim failed to start: {}", e.toString());
-                callback.accept(false);
-            }
-        });
-    }
-
-    /** One attempt. {@code proof} (may be null) goes on a copy: {@code body} is what the answer is checked against. */
-    static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback, String base, UUID player,
-                          SharedCarriageClient.OwnerProof proof) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(base + CLAIM_PATH))
-            .timeout(CLAIM_TIMEOUT)
-            .header("Content-Type", "application/json")
-            .header("Accept", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(RequestProof.addTo(body.toString(), proof), StandardCharsets.UTF_8))
-            .build();
-        HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
-            boolean wantsProof = err == null && RequestProof.wantsProof(resp.body());
-            if (wantsProof) RequestProof.refused(player, base, proof);
-            boolean retryable = err != null || wantsProof || resp.statusCode() == 429 || resp.statusCode() >= 500;
-            if (retryable && attempt < CLAIM_RETRY_DELAYS_SECONDS.length) {
-                CompletableFuture.delayedExecutor(CLAIM_RETRY_DELAYS_SECONDS[attempt], TimeUnit.SECONDS)
-                    .execute(() -> sendClaim(body, attempt + 1, callback));
-                return;
-            }
-            boolean yes = err == null && resp.statusCode() / 100 == 2 && claimAccepted(resp.body(), body, System.currentTimeMillis(), null);
-            if (!yes) {
-                LOGGER.info("[DungeonTrain] room restore claim {} refused: {}", body.get("id").getAsString(),
-                    err != null ? err.toString() : "HTTP " + resp.statusCode());
-            }
-            callback.accept(yes);
-        });
-    }
-
-    /** Whether {@code answer} is a relay-signed yes to the claim in {@code sent}. Never throws. */
-    static boolean claimAccepted(String answer, JsonObject sent, long nowMs, @Nullable PublicKey key) {
-        try {
-            JsonObject o = JsonParser.parseString(answer).getAsJsonObject();
-            if (!o.get("first").getAsBoolean()) return false;
-            String uuid = sent.get("uuid").getAsString();
-            Optional<JsonObject> doc = key == null
-                ? SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs)
-                : SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs, key);
-            return doc.isPresent()
-                && SignedRelayDoc.hasString(doc.get(), "id", sent.get("id").getAsString())
-                && SignedRelayDoc.hasString(doc.get(), "nonce", sent.get("nonce").getAsString());
-        } catch (RuntimeException e) {
-            return false;
-        }
     }
 
     /** Queue the answer through {@link RelayOutbox}, which retries: the room is back, less {@code leftOut} items. */
@@ -226,15 +160,11 @@ public final class RoomRestoreClient {
 
     static String ackBody(UUID player, String id, @Nullable String refusal, int leftOut) {
         JsonObject o = new JsonObject();
-        o.addProperty("uuid", noDashes(player));
+        o.addProperty("uuid", InventoryRestoreClient.noDashes(player));
         o.addProperty("id", id);
         o.addProperty("state", refusal == null ? "applied" : "refused");
         if (refusal != null) o.addProperty("reason", refusal);
         if (leftOut > 0) o.addProperty("leftOut", leftOut);
         return o.toString();
-    }
-
-    private static String noDashes(UUID u) {
-        return u.toString().replace("-", "");
     }
 }
