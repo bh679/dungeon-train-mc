@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Tests for {@link EffectSoftCaps}: Resistance and Regeneration keep improving past IV but never max out. */
+/** Tests for {@link EffectSoftCaps}: Resistance, Regeneration and mob Speed keep improving past IV, by less each level. */
 final class EffectSoftCapsTest {
 
     private static final double EPS = 0.01;
@@ -50,6 +50,30 @@ final class EffectSoftCapsTest {
             double nextHeal = EffectSoftCaps.regenHealPerSecond(amp + 1);
             assertTrue(nextHeal > heal && nextHeal < EffectSoftCaps.REGEN_CEILING_HP_PER_SEC,
                     "regen at " + (amp + 1) + ": " + nextHeal);
+        }
+    }
+
+    @Test
+    @DisplayName("mob Speed is vanilla to IV, then climbs slowly")
+    void mobSpeedValues() {
+        assertEquals(0.2, EffectSoftCaps.mobSpeedBonus(0), EPS);
+        assertEquals(0.8, EffectSoftCaps.mobSpeedBonus(3), EPS);
+        assertEquals(0.93, EffectSoftCaps.mobSpeedBonus(4), EPS);
+        assertEquals(1.2, EffectSoftCaps.mobSpeedBonus(7), EPS);
+        assertEquals(1.48, EffectSoftCaps.mobSpeedBonus(12), EPS);
+        assertEquals(2.13, EffectSoftCaps.mobSpeedBonus(39), EPS);
+    }
+
+    @Test
+    @DisplayName("mob Speed from V up always rises, by less each level, and stays below vanilla")
+    void mobSpeedRisesBelowVanilla() {
+        for (int amp = 4; amp < MAX_AMPLIFIER; amp++) {
+            double before = EffectSoftCaps.mobSpeedBonus(amp - 1);
+            double here = EffectSoftCaps.mobSpeedBonus(amp);
+            double next = EffectSoftCaps.mobSpeedBonus(amp + 1);
+            assertTrue(next > here, "speed at " + (amp + 1) + ": " + next);
+            assertTrue(next - here < here - before, "step at " + (amp + 1));
+            assertTrue(here < EffectSoftCaps.SPEED_BONUS_PER_LEVEL * (amp + 1), "vanilla at " + amp);
         }
     }
 }

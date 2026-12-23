@@ -1,11 +1,16 @@
 package games.brennan.dungeontrain.difficulty;
 
 /**
- * Soft caps for the two potion effects whose vanilla curve tops out: Resistance V+ blocks every
+ * Soft caps for potion effects deep-train mobs roll far past vanilla's levels. Two top out in vanilla: Resistance V+ blocks every
  * hit and Regeneration VI+ heals every tick. Deep-train mobs roll both far past those levels, so
  * from level V up each effect follows a curve that keeps improving but never reaches its limit.
- * Levels I-IV are vanilla. Applied to every entity (players only reach V+ through commands) by
- * {@code event.ResistanceSoftCapEvents} and {@code mixin.RegenerationSoftCapMixin}.
+ * Levels I-IV are vanilla. Applied to every entity by {@code event.ResistanceSoftCapEvents} and
+ * {@code mixin.RegenerationSoftCapMixin}.
+ *
+ * <p>Speed has no limit to hit, but a mob's ground speed grows with the square of its speed stat, so
+ * vanilla's +20% per level reaches 5 times a player's sprint at Speed XIII. From level V up a mob's
+ * Speed climbs by less each level, without a ceiling ({@code mixin.MobSpeedSoftCapMixin}). Players
+ * keep vanilla Speed: the Brewmaster perk brews their own potions past IV.</p>
  */
 public final class EffectSoftCaps {
 
@@ -20,6 +25,12 @@ public final class EffectSoftCaps {
 
     /** Vanilla Regeneration IV heals 1 HP every {@code 50 >> 3} = 6 ticks: 3.33 HP/s. */
     private static final double REGEN_IV_HP_PER_SEC = 20.0 / 6.0;
+
+    /** Vanilla Speed's stat bonus per level (its modifier amount, a float in vanilla). */
+    static final double SPEED_BONUS_PER_LEVEL = 0.2F;
+
+    /** Stat bonus a mob's soft Speed curve adds each time the Speed level doubles past IV. */
+    private static final double SPEED_BONUS_PER_DOUBLING = 0.4;
 
     private EffectSoftCaps() {}
 
@@ -45,5 +56,16 @@ public final class EffectSoftCaps {
         int level = amplifier + 1;
         double gap = REGEN_CEILING_HP_PER_SEC - REGEN_IV_HP_PER_SEC;
         return REGEN_CEILING_HP_PER_SEC - gap * SOFT_CAP_FROM_AMPLIFIER / level;
+    }
+
+    /**
+     * Share a Speed {@code amplifier} adds to a mob's speed stat: vanilla's 0.2 per level up to IV, then
+     * 0.8 + 0.4 * log2(level / 4), so V 0.93, XIII 1.48, XL 2.13. Keeps rising, always by less.
+     */
+    public static double mobSpeedBonus(int amplifier) {
+        int level = amplifier + 1;
+        if (!isSoftCapped(amplifier)) return SPEED_BONUS_PER_LEVEL * level;
+        double doublings = Math.log((double) level / SOFT_CAP_FROM_AMPLIFIER) / Math.log(2.0);
+        return SPEED_BONUS_PER_LEVEL * SOFT_CAP_FROM_AMPLIFIER + SPEED_BONUS_PER_DOUBLING * doublings;
     }
 }
