@@ -219,6 +219,7 @@
     "EntityOnPosNoSyncLoadMixin",
     "EvokerFangCarriageFloorMixin",
     "MoveControlCarriageWalkableMixin",
+    "WalkNodeEvaluatorObeliskMixin",
     "StructureManagerNoSyncLoadMixin",
     "LivingEntityClimbPushMixin",
     "CombatRulesArmorCurveMixin",
