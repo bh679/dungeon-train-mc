@@ -8,7 +8,7 @@
     "multiplayer"
   ],
   "title": "Servers use less memory",
-  "summary": "Servers no longer build up memory as players come and go.",
+  "summary": "Servers now hold on to less memory as players come and go.",
   "highlights": [],
   "date": "2026-12-23",
   "released": false,
