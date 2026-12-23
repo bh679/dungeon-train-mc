@@ -1205,6 +1205,31 @@
       ]
     }
   },
+  "gui.dungeontrain.loading.story.14.line.20": {
+    "1": {
+      "label": "how many changes the changelog holds, already grouped for the language",
+      "examples": [
+        "2,724",
+        "3,050"
+      ]
+    },
+    "2": {
+      "label": "how many months those changes cover, always 8 or more",
+      "examples": [
+        "8",
+        "12"
+      ]
+    }
+  },
+  "gui.dungeontrain.loading.story.14.line.21": {
+    "1": {
+      "label": "the average number of changes a day",
+      "examples": [
+        "11",
+        "9"
+      ]
+    }
+  },
   "gui.dungeontrain.loading.changelog.since": {
     "1": {
       "label": "the Dungeon Train version this computer last ran before this one",

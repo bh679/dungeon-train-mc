@@ -3,8 +3,10 @@ package games.brennan.dungeontrain.event;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.PhotographFrameBlock;
 import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
+import games.brennan.dungeontrain.item.CosmicAppleEnderChestRefusal;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomPedestals;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import net.minecraft.ChatFormatting;
@@ -15,6 +17,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -49,7 +52,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *       arrow, blast, fire or mob) — except that its
  *       owner may place blocks into its empty space and take out again the ones they placed, never what
  *       was already there. A photo frame is the same: its photo is the owner's to hang, turn or take out
- *       only in a frame they placed. What they build is saved to their room ({@link TributeRoomLiveEdits}).</li>
+ *       only in a frame they placed. A pedestal takes the owner's item, and gives back only one they put there
+ *       this run ({@link TributeRoomPedestals}). What they build is saved to their room ({@link TributeRoomLiveEdits}).</li>
  *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the room's own TV stays —
  *       it is the room's anchor, and a room without one cannot be saved. TVs the visitor put up are theirs.</li>
  *   <li><b>In the editor</b>: nothing here applies; the Portals plot is in neither set.</li>
@@ -132,7 +136,9 @@ public final class TributeRoomGuard {
     /** A live room or another player's visit, for {@code placed} going into {@code replaced}: refused? */
     private static boolean placeDenied(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState replaced, BlockState placed) {
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
-        boolean own = ownLiveBuild(owns(level, player, standing), true, replaced.isAir() && !reachesOriginals(placed), false);
+        // A block over a full pedestal knocks its item loose, while the saved room keeps it.
+        boolean free = replaced.isAir() && !reachesOriginals(placed) && !TributeRoomPedestals.holdsItem(level, pos.below());
+        boolean own = ownLiveBuild(owns(level, player, standing), true, free, false);
         // Placing has no "own visit" case to spare: a visit room is only ever someone else's to refuse here.
         return denies(standing != null, othersVisit(player, pos), false, false, own);
     }
@@ -143,8 +149,9 @@ public final class TributeRoomGuard {
         BlockPos pos = event.getPos();
         boolean tv = TributeRoomVisitSessions.isAnchorTv(pos);
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
-        boolean own = standing != null && ownLiveBuild(owns(level, player, standing), false, false,
-            TributeRoomLiveEdits.placedByOwner(standing, pos));
+        // An item on a pedestal comes off by hand first, where taking it is saved step by step.
+        boolean own = standing != null && !TributeRoomPedestals.holdsItem(level, pos)
+            && ownLiveBuild(owns(level, player, standing), false, false, TributeRoomLiveEdits.placedByOwner(standing, pos));
         if (!denies(standing != null, visit(pos), tv, ownVisit(player, pos), own)) return;
         event.setCanceled(true);
         refuse(player, pos, tv);
@@ -166,6 +173,7 @@ public final class TributeRoomGuard {
         if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
         if (!placeDenied(level, player, event.getPos(), event.getBlockSnapshot().getState(), event.getPlacedBlock())) return;
         event.setCanceled(true);
+        TributeRoomPedestals.resend(level, player, event.getPos().below());
         refuse(player, event.getPos(), false);
     }
 
@@ -176,6 +184,7 @@ public final class TributeRoomGuard {
         for (net.neoforged.neoforge.common.util.BlockSnapshot cell : event.getReplacedBlockSnapshots()) {
             if (!placeDenied(level, player, cell.getPos(), cell.getState(), level.getBlockState(cell.getPos()))) continue;
             event.setCanceled(true);
+            TributeRoomPedestals.resend(level, player, cell.getPos().below());
             refuse(player, cell.getPos(), false);
             return;
         }
@@ -279,6 +288,15 @@ public final class TributeRoomGuard {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof PhotographFrameBlock) return; // onUseFrame
         ItemStack held = event.getItemStack();
+        TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
+        // Sneaking with something in hand never reaches the block.
+        boolean reaches = !player.isSecondaryUseActive() || (player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty());
+        if (reaches && TributeRoomPedestals.mayUse(level, player, standing, pos, held)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            TributeRoomPedestals.use(level, player, standing, pos, event.getHand());
+            return;
+        }
         boolean block = blockUseAllowed(passage(state), readsLectern(state));
         boolean item = itemUseAllowed(held.getItem() instanceof BlockItem);
         if (block && item) return;
@@ -292,7 +310,10 @@ public final class TributeRoomGuard {
         // The client may already have spent what it used, or picked up what it thought the block gave (a pot's
         // plant): put its inventory back to what the player really holds.
         if (!block || (!item && !held.isEmpty())) player.inventoryMenu.sendAllDataToRemote();
-        if (!block) refuse(player, pos, false);
+        if (block) return;
+        TributeRoomPedestals.resend(level, player, pos);
+        if (!TributeRoomPedestals.offersApple(level, pos, held)) refuse(player, pos, false);
+        else CosmicAppleEnderChestRefusal.say(player);
     }
 
     /** Pouring a bucket into the room: the block it would land in is in the room. */

@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.loadingnews.ChangelogStats;
 import games.brennan.dungeontrain.client.loadingnews.LoadingChangelog;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -10,7 +12,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * The rotating story line shown on both loading screens — one of thirteen short
+ * The rotating story line shown on both loading screens — one of fourteen short
  * verses (a fellow passenger's uncertain, musing take on the train, in the
  * voice established by {@code Faulthurst} — see
  * {@code narratives/random_books/musings_of_faulthurst.json}), picked once
@@ -25,7 +27,12 @@ import java.util.stream.IntStream;
  */
 public final class LoadingStories {
 
-    private static final int[] STORY_LINE_COUNTS = { 11, 12, 16, 35, 30, 25, 29, 26, 47, 31, 21, 26, 29 };
+    private static final int[] STORY_LINE_COUNTS = { 11, 12, 16, 35, 30, 25, 29, 26, 47, 31, 21, 26, 29, 31 };
+
+    /** The story about the changelog, whose two number lines are filled from {@link ChangelogStats}. */
+    private static final int CHANGELOG_STORY = 14;
+    private static final String CHANGES_LINE = lineKey(CHANGELOG_STORY, 20);
+    private static final String PER_DAY_LINE = lineKey(CHANGELOG_STORY, 21);
 
     private static final long MIN_LINE_MS = 1200;
     private static final long MAX_LINE_MS = 6000;
@@ -44,8 +51,31 @@ public final class LoadingStories {
 
     private static List<String> storyKeys(int story, int lineCount) {
         return IntStream.rangeClosed(1, lineCount)
-            .mapToObj(line -> "gui.dungeontrain.loading.story." + story + ".line." + line)
+            .mapToObj(line -> lineKey(story, line))
             .collect(Collectors.toUnmodifiableList());
+    }
+
+    private static String lineKey(int story, int line) {
+        return "gui.dungeontrain.loading.story." + story + ".line." + line;
+    }
+
+    private static Component lineText(String key) {
+        Optional<ChangelogStats> stats = ChangelogStats.get();
+        if (stats.isPresent() && key.equals(CHANGES_LINE)) {
+            String language = Minecraft.getInstance().getLanguageManager().getSelected();
+            return Component.translatable(key, stats.get().changesText(language), stats.get().months());
+        }
+        if (stats.isPresent() && key.equals(PER_DAY_LINE)) {
+            return Component.translatable(key, stats.get().perDay());
+        }
+        return Component.translatable(key);
+    }
+
+    /** A random story; never the changelog one when this jar has no numbers for it. */
+    private static List<String> pickStory() {
+        List<List<String>> choices = ChangelogStats.get().isPresent() ? STORIES
+            : IntStream.range(0, STORIES.size()).filter(i -> i != CHANGELOG_STORY - 1).mapToObj(STORIES::get).toList();
+        return choices.get(ThreadLocalRandom.current().nextInt(choices.size()));
     }
 
     /** The line to show right now: the changelog's when it has the line, else this login's story, looping. */
@@ -55,7 +85,7 @@ public final class LoadingStories {
         ensurePicked();
         long elapsedMs = storyElapsedMs();
         long t = totalMs <= 0 ? 0 : elapsedMs % totalMs;
-        return Component.translatable(pickedKeys.get(indexForTime(t)));
+        return lineText(pickedKeys.get(indexForTime(t)));
     }
 
     /** The small counter above a changelog line ("New since v… · 3 of 14"); empty for a story line. */
@@ -80,11 +110,11 @@ public final class LoadingStories {
 
     private static void ensurePicked() {
         if (pickedKeys != null) return;
-        pickedKeys = STORIES.get(ThreadLocalRandom.current().nextInt(STORIES.size()));
+        pickedKeys = pickStory();
         cumulativeMs = new long[pickedKeys.size()];
         long running = 0;
         for (int i = 0; i < pickedKeys.size(); i++) {
-            running += lineMs(Component.translatable(pickedKeys.get(i)).getString());
+            running += lineMs(lineText(pickedKeys.get(i)).getString());
             cumulativeMs[i] = running;
         }
         totalMs = running;
