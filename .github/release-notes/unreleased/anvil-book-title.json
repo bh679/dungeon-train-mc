@@ -1,0 +1,17 @@
+{
+  "id": "anvil-book-title",
+  "version": "0.2714.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "books"
+  ],
+  "title": "Book title tweak",
+  "summary": "The travelling smith's book about anvils is now called Prior Work Penalty.",
+  "highlights": [],
+  "pr": 3641,
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
