@@ -16,6 +16,8 @@ final class UnlockSetButton extends Button {
     private static final int MARGIN = 6;
     private static final int TEXT_OFF = 0xA0A0A0;
 
+    private static final ItemStack EMERALD = new ItemStack(Items.EMERALD);
+
     private final String price;
 
     UnlockSetButton(Font font, int centerX, int y, Component message, String price, OnPress onPress) {
@@ -36,7 +38,7 @@ final class UnlockSetButton extends Button {
         // Words too long for the button scroll, as vanilla's do.
         renderScrollingString(graphics, font, getMessage(), x, getY(), x + words, getY() + HEIGHT,
             active ? color : TEXT_OFF);
-        graphics.renderItem(new ItemStack(Items.EMERALD), x + words + 1, getY() + 2);
+        graphics.renderItem(EMERALD, x + words + 1, getY() + 2);
         graphics.drawString(font, price, x + words + ICON, y,
             active ? DungeonChestScreen.AFFORDABLE : DungeonChestScreen.TOO_DEAR);
     }

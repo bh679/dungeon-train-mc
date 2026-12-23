@@ -39,13 +39,22 @@ public final class BugItemsButton implements ExpandingEditBox.EndButton {
 
     @Override
     public ItemStack icon() {
-        List<ItemStack> stacks = stacks();
-        return stacks.isEmpty() ? CHEST : stacks.get(0);
+        var player = Minecraft.getInstance().player;
+        if (player == null) return CHEST;
+        for (int slot : slots.get()) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (!stack.isEmpty()) return stack;
+        }
+        return CHEST;
     }
 
     @Override
     public int count() {
-        return stacks().size();
+        var player = Minecraft.getInstance().player;
+        if (player == null) return 0;
+        int count = 0;
+        for (int slot : slots.get()) if (!player.getInventory().getItem(slot).isEmpty()) count++;
+        return count;
     }
 
     @Override

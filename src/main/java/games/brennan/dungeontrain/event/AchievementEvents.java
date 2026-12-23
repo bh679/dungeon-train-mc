@@ -38,6 +38,7 @@ import games.brennan.dungeontrain.discord.MilestoneAdvancementReporter;
 import games.brennan.dungeontrain.advancement.ModAdvancementTriggers;
 import games.brennan.dungeontrain.advancement.TotemReveal;
 import games.brennan.dungeontrain.advancement.requirement.AdvancementRequirements;
+import games.brennan.dungeontrain.compat.photo.PhotoAdvancementEvents;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.narrative.NarrativeProgress;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
@@ -1311,14 +1312,20 @@ public final class AchievementEvents {
         ServerPlayer player = event.getParseResults().getContext().getSource().getPlayer();
         if (player == null) return;
         if (!StartAgainAdvancement.isSelfRevokeEverything(event.getParseResults().getReader().getString())) return;
-        // Any reset by a player who earned the burrito, the first or a later one: their perk points stay.
-        if (StartAgainAdvancement.holdsBankedCapstone(player)) KeptAdvancements.beforeReset(player);
-        if (!StartAgainAdvancement.armIfEligible(player)) return;   // not earning it: vanilla revoke as usual
-        // Earning it: clear only what the capstone is made of, not everything (see StartAgainAdvancement#wipe).
+        // Not a player who earned the burrito: vanilla revoke as usual.
+        if (!StartAgainAdvancement.holdsBankedCapstone(player)) return;
+        // Any reset by one who did, the first or a later one: their perk points stay.
+        KeptAdvancements.beforeReset(player);
+        boolean earning = StartAgainAdvancement.armIfEligible(player);
+        // Clear the tabs that count towards the burrito, not everything (see StartAgainAdvancement#wipe).
         event.setCanceled(true);
-        int cleared = StartAgainAdvancement.wipe(player);
-        // The burrito starts again, so its play-time clock does too.
+        // The burrito starts again, so its play-time clock does too. First: its attempt number is what
+        // tells every other world of this profile, or this one after a crash, that its tree is out of date.
         BurritoClock.reset(player);
+        int cleared = StartAgainAdvancement.wipe(player, !earning);
+        AdvancementProfiles.markCurrentAttempt(player);
+        PhotoAdvancementEvents.startNewSet(player);
+        if (!earning) StartAgainAdvancement.refreshCommandTree(player);
         event.getParseResults().getContext().getSource().sendSuccess(() -> Component.translatable(
                 "commands.advancement.revoke.many.to.one.success", cleared, player.getDisplayName()), true);
     }
