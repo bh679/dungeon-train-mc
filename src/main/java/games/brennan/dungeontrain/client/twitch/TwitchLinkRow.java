@@ -5,6 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -15,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The Account tab's "Add Twitch link" row: a text box and Save, for a player who wants their channel shown
+ * The Account tab's "Add Twitch link" row: {@code twitch.tv/}, a box for the name after it, and Save, for a player who wants their channel shown
  * without signing in to Twitch. It saves what {@code /twitch save} does, a typed handle that is good for
  * shout-outs only; streaming to the channel still needs the real link.
  *
@@ -26,9 +27,11 @@ import java.util.Optional;
 public final class TwitchLinkRow {
 
     private static final String KEY = "gui.dungeontrain.options.account.twitch.type";
-    private static final int BOX_W = 134;
+    /** The fixed part of the address, printed before the box; the same in every language. */
+    private static final String PREFIX = "twitch.tv/";
+    private static final int BOX_W = 84;
     private static final int SAVE_W = 40;
-    /** Room for a full pasted URL with a query on the end. */
+    /** Only the name is asked for, but a full pasted URL still works, query and all. */
     private static final int MAX_LENGTH = 200;
 
     private final Runnable onChange;
@@ -64,10 +67,11 @@ public final class TwitchLinkRow {
         Button button = Button.builder(Component.translatable(KEY + ".save"), b -> submit())
                 .bounds(0, 0, SAVE_W, SettingsRowList.CONTROL_H).build();
         button.active = !this.saving;
+        StringWidget prefix = new StringWidget(Component.literal(PREFIX).withStyle(ChatFormatting.GRAY), font);
         this.box = field;
         this.save = button;
         this.entry = list.addSetting(icon, name, Component.translatable(KEY + ".hint"),
-                List.of(field, button), Component.translatable(KEY + ".tip"));
+                List.of(prefix, field, button), Component.translatable(KEY + ".tip"));
     }
 
     /** What the last Save came to, or {@code null} before one. */
