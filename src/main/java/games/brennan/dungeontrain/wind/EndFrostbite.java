@@ -19,9 +19,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.primitives.AABBdc;
 
 /**
- * Frostbite on top of the train in the End, from the second cycle on: out on a roof, a flatbed or a coupling pad
- * under an End sky, a player freezes the way powder snow freezes them. Inside a carriage, in a tunnel or under
- * cover they thaw. The first cycle ({@code cycleIndex == 0}) never freezes.
+ * Frostbite in the End, from the second cycle on: anywhere out under an End sky, on the train or off it, a player
+ * freezes the way powder snow freezes them. Inside a carriage or a structure they thaw. The first cycle
+ * ({@code cycleIndex == 0}) never freezes.
  *
  * <p>Drives vanilla's {@code ticksFrozen}, so the frost overlay, the slowness and the freeze damage once fully
  * frozen all come from vanilla and sync to the client on their own. Vanilla takes {@value #VANILLA_THAW} off every
@@ -45,11 +45,13 @@ import org.joml.primitives.AABBdc;
  * ({@link #frostThisTick}) that averages exactly the rate over time. Scaled by the End-sky intensity so it fades
  * in and out with the band's edges, netting a thaw below about two-thirds sky.</p>
  *
- * <p><b>Shelter is stricter than the wind's.</b> The cold reaches everyone at the train; only being boxed in by
+ * <p><b>Shelter is stricter than the wind's.</b> On the train, only being boxed in by
  * carriage blocks on every side, or in a tunnel dug through a carriage's solid fill, saves you
  * ({@link TrainExposure#enclosed}). A flatbed, a coupling pad, an open
  * roof or standing in a doorway all leave you freezing, and a railway tunnel does not help: the End has no wind to hide
- * from, and no warmth to find outside four walls.</p>
+ * from, and no warmth to find outside four walls. Off the train the world's own blocks decide: a roof and walls
+ * ({@link WorldShelter}), so End cities, houses, huts and caves are warm, and open land, bridges and overhangs are
+ * not.</p>
  *
  * <p><b>Wind Resistance slows it too.</b> The Speedster perk multiplies the frost gained (not vanilla's thaw)
  * by {@link SpeedsterPerks#windFactor}, the same 0.9 per rank that cuts the wind's push, so the time to freeze solid
@@ -224,18 +226,22 @@ public final class EndFrostbite {
         return period <= 0L ? 0L : Math.round(period * HALF_LIFE_CYCLES);
     }
 
-    /** At any carriage group near the player, and boxed in by none of them. */
+    /**
+     * Out in the cold: boxed in by no carriage, and either over a carriage's deck (where only carriage walls help)
+     * or off the train with no shelter in the world's own blocks ({@link WorldShelter}).
+     */
     static boolean inTheCold(ServerLevel level, ServerPlayer player) {
-        boolean atTrain = false;
+        boolean onTrain = false;
         for (Trains.Carriage c : Trains.allCarriages(level)) {
             ManagedShip ship = c.ship();
             if (!near(ship.worldAABB(), player)) continue;
-            atTrain = true;
             // A dimensional carriage's corridor is indoors, even where its far end opens onto nothing on the train side.
             if (FarWind.insideDimensionalCarriage(level, c, player)) return false;
-            if (ship instanceof SableManagedShip sable && TrainExposure.enclosed(sable.subLevel(), player)) return false;
+            if (!(ship instanceof SableManagedShip sable)) continue;
+            if (TrainExposure.enclosed(sable.subLevel(), player)) return false;
+            onTrain |= TrainExposure.classifyCover(sable.subLevel(), player) != TrainExposure.Result.NOT_ON_TRAIN;
         }
-        return atTrain;
+        return onTrain || !WorldShelter.enclosed(player);
     }
 
     private static boolean near(AABBdc bb, ServerPlayer p) {

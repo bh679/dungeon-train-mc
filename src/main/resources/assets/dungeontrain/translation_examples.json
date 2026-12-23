@@ -17476,6 +17476,22 @@
       ]
     }
   },
+  "chat.dungeontrain.twitch.channel_taken": {
+    "1": {
+      "label": "the /twitch command to run, shown as a clickable command",
+      "examples": [
+        "/twitch"
+      ]
+    }
+  },
+  "gui.dungeontrain.options.account.twitch.type.saved": {
+    "1": {
+      "label": "the Twitch channel name that was saved",
+      "examples": [
+        "steve_streams"
+      ]
+    }
+  },
   "chat.dungeontrain.twitch.linked_now": {
     "1": {
       "label": "the streamer's Twitch channel, shown as a clickable link",
@@ -20123,6 +20139,22 @@
       "examples": [
         "1.5",
         "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.aura.count": {
+    "1": {
+      "label": "how many of the aura's effects are on",
+      "examples": [
+        "1",
+        "2"
+      ]
+    },
+    "2": {
+      "label": "how many can be on at once",
+      "examples": [
+        "2",
+        "10"
       ]
     }
   },
