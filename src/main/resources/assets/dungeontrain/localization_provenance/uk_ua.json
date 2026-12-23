@@ -7590,7 +7590,9 @@
     "discordpresence": []
   },
   "books": [
+    "random_books/a_closer_look",
     "random_books/all_the_creator_asks",
+    "random_books/better_anvils",
     "random_books/for_the_next_one",
     "random_books/green_vault",
     "random_books/morphing",
