@@ -17019,6 +17019,15 @@
       ]
     }
   },
+  "gui.dungeontrain.earned_photos.page.before_n": {
+    "1": {
+      "label": "which older set of photos this page shows, counted from the first",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
   "gui.dungeontrain.totem_pole.count": {
     "1": {
       "label": "how many kinds of Dungeon Totem have saved the player, out of all of them",

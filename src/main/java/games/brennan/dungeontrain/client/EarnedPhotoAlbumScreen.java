@@ -7,7 +7,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A collection's album — a slot for everything it asks for: each photo logged so far, one per animal, mob or
@@ -15,7 +17,8 @@ import java.util.List;
  * printed on, labelled with the game's own name for what it shows. Opened by clicking the
  * advancement ({@link EarnedPhotos#tryOpen}), earned or still filling, drawn over the advancements
  * screen. Click a print to see it large and click again to go back; a click outside the prints, or
- * Esc, puts the album away.
+ * Esc, puts the album away. After a reset the photos from before it are on further pages
+ * ({@link EarnedPhotoPages}), turned with the arrows by the page's name or the arrow keys.
  */
 public final class EarnedPhotoAlbumScreen extends Screen {
 
@@ -24,24 +27,52 @@ public final class EarnedPhotoAlbumScreen extends Screen {
     private static final int LABEL = 12;
     private static final int GAP = 10;
     private static final int TOP = 44;
+    private static final int PAGER_Y = 18;
     private static final int GRID_SAMPLE = 128;
     private static final int LARGE_SAMPLE = 512;
     private static final int SCROLL_STEP = 24;
 
     private final Screen parent;
-    private final List<EarnedPhotos.Entry> entries;
     /** What an album's entries are: biomes, entities (both named by the game), or numbered counted photos. */
     public enum Kind { BIOME, ENTITY, COUNT }
 
-    private final Kind kind;
+    /**
+     * One page: its name, its slots and what they are, plus a label for each photo that isn't named by
+     * {@code kind} (the album of every old photo mixes them).
+     */
+    public record Page(Component name, List<EarnedPhotos.Entry> entries, Kind kind, Map<Path, Component> labels) {
+        long taken() {
+            return entries.stream().filter(e -> e.file() != null).count();
+        }
+    }
+
+    private final List<Page> pages;
+    private int page;
+    private List<EarnedPhotos.Entry> entries;
     private int scroll;
     private int enlarged = -1;
 
-    public EarnedPhotoAlbumScreen(Screen parent, Component title, List<EarnedPhotos.Entry> entries, Kind kind) {
+    /** @param pages at least one; opens on the first that holds a photo, else the first */
+    public EarnedPhotoAlbumScreen(Screen parent, Component title, List<Page> pages) {
         super(title);
         this.parent = parent;
-        this.entries = entries;
-        this.kind = kind;
+        this.pages = pages;
+        this.page = firstWithPhotos(pages);
+        this.entries = pages.get(page).entries();
+    }
+
+    static int firstWithPhotos(List<Page> pages) {
+        for (int i = 0; i < pages.size(); i++) if (pages.get(i).taken() > 0) return i;
+        return 0;
+    }
+
+    private void turn(int step) {
+        int next = EarnedPhotoPager.moved(page, step, pages.size());
+        if (next == page) return;
+        page = next;
+        entries = pages.get(page).entries();
+        scroll = 0;
+        enlarged = -1;
     }
 
     @Override
@@ -94,12 +125,16 @@ public final class EarnedPhotoAlbumScreen extends Screen {
     }
 
     private void renderGrid(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawCenteredString(font, title, width / 2, 12, 0xFFFFFFFF);
-        long taken = entries.stream().filter(e -> e.file() != null).count();
-        // A count album holds only what was kept: its size alone, so it never shows how many a tier asks for.
-        String count = kind == Kind.COUNT ? String.valueOf(taken) : taken + "/" + entries.size();
+        boolean paged = pages.size() > 1;
+        g.drawCenteredString(font, title, width / 2, paged ? 5 : 12, 0xFFFFFFFF);
+        if (paged) EarnedPhotoPager.draw(g, font, pages.get(page).name(), page, pages.size(), width, PAGER_Y, mouseX, mouseY);
+        long taken = pages.get(page).taken();
+        // A count album, or a page of old photos, holds only what was kept: its size alone, so it never shows
+        // how many a tier asks for.
+        String count = taken == entries.size() && (kind() == Kind.COUNT || page > 0)
+                ? String.valueOf(taken) : taken + "/" + entries.size();
         g.drawCenteredString(font, Component.translatable("gui.dungeontrain.earned_photos.count", count),
-                width / 2, 24, 0xFFAAAAAA);
+                width / 2, paged ? 31 : 24, 0xFFAAAAAA);
         g.enableScissor(0, TOP - 2, width, height);
         int cols = columns();
         int left = gridLeft();
@@ -116,7 +151,7 @@ public final class EarnedPhotoAlbumScreen extends Screen {
             } else {
                 drawMissing(g, x, y);
             }
-            String label = font.plainSubstrByWidth(name(entries.get(i).id(), i).getString(), CELL + GAP);
+            String label = font.plainSubstrByWidth(name(entries.get(i), i).getString(), CELL + GAP);
             g.drawString(font, label, x + (CELL - font.width(label)) / 2, y + CELL + 2, 0xFFFFFFFF, true);
         }
         g.disableScissor();
@@ -139,15 +174,24 @@ public final class EarnedPhotoAlbumScreen extends Screen {
         int x = (width - side) / 2;
         int y = (height - side - 14) / 2;
         EarnedPhotoThumbnails.draw(g, entry.file(), x, y, side, LARGE_SAMPLE);
-        Component label = name(entry.id(), enlarged);
+        Component label = name(entry, enlarged);
         g.drawString(font, label, (width - font.width(label)) / 2, y + side + 6, 0xFFFFFFFF, true);
+    }
+
+    private Kind kind() {
+        return pages.get(page).kind();
+    }
+
+    private Component name(EarnedPhotos.Entry entry, int slot) {
+        Component label = entry.file() == null ? null : pages.get(page).labels().get(entry.file());
+        return label != null ? label : nameOf(kind(), entry.id(), slot);
     }
 
     /**
      * The game's own name for what the photo was logged for — the biome, or the entity; ??? while missing.
      * A counted photo is just its number, {@code #n} ({@code slot}, its 0-based position, if the id has none).
      */
-    private Component name(ResourceLocation id, int slot) {
+    static Component nameOf(Kind kind, ResourceLocation id, int slot) {
         if (kind == Kind.COUNT) {
             int n = id == null ? -1 : EnchiridionAdvancements.countEntryNumber(id.getPath());
             return Component.literal("#" + (n > 0 ? n : slot + 1));
@@ -176,6 +220,11 @@ public final class EarnedPhotoAlbumScreen extends Screen {
             enlarged = -1;
             return true;
         }
+        int step = pages.size() > 1 ? EarnedPhotoPager.hit(mouseX, mouseY, width, PAGER_Y) : 0;
+        if (step != 0) {
+            turn(step);   // a greyed-out arrow does nothing, rather than put the album away
+            return true;
+        }
         int hit = entryAt(mouseX, mouseY);
         if (hit >= 0) {
             if (entries.get(hit).file() != null) enlarged = hit;   // a missing slot has nothing to show
@@ -195,6 +244,10 @@ public final class EarnedPhotoAlbumScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE && enlarged >= 0) {
             enlarged = -1;
+            return true;
+        }
+        if (pages.size() > 1 && EarnedPhotoPager.turn(keyCode) != 0) {
+            turn(EarnedPhotoPager.turn(keyCode));
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
