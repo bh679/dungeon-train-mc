@@ -1,0 +1,15 @@
+{
+  "id": "kept-chests-save-quicker",
+  "version": "0.2732.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Kept chests save quicker",
+  "summary": "Closing, saving and backing up your Dungeon, Tribute and Ender Chests takes less work, most noticeably when they are full of packed shulker boxes.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
