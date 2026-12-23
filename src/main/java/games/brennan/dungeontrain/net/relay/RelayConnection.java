@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
@@ -50,6 +51,11 @@ public final class RelayConnection {
     private HttpClient http;
     private long lastActivityMs;
     private int inFlight;
+
+    /** A connection over HTTP/1.1 (pinned for local http:// relays) that gives up connecting after {@code connectTimeout}. */
+    public RelayConnection(String label, Duration connectTimeout) {
+        this(label, () -> HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(connectTimeout).build());
+    }
 
     /** A connection on the real clock, retrying a dead socket at once and then after a blip. */
     public RelayConnection(String label, Supplier<HttpClient> factory) {
@@ -168,7 +174,7 @@ public final class RelayConnection {
             .thenCompose(x -> x);
     }
 
-    private static Throwable unwrap(Throwable t) {
+    static Throwable unwrap(Throwable t) {
         while ((t instanceof CompletionException || t instanceof ExecutionException) && t.getCause() != null) {
             t = t.getCause();
         }
