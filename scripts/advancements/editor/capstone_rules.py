@@ -6,7 +6,8 @@ override. The Java is the authority:
 * required — ``CompletionistAdvancement.isRequiredId``: by default only advancements in the Dungeon Train
   tab count (the other tabs count through their tab-complete advancements there); the apple chain
   (``PERKS_LAUNCH_PATHS``) only once ``PerksLaunch.LAUNCHED``
-* reset    — ``StartAgainAdvancement.isWiped`` (by default: exactly the required set)
+* reset    — ``StartAgainAdvancement.isWiped`` (by default: the required set, and everything else in a tab
+  that counts: the Dungeon Train tab and each tab whose tab-complete advancement is required)
 
 Overrides live in ``advancement_tabs.json`` (``burrito`` / ``startAgainReset``: id → bool) and are
 read by both. ``test_apply.py`` checks the ``BOOK_PATHS`` parse; keep the rest in step with the Java by hand.
@@ -82,6 +83,11 @@ def is_editable(adv_id: str, copies: dict[str, str]) -> bool:
             and adv_id not in FIXED and adv_id not in copies)
 
 
+def is_backwards(adv_id: str) -> bool:
+    """``BandAdvancements.isBackwards``: the Secrete Menu tab and its tile in the Dungeon Train tab."""
+    return adv_id.startswith("dungeontrain:secrete_menu/") or adv_id == "dungeontrain:dungeon_train/secrete_menu"
+
+
 def default_required(adv_id: str, copies: dict[str, str], books: set[str],
                      launched: bool | None = None) -> bool:
     if not adv_id.startswith("dungeontrain:"):
@@ -89,8 +95,8 @@ def default_required(adv_id: str, copies: dict[str, str], books: set[str],
     path = adv_id.split(":", 1)[1]
     if path.startswith("editor/") or adv_id in FIXED or adv_id in copies:
         return False
-    if path.startswith("secrete_menu/") or path == "dungeon_train/secrete_menu":
-        return False  # BandAdvancements.isBackwards
+    if is_backwards(adv_id):
+        return False
     if path.startswith("enchiridion/") or path in books:
         return False  # EnchiridionAdvancements.isEnchiridion
     if launched is None:
@@ -111,17 +117,36 @@ def tab_root(adv_id: str, parent_of) -> str:
     raise ValueError(f"parent cycle at {adv_id}")
 
 
+def is_required(adv_id: str, copies: dict[str, str], books: set[str], tabs: dict,
+                tab: str = DT_ROOT, launched: bool | None = None) -> bool:
+    """Does it count towards the burrito, drawn in the tab with root ``tab``, overrides applied?"""
+    required = default_required(adv_id, copies, books, launched) and tab == DT_ROOT
+    return tabs.get("burrito", {}).get(adv_id, required) if is_editable(adv_id, copies) else required
+
+
+def counting_tabs(copies: dict[str, str], books: set[str], tabs: dict) -> set[str]:
+    """``StartAgainAdvancement.countingTabs``: the roots of the tabs that count towards the burrito."""
+    return {DT_ROOT} | {root for complete, root in tabs.get("complete", {}).items()
+                        if is_required(complete, copies, books, tabs)}
+
+
+def default_reset(adv_id: str, required: bool, copies: dict[str, str], books: set[str], tabs: dict, tab: str) -> bool:
+    """Is it reset with no setting of its own: required, or in a tab that counts?"""
+    if adv_id in copies or not adv_id.startswith("dungeontrain:"):
+        return False
+    return (required or adv_id in FIXED
+            or (tab in counting_tabs(copies, books, tabs) and not is_backwards(adv_id)))
+
+
 def effective(adv_id: str, copies: dict[str, str], books: set[str], tabs: dict,
-              in_dt_tab: bool = True, launched: bool | None = None) -> tuple[bool, bool]:
+              tab: str = DT_ROOT, launched: bool | None = None) -> tuple[bool, bool]:
     """(counts towards the burrito, reset by start-again) with the tabs file's overrides applied.
 
-    ``copies`` here means every linked advancement — see :func:`linked`. ``in_dt_tab``: is it drawn in
-    the Dungeon Train tab (:func:`tab_root` is :data:`DT_ROOT`)?
+    ``copies`` here means every linked advancement — see :func:`linked`. ``tab``: the root of the tab it is
+    drawn in (:func:`tab_root`).
     """
-    required = default_required(adv_id, copies, books, launched) and in_dt_tab
-    if is_editable(adv_id, copies):
-        required = tabs.get("burrito", {}).get(adv_id, required)
-    reset = required or adv_id in FIXED
+    required = is_required(adv_id, copies, books, tabs, tab, launched)
+    reset = default_reset(adv_id, required, copies, books, tabs, tab)
     if is_editable(adv_id, copies):
         reset = tabs.get("startAgainReset", {}).get(adv_id, reset)
     return required, reset
@@ -133,9 +158,8 @@ def golden_burrito(adv_dir: Path, tabs: dict, launched: bool | None = None) -> s
     books = book_paths()
     files = {"dungeontrain:" + f.relative_to(adv_dir).with_suffix("").as_posix(): f for f in adv_dir.rglob("*.json")}
     parent_of = lambda a: json.loads(files[a].read_text()).get("parent") if a in files else None  # noqa: E731
-    in_dt = lambda a: tab_root(a, parent_of) == DT_ROOT  # noqa: E731
     files = {a: f for a, f in files.items() if not switched_off(json.loads(f.read_text()))}
-    return "\n".join(i for i in sorted(files) if effective(i, linked(tabs), books, tabs, in_dt(i), launched)[0]) + "\n"
+    return "\n".join(i for i in sorted(files) if is_required(i, linked(tabs), books, tabs, tab_root(i, parent_of), launched)) + "\n"
 
 
 def switched_off(adv: dict) -> bool:

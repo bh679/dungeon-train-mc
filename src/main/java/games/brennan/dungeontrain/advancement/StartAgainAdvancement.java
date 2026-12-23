@@ -6,7 +6,7 @@ import games.brennan.dungeontrain.advancement.requirement.AdvancementRequirement
 import games.brennan.dungeontrain.cheat.CommandAllowlist;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.advancements.AdvancementProgress;
+import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerAdvancementManager;
@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -124,54 +125,69 @@ public final class StartAgainAdvancement {
     }
 
     /**
-     * The wipe that earns this, in place of vanilla's revoke-everything: clears only what the capstone
-     * is made of — its {@linkplain CompletionistAdvancement#isRequired required set}, the capstone
-     * itself and this advancement — and leaves every other advancement earned (The Secrete Menu, the
-     * editor tree, relay-{@code notRequired} ones, vanilla and other mods'). Starting again
-     * means starting the burrito again, not losing what never counted towards it. Revoking rather than
-     * re-awarding afterwards also means no kept advancement re-runs its rewards.
+     * The reset, in place of vanilla's revoke-everything: clears every tab that counts towards the
+     * capstone, whole ({@link #isWiped}), and leaves everything else earned (The Secrete Menu, the editor
+     * tree, vanilla and other mods'). Used for the first reset and every later one. The cleared ids leave
+     * the cross-world profile at once rather than at logout, so a crash can't bring them back. The tab
+     * copies then follow their originals, so a cleared tab locks again.
      *
+     * @param keepSelf a later reset: this advancement was banked by an earlier one and stays earned
      * @return how many advancements lost at least one criterion
      */
-    public static int wipe(ServerPlayer player) {
+    public static int wipe(ServerPlayer player, boolean keepSelf) {
         MinecraftServer server = player.getServer();
         if (server == null) return 0;
-        Set<ResourceLocation> notRequired = AdvancementRequirementOverrides.notRequired();
-        List<AdvancementHolder> targets = new ArrayList<>();
-        for (AdvancementHolder holder : server.getAdvancements().getAllAdvancements()) {
-            if (isWiped(holder.id(), CompletionistAdvancement.isRequired(server.getAdvancements(), holder, notRequired))) targets.add(holder);
-        }
-        int cleared = 0;
-        for (AdvancementHolder holder : targets) {
-            AdvancementProgress progress = player.getAdvancements().getOrStartProgress(holder);
-            boolean any = false;
-            for (String criterion : toList(progress.getCompletedCriteria())) {   // copy: revoke mutates it
-                if (player.getAdvancements().revoke(holder, criterion)) any = true;
-            }
-            if (any) cleared++;
-        }
-        LOGGER.info("[DungeonTrain] Start-again wipe for {}: cleared {} capstone advancement(s), kept the rest",
+        List<AdvancementHolder> targets = resetSet(server.getAdvancements()).stream()
+            .filter(holder -> !(keepSelf && ID.equals(holder.id()))).toList();
+        int cleared = AdvancementProfiles.clearAndStrike(player, targets);
+        TabGateways.sync(player);
+        LOGGER.info("[DungeonTrain] Start-again wipe for {}: cleared {} advancement(s), kept the rest",
             player.getName().getString(), cleared);
         return cleared;
     }
 
-    private static List<String> toList(Iterable<String> criteria) {
-        List<String> out = new ArrayList<>();
-        for (String c : criteria) out.add(c);
+    /** Every loaded advancement a reset clears. */
+    static List<AdvancementHolder> resetSet(ServerAdvancementManager mgr) {
+        Set<ResourceLocation> notRequired = AdvancementRequirementOverrides.notRequired();
+        Set<ResourceLocation> tabs = countingTabs(TabGateways.layout());
+        List<AdvancementHolder> out = new ArrayList<>();
+        for (AdvancementHolder holder : mgr.getAllAdvancements()) {
+            AdvancementNode node = mgr.tree().get(holder.id());
+            boolean inCountingTab = node != null && holder.value().display().isPresent()
+                && tabs.contains(node.root().holder().id());
+            if (isWiped(holder.id(), CompletionistAdvancement.isRequired(mgr, holder, notRequired), inCountingTab)) out.add(holder);
+        }
         return out;
     }
 
     /**
-     * Does the start-again wipe clear advancement {@code id}? By default only the capstone's parts:
-     * its required set, the capstone, and this advancement. An advancement's own setting in
-     * {@code advancement_tabs.json} ({@code startAgainReset}, written by the advancement editor) wins
-     * over that, except for the capstone pair, which is always cleared. Package-private for unit tests.
+     * The roots of the tabs that count towards the capstone: the Dungeon Train tab, and each tab whose
+     * tab-complete advancement the capstone requires. Pure over the layout; package-private for tests.
      */
-    static boolean isWiped(ResourceLocation id, boolean requiredByCapstone) {
+    static Set<ResourceLocation> countingTabs(TabGateways.Layout layout) {
+        Set<ResourceLocation> out = new HashSet<>();
+        out.add(CompletionistAdvancement.DUNGEON_TRAIN_ROOT);
+        layout.complete().forEach((complete, root) -> {
+            ResourceLocation completeRl = ResourceLocation.tryParse(complete), rootRl = ResourceLocation.tryParse(root);
+            if (completeRl == null || rootRl == null) return;
+            if (CompletionistAdvancement.isRequiredId(completeRl, Set.of(), true)) out.add(rootRl);
+        });
+        return out;
+    }
+
+    /**
+     * Does a reset clear advancement {@code id}? Everything the capstone requires and everything else in
+     * a tab that counts towards it, plus the capstone and this advancement. The Secrete Menu's own
+     * advancements never go, wherever they are drawn. An advancement's own setting in
+     * {@code advancement_tabs.json} ({@code startAgainReset}, written by the advancement editor) wins
+     * over that, except for the capstone pair. Package-private for unit tests.
+     */
+    static boolean isWiped(ResourceLocation id, boolean requiredByCapstone, boolean inCountingTab) {
         if (CompletionistAdvancement.ID.equals(id) || ID.equals(id)) return true;
         if (TabGateways.isLinked(id)) return false;
         Boolean override = TabGateways.layout().startAgainReset().get(id.toString());
-        return override != null ? override : requiredByCapstone;
+        if (override != null) return override;
+        return requiredByCapstone || (inCountingTab && !BandAdvancements.isBackwards(id.getPath()));
     }
 
     /**

@@ -62,6 +62,23 @@ class KeptAdvancementsTest {
     }
 
     @Test
+    @DisplayName("every advancement a reset clears still pays, and earning it again pays nothing more")
+    void everythingClearedStaysCredited() {
+        ResourceLocation tv = ResourceLocation.parse("dungeontrain:enchiridion/couch_potato");
+        ResourceLocation alone = id("party_of_one"), notOff = id("help_i_cant_get_off");
+        GlobalAchievementStore.appendAll(P, "normal", List.of(tv, alone, notOff, BURRITO));
+        Set<ResourceLocation> before = credited(P, false).ids();
+        resetAdvancements(P, "normal");
+        Set<ResourceLocation> after = new java.util.HashSet<>(before);
+        after.add(AGAIN);
+        assertEquals(after, credited(P, false).ids());
+        GlobalAchievementStore.appendAll(P, "normal", List.of(tv, alone, notOff));
+        assertEquals(after, credited(P, false).ids());
+        resetAdvancements(P, "normal");
+        assertEquals(after, credited(P, false).ids(), "a second reset too");
+    }
+
+    @Test
     @DisplayName("each player keeps exactly what they had earned, however many that was")
     void exactPerPlayer() {
         GlobalAchievementStore.appendAll(P, "normal", List.of(A, BURRITO));
