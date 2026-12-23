@@ -50938,6 +50938,95 @@
       "released": true,
       "released_in": "v0.2702.0",
       "released_at": "2026-12-23T08:09:22Z"
+    },
+    {
+      "id": "choose-aura-effects",
+      "version": "0.2706.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui",
+        "balance"
+      ],
+      "title": "Choose your aura effects",
+      "summary": "Debuff Aura and Lover's Aura no longer pick effects at random. Every effect is on the perk's card, and you choose which are on.",
+      "highlights": [
+        "The points in the perk set how many can be on at once.",
+        "Turning on one more when it's full turns the oldest off.",
+        "Your choices carry over to your next life."
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "cold-off-the-train",
+      "version": "0.2704.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world",
+        "balance"
+      ],
+      "title": "The cold follows you off the train",
+      "summary": "Far along the line, where the cold bites on the roof, stepping off the train no longer saves you. Find somewhere with a roof and walls to warm up.",
+      "highlights": [],
+      "pr": 3631,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "perk-saves-keep-curses",
+      "version": "0.2707.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "balance"
+      ],
+      "title": "Totem and Save Ally keep curses",
+      "summary": "Being saved by the Totem or Save Ally perk now leaves totem curses such as Zombified in place, like a vanilla totem.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "slowness-wind-push",
+      "version": "0.2703.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "balance"
+      ],
+      "title": "Slowness in the wind",
+      "summary": "Slowness now weakens the wind's push on you as much as it slows your walking, so you can still make headway into the wind while holding a Totem of Slowness.",
+      "highlights": [],
+      "pr": 3629,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "twitch-link-in-settings",
+      "version": "0.2705.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Add your Twitch in settings",
+      "summary": "You can now add your Twitch channel from Options \u2192 Dungeon Train \u2192 Account by typing its name, no sign-in needed. It shows your channel to people watching your Live Eye ride. Streaming to your channel still needs sign-in.",
+      "highlights": [],
+      "pr": 3632,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
     }
   ]
 }
