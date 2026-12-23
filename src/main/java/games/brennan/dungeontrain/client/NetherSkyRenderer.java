@@ -39,7 +39,7 @@ public final class NetherSkyRenderer {
         if (isFoggy) return; // underwater / blindness — vanilla skipped the sky; skip ours too
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
-        double n = ClientNetherBand.netherIntensityAt(camera.getPosition().x);
+        double n = ClientDimensionalRoom.atCamera(ClientNetherBand.netherIntensityAt(camera.getPosition().x));
         if (n <= 0.0) return;
         int rgb = NetherFogEvents.smoothedNetherColor(mc.level, camera.getBlockPosition(), false);
         float alpha = (float) Math.min(1.0, n);

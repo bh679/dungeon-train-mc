@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.wind;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeonperks.perks.effects.speedster.SpeedsterPerks;
-import games.brennan.dungeontrain.portal.PortalTwinSpace;
+import games.brennan.dungeontrain.portal.DimensionalRoomEffects;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.train.Trains;
@@ -54,8 +54,9 @@ import org.joml.primitives.AABBdc;
  * by {@link SpeedsterPerks#windFactor}, the same 0.9 per rank that cuts the wind's push, so the time to freeze solid
  * is divided by it. It stacks with leather and never makes a player immune.</p>
  *
- * <p>No frost in a dimensional carriage (portal twin space): it is somewhere else entirely, so a player there
- * thaws at vanilla's pace.</p>
+ * <p>No frost in a dimensional carriage: it is somewhere else entirely. In its room (portal twin space) any frost
+ * already gained clears at once ({@link #thaw}), and walking its corridor on the train counts as indoors
+ * ({@link FarWind#insideDimensionalCarriage}).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class EndFrostbite {
@@ -162,8 +163,11 @@ public final class EndFrostbite {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(player.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return;
         if (player.isSpectator() || player.isCreative() || !player.isAlive()) return;
+        if (DimensionalRoomEffects.isExempt(level, player)) {
+            thaw(player);
+            return;
+        }
         hurtIfVanillaWont(player);
-        if (PortalTwinSpace.isInside(level, player.getBlockX(), player.getY())) return;
         int x = (int) Math.floor(player.getX());
         WorldGenCycle cycle = WorldGenCycle.fromConfig();
         int fx = frostX(cycle, x);
@@ -173,6 +177,15 @@ public final class EndFrostbite {
         if (frost == 0 || !inTheCold(level, player)) return;
         int cap = player.getTicksRequiredToFreeze() + OVERSHOOT;
         player.setTicksFrozen(Math.min(cap, player.getTicksFrozen() + frost));
+    }
+
+    /**
+     * In a dimensional carriage the frost is gone at once rather than thawing at vanilla's pace, so the overlay,
+     * the slowness and the fully-frozen hits stop the moment the player arrives. This also keeps powder snow
+     * stamped inside a room from freezing anyone: no freezing of any kind in a dimensional carriage.
+     */
+    static void thaw(ServerPlayer player) {
+        if (player.getTicksFrozen() > 0) player.setTicksFrozen(0);
     }
 
     /**
@@ -217,6 +230,8 @@ public final class EndFrostbite {
             ManagedShip ship = c.ship();
             if (!near(ship.worldAABB(), player)) continue;
             atTrain = true;
+            // A dimensional carriage's corridor is indoors, even where its far end opens onto nothing on the train side.
+            if (FarWind.insideDimensionalCarriage(level, c, player)) return false;
             if (ship instanceof SableManagedShip sable && TrainExposure.enclosed(sable.subLevel(), player)) return false;
         }
         return atTrain;

@@ -65,8 +65,8 @@ public abstract class LightTextureSpoofedSkyMixin {
         if (camera == null) return;
 
         double camX = camera.getPosition().x;
-        double band = Math.max(ClientNetherBand.netherIntensityAt(camX),
-            ClientVoidBand.endSkyIntensityAt(camX));
+        double band = games.brennan.dungeontrain.client.ClientDimensionalRoom.atCamera(Math.max(ClientNetherBand.netherIntensityAt(camX),
+            ClientVoidBand.endSkyIntensityAt(camX)));
         dungeontrain$skyFlatten = (float) Math.max(0.0, Math.min(1.0, band));
     }
 

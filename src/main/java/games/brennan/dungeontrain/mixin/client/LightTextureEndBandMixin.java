@@ -105,6 +105,6 @@ public abstract class LightTextureEndBandMixin {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return 0.0F;
         double camX = mc.gameRenderer.getMainCamera().getPosition().x;
-        return (float) ClientVoidBand.endSkyIntensityAt(camX);
+        return (float) games.brennan.dungeontrain.client.ClientDimensionalRoom.atCamera(ClientVoidBand.endSkyIntensityAt(camX));
     }
 }
