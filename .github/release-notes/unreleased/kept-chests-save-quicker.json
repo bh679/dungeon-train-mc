@@ -1,6 +1,6 @@
 {
   "id": "kept-chests-save-quicker",
-  "version": "0.2732.0",
+  "version": "0.2736.0",
   "type": "perf",
   "tags": [
     "performance"
