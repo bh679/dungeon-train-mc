@@ -1,6 +1,6 @@
 {
   "id": "cold-check-less-work",
-  "version": "0.2721.0",
+  "version": "0.2724.0",
   "type": "perf",
   "tags": [
     "performance"
