@@ -51353,6 +51353,123 @@
       "released": true,
       "released_in": "v0.2727.0",
       "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "difficulty-chest-wording",
+      "version": "0.2731.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Clearer difficulty messages",
+      "summary": "Changing difficulty now tells you that each one keeps its own Dungeon Chest and Tribute Chest, so you know where your items are.",
+      "highlights": [
+        "The change difficulty pop-up fits small windows in every language."
+      ],
+      "pr": 3656,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "small-performance-fix-dec-23",
+      "version": "0.2728.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "The game does a little less work in the background.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "smoother-play-1223",
+      "version": "0.2729.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother play",
+      "summary": "Fewer small freezes while you play.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "storage-save-tweak",
+      "version": "0.2730.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Save tweak",
+      "summary": "Saving does less work.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "small-nether-fix",
+      "version": "0.2733.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "world"
+      ],
+      "title": "Nether fix",
+      "summary": "A small fix in the Nether.",
+      "highlights": [],
+      "pr": 3660,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
+    },
+    {
+      "id": "tribute-room-join-lag",
+      "version": "0.2734.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Tribute room lag fix",
+      "summary": "Tribute rooms make the game stutter less as they join the train.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
+    },
+    {
+      "id": "tribute-visit-server-thread",
+      "version": "0.2732.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "Behind-the-scenes tidy-up",
+      "summary": "A small tidy-up under the hood. Nothing changes in play.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
     }
   ]
 }

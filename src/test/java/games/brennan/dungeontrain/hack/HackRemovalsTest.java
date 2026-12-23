@@ -190,6 +190,45 @@ class HackRemovalsTest {
     }
 
     @Test
+    @DisplayName("Looking finds a loose, boxed or bundled ordered item, changes nothing, and nothing is left after the removal")
+    void lookingFindsWithoutChanging() {
+        for (ItemStack stack : List.of(flagged(KEY), box(new ItemStack(Items.DIRT), flagged(KEY)),
+                bundle(flagged(KEY)), box(bundle(new ItemStack(Items.APPLE), flagged(KEY))))) {
+            ItemStack before = stack.copy();
+            assertTrue(looks(stack));
+            assertTrue(ItemStack.matches(before, stack));
+            assertEquals(1, remove(stack).size());
+            assertFalse(looks(stack));
+        }
+    }
+
+    @Test
+    @DisplayName("Looking reaches into a backpack and leaves it as it was")
+    void lookingInBackpack() {
+        ItemStackHandler pack = new ItemStackHandler(1);
+        pack.setStackInSlot(0, flagged(KEY));
+        Function<ItemStack, IItemHandler> handlers = s -> s.is(Items.LEATHER) ? pack : null;
+        assertTrue(HackRemovals.hasOrdered(new ItemStack(Items.LEATHER), ORDERS, COPY, handlers));
+        assertFalse(pack.getStackInSlot(0).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Looking passes over other hacked, verified and plain items, and one with no copy to keep")
+    void lookingPassesOthers() {
+        ItemStack verified = flagged(KEY);
+        HackVerified.mark(verified, 76);
+        for (ItemStack s : List.of(flagged(OTHER), verified, new ItemStack(Items.DIAMOND_BOOTS), ItemStack.EMPTY)) {
+            assertFalse(looks(s));
+        }
+        assertFalse(looks(box(flagged(OTHER), verified, new ItemStack(Items.APPLE))));
+        assertFalse(HackRemovals.hasOrdered(flagged(KEY), ORDERS, s -> null, NO_HANDLER));
+    }
+
+    private static boolean looks(ItemStack stack) {
+        return HackRemovals.hasOrdered(stack, ORDERS, COPY, NO_HANDLER);
+    }
+
+    @Test
     @DisplayName("Orders stand until replaced, forgotten or lapsed")
     void ordersStandAndLapse() {
         UUID id = UUID.randomUUID();

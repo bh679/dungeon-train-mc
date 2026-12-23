@@ -2371,7 +2371,7 @@ public final class TrainCarriageAppender {
         long tickNow = level.getGameTime();
         REMOTE_WAKES.remove(trainId); // visible again: the next fully-culled episode starts fresh
         LineFix fix = refreshLineFix(trainId, train, velocity, tickNow);
-        TrackGeometry corridor = corridorGeometry(level);
+        TrackGeometry corridor = TrackGeometry.forLevel(level);
         int halfPadLen = CarriagePlacer.halfPadLen(dims);
         Set<Integer> registeredAnchors = Trains.knownAnchors(trainId);
         boolean anyTooFar = false;
@@ -6626,20 +6626,6 @@ public final class TrainCarriageAppender {
     private static final Map<UUID, Set<UUID>> RANGE_RELOAD_ISSUED = new ConcurrentHashMap<>();
 
     /**
-     * The corridor's geometry for {@code level}: the track's Y and Z never change along the
-     * line (the train only moves +X), so it is derivable with nothing loaded, from world data.
-     * Null before the world data exists.
-     */
-    private static TrackGeometry corridorGeometry(ServerLevel level) {
-        var server = level.getServer();
-        if (server == null) return null;
-        ServerLevel overworld = server.overworld();
-        if (overworld == null) return null;
-        DungeonTrainWorldData data = DungeonTrainWorldData.get(overworld);
-        return TrackGeometry.from(data.dims(), data.getTrainY());
-    }
-
-    /**
      * A rewind ({@link TrainMotionFreeze#rewind}) just moved every carriage of this train back by
      * {@code dx} blocks along X. Shift the stored line fix by the same amount, so the ticks before the
      * next live fix lands still extrapolate from where the train now is. A new record, not a mutation.
@@ -6750,7 +6736,7 @@ public final class TrainCarriageAppender {
             if (any == null || !level.dimension().equals(any.getDimensionKey())) continue;
             if (!mayWakeRemote(REMOTE_WAKES.get(trainId), now)) continue;
             if (!corridorResolved) {
-                corridor = corridorGeometry(level);
+                corridor = TrackGeometry.forLevel(level);
                 corridorResolved = true;
             }
             if (corridor == null) return;
@@ -6812,7 +6798,7 @@ public final class TrainCarriageAppender {
                 if (ship != null && ship.getKinematicDriver() instanceof TrainTransformProvider p) { any = p; break; }
             }
             if (any == null || !level.dimension().equals(any.getDimensionKey())) continue;
-            if (corridor == null) corridor = corridorGeometry(level);
+            if (corridor == null) corridor = TrackGeometry.forLevel(level);
             if (corridor == null) return;
 
             CarriageDims dims = any.dims();
