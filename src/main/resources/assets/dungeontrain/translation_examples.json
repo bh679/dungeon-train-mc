@@ -1807,6 +1807,13 @@
         "Hard",
         "Easy"
       ]
+    },
+    "2": {
+      "label": "the difficulty the player was on before the restart",
+      "examples": [
+        "Normal",
+        "Hard"
+      ]
     }
   },
   "chat.dungeontrain.difficulty_queue_cancelled": {
@@ -5366,6 +5373,15 @@
       "examples": [
         "Normal",
         "Hard"
+      ]
+    }
+  },
+  "gui.dungeontrain.difficulty_confirm.loss_server_perks": {
+    "1": {
+      "label": "the difficulty the server switches to at the restart",
+      "examples": [
+        "Hard",
+        "Easy"
       ]
     }
   },
