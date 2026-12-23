@@ -58,6 +58,11 @@ public final class CosmicAppleEnderChestRefusal {
         return true;
     }
 
+    /** The apple's line for somewhere that is no box at all: a pedestal ({@code TributeRoomGuard}). */
+    public static void say(ServerPlayer player) {
+        player.displayClientMessage(Component.translatable(MESSAGE_KEYS.get(1)), true);
+    }
+
     /** True when {@code key} is one of the apple's lines. */
     public static boolean isMessageKey(String key) {
         return MESSAGE_KEYS.contains(key);

@@ -119,4 +119,27 @@ class TributeRoomLiveEditsTest {
         assertEquals(3, cells.size(), "the frame is replaced, not added twice");
         assertTrue(cells.stream().anyMatch(c -> "photo".equals(((CompoundTag) c).getCompound("b").getString("Item"))));
     }
+
+    @Test
+    void anItemPutOnAPedestalReplacesTheEmptyOneStored() {
+        CompoundTag stored = base();
+        CompoundTag empty = cell(2, 1, 3, "betterend:quartz_pedestal");
+        empty.put("b", new CompoundTag());
+        stored.getList("cells", Tag.TAG_COMPOUND).add(empty);
+
+        CompoundTag full = cell(2, 1, 3, "betterend:quartz_pedestal");
+        CompoundTag held = new CompoundTag();
+        held.putString("active_item", "diamond");
+        full.put("b", held);
+        ListTag set = new ListTag();
+        set.add(full);
+        CompoundTag delta = new CompoundTag();
+        delta.put("set", set);
+        delta.put("del", new ListTag());
+
+        ListTag cells = TributeRoomLiveEdits.fold(stored, delta).getList("cells", Tag.TAG_COMPOUND);
+
+        assertEquals(3, cells.size(), "the pedestal is replaced, not added twice");
+        assertTrue(cells.stream().anyMatch(c -> "diamond".equals(((CompoundTag) c).getCompound("b").getString("active_item"))));
+    }
 }

@@ -43,6 +43,8 @@ public final class TributeRoomLiveEdits {
     private static final class Edits {
         final String owner;
         final Set<BlockPos> placed = ConcurrentHashMap.newKeySet();
+        /** Pedestals the owner put an item on since the room stood: only those items may be taken back. */
+        final Set<BlockPos> items = ConcurrentHashMap.newKeySet();
         final Set<BlockPos> pending = ConcurrentHashMap.newKeySet();
         volatile String ownerName = "";
         volatile long lastChangeTick;
@@ -71,7 +73,25 @@ public final class TributeRoomLiveEdits {
         return edits != null && edits.placed.contains(offsetOf(standing, pos));
     }
 
+    /** Whether the item on the pedestal at {@code pos} is one the owner put there since the room stood. */
+    public static boolean itemPutByOwner(TributeRoomRegistry.Standing standing, BlockPos pos) {
+        Edits edits = EDITS.get(standing.pairKey());
+        return edits != null && edits.items.contains(offsetOf(standing, pos));
+    }
+
     // ---- recording -------------------------------------------------------------
+
+    /**
+     * The owner is putting an item on the pedestal at {@code pos}, or taking theirs back: saved either way. The mark
+     * stays after a take (a full inventory leaves the item where it is); only the owner can fill it again.
+     */
+    public static void recordPedestal(ServerPlayer player, TributeRoomRegistry.Standing standing, BlockPos pos) {
+        Edits edits = editsFor(standing, player);
+        if (edits == null) return;
+        BlockPos offset = offsetOf(standing, pos);
+        edits.items.add(offset);
+        edits.pending.add(offset);
+    }
 
     /** The owner placed a block at {@code pos}: theirs to take out again, and saved. */
     public static void recordPlaced(ServerPlayer player, TributeRoomRegistry.Standing standing, BlockPos pos) {
@@ -168,6 +188,7 @@ public final class TributeRoomLiveEdits {
             TributeRoomRegistry.Standing standing = TributeRoomRegistry.byPair(entry.getKey());
             if (standing != null) flush(server, standing);
             entry.getValue().placed.clear();
+            entry.getValue().items.clear();
         }
     }
 
@@ -197,6 +218,7 @@ public final class TributeRoomLiveEdits {
         // A placed cell that is air again (its block broken, or taken with another) is theirs no longer.
         BlockPos origin = standing.origin();
         edits.placed.removeIf(off -> level.getBlockState(origin.offset(off)).isAir());
+        edits.items.removeIf(off -> level.getBlockState(origin.offset(off)).isAir());
         CompoundTag delta;
         try {
             delta = TributePhotos.settle(server,
