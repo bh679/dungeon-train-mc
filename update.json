@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/bh679/dungeon-train-mc",
   "1.21.1": {
+    "0.2702.0": "**Bug Fix \u00d73 \u00b7 Advancements \u00d71**\n\n### 0.2702.0\n\n**Shelter from the cold**\n\nTunnelling into a carriage's cargo now keeps you warm.\n\n### 0.2701.0\n\n**Heads in your tribute room**\n\nOther players' heads keep their own face in your tribute room.\n\n### 0.2700.0\n\n**Advancement fix**\n\nOne more advancement can now be earned after a run ends.",
     "0.2699.0": "**New Feature \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2699.0\n\n**Kinder anvil repairs**\n\nRepairing an item with its material on an anvil no longer makes its next anvil jobs cost more.",
     "0.2698.0": "**Bug Fix \u00d71 \u00b7 Community \u00d71 \u00b7 Books \u00d71**\n\n### 0.2698.0\n\n**Archive Bots know your books**\n\nFound one of your own shared books on the train? Hand it to an Archive Bot to unlock My books.",
     "0.2697.0": "**Bug Fix \u00d71 \u00b7 Mobs \u00d71**\n\n### 0.2697.0\n\n**Mob pathing fix**\n\nMobs walk around some narrow pillar blocks instead of getting stuck against them, and echoes keep clear of lit campfires instead of stepping into the fire.",
@@ -24,11 +25,10 @@
     "0.2648.0": "**New Feature \u00d71 \u00b7 Bug Fix \u00d71**\n\n### 0.2648.0\n\n**Tribute rooms are safer**\n\nYour tribute room is harder to lose.\n\n### 0.2647.0\n\n**Perk points fix**\n\nAdvancement Points you've earned now always stay yours. Lost points on record come back when you next join.",
     "0.2646.0": "**New Feature \u00d73 \u00b7 Bug Fix \u00d73 \u00b7 Menus & UI \u00d72 \u00b7 Compatibility \u00d71 \u00b7 Loot \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2646.0\n\n**Save fix**\n\nIf your game closes in the middle of a run, reopening it now carries on properly.\n\n### 0.2645.0\n\n**Unlock perks from the tribute room**\n\nOpening the perks menu in the tribute room after you die now shows the menu for unlocking perks.\n\n- Works from the perks key, the pause menu and the advancements screen.\n- The exit button sits beside Skip.\n\n### 0.2644.0\n\n**Disposable cameras work with newer Exposure versions**\n\nTaking a photo with a disposable camera now works whichever recent version of the Exposure mod you have installed.\n\n### 0.2643.0\n\n**Tribute rooms are safer**\n\nTribute rooms are now looked after better.\n\n### 0.2642.0\n\n**Dungeon Chest gear gets cheaper sooner**\n\nThe price of taking gear out of your Dungeon Chest early now drops much faster as you travel.\n\n### 0.2641.0\n\n**Main menu tidy-up**\n\nThe save list button is gone from the main menu.",
     "0.2640.0": "**Menus & UI \u00d72 \u00b7 New Feature \u00d71 \u00b7 Bug Fix \u00d71**\n\n### 0.2640.0\n\n**Clearer emerald count**\n\nThe emerald count in your Dungeon Chest now has a bigger, higher dot, so numbers like 1.7k are easy to read at a glance.\n\n### 0.2639.0\n\n**See what a maxed perk needs**\n\nClick Unlock on a perk that's at its limit and it now tells you how many points you need to have spent on perks to take it further.",
-    "0.2638.0": "**Bug Fix \u00d72 \u00b7 Loot \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2638.0\n\n**Dungeon Chest gives emerald blocks**\n\nTaking more than a stack of emeralds out of your Dungeon Chest now gives emerald blocks.\n\n### 0.2637.0\n\n**Effects no longer squash together**\n\nYour status effects now sit apart from each other in the inventory, and only overlap when there's no room left on screen.",
-    "0.2636.0": "**New Feature \u00d72 \u00b7 Mobs \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2636.0\n\n**Summon Mob: half the hearts**\n\nMobs you summon now have half the hearts their kind normally has, so keep an eye on them in a fight.\n\n### 0.2634.0\n\n**Show us the item**\n\nReporting a bug about an item? Click the chest at the end of the /bug text box and pick the items it's about. They go along with your report."
+    "0.2638.0": "**Bug Fix \u00d72 \u00b7 Loot \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2638.0\n\n**Dungeon Chest gives emerald blocks**\n\nTaking more than a stack of emeralds out of your Dungeon Chest now gives emerald blocks.\n\n### 0.2637.0\n\n**Effects no longer squash together**\n\nYour status effects now sit apart from each other in the inventory, and only overlap when there's no room left on screen."
   },
   "promos": {
-    "1.21.1-latest": "0.2699.0",
-    "1.21.1-recommended": "0.2699.0"
+    "1.21.1-latest": "0.2702.0",
+    "1.21.1-recommended": "0.2702.0"
   }
 }
