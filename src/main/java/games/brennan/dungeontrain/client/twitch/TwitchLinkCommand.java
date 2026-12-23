@@ -146,14 +146,20 @@ public final class TwitchLinkCommand {
                 say(Component.translatable("chat.dungeontrain.twitch.saved_verify", command(COMMAND)).withStyle(ChatFormatting.GRAY));
                 return;
             }
-            switch (s.error()) {
-                case UNKNOWN_CHANNEL -> say(Component.translatable("chat.dungeontrain.twitch.unknown_channel", login.get()).withStyle(ChatFormatting.YELLOW));
-                case ALREADY_VERIFIED -> say(Component.translatable("chat.dungeontrain.twitch.already_verified").withStyle(ChatFormatting.YELLOW));
-                case BAD_LOGIN -> say(Component.translatable("chat.dungeontrain.twitch.bad_login", raw).withStyle(ChatFormatting.RED));
-                default -> say(error(s.error()));
-            }
+            say(saveError(s.error(), login.get()));
         }));
         return 1;
+    }
+
+    /** Why a typed handle was not saved, here and on the settings row ({@link TwitchLinkRow}). */
+    static Component saveError(TwitchLinkClient.Error error, String login) {
+        return switch (error) {
+            case UNKNOWN_CHANNEL -> Component.translatable("chat.dungeontrain.twitch.unknown_channel", login).withStyle(ChatFormatting.YELLOW);
+            case ALREADY_VERIFIED -> Component.translatable("chat.dungeontrain.twitch.already_verified").withStyle(ChatFormatting.YELLOW);
+            case CHANNEL_TAKEN -> Component.translatable("chat.dungeontrain.twitch.channel_taken", command(COMMAND)).withStyle(ChatFormatting.YELLOW);
+            case BAD_LOGIN -> Component.translatable("chat.dungeontrain.twitch.bad_login", login).withStyle(ChatFormatting.RED);
+            default -> error(error);
+        };
     }
 
     /** {@code /twitch hint on|off} — the shout-out reminder at stream start (Options → Stream too). */
