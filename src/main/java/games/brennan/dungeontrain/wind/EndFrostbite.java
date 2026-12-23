@@ -46,8 +46,9 @@ import org.joml.primitives.AABBdc;
  * in and out with the band's edges, netting a thaw below about two-thirds sky.</p>
  *
  * <p><b>Shelter is stricter than the wind's.</b> The cold reaches everyone at the train; only being boxed in by
- * carriage blocks on every side ({@link TrainExposure#enclosed}) saves you. A flatbed, a coupling pad, an open
- * roof or standing in a doorway all leave you freezing, and a tunnel does not help: the End has no wind to hide
+ * carriage blocks on every side, or in a tunnel dug through a carriage's solid fill, saves you
+ * ({@link TrainExposure#enclosed}). A flatbed, a coupling pad, an open
+ * roof or standing in a doorway all leave you freezing, and a railway tunnel does not help: the End has no wind to hide
  * from, and no warmth to find outside four walls.</p>
  *
  * <p><b>Wind Resistance slows it too.</b> The Speedster perk multiplies the frost gained (not vanilla's thaw)
