@@ -34,15 +34,18 @@ public final class EmbeddedFloorHold {
      * @return the vertical motion to use: {@code motionY} itself unless the floor has to hold
      */
     public static double hold(AABB box, double motionY, List<AABB> solids) {
-        if (motionY >= 0.0 || solids.stream().noneMatch(solid -> isInside(box, solid))) return motionY;
+        if (motionY >= 0.0) return motionY;
         double endY = box.minY + motionY;
-        return solids.stream()
-                .filter(solid -> isUnderfoot(box, solid))
-                .mapToDouble(solid -> solid.maxY)
-                .filter(top -> top > endY && top <= box.minY + FEET_TOLERANCE)
-                .map(top -> Math.min(0.0, top - box.minY))
-                .max()
-                .orElse(motionY);
+        boolean embedded = false;
+        double held = motionY;
+        for (AABB solid : solids) {
+            embedded |= isInside(box, solid);
+            double top = solid.maxY;
+            if (top > endY && top <= box.minY + FEET_TOLERANCE && isUnderfoot(box, solid)) {
+                held = Math.max(held, Math.min(0.0, top - box.minY));
+            }
+        }
+        return embedded ? held : motionY;
     }
 
     private static boolean isInside(AABB box, AABB solid) {
