@@ -42,7 +42,8 @@ public final class DifficultyChangeConfirmScreen extends Screen {
     private static final int COLOUR_NOTE = 0xFFB8B8B8;
     private static final int COLOUR_SEPARATOR = 0x40FFFFFF;
 
-    private static final int MAX_PANEL_W = 220;
+    /** Wide enough that the longest translation still fits a 240-high screen, the default window's. */
+    private static final int MAX_PANEL_W = 300;
     private static final int PADDING = 12;
     private static final int LINE_GAP = 1;
     private static final int SECTION_GAP = 7;
@@ -122,13 +123,13 @@ public final class DifficultyChangeConfirmScreen extends Screen {
                 ? "gui.dungeontrain.difficulty_confirm.body_run"
                 : "gui.dungeontrain.difficulty_confirm.body"), innerW);
 
-        // Perks are only named while they are on (PerksGate): the soft launch keeps them quiet.
+        // Perks are only named while they are on (PerksGate), and so is the Dungeon Chest, which needs them.
         String perks = games.brennan.dungeonperks.perks.PerksGate.isOnClient() ? "_perks" : "";
         List<FormattedCharSequence> loss = new ArrayList<>();
         if (!singleplayer) {
             if (isolated) {
                 loss.addAll(this.font.split(Component.translatable(
-                    "gui.dungeontrain.difficulty_confirm.loss_server", to.getDisplayName(), from.getDisplayName()), innerW));
+                    "gui.dungeontrain.difficulty_confirm.loss_server" + perks, to.getDisplayName(), from.getDisplayName()), innerW));
             }
         } else if (runWorld) {
             // Abandoning ends this run for real: say so before anything about gear.
@@ -145,7 +146,7 @@ public final class DifficultyChangeConfirmScreen extends Screen {
         } else if (isolated) {
             // The Train Editor, changed in place: the Ender Chest swaps, and this world's loot goes too
             // (DifficultyWorldLootEvents). Carried gear stays on the player.
-            loss.addAll(this.font.split(Component.translatable("gui.dungeontrain.difficulty_confirm.loss"), innerW));
+            loss.addAll(this.font.split(Component.translatable("gui.dungeontrain.difficulty_confirm.loss" + perks), innerW));
             loss.addAll(this.font.split(
                 Component.translatable("gui.dungeontrain.difficulty_confirm.world_loot"), innerW));
         }
