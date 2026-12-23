@@ -10,6 +10,7 @@
   "title": "Keep upgrading your best gear",
   "summary": "Every point in Enchant Max now raises the anvil's Too Expensive limit, starting with the first. Each new level past the maximum doubles it, so gear you've already worked on can keep climbing.",
   "highlights": [],
+  "pr": 3649,
   "date": "2026-12-23",
   "released": false,
   "released_in": null,
