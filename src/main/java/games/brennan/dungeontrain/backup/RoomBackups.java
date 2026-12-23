@@ -22,8 +22,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -37,8 +39,9 @@ import java.util.stream.Stream;
  * relay already has ({@link RoomBackupLedger}) is not sent again, so a room missed by a crash or an unreachable
  * relay is caught at the next join.</p>
  *
- * <p>Files are read on the room files' own IO thread, behind every write queued so far; everything else is on
- * {@link PlayerBackupSpool}'s workers. Never on the server thread. Test rooms are off the record.</p>
+ * <p>Files are read on the room files' own IO thread, behind every write queued so far and never during one, one
+ * file at a time: the server may be waiting there for a room to save. What is done with the bytes is on a thread of
+ * its own, then {@link PlayerBackupSpool}'s workers. Never on the server thread. Test rooms are off the record.</p>
  */
 public final class RoomBackups {
 
@@ -54,7 +57,7 @@ public final class RoomBackups {
     private static final String SUFFIX = ".nbt";
 
     private static final RoomBackups INSTANCE = new RoomBackups(
-        TributeRoomStore::directory, TributeRoomStore::runIo,
+        TributeRoomStore::directory, TributeRoomStore::runIo, worker(),
         new RoomBackupLedger(() -> PlayerDataPaths.root().resolve(RoomBackupLedger.FILE)), DungeonTrain::relayBaseUrl,
         KeptPictures::png, PlayerBackupSpool.httpSender(() -> DungeonTrain.relayBaseUrl() + PATH, SEND_TIMEOUT),
         () -> PlayerDataPaths.dir(DIR), body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()));
@@ -63,6 +66,8 @@ public final class RoomBackups {
 
     private final Supplier<Path> rooms;
     private final Executor roomIo;
+    /** One thread, so rooms go up in the order they were read. */
+    private final Executor worker;
     private final RoomBackupLedger ledger;
     private final Supplier<String> relay;
     private final Function<String, Optional<byte[]>> png;
@@ -73,15 +78,24 @@ public final class RoomBackups {
     private final BackupDebounce debounce = new BackupDebounce();
     private final Map<UUID, String> changed = new HashMap<>();
 
-    RoomBackups(Supplier<Path> rooms, Executor roomIo, RoomBackupLedger ledger, Supplier<String> relay,
+    RoomBackups(Supplier<Path> rooms, Executor roomIo, Executor worker, RoomBackupLedger ledger, Supplier<String> relay,
                 Function<String, Optional<byte[]>> png, PlayerBackupSpool.Sender sender, Supplier<Path> spoolDir,
                 java.util.function.UnaryOperator<String> outgoing) {
         this.rooms = rooms;
         this.roomIo = roomIo;
+        this.worker = worker;
         this.ledger = ledger;
         this.relay = relay;
         this.png = png;
         this.spool = new PlayerBackupSpool(spoolDir, body -> send(sender, body), outgoing, "Tribute room backup", this::mayGo);
+    }
+
+    private static Executor worker() {
+        return Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "DungeonTrain-RoomBackup");
+            thread.setDaemon(true);
+            return thread;
+        });
     }
 
     public static RoomBackups get() {
@@ -100,7 +114,7 @@ public final class RoomBackups {
             return;
         }
         allowed.put(player, new Player(name == null ? "" : name, hosted));
-        roomIo.execute(() -> filesOf(TributeRoomStore.dashless(player)).forEach(this::sendIfNew));
+        worker.execute(() -> filesOf(TributeRoomStore.dashless(player)).forEach(this::sendIfNew));
         spool.drain();
     }
 
@@ -124,7 +138,7 @@ public final class RoomBackups {
                 if (file != null) due.add(file);
             }
         }
-        if (!due.isEmpty()) roomIo.execute(() -> due.forEach(this::sendIfNew));
+        due.forEach(this::sendIfNew);
     }
 
     /** {@code player} left: their changed rooms go now, whatever the countdown says, behind any save still queued. */
@@ -139,8 +153,11 @@ public final class RoomBackups {
 
     /** The server stopped: wait, bounded, for the last rooms to reach the spool. Uploads go on, or at the next join. */
     public void stopped(Duration timeout) {
-        java.util.concurrent.CompletableFuture<Void> queued =
-            java.util.concurrent.CompletableFuture.runAsync(() -> List.copyOf(allowed.keySet()).forEach(this::sendChanged), roomIo);
+        // Behind a join's list still being made, then every room to be read, then everything read.
+        CompletableFuture<Void> queued = CompletableFuture.runAsync(() -> {}, worker)
+            .thenRunAsync(() -> List.copyOf(allowed.keySet()).forEach(this::sendChanged), roomIo)
+            .thenRunAsync(() -> {}, roomIo)
+            .thenRunAsync(() -> {}, worker);
         try {
             queued.get(timeout.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
@@ -160,8 +177,9 @@ public final class RoomBackups {
         }
     }
 
-    // ---- room IO thread ----------------------------------------------------------
+    // ---- room IO thread, then the worker -------------------------------------------
 
+    /** Room IO thread. */
     private void sendChanged(UUID player) {
         List<String> files = new ArrayList<>();
         synchronized (debounce) {
@@ -188,19 +206,29 @@ public final class RoomBackups {
         }
     }
 
+    /** Any thread: {@code fileName} is read behind what the room IO thread has queued, and sent from the worker. */
     private void sendIfNew(String fileName) {
+        roomIo.execute(() -> read(fileName).ifPresent(bytes -> worker.execute(() -> sendIfNew(fileName, bytes))));
+    }
+
+    /** Room IO thread. */
+    private Optional<byte[]> read(String fileName) {
+        UUID owner = ownerOf(fileName);
+        if (owner == null || !allowed.containsKey(owner)) return Optional.empty();
+        try {
+            Path file = rooms.get().resolve(fileName);
+            return Files.isRegularFile(file) ? Optional.of(Files.readAllBytes(file)) : Optional.empty();
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] Tribute room {} not read for the relay: {}", fileName, e.toString());
+            return Optional.empty();
+        }
+    }
+
+    /** Worker. */
+    private void sendIfNew(String fileName, byte[] bytes) {
         UUID owner = ownerOf(fileName);
         Player player = owner == null ? null : allowed.get(owner);
         if (player == null) return;
-        byte[] bytes;
-        try {
-            Path file = rooms.get().resolve(fileName);
-            if (!Files.isRegularFile(file)) return;
-            bytes = Files.readAllBytes(file);
-        } catch (IOException e) {
-            LOGGER.warn("[DungeonTrain] Tribute room {} not read for the relay: {}", fileName, e.toString());
-            return;
-        }
         String sha = RoomBackupLedger.sha256(bytes) + SENT_AS;
         if (ledger.has(relay.get(), fileName, sha)) return;
         RoomBackupUpload.Sender who = new RoomBackupUpload.Sender(TributeRoomStore.dashless(owner), player.name(),

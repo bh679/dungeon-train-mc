@@ -10,9 +10,8 @@ import java.util.Set;
  * so banked cross-world progress, relay overrides and hardcoded ids still line up — and only their
  * parent chain changed. Everything added for the camera lives under {@link #PATH_PREFIX}.</p>
  *
- * <p>Both tabs are collections of their own, like The Secrete Menu: none of it counts towards the
- * Everything Burrito ({@link CompletionistAdvancement}), so the start-again wipe
- * ({@link StartAgainAdvancement}) leaves all of it earned.</p>
+ * <p>Both tabs count towards the Everything Burrito ({@link CompletionistAdvancement}) through their
+ * tab-complete advancements, so the start-again wipe ({@link StartAgainAdvancement}) clears both whole.</p>
  */
 public final class EnchiridionAdvancements {
 

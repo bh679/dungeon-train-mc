@@ -195,8 +195,8 @@ def build_bundle() -> tuple[dict, list[str]]:
             node["visDef"] = capstone_rules.visibility_default(adv)
             node["vis"] = tabs_file.get("visibility", {}).get(aid, node["visDef"])
         if aid.startswith("dungeontrain:"):
-            in_dt = capstone_rules.tab_root(aid, lambda a: (adv_json.get(a) or {}).get("parent")) == capstone_rules.DT_ROOT
-            required, reset = capstone_rules.effective(aid, linked, books, tabs_file, in_dt)
+            tab = capstone_rules.tab_root(aid, lambda a: (adv_json.get(a) or {}).get("parent"))
+            required, reset = capstone_rules.effective(aid, linked, books, tabs_file, tab)
             node["cap"] = {"req": required, "reset": reset, "ed": capstone_rules.is_editable(aid, linked),
                            # what the page needs to redo the rule as advancements move between tabs
                            "base": capstone_rules.default_required(aid, linked, books),

@@ -6,13 +6,13 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.VersionInfo;
+import games.brennan.dungeontrain.util.AtomicTextFile;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 
 /**
  * The relay's last answer on whether this version has perks, kept on disk so it holds offline. Only a yes is
@@ -94,10 +94,7 @@ final class PerksLiveAnswer {
             }
             JsonObject o = new JsonObject();
             o.addProperty("perksSince", version);
-            if (file.getParent() != null) Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.writeString(tmp, o.toString(), StandardCharsets.UTF_8);
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            AtomicTextFile.write(file, o.toString());
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] live switches: could not write {}: {}", file, e.toString());
         }

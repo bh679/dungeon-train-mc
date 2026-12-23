@@ -51237,6 +51237,24 @@
       "released": true,
       "released_in": "v0.2720.0",
       "released_at": "2026-12-23T14:19:52Z"
+    },
+    {
+      "id": "enchant-max-anvil-limit",
+      "version": "0.2721.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Keep upgrading your best gear",
+      "summary": "Every point in Enchant Max now raises the anvil's Too Expensive limit, starting with the first. Each new level past the maximum doubles it, so gear you've already worked on can keep climbing.",
+      "highlights": [],
+      "pr": 3649,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2721.0",
+      "released_at": "2026-12-23T15:04:59Z"
     }
   ]
 }

@@ -289,11 +289,12 @@ def load_tabs(tabs_file: Path) -> dict:
             **{k: v for k, v in data.items() if k not in ("order", "tabNames", "copies", "unlockedBy")}}
 
 
-def set_capstone(tabs: dict, adv_id: str, flags: dict, adv_dir: Path, in_dt_tab: bool = True) -> None:
+def set_capstone(tabs: dict, adv_id: str, flags: dict, adv_dir: Path,
+                 tab: str = capstone_rules.DT_ROOT) -> None:
     """Record "counts towards the Everything Burrito" / "reset by It's Not That Simple" for one advancement.
 
     Only a value that differs from the mod's default is stored, so the tabs file lists the exceptions:
-    ``burrito`` against the default rule, ``startAgainReset`` against "reset what the burrito needs".
+    ``burrito`` against the default rule, ``startAgainReset`` against "reset every tab that counts".
     """
     adv_path(adv_id, adv_dir)
     copies = capstone_rules.linked(tabs)
@@ -303,10 +304,12 @@ def set_capstone(tabs: dict, adv_id: str, flags: dict, adv_dir: Path, in_dt_tab:
         if key in flags and not isinstance(flags[key], bool):
             raise ApplyError(f"{adv_id}: {key} must be true or false")
     burrito, reset = tabs.setdefault("burrito", {}), tabs.setdefault("startAgainReset", {})
-    default_req = capstone_rules.default_required(adv_id, copies, capstone_rules.book_paths()) and in_dt_tab
+    books = capstone_rules.book_paths()
+    default_req = capstone_rules.default_required(adv_id, copies, books) and tab == capstone_rules.DT_ROOT
     required = flags.get("required", burrito.get(adv_id, default_req))
     _store(burrito, adv_id, required, default_req)
-    _store(reset, adv_id, flags.get("reset", reset.get(adv_id, required)), required)
+    default_reset = capstone_rules.default_reset(adv_id, required, copies, books, tabs, tab)
+    _store(reset, adv_id, flags.get("reset", reset.get(adv_id, default_reset)), default_reset)
     for table in ("burrito", "startAgainReset"):
         if not tabs[table]:
             del tabs[table]
@@ -464,8 +467,7 @@ def apply_changes(changes: dict, *, adv_dir: Path = ADV_DIR, tabs_file: Path = T
         return json.loads(text_of(path)).get("parent") if path in files or path.is_file() else None
 
     for adv_id, flags in (changes.get("capstone") or {}).items():
-        in_dt = capstone_rules.tab_root(adv_id, parent_of) == capstone_rules.DT_ROOT
-        set_capstone(tabs, adv_id, flags, adv_dir, in_dt)
+        set_capstone(tabs, adv_id, flags, adv_dir, capstone_rules.tab_root(adv_id, parent_of))
         tabs_dirty = True
 
     for root, source in (changes.get("unlocks") or {}).items():

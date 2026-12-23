@@ -11,13 +11,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -47,9 +45,9 @@ public final class NapRestoreClient {
     static final String PENDING_PATH = "/nap-restore/pending";
     static final String CLAIM_PATH = "/nap-restore/claim";
     static final String ACK_PATH = "/nap-restore/ack";
-    /** Seconds before each claim retry (same nonce, so a lost yes comes back the same). */
-    private static final long[] CLAIM_RETRY_DELAYS_SECONDS = {3L, 8L};
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
+    static final SignedRelayClaim CLAIM = new SignedRelayClaim("nap restore", CLAIM_PATH, CLAIM_KIND,
+            REQUEST_TIMEOUT, SignedRelayClaim.RESTORE_RETRY_DELAYS, List.of("id", "nonce"));
     // Pin HTTP/1.1 for local cleartext testing; see BookStatsClient.
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
@@ -128,78 +126,7 @@ public final class NapRestoreClient {
         body.addProperty("uuid", noDashes(player));
         body.addProperty("id", id);
         body.addProperty("nonce", nonce);
-        try {
-            sendClaim(body, 0, callback);
-        } catch (Throwable t) {
-            LOGGER.info("[DungeonTrain] nap restore claim failed to start: {}", t.toString());
-            callback.accept(false);
-        }
-    }
-
-    private static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback) {
-        String base = DungeonTrain.relayBaseUrl();
-        UUID player = RequestProof.uuidOf(body.toString());
-        RequestProof.obtain(player, base).thenAccept(proof -> {
-            try {
-                sendClaim(body, attempt, callback, base, player, proof);
-            } catch (Throwable t) {
-                LOGGER.info("[DungeonTrain] nap restore claim failed to start: {}", t.toString());
-                callback.accept(false);
-            }
-        });
-    }
-
-    /** One attempt. {@code proof} (may be null) goes on a copy: {@code body} is what the answer is checked against. */
-    static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback, String base, UUID player,
-                          SharedCarriageClient.OwnerProof proof) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(base + CLAIM_PATH))
-                .timeout(REQUEST_TIMEOUT)
-                .header("Content-Type", "application/json")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(RequestProof.addTo(body.toString(), proof), StandardCharsets.UTF_8))
-                .build();
-        HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
-            boolean yes = false;
-            try {
-                boolean wantsProof = err == null && RequestProof.wantsProof(resp.body());
-                if (wantsProof) RequestProof.refused(player, base, proof);
-                boolean retryable = err != null || wantsProof || resp.statusCode() == 429 || resp.statusCode() >= 500;
-                if (retryable && attempt < CLAIM_RETRY_DELAYS_SECONDS.length) {
-                    CompletableFuture.delayedExecutor(CLAIM_RETRY_DELAYS_SECONDS[attempt], TimeUnit.SECONDS)
-                        .execute(() -> sendClaim(body, attempt + 1, callback));
-                    return;
-                }
-                yes = err == null && resp.statusCode() / 100 == 2
-                    && claimAccepted(resp.body(), body, System.currentTimeMillis(), null);
-                if (!yes) {
-                    LOGGER.info("[DungeonTrain] nap restore claim {} refused: {}", body.get("id").getAsString(),
-                        err != null ? err.toString() : "HTTP " + resp.statusCode());
-                }
-            } catch (Throwable t) {
-                LOGGER.info("[DungeonTrain] nap restore claim answer unreadable: {}", t.toString());
-            }
-            callback.accept(yes);
-        });
-    }
-
-    /** Whether {@code answer} is a relay-signed yes to the claim in {@code sent}. Never throws. */
-    static boolean claimAccepted(String answer, JsonObject sent, long nowMs, PublicKey key) {
-        try {
-            JsonObject o = JsonParser.parseString(answer).getAsJsonObject();
-            JsonElement first = o.get("first");
-            if (first == null || !first.isJsonPrimitive() || !first.getAsJsonPrimitive().isBoolean() || !first.getAsBoolean()) {
-                return false;
-            }
-            String uuid = sent.get("uuid").getAsString();
-            Optional<JsonObject> doc = key == null
-                ? SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs)
-                : SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs, key);
-            return doc.isPresent()
-                && SignedRelayDoc.hasString(doc.get(), "id", sent.get("id").getAsString())
-                && SignedRelayDoc.hasString(doc.get(), "nonce", sent.get("nonce").getAsString());
-        } catch (RuntimeException e) {
-            return false;
-        }
+        CLAIM.send(body, callback);
     }
 
     /** Queue the answer through {@link RelayOutbox}, which retries. {@code reason} may be null. Never throws. */
