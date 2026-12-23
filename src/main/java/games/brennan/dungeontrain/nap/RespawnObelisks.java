@@ -6,6 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
@@ -29,10 +31,27 @@ public final class RespawnObelisks {
     private static final String SHAPE = "shape";
     private static final int HEIGHT = 3;
 
+    /** The obelisk block, looked up once by {@link #isObeliskCached}; null until then. */
+    private static volatile Block cachedBlock;
+
     private RespawnObelisks() {}
 
     public static boolean isObelisk(BlockState state) {
         return ID.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
+
+    /**
+     * {@link #isObelisk} for hot paths (the pathfinder asks for every cell it rates): the block is looked
+     * up once and compared by identity. Only call it once registries are frozen, i.e. from a running world.
+     * Without BetterEnd the lookup gives air, and nothing counts as an obelisk.
+     */
+    public static boolean isObeliskCached(BlockState state) {
+        Block block = cachedBlock;
+        if (block == null) {
+            block = BuiltInRegistries.BLOCK.get(ID);
+            cachedBlock = block;
+        }
+        return block != Blocks.AIR && state.is(block);
     }
 
     public static boolean isAmberGem(ItemStack stack) {
