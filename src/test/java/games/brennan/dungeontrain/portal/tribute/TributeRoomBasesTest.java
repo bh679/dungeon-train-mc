@@ -14,6 +14,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,7 +62,7 @@ class TributeRoomBasesTest {
     /** One save of the owner's build, as {@code TributeRoomLiveEdits} makes it. */
     private boolean build(int x, String block) {
         TributeRoomBlob base = toEdit();
-        return TributeRoomStore.saveOver(file, base.saved(TributeRoomLiveEdits.fold(base.snapshot(), cells("set", x, block)), "Ash", 2L, "hard"));
+        return TributeRoomStore.saveOver(file, base, base.saved(TributeRoomLiveEdits.fold(base.snapshot(), cells("set", x, block)), "Ash", 2L, "hard"));
     }
 
     private void same() throws IOException {
@@ -105,6 +108,33 @@ class TributeRoomBasesTest {
         assertEquals(Optional.empty(), TributeRoomStore.loadToEdit(file));
         TributeRoomStore.write(file, room("minecraft:dirt", 4));
         assertEquals(4, toEdit().revision());
+    }
+
+    @Test
+    @DisplayName("a whole room queued while a build's save was reading is written, not taken for part of that save")
+    void queuedMeanwhile() throws Exception {
+        TributeRoomStore.write(file, room("minecraft:stone", 1));
+        TributeRoomBlob base = toEdit();
+        TributeRoomBlob built = base.saved(TributeRoomLiveEdits.fold(base.snapshot(), cells("set", 1, "minecraft:dirt")), "Ash", 2L, "hard");
+        CountDownLatch go = new CountDownLatch(1);
+        TributeRoomStore.runIo(() -> {
+            try {
+                go.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        CompletableFuture<Boolean> visit = TributeRoomStore.saveAsync(file, room("minecraft:diamond_block", 9));
+        assertFalse(TributeRoomStore.saveOver(file, base, built));
+        // The next try reads the queued room, and builds on that.
+        assertEquals(9, toEdit().revision());
+        go.countDown();
+        assertTrue(visit.get(10, TimeUnit.SECONDS));
+        assertEquals(9, onDisk().revision());
+        assertTrue(build(1, "minecraft:dirt"));
+        assertEquals(10, onDisk().revision());
+        String saved = onDisk().encode().toString();
+        assertTrue(saved.contains("diamond_block") && saved.contains("dirt"));
     }
 
     @Test
