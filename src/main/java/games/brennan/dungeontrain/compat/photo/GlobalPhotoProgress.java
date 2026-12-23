@@ -37,8 +37,8 @@ import java.util.function.Function;
  *
  * <p>The world's persistent data stays the working copy; this file mirrors it. On login the two are
  * merged (the larger count, the union of biomes) so a new world carries on from the last one, and
- * every change is pushed back here. Merging only ever grows a tally, so the mirror is safe to
- * re-apply in any order.</p>
+ * every change is pushed back here. Merging only ever grows a tally within one photo set, so the mirror is
+ * safe to re-apply in any order. An advancement reset starts the next set at zero, which replaces older ones.</p>
  *
  * <p>Writes happen on one background thread, like {@code GlobalAchievementStore}: a photo must
  * never wait on the disk.</p>
@@ -50,14 +50,17 @@ public final class GlobalPhotoProgress {
 
     /**
      * One player's tallies. Immutable. {@code rideCredited}: the photographed biomes have had their one-time
-     * credit towards Terra Omnia ({@link PhotoBiomeRideCredit}); once set it stays set.
+     * credit towards Terra Omnia ({@link PhotoBiomeRideCredit}); once set it stays set. {@code set}: how many
+     * times the player has started a new set of photos (an advancement reset); tallies from an older set
+     * never add to a newer one.
      */
-    public record Tally(Map<String, Integer> counts, Set<String> biomes, boolean rideCredited) {
+    public record Tally(Map<String, Integer> counts, Set<String> biomes, boolean rideCredited, int set) {
         public static final Codec<Tally> CODEC = RecordCodecBuilder.create(in -> in.group(
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("counts", Map.of()).forGetter(Tally::counts),
             Codec.STRING.listOf().xmap(list -> (Set<String>) new LinkedHashSet<>(list), set -> List.copyOf(set))
                 .optionalFieldOf("biomes", Set.of()).forGetter(Tally::biomes),
-            Codec.BOOL.optionalFieldOf("rideCredited", false).forGetter(Tally::rideCredited)
+            Codec.BOOL.optionalFieldOf("rideCredited", false).forGetter(Tally::rideCredited),
+            Codec.INT.optionalFieldOf("set", 0).forGetter(Tally::set)
         ).apply(in, Tally::new));
 
         public static final Tally EMPTY = new Tally(Map.of(), Set.of());
@@ -71,18 +74,39 @@ public final class GlobalPhotoProgress {
             this(counts, biomes, false);
         }
 
-        /** The larger of each count, every biome from both, and the credit flag if either has it. */
+        public Tally(Map<String, Integer> counts, Set<String> biomes, boolean rideCredited) {
+            this(counts, biomes, rideCredited, 0);
+        }
+
+        /** This tally as part of photo set {@code set}. */
+        public Tally inSet(int set) {
+            return new Tally(counts, biomes, rideCredited, set);
+        }
+
+        /** An empty tally for photo set {@code set}, keeping the credit flag. */
+        public Tally startSet(int set) {
+            return new Tally(Map.of(), Set.of(), rideCredited, set);
+        }
+
+        /**
+         * The larger of each count and every biome from both, when both are from the same photo set; else the
+         * newer set's alone. The credit flag stays if either has it.
+         */
         public Tally merge(Tally other) {
+            if (set != other.set) {
+                Tally newer = set > other.set ? this : other;
+                return new Tally(newer.counts, newer.biomes, rideCredited || other.rideCredited, newer.set);
+            }
             Map<String, Integer> mergedCounts = new LinkedHashMap<>(counts);
             other.counts.forEach((category, n) -> mergedCounts.merge(category, n, Math::max));
             Set<String> mergedBiomes = new LinkedHashSet<>(biomes);
             mergedBiomes.addAll(other.biomes);
-            return new Tally(mergedCounts, mergedBiomes, rideCredited || other.rideCredited);
+            return new Tally(mergedCounts, mergedBiomes, rideCredited || other.rideCredited, set);
         }
 
-        /** Whether the counts and biomes match {@code other}'s, the credit flag aside. */
+        /** Whether the counts, biomes and photo set match {@code other}'s, the credit flag aside. */
         public boolean sameTallies(Tally other) {
-            return counts.equals(other.counts) && biomes.equals(other.biomes);
+            return set == other.set && counts.equals(other.counts) && biomes.equals(other.biomes);
         }
     }
 

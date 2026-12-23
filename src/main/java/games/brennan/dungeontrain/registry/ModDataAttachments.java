@@ -588,6 +588,19 @@ public final class ModDataAttachments {
                 .build()
         );
 
+    /**
+     * Which attempt of its profile this world's advancement tree belongs to ({@code BurritoClock#attempt}).
+     * Lower than the profile's means the profile was reset since, here or in another world. 1 when absent:
+     * a world from before resets were tracked holds first-attempt progress.
+     */
+    public static final Supplier<AttachmentType<Integer>> ADVANCEMENT_ATTEMPT =
+        TYPES.register("advancement_attempt",
+            () -> AttachmentType.<Integer>builder(() -> 1)
+                .serialize(Codec.INT)
+                .copyOnDeath()
+                .build()
+        );
+
     public static final Supplier<AttachmentType<String>> ADVANCEMENT_PARTITION =
         TYPES.register("advancement_partition",
             () -> AttachmentType.<String>builder(() -> "")

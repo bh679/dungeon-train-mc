@@ -13,8 +13,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -43,8 +45,15 @@ public final class PhotoAlbumReportClient {
         Map<String, Set<String>> out = new LinkedHashMap<>();
         for (String path : EnchiridionAdvancements.SHARED_PHOTO_LISTS) {
             Set<String> ids = new LinkedHashSet<>();
-            for (EarnedPhotos.Entry e : EarnedPhotos.entries(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, path))) {
-                if (e.id() != null && e.file() != null) ids.add(e.id().toString());
+            ResourceLocation album = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, path);
+            // Earlier sets too: a reset on one difficulty put the photos away, but another may still hold the
+            // finished collection they earned, and a collection with no photos behind it loses its ticks.
+            List<Integer> sets = new ArrayList<>(EarnedPhotos.earlierSets());
+            sets.add(EarnedPhotoSets.NOW);
+            for (int set : sets) {
+                for (EarnedPhotos.Entry e : EarnedPhotos.entries(album, set)) {
+                    if (e.id() != null && e.file() != null) ids.add(e.id().toString());
+                }
             }
             out.put(path, Set.copyOf(ids));
         }
