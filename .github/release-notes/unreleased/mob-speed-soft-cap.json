@@ -1,0 +1,17 @@
+{
+  "id": "mob-speed-soft-cap",
+  "version": "0.2714.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "Fast mobs deep down the train",
+  "summary": "Mobs with high levels of Speed are less extreme deep into a run. They still get faster the further you go.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
