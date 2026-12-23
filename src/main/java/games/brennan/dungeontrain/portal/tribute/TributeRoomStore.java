@@ -270,6 +270,45 @@ public final class TributeRoomStore {
         return true;
     }
 
+    /** What became of a write the server waited for. {@code UNKNOWN}: it did not finish in time and may still land. */
+    public enum Landed { YES, NO, UNKNOWN }
+
+    /** Run {@code write} on the room files' IO thread, in order with everything queued so far, and wait for its answer. */
+    static Landed await(java.util.function.BooleanSupplier write) {
+        try {
+            return IO.submit(write::getAsBoolean).get(FLUSH_TIMEOUT_SECONDS, TimeUnit.SECONDS) ? Landed.YES : Landed.NO;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOGGER.warn("[DungeonTrain] tribute room: interrupted waiting for a save");
+            return Landed.UNKNOWN;
+        } catch (TimeoutException e) {
+            LOGGER.warn("[DungeonTrain] tribute room: a save did not finish in {} s", FLUSH_TIMEOUT_SECONDS);
+            return Landed.UNKNOWN;
+        } catch (ExecutionException e) {
+            LOGGER.warn("[DungeonTrain] tribute room: a save failed: {}", String.valueOf(e.getCause()));
+            return Landed.NO;
+        }
+    }
+
+    /**
+     * Write {@code blob}, folded onto the newest room queued or on disk, now. IO thread. An older save still
+     * queued for the file is already inside it, so that one must not be written over it afterwards.
+     */
+    static boolean saveOver(TributeRoomBlob blob) {
+        if (!TributeRoomKeys.isKey(blob.difficulty())) return false;
+        Path file = fileFor(blob.owner(), blob.difficulty());
+        TributeRoomBlob queued = PENDING.put(file, blob);
+        boolean ok = false;
+        try {
+            ok = write(file, blob);
+        } finally {
+            PENDING.remove(file, blob);
+            if (!ok && queued != null) PENDING.putIfAbsent(file, queued);
+        }
+        if (ok) tellBackups(file);
+        return ok;
+    }
+
     /** Atomic: a crash mid-write leaves the old file. IO thread. */
     private static boolean write(Path file, TributeRoomBlob blob) {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");

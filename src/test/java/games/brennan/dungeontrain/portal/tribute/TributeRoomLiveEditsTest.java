@@ -142,4 +142,11 @@ class TributeRoomLiveEditsTest {
         assertEquals(3, cells.size(), "the pedestal is replaced, not added twice");
         assertTrue(cells.stream().anyMatch(c -> "diamond".equals(((CompoundTag) c).getCompound("b").getString("active_item"))));
     }
+
+    @Test
+    void builtBlocksReachTheRoomOnlyOnceThePlayerIsSaved() {
+        assertEquals(TributeRoomStore.Landed.NO,
+            TributeRoomLiveEdits.inOrder(() -> false, () -> { throw new AssertionError("the room was written first"); }));
+        assertEquals(TributeRoomStore.Landed.YES, TributeRoomLiveEdits.inOrder(() -> true, () -> TributeRoomStore.Landed.YES));
+    }
 }

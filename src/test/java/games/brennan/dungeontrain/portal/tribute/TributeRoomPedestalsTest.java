@@ -1,7 +1,12 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import games.brennan.dungeontrain.portal.tribute.TributeRoomStore.Landed;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,5 +41,29 @@ class TributeRoomPedestalsTest {
     @Test
     void anEmptyPedestalIsSentWithItsItemKey() {
         assertTrue(TributeRoomPedestals.emptyTag().contains("active_item"), "without the key the client keeps the old item");
+    }
+
+    @Test
+    void theRoomIsWrittenOnlyAfterThePlayerIsSavedWithoutTheItem() {
+        List<String> steps = new ArrayList<>();
+        assertTrue(TributeRoomPedestals.put(() -> steps.add("player"), () -> { steps.add("room"); return Landed.YES; }));
+        assertEquals(List.of("player", "room"), steps);
+
+        steps.clear();
+        assertFalse(TributeRoomPedestals.put(() -> false, () -> { steps.add("room"); return Landed.YES; }));
+        assertTrue(steps.isEmpty(), "a player still saved holding it means the room never gets it");
+    }
+
+    @Test
+    void aPutIsUndoneOnlyWhenTheRoomSurelyNeverGotIt() {
+        assertFalse(TributeRoomPedestals.put(() -> true, () -> Landed.NO));
+        assertTrue(TributeRoomPedestals.put(() -> true, () -> Landed.UNKNOWN), "it may still land: giving it back would copy it");
+    }
+
+    @Test
+    void aTakeNeedsTheRoomSurelyWithoutIt() {
+        assertTrue(TributeRoomPedestals.take(() -> Landed.YES));
+        assertFalse(TributeRoomPedestals.take(() -> Landed.NO));
+        assertFalse(TributeRoomPedestals.take(() -> Landed.UNKNOWN));
     }
 }

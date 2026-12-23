@@ -156,6 +156,12 @@ public final class ThirdPartyMixinTargets {
             Map.of(), END_VANILLA, true)),
         Map.entry(MIXIN_PACKAGE + "betterend.BetterEndHorizontalPerThreadMixin", new Spec(
             perThreadTargets("HORIZONTAL", GEYSER, SULPHURIC_CAVE), Map.of(), END_VANILLA, true)),
+        Map.entry(MIXIN_PACKAGE + "betterend.BetterEndPedestalKeepsItemMixin", new Spec(
+            Map.of("org.betterx.betterend.blocks.basis.PedestalBlock", List.of(
+                method("updateShape", "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;"
+                        + "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;"
+                        + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))),
+            Map.of(), "a block falling onto a full pedestal in a tribute room knocks its item off, a copy of the saved one", false)),
         Map.entry(MIXIN_PACKAGE + "betterend.BetterEndStaticShuffleMixin", new Spec(
             Map.of(TENANEA, List.of(CALLS_MHELPER_SHUFFLE),
                    LUCERNIA, List.of(CALLS_MHELPER_SHUFFLE),

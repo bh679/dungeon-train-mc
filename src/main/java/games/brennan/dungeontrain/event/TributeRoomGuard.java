@@ -17,6 +17,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -148,8 +149,9 @@ public final class TributeRoomGuard {
         BlockPos pos = event.getPos();
         boolean tv = TributeRoomVisitSessions.isAnchorTv(pos);
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
-        boolean own = standing != null && ownLiveBuild(owns(level, player, standing), false, false,
-            TributeRoomLiveEdits.placedByOwner(standing, pos));
+        // An item on a pedestal comes off by hand first, where taking it is saved step by step.
+        boolean own = standing != null && !TributeRoomPedestals.holdsItem(level, pos)
+            && ownLiveBuild(owns(level, player, standing), false, false, TributeRoomLiveEdits.placedByOwner(standing, pos));
         if (!denies(standing != null, visit(pos), tv, ownVisit(player, pos), own)) return;
         event.setCanceled(true);
         refuse(player, pos, tv);
@@ -286,8 +288,16 @@ public final class TributeRoomGuard {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof PhotographFrameBlock) return; // onUseFrame
         ItemStack held = event.getItemStack();
-        boolean block = blockUseAllowed(passage(state), readsLectern(state))
-            || TributeRoomPedestals.mayUse(level, player, TributeRoomRegistry.at(level.dimension(), pos), pos, held);
+        TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
+        // Sneaking with something in hand never reaches the block.
+        boolean reaches = !player.isSecondaryUseActive() || (player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty());
+        if (reaches && TributeRoomPedestals.mayUse(level, player, standing, pos, held)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            TributeRoomPedestals.use(level, player, standing, pos, event.getHand());
+            return;
+        }
+        boolean block = blockUseAllowed(passage(state), readsLectern(state));
         boolean item = itemUseAllowed(held.getItem() instanceof BlockItem);
         if (block && item) return;
         if (!block && !item) {
@@ -304,16 +314,6 @@ public final class TributeRoomGuard {
         TributeRoomPedestals.resend(level, player, pos);
         if (!TributeRoomPedestals.offersApple(level, pos, held)) refuse(player, pos, false);
         else CosmicAppleEnderChestRefusal.say(player);
-    }
-
-    /** The owner's click on a pedestal in their live room, once nothing has refused it: saved with the room. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onUsedPedestal(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getUseBlock() == TriState.FALSE || TributeRoomRegistry.isEmpty()
-                || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
-        TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), event.getPos());
-        if (!TributeRoomPedestals.mayUse(level, player, standing, event.getPos(), event.getItemStack())) return;
-        TributeRoomLiveEdits.recordPedestal(player, standing, event.getPos());
     }
 
     /** Pouring a bucket into the room: the block it would land in is in the room. */
