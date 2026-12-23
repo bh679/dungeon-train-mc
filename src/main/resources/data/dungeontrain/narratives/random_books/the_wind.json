@@ -1,0 +1,10 @@
+{
+  "id": "the_wind",
+  "title": "The Wind",
+  "author": "A Windswept Passenger",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "I've heard the deep train gets windy.\n\nWind so strong it will blow you clean off the train.\n\n\nSounds refreshing in an odd kind of way.\n\nLike the train has swept you off your feet."
+  ]
+}

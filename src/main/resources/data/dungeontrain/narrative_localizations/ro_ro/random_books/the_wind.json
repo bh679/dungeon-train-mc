@@ -1,0 +1,10 @@
+{
+  "id": "the_wind",
+  "title": "Vântul",
+  "author": "Un pasager răvășit de vânt",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "Am auzit că în adâncul trenului bate vântul.\n\nUn vânt atât de puternic încât te suflă direct din tren.\n\n\nSună răcoritor, într-un fel ciudat.\n\nDe parcă trenul te-a dat pe spate."
+  ]
+}
