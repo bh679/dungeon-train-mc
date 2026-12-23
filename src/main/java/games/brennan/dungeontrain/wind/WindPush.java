@@ -2,9 +2,12 @@ package games.brennan.dungeontrain.wind;
 
 import games.brennan.dungeonperks.perks.effects.speedster.SpeedsterPerks;
 import games.brennan.dungeontrain.util.ProjectilePush;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -42,6 +45,9 @@ public final class WindPush {
      */
     static final double STILL_SPEED = 0.003;
 
+    /** The movement speed modifier vanilla's Slowness effect adds: -15% per level. */
+    static final ResourceLocation SLOWNESS_MODIFIER = ResourceLocation.withDefaultNamespace("effect.slowness");
+
     private WindPush() {}
 
     /** The profile multiplier for {@code e}'s category. */
@@ -67,8 +73,8 @@ public final class WindPush {
      *       ground),</li>
      *   <li>less the grip a grounded thing has for its weight ({@link WindProfile.Weight#threshold}) — the
      *       wind has to beat that before it moves anything,</li>
-     *   <li>times the category multiplier, the light-things boost ({@link WindProfile.Weight#boost}) and
-     *       (1 − knockback resistance).</li>
+     *   <li>times the category multiplier, the light-things boost ({@link WindProfile.Weight#boost}),
+     *       (1 − knockback resistance) and the {@linkplain #slownessFactor Slowness factor}.</li>
      * </ol>
      */
     public static double accel(Entity e, WindSample w, WindProfile profile, double extra) {
@@ -82,8 +88,25 @@ public final class WindPush {
         if (e instanceof LivingEntity rider) a *= SpeedsterPerks.windFactor(rider); // Wind Resistance perk, players and echoes
         if (e instanceof LivingEntity living) {
             a *= 1.0 - Math.min(1.0, Math.max(0.0, living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
+            a *= slownessFactor(living);
         }
         return Math.max(0.0, a);
+    }
+
+    /**
+     * The share of the wind left on {@code e} under Slowness: the same share it leaves of their walking speed, so
+     * being slowed never lets the wind win against someone who could walk into it before. Other speed changes
+     * (sprinting, perks, forms) don't count.
+     */
+    static double slownessFactor(LivingEntity e) {
+        AttributeInstance speed = e.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeModifier slowness = speed == null ? null : speed.getModifier(SLOWNESS_MODIFIER);
+        return slowness == null ? 1.0 : slownessFactor(slowness.amount());
+    }
+
+    /** {@link #slownessFactor(LivingEntity)} for a Slowness modifier of {@code amount} (-0.15 per level). */
+    static double slownessFactor(double amount) {
+        return Math.max(0.0, Math.min(1.0, 1.0 + amount));
     }
 
     /**
