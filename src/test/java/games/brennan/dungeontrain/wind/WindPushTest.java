@@ -78,4 +78,15 @@ class WindPushTest {
         assertEquals(0.55, p.elytraFactor(), 1e-12);
         assertEquals(p, WindProfile.parse(p.toJson()));
     }
+
+    /** Slowness takes the same 15% a level off the wind as off walking, and never turns the wind around. */
+    @Test
+    void slownessWeakensTheWindLikeItWeakensWalking() {
+        assertEquals(1.0, WindPush.slownessFactor(0.0), 1e-12);
+        for (int level = 1; level <= 6; level++) {
+            assertEquals(1.0 - 0.15 * level, WindPush.slownessFactor(-0.15 * level), 1e-12, "level " + level);
+        }
+        assertEquals(0.0, WindPush.slownessFactor(-0.15 * 7), 1e-12);
+        assertEquals(1.0, WindPush.slownessFactor(0.4), 1e-12, "never strengthens the wind");
+    }
 }
