@@ -1,6 +1,6 @@
 {
   "id": "tribute-room-build-lag",
-  "version": "0.2721.0",
+  "version": "0.2723.0",
   "type": "perf",
   "tags": [
     "performance"
