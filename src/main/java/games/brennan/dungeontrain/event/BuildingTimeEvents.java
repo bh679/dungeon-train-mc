@@ -4,15 +4,17 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.GlobalPlayerStats;
 import games.brennan.dungeontrain.builder.BuilderWorldLayout;
 import games.brennan.dungeontrain.discord.BuilderTimeReporter;
-import games.brennan.dungeontrain.editor.EditorLayout;
+import games.brennan.dungeontrain.editor.EditorWorldLayout;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,16 +25,18 @@ import java.util.concurrent.ConcurrentHashMap;
  * who spends an evening in the Train Builder has, as far as the game is concerned, not played —
  * and the seconds behind the public "Longest Building" board had no source.</p>
  *
- * <p>Two places count as building, and they are counted separately (see
- * {@link GlobalPlayerStats.Building}):</p>
+ * <p>Three things count, and nothing else in those worlds does:</p>
  * <ul>
- *   <li>a <b>Train Builder world</b> — the whole world is the tool, so every tick in it counts;</li>
- *   <li>the <b>sky editor</b> in an ordinary world — the tool is a place you fly up to, so the test
- *       is {@link EditorLayout#isAtPlotHeight}, shared with the overlay's own short-circuit.</li>
+ *   <li>being at a <b>building frame</b>: inside it, or close enough to build its outside;</li>
+ *   <li><b>testing</b> a carriage, a piece of track or a dimensional carriage;</li>
+ *   <li>the <b>X menu</b>, anywhere in a Train Builder or editor world.</li>
  * </ul>
+ * <p>Where those are is {@link BuildingFrames}'s question. A paused or AFK player is not building
+ * ({@link PlayerActivityTracker#countsBuilding}). Height alone never counts: a player high up in an
+ * ordinary world is only climbing.</p>
  *
- * <p>Never both: a builder world's plots sit at editor height, and a tick charged twice would make
- * the board a measure of where you stood rather than how long you built.</p>
+ * <p>A second goes to one counter whichever of the three earned it: the Train Builder's in a Train
+ * Builder world, the editor's anywhere else (see {@link GlobalPlayerStats.Building}).</p>
  *
  * <h2>Cadence</h2>
  * <p>Accrual is a scan every {@link #SCAN_PERIOD_TICKS} that credits the whole period, the same
@@ -53,24 +57,52 @@ public final class BuildingTimeEvents {
     /** Ticks accrued per player since their last relay report. Cleared on report and on logout. */
     private static final Map<UUID, Long> PENDING = new ConcurrentHashMap<>();
 
+    /** Players whose client says the X menu is open. Cleared on logout. */
+    private static final Set<UUID> MENU_OPEN = ConcurrentHashMap.newKeySet();
+
     private BuildingTimeEvents() {}
 
     /** Which counter, if any, a player's seconds feed right now. */
     public enum Target { BUILDER, EDITOR, NONE }
 
     /**
-     * The decision, over plain data so it is testable without a level: a builder world claims the
-     * time whatever height the player is at, an ordinary world only claims it up at the plots, and
-     * everything else — riding, walking, standing on a platform — is not building.
+     * Everything the decision reads, as plain data.
+     *
+     * @param builderWorld a Train Builder world
+     * @param editorWorld  the train editor's own world
+     * @param nearFrame    at a building frame, reach included
+     * @param testing      in a test copy they stood up
+     * @param menuOpen     the X menu is open
+     * @param present      neither paused nor AFK
      */
-    public static Target targetFor(boolean builderWorld, int blockY) {
-        return targetFor(builderWorld, EditorLayout.isAtPlotHeight(blockY));
+    record Situation(boolean builderWorld, boolean editorWorld, boolean nearFrame, boolean testing,
+                     boolean menuOpen, boolean present) {}
+
+    /** The decision itself, testable without a level. */
+    static Target targetFor(Situation s) {
+        if (!s.present()) return Target.NONE;
+        boolean inMenu = s.menuOpen() && (s.builderWorld() || s.editorWorld());
+        if (!s.nearFrame() && !s.testing() && !inMenu) return Target.NONE;
+        return s.builderWorld() ? Target.BUILDER : Target.EDITOR;
     }
 
-    /** {@link #targetFor(boolean, int)} once the height question is answered — the Buildings plots stand lower. */
-    public static Target targetFor(boolean builderWorld, boolean atPlots) {
-        if (builderWorld) return Target.BUILDER;
-        return atPlots ? Target.EDITOR : Target.NONE;
+    /** What the player's client last said about its X menu ({@code EditorMenuOpenPacket}). */
+    public static void setMenuOpen(UUID player, boolean open) {
+        if (open) MENU_OPEN.add(player);
+        else MENU_OPEN.remove(player);
+    }
+
+    static boolean isMenuOpen(UUID player) {
+        return MENU_OPEN.contains(player);
+    }
+
+    private static Situation situationOf(ServerLevel level, ServerPlayer player, boolean builderWorld,
+                                         boolean editorWorld) {
+        return new Situation(builderWorld, editorWorld,
+            BuildingFrames.nearFrame(level, player.blockPosition(), builderWorld),
+            BuildingFrames.inTest(level, player),
+            isMenuOpen(player.getUUID()),
+            PlayerActivityTracker.countsBuilding(PlayerActivityTracker.reason(player)));
     }
 
     @SubscribeEvent
@@ -81,9 +113,9 @@ public final class BuildingTimeEvents {
         if (players.isEmpty()) return;
 
         boolean builderWorld = isBuilderWorld(level);
+        boolean editorWorld = EditorWorldLayout.isEditorWorld(level);
         for (ServerPlayer player : players) {
-            Target target = targetFor(builderWorld,
-                games.brennan.dungeontrain.editor.EditorStampedCategoryState.atPlotHeight(player.getBlockY()));
+            Target target = targetFor(situationOf(level, player, builderWorld, editorWorld));
             if (target == Target.NONE) continue;
             UUID id = player.getUUID();
             if (target == Target.BUILDER) {
@@ -108,9 +140,15 @@ public final class BuildingTimeEvents {
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         UUID id = player.getUUID();
+        setMenuOpen(id, false);
         Long pending = PENDING.remove(id);
         if (pending == null || pending <= 0L) return;
         BuilderTimeReporter.report(player, GlobalPlayerStats.buildingTicks(id));
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        BuildingFrames.clear();
     }
 
     /**

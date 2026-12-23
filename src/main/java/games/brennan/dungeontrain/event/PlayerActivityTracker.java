@@ -213,6 +213,14 @@ public final class PlayerActivityTracker {
     }
 
     /**
+     * Which reasons leave building time running: anything but AFK. A builder is not riding, so getting
+     * nowhere on the train says nothing about them.
+     */
+    public static boolean countsBuilding(Reason reason) {
+        return !isAfk(reason);
+    }
+
+    /**
      * Is a player with this reason AFK? Paused, mouse idle and input idle are. Not getting anywhere
      * is not: {@link #reason} only reaches {@link Reason#NO_PROGRESS} once both idle clocks have
      * found the player present, so it stops train time without calling anyone away.

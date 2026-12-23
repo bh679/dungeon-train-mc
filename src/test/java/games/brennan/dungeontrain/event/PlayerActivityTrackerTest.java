@@ -267,4 +267,14 @@ class PlayerActivityTrackerTest {
         assertTrue(PlayerActivityTracker.hasCarriageProgress(uuid, inRoom + window));
         assertFalse(PlayerActivityTracker.hasCarriageProgress(uuid, inRoom + window + 1));
     }
+
+    @Test
+    @DisplayName("building time stops for every AFK reason, but not for getting nowhere on the train")
+    void buildingStopsOnlyWhenAway() {
+        assertTrue(PlayerActivityTracker.countsBuilding(Reason.TRACKING));
+        assertTrue(PlayerActivityTracker.countsBuilding(Reason.NO_PROGRESS));
+        assertFalse(PlayerActivityTracker.countsBuilding(Reason.PAUSED));
+        assertFalse(PlayerActivityTracker.countsBuilding(Reason.MOUSE_IDLE));
+        assertFalse(PlayerActivityTracker.countsBuilding(Reason.INPUT_IDLE));
+    }
 }
