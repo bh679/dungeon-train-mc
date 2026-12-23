@@ -774,14 +774,14 @@ public final class TributeTvVisit {
 
     /**
      * The player is in the room and can see it: from here their older Ender Chest items are theirs to save or
-     * lose. Not when the server moves them in, which can be after this screen gave up on the room. Only
-     * singleplayer wipes the chest, and its server is in this process.
+     * lose. Not when the server moves them in, which can be after this screen gave up on the room. The server
+     * thread notes it. Only singleplayer wipes the chest, and its server is in this process, so a remote server
+     * is not told: it would have no use for it.
      */
     private static void noteVisited(Minecraft mc) {
         net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
         if (server == null || mc.player == null) return;
-        net.minecraft.server.level.ServerPlayer player = server.getPlayerList().getPlayer(mc.player.getUUID());
-        if (player != null) games.brennan.dungeontrain.player.LoseAllOnDeath.visitedTributeRoom(player);
+        games.brennan.dungeontrain.player.LoseAllOnDeath.noteVisit(server, mc.player.getUUID());
     }
 
     /** Something went wrong before the room stood: the old full-screen recap, so nobody is left on black. */
@@ -803,7 +803,11 @@ public final class TributeTvVisit {
         else if (mc.screen instanceof TributeArrivalScreen) mc.setScreen(null);
     }
 
-    /** Forget everything: logging out, a fallback, the run ending. Render thread. */
+    /**
+     * Forget everything: logging out, a fallback, the run ending. Render thread. All but {@link #roomRefused},
+     * which holds for the whole death ({@link #holdPerks} clears it at the next): the server's own "no room" can
+     * still come in after a fallback and land here, and the recap must not offer the room again.
+     */
     public static void reset() {
         if (texture != null) {
             texture.close();
