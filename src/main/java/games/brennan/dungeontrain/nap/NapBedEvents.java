@@ -37,6 +37,8 @@ import java.util.UUID;
  *       ({@link Player#isSleepingLongEnough}), once per sleep.</li>
  * </ul>
  *
+ * <p>A bed anywhere refuses a night's sleep with a monster within {@link NapEligibility#REST_RANGE} blocks.</p>
+ *
  * <p>Any bed on the train works, in a dimensional carriage too, the train's own or one a player placed. Anchors offer their nap from
  * {@code RespawnAnchorBlockMixin}, Respawn Obelisks from {@link #onObeliskUse}.</p>
  */
@@ -171,8 +173,13 @@ public final class NapBedEvents {
 
     @SubscribeEvent
     public static void onTrySleep(CanPlayerSleepEvent event) {
-        if (event.getProblem() != Player.BedSleepingProblem.NOT_POSSIBLE_NOW) return;
         ServerPlayer player = event.getEntity();
+        // Vanilla's own night check stops at 8 blocks; ours reaches further.
+        if (event.getProblem() == null && NapEligibility.monstersNearby(player, event.getPos())) {
+            event.setProblem(Player.BedSleepingProblem.NOT_SAFE);
+            return;
+        }
+        if (event.getProblem() != Player.BedSleepingProblem.NOT_POSSIBLE_NOW) return;
         NapService.Outcome outcome = NapService.offer(player, event.getPos(), false);
         switch (outcome) {
             case OFFERED -> event.setProblem(Player.BedSleepingProblem.OTHER_PROBLEM);
