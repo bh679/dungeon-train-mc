@@ -89,7 +89,7 @@ public final class NapService {
         MinecraftServer server = player.getServer();
         if (!NapEligibility.runAllowsNap(player) || levelIdOf(server) == null) return Outcome.NONE;
         if (!NapEligibility.spotWorks(player.serverLevel(), spot)) return Outcome.NONE;
-        if (NapEligibility.monstersNearby(player, spot)) return Outcome.MONSTERS;
+        if (NapEligibility.restBlocked(player, spot)) return Outcome.MONSTERS;
         if (NapGuests.othersSaved(player.getServer(), player.getUUID())) return Outcome.GUESTS;
         Offer offer = new Offer(spot.immutable(), night);
         OFFERS.put(player.getUUID(), offer);
@@ -155,6 +155,13 @@ public final class NapService {
         String levelId = levelIdOf(player.getServer());
         if (levelId == null || !NapEligibility.canNap(player, offer.bedPos())) {
             refuse(player, "no longer eligible");
+            return;
+        }
+        // The prompt doesn't pause the game, so a mob may have walked up to the anchor or obelisk since.
+        if (NapEligibility.isAnchorOrObelisk(player.level().getBlockState(offer.bedPos()))
+            && NapEligibility.hostilesNearby(player, offer.bedPos())) {
+            LOGGER.info("[DungeonTrain] Nap for {} refused: hostile mobs nearby", player.getName().getString());
+            player.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
             return;
         }
         if (NapGuests.othersSaved(player.getServer(), player.getUUID())) {
