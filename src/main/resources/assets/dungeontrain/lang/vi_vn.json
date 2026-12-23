@@ -6126,6 +6126,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Tìm thấy bởi %s",
   "tooltip.dungeontrain.provenance.made_by": "Chế tạo bởi %s",
   "tooltip.dungeontrain.provenance.bought_by": "Mua bởi %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Vật phẩm rơi từ tàn dư #%s",
   "tooltip.dungeontrain.provenance.old.1": "Cũ hơn những gì con tàu biết.\nNó nhớ %s đang cầm món này\nkhi bắt đầu để ý.",
   "tooltip.dungeontrain.provenance.old.2": "Cũ hơn ký ức của con tàu.\nLần đầu xuất hiện bên %s.",
   "tooltip.dungeontrain.provenance.old.3": "Từ trước khi con tàu bắt đầu đếm.\nKhi ấy %s đang giữ nó.",

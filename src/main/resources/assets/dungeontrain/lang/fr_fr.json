@@ -6190,6 +6190,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Trouvé par %s",
   "tooltip.dungeontrain.provenance.made_by": "Fabriqué par %s",
   "tooltip.dungeontrain.provenance.bought_by": "Acheté par %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Butin d'écho n° %s",
   "tooltip.dungeontrain.provenance.old.1": "Plus vieux que ce que sait le train.\nIl se souvient que %s le tenait\nquand il a commencé à observer.",
   "tooltip.dungeontrain.provenance.old.2": "Plus ancien que la mémoire du train.\nVu pour la première fois avec %s.",
   "tooltip.dungeontrain.provenance.old.3": "D'avant que le train tienne les comptes.\n%s le tenait à ce moment-là.",

@@ -129,18 +129,19 @@ final class ItemProvenanceTest {
     }
 
     @Test
-    @DisplayName("lines run who, date, vault number, carriage")
+    @DisplayName("lines run who, date, vault number, echo drop number, carriage")
     void lines_order() {
         ItemStack mace = new ItemStack(Items.MACE);
         ItemProvenance.markFresh(mace, OptionalInt.of(418));
         ItemProvenance.claim(mace, STEVE, "Steve", DAY, Optional.of("NOPI BM UC9-C"), 7, 0);
         List<Component> lines = ProvenanceLines.of(ItemProvenance.view(mace), "Steve", Locale.UK,
-            OptionalInt.of(3), List.of());
-        assertEquals(4, lines.size());
+            OptionalInt.of(3), OptionalInt.of(5), List.of());
+        assertEquals(5, lines.size());
         assertEquals("tooltip.dungeontrain.provenance.found_by", keyOf(lines.get(0)));
         assertEquals("11 Nov 2026", lines.get(1).getString());
         assertEquals("lore.dungeontrain.vault_find.serial", keyOf(lines.get(2)));
-        assertEquals("NOPI BM UC9-C", lines.get(3).getString());
+        assertEquals("tooltip.dungeontrain.provenance.echo_drop", keyOf(lines.get(3)));
+        assertEquals("NOPI BM UC9-C", lines.get(4).getString());
     }
 
     @Test
@@ -172,7 +173,7 @@ final class ItemProvenanceTest {
     }
 
     private static List<String> keys(ItemStack stack) {
-        return ProvenanceLines.of(ItemProvenance.view(stack), "Steve", Locale.UK, OptionalInt.empty(), List.of())
+        return ProvenanceLines.of(ItemProvenance.view(stack), "Steve", Locale.UK, OptionalInt.empty(), OptionalInt.empty(), List.of())
             .stream().map(ItemProvenanceTest::keyOf).toList();
     }
 
