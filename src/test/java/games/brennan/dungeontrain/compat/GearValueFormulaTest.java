@@ -89,6 +89,29 @@ final class GearValueFormulaTest {
             / GearValueFormula.statEmeralds(DIAMOND_SWORD, SWORDS), 1e-9);
     }
 
+    private static double rolledDurability(Stats plain, Reference ref, double times, Map<String, Integer> enchants) {
+        double max = GearValueFormula.pricedMaxDurability(plain.maxDurability(), times * plain.maxDurability());
+        return GearValueFormula.emeralds(plain.withDurability(max, max), ref, enchants);
+    }
+
+    @Test
+    @DisplayName("max durability above normal adds half of what it would, and more is still worth more")
+    void extraDurability() {
+        assertEquals(1561, GearValueFormula.pricedMaxDurability(1561, 1561), 1e-9);
+        assertEquals(1000, GearValueFormula.pricedMaxDurability(1561, 1000), 1e-9);
+        assertEquals(500, GearValueFormula.pricedMaxDurability(0, 500), 1e-9);
+        assertEquals(9.8, rolledDurability(DIAMOND_SWORD, SWORDS, 7, Map.of()), TOLERANCE);
+        assertEquals(107.4, rolledDurability(DIAMOND_SWORD, SWORDS, 7, Map.of("mending", 1)), 0.5);
+        assertEquals(31.5, rolledDurability(DIAMOND_CHESTPLATE, CHESTPLATES, 13, Map.of()), TOLERANCE);
+        assertEquals(11.05, rolledDurability(PLAIN_SHIELD, SHIELDS, 13, Map.of()), TOLERANCE);
+        double previous = 0;
+        for (double times = 1; times <= 13; times += 0.5) {
+            double price = rolledDurability(DIAMOND_SWORD, SWORDS, times, Map.of());
+            assertTrue(price > previous, times + "x durability not worth more");
+            previous = price;
+        }
+    }
+
     @Test
     @DisplayName("stat enchantments are priced as the stat they add")
     void statEnchantments() {
