@@ -17,6 +17,7 @@
     "SurveyManagerBugItemsMixin",
     "HackedTaintCombinerMixin",
     "AnvilRenamedByMixin",
+    "AnvilMaterialRepairCostMixin",
     "HackedTaintCrafterMixin",
     "HackedTaintCraftingMixin",
     "HackedTaintGrindstoneMixin",
