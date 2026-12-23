@@ -69,7 +69,10 @@ def test_dry_run_all_reads_real_backlog():
     env.pop("DISCORD_PERKS_WEBHOOK_URL", None)
     r = subprocess.run([sys.executable, SCRIPT, "--all"], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr
-    assert "# Perks changelog so far" in r.stdout
+    if os.path.isdir(os.path.join(npc.REPO_ROOT, npc.HELD_DIR)):
+        assert "# Perks changelog so far" in r.stdout
+    else:  # launched: the backlog is in unreleased/, nothing is held
+        assert "nothing posted" in r.stdout
     assert "batch.json" not in r.stdout
 
 

@@ -1,0 +1,17 @@
+{
+  "id": "throwables-screen-ender-pearl",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Ender pearls on the Throws screen",
+  "summary": "The Throws screen now shows ender pearls last, with the most hearts a mob can have left for a pearl to swap you with it. Point at the pearl, there or on the card, to read what it does.",
+  "highlights": [],
+  "pr": 3368,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

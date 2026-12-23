@@ -1,0 +1,18 @@
+{
+  "id": "tribute-carriage-rooms",
+  "version": "0.2655.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "train",
+    "loot"
+  ],
+  "title": "Tribute rooms on the train",
+  "summary": "New carriage rooms built around a Tribute Vault, a Dungeon Chest or an Ender Chest. Now and then you will find all three together, or one set on a table with a little something beside it.",
+  "highlights": [],
+  "pr": 3553,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

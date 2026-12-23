@@ -1,0 +1,18 @@
+{
+  "id": "throwables-clay-brick-skull",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "ui"
+  ],
+  "title": "Throwables: clay, nether bricks and wither skulls",
+  "summary": "Three more things to throw with Throwables. Clay balls give Mining Fatigue. Nether bricks blind: a blinded mob forgets about you unless you are within 3 blocks, though bosses aren't fooled. Wither skeleton skulls explode and wither everything the blast reaches, you included, so stand back. Point at any throw on the perk's card to see exactly what it does.",
+  "highlights": [],
+  "pr": 3365,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

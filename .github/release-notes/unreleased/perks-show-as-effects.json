@@ -1,0 +1,17 @@
+{
+  "id": "perks-show-as-effects",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Perks show as effects",
+  "summary": "Your perks now appear among your effects. By default they are one Perks effect with a cosmic apple icon; hover it to see what each of your perks does. In Options, Train tab, Perk effects lets you show each perk as its own effect instead, with its own item icon, its name and its level; hover one to see what that perk does.",
+  "highlights": [],
+  "pr": 3253,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

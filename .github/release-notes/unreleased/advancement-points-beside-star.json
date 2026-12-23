@@ -1,0 +1,17 @@
+{
+  "id": "advancement-points-beside-star",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "See your Advancement Points during a run",
+  "summary": "The perks star on the advancements screen now shows the Advancement Points you hold, right beside it. It shows while you play as well as after you die, so you can watch your total grow. Points are still spent after death.",
+  "highlights": [],
+  "pr": 3324,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -1,0 +1,17 @@
+{
+  "id": "perk-map-dashed-lines-go-solid",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Dashed perk lines can go solid",
+  "summary": "On the perks map, a dashed line turns solid when it is what joins two of your active perks. It then stays solid for the rest of that life.",
+  "highlights": [],
+  "pr": 3430,
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

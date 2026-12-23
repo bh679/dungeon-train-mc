@@ -1,0 +1,16 @@
+{
+  "id": "perks-own-mod-host-split",
+  "version": "0.2655.0",
+  "type": "refactor",
+  "tags": [
+    "internal"
+  ],
+  "title": "Perks get ready to travel",
+  "summary": "Behind the scenes, perks were separated from the rest of the game so they can later become their own mod. Nothing changes in play.",
+  "highlights": [],
+  "pr": 3464,
+  "date": "2026-12-18",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

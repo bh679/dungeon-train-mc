@@ -1,0 +1,16 @@
+{
+  "id": "perks-arrive-without-update",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Perks arrive without an update",
+  "summary": "If you already have a recent enough version when perks launch, you don't need to update. They are there the next time you open a world.",
+  "highlights": [],
+  "pr": 3526,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

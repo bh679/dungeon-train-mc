@@ -1,0 +1,17 @@
+{
+  "id": "throwables-outline-hover",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Throwables stand out",
+  "summary": "With the Throwables perk active, everything it lets you throw has a purple outline in your hotbar and inventory, ender pearls included. Once you've thrown something, in any life, hover over it to see what it does and how much it hurts at your points.",
+  "highlights": [],
+  "pr": 3362,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

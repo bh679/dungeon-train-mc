@@ -20,22 +20,22 @@ final class PerksGateTest {
     }
 
     @Test
-    @DisplayName("perks are not launched: off unless the world is a perks test world")
-    void offByDefault() {
-        assertFalse(PerksLaunch.LAUNCHED, "flip only on launch day, with held.py launch perks");
-        assertFalse(PerksGate.isOn());
+    @DisplayName("perks are launched: on in every world, test world or not")
+    void onEverywhere() {
+        assertTrue(PerksLaunch.LAUNCHED, "perks launched with held.py launch perks");
+        assertTrue(PerksGate.isOn());
         assertFalse(PerksGate.isTestWorld());
-        assertFalse(PerksGate.isOnClient());
-        assertFalse(PerksGate.isOn(null));
+        assertTrue(PerksGate.isOnClient());
+        assertFalse(PerksGate.isOn(null), "no player reads off");
     }
 
     @Test
-    @DisplayName("the client follows what the server says, and forgets it on leaving")
+    @DisplayName("the client stays on after leaving a world: the launch does not hang on the server's word")
     void clientMirror() {
         PerksGate.setClient(true);
         assertTrue(PerksGate.isOnClient());
         PerksGate.clearClient();
-        assertFalse(PerksGate.isOnClient());
+        assertTrue(PerksGate.isOnClient());
     }
 
     @Test

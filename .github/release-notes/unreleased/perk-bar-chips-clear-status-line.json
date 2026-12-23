@@ -1,0 +1,17 @@
+{
+  "id": "perk-bar-chips-clear-status-line",
+  "version": "0.2655.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Perk stats no longer cover the hint line",
+  "summary": "In the perks menu, a perk's stat boxes no longer run over the line underneath saying why you can't unlock or activate it yet. At any GUI scale and in any language, the line now moves aside, shrinks a little or steps up a row to make room.",
+  "highlights": [],
+  "pr": 3308,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

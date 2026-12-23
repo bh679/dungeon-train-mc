@@ -1,0 +1,21 @@
+{
+  "id": "throwables-say-so",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Throwables say what they are",
+  "summary": "With the Throwables perk, anything you can throw now says Throwable when you hover it, until you throw one for the first time. After that it says what the throw does, in far fewer words. Purple lines are what the perk adds.",
+  "highlights": [
+    "Throwable shows on every item you haven't thrown yet",
+    "Shorter effects, like Freezes 2s and Blast 1",
+    "Purple for the perk, gray for what the item already did"
+  ],
+  "pr": 3505,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

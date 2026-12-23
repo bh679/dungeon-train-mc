@@ -1,0 +1,20 @@
+{
+  "id": "perks-start-backup",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "A backup before a tester's early perks run",
+  "summary": "Before Shift + New World loads a perks tester's live run, their Ender Chest and advancements are saved to our server, in case a bug loses them.",
+  "highlights": [
+    "The first backup is kept for good",
+    "If the server doesn't answer: try again, start anyway or go back"
+  ],
+  "pr": 3544,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

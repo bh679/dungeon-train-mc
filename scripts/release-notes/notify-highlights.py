@@ -69,14 +69,15 @@ def build_content(entry: dict, tag: str, with_image_link: bool = False) -> str:
     it couldn't be loaded does `with_image_link` put its URL last so Discord unfurls it instead.
     The description is trimmed so the whole message fits Discord's cap."""
     head = f"# {entry['title']}"
-    tail = [f"[Read the full update](<{UPDATE_PAGE_URL}#{tag}>)"]
+    text = (entry.get("description") or entry.get("summary") or "").strip()
+    # A description that links the update page itself gets no second link under it.
+    tail = [] if UPDATE_PAGE_URL in text else [f"[Read the full update](<{UPDATE_PAGE_URL}#{tag}>)"]
     image = _image_url(entry)
     if with_image_link and image:
         tail.append(image)
     tail_text = "\n".join(tail)
     room = CONTENT_LIMIT - len(head) - len(tail_text) - len("\n\n") * 2
-    body = (entry.get("description") or entry.get("summary") or "").strip()
-    return "\n\n".join(p for p in (head, _truncate(body, room), tail_text) if p)
+    return "\n\n".join(p for p in (head, _truncate(text, room), tail_text) if p)
 
 
 def build_payload(entry: dict, tag: str, with_image_link: bool = False) -> dict:

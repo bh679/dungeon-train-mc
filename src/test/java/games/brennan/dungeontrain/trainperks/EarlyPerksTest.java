@@ -16,6 +16,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /** A perks tester's live runs having perks before the launch. */
 final class EarlyPerksTest {
@@ -85,6 +86,7 @@ final class EarlyPerksTest {
     @Test
     @DisplayName("perks are on in the world, whatever the relay says, but that is not the launch")
     void perksOn() {
+        assumeFalse(PerksLaunch.LAUNCHED, "perks are on for everyone: nothing left to decide");
         PerksLaunch.latch(true);
         PerksLiveAnswer.resetForTests(false);
         assertTrue(PerksLaunch.live());
@@ -99,6 +101,7 @@ final class EarlyPerksTest {
     @Test
     @DisplayName("the menus know the local player has them; someone else's server still decides for itself")
     void menusAndServers() {
+        assumeFalse(PerksLaunch.LAUNCHED, "perks are on for everyone: nothing left to decide");
         EarlyPerks.arm("w");
         EarlyPerks.onWorldStart("w", TESTER, file);
         assertFalse(PerksLaunch.live());

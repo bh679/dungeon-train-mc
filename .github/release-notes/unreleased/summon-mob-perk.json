@@ -1,0 +1,17 @@
+{
+  "id": "summon-mob-perk",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "New Warlock perk: Summon Mob",
+  "summary": "Place a mob or player head to summon it as your minion. It follows you, fights beside you and wears gear to match how far you've come. You can have one at once for each point in the perk, and a new one past that replaces the oldest. Sneak to place the head as a block instead. It replaces Teleport Player, so any points you put there come back to you. Summon Mob now sits past Convert Mob, which is quicker to reach.",
+  "highlights": [],
+  "pr": 3370,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

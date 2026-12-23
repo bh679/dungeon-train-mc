@@ -1,0 +1,20 @@
+{
+  "id": "tribute-tv-fullscreen-button",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Fullscreen button for your tribute room's TV",
+  "summary": "A second button under your tribute room's TV brings the picture up fullscreen. Press exit, or Esc, to go back to the room. It works on other players' tribute TVs too.",
+  "highlights": [
+    "Press the wooden button under the TV for fullscreen",
+    "Exit or Esc takes you back to the room"
+  ],
+  "pr": 3498,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

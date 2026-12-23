@@ -1,0 +1,20 @@
+{
+  "id": "perks-chests-backed-up",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Dungeon Chest and Tribute Chest are backed up",
+  "summary": "What you keep in your Dungeon Chest and Tribute Chest is now saved online with the rest of your backup, if you allow internet features. If the files on your computer are ever lost, there is still a copy.",
+  "highlights": [
+    "Every difficulty, emeralds and bought sets included",
+    "Saved shortly after either chest changes, and each time you leave"
+  ],
+  "pr": 3552,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

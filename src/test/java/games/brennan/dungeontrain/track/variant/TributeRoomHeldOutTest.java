@@ -17,10 +17,10 @@ final class TributeRoomHeldOutTest {
     }
 
     @Test
-    @DisplayName("perks off: the portal room pool loses tribute rooms, other kinds are untouched")
+    @DisplayName("perks launched: tribute rooms stay in the portal room pool, other kinds are untouched")
     void onlyPortalRooms() {
         List<String> pool = List.of("a", "tribute");
-        assertEquals(List.of("a"), TrackVariantRegistry.withoutHeldRooms(TrackKind.PORTAL_ROOM, pool));
+        assertEquals(pool, TrackVariantRegistry.withoutHeldRooms(TrackKind.PORTAL_ROOM, pool));
         assertEquals(pool, TrackVariantRegistry.withoutHeldRooms(TrackKind.TUNNEL_SECTION, pool));
     }
 }

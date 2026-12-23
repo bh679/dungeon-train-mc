@@ -1,0 +1,17 @@
+{
+  "id": "sacrificial-lightning-reaches-further",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Sacrificial Lightning reaches further",
+  "summary": "Sacrificial Lightning now strikes mobs up to 64 blocks away, twice as far as before.",
+  "highlights": [],
+  "pr": 3442,
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

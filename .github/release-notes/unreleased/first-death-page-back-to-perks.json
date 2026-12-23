@@ -1,0 +1,17 @@
+{
+  "id": "first-death-page-back-to-perks",
+  "version": "0.2655.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Go back to your perks after you die",
+  "summary": "The first page after the perks menu now has the same back arrow as the pages after it. It takes you back to your perks, so you can spend a point you forgot, and Next carries on from where you were.",
+  "highlights": [],
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3356
+}
