@@ -51353,6 +51353,73 @@
       "released": true,
       "released_in": "v0.2727.0",
       "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "difficulty-chest-wording",
+      "version": "0.2731.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Clearer difficulty messages",
+      "summary": "Changing difficulty now tells you that each one keeps its own Dungeon Chest and Tribute Chest, so you know where your items are.",
+      "highlights": [
+        "The change difficulty pop-up fits small windows in every language."
+      ],
+      "pr": 3656,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "small-performance-fix-dec-23",
+      "version": "0.2728.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "The game does a little less work in the background.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "smoother-play-1223",
+      "version": "0.2729.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother play",
+      "summary": "Fewer small freezes while you play.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "storage-save-tweak",
+      "version": "0.2730.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Save tweak",
+      "summary": "Saving does less work.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
     }
   ]
 }
