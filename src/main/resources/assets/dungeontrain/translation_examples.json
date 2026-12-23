@@ -20126,6 +20126,22 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.aura.count": {
+    "1": {
+      "label": "how many of the aura's effects are on",
+      "examples": [
+        "1",
+        "2"
+      ]
+    },
+    "2": {
+      "label": "how many can be on at once",
+      "examples": [
+        "2",
+        "10"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.aura.buff.level": {
     "1": {
       "label": "an effect level as a Roman numeral",
