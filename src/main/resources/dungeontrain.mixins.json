@@ -180,6 +180,7 @@
     "TreeGrowthMixin",
     "FungusGrowthMixin",
     "MushroomGrowthMixin",
+    "WetSpongeBlockMixin",
     "FastPaintingStampSurviveMixin",
     "ForcedConnectShapeMixin",
     "ObserverBlockStampMixin",
