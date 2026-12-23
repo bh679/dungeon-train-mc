@@ -14,7 +14,8 @@ import java.util.function.Function;
  * <p>An item is scored against the iron version of the same slot: iron keeps the price Trade
  * Everything gives it today, and anything else is priced by {@code (points ÷ iron points)^curve},
  * where the curve is a power up to the diamond ratio and its tangent beyond, so past-diamond rolls
- * grow steadily instead of exploding. Durability counts as {@code √(durability left ÷ iron's max)}.
+ * grow steadily instead of exploding. Durability counts as {@code √(durability left ÷ iron's max)},
+ * with max durability rolled above the item's normal counting for less ({@link #pricedMaxDurability}).
  * Material never enters directly — netherite is worth more than diamond only by how much better
  * its stats are.</p>
  *
@@ -116,6 +117,9 @@ public final class GearValueFormula {
     static final double KNOCKBACK_RESISTANCE_BONUS = 2;
     /** Multiplier for items that don't burn. */
     static final double FIRE_IMMUNE_BONUS = 1.1;
+
+    /** Share of its price gain that max durability above the item's normal keeps. */
+    static final double EXTRA_DURABILITY_SHARE = 0.25;
 
     /** Emeralds a shield gains for each time its {@code √(durability ÷ plain)} goes up by one. */
     static final double SHIELD_DURABILITY_EMERALDS = 8;
@@ -379,6 +383,17 @@ public final class GearValueFormula {
     /** How much faster a crossbow shoots with Quick Charge {@code level}. */
     static double quickChargeRate(int level) {
         return CROSSBOW_LOAD_SECONDS / Math.max(MIN_LOAD_SECONDS, CROSSBOW_LOAD_SECONDS - QUICK_CHARGE_SECONDS * level);
+    }
+
+    /**
+     * The max durability an item is priced at: {@code max}, with the part above the item's
+     * {@code normal} max adding only {@link #EXTRA_DURABILITY_SHARE} of what it would add to the price.
+     * Unchanged when nothing was rolled on top.
+     */
+    static double pricedMaxDurability(double normal, double max) {
+        if (normal <= 0 || max <= normal) return max;
+        double factor = 1 + EXTRA_DURABILITY_SHARE * (Math.sqrt(max / normal) - 1);
+        return normal * factor * factor;
     }
 
     /** What the item's durability is worth: its price at full durability minus at 1 durability left. */
