@@ -1,6 +1,6 @@
 {
   "id": "menus-less-work-per-frame",
-  "version": "0.2722.0",
+  "version": "0.2725.0",
   "type": "perf",
   "tags": [
     "performance",
