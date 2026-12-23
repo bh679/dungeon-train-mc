@@ -1,0 +1,18 @@
+{
+  "id": "extra-durability-value",
+  "version": "0.2718.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Fairer prices for long-lasting gear",
+  "summary": "Extra max durability now adds a smaller amount to what weapons, tools, armor and shields are worth in trades. More durability is still worth more.",
+  "highlights": [],
+  "pr": 3644,
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
