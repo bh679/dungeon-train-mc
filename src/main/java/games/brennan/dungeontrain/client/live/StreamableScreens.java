@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import games.brennan.dungeontrain.mixin.client.AnvilScreenNameAccessor;
 import games.brennan.dungeontrain.mixin.client.CreativeModeInventoryScreenAccessor;
+import games.brennan.dungeontrain.moderation.CompiledWords;
 import games.brennan.dungeontrain.moderation.LiveWordList;
 import games.brennan.dungeontrain.moderation.PatternCensor;
 import games.brennan.dungeontrain.moderation.TextCensor;
@@ -75,6 +76,18 @@ public final class StreamableScreens {
     private static Field recipeSearchField;
     private static boolean recipeSearchResolved;
 
+    /** The last name {@link #cleanName} judged: asked several times a frame while an anvil is open. */
+    @Nullable
+    private static volatile NameVerdict lastName;
+
+    /** A name's verdict, and the two word lists that gave it. */
+    private record NameVerdict(String name, CompiledWords strike, CompiledWords mild, boolean clean) {
+        /** The same name against the same lists; a new list from the relay is always a new object. */
+        boolean answers(String asked, CompiledWords strikeNow, CompiledWords mildNow) {
+            return strike == strikeNow && mild == mildNow && name.equals(asked);
+        }
+    }
+
     private StreamableScreens() {}
 
     /** True when {@code screen} may be broadcast. */
@@ -122,11 +135,19 @@ public final class StreamableScreens {
      */
     static boolean cleanName(String name) {
         try {
-            return !TextCensor.censor(name, LiveWordList.effective(), LiveWordList.mild()).changed()
-                && !PatternCensor.censor(name).changed();
+            return cleanName(name, LiveWordList.effective(), LiveWordList.mild());
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /** {@link #cleanName(String)} against these lists, from memory when neither they nor the name changed. */
+    static boolean cleanName(String name, CompiledWords strike, CompiledWords mild) {
+        NameVerdict last = lastName;
+        if (last != null && last.answers(name, strike, mild)) return last.clean();
+        boolean clean = !TextCensor.censor(name, strike, mild).changed() && !PatternCensor.censor(name).changed();
+        lastName = new NameVerdict(name, strike, mild, clean);
+        return clean;
     }
 
     /** The creative tab on show has a search box (vanilla's search tab, or a mod tab with one). */
