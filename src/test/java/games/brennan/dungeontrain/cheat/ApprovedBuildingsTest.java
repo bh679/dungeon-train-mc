@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.cheat;
 import games.brennan.dungeontrain.RepoPaths;
 import games.brennan.dungeontrain.tools.BundledFingerprints;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,9 +30,19 @@ class ApprovedBuildingsTest {
     private static final Path SHIPPED =
         RepoPaths.resources().resolve("data/dungeontrain/structure/lost_city");
 
+    /**
+     * Stay offline. With no consent check set, the test JVM reads as a dedicated server, which may ask
+     * the relay; its answer would land during a later test and replace the list that test set.
+     */
+    @BeforeEach
+    void refuseNetwork() {
+        ApprovedBuildings.setClientConsent(() -> false);
+    }
+
     @AfterEach
     void forget() {
         ApprovedBuildings.setAcceptedForTest(null);
+        ApprovedBuildings.setClientConsent(null);
     }
 
     /** A package folder holding one building, copied from a shipped one, and its weight sidecar. */

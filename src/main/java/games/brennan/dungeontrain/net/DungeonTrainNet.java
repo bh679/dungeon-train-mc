@@ -28,7 +28,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "273"; // 273: an advancement reset starts a new photo set, and the client reports which advancements have older ones. 272: the Ender Chest hints where its old contents went, with the Tribute Chest's items. 271: the band sync carries the carriage width (upside-down exit flip). 270: an AFK pause rolls the train back first (AfkRewindPacket + ack). 269: the Tribute Chest says what carriage items come out without a key. 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
+    public static final String PROTOCOL_VERSION = "274"; // 274: the client says when the X menu is open (building time). 273: an advancement reset starts a new photo set, and the client reports which advancements have older ones. 272: the Ender Chest hints where its old contents went, with the Tribute Chest's items. 271: the band sync carries the carriage width (upside-down exit flip). 270: an AFK pause rolls the train back first (AfkRewindPacket + ack). 269: the Tribute Chest says what carriage items come out without a key. 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
 
     private DungeonTrainNet() {}
 
@@ -217,6 +217,9 @@ public final class DungeonTrainNet {
         // Whether this player lets spawned TVs come on — a client-only Performance setting the
         // carriage stamp reads (TvSpawnPower).
         registrar.playToServer(TvSpawnPrefPacket.TYPE, TvSpawnPrefPacket.STREAM_CODEC, TvSpawnPrefPacket::handle);
+
+        // The X menu opening and closing: time in it counts as building — see BuildingTimeEvents.
+        registrar.playToServer(EditorMenuOpenPacket.TYPE, EditorMenuOpenPacket.STREAM_CODEC, EditorMenuOpenPacket::handle);
 
         // Mouse movement / clicks inside an open screen, which freeze the camera and so are
         // invisible to the server's own look sampling — see PlayerActivityTracker.

@@ -14,8 +14,8 @@ import org.slf4j.Logger;
  * <p>It exists because every other board is fed by a death or a run summary, and building produces
  * neither: a player can spend fifty hours in the Train Builder without ever dying, so nothing they
  * did would otherwise reach the relay at all. The counter itself is
- * {@code GlobalPlayerStats.buildingTicks} — time in a builder world plus time up at the editor
- * plots, accrued by {@code BuildingTimeEvents}.
+ * {@code GlobalPlayerStats.buildingTicks} — time at a building frame, testing a build or in the X
+ * menu, accrued by {@code BuildingTimeEvents}.
  *
  * <p>Mirrors {@link RunSummaryReporter}: same relay destination, the same
  * {@link DungeonTrainConfig#isWorldInfoToRelay()} gate, and the same no-throw hand-off to the

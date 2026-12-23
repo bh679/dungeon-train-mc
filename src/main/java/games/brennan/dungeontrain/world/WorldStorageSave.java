@@ -8,11 +8,14 @@ import games.brennan.dungeontrain.ship.Shipyards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.storage.IOWorker;
@@ -42,9 +45,9 @@ import java.util.UUID;
  * a player that something outside the world depends on ({@code MarketSave}, {@code OwnerSave}) runs
  * {@link #now} first.</p>
  *
- * <p>Tracked: every block a player clicked that can hold something, broke or placed since it was last
- * written, saved with its chunk. Nothing used means nothing is done. Items lying on the ground and on mobs
- * are not covered.</p>
+ * <p>Tracked: every block with a block entity (what can hold something) that a player clicked, broke or
+ * placed since it was last written, saved with its chunk. Nothing used means nothing is done. Plain blocks,
+ * and items lying on the ground and on mobs, are not covered.</p>
  *
  * <p>Chests on the train need none of this and are left out: a train never comes back. However a world was
  * closed, opening it deletes the old carriages ({@code ship.sable.DriverlessCarriageReaper}) and builds a new
@@ -123,7 +126,7 @@ public final class WorldStorageSave {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (event.getLevel().getBlockEntity(event.getPos()) == null) return;
+        if (!canHold(event.getLevel(), event.getPos())) return;
         GlobalPos pos = GlobalPos.of(event.getLevel().dimension(), event.getPos().immutable());
         LAST_CLICKED.put(player.getUUID(), pos);
         USED.add(pos);
@@ -136,18 +139,30 @@ public final class WorldStorageSave {
         if (pos != null) USED.add(pos);
     }
 
+    /** Fires before the block goes, so a broken chest still has its block entity. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBroken(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer) used(event.getLevel(), event.getPos());
     }
 
+    /** Fires once the block is there, so a placed chest already has its block entity. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlaced(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() instanceof ServerPlayer) used(event.getLevel(), event.getPos());
     }
 
     private static void used(LevelAccessor level, BlockPos pos) {
-        if (level instanceof ServerLevel server) USED.add(GlobalPos.of(server.dimension(), pos.immutable()));
+        if (level instanceof ServerLevel server) track(USED, server, server.dimension(), pos);
+    }
+
+    /** Adds {@code pos} to {@code used} when its block, there right now, can hold something. */
+    static void track(Set<GlobalPos> used, BlockGetter level, ResourceKey<Level> dimension, BlockPos pos) {
+        if (canHold(level, pos)) used.add(GlobalPos.of(dimension, pos.immutable()));
+    }
+
+    /** Whether the block at {@code pos} can hold something. A plain block has nothing to save. */
+    private static boolean canHold(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) != null;
     }
 
     @SubscribeEvent

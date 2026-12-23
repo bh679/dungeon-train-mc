@@ -2,11 +2,10 @@ package games.brennan.dungeontrain.chest;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
+import games.brennan.dungeontrain.player.EnderChestFile;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
@@ -14,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -146,10 +144,10 @@ public final class ChestFileRecord {
         if (ChestSeal.write(EnderChestStore.file(player), note)) NOTES.put(player, Map.copyOf(note));
     }
 
-    /** The whole file; an empty tag when there is none, empty when it does not read. */
+    /** The whole file; an empty tag when there is none, empty when it does not read. Shared: never edit it. */
     private static Optional<CompoundTag> read(Path file) {
         try {
-            return Optional.of(Files.isRegularFile(file) ? NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()) : new CompoundTag());
+            return Optional.of(EnderChestFile.shared(file));
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
