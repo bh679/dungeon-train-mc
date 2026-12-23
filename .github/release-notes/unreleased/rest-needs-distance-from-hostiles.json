@@ -1,0 +1,17 @@
+{
+  "id": "rest-needs-distance-from-hostiles",
+  "version": "0.2738.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Resting needs a safe spot",
+  "summary": "Beds and respawn anchors now refuse to work while hostile mobs are within 12 blocks. Clear the area first.",
+  "highlights": [],
+  "pr": 3668,
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
