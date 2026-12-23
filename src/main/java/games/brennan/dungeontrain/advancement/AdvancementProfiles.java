@@ -190,12 +190,73 @@ public final class AdvancementProfiles {
     public static void alignOnLogin(ServerPlayer player) {
         String from = treeKey(player);
         String to = currentKey(player);
+        clearIfReset(player, from);
         if (!from.equals(to)) {
             LOGGER.info("[DungeonTrain] Advancement tree for {} mirrors the {} profile but the world is {} — swapping",
                 player.getName().getString(), from, to);
             swapTree(player, from, to);
         }
         player.setData(ModDataAttachments.ADVANCEMENT_PARTITION.get(), to);
+        markCurrentAttempt(player);
+    }
+
+    /**
+     * This world's tree was last played before {@code profileKey}'s latest reset ({@link BurritoClock}'s
+     * attempt number has moved on): clear what the reset cleared, before {@link #absorb} would bank it
+     * back. What has been earned since is banked, so the replay restores it.
+     */
+    private static void clearIfReset(ServerPlayer player, String profileKey) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        int tree = player.getData(ModDataAttachments.ADVANCEMENT_ATTEMPT.get());
+        int current = BurritoClock.attempt(player.getUUID(), profileKey);
+        if (tree >= current) return;
+        int cleared = revokeQuietly(player, StartAgainAdvancement.resetSet(server.getAdvancements()));
+        if (cleared == 0) return;
+        LOGGER.info("[DungeonTrain] This world's advancements for {} are from before the {} profile's reset "
+            + "(attempt {} of {}): cleared {}", player.getName().getString(), profileKey, tree, current, cleared);
+    }
+
+    /** This world's tree is up to date with the profile's latest reset. */
+    public static void markCurrentAttempt(ServerPlayer player) {
+        player.setData(ModDataAttachments.ADVANCEMENT_ATTEMPT.get(),
+            BurritoClock.attempt(player.getUUID(), currentKey(player)));
+    }
+
+    /**
+     * A reset: revoke {@code targets} on this world's tree and strike them, finished or half-finished, from
+     * the player's profile now. Waiting for the logout reconcile would let a crash undo the reset.
+     *
+     * @return how many advancements lost at least one criterion
+     */
+    static int clearAndStrike(ServerPlayer player, List<AdvancementHolder> targets) {
+        int cleared = revokeQuietly(player, targets);
+        UUID uuid = player.getUUID();
+        String profileKey = currentKey(player);
+        for (AdvancementHolder holder : targets) {
+            GlobalAchievementStore.remove(uuid, profileKey, holder.id());
+            GlobalCriteriaProgress.removeAdvancement(uuid, profileKey, holder.id());
+        }
+        return cleared;
+    }
+
+    /** Revoke {@code targets} on the live tree without the criteria store hearing each one. */
+    private static int revokeQuietly(ServerPlayer player, List<AdvancementHolder> targets) {
+        boolean wasClearing = clearing;
+        clearing = true;
+        try {
+            int cleared = 0;
+            for (AdvancementHolder holder : targets) {
+                boolean any = false;
+                for (String criterion : holder.value().criteria().keySet()) {
+                    any |= player.getAdvancements().revoke(holder, criterion);
+                }
+                if (any) cleared++;
+            }
+            return cleared;
+        } finally {
+            clearing = wasClearing;
+        }
     }
 
     /**
@@ -446,6 +507,8 @@ public final class AdvancementProfiles {
         if (server == null || from.equals(to)) return;
         swapTree(player, from, to);
         player.setData(ModDataAttachments.ADVANCEMENT_PARTITION.get(), to);
+        // The level may still report the old difficulty here, so by name rather than markCurrentAttempt.
+        player.setData(ModDataAttachments.ADVANCEMENT_ATTEMPT.get(), BurritoClock.attempt(player.getUUID(), to));
         settleLiveTree(player, server);
     }
 

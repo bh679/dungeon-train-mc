@@ -319,10 +319,16 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** The count as it fits on a slot: 999, then 1.2k, 12k, 1.2M. */
     static String shortCount(long count) {
         if (count < SHORTENED_FROM) return Long.toString(count);
-        if (count < 10_000) return String.format(Locale.ROOT, "%.1fk", count / 1000.0).replace(".0k", "k");
+        if (count < 10_000) return oneDecimal(count, 1_000) + "k";
         if (count < 1_000_000) return count / 1000 + "k";
-        if (count < 10_000_000) return String.format(Locale.ROOT, "%.1fM", count / 1_000_000.0).replace(".0M", "M");
+        if (count < 10_000_000) return oneDecimal(count, 1_000_000) + "M";
         return count / 1_000_000 + "M";
+    }
+
+    /** {@code count} in {@code unit}s to the nearest tenth, halves up, without a ".0". Whole numbers only: drawn every frame. */
+    private static String oneDecimal(long count, long unit) {
+        long tenths = (count * 10 + unit / 2) / unit;
+        return tenths % 10 == 0 ? Long.toString(tenths / 10) : tenths / 10 + "." + tenths % 10;
     }
 
     @Override

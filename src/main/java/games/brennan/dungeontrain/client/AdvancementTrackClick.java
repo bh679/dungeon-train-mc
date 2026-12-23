@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.advancement.StartAgainAdvancement;
 import games.brennan.dungeontrain.advancement.TerraOmnia;
 import games.brennan.dungeontrain.advancement.TotemPoleChecklist;
 import games.brennan.dungeontrain.compat.AdvancementHintText;
@@ -72,9 +73,15 @@ public final class AdvancementTrackClick {
             playClick();
             return true;
         }
+        // It's Not That Simple opens the photos every reset has put away.
+        if (StartAgainAdvancement.ID.equals(id) && EarnedPhotoPages.openAllEarlier(titleOf(id))) {
+            playClick();
+            return true;
+        }
         // A camera advancement opens what this computer kept: a collection's album as it fills, or the
-        // photo that earned it once earned.
-        if (id != null && EarnedPhotos.tryOpen(id, titleOf(id), HoveredAdvancement.currentProgress())) {
+        // photo that earned it once earned — with a page for each set from before a reset. One that can be
+        // tracked isn't opened for its old photos alone: the click its tooltip promises comes first.
+        if (id != null && EarnedPhotos.tryOpen(id, titleOf(id), HoveredAdvancement.currentProgress(), !canToggleTracking(id))) {
             playClick();
             return true;
         }

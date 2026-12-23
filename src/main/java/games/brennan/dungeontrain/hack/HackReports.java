@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 import java.util.Map;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -432,13 +433,20 @@ public final class HackReports {
      * the flag would freeze, for an item with an over-max enchant or unbreakable), else {@link #fingerprint}.
      */
     public static String incidentKey(ItemStack stack) {
+        return hackedKey(stack).orElseGet(() -> fingerprint(stack));
+    }
+
+    /**
+     * {@link #incidentKey} without its last resort: empty for an item that is neither flagged nor would be, found
+     * without hashing anything.
+     */
+    static Optional<String> hackedKey(ItemStack stack) {
         CompoundTag flag = flag(stack);
         if (flag != null && flag.contains("id", net.minecraft.nbt.Tag.TAG_STRING) && !flag.getString("id").isEmpty()) {
-            return flag.getString("id");
+            return Optional.of(flag.getString("id"));
         }
         return games.brennan.dungeontrain.provenance.HackedItem.hackedId(stack)
-            .filter(id -> !id.isEmpty())
-            .orElseGet(() -> fingerprint(stack));
+            .filter(id -> !id.isEmpty());
     }
 
     /**

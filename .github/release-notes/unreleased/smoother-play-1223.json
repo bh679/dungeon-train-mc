@@ -1,12 +1,12 @@
 {
-  "id": "tribute-room-build-lag",
-  "version": "0.2721.0",
+  "id": "smoother-play-1223",
+  "version": "0.2729.0",
   "type": "perf",
   "tags": [
     "performance"
   ],
-  "title": "Tribute room lag fix",
-  "summary": "Building in a full tribute room on the train makes the game stutter far less.",
+  "title": "Smoother play",
+  "summary": "Fewer small freezes while you play.",
   "highlights": [],
   "addresses": [
     "lag"

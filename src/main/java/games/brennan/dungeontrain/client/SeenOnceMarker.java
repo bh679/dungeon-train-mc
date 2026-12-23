@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.LongSupplier;
 
 /**
  * Whether this player has ever watched something to its end; until they have, it can't be skipped.
@@ -39,8 +40,15 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     private static SeenOnceMarker dungeonChestStack;
     private static SeenOnceMarker perksLaunchCard;
 
+    /** How long "never seen" is believed before the file is looked for again: hover text asks every frame. */
+    static final long RECHECK_NANOS = 1_000_000_000L;
+
     private final Path file;
+    private final LongSupplier nanoClock;
     private boolean seenThisSession;
+    /** Whether the file was missing when last looked for, and when that was. */
+    private boolean missing;
+    private long missingAt;
 
     /** Which launch rehearsal is on, 0 for none: what perks show once starts unseen, and is never written down. */
     private static int rehearsal;
@@ -49,7 +57,12 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     private int seenInRehearsal;
 
     SeenOnceMarker(Path file) {
+        this(file, System::nanoTime);
+    }
+
+    SeenOnceMarker(Path file, LongSupplier nanoClock) {
         this.file = file;
+        this.nanoClock = nanoClock;
     }
 
     /** The death cinematic's marker in {@code <gameDir>/dungeontrain/}. */
@@ -137,8 +150,12 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     public boolean isFirstEver() {
         if (inRehearsal()) return seenInRehearsal != rehearsal;
         if (seenThisSession) return false;
+        long now = nanoClock.getAsLong();
+        if (missing && now - missingAt < RECHECK_NANOS) return true;
         try {
-            return !Files.exists(file);
+            missing = !Files.exists(file);
+            missingAt = now;
+            return missing;
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Couldn't check {}; treating it as seen: {}", file, e.toString());
             return false;
