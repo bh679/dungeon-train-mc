@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/bh679/dungeon-train-mc",
   "1.21.1": {
+    "0.2698.0": "**Bug Fix \u00d71 \u00b7 Community \u00d71 \u00b7 Books \u00d71**\n\n### 0.2698.0\n\n**Archive Bots know your books**\n\nFound one of your own shared books on the train? Hand it to an Archive Bot to unlock My books.",
     "0.2697.0": "**Bug Fix \u00d71 \u00b7 Mobs \u00d71**\n\n### 0.2697.0\n\n**Mob pathing fix**\n\nMobs walk around some narrow pillar blocks instead of getting stuck against them, and echoes keep clear of lit campfires instead of stepping into the fire.",
     "0.2696.0": "**Bug Fix \u00d72 \u00b7 Compatibility \u00d71 \u00b7 Train \u00d71**\n\n### 0.2696.0\n\n**Dimensional carriages keep the weather outside**\n\nStep inside a dimensional carriage and the cold, the wind and the sky outside stay outside.\n\n### 0.2695.0\n\n**Replays open again**\n\nReplay Mod clips no longer drop to a network error when you open them.",
     "0.2694.0": "**Bug Fix \u00d72 \u00b7 Loot \u00d72 \u00b7 New Feature \u00d71 \u00b7 Compatibility \u00d71 \u00b7 Train \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2694.0\n\n**Unbreaking keeps going past III**\n\nArmour with Unbreaking above III now lasts longer at every level, instead of levelling off. Enchant Max also lifts the anvil's Too Expensive limit, so you can keep merging higher.\n\n- Armour Unbreaking keeps improving at every level past III, getting closer to 80% of wear saved\n- Enchant Max raises the anvil's Too Expensive limit with every point\n- Enchantment levels above X now show as numerals (XI, XII and up)\n\n### 0.2693.0\n\n**Chair fix**\n\nSitting in a chair no longer drops you through the floor.\n\n### 0.2692.0\n\n**Netherite upgrades keep their stats**\n\nUpgrading diamond gear to netherite now keeps its stats and adds netherite's extra damage, toughness and knockback resistance on top.",
@@ -24,11 +25,10 @@
     "0.2640.0": "**Menus & UI \u00d72 \u00b7 New Feature \u00d71 \u00b7 Bug Fix \u00d71**\n\n### 0.2640.0\n\n**Clearer emerald count**\n\nThe emerald count in your Dungeon Chest now has a bigger, higher dot, so numbers like 1.7k are easy to read at a glance.\n\n### 0.2639.0\n\n**See what a maxed perk needs**\n\nClick Unlock on a perk that's at its limit and it now tells you how many points you need to have spent on perks to take it further.",
     "0.2638.0": "**Bug Fix \u00d72 \u00b7 Loot \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2638.0\n\n**Dungeon Chest gives emerald blocks**\n\nTaking more than a stack of emeralds out of your Dungeon Chest now gives emerald blocks.\n\n### 0.2637.0\n\n**Effects no longer squash together**\n\nYour status effects now sit apart from each other in the inventory, and only overlap when there's no room left on screen.",
     "0.2636.0": "**New Feature \u00d72 \u00b7 Mobs \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2636.0\n\n**Summon Mob: half the hearts**\n\nMobs you summon now have half the hearts their kind normally has, so keep an eye on them in a fight.\n\n### 0.2634.0\n\n**Show us the item**\n\nReporting a bug about an item? Click the chest at the end of the /bug text box and pick the items it's about. They go along with your report.",
-    "0.2633.0": "**Bug Fix \u00d71 \u00b7 Mobs \u00d71**\n\n### 0.2632.0\n\n**Your echo remembers the whole run**\n\nRest partway through a run and your echo still takes after everything you did before it, not just what came after.",
-    "0.2631.0": "**New Feature \u00d71**\n\n### 0.2631.0\n\n**A secret clears its throat**\n\nSomething secret has worked out how it would like to be introduced."
+    "0.2633.0": "**Bug Fix \u00d71 \u00b7 Mobs \u00d71**\n\n### 0.2632.0\n\n**Your echo remembers the whole run**\n\nRest partway through a run and your echo still takes after everything you did before it, not just what came after."
   },
   "promos": {
-    "1.21.1-latest": "0.2697.0",
-    "1.21.1-recommended": "0.2697.0"
+    "1.21.1-latest": "0.2698.0",
+    "1.21.1-recommended": "0.2698.0"
   }
 }
