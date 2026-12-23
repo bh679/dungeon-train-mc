@@ -96,12 +96,15 @@ public final class GearStats {
         return Optional.empty();
     }
 
-    /** The stack's stats in {@code slot}. */
+    /** The stack's stats in {@code slot}, durability as {@link GearValueFormula#pricedMaxDurability} counts it. */
     @SuppressWarnings("deprecation") // Item.getDefaultAttributeModifiers — stacks without the component.
     public static Stats read(ItemStack stack, Slot slot) {
         ItemAttributeModifiers modifiers = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         if (modifiers.modifiers().isEmpty()) modifiers = stack.getItem().getDefaultAttributeModifiers();
-        int max = stack.getMaxDamage();
+        double max = Math.max(1, stack.getMaxDamage());
+        double left = Math.max(1, max - stack.getDamageValue());
+        double pricedMax = GearValueFormula.pricedMaxDurability(
+            stack.getItem().components().getOrDefault(DataComponents.MAX_DAMAGE, 0), max);
         return new Stats(slot, materialOf(stack),
             damage(stack, slot, modifiers),
             attackSpeed(slot, modifiers),
@@ -110,7 +113,7 @@ public final class GearStats {
             sane(modifiers, Attributes.ARMOR),
             sane(modifiers, Attributes.ARMOR_TOUGHNESS),
             sane(modifiers, Attributes.KNOCKBACK_RESISTANCE),
-            Math.max(1, max - stack.getDamageValue()), Math.max(1, max),
+            left * (pricedMax / max), pricedMax, // same wear percentage on the priced max
             stack.has(DataComponents.FIRE_RESISTANT));
     }
 
