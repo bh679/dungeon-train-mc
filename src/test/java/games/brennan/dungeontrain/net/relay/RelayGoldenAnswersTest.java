@@ -41,7 +41,7 @@ final class RelayGoldenAnswersTest {
         sent.addProperty("id", "r_1a2b3c");
         sent.addProperty("nonce", "ab".repeat(16));
         sent.addProperty("world", "00000000deadbeef");
-        assertTrue(InventoryRestoreClient.claimAccepted(RESTORE, sent, NOW, TEST_KEY));
-        assertFalse(InventoryRestoreClient.claimAccepted(HACKED, sent, NOW, TEST_KEY), "a hacked-claim is not a restore-claim");
+        assertTrue(InventoryRestoreClient.CLAIM.accepted(RESTORE, sent, NOW, TEST_KEY));
+        assertFalse(InventoryRestoreClient.CLAIM.accepted(HACKED, sent, NOW, TEST_KEY), "a hacked-claim is not a restore-claim");
     }
 }

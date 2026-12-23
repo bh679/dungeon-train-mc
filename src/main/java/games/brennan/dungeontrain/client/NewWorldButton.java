@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * A title-screen New World button: blue and reading "Reboard" when the run it starts wakes a waiting nap
- * ({@link NextRunNap}), otherwise the plain "New World". Asked again by {@link #refresh} whenever something
+ * ({@link NextRunNap}), otherwise the plain "New World". Told again through {@link #setReboard} whenever something
  * the answer depends on may have changed while the title screen stayed up.
  *
  * <p>While it would start a live run with perks before their launch ({@link #offerEarlyPerks}) it is dark red
@@ -23,19 +23,17 @@ final class NewWorldButton extends PauseMenuActionButton {
     private static final float EARLY_PERKS_TINT_R = 0.55F;
     private static final float EARLY_PERKS_TINT_GB = 0.08F;
 
-    /** Starts a creative world, which is Free Play whatever else is set. */
-    private final boolean creative;
     private boolean reboard;
     private boolean earlyPerks;
 
-    NewWorldButton(boolean creative, int x, int y, int w, int h, OnPress onPress) {
+    NewWorldButton(boolean reboard, int x, int y, int w, int h, OnPress onPress) {
         super(x, y, w, h, NEW_WORLD_LABEL, 1.0F, 1.0F, 1.0F, false, onPress);
-        this.creative = creative;
-        refresh();
+        setReboard(reboard);
     }
 
-    void refresh() {
-        reboard = NextRunNap.waitingSlot(creative).isPresent();
+    /** Whether the run it starts wakes a waiting nap. */
+    void setReboard(boolean waits) {
+        reboard = waits;
         updateLabel();
     }
 

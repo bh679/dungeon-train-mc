@@ -37,7 +37,9 @@ final class WorldShelter {
 
     static boolean enclosed(Entity e) {
         Level level = e.level();
-        GroundExposure.Solidity probe = (x, y, z) -> solid(level, BlockPos.containing(x, y, z));
+        // One position for the whole scan: it can read several hundred blocks.
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        GroundExposure.Solidity probe = (x, y, z) -> solid(level, pos.set(x, y, z));
         return enclosed(probe, e.getX(), e.getY() + 0.05, e.getZ(), Math.max(0.2, e.getEyeHeight()));
     }
 

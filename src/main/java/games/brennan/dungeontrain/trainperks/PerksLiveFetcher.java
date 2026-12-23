@@ -7,6 +7,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.VersionInfo;
+import games.brennan.dungeontrain.net.relay.RelayConnection;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.EventPriority;
@@ -18,9 +19,7 @@ import org.slf4j.Logger;
 
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
@@ -44,11 +43,7 @@ public final class PerksLiveFetcher {
     /** The longest a starting world waits for the answer. */
     private static final long START_WAIT_MS = 3_000L;
 
-    // HTTP/1.1 pinned for local http:// relays, as in ApprovedModListFetcher.
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(Duration.ofSeconds(5))
-            .build();
+    private static final RelayConnection RELAY = new RelayConnection("live switches", Duration.ofSeconds(5));
 
     private static volatile long askedAt;
     private static volatile CompletableFuture<Void> pending = CompletableFuture.completedFuture(null);
@@ -69,7 +64,7 @@ public final class PerksLiveFetcher {
                     .header("Accept", "application/json")
                     .GET()
                     .build();
-            pending = HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+            pending = RELAY.sendAsync(req, false)
                     .handle((resp, err) -> {
                         settle(err == null ? resp.statusCode() : 0, err == null ? resp.body() : null);
                         return null;
