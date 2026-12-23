@@ -1,0 +1,16 @@
+{
+  "id": "perk-saves-keep-curses",
+  "version": "0.2704.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Totem and Save Ally keep curses",
+  "summary": "Being saved by the Totem or Save Ally perk now leaves totem curses such as Zombified in place, like a vanilla totem.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
