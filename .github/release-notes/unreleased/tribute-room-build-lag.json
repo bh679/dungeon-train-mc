@@ -1,0 +1,18 @@
+{
+  "id": "tribute-room-build-lag",
+  "version": "0.2721.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Tribute room lag fix",
+  "summary": "Building in a full tribute room on the train makes the game stutter far less.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

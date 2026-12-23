@@ -48,13 +48,20 @@ public record TributeRoomBlob(String owner, String ownerName, CompoundTag snapsh
         Objects.requireNonNull(snapshot, "snapshot");
         // Cosmic Apples never keep in a tribute room: not in a chest, a box in one, a frame or a stand. Every blob,
         // whether built from a live save, read from the file or put back from the relay, holds none.
-        snapshot = CosmicAppleNbtStrip.withoutApples(snapshot);
+        if (!(snapshot instanceof AppleFree)) snapshot = CosmicAppleNbtStrip.withoutApples(snapshot);
         if (ownerName == null) ownerName = "";
         if (difficulty == null) difficulty = "";
         if (revision < 0) revision = 0;
         if (reportMessage == null) reportMessage = "";
         if (report != null && report.length == 0) report = null;
     }
+
+    /**
+     * A snapshot already known to hold no Cosmic Apple, so a full room, slow to look through, is not looked through
+     * at every save. Only {@link TributeRoomLiveEdits#fold} makes one: a blob's own blocks and checked new ones. Its
+     * {@link #copy} is an ordinary tag, checked again.
+     */
+    static final class AppleFree extends CompoundTag {}
 
     /** The old six-field shape: no report yet. */
     public TributeRoomBlob(String owner, String ownerName, CompoundTag snapshot, int revision, long savedAtMs, String difficulty) {
