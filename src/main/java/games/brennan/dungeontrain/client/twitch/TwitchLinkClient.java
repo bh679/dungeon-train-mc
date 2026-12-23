@@ -52,7 +52,7 @@ public final class TwitchLinkClient {
     private static final Set<Integer> ENDPOINT_MISSING = Set.of(404, 405, 501);
 
     /** Why a call did not do what was asked. {@code NONE} on success. */
-    public enum Error { NONE, NO_CONSENT, RATE_LIMITED, UNSUPPORTED, DISABLED, NOT_LINKED, NOT_VERIFIED, UNKNOWN_CHANNEL, ALREADY_VERIFIED, BAD_LOGIN, FAILED }
+    public enum Error { NONE, NO_CONSENT, RATE_LIMITED, UNSUPPORTED, DISABLED, NOT_LINKED, NOT_VERIFIED, UNKNOWN_CHANNEL, ALREADY_VERIFIED, CHANNEL_TAKEN, BAD_LOGIN, FAILED }
 
     /** A minted code, the page that takes it, and how long it lives; {@code ok} false with an {@link Error} otherwise. */
     public record Start(boolean ok, String code, String url, int expiresInSec, Error error) {
@@ -245,6 +245,7 @@ public final class TwitchLinkClient {
         }
         if (status == 403 && "not_verified".equals(code)) return Error.NOT_VERIFIED;
         if (status == 409 && "already_verified".equals(code)) return Error.ALREADY_VERIFIED;
+        if (status == 409 && "channel_taken".equals(code)) return Error.CHANNEL_TAKEN;
         if (status == 400 && "bad_login".equals(code)) return Error.BAD_LOGIN;
         if (ENDPOINT_MISSING.contains(status)) return Error.UNSUPPORTED;
         return Error.FAILED;
