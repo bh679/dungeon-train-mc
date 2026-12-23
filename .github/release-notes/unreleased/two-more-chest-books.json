@@ -1,0 +1,17 @@
+{
+  "id": "two-more-chest-books",
+  "version": "0.2711.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "books"
+  ],
+  "title": "More books to find",
+  "summary": "Two new books are hiding in chests along the train. One comes from a smith, the other from a curious passenger.",
+  "highlights": [],
+  "pr": 3637,
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

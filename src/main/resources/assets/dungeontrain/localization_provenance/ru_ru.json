@@ -6967,6 +6967,8 @@
     "discordpresence": []
   },
   "books": [
+    "random_books/a_closer_look",
+    "random_books/better_anvils",
     "random_books/green_vault",
     "random_books/morphing",
     "random_books/the_best_deal",
