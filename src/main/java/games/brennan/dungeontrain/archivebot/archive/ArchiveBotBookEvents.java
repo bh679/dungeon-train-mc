@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
 import games.brennan.dungeontrain.event.SharedBookReadMirror;
+import games.brennan.dungeontrain.narrative.BookModerationTag;
 import games.brennan.dungeontrain.narrative.BookReadMarkerTag;
 import games.brennan.dungeontrain.narrative.LeaderboardBookTag;
 import games.brennan.dungeontrain.narrative.LeaderboardCategory;
@@ -257,14 +258,21 @@ public final class ArchiveBotBookEvents {
     }
 
     static ArchiveBookKind kindOf(ServerPlayer player, ItemStack book, boolean uploadedAsOwn) {
-        WrittenBookContent content = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
-        boolean own = uploadedAsOwn || (book.is(Items.WRITTEN_BOOK) && content != null
-            && PlayerWrittenBookTag.isPlayerWritten(book)
-            && content.author().equals(player.getName().getString()));
+        boolean own = uploadedAsOwn || isOwnBook(book, player.getName().getString());
         OptionalInt sharedId = SharedBookReadTag.readId(book);
         boolean read = BookReadMarkerTag.isOpened(book)
             || (sharedId.isPresent() && SharedBookReadMirror.has(player, sharedId.getAsInt()));
         return new ArchiveBookKind(RunStatBookTag.is(book), LeaderboardBookTag.is(book), own, read, false);
+    }
+
+    /**
+     * Whether {@code playerName} wrote {@code book}: either they signed and kept it, or it is a shared copy
+     * the relay marked as its holder's own. The name must match too, as a marked copy can change hands.
+     */
+    static boolean isOwnBook(ItemStack book, String playerName) {
+        WrittenBookContent content = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+        if (!book.is(Items.WRITTEN_BOOK) || content == null || !content.author().equals(playerName)) return false;
+        return PlayerWrittenBookTag.isPlayerWritten(book) || BookModerationTag.read(book).isOwn();
     }
 
     static String keyOf(ItemStack book) {
