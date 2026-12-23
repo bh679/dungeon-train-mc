@@ -4,7 +4,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -12,14 +13,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
-import java.util.HashSet;
+import java.lang.reflect.Field;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,11 +29,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class WorldStorageSaveTest {
 
     private static final BlockPos POS = new BlockPos(8, 64, 8);
+    private static final Set<GlobalPos> HERE = Set.of(GlobalPos.of(Level.OVERWORLD, POS));
 
     @BeforeAll
     static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @AfterEach
+    void forget() {
+        WorldStorageSave.onServerStopped(null);
     }
 
     @Test
@@ -47,80 +54,78 @@ class WorldStorageSaveTest {
             WorldStorageSave.chunksOf(List.of(new BlockPos(15, 64, 8))));
     }
 
+    /** On purpose: the block and its item must reach disk together. */
     @Test
-    void plainBlocksAreNotRemembered() {
-        for (Block block : List.of(Blocks.STONE, Blocks.DIRT, Blocks.OAK_PLANKS)) {
-            assertEquals(Set.of(), placed(block), "placed " + block);
-            assertEquals(Set.of(), broken(block), "broken " + block);
+    void plainBlocksAreRemembered() throws Exception {
+        for (Block block : List.of(Blocks.STONE, Blocks.OAK_PLANKS, Blocks.EMERALD_BLOCK, Blocks.NETHERITE_BLOCK)) {
+            assertEquals(HERE, broken(block), "broken " + block);
+            assertEquals(HERE, placed(block), "placed " + block);
         }
     }
 
     @Test
-    void storageBlocksAreRemembered() {
-        Set<GlobalPos> here = Set.of(GlobalPos.of(Level.OVERWORLD, POS));
+    void storageBlocksAreRemembered() throws Exception {
         for (Block block : List.of(Blocks.CHEST, Blocks.BARREL, Blocks.SHULKER_BOX, Blocks.HOPPER)) {
-            assertEquals(here, placed(block), "placed " + block);
-            assertEquals(here, broken(block), "broken " + block);
+            assertEquals(HERE, broken(block), "broken " + block);
+            assertEquals(HERE, placed(block), "placed " + block);
         }
-    }
-
-    /** As the game does it: the place event comes once the block is there. */
-    private static Set<GlobalPos> placed(Block block) {
-        FakeLevel level = new FakeLevel();
-        level.set(POS, block);
-        return remembered(level);
     }
 
     /** As the game does it: the break event comes before the block goes. */
-    private static Set<GlobalPos> broken(Block block) {
-        FakeLevel level = new FakeLevel();
-        level.set(POS, block);
-        Set<GlobalPos> used = remembered(level);
-        level.set(POS, Blocks.AIR);
-        return used;
+    private static Set<GlobalPos> broken(Block block) throws Exception {
+        WorldStorageSave.onServerStopped(null);
+        OneBlockLevel level = OneBlockLevel.make(block);
+        WorldStorageSave.onBroken(new BlockEvent.BreakEvent(level, POS, level.state, shell(ServerPlayer.class)));
+        return WorldStorageSave.tracked();
     }
 
-    private static Set<GlobalPos> remembered(BlockGetter level) {
-        Set<GlobalPos> used = new HashSet<>();
-        WorldStorageSave.track(used, level, Level.OVERWORLD, POS);
-        return used;
+    /** As the game does it: the snapshot is of what was there, the event comes once the block is. */
+    private static Set<GlobalPos> placed(Block block) throws Exception {
+        WorldStorageSave.onServerStopped(null);
+        OneBlockLevel level = OneBlockLevel.make(Blocks.AIR);
+        BlockSnapshot before = BlockSnapshot.create(Level.OVERWORLD, level, POS);
+        level.set(block);
+        WorldStorageSave.onPlaced(new BlockEvent.EntityPlaceEvent(before, Blocks.STONE.defaultBlockState(), shell(ServerPlayer.class)));
+        return WorldStorageSave.tracked();
     }
 
-    /** Blocks and their block entities, made the way a chunk makes them. */
-    private static final class FakeLevel implements BlockGetter {
-        private final Map<BlockPos, BlockState> states = new HashMap<>();
-        private final Map<BlockPos, BlockEntity> entities = new HashMap<>();
+    private static <T> T shell(Class<T> type) throws Exception {
+        Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        return type.cast(((sun.misc.Unsafe) f.get(null)).allocateInstance(type));
+    }
 
-        void set(BlockPos pos, Block block) {
-            BlockState state = block.defaultBlockState();
-            states.put(pos, state);
-            entities.remove(pos);
-            if (block instanceof EntityBlock maker) entities.put(pos, maker.newBlockEntity(pos, state));
+    /** A server level that is one block, made without running a constructor. */
+    private static final class OneBlockLevel extends ServerLevel {
+        private BlockState state;
+        private BlockEntity entity;
+
+        private OneBlockLevel() {
+            super(null, null, null, null, null, null, null, false, 0L, null, false, null);
         }
 
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return entities.get(pos);
+        static OneBlockLevel make(Block block) throws Exception {
+            OneBlockLevel level = shell(OneBlockLevel.class);
+            Field dimension = Level.class.getDeclaredField("dimension");
+            dimension.setAccessible(true);
+            dimension.set(level, Level.OVERWORLD);
+            level.set(block);
+            return level;
+        }
+
+        void set(Block block) {
+            state = block.defaultBlockState();
+            entity = block instanceof EntityBlock maker ? maker.newBlockEntity(POS, state) : null;
         }
 
         @Override
         public BlockState getBlockState(BlockPos pos) {
-            return states.getOrDefault(pos, Blocks.AIR.defaultBlockState());
+            return state;
         }
 
         @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Override
-        public int getHeight() {
-            return 384;
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return -64;
+        public BlockEntity getBlockEntity(BlockPos pos) {
+            return entity;
         }
     }
 }
