@@ -67,8 +67,9 @@ public final class TributeRoomRegistry {
         // The same owner's room moved on keeps what they placed in it; anything else starts afresh.
         TributeRoomLiveEdits.onRoomChanged(pairKey, owner);
         if (!owner.isEmpty()) {
-            String name = (found != null ? java.util.Optional.of(found) : TributeRoomStore.loadByOwner(owner, key))
-                .map(TributeRoomBlob::ownerName).filter(n -> !n.isBlank()).orElseGet(() -> TributeRoomHeads.nameFor(level, owner));
+            // The name only: reading a full room for it would hold the server up at every stamp.
+            String name = (found != null ? java.util.Optional.of(found.ownerName()) : TributeRoomStore.ownerName(owner, key))
+                .filter(n -> !n.isBlank()).orElseGet(() -> TributeRoomHeads.nameFor(level, owner));
             TributeRoomHeads.dress(level, origin, size, owner, name);
             games.brennan.dungeontrain.compat.vista.TvBlocks.tuneTributeTvs(level, room);
         }
