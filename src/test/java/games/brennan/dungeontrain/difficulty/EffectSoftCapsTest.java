@@ -30,26 +30,49 @@ final class EffectSoftCapsTest {
     }
 
     @Test
-    @DisplayName("Regeneration climbs from 3.33 towards 10 HP/s")
-    void regenValues() {
-        assertEquals(3.33, EffectSoftCaps.regenHealPerSecond(3), EPS);
-        assertEquals(4.67, EffectSoftCaps.regenHealPerSecond(4), EPS);
-        assertEquals(7.33, EffectSoftCaps.regenHealPerSecond(9), EPS);
-        assertEquals(8.67, EffectSoftCaps.regenHealPerSecond(19), EPS);
+    @DisplayName("a player's Regeneration climbs from 3.33 towards 10 HP/s")
+    void playerRegenValues() {
+        assertEquals(3.33, EffectSoftCaps.playerRegenHealPerSecond(3), EPS);
+        assertEquals(4.67, EffectSoftCaps.playerRegenHealPerSecond(4), EPS);
+        assertEquals(7.33, EffectSoftCaps.playerRegenHealPerSecond(9), EPS);
+        assertEquals(8.67, EffectSoftCaps.playerRegenHealPerSecond(19), EPS);
     }
 
     @Test
-    @DisplayName("both curves improve every level and never reach their limit")
+    @DisplayName("Resistance and player Regeneration improve every level and never reach their limit")
     void monotonicAndBounded() {
         for (int amp = 4; amp < MAX_AMPLIFIER; amp++) {
             double taken = EffectSoftCaps.resistanceDamageFraction(amp);
             double next = EffectSoftCaps.resistanceDamageFraction(amp + 1);
             assertTrue(next < taken && next > 0, "resistance at " + (amp + 1) + ": " + next);
 
-            double heal = EffectSoftCaps.regenHealPerSecond(amp);
-            double nextHeal = EffectSoftCaps.regenHealPerSecond(amp + 1);
-            assertTrue(nextHeal > heal && nextHeal < EffectSoftCaps.REGEN_CEILING_HP_PER_SEC,
+            double heal = EffectSoftCaps.playerRegenHealPerSecond(amp);
+            double nextHeal = EffectSoftCaps.playerRegenHealPerSecond(amp + 1);
+            assertTrue(nextHeal > heal && nextHeal < EffectSoftCaps.PLAYER_REGEN_CEILING_HP_PER_SEC,
                     "regen at " + (amp + 1) + ": " + nextHeal);
+        }
+    }
+
+    @Test
+    @DisplayName("mob Regeneration climbs slowly from level IV's 3.33 HP/s, past 10 in the end")
+    void mobRegenValues() {
+        assertEquals(3.33, EffectSoftCaps.mobRegenHealPerSecond(3), EPS);
+        assertEquals(3.91, EffectSoftCaps.mobRegenHealPerSecond(4), EPS);
+        assertEquals(5.96, EffectSoftCaps.mobRegenHealPerSecond(10), EPS);
+        assertEquals(9.25, EffectSoftCaps.mobRegenHealPerSecond(38), EPS);
+        assertEquals(9.38, EffectSoftCaps.mobRegenHealPerSecond(40), EPS);
+        assertTrue(EffectSoftCaps.mobRegenHealPerSecond(MAX_AMPLIFIER) > 10.0);
+    }
+
+    @Test
+    @DisplayName("mob Regeneration from V up always rises, by less each level")
+    void mobRegenRisesByLess() {
+        for (int amp = 4; amp < MAX_AMPLIFIER; amp++) {
+            double before = EffectSoftCaps.mobRegenHealPerSecond(amp - 1);
+            double here = EffectSoftCaps.mobRegenHealPerSecond(amp);
+            double next = EffectSoftCaps.mobRegenHealPerSecond(amp + 1);
+            assertTrue(next > here, "regen at " + (amp + 1) + ": " + next);
+            assertTrue(next - here < here - before, "step at " + (amp + 1));
         }
     }
 
