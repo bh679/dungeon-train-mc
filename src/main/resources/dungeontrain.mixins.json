@@ -74,6 +74,7 @@
     "AdvancementVisibilityEvaluatorMixin",
     "AdvancementTreeOrderMixin",
     "PlayerAdvancementsRehomeMixin",
+    "PlayerAdvancementsEarlierPhotosMixin",
     "PlayerAdvancementsAfkGateMixin",
     "PlayerAdvancementsNapGraceMixin",
     "PlayerAdvancementsDeadGateMixin",

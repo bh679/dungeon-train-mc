@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.EnchiridionAdvancements;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.EarlierPhotosPacket;
 import games.brennan.dungeontrain.net.PhotoAlbumReportPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +23,8 @@ import java.util.Set;
 
 /**
  * Tells the server, at login, which mobs this client keeps photos of in each shared mob collection, so
- * ticks copied between them need a photo behind them. See {@code compat/photo/SharedPhotoCriteria}.
+ * ticks copied between them need a photo behind them. See {@code compat/photo/SharedPhotoCriteria}. Also which
+ * advancements it keeps photos of from before a reset.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class PhotoAlbumReportClient {
@@ -38,6 +40,25 @@ public final class PhotoAlbumReportClient {
             DungeonTrainNet.sendToServer(new PhotoAlbumReportPacket(report()));
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] photo album report to server failed: {}", t.toString());
+        }
+        sendEarlier();
+    }
+
+    /**
+     * Tell the server which advancements have photos from before a reset, so their tiles stay on the screen.
+     * Sent at login and whenever an earlier set gains photos.
+     */
+    static void sendEarlier() {
+        try {
+            if (Minecraft.getInstance().getConnection() == null) return;
+            Set<ResourceLocation> ids = EarnedPhotoPages.withEarlier();
+            if (ids.size() > EarlierPhotosPacket.MAX_IDS) {
+                LOGGER.warn("[DungeonTrain] {} advancements have earlier photos, more than can be sent", ids.size());
+                return;
+            }
+            DungeonTrainNet.sendToServer(new EarlierPhotosPacket(ids));
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] earlier photo report to server failed: {}", e.toString());
         }
     }
 

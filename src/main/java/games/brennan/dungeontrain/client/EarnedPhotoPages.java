@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -90,6 +91,20 @@ final class EarnedPhotoPages {
             if (!album.isEmpty()) return album.get(album.size() - 1).file();
         }
         return null;
+    }
+
+    /** Every advancement an earlier set keeps a photo for, its own or its album's. */
+    static Set<ResourceLocation> withEarlier() {
+        Set<ResourceLocation> out = new HashSet<>();
+        for (int set : EarnedPhotos.earlierSets()) {
+            for (String name : EarnedPhotos.kept(set)) {
+                ResourceLocation own = EarnedPhotos.entryId(name);
+                ResourceLocation album = own == null ? EarnedPhotos.entryId(name + ".png") : null;
+                if (own != null) out.add(own);
+                else if (album != null && !EarnedPhotos.albumEntries(album, set).isEmpty()) out.add(album);
+            }
+        }
+        return Set.copyOf(out);
     }
 
     /**

@@ -102,6 +102,7 @@ public final class EarnedPhotos {
         ALBUMS.clear();
         earlierSets = null;
         EarnedPhotoThumbnails.forgetAll();
+        PhotoAlbumReportClient.sendEarlier();
     }
 
     /** The folder every photo set lives under. */
@@ -276,15 +277,14 @@ public final class EarnedPhotos {
 
     /**
      * The picture for {@code advancement}'s tooltip: its own photo once earned, else the album's latest that
-     * counts. One still earned with no photo in the current set (the reset was on another difficulty) shows
-     * its latest from an earlier set.
+     * counts. One with no photo in the current set shows its latest from before a reset, earned or not.
      */
     public static Path thumbnail(ResourceLocation advancement, AdvancementProgress progress) {
         boolean earned = progress != null && progress.isDone();
         if (earned && has(advancement, EarnedPhotoSets.NOW)) return file(advancement, EarnedPhotoSets.NOW);
         List<Entry> album = visibleEntries(advancement, progress);
         if (!album.isEmpty()) return album.get(album.size() - 1).file();
-        return earned ? EarnedPhotoPages.latestEarlier(advancement) : null;
+        return EarnedPhotoPages.latestEarlier(advancement);
     }
 
     /**
@@ -527,6 +527,8 @@ public final class EarnedPhotos {
             LOGGER.info("[DungeonTrain] Kept photo {} ({}x{}) for {}{}", exposureId, w, h, advancement,
                     slot.entry().isEmpty() ? "" : " [" + slot.entry() + "]");
         }
+        // One that was still arriving at the reset.
+        if (written.stream().anyMatch(slot -> slot.set() != EarnedPhotoSets.NOW)) PhotoAlbumReportClient.sendEarlier();
     }
 
     /** The paper texture, {@code PAPER_SIZE²} ARGB, from the resource packs; empty when it can't be read. */
