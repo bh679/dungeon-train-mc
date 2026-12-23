@@ -143,6 +143,7 @@ jobs:
           python3 scripts/release-notes/test_preview_social_posts.py
           python3 scripts/release-notes/test_mirror_images_r2.py
           python3 scripts/release-notes/test_notify_perks_channel.py
+          python3 scripts/release-notes/test_changelog_stats.py
           python3 scripts/release/test_modrinth_recovery.py
 
       - name: Lost City templates + data match their recipes
