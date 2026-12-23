@@ -14,6 +14,7 @@
     "betterend.BetterEndGlowshroomPerThreadMixin",
     "betterend.BetterEndHorizontalPerThreadMixin",
     "betterend.BetterEndOreLayerPerThreadMixin",
+    "betterend.BetterEndPedestalKeepsItemMixin",
     "betterend.BetterEndStaticShuffleMixin",
     "betterend.BetterEndWallScatterShuffleMixin",
     "bclib.BclibChairStampSeatMixin",
