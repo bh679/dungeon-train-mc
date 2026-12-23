@@ -230,11 +230,11 @@ class RequestProofTest {
 
             JsonObject claim = JsonParser.parseString(BODY).getAsJsonObject();
             CompletableFuture<Boolean> nap = new CompletableFuture<>();
-            NapRestoreClient.sendClaim(claim, 0, nap::complete, base, ALEX, PROOF);
+            NapRestoreClient.CLAIM.send(claim, () -> base, nap::complete);
             checkClaim(seen.poll(10, TimeUnit.SECONDS), "/nap-restore/claim");
             assertFalse(nap.get(10, TimeUnit.SECONDS));
             CompletableFuture<Boolean> inv = new CompletableFuture<>();
-            InventoryRestoreClient.sendClaim(claim, 0, inv::complete, base, ALEX, PROOF);
+            InventoryRestoreClient.CLAIM.send(claim, () -> base, inv::complete);
             checkClaim(seen.poll(10, TimeUnit.SECONDS), "/restore/claim");
             assertFalse(inv.get(10, TimeUnit.SECONDS));
             assertFalse(claim.has("proof"), "the claim its answer is checked against is untouched");

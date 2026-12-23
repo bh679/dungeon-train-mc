@@ -7,18 +7,16 @@ import games.brennan.dungeontrain.DungeonTrain;
 import org.slf4j.Logger;
 
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -44,45 +42,38 @@ public final class EchoDropClaimClient {
     static final long RETRY_DELAY_SECONDS = 1L;
     static final int TRIES = 2;
 
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(TRY_TIMEOUT)
-            .build();
+    private static final List<Duration> RETRY_DELAYS = Collections.nCopies(TRIES - 1, Duration.ofSeconds(RETRY_DELAY_SECONDS));
+
+    /** Claims come minutes apart, so each would otherwise try a connection the relay had long closed. */
+    private static final RelayConnection RELAY = new RelayConnection("echo drops", TRY_TIMEOUT);
 
     private EchoDropClaimClient() {}
 
     /** Off-thread; {@code onAnswer} runs exactly once, on another thread. */
     public static void claim(UUID claimId, String key, UUID byUuid, boolean mending, Consumer<Answer> onAnswer) {
-        try {
-            send(body(claimId, key, byUuid, mending), 1, onAnswer);
-        } catch (RuntimeException e) {
-            LOGGER.info("[DungeonTrain] echo drop claim failed to start: {}", e.toString());
-            onAnswer.accept(Answer.NONE);
-        }
+        send(RELAY, DungeonTrain.relayBaseUrl(), body(claimId, key, byUuid, mending), onAnswer);
     }
 
-    private static void send(JsonObject body, int attempt, Consumer<Answer> onAnswer) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/echo-drops/claim"))
+    static void send(RelayConnection relay, String base, JsonObject body, Consumer<Answer> onAnswer) {
+        RetryingSend.send(() -> relay.sendAsync(request(base, body), false), resp -> false, RETRY_DELAYS)
+            .whenComplete((resp, err) -> {
+                if (err != null || resp.statusCode() / 100 != 2) {
+                    LOGGER.info("[DungeonTrain] echo drop claim unanswered: {}",
+                        err != null ? err.toString() : "HTTP " + resp.statusCode());
+                    onAnswer.accept(Answer.NONE);
+                    return;
+                }
+                onAnswer.accept(read(resp.body(), body, DungeonTrain.isDevBuild(), System.currentTimeMillis()));
+            });
+    }
+
+    private static HttpRequest request(String base, JsonObject body) {
+        return HttpRequest.newBuilder(URI.create(base + "/echo-drops/claim"))
                 .timeout(TRY_TIMEOUT)
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
                 .build();
-        HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
-            boolean retryable = err != null || resp.statusCode() == 429 || resp.statusCode() >= 500;
-            if (retryable && attempt < TRIES) {
-                CompletableFuture.delayedExecutor(RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
-                        .execute(() -> send(body, attempt + 1, onAnswer));
-                return;
-            }
-            if (retryable || resp.statusCode() / 100 != 2) {
-                LOGGER.info("[DungeonTrain] echo drop claim unanswered: {}",
-                        err != null ? err.toString() : "HTTP " + resp.statusCode());
-                onAnswer.accept(Answer.NONE);
-                return;
-            }
-            onAnswer.accept(read(resp.body(), body, DungeonTrain.isDevBuild(), System.currentTimeMillis()));
-        });
     }
 
     static JsonObject body(UUID claimId, String key, UUID byUuid, boolean mending) {
