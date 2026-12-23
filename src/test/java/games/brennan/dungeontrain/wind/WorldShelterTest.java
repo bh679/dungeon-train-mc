@@ -81,6 +81,11 @@ final class WorldShelterTest {
     @Test
     void tooLargeOrTooTallReadsAsOpen() {
         assertFalse(enclosed((x, y, z) -> room(x, y, z, 14, 4)));
-        assertFalse(enclosed((x, y, z) -> room(x, y, z, 4, 20)));
+        assertFalse(enclosed((x, y, z) -> room(x, y, z, 4, 40)));
+    }
+
+    @Test
+    void bottomOfATallTowerIsWarm() {
+        assertTrue(enclosed((x, y, z) -> room(x, y, z, 4, 28)));
     }
 }

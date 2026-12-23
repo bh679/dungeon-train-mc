@@ -23,7 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class WorldShelter {
 
-    static final int ROOF_SCAN = 16;
+    /** Tall enough for the open shaft of an End city's wide tower, seen from its bottom floor. */
+    static final int ROOF_SCAN = 32;
     static final double WALL_REACH = 12.0;
     static final int WALLS_NEEDED = 6;
     /** Heights above the feet a wall must be at (the two blocks a standing player fills). */
