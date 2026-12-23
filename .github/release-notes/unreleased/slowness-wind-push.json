@@ -1,0 +1,17 @@
+{
+  "id": "slowness-wind-push",
+  "version": "0.2703.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Slowness in the wind",
+  "summary": "Slowness now weakens the wind's push on you as much as it slows your walking, so you can still make headway into the wind while holding a Totem of Slowness.",
+  "highlights": [],
+  "pr": 3629,
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
