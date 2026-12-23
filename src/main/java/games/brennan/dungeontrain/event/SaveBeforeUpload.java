@@ -16,6 +16,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -53,6 +54,11 @@ public final class SaveBeforeUpload {
 
     /** The running server's. A new one takes its place when that server has stopped. */
     private static State state = new State();
+
+    /** The running server's saved players, for tests. */
+    static SavedPlayers players() {
+        return state.players;
+    }
 
     private SaveBeforeUpload() {}
 
@@ -197,6 +203,16 @@ public final class SaveBeforeUpload {
     public static void onServerStopped(ServerStoppedEvent event) {
         state.cancelRetry();
         state = new State();
+    }
+
+    /**
+     * The player is gone, or their old body after a death. Not at logout: the game saves them once more after
+     * that event, and only then takes them out of the level. A change of dimension comes by here too, and
+     * costs one save.
+     */
+    @SubscribeEvent
+    public static void onLeaveLevel(EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) state.players.forget(player);
     }
 
     /** What a chest screen moved may be in a file that is written with the player: save them again. */

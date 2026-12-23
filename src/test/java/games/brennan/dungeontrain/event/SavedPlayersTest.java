@@ -7,20 +7,25 @@ import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Who may go without a save before an upload: only those whose file holds just what they hold. */
@@ -174,7 +179,93 @@ class SavedPlayersTest {
     }
 
     @Test
+    void aScreenThatIsGoneMeansASave() {
+        Screen gone = new Screen(new WeakReference<>(null), List.of(), ItemStack.EMPTY);
+        assertFalse(gone.matches(closed()));
+        assertFalse(closed().matches(gone));
+        assertFalse(gone.matches(gone));
+    }
+
+    @Test
     void anotherScreenMeansASave() {
         assertFalse(closed().matches(new Screen(chest, List.of(), ItemStack.EMPTY)));
+    }
+
+    // ---- who left ----------------------------------------------------------------------------------
+
+    /** A player with nothing but an id, by which the game compares them. */
+    private static ServerPlayer online(int id) throws ReflectiveOperationException {
+        Field unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        ServerPlayer player = (ServerPlayer) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(ServerPlayer.class);
+        player.setId(id);
+        return player;
+    }
+
+    private static Saved savedOn(AbstractContainerMenu menu) {
+        return Saved.of(player(), new Screen(menu, List.of(), ItemStack.EMPTY), LEVEL);
+    }
+
+    private static void leavesLevel(ServerPlayer player) {
+        SaveBeforeUpload.onLeaveLevel(new EntityLeaveLevelEvent(player, null));
+    }
+
+    /** The game's order at a logout: the event, one more save, and out of the level. */
+    @Test
+    void aLoggedOutPlayerIsForgottenAndSavedOnReturn() throws Exception {
+        SavedPlayers players = SaveBeforeUpload.players();
+        ServerPlayer leaver = online(101), other = online(102);
+        players.remember(other, savedOn(own));
+        players.remember(leaver, savedOn(own)); // the save after the logout event
+        assertTrue(players.isKnown(leaver));
+        leavesLevel(leaver);
+        assertFalse(players.isKnown(leaver));
+        assertTrue(players.isKnown(other));
+
+        ServerPlayer back = online(103);
+        assertFalse(players.isKnown(back));
+        assertFalse(players.isCurrent(back));
+        leavesLevel(other);
+    }
+
+    /** A respawned player has their old body's id, so the two are equal: what the old one saved must be gone. */
+    @Test
+    void aRespawnedPlayerIsNotTakenForTheirOldBody() throws Exception {
+        SavedPlayers players = SaveBeforeUpload.players();
+        ServerPlayer body = online(201);
+        players.remember(body, savedOn(own));
+        ServerPlayer respawned = online(201);
+        assertTrue(players.isKnown(respawned));
+        leavesLevel(body);
+        assertFalse(players.isKnown(respawned));
+        assertFalse(players.isCurrent(respawned));
+    }
+
+    /** Also without being told: a menu leads back to its player, and must not keep them here. */
+    @Test
+    void whatIsRememberedDoesNotKeepThePlayer() throws Exception {
+        SavedPlayers players = new SavedPlayers();
+        WeakReference<ServerPlayer> gone = rememberOneWhoLeft(players);
+        for (int i = 0; i < 50 && gone.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(gone.get());
+    }
+
+    private static WeakReference<ServerPlayer> rememberOneWhoLeft(SavedPlayers players) throws Exception {
+        ServerPlayer player = online(301);
+        players.remember(player, savedOn(new OwnedMenu(player)));
+        return new WeakReference<>(player);
+    }
+
+    private static final class OwnedMenu extends AbstractContainerMenu {
+        private final Player owner;
+        OwnedMenu(Player owner) {
+            super(null, 0);
+            this.owner = owner;
+        }
+        @Override public ItemStack quickMoveStack(Player player, int slot) { return ItemStack.EMPTY; }
+        @Override public boolean stillValid(Player player) { return player == owner; }
     }
 }
