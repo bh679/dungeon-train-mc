@@ -55,7 +55,8 @@ public final class DifficultyRestartBankEvents {
                 if (PerksGate.isOn()) {
                     // Perks on: a new run never inherits gear, so nothing is banked or handed back.
                     LoadoutStore.startEmpty(player);
-                    message = Component.translatable("chat.dungeontrain.difficulty_profile.restart_empty", now);
+                    message = Component.translatable(
+                        "chat.dungeontrain.difficulty_profile.restart_empty", now, profileName(carried));
                 } else {
                     LoadoutStore.swap(player, carried, current);
                     message = Component.translatable(
