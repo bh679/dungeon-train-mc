@@ -7419,6 +7419,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Found by %s",
   "tooltip.dungeontrain.provenance.made_by": "Made by %s",
   "tooltip.dungeontrain.provenance.bought_by": "Bought by %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Echo drop #%s",
   "tooltip.dungeontrain.provenance.old.1": "Older than the train knows.\nIt remembers %s holding it\nwhen it started paying attention.",
   "tooltip.dungeontrain.provenance.old.2": "Older than the train's memory.\nFirst remembered with %s.",
   "tooltip.dungeontrain.provenance.old.3": "From before the train kept count.\n%s was holding it then.",

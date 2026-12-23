@@ -6140,6 +6140,7 @@
   "tooltip.dungeontrain.provenance.found_by": "发现者：%s",
   "tooltip.dungeontrain.provenance.made_by": "制作者：%s",
   "tooltip.dungeontrain.provenance.bought_by": "购买者：%s",
+  "tooltip.dungeontrain.provenance.echo_drop": "回声掉落 #%s",
   "tooltip.dungeontrain.provenance.old.1": "比列车知道的更古老。\n它开始留意时，\n记得是%s拿着它。",
   "tooltip.dungeontrain.provenance.old.2": "比列车的记忆更久远。\n最早见于%s身边。",
   "tooltip.dungeontrain.provenance.old.3": "来自列车开始计数之前。\n那时它在%s手里。",

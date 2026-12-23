@@ -6126,6 +6126,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Natagpuan ni %s",
   "tooltip.dungeontrain.provenance.made_by": "Ginawa ni %s",
   "tooltip.dungeontrain.provenance.bought_by": "Binili ni %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Bagsak ng alingawngaw #%s",
   "tooltip.dungeontrain.provenance.old.1": "Mas matanda pa kaysa alam ng tren.\nNaaalala nitong hawak ito ni %s\nnang magsimula itong magmasid.",
   "tooltip.dungeontrain.provenance.old.2": "Mas matanda pa sa alaala ng tren.\nUnang nakita kay %s.",
   "tooltip.dungeontrain.provenance.old.3": "Mula pa bago magbilang ang tren.\nHawak ito ni %s noon.",

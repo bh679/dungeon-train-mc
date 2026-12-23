@@ -20509,6 +20509,15 @@
       ]
     }
   },
+  "tooltip.dungeontrain.provenance.echo_drop": {
+    "1": {
+      "label": "which drop it is: how many times that echo has dropped its gear, counting this one",
+      "examples": [
+        "1",
+        "12"
+      ]
+    }
+  },
   "tooltip.dungeontrain.provenance.old.1": {
     "1": {
       "label": "the first player the train saw holding this old item",

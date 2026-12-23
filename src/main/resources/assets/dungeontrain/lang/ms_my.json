@@ -6126,6 +6126,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Dijumpai oleh %s",
   "tooltip.dungeontrain.provenance.made_by": "Dibuat oleh %s",
   "tooltip.dungeontrain.provenance.bought_by": "Dibeli oleh %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Jatuhan gema #%s",
   "tooltip.dungeontrain.provenance.old.1": "Lebih tua daripada yang kereta api tahu.\nIa ingat %s memegangnya\nketika ia mula memberi perhatian.",
   "tooltip.dungeontrain.provenance.old.2": "Lebih tua daripada ingatan kereta api.\nPertama kali diingati bersama %s.",
   "tooltip.dungeontrain.provenance.old.3": "Dari sebelum kereta api mula mengira.\n%s yang memegangnya ketika itu.",

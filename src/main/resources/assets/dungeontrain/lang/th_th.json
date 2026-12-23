@@ -6126,6 +6126,7 @@
   "tooltip.dungeontrain.provenance.found_by": "พบโดย %s",
   "tooltip.dungeontrain.provenance.made_by": "สร้างโดย %s",
   "tooltip.dungeontrain.provenance.bought_by": "ซื้อโดย %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "ของดรอปจากเสียงสะท้อน #%s",
   "tooltip.dungeontrain.provenance.old.1": "เก่ากว่าที่รถไฟรู้\nมันจำได้ว่า %s ถือไว้\nตอนที่เริ่มเฝ้ามอง",
   "tooltip.dungeontrain.provenance.old.2": "เก่ากว่าความทรงจำของรถไฟ\nจำได้ครั้งแรกตอนอยู่กับ %s",
   "tooltip.dungeontrain.provenance.old.3": "มาจากก่อนที่รถไฟจะเริ่มนับ\nตอนนั้น %s เป็นคนถือ",

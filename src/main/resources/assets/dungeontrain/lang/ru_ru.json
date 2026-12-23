@@ -6259,6 +6259,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Найдено игроком %s",
   "tooltip.dungeontrain.provenance.made_by": "Создано игроком %s",
   "tooltip.dungeontrain.provenance.bought_by": "Куплено игроком %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Добыча с эха № %s",
   "tooltip.dungeontrain.provenance.old.1": "Старше, чем знает поезд.\nОн помнит, что это было у %s,\nкогда он начал присматриваться.",
   "tooltip.dungeontrain.provenance.old.2": "Старше памяти поезда.\nВпервые замечено у игрока %s.",
   "tooltip.dungeontrain.provenance.old.3": "Из времён, когда поезд не вёл счёт.\nТогда это держал игрок %s.",

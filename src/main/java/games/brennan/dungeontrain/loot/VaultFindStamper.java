@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.loot;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.chest.ChestWrites;
+import games.brennan.dungeontrain.echo.EchoDropNumber;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,12 +17,13 @@ import org.slf4j.Logger;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.ObjIntConsumer;
 
 /**
  * Puts the relay's number on vault finds ({@link VaultFinds}) once it is in: at the vault's eject when
  * the answer beat it (the usual case), else on the next once-a-second sweep that finds the stack in an
  * online player's inventory, ender chest, open container or cursor. Does nothing while no number is
- * waiting.
+ * waiting. Gear an echo dropped gets its number the same way ({@link EchoDropNumber}).
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class VaultFindStamper {
@@ -48,7 +50,7 @@ public final class VaultFindStamper {
         }
     }
 
-    static void sweep(MinecraftServer server) {
+    public static void sweep(MinecraftServer server) {
         try {
             VaultFindSerials serials = VaultFindSerials.get(server);
             if (serials.isEmpty()) return;
@@ -75,11 +77,16 @@ public final class VaultFindStamper {
     /** Stamp {@code stack} when it carries a claim whose number is waiting; the number is then spent. */
     static boolean tryStamp(ItemStack stack, VaultFindSerials serials) {
         if (stack.isEmpty()) return false;
-        Optional<UUID> claim = VaultFinds.pendingClaim(stack);
+        return tryStamp(stack, VaultFinds.pendingClaim(stack), serials, VaultFinds::stamp)
+            | tryStamp(stack, EchoDropNumber.pendingClaim(stack), serials, EchoDropNumber::stamp);
+    }
+
+    private static boolean tryStamp(ItemStack stack, Optional<UUID> claim, VaultFindSerials serials,
+                                    ObjIntConsumer<ItemStack> stamp) {
         if (claim.isEmpty()) return false;
         Integer serial = serials.peek(claim.get());
         if (serial == null) return false;
-        VaultFinds.stamp(stack, serial);
+        stamp.accept(stack, serial);
         serials.remove(claim.get());
         return true;
     }

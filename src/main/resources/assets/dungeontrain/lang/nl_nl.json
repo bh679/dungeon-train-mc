@@ -6190,6 +6190,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Gevonden door %s",
   "tooltip.dungeontrain.provenance.made_by": "Gemaakt door %s",
   "tooltip.dungeontrain.provenance.bought_by": "Gekocht door %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Echobuit #%s",
   "tooltip.dungeontrain.provenance.old.1": "Ouder dan de trein weet.\nHij herinnert zich dat %s het vasthield\ntoen hij begon op te letten.",
   "tooltip.dungeontrain.provenance.old.2": "Ouder dan het geheugen van de trein.\nVoor het eerst gezien bij %s.",
   "tooltip.dungeontrain.provenance.old.3": "Van voor de trein ging tellen.\n%s had het toen vast.",
