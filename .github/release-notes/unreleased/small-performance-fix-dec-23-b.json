@@ -1,0 +1,15 @@
+{
+  "id": "small-performance-fix-dec-23-b",
+  "version": "0.2732.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Another small performance fix",
+  "summary": "The game does a little less work in the background.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
