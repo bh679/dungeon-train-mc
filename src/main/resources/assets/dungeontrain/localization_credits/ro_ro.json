@@ -2,8 +2,8 @@
   "locale": "ro_ro",
   "name": "IA fără verificare umană",
   "human_reviewed": false,
-  "total_keys": 7688,
-  "ai_authored": 7688,
-  "ai_unreviewed": 7688,
-  "counted_keys": 5594
+  "total_keys": 7719,
+  "ai_authored": 7719,
+  "ai_unreviewed": 7719,
+  "counted_keys": 5625
 }
