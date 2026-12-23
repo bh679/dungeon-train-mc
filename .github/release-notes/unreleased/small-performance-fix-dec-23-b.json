@@ -1,6 +1,6 @@
 {
   "id": "small-performance-fix-dec-23-b",
-  "version": "0.2732.0",
+  "version": "0.2735.0",
   "type": "perf",
   "tags": [
     "performance"
