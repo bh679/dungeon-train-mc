@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.cheat;
 import games.brennan.dungeontrain.RepoPaths;
 import games.brennan.dungeontrain.tools.BundledFingerprints;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -11,6 +12,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,9 +32,28 @@ class ApprovedBuildingsTest {
     private static final Path SHIPPED =
         RepoPaths.resources().resolve("data/dungeontrain/structure/lost_city");
 
+    /** The fake relay's one answer, held back until a test completes it. */
+    private final CompletableFuture<Set<String>> relayAnswer = new CompletableFuture<>();
+    private final AtomicInteger relayRequests = new AtomicInteger();
+
+    /**
+     * The JUnit launcher counts as a dedicated server with default config, which is allowed to ask the
+     * relay, so without this every run would send a real request and its answer would replace the list
+     * a test had set.
+     */
+    @BeforeEach
+    void useFakeRelay() {
+        ApprovedBuildings.setAcceptedForTest(null);
+        ApprovedBuildings.setRelayForTest(() -> {
+            relayRequests.incrementAndGet();
+            return relayAnswer;
+        });
+    }
+
     @AfterEach
     void forget() {
         ApprovedBuildings.setAcceptedForTest(null);
+        ApprovedBuildings.setRelayForTest(null);
     }
 
     /** A package folder holding one building, copied from a shipped one, and its weight sidecar. */
@@ -123,5 +145,29 @@ class ApprovedBuildingsTest {
         Files.writeString(pkg.resolve("buildings/junk.nbt"), "not nbt");
         ApprovedBuildings.setAcceptedForTest(Set.of("0".repeat(64)));
         assertTrue(EditorContentIntegrity.containsAnyFile(pkg));
+    }
+
+    @Test
+    @DisplayName("the relay is asked once, and its answer is taken")
+    void relayAnswerIsTaken(@TempDir Path tmp) throws IOException {
+        Path pkg = packageWith(tmp, "clock_tower", "water_tower");
+        assertTrue(EditorContentIntegrity.containsAnyFile(pkg), "nothing is exempt before the answer");
+        assertTrue(EditorContentIntegrity.containsAnyFile(pkg));
+        assertEquals(1, relayRequests.get(), "one request while the first is unanswered");
+
+        relayAnswer.complete(Set.of(hashOf(pkg, "clock_tower")));
+        assertFalse(EditorContentIntegrity.containsAnyFile(pkg), "accepted by the relay's answer");
+    }
+
+    @Test
+    @DisplayName("an answer that arrives after the list was set does not replace it")
+    void lateAnswerIsDropped(@TempDir Path tmp) throws IOException {
+        Path pkg = packageWith(tmp, "clock_tower", "water_tower");
+        assertTrue(EditorContentIntegrity.containsAnyFile(pkg));
+        assertEquals(1, relayRequests.get(), "the scan asked the relay");
+
+        ApprovedBuildings.setAcceptedForTest(Set.of(hashOf(pkg, "clock_tower")));
+        relayAnswer.complete(Set.of());
+        assertFalse(EditorContentIntegrity.containsAnyFile(pkg), "still accepted after the late answer");
     }
 }

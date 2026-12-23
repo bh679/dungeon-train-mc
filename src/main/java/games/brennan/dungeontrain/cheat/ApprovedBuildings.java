@@ -17,7 +17,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Which building files on this install are ones the game has taken on.
@@ -60,6 +62,17 @@ public final class ApprovedBuildings {
     private static volatile Set<String> accepted = null;
     private static volatile long lastAskedMs = 0L;
     private static final AtomicBoolean ASKING = new AtomicBoolean();
+
+    /** Asks the relay for the accepted hashes; a future of null is "no answer". Replaced only by tests. */
+    private static final Supplier<CompletableFuture<Set<String>>> LIVE_RELAY =
+        () -> SharedCarriageClient.acceptedHashes(BuilderRelayKinds.BUILDING);
+    private static volatile Supplier<CompletableFuture<Set<String>>> relay = LIVE_RELAY;
+
+    /**
+     * Which reset of the list a request belongs to: an answer to one sent before the latest reset is
+     * dropped. Only the test seams reset the list, so in the game this never moves.
+     */
+    private static final AtomicInteger GENERATION = new AtomicInteger();
 
     /**
      * Whether this client's player has allowed network access — set by the client at startup. Null on
@@ -142,7 +155,7 @@ public final class ApprovedBuildings {
         if (now - lastAskedMs < REFRESH_MS && lastAskedMs != 0L) return;
         if (!mayAsk() || !ASKING.compareAndSet(false, true)) return;
         lastAskedMs = now;
-        ask(0);
+        ask(0, GENERATION.get());
     }
 
     /**
@@ -153,15 +166,17 @@ public final class ApprovedBuildings {
      * dropped request at startup would leave an accepted building counting as custom for the whole
      * session.</p>
      */
-    private static void ask(int attempt) {
-        SharedCarriageClient.acceptedHashes(BuilderRelayKinds.BUILDING).handle((answer, failure) -> {
+    private static void ask(int attempt, int generation) {
+        if (generation != GENERATION.get()) return;
+        relay.get().handle((answer, failure) -> {
+            if (generation != GENERATION.get()) return null;
             if (answer != null) {
                 ASKING.set(false);
                 apply(answer);
             } else if (attempt < MAX_RETRIES) {
                 LOGGER.debug("[DungeonTrain] Accepted buildings: no answer from the relay, retrying ({})", attempt + 1);
                 CompletableFuture.delayedExecutor(RETRY_MS * (attempt + 1), TimeUnit.MILLISECONDS)
-                    .execute(() -> ask(attempt + 1));
+                    .execute(() -> ask(attempt + 1, generation));
             } else {
                 ASKING.set(false);
             }
@@ -197,8 +212,15 @@ public final class ApprovedBuildings {
 
     /** Test seam: set the accepted list directly, as an answer from the relay would. */
     static void setAcceptedForTest(Set<String> hashes) {
+        GENERATION.incrementAndGet();
+        ASKING.set(false);
         accepted = hashes == null ? null : Set.copyOf(hashes);
         lastAskedMs = hashes == null ? 0L : System.currentTimeMillis();
         HASHES.clear();
+    }
+
+    /** Test seam: answer requests from {@code source} instead of the live relay; null puts the relay back. */
+    static void setRelayForTest(Supplier<CompletableFuture<Set<String>>> source) {
+        relay = source == null ? LIVE_RELAY : source;
     }
 }
