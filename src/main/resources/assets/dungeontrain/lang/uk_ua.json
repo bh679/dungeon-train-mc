@@ -7051,6 +7051,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Знайдено гравцем %s",
   "tooltip.dungeontrain.provenance.made_by": "Створено гравцем %s",
   "tooltip.dungeontrain.provenance.bought_by": "Куплено гравцем %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Здобич з ехо № %s",
   "tooltip.dungeontrain.provenance.old.1": "Старше, ніж знає потяг.\nВін пам'ятає, що це було в гравця %s,\nколи почав придивлятися.",
   "tooltip.dungeontrain.provenance.old.2": "Старше за пам'ять потяга.\nУперше помічено в гравця %s.",
   "tooltip.dungeontrain.provenance.old.3": "З часів, коли потяг ще не вів ліку.\nТоді це тримав гравець %s.",

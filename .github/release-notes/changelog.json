@@ -51092,6 +51092,72 @@
       "released": true,
       "released_in": "v0.2711.0",
       "released_at": "2026-12-23T10:45:25Z"
+    },
+    {
+      "id": "anvil-book-title",
+      "version": "0.2715.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "Book title tweak",
+      "summary": "The travelling smith's book about anvils is now called Prior Work Penalty.",
+      "highlights": [],
+      "pr": 3641,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2715.0",
+      "released_at": "2026-12-23T11:40:06Z"
+    },
+    {
+      "id": "holy-senity-recipe",
+      "version": "0.2712.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Holy Senity recipe",
+      "summary": "The recipe book now shows exactly what Holy Senity needs in its corners: one Feather Totem, one Boom Totem, one Fire Totem and one curse totem. You can still place the corners in any order.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2715.0",
+      "released_at": "2026-12-23T11:40:06Z"
+    },
+    {
+      "id": "mob-speed-soft-cap",
+      "version": "0.2714.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Fast mobs deep down the train",
+      "summary": "Mobs with high levels of Speed are less extreme deep into a run. They still get faster the further you go.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2715.0",
+      "released_at": "2026-12-23T11:40:06Z"
+    },
+    {
+      "id": "perk-reset-half-price",
+      "version": "0.2713.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Cheaper perk resets",
+      "summary": "Resetting your perks at an Archive Bot now costs half as many Cosmic Apples and books. Anything you already handed in still counts.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2715.0",
+      "released_at": "2026-12-23T11:40:06Z"
     }
   ]
 }

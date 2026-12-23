@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.loot;
 
+import games.brennan.dungeontrain.echo.EchoDropNumber;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -82,5 +83,20 @@ final class VaultFindStamperTest {
         serials.put(CLAIM, 7);
         VaultFindSerials loaded = VaultFindSerials.load(serials.save(new CompoundTag(), null));
         assertEquals(7, loaded.peek(CLAIM));
+    }
+
+    @Test
+    @DisplayName("gear an echo dropped gets its waiting number the same way")
+    void stampsEchoDrops() {
+        VaultFindSerials serials = VaultFindSerials.load(new CompoundTag());
+        serials.put(CLAIM, 2);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        CompoundTag drop = new CompoundTag();
+        drop.putUUID("claim", CLAIM);
+        CustomData.update(DataComponents.CUSTOM_DATA, sword, tag -> tag.put("dungeontrain_echo_drop", drop));
+        assertTrue(VaultFindStamper.tryStamp(sword, serials));
+        assertEquals(2, EchoDropNumber.serialOf(sword).orElseThrow());
+        assertTrue(VaultFinds.serialOf(sword).isEmpty());
+        assertTrue(serials.isEmpty());
     }
 }

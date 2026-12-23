@@ -7054,6 +7054,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Găsit de %s",
   "tooltip.dungeontrain.provenance.made_by": "Creat de %s",
   "tooltip.dungeontrain.provenance.bought_by": "Cumpărat de %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Pradă de la Echo nr. %s",
   "tooltip.dungeontrain.provenance.old.1": "Mai vechi decât știe trenul.\nÎși amintește că îl ținea %s\ncând a început să fie atent.",
   "tooltip.dungeontrain.provenance.old.2": "Mai vechi decât memoria trenului.\nVăzut prima dată la %s.",
   "tooltip.dungeontrain.provenance.old.3": "De dinainte ca trenul să țină socoteala.\nAtunci îl avea %s.",

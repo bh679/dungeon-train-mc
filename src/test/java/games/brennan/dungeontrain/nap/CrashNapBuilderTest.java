@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.nap;
 
+import games.brennan.dungeonperks.perks.effects.tank.TankTotemPerk;
 import games.brennan.dungeontrain.compat.EchoLifeCarry;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
@@ -38,6 +39,8 @@ class CrashNapBuilderTest {
     private static final String LEVEL = "Dungeon Train 1764118560000";
     private static final long NOW = 1_764_118_999_000L;
     private static final int HARD = 3;
+    /** The crashed world's clock: five hours. */
+    private static final long WORLD_AGE = 360_000L;
 
     private static CrashNapBuilder.Result build(Path dir) {
         return CrashNapBuilder.build(dir, LEVEL, OWNER, "test", null, NOW);
@@ -67,6 +70,7 @@ class CrashNapBuilderTest {
     private static void level(Path dir, CompoundTag embedded, int difficulty) throws Exception {
         CompoundTag data = new CompoundTag();
         data.putByte("Difficulty", (byte) difficulty);
+        data.putLong("Time", WORLD_AGE);
         if (embedded != null) data.put("Player", embedded);
         CompoundTag root = new CompoundTag();
         root.put("Data", data);
@@ -124,6 +128,18 @@ class CrashNapBuilderTest {
     void crashIsNotCountedAsANapSave(@TempDir Path dir) throws Exception {
         crashedRun(dir);
         assertEquals(2, PlayerRunState.napSavesIn(built(build(dir)).runExtras()));
+    }
+
+    @Test
+    void aPerkCooldownKeepsItsTimeLeft(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        CompoundTag timers = new CompoundTag();
+        timers.putLong(TankTotemPerk.READY_AT_TAG, WORLD_AGE + 14_400);
+        CompoundTag player = player(56_240.5, "minecraft:overworld", 14f, -90f);
+        player.put(NapPerkTimers.PERSISTENT_DATA, timers);
+        level(dir, player, HARD);
+        assertEquals(14_400, built(build(dir)).player().getCompound(NapPerkTimers.PERSISTENT_DATA)
+            .getLong(TankTotemPerk.READY_AT_TAG), "12 minutes left on the next world's clock, which starts at 0");
     }
 
     @Test

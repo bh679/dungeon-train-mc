@@ -75,15 +75,17 @@ public final class EchoEncounterEvents {
         RemoteEchoEncounters.scan(level, now);
     }
 
-    /** Drops (or expires) flagged items held back from dead echoes — see {@link HackedDropClaims}. */
+    /** Settles what dead echoes left waiting on the relay: {@link HackedDropClaims}, {@link EchoDropClaims}. */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         HackedDropClaims.tick(event.getServer());
+        EchoDropClaims.tick(event.getServer());
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         RemoteEchoEncounters.clearAll();
         HackedDropClaims.clearAll();
+        EchoDropClaims.settleAll(event.getServer());
     }
 }

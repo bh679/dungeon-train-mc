@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.echo.EchoDropNumber;
 import games.brennan.dungeontrain.loot.VaultFinds;
 import games.brennan.dungeontrain.provenance.HackedItem;
 import games.brennan.dungeontrain.provenance.ItemProvenance;
@@ -28,7 +29,7 @@ import java.util.OptionalInt;
 
 /**
  * The Shift section at the foot of a piece of gear's tooltip: who found, made or bought it, the day,
- * its vault number and the carriage it was rolled in ({@link ItemProvenance}). Nothing shows without
+ * its vault and echo drop numbers and the carriage it was rolled in ({@link ItemProvenance}). Nothing shows without
  * Shift, not even a hint. Also keeps the always-on vault lines older finds still carry out of the
  * tooltip unless Shift is held, until the server moves them into the data.
  */
@@ -51,12 +52,14 @@ public final class ProvenanceTooltip {
         List<Component> legacy = takeLegacyVaultLines(tooltip);
         Optional<ItemProvenance.View> view = ItemProvenance.view(stack);
         OptionalInt serial = VaultFinds.serialOf(stack);
+        OptionalInt echoDrop = EchoDropNumber.serialOf(stack);
         Optional<HackedItem.Label> hacked = HackedItem.label(stack);
-        if (view.isEmpty() && legacy.isEmpty() && serial.isEmpty() && hacked.isEmpty()) return;
+        if (view.isEmpty() && legacy.isEmpty() && serial.isEmpty() && echoDrop.isEmpty()
+            && hacked.isEmpty()) return;
         if (!shift) return;
         hacked.ifPresent(label -> tooltip.add(hackedLine(label)));
         String name = view.map(ProvenanceTooltip::currentName).orElse("");
-        for (Component line : ProvenanceLines.of(view, name, viewerLocale(), serial, legacy)) {
+        for (Component line : ProvenanceLines.of(view, name, viewerLocale(), serial, echoDrop, legacy)) {
             // An old-item line may run over several lines of text.
             for (String part : line.getString().split("\n")) {
                 tooltip.add(Component.literal(part).withStyle(ChatFormatting.DARK_GRAY));

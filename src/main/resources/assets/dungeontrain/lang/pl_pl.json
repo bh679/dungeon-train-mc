@@ -6254,6 +6254,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Znalezione przez %s",
   "tooltip.dungeontrain.provenance.made_by": "Wytworzone przez %s",
   "tooltip.dungeontrain.provenance.bought_by": "Kupione przez %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Łup z echa nr %s",
   "tooltip.dungeontrain.provenance.old.1": "Starsze, niż wie pociąg.\nPamięta je w rękach gracza %s,\ngdy zaczął zwracać uwagę.",
   "tooltip.dungeontrain.provenance.old.2": "Starsze niż pamięć pociągu.\nPo raz pierwszy widziane u gracza %s.",
   "tooltip.dungeontrain.provenance.old.3": "Z czasów, zanim pociąg zaczął liczyć.\nWtedy należało do gracza %s.",

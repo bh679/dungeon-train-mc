@@ -6190,6 +6190,7 @@
   "tooltip.dungeontrain.provenance.found_by": "Gefunden von %s",
   "tooltip.dungeontrain.provenance.made_by": "Hergestellt von %s",
   "tooltip.dungeontrain.provenance.bought_by": "Gekauft von %s",
+  "tooltip.dungeontrain.provenance.echo_drop": "Echo-Beute Nr. %s",
   "tooltip.dungeontrain.provenance.old.1": "Älter, als der Zug weiß.\nEr erinnert sich, dass %s es hielt,\nals er aufzupassen begann.",
   "tooltip.dungeontrain.provenance.old.2": "Älter als die Erinnerung des Zugs.\nZuerst gesehen bei %s.",
   "tooltip.dungeontrain.provenance.old.3": "Aus der Zeit, bevor der Zug zählte.\n%s hielt es damals in der Hand.",

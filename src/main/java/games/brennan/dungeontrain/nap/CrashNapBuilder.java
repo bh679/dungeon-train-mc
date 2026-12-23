@@ -114,7 +114,8 @@ public final class CrashNapBuilder {
         String slot = NapSlot.keyFor(freePlay, difficulty, testWorld);
         String profile = testWorld ? PerksGate.TEST_PROFILE : difficulty.getKey();
 
-        NapSnapshot nap = new NapSnapshot(UUID.randomUUID(), nowMs, modVersion, levelId, player, x,
+        NapSnapshot nap = new NapSnapshot(UUID.randomUUID(), nowMs, modVersion, levelId,
+            NapPerkTimers.rebased(player, levelData.getLong(TAG_TIME)), x,
             (int) Math.floor(x / NapService.BLOCKS_PER_CARRIAGE), "", facingAlongX(player),
             savedData(levelDir, BoardingProgressData.NAME).getInt(TAG_TRAVELLED), freePlay, profile,
             readText(levelDir.resolve(ADVANCEMENTS_DIR).resolve(owner + ".json")),

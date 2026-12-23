@@ -1,0 +1,15 @@
+{
+  "id": "perk-cooldowns-through-rests",
+  "version": "0.2716.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Perk cooldowns carry on after a rest",
+  "summary": "Totem, Save Ally and the other perk cooldowns keep the time they had left when you rest on the train. If yours is stuck on a long wait, it will be ready after this update.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
