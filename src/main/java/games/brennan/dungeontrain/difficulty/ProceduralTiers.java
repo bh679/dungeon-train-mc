@@ -248,6 +248,7 @@ public final class ProceduralTiers {
         // Spears (VanillaBackport, a hard dependency) sit beside each sword at a fraction of its
         // weight, so mobs hold them less often than swords. Chest and vault loot keeps spears at
         // the sword's weight (scripts/loot/add-spears-and-copper.py); only mob gear is thinned.
+        // Mobs that can't charge with a spear have them removed when they roll (SpearUsers).
         addIfPositive(pool, "minecraft:wooden_spear",    WOOD_W.weight(level)      / SPEAR_DIVISOR);
         addIfPositive(pool, "minecraft:stone_spear",     STONE_W.weight(level)     / SPEAR_DIVISOR);
         addIfPositive(pool, "minecraft:copper_spear",    COPPER_W.weight(level)    / SPEAR_DIVISOR);
