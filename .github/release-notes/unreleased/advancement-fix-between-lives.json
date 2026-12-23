@@ -1,0 +1,16 @@
+{
+  "id": "advancement-fix-between-lives",
+  "version": "0.2700.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "advancements"
+  ],
+  "title": "Advancement fix",
+  "summary": "One more advancement can now be earned after a run ends.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
