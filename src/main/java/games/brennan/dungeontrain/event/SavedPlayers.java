@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 
+import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +56,10 @@ final class SavedPlayers {
         "dungeontrain:player_run_state", "dungeontrain:player_biome_progress", "dungeontrain:afk_life_stats",
         "dungeontrain:livestream_ticks");
 
-    /** Weak keys: who leaves drops out. */
+    /**
+     * Weak keys: who leaves drops out, also when nobody said so. That takes a {@link Saved} that holds nothing
+     * leading back to the player. Keys compare by entity id, which a respawned player shares with their old body.
+     */
     private final Map<ServerPlayer, Saved> saved = new WeakHashMap<>();
 
     /**
@@ -75,11 +79,15 @@ final class SavedPlayers {
         try {
             FileState level = OwnerSave.isOwner(player) && !LevelDataWriter.shared().isBusy()
                 ? FileState.of(levelFile(player)) : null;
-            saved.put(player, Saved.of(write(player), Screen.of(player.containerMenu), level));
+            remember(player, Saved.of(write(player), Screen.of(player.containerMenu), level));
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] {} will be saved again before the next drifting upload: {}",
                 player.getGameProfile().getName(), e.toString());
         }
+    }
+
+    void remember(ServerPlayer player, Saved last) {
+        saved.put(player, last);
     }
 
     /** Whatever was last saved of {@code player} no longer counts. */
@@ -94,8 +102,10 @@ final class SavedPlayers {
 
     /** Whether saving {@code player} now would put no other items on disk than are there. */
     boolean isCurrent(ServerPlayer player) {
+        Saved last = saved.get(player);
+        if (last == null) return false;
         try {
-            return holds(saved.get(player), DungeonChestStore.DEFAULT.hasStaged(player.getUUID()),
+            return holds(last, DungeonChestStore.DEFAULT.hasStaged(player.getUUID()),
                 Screen.of(player.containerMenu), () -> write(player),
                 before -> !OwnerSave.isOwner(player) || reachedLevel(before, player));
         } catch (RuntimeException e) {
@@ -145,8 +155,16 @@ final class SavedPlayers {
         return out;
     }
 
-    /** An open screen: what was moved on it may have left a chest that is only written with the player. */
-    record Screen(AbstractContainerMenu menu, List<ItemStack> slots, ItemStack carried) {
+    /**
+     * An open screen: what was moved on it may have left a chest that is only written with the player.
+     *
+     * @param menu weak, as a menu leads back to its player. One that is gone matches nothing.
+     */
+    record Screen(WeakReference<AbstractContainerMenu> menu, List<ItemStack> slots, ItemStack carried) {
+
+        Screen(AbstractContainerMenu menu, List<ItemStack> slots, ItemStack carried) {
+            this(new WeakReference<>(menu), slots, carried);
+        }
 
         static Screen of(AbstractContainerMenu menu) {
             return new Screen(menu, menu.slots.stream().map(Slot::getItem).toList(), menu.getCarried());
@@ -157,7 +175,8 @@ final class SavedPlayers {
         }
 
         boolean matches(Screen now) {
-            return menu == now.menu && ItemStack.matches(carried, now.carried) && ItemStack.listMatches(slots, now.slots);
+            AbstractContainerMenu open = now.menu.get();
+            return open != null && menu.refersTo(open) && ItemStack.matches(carried, now.carried) && ItemStack.listMatches(slots, now.slots);
         }
     }
 }

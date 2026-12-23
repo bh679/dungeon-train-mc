@@ -1,0 +1,17 @@
+{
+  "id": "server-memory-departed-players",
+  "version": "0.2747.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "performance",
+    "multiplayer"
+  ],
+  "title": "Servers use less memory",
+  "summary": "Servers now hold on to less memory as players come and go.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
