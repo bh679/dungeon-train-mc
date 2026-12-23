@@ -78,18 +78,29 @@ public final class HackRemovals {
         return s == null || now >= s.until() ? List.of() : s.orders();
     }
 
-    /** Delete every ordered item {@code player} can reach now. Server thread. */
+    /**
+     * Delete every ordered item {@code player} can reach now. Looks first: the ender chest is only opened for
+     * writing when there is something to delete. Server thread.
+     */
     public static Result apply(ServerPlayer player, long now) {
         List<Order> orders = standing(player.getUUID(), now);
         if (orders.isEmpty()) return new Result(List.of(), false);
         HolderLookup.Provider registries = player.registryAccess();
+        Function<ItemStack, String> copy = s -> snbt(s, registries);
+        if (!HackReach.any(player, stack -> hasOrdered(stack, orders, copy, null))) return new Result(List.of(), false);
         List<Removed> out = new ArrayList<>();
         HackReach.Changed changed = HackReach.forEach(player, stack -> {
-            List<Removed> gone = removeFrom(stack, orders, s -> snbt(s, registries));
+            List<Removed> gone = removeFrom(stack, orders, copy);
             out.addAll(gone);
             return gone.size();
         });
         return new Result(List.copyOf(out), changed.enderChest());
+    }
+
+    /** Whether {@code stack} is an ordered item or holds one that {@link #removeFrom} would take. Changes nothing. */
+    static boolean hasOrdered(ItemStack stack, List<Order> orders, Function<ItemStack, String> snbt,
+                              Function<ItemStack, IItemHandler> handlerOf) {
+        return match(stack, orders, snbt) != null || !inside(stack, orders, snbt, handlerOf).isEmpty();
     }
 
     /**
