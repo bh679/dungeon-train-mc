@@ -27,7 +27,7 @@ public final class ItemStatLevelScaling {
     static final double PER_LEVEL_AXE = 0.15;
 
     /** How much of an item's vanilla max durability each tier adds to the highest max it can roll. */
-    static final double MAX_DURABILITY_PER_LEVEL = 0.02;
+    static final double MAX_DURABILITY_PER_LEVEL = 0.01;
 
     /** The same for armour and shields: double. */
     static final double MAX_DURABILITY_PER_LEVEL_PROTECTIVE = 2.0 * MAX_DURABILITY_PER_LEVEL;

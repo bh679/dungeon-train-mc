@@ -7,8 +7,8 @@
     "loot",
     "balance"
   ],
-  "title": "Fairer prices for long-lasting gear",
-  "summary": "Extra max durability now adds a smaller amount to what weapons, tools, armor and shields are worth in trades. More durability is still worth more.",
+  "title": "Gear durability rebalanced",
+  "summary": "Max durability on the gear you find, buy and craft climbs more slowly the further you go, and adds less to what gear is worth in trades. More durability is still worth more.",
   "highlights": [],
   "pr": 3644,
   "date": "2026-12-23",
