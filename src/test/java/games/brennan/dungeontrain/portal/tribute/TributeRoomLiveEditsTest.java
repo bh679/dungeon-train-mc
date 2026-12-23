@@ -150,6 +150,56 @@ class TributeRoomLiveEditsTest {
         assertEquals(TributeRoomStore.Landed.YES, TributeRoomLiveEdits.inOrder(() -> true, () -> TributeRoomStore.Landed.YES));
     }
 
+    private static final BlockPos CELL = new BlockPos(2, 1, 3);
+
+    private static TributeRoomLiveEdits.Edits editing() {
+        TributeRoomLiveEdits.Edits edits = new TributeRoomLiveEdits.Edits("a");
+        edits.pending.add(CELL);
+        edits.lastChangeTick = 1000;
+        return edits;
+    }
+
+    @Test
+    void aPlacedBlockIsSavedAfterAQuietTimeWithTheShortWait() {
+        TributeRoomLiveEdits.Edits edits = editing();
+        assertFalse(edits.isDue(1000 + TributeRoomLiveEdits.SAVE_DELAY_TICKS - 1, true));
+        assertFalse(edits.isDue(1000 + TributeRoomLiveEdits.SAVE_DELAY_TICKS, false));
+        assertTrue(edits.isDue(1000 + TributeRoomLiveEdits.SAVE_DELAY_TICKS, true));
+        assertEquals(TributeRoomStore.PLAY_WAIT, edits.playWait());
+
+        edits.saved(edits.takePending(), TributeRoomStore.Landed.NO, 1100);
+        assertEquals(TributeRoomStore.PLAY_WAIT, edits.playWait(), "tried again no longer than the first time");
+    }
+
+    @Test
+    void aBrokenBlockIsSavedAtOnceWithTheLongWait() {
+        TributeRoomLiveEdits.Edits edits = editing();
+        edits.blockCameOut();
+        assertTrue(edits.isDue(1001, false));
+        assertEquals(TributeRoomStore.LAST_WAIT, edits.playWait());
+        assertTrue(TributeRoomStore.LAST_WAIT.compareTo(TributeRoomStore.PLAY_WAIT) > 0);
+    }
+
+    @Test
+    void aBrokenBlockKeepsTheLongWaitUntilASaveLands() {
+        TributeRoomLiveEdits.Edits edits = editing();
+        edits.blockCameOut();
+        for (TributeRoomStore.Landed failed : new TributeRoomStore.Landed[]{TributeRoomStore.Landed.NO, TributeRoomStore.Landed.UNKNOWN}) {
+            Set<BlockPos> cells = edits.takePending();
+            assertEquals(Set.of(CELL), cells);
+            assertTrue(edits.pending.isEmpty());
+            edits.saved(cells, failed, 2000);
+            assertEquals(Set.of(CELL), edits.pending);
+            assertEquals(TributeRoomStore.LAST_WAIT, edits.playWait());
+            assertFalse(edits.isDue(2001, true), "not tried again every tick");
+            assertTrue(edits.isDue(2000 + TributeRoomLiveEdits.SAVE_DELAY_TICKS, true));
+        }
+        edits.saved(edits.takePending(), TributeRoomStore.Landed.YES, 3000);
+        assertTrue(edits.pending.isEmpty());
+        edits.pending.add(CELL);
+        assertEquals(TributeRoomStore.PLAY_WAIT, edits.playWait());
+    }
+
     /** What a fold gave when it copied the whole room, twice. */
     private static CompoundTag copyingFold(CompoundTag base, CompoundTag delta) {
         CompoundTag cellsOnly = delta.copy();

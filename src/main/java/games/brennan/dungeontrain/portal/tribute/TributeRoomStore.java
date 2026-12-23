@@ -50,9 +50,9 @@ public final class TributeRoomStore {
     /** Rooms another one replaced, kept for good. */
     static final String REPLACED_DIR = "replaced";
     private static final long FLUSH_TIMEOUT_SECONDS = 60;
-    /** How long a save may hold the server up when it is tried again later. */
+    /** How long a save may hold the server up when it is tried again later and nothing came out of the room. */
     static final Duration PLAY_WAIT = Duration.ofSeconds(5);
-    /** How long when there is no later: the owner died or left, the room goes, the server stops. */
+    /** How long when a block came out, or there is no later: the owner died or left, the room goes, the server stops. */
     static final Duration LAST_WAIT = Duration.ofSeconds(FLUSH_TIMEOUT_SECONDS);
 
     /**
@@ -377,16 +377,21 @@ public final class TributeRoomStore {
     }
 
     /**
-     * Write {@code blob}, folded onto the newest room queued or on disk, now, and keep it for the next fold. IO
-     * thread. An older save still queued for the file is already inside it, so that one must not be written over
-     * it afterwards.
+     * Write {@code blob}, folded onto {@code base} (what {@link #loadToEdit} gave), now, and keep it for the next
+     * fold. IO thread. When {@code base} is itself still queued it is already inside {@code blob}, so it must not be
+     * written over it afterwards. False, and nothing written, when another room was queued since {@code base} was
+     * read: {@code blob} lacks it, and must be folded again.
      */
-    static boolean saveOver(TributeRoomBlob blob) {
-        return TributeRoomKeys.isKey(blob.difficulty()) && saveOver(fileFor(blob.owner(), blob.difficulty()), blob);
+    static boolean saveOver(TributeRoomBlob base, TributeRoomBlob blob) {
+        return TributeRoomKeys.isKey(blob.difficulty()) && saveOver(fileFor(blob.owner(), blob.difficulty()), base, blob);
     }
 
-    static boolean saveOver(Path file, TributeRoomBlob blob) {
-        TributeRoomBlob queued = PENDING.put(file, blob);
+    static boolean saveOver(Path file, TributeRoomBlob base, TributeRoomBlob blob) {
+        TributeRoomBlob queued = PENDING.get(file);
+        if (PENDING.compute(file, (f, now) -> now == null || now == base ? blob : now) != blob) {
+            LOGGER.info("[DungeonTrain] tribute room: {} has a newer save queued; this one is tried again on top of it", file.getFileName());
+            return false;
+        }
         boolean ok = false;
         try {
             ok = write(file, blob);
