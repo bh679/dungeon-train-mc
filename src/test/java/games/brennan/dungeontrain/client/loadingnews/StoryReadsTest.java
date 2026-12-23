@@ -82,4 +82,59 @@ class StoryReadsTest {
             assertEquals(StoryReads.State.EMPTY, open().state(), text);
         }
     }
+
+    @Test
+    @DisplayName("Credit: only the two new stories are left, and showing each twice finishes them")
+    void credit_leavesNewStories() {
+        StoryReads reads = open();
+        reads.credit(STORIES.subList(0, 12), STORIES);
+        assertFalse(reads.state().allTwice());
+        assertEquals(List.of(13, 14), reads.state().leastShown(STORIES));
+        showLeastShown(reads, 3);
+        assertFalse(reads.state().allTwice());
+        showLeastShown(reads, 1);
+        assertTrue(reads.state().allTwice());
+    }
+
+    @Test
+    @DisplayName("Credit: raises counts, never lowers one")
+    void credit_neverLowers() {
+        List<Integer> three = List.of(1, 2, 3);
+        StoryReads.State s = StoryReads.State.EMPTY;
+        for (int story : new int[] {1, 1, 1, 2, 3}) s = s.withShown(story, STORIES);
+        StoryReads.State credited = s.withCredit(List.of(1, 2), three);
+        assertEquals(3, credited.count(1));
+        assertEquals(2, credited.count(2));
+        assertEquals(1, credited.count(3));
+        assertFalse(credited.allTwice());
+    }
+
+    @Test
+    @DisplayName("Credit: happens once, also after a restart, so a story added later stays unread")
+    void credit_once() {
+        open().credit(STORIES.subList(0, 12), STORIES);
+        StoryReads again = open();
+        assertTrue(again.state().credited());
+        again.credit(STORIES, STORIES);
+        assertEquals(0, again.state().count(13));
+        assertFalse(again.state().allTwice());
+    }
+
+    @Test
+    @DisplayName("Credit: with every story old enough, the changelog is on at once")
+    void credit_all() {
+        StoryReads reads = open();
+        reads.credit(STORIES, STORIES);
+        assertTrue(open().state().allTwice());
+    }
+
+    @Test
+    @DisplayName("A file from before the credit keeps its counts and can still be credited")
+    void olderFile_loads() throws IOException {
+        Files.writeString(dir.resolve(StoryReads.FILE_NAME), "{\"shown\":{\"1\":3},\"allTwice\":true}");
+        StoryReads.State s = open().state();
+        assertEquals(3, s.count(1));
+        assertTrue(s.allTwice());
+        assertFalse(s.credited());
+    }
 }

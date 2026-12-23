@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.loadingnews;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.LoadingSequenceProgress;
+import games.brennan.dungeontrain.client.LoadingStories;
 import games.brennan.dungeontrain.client.version.compare.FullSemver;
 import games.brennan.dungeontrain.client.version.compare.InstalledVersion;
 import games.brennan.dungeontrain.client.version.compare.LedgerEntry;
@@ -174,6 +175,7 @@ public final class LoadingChangelog {
         if (decided) return;
         decided = true;
         recordLaunch();
+        if (RegularPlayer.isRegular()) LoadingStories.creditOlderStories(storyReads());
         Optional<FullSemver> installed = InstalledVersion.get();
         if (installed.isEmpty()) return;
         LoadingChangelogMode mode = ClientDisplayConfig.getLoadingChangelogMode()
