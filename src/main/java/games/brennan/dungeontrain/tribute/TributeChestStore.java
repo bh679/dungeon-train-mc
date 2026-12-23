@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.tribute;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.item.CosmicAppleNbtStrip;
+import games.brennan.dungeontrain.player.CheckedNbtCache;
 import games.brennan.dungeontrain.player.StoredChestFile;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -48,6 +49,8 @@ public final class TributeChestStore {
     private final Path fixedDir;
     /** The items tag last read or written for {@code uuid|key}. */
     private final Map<String, ListTag> cache = new ConcurrentHashMap<>();
+    /** What the files hold, so an unchanged one is not read again. */
+    private final CheckedNbtCache files = new CheckedNbtCache();
 
     /** @param dir the folder holding the per-player files, or null to use {@link PlayerDataPaths}. */
     public TributeChestStore(@Nullable Path dir) {
@@ -81,6 +84,12 @@ public final class TributeChestStore {
         return StoredChestFile.read(file(uuid));
     }
 
+    /** {@link #onDisk}, without reading a file that has not changed. Shared: never edit it. Server thread. */
+    @Nullable
+    public CompoundTag current(UUID uuid) {
+        return StoredChestFile.read(file(uuid), files);
+    }
+
     /** Whether any player's file holds something under {@code key}. Reads every file: call rarely. */
     public boolean anyHasItems(String key) {
         Path dir = dir();
@@ -97,6 +106,7 @@ public final class TributeChestStore {
 
     public void clearCache() {
         cache.clear();
+        files.clear();
     }
 
     // ---- tag logic (pure) ----
@@ -147,11 +157,11 @@ public final class TributeChestStore {
         return fixedDir != null ? fixedDir : PlayerDataPaths.dir(PlayerDataPaths.TRIBUTE_CHEST);
     }
 
+    /** {@code uuid}'s whole file: shared, so never edit it. */
     private CompoundTag read(UUID uuid) {
         Path path = file(uuid);
-        if (!Files.isRegularFile(path)) return new CompoundTag();
         try {
-            return NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
+            return files.read(path);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Tribute Chest {} unreadable, moving it aside: {}", path, e.toString());
             moveAside(path);
@@ -179,10 +189,7 @@ public final class TributeChestStore {
     private boolean write(UUID uuid, CompoundTag root) {
         Path path = file(uuid);
         try {
-            Files.createDirectories(path.getParent());
-            Path temp = path.resolveSibling(path.getFileName() + ".tmp");
-            NbtIo.writeCompressed(root, temp);
-            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            files.write(path, root, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return true;
         } catch (IOException | RuntimeException e) {
             LOGGER.error("[DungeonTrain] I/O error writing Tribute Chest {}: {}", path, e.toString());

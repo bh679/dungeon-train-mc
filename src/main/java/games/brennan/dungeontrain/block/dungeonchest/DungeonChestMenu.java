@@ -316,12 +316,26 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private boolean buy(ServerPlayer player) {
         if (!DungeonChestSets.canBuy(sets(), shownSets(), emeralds)) return false;
         // Emeralds banked just now are out of the saved inventory before a set is bought with them.
-        DungeonChestCommit.now(player);
+        if (savesBeforeBuying(TributeRoomVisitSessions.isVisiting(player.getUUID()), emeralds, storedEmeralds(player))) {
+            DungeonChestCommit.now(player);
+        }
         setEmeralds(emeralds - DungeonChestSets.price(sets()));
         state.set(SETS, sets() + 1);
         refresh(player);
         DungeonChestCommit.now(player);
         return true;
+    }
+
+    private long storedEmeralds(ServerPlayer player) {
+        return DungeonChestStore.DEFAULT.tag(player.getUUID(), profile, true).getLong(DungeonChestStore.TAG_EMERALDS);
+    }
+
+    /**
+     * Whether a save has to come before the one that buys a set: the bank holds more than its file, so some of it
+     * is still in the saved inventory too. A visit's own record is left to work as it always has.
+     */
+    static boolean savesBeforeBuying(boolean visiting, long bank, long stored) {
+        return visiting || bank > stored;
     }
 
     /** The server's count, read 16 bits at a time for the data-slot sync. */

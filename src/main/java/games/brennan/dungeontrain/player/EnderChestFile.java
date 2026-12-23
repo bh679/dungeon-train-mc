@@ -29,7 +29,22 @@ public final class EnderChestFile {
     /** What a Sophisticated backpack's items are stored under, in the world and beside the chest. */
     private static final String BACKPACK_ID = "sophisticatedcore:storage_uuid";
 
+    /** What the files hold, for {@link #shared}. */
+    private static final CheckedNbtCache FILES = new CheckedNbtCache();
+
     private EnderChestFile() {}
+
+    /**
+     * What {@code file} (one of EnderChestPersistence's, which alone writes them) holds now, without reading it
+     * again when it has not changed. An empty tag when there is no file. Shared: never edit it.
+     */
+    public static CompoundTag shared(Path file) throws IOException {
+        return FILES.read(file);
+    }
+
+    static void clearCache() {
+        FILES.clear();
+    }
 
     /** The slot a live survival run on {@code difficulty} uses. */
     public static String liveSlot(Difficulty difficulty, boolean isolated) {

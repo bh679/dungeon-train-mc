@@ -4,7 +4,6 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +34,9 @@ public final class EnderChestOlderItems {
     private static final String ITEMS = "items";
     /** Root flag, not a slot (no slot key holds a colon): they played Dungeon Train before perks. */
     static final String PLAYED_BEFORE = "dt:played_before";
+
+    /** What the files hold: a login asks several times over. */
+    private static final CheckedNbtCache FILES = new CheckedNbtCache();
 
     private EnderChestOlderItems() {}
 
@@ -73,9 +75,9 @@ public final class EnderChestOlderItems {
             CompoundTag tag = new CompoundTag();
             tag.putBoolean(RELEASED, entry.released());
             tag.put(ITEMS, items);
-            CompoundTag root = load(chestFile);
+            CompoundTag root = load(chestFile).copy();
             root.put(slot, tag);
-            writeWhole(file, root);
+            save(file, root);
             return true;
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Couldn't write {}: {}", file.getFileName(), e.toString());
@@ -87,9 +89,10 @@ public final class EnderChestOlderItems {
     public static boolean forget(Path chestFile, String slot) {
         CompoundTag root = load(chestFile);
         if (!root.contains(slot)) return true;
-        root.remove(slot);
+        CompoundTag without = root.copy();
+        without.remove(slot);
         try {
-            writeWhole(beside(chestFile), root);
+            save(beside(chestFile), without);
             return true;
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Couldn't write {}: {}", beside(chestFile).getFileName(), e.toString());
@@ -112,9 +115,9 @@ public final class EnderChestOlderItems {
     public static boolean markPlayedBefore(Path chestFile, boolean playedBefore) {
         Path file = beside(chestFile);
         try {
-            CompoundTag root = load(chestFile);
+            CompoundTag root = load(chestFile).copy();
             root.putBoolean(PLAYED_BEFORE, playedBefore);
-            writeWhole(file, root);
+            save(file, root);
             return true;
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Couldn't write {}: {}", file.getFileName(), e.toString());
@@ -135,11 +138,20 @@ public final class EnderChestOlderItems {
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
     }
 
+    /** Forget what the files hold: the server stopped. */
+    static void clearCache() {
+        FILES.clear();
+    }
+
+    private static void save(Path file, CompoundTag root) throws IOException {
+        FILES.write(file, root, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** The whole file: shared, so never edit it. */
     private static CompoundTag load(Path chestFile) {
         Path file = beside(chestFile);
-        if (!Files.isRegularFile(file)) return new CompoundTag();
         try {
-            return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            return FILES.read(file);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] {} doesn't read ({}); every chest counts as older", file.getFileName(), e.toString());
             return new CompoundTag();

@@ -49,9 +49,12 @@ public record ChestsSnapshot(@Nullable CompoundTag dungeon, @Nullable CompoundTa
     /** Nothing kept in either. */
     public static final ChestsSnapshot NONE = new ChestsSnapshot(new CompoundTag(), new CompoundTag());
 
-    /** Both chests as they stand, changes not on disk yet included. Server thread. */
+    /**
+     * Both chests as they stand, changes not on disk yet included. Taken here and not on the backup's own thread,
+     * so they match the inventory beside them; a file that has not changed is not read again. Server thread.
+     */
     public static ChestsSnapshot current(UUID player) {
-        return new ChestsSnapshot(DungeonChestStore.DEFAULT.current(player), TributeChestStore.DEFAULT.onDisk(player));
+        return new ChestsSnapshot(DungeonChestStore.DEFAULT.current(player), TributeChestStore.DEFAULT.current(player));
     }
 
     /** Both chests from their files, for when no world is open. Any thread. */

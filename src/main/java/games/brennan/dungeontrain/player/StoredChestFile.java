@@ -21,6 +21,17 @@ public final class StoredChestFile {
 
     private StoredChestFile() {}
 
+    /** {@link #read(Path)} through {@code cache}: the tag is shared, so never edit it. */
+    @Nullable
+    public static CompoundTag read(Path file, CheckedNbtCache cache) {
+        try {
+            return cache.read(file);
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Couldn't read {} for a copy: {}", file, e.toString());
+            return null;
+        }
+    }
+
     /** What {@code file} holds: empty when there is no file, null when it does not read. Any thread. */
     @Nullable
     public static CompoundTag read(Path file) {

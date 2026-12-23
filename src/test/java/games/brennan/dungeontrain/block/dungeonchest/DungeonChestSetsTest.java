@@ -61,4 +61,12 @@ class DungeonChestSetsTest {
         }
         assertFalse(DungeonChestSets.canBuy(5, 5, Long.MAX_VALUE));
     }
+
+    @Test
+    void buyingSavesFirstOnlyForEmeraldsNotYetInTheFile() {
+        assertFalse(DungeonChestMenu.savesBeforeBuying(false, 300, 300));
+        assertFalse(DungeonChestMenu.savesBeforeBuying(false, 200, 300), "taken out since: still paid for from the file");
+        assertTrue(DungeonChestMenu.savesBeforeBuying(false, 301, 300));
+        assertTrue(DungeonChestMenu.savesBeforeBuying(true, 300, 300));
+    }
 }

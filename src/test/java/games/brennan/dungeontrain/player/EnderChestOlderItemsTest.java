@@ -124,4 +124,17 @@ class EnderChestOlderItemsTest {
         assertTrue(EnderChestOlderItems.forget(chest, "survival"));
         assertEquals(java.util.Optional.of(true), EnderChestOlderItems.playedBefore(chest), "forgetting a chest keeps the flag");
     }
+
+    @Test
+    @DisplayName("A write that fails changes nothing that is read afterwards")
+    void failedWriteIsNotRemembered() throws IOException {
+        Path chest = dir.resolve("player.dat");
+        assertTrue(EnderChestOlderItems.markPlayedBefore(chest, true));
+        Files.createDirectory(dir.resolve(EnderChestOlderItems.beside(chest).getFileName() + ".tmp"));
+        assertFalse(EnderChestOlderItems.markPlayedBefore(chest, false));
+        assertFalse(EnderChestOlderItems.write(chest, "survival", Entry.RELEASED, registries));
+        assertFalse(EnderChestOlderItems.forget(chest, EnderChestOlderItems.PLAYED_BEFORE));
+        assertEquals(java.util.Optional.of(true), EnderChestOlderItems.playedBefore(chest));
+        assertTrue(EnderChestOlderItems.read(chest, "survival", registries).isEmpty());
+    }
 }

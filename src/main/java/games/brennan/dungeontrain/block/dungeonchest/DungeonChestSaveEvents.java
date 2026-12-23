@@ -25,5 +25,6 @@ public final class DungeonChestSaveEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         DungeonChestStore.DEFAULT.flushAll();
+        DungeonChestStore.DEFAULT.clearCache();
     }
 }

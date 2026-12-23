@@ -107,4 +107,33 @@ class TributeChestStoreTest {
         assertTrue(store.items(uuid, "normal").isEmpty());
         assertTrue(Files.exists(store.file(uuid).resolveSibling(store.file(uuid).getFileName() + ".corrupt")));
     }
+
+    @Test
+    void whatABackupTakesIsWhatTheDiskHolds() throws IOException {
+        TributeChestStore store = new TributeChestStore(dir);
+        UUID uuid = UUID.randomUUID();
+        assertTrue(store.current(uuid).isEmpty());
+        store.setItems(uuid, "normal", list(item(0, "minecraft:diamond", 3)));
+        store.setItems(uuid, "hard", list(item(1, "minecraft:stick", 2)));
+        assertEquals(store.onDisk(uuid), store.current(uuid));
+        store.setItems(uuid, "normal", new ListTag());
+        assertEquals(store.onDisk(uuid), store.current(uuid));
+        assertEquals(1, store.items(uuid, "hard").size());
+        store.clearCache();
+        assertEquals(store.onDisk(uuid), store.current(uuid));
+        Files.writeString(store.file(uuid), "not nbt");
+        org.junit.jupiter.api.Assertions.assertNull(store.current(uuid));
+        assertTrue(Files.isRegularFile(store.file(uuid)), "left where it is");
+    }
+
+    @Test
+    void aRestoredFileIsKeptWhenAnotherKeyIsSaved() throws IOException {
+        TributeChestStore store = new TributeChestStore(dir), other = new TributeChestStore(dir.resolve("backup"));
+        UUID uuid = UUID.randomUUID();
+        store.setItems(uuid, "normal", list(item(0, "minecraft:diamond", 3)));
+        other.setItems(uuid, "easy", list(item(0, "minecraft:stick", 9)));
+        Files.copy(other.file(uuid), store.file(uuid), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        store.setItems(uuid, "hard", list(item(0, "minecraft:dirt", 1)));
+        assertEquals(1, new TributeChestStore(dir).items(uuid, "easy").size());
+    }
 }
