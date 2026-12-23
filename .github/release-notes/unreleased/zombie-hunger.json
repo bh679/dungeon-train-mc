@@ -1,0 +1,16 @@
+{
+  "id": "zombie-hunger",
+  "version": "0.2708.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Zombies are always hungry",
+  "summary": "While you are Zombified you have Hunger until you are cured. Raw meat and rotten flesh still fill you up.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
