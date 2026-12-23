@@ -51027,6 +51027,54 @@
       "released": true,
       "released_in": "v0.2707.0",
       "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "loading-screen-story-14",
+      "version": "0.2709.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "ui"
+      ],
+      "title": "New loading story",
+      "summary": "A new story for the loading screen.",
+      "highlights": [],
+      "pr": 3635,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2710.0",
+      "released_at": "2026-12-23T10:19:57Z"
+    },
+    {
+      "id": "tribute-room-fix-dec-23",
+      "version": "0.2708.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room improvement.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2710.0",
+      "released_at": "2026-12-23T10:19:57Z"
+    },
+    {
+      "id": "zombie-hunger",
+      "version": "0.2710.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Zombies are always hungry",
+      "summary": "While you are Zombified you have Hunger until you are cured. Raw meat and rotten flesh still fill you up.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2710.0",
+      "released_at": "2026-12-23T10:19:57Z"
     }
   ]
 }
