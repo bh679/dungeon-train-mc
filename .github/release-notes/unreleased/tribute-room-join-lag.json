@@ -1,6 +1,6 @@
 {
   "id": "tribute-room-join-lag",
-  "version": "0.2732.0",
+  "version": "0.2734.0",
   "type": "perf",
   "tags": [
     "performance"
