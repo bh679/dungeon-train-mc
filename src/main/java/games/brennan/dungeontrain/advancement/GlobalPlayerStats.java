@@ -59,7 +59,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *       ground actually covered down the line, not path length. Feeds the public
  *       "distance covered" leaderboard.</li>
  *   <li>{@code building} — ticks spent AUTHORING rather than riding: in a
- *       Train Builder world and in the train editor, kept apart and summed for the public "longest building" leaderboard.</li>
+ *       Train Builder world and in the train editor, kept apart and
+ *       summed for the public "longest building" leaderboard.</li>
  * </ul>
  * All counters accrue across worlds and sessions; switching worlds does
  * not reset them.</p>
@@ -147,8 +148,8 @@ public final class GlobalPlayerStats {
      *
      * <p>Split by where the time was spent, deliberately. {@code builderTicks} is building in a
      * {@code dungeontrain:builder} world (the Train Builder); {@code editorTicks} is building anywhere
-     * else, which is the train editor. {@code BuildingTimeEvents} says what counts. The public board reports their SUM
-     * ({@link #totalTicks()}) — the two tools are one activity to a reader — but keeping them apart
+     * else, which is the train editor. {@code BuildingTimeEvents} says what counts. The
+     * public board reports their SUM ({@link #totalTicks()}) — the two tools are one activity to a reader — but keeping them apart
      * is what lets a later change treat them differently (a per-tool board) without
      * invalidating the history already on disk.</p>
      *
