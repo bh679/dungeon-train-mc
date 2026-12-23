@@ -230,7 +230,7 @@ public final class NapService {
     static NapSnapshot capture(ServerPlayer player, String levelId, BlockPos bedPos) {
         MinecraftServer server = player.getServer();
         keepCarriedPhotos(player);
-        CompoundTag playerTag = player.saveWithoutId(new CompoundTag());
+        CompoundTag playerTag = NapPerkTimers.rebased(player.saveWithoutId(new CompoundTag()), server.overworld().getGameTime());
         // The train's X (the bed's, as the carriage stands now), not wherever the player happens to be.
         NapTrainSpot spot = NapTrainSpot.at(player.serverLevel(), bedPos);
         double x = spot.xOr(player.getX());
