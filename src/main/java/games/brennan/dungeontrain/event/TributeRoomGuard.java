@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.block.PhotographFrameBlock;
 import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
 import games.brennan.dungeontrain.item.CosmicAppleEnderChestRefusal;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomGuestBlocks;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomPedestals;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
@@ -53,7 +54,9 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *       owner may place blocks into its empty space and take out again the ones they placed, never what
  *       was already there. A photo frame is the same: its photo is the owner's to hang, turn or take out
  *       only in a frame they placed. A pedestal takes the owner's item, and gives back only one they put there
- *       this run ({@link TributeRoomPedestals}). What they build is saved to their room ({@link TributeRoomLiveEdits}).</li>
+ *       this run ({@link TributeRoomPedestals}). What they build is saved to their room ({@link TributeRoomLiveEdits}).
+ *       Anyone else may place blocks into its empty space too, but theirs do not stay: each mines itself after
+ *       ten seconds, and until then only its placer may take it out ({@link TributeRoomGuestBlocks}).</li>
  *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the room's own TV stays —
  *       it is the room's anchor, and a room without one cannot be saved. TVs the visitor put up are theirs.</li>
  *   <li><b>In the editor</b>: nothing here applies; the Portals plot is in neither set.</li>
@@ -68,8 +71,9 @@ public final class TributeRoomGuard {
      * The rule, with the facts that decide it. Pure. A live room is look-only for everyone. A room on a
      * visit is the visitor's own to change, TV aside; anyone else in it (before the visitor arrives,
      * or wandering in) changes nothing, so only what its owner did after their death is ever saved.
-     * {@code ownLiveBuild} is the one way into a live room: its owner placing into empty space, or
-     * taking out a block they placed there.
+     * {@code ownLiveBuild} is the one way into a live room: its owner placing into empty space or
+     * taking out a block they placed there ({@link #ownLiveBuild}), or a visitor doing the same with a
+     * block that will not stay ({@link #guestBuild}).
      */
     static boolean denies(boolean inLiveTributeRoom, boolean inVisit, boolean isTv, boolean ownVisit, boolean ownLiveBuild) {
         return (inLiveTributeRoom && !ownLiveBuild) || (inVisit && (isTv || !ownVisit));
@@ -78,6 +82,26 @@ public final class TributeRoomGuard {
     /** Whether the owner of a live room may make this change: placing needs empty space, breaking a block of their own. */
     static boolean ownLiveBuild(boolean isOwner, boolean placing, boolean intoAir, boolean placedByOwner) {
         return isOwner && (placing ? intoAir : placedByOwner);
+    }
+
+    /**
+     * Whether someone who does not own a live room may make this change: placing needs empty space, breaking
+     * a block they placed there themselves, still waiting to mine itself.
+     */
+    static boolean guestBuild(boolean isOwner, boolean placing, boolean intoAir, boolean placedByThisGuest) {
+        return !isOwner && (placing ? intoAir : placedByThisGuest);
+    }
+
+    /**
+     * Blocks a visitor never places: the ones that would not be in their cell to mine ten seconds on (TNT,
+     * sand, anything that falls), anything that gives a redstone signal, which would empty the room's
+     * droppers and set off whatever its owner wired, and anything that holds things (a chest under the room's
+     * hopper would fill, then spill when it mined itself).
+     */
+    static boolean guestRefused(BlockState placed) {
+        return placed.getBlock() instanceof net.minecraft.world.level.block.TntBlock
+            || placed.getBlock() instanceof net.minecraft.world.level.block.Fallable
+            || placed.isSignalSource() || placed.hasBlockEntity();
     }
 
     /**
@@ -138,7 +162,9 @@ public final class TributeRoomGuard {
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
         // A block over a full pedestal knocks its item loose, while the saved room keeps it.
         boolean free = replaced.isAir() && !reachesOriginals(placed) && !TributeRoomPedestals.holdsItem(level, pos.below());
-        boolean own = ownLiveBuild(owns(level, player, standing), true, free, false);
+        boolean owner = owns(level, player, standing);
+        boolean own = ownLiveBuild(owner, true, free, false)
+            || (standing != null && guestBuild(owner, true, free && !guestRefused(placed), false));
         // Placing has no "own visit" case to spare: a visit room is only ever someone else's to refuse here.
         return denies(standing != null, othersVisit(player, pos), false, false, own);
     }
@@ -150,8 +176,10 @@ public final class TributeRoomGuard {
         boolean tv = TributeRoomVisitSessions.isAnchorTv(pos);
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
         // An item on a pedestal comes off by hand first, where taking it is saved step by step.
+        boolean owner = owns(level, player, standing);
         boolean own = standing != null && !TributeRoomPedestals.holdsItem(level, pos)
-            && ownLiveBuild(owns(level, player, standing), false, false, TributeRoomLiveEdits.placedByOwner(standing, pos));
+            && (ownLiveBuild(owner, false, false, TributeRoomLiveEdits.placedByOwner(standing, pos))
+                || guestBuild(owner, false, false, TributeRoomGuestBlocks.placedBy(level, pos, player)));
         if (!denies(standing != null, visit(pos), tv, ownVisit(player, pos), own)) return;
         event.setCanceled(true);
         refuse(player, pos, tv);
@@ -163,8 +191,10 @@ public final class TributeRoomGuard {
         if (event.isCanceled() || TributeRoomRegistry.isEmpty() || !(event.getLevel() instanceof ServerLevel level)
                 || !(event.getPlayer() instanceof ServerPlayer player)) return;
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), event.getPos());
-        if (!owns(level, player, standing)) return;
-        TributeRoomLiveEdits.recordBroken(player, standing, event.getPos());
+        if (standing == null) return;
+        if (owns(level, player, standing)) TributeRoomLiveEdits.recordBroken(player, standing, event.getPos());
+        // A visitor took their own block out: what the owner stood on it may have come out with it.
+        else TributeRoomLiveEdits.onNeighbourGone(level, standing);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -190,16 +220,30 @@ public final class TributeRoomGuard {
         }
     }
 
-    /** What the owner placed in their live room, once nothing has refused it: theirs to take out, and saved. */
+    /**
+     * What was placed in a live room, once nothing has refused it. The owner's is theirs to take out, and
+     * saved; anyone else's is on a ten second timer.
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlaced(BlockEvent.EntityPlaceEvent event) {
         if (event.isCanceled() || TributeRoomRegistry.isEmpty() || !(event.getLevel() instanceof ServerLevel level)
                 || !(event.getEntity() instanceof ServerPlayer player)) return;
         java.util.List<net.neoforged.neoforge.common.util.BlockSnapshot> cells = event instanceof BlockEvent.EntityMultiPlaceEvent multi
             ? multi.getReplacedBlockSnapshots() : java.util.List.of(event.getBlockSnapshot());
+        java.util.List<BlockPos> guestCells = new java.util.ArrayList<>();
         for (net.neoforged.neoforge.common.util.BlockSnapshot cell : cells) {
             TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), cell.getPos());
-            if (owns(level, player, standing)) TributeRoomLiveEdits.recordPlaced(player, standing, cell.getPos());
+            if (standing == null) continue;
+            if (owns(level, player, standing)) {
+                TributeRoomLiveEdits.recordPlaced(player, standing, cell.getPos());
+                continue;
+            }
+            guestCells.add(cell.getPos());
+        }
+        if (!guestCells.isEmpty()) {
+            TributeRoomGuestBlocks.add(level, guestCells, player);
+            player.displayClientMessage(Component.translatable("chat.dungeontrain.tribute_room.guest_block")
+                .withStyle(ChatFormatting.GRAY), true);
         }
     }
 
