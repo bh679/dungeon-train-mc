@@ -6986,7 +6986,7 @@
   "perk.dungeontrain.re-enchant.name": "Phù phép lại",
   "perk.dungeontrain.re-enchant.desc": "Đồ đã phù phép có thể đặt lại lên bàn và giữ nguyên phù phép cũ.",
   "perk.dungeontrain.enchant-max.name": "Phù phép tối đa",
-  "perk.dungeontrain.enchant-max.desc": "Phù phép có thể vượt cấp tối đa thông thường. Mỗi điểm nâng thêm nhiều phù phép.",
+  "perk.dungeontrain.enchant-max.desc": "Phù phép có thể vượt cấp tối đa thông thường. Mỗi điểm nâng thêm nhiều phù phép và nâng giới hạn “Quá đắt!” của đe.",
   "perk.dungeontrain.enchant-bonus.name": "Thưởng phù phép",
   "perk.dungeontrain.enchant-bonus.desc": "Phù phép trên đồ bạn mặc hoặc cầm mạnh hơn. Mỗi điểm nâng thêm nhiều phù phép.",
   "perk.dungeontrain.health.name": "Máu",

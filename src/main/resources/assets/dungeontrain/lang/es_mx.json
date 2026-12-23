@@ -7056,7 +7056,7 @@
   "perk.dungeontrain.re-enchant.name": "Reencantar",
   "perk.dungeontrain.re-enchant.desc": "Los objetos encantados pueden volver a la mesa y conservar lo que tienen.",
   "perk.dungeontrain.enchant-max.name": "Encantamiento Máximo",
-  "perk.dungeontrain.enchant-max.desc": "Los encantamientos pueden superar su nivel máximo normal. Cada punto sube más de ellos.",
+  "perk.dungeontrain.enchant-max.desc": "Los encantamientos pueden superar su nivel máximo normal. Cada punto sube más de ellos y eleva el límite de «¡Demasiado caro!» del yunque.",
   "perk.dungeontrain.enchant-bonus.name": "Bonificación de Encantamiento",
   "perk.dungeontrain.enchant-bonus.desc": "Los encantamientos del equipo que llevas o sostienes funcionan a un nivel más alto. Cada punto sube más de ellos.",
   "perk.dungeontrain.health.name": "Salud",

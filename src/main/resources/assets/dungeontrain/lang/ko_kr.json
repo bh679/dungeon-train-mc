@@ -6986,7 +6986,7 @@
   "perk.dungeontrain.re-enchant.name": "재마법 부여",
   "perk.dungeontrain.re-enchant.desc": "마법이 부여된 아이템을 기존 마법을 유지한 채 마법 부여대에 다시 올릴 수 있습니다.",
   "perk.dungeontrain.enchant-max.name": "마법 부여 최대치",
-  "perk.dungeontrain.enchant-max.desc": "마법이 원래 최대 레벨을 넘을 수 있습니다. 포인트마다 더 많은 마법이 올라갑니다.",
+  "perk.dungeontrain.enchant-max.desc": "마법이 원래 최대 레벨을 넘을 수 있습니다. 포인트마다 더 많은 마법이 올라가고, 모루의 '너무 비쌉니다!' 한도도 올라갑니다.",
   "perk.dungeontrain.enchant-bonus.name": "마법 부여 보너스",
   "perk.dungeontrain.enchant-bonus.desc": "착용하거나 든 장비의 마법이 더 강하게 작동합니다. 포인트마다 더 많은 마법이 올라갑니다.",
   "perk.dungeontrain.health.name": "체력",

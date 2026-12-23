@@ -50751,6 +50751,63 @@
       "released": true,
       "released_in": "v0.2691.0",
       "released_at": "2026-12-22T18:32:13Z"
+    },
+    {
+      "id": "chair-seat-stamp-fix",
+      "version": "0.2693.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "train"
+      ],
+      "title": "Chair fix",
+      "summary": "Sitting in a chair no longer drops you through the floor.",
+      "highlights": [],
+      "pr": 3619,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2694.0",
+      "released_at": "2026-12-22T19:16:11Z"
+    },
+    {
+      "id": "netherite-upgrades-keep-stats",
+      "version": "0.2692.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Netherite upgrades keep their stats",
+      "summary": "Upgrading diamond gear to netherite now keeps its stats and adds netherite's extra damage, toughness and knockback resistance on top.",
+      "highlights": [],
+      "pr": 3617,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2694.0",
+      "released_at": "2026-12-22T19:16:11Z"
+    },
+    {
+      "id": "unbreaking-past-three",
+      "version": "0.2694.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Unbreaking keeps going past III",
+      "summary": "Armour with Unbreaking above III now lasts longer at every level, instead of levelling off. Enchant Max also lifts the anvil's Too Expensive limit, so you can keep merging higher.",
+      "highlights": [
+        "Armour Unbreaking keeps improving at every level past III, getting closer to 80% of wear saved",
+        "Enchant Max raises the anvil's Too Expensive limit with every point",
+        "Enchantment levels above X now show as numerals (XI, XII and up)"
+      ],
+      "pr": 3620,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2694.0",
+      "released_at": "2026-12-22T19:16:11Z"
     }
   ]
 }

@@ -4,8 +4,9 @@ package games.brennan.dungeontrain.difficulty;
  * Enchantment effects past their vanilla max that vanilla code, not enchantment data, would cap.
  * Each keeps improving forever or climbs toward a limit it never reaches, and joins vanilla at the
  * vanilla max, the same pattern as {@link EffectSoftCaps}. The data-driven ones (Swift Sneak, Depth
- * Strider, Thorns, Breach, Fire/Blast Protection, Quick Charge, Frost Walker) are overridden in
- * {@code data/minecraft/enchantment/} instead.
+ * Strider, Thorns, Breach, Fire/Blast Protection, Quick Charge, Frost Walker, Unbreaking) are overridden
+ * in {@code data/minecraft/enchantment/} instead; {@link #unbreakingArmourSkip} is the number its
+ * Unbreaking override encodes, for code that prices it.
  *
  * <p>Used by {@code mixin.CombatRulesMagicAbsorbMixin} (protection), {@code mixin.FishingHookLureMixin}
  * (Lure) and {@code mixin.AbstractArrowFlameMixin} (Flame).</p>
@@ -27,7 +28,29 @@ public final class EnchantSoftCurves {
     /** Seconds a burning arrow sets its target alight for in vanilla; Flame multiplies it per level. */
     public static final float FLAME_BURN_SECONDS = 5.0f;
 
+    /** Share of wear Unbreaking armour skips as its level grows without end: it never reaches this. */
+    public static final double UNBREAKING_ARMOUR_LIMIT = 0.8;
+
+    /** Sets how slowly Unbreaking armour climbs past III: {@code limit - SCALE / (level + OFFSET)}. */
+    private static final double UNBREAKING_ARMOUR_SCALE = 16.0;
+    private static final int UNBREAKING_ARMOUR_OFFSET = 29;
+
+    /** Vanilla's highest Unbreaking level. */
+    public static final int UNBREAKING_VANILLA_MAX = 3;
+
     private EnchantSoftCurves() {}
+
+    /**
+     * Share of the wear an Unbreaking {@code level} armour piece skips. Vanilla up to III
+     * ({@code 0.4 * level / (level + 1)}: 20%, 26.7%, 30%); past it {@code 0.8 - 16 / (level + 29)}, which
+     * joins vanilla at III and adds less with every level after (IV 31.5%, X 39%, 100 67.6%), never 80%.
+     * {@code data/minecraft/enchantment/unbreaking.json} encodes the same numbers.
+     */
+    public static double unbreakingArmourSkip(int level) {
+        if (level <= 0) return 0.0;
+        if (level <= UNBREAKING_VANILLA_MAX) return 0.4 * level / (level + 1);
+        return UNBREAKING_ARMOUR_LIMIT - UNBREAKING_ARMOUR_SCALE / (level + UNBREAKING_ARMOUR_OFFSET);
+    }
 
     /**
      * Share of a hit that {@code points} of protection let through. Vanilla up to 20 points

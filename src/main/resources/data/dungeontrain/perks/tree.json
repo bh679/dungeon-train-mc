@@ -345,7 +345,7 @@
    "id": "enchant-max",
    "cls": "c6",
    "name": "Enchant Max",
-   "desc": "Enchantments can roll past their max: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each rank in between raising more enchantment groups.",
+   "desc": "Enchantments can roll past their max: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each rank in between raising more enchantment groups. Each rank also lifts the anvil's Too Expensive limit.",
    "x": 323.3,
    "y": 682.7,
    "at3d": [

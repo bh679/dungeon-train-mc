@@ -98,6 +98,26 @@ final class GearValueFormulaTest {
     }
 
     @Test
+    @DisplayName("Unbreaking armour past III is priced on the longer-lasting curve, and keeps rising")
+    void unbreakingArmourPastThree() {
+        // Vanilla's own armour formula up to III, unchanged.
+        for (int level = 1; level <= 3; level++) {
+            assertEquals(1 / (0.6 + 0.4 / (level + 1)), GearValueFormula.unbreakingMultiplier(level, true), 1e-9);
+        }
+        // X skips 39% of wear: lasts 1 / 0.61 times as long.
+        assertEquals(1 / (1 - (0.8 - 16.0 / 39)), GearValueFormula.unbreakingMultiplier(10, true), 1e-9);
+        double previous = GearValueFormula.emeralds(DIAMOND_CHESTPLATE, CHESTPLATES, Map.of("unbreaking", 3));
+        // Prices stop rising at MAX_PRICED_LEVEL, as for every enchantment.
+        for (int level = 4; level <= GearValueFormula.MAX_PRICED_LEVEL; level++) {
+            double price = GearValueFormula.emeralds(DIAMOND_CHESTPLATE, CHESTPLATES, Map.of("unbreaking", level));
+            assertTrue(price > previous, "Unbreaking " + level + " armour not worth more than " + (level - 1));
+            previous = price;
+        }
+        // Tools keep vanilla's level + 1.
+        assertEquals(11, GearValueFormula.unbreakingMultiplier(10, false), 1e-9);
+    }
+
+    @Test
     @DisplayName("set-price enchantments scale with the material")
     void flatEnchantments() {
         double iron = GearValueFormula.emeralds(IRON_PICKAXE, PICKAXES, Map.of("silk_touch", 1))

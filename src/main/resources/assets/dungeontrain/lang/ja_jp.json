@@ -6986,7 +6986,7 @@
   "perk.dungeontrain.re-enchant.name": "再エンチャント",
   "perk.dungeontrain.re-enchant.desc": "エンチャント済みのアイテムを、効果を保ったままエンチャントテーブルに戻せる。",
   "perk.dungeontrain.enchant-max.name": "エンチャント上限",
-  "perk.dungeontrain.enchant-max.desc": "エンチャントが通常の最大レベルを超えられる。ポイントごとにより多くのエンチャントが上がる。",
+  "perk.dungeontrain.enchant-max.desc": "エンチャントが通常の最大レベルを超えられる。ポイントごとにより多くのエンチャントが上がり、金床の「高すぎます!」の上限も上がる。",
   "perk.dungeontrain.enchant-bonus.name": "エンチャントボーナス",
   "perk.dungeontrain.enchant-bonus.desc": "身につけたり手に持ったりしている装備のエンチャントが強く働く。ポイントごとにより多くのエンチャントが上がる。",
   "perk.dungeontrain.health.name": "体力",
