@@ -1,12 +1,12 @@
 {
-  "id": "smoother-play-1223",
-  "version": "0.2729.0",
+  "id": "tribute-room-join-lag",
+  "version": "0.2732.0",
   "type": "perf",
   "tags": [
     "performance"
   ],
-  "title": "Smoother play",
-  "summary": "Fewer small freezes while you play.",
+  "title": "Tribute room lag fix",
+  "summary": "Tribute rooms make the game stutter less as they join the train.",
   "highlights": [],
   "addresses": [
     "lag"
