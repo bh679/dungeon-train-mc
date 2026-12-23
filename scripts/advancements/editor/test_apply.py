@@ -170,7 +170,7 @@ def test_capstone_override_is_stored_only_when_it_differs():
     ws.apply({"capstone": {DT + "carts_100": {"required": False}}})
     tabs = json.loads(ws.tabs.read_text())
     assert tabs["burrito"] == {DT + "carts_100": False}
-    assert "startAgainReset" not in tabs, "reset follows the burrito unless set on its own"
+    assert "startAgainReset" not in tabs, "in a tab that counts it is reset either way"
     ws.apply({"capstone": {DT + "carts_100": {"required": True, "reset": False}}})
     tabs = json.loads(ws.tabs.read_text())
     assert "burrito" not in tabs, "back to the default: no override left"
@@ -432,6 +432,19 @@ def test_perks_launch_adds_exactly_the_apple_chain():
     before = set(capstone_rules.golden_burrito(MOD.ADV_DIR, tabs, launched=False).split())
     after = set(capstone_rules.golden_burrito(MOD.ADV_DIR, tabs, launched=True).split())
     assert after - before == APPLE_CHAIN and before <= after, (after - before, before - after)
+
+
+def test_reset_covers_every_tab_that_counts():
+    tabs, books = MOD.load_tabs(MOD.TABS_FILE), capstone_rules.book_paths()
+    copies = capstone_rules.linked(tabs)
+    counting = capstone_rules.counting_tabs(copies, books, tabs)
+    assert "dungeontrain:enchiridion/darkroom" in counting and "dungeontrain:secrete_menu/root" not in counting, counting
+    reset = lambda a, tab: capstone_rules.effective(a, copies, books, tabs, tab)[1]  # noqa: E731
+    assert reset("dungeontrain:enchiridion/couch_potato", "dungeontrain:enchiridion/darkroom"), "not required, still reset"
+    assert not reset(DT + "the_creator_answers", capstone_rules.DT_ROOT)
+    assert not reset(DT + "secrete_menu", capstone_rules.DT_ROOT)
+    assert not reset(DT + "all_out_of_secrets", capstone_rules.DT_ROOT)
+    assert not reset("dungeontrain:secrete_menu/root", "dungeontrain:secrete_menu/root")
 
 
 def test_burrito_mirror_matches_golden():

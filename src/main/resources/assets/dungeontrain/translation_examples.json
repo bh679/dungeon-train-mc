@@ -1807,6 +1807,13 @@
         "Hard",
         "Easy"
       ]
+    },
+    "2": {
+      "label": "the difficulty the player was on before the restart",
+      "examples": [
+        "Normal",
+        "Hard"
+      ]
     }
   },
   "chat.dungeontrain.difficulty_queue_cancelled": {
@@ -5366,6 +5373,15 @@
       "examples": [
         "Normal",
         "Hard"
+      ]
+    }
+  },
+  "gui.dungeontrain.difficulty_confirm.loss_server_perks": {
+    "1": {
+      "label": "the difficulty the server switches to at the restart",
+      "examples": [
+        "Hard",
+        "Easy"
       ]
     }
   },
@@ -17016,6 +17032,15 @@
       "examples": [
         "3",
         "26"
+      ]
+    }
+  },
+  "gui.dungeontrain.earned_photos.page.before_n": {
+    "1": {
+      "label": "which older set of photos this page shows, counted from the first",
+      "examples": [
+        "1",
+        "2"
       ]
     }
   },
