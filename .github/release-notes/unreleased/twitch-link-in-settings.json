@@ -1,0 +1,17 @@
+{
+  "id": "twitch-link-in-settings",
+  "version": "0.2705.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Add your Twitch in settings",
+  "summary": "You can now add your Twitch channel from Options \u2192 Dungeon Train \u2192 Account by typing its name, no sign-in needed. It shows your channel to people watching your Live Eye ride. Streaming to your channel still needs sign-in.",
+  "highlights": [],
+  "pr": 3632,
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
