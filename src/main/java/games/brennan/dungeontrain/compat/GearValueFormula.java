@@ -119,7 +119,7 @@ public final class GearValueFormula {
     static final double FIRE_IMMUNE_BONUS = 1.1;
 
     /** Share of its price gain that max durability above the item's normal keeps. */
-    static final double EXTRA_DURABILITY_SHARE = 0.25;
+    static final double EXTRA_DURABILITY_SHARE = 0.5;
 
     /** Emeralds a shield gains for each time its {@code √(durability ÷ plain)} goes up by one. */
     static final double SHIELD_DURABILITY_EMERALDS = 8;

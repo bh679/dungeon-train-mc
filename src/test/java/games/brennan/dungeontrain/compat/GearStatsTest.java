@@ -85,7 +85,7 @@ final class GearStatsTest {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.set(DataComponents.MAX_DAMAGE, 1000);
         double priced = GearValueFormula.pricedMaxDurability(250, 1000);
-        assertEquals(250 * 1.25 * 1.25, priced, EPS);
+        assertEquals(250 * 1.5 * 1.5, priced, EPS);
         assertEquals(priced, GearStats.read(sword, Slot.SWORD).maxDurability(), EPS);
         assertEquals(priced, GearStats.read(sword, Slot.SWORD).durability(), EPS);
         sword.setDamageValue(400);
