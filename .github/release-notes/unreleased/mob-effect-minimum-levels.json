@@ -1,0 +1,17 @@
+{
+  "id": "mob-effect-minimum-levels",
+  "version": "0.2746.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "Tougher mobs deep down the train",
+  "summary": "You'll meet fewer weak mobs deep into a run. Their potion effects are more reliably strong.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
