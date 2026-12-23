@@ -1,0 +1,17 @@
+{
+  "id": "a-new-chest-book",
+  "version": "0.2734.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "books"
+  ],
+  "title": "A new book to find",
+  "summary": "A new book is hiding in chests along the train.",
+  "highlights": [],
+  "pr": 3665,
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

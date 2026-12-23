@@ -1,0 +1,10 @@
+{
+  "id": "the_wind",
+  "title": "El viento",
+  "author": "Un pasajero despeinado",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "He oído que en lo profundo del tren sopla el viento.\n\nUn viento tan fuerte que te arranca del tren de un soplido.\n\n\nSuena refrescante, de una forma un tanto extraña.\n\nComo si el tren te hubiera robado el corazón y el suelo bajo los pies."
+  ]
+}
