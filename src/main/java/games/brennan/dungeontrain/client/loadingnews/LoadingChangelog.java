@@ -8,6 +8,7 @@ import games.brennan.dungeontrain.client.version.compare.LedgerEntry;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareState;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
+import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 
@@ -42,6 +43,9 @@ public final class LoadingChangelog {
     private static ChangelogTimeline timeline;
     private static ChangelogPlayer player;
     private static long holdUntilMs = -1L;
+    /** What {@link #current} last built, and the page it is for: asked several times a frame. */
+    private static Shown lastShown;
+    private static int lastPage = -1;
 
     private LoadingChangelog() {}
 
@@ -72,6 +76,14 @@ public final class LoadingChangelog {
         }
         int page = player.page(t);
         if (page < 0) return Optional.empty();
+        if (lastShown == null || lastPage != page || lastShown.paused() != player.paused()) {
+            lastShown = build(page, player.paused());
+            lastPage = page;
+        }
+        return Optional.of(lastShown);
+    }
+
+    private static Shown build(int page, boolean paused) {
         int i = entryOfPage[page];
         int number = pick.start() + i + 1;
         int total = pick.entries().size();
@@ -80,7 +92,7 @@ public final class LoadingChangelog {
                 .map(v -> Component.translatable("gui.dungeontrain.loading.changelog.since", v.toString(), number, total))
                 .orElseGet(() -> Component.translatable("gui.dungeontrain.loading.changelog.release",
                         entry.releasedIn().toString(), number, total));
-        return Optional.of(new Shown(header, Component.literal(pages.get(page)), player.paused()));
+        return new Shown(header, Component.literal(pages.get(page)), paused);
     }
 
     /** Changes whose every page has had its time, from how many pages have. */
@@ -144,6 +156,8 @@ public final class LoadingChangelog {
         timeline = null;
         player = null;
         holdUntilMs = -1L;
+        lastShown = null;
+        lastPage = -1;
     }
 
     private static void ensureDecided() {
@@ -179,7 +193,9 @@ public final class LoadingChangelog {
     }
 
     private static PlayedVersions played() {
-        if (played == null) played = new PlayedVersions(PlayerDataPaths.root().resolve(PlayedVersions.FILE_NAME));
+        if (played == null) {
+            played = new PlayedVersions(PlayerDataPaths.root().resolve(PlayedVersions.FILE_NAME), Util.ioPool());
+        }
         return played;
     }
 }

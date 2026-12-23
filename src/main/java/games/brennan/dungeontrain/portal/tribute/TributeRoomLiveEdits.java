@@ -2,16 +2,21 @@ package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
+import games.brennan.dungeontrain.item.CosmicAppleNbtStrip;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
+import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -98,11 +103,19 @@ public final class TributeRoomLiveEdits {
 
     /**
      * Write the one cell at {@code pos}, as it stands, to the owner's stored room and wait for it. Only that cell:
-     * anything else waiting to be saved needs the owner saved first ({@link #flush}).
+     * anything else waiting to be saved needs the owner saved first ({@link #flush}). When it can't be told whether
+     * it landed, the cell is saved again later as it then stands.
      */
     static TributeRoomStore.Landed saveCell(ServerPlayer player, TributeRoomRegistry.Standing standing, BlockPos pos) {
         ServerLevel level = player.serverLevel();
-        return write(level, standing, Set.of(offsetOf(standing, pos)), player.getGameProfile().getName());
+        BlockPos offset = offsetOf(standing, pos);
+        TributeRoomStore.Landed landed = write(level, standing, Set.of(offset), player.getGameProfile().getName(), TributeRoomStore.PLAY_WAIT);
+        Edits edits = EDITS.get(standing.pairKey());
+        if (landed == TributeRoomStore.Landed.UNKNOWN && edits != null) {
+            edits.pending.add(offset);
+            edits.lastChangeTick = level.getServer().getTickCount();
+        }
+        return landed;
     }
 
     /** The owner placed a block at {@code pos}: theirs to take out again, and saved. */
@@ -148,8 +161,11 @@ public final class TributeRoomLiveEdits {
 
     private static Edits editsFor(TributeRoomRegistry.Standing standing, ServerPlayer player) {
         if (standing.owner().isEmpty()) return null;
+        Edits before = EDITS.get(standing.pairKey());
         Edits edits = EDITS.compute(standing.pairKey(),
             (k, e) -> e != null && e.owner.equals(standing.owner()) ? e : new Edits(standing.owner()));
+        // Read ahead, so the save this leads to finds the room in memory.
+        if (edits != before) TributeRoomStore.loadToEditAsync(standing.owner(), standing.key());
         edits.ownerName = player.getGameProfile().getName();
         edits.lastChangeTick = player.getServer() == null ? 0 : player.getServer().getTickCount();
         return edits;
@@ -171,8 +187,9 @@ public final class TributeRoomLiveEdits {
     static void onRoomGone(int pairKey) {
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.byPair(pairKey);
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (standing != null && server != null) flush(server, standing);
+        if (standing != null && server != null) flush(server, standing, TributeRoomStore.LAST_WAIT);
         EDITS.remove(pairKey);
+        if (standing != null && !standing.owner().isEmpty()) TributeRoomStore.doneEditing(standing.owner(), standing.key());
     }
 
     // ---- saving ----------------------------------------------------------------
@@ -186,7 +203,7 @@ public final class TributeRoomLiveEdits {
             if (edits.pending.isEmpty()) continue;
             if (!edits.urgent && (!check || server.getTickCount() - edits.lastChangeTick < SAVE_DELAY_TICKS)) continue;
             TributeRoomRegistry.Standing standing = TributeRoomRegistry.byPair(entry.getKey());
-            if (standing != null) flush(server, standing);
+            if (standing != null) flush(server, standing, TributeRoomStore.PLAY_WAIT);
         }
     }
 
@@ -201,7 +218,10 @@ public final class TributeRoomLiveEdits {
         for (Map.Entry<Integer, Edits> entry : EDITS.entrySet()) {
             if (!entry.getValue().owner.equals(id)) continue;
             TributeRoomRegistry.Standing standing = TributeRoomRegistry.byPair(entry.getKey());
-            if (standing != null) flush(server, standing);
+            if (standing != null) {
+                flush(server, standing, TributeRoomStore.LAST_WAIT);
+                TributeRoomStore.doneEditing(standing.owner(), standing.key());
+            }
             entry.getValue().placed.clear();
             entry.getValue().items.clear();
         }
@@ -211,19 +231,20 @@ public final class TributeRoomLiveEdits {
     public static void flushAll(MinecraftServer server) {
         for (Integer pairKey : EDITS.keySet()) {
             TributeRoomRegistry.Standing standing = TributeRoomRegistry.byPair(pairKey);
-            if (standing != null) flush(server, standing);
+            if (standing != null) flush(server, standing, TributeRoomStore.LAST_WAIT);
         }
     }
 
     public static void clear() {
         EDITS.clear();
+        TributeRoomStore.doneEditing();
     }
 
     /**
      * Save {@code standing}'s changed cells: the owner first, so what they placed is out of their saved inventory,
      * then the room, waited for. Either failing puts the cells back, so a later pass tries again.
      */
-    private static void flush(MinecraftServer server, TributeRoomRegistry.Standing standing) {
+    private static void flush(MinecraftServer server, TributeRoomRegistry.Standing standing, Duration wait) {
         Edits edits = EDITS.get(standing.pairKey());
         if (edits == null) return;
         edits.urgent = false;
@@ -238,7 +259,7 @@ public final class TributeRoomLiveEdits {
         edits.items.removeIf(off -> level.getBlockState(origin.offset(off)).isAir());
         ServerPlayer owner = ownerOf(server, edits.owner);
         TributeRoomStore.Landed landed = inOrder(() -> owner == null || MarketSave.now(owner),
-            () -> write(level, standing, cells, edits.ownerName));
+            () -> write(level, standing, cells, edits.ownerName, wait));
         if (landed == TributeRoomStore.Landed.YES) return;
         edits.pending.addAll(cells);
         edits.lastChangeTick = server.getTickCount();
@@ -260,7 +281,8 @@ public final class TributeRoomLiveEdits {
     }
 
     /** Read {@code cells} (room-local) from the level, fold them onto the stored room and wait until that is on disk. */
-    private static TributeRoomStore.Landed write(ServerLevel level, TributeRoomRegistry.Standing standing, Set<BlockPos> cells, String name) {
+    private static TributeRoomStore.Landed write(ServerLevel level, TributeRoomRegistry.Standing standing, Set<BlockPos> cells,
+                                                 String name, Duration wait) {
         CompoundTag delta;
         try {
             delta = TributePhotos.settle(level.getServer(),
@@ -272,7 +294,7 @@ public final class TributeRoomLiveEdits {
         String owner = standing.owner(), key = standing.key();
         int count = cells.size();
         return TributeRoomStore.await(() -> {
-            Optional<TributeRoomBlob> stored = TributeRoomStore.loadByOwner(owner, key);
+            Optional<TributeRoomBlob> stored = TributeRoomStore.loadToEdit(owner, key);
             if (stored.isEmpty()) {
                 LOGGER.warn("[DungeonTrain] tribute room: {} built in their room on the train, but it has no save under '{}' to add to",
                     name, key);
@@ -284,19 +306,38 @@ public final class TributeRoomLiveEdits {
             if (!TributeRoomStore.saveOver(next)) return false;
             LOGGER.info("[DungeonTrain] tribute room: {}'s {} edit(s) on the train saved (rev {})", next.ownerName(), count, next.revision());
             return true;
-        });
+        }, wait);
     }
 
     /**
      * {@code delta}'s cells folded onto {@code base}, the base's entities kept: a live room holds mobs,
      * drops and riders that are not the owner's build. Only the base's cells change; everything else in it
-     * (entities, size, version) is kept exactly as stored. Pure; neither tag is changed.
+     * (entities, size, version) is kept exactly as stored. Pure; neither tag is changed. What did not change is
+     * shared with {@code base}, not copied (a full room is slow to copy), so nothing may change either afterwards.
+     *
+     * @param base a {@link TributeRoomBlob}'s snapshot, so without Cosmic Apples; only {@code delta} is checked for them
      */
     static CompoundTag fold(CompoundTag base, CompoundTag delta) {
-        CompoundTag cellsOnly = delta.copy();
-        cellsOnly.remove("ents");
-        CompoundTag out = base.copy();
-        out.put("cells", CarriageBlockSnapshot.applyDeltaCells(base, cellsOnly).getList("cells", Tag.TAG_COMPOUND));
+        Map<Long, Tag> byPos = new LinkedHashMap<>();
+        putCells(byPos, base.getList("cells", Tag.TAG_COMPOUND));
+        putCells(byPos, CosmicAppleNbtStrip.withoutApples(delta).getList("set", Tag.TAG_COMPOUND));
+        for (Tag gone : delta.getList("del", Tag.TAG_INT_ARRAY)) {
+            int[] p = ((IntArrayTag) gone).getAsIntArray();
+            if (p.length == 3) byPos.remove(BlockPos.asLong(p[0], p[1], p[2]));
+        }
+        ListTag cells = new ListTag();
+        cells.addAll(byPos.values());
+        CompoundTag out = new TributeRoomBlob.AppleFree();
+        for (String key : base.getAllKeys()) out.put(key, base.get(key));
+        out.put("cells", cells);
         return out;
+    }
+
+    /** {@code cells} by where they are; a later one takes an earlier one's place. */
+    private static void putCells(Map<Long, Tag> byPos, ListTag cells) {
+        for (Tag cell : cells) {
+            int[] p = ((CompoundTag) cell).getIntArray("p");
+            if (p.length == 3) byPos.put(BlockPos.asLong(p[0], p[1], p[2]), cell);
+        }
     }
 }

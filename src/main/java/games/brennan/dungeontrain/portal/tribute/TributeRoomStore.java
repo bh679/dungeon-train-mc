@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import java.util.UUID;
 
@@ -48,11 +50,15 @@ public final class TributeRoomStore {
     /** Rooms another one replaced, kept for good. */
     static final String REPLACED_DIR = "replaced";
     private static final long FLUSH_TIMEOUT_SECONDS = 60;
+    /** How long a save may hold the server up when it is tried again later. */
+    static final Duration PLAY_WAIT = Duration.ofSeconds(5);
+    /** How long when there is no later: the owner died or left, the room goes, the server stops. */
+    static final Duration LAST_WAIT = Duration.ofSeconds(FLUSH_TIMEOUT_SECONDS);
 
     /**
      * Every read and write of a room file, in the order asked: one thread, so a load queued after a
-     * save always finds that save. The server thread never waits on it during play ({@link #flush} is
-     * for the server stopping).
+     * save always finds that save. During play the server waits on it only for an owner's build on the
+     * train ({@link #await}), so nothing slow that isn't a room file belongs here.
      */
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "DungeonTrain-TributeRoomIO");
@@ -62,6 +68,12 @@ public final class TributeRoomStore {
 
     /** The newest room queued for each file and not on disk yet: what a read of that file returns meanwhile. */
     private static final Map<Path, TributeRoomBlob> PENDING = new ConcurrentHashMap<>();
+
+    /** The owner's name each room file was last saved under, so asking for it needs no read of the room. */
+    private static final Map<Path, String> NAMES = new ConcurrentHashMap<>();
+
+    /** Rooms being built in on the train, decoded. IO thread only. */
+    private static final TributeRoomBases BASES = new TributeRoomBases();
 
     private TributeRoomStore() {}
 
@@ -128,9 +140,28 @@ public final class TributeRoomStore {
      * keyed file, else the un-keyed one from before when its difficulty is {@code key}.
      */
     public static Optional<TributeRoomBlob> loadByOwner(String owner, String key) {
-        Optional<TributeRoomBlob> keyed = read(fileFor(owner, key));
-        if (keyed.isPresent()) return keyed;
-        return read(legacyFileFor(owner)).filter(b -> key.equals(b.difficulty()));
+        return loadByOwner(fileFor(owner, key), legacyFileFor(owner), key);
+    }
+
+    static Optional<TributeRoomBlob> loadByOwner(Path file, Path legacy, String key) {
+        Optional<TributeRoomBlob> room = read(file).or(() -> read(legacy).filter(b -> key.equals(b.difficulty())));
+        // Only when none is known: a save may have landed since this read began, and its name is the newer one.
+        room.ifPresent(b -> NAMES.putIfAbsent(file, b.ownerName()));
+        return room;
+    }
+
+    /**
+     * The name {@code owner}'s room under {@code key} was last saved under: {@link #loadByOwner}'s, without reading
+     * the room when it was read or saved before. Empty when they have no room there.
+     */
+    static Optional<String> ownerName(String owner, String key) {
+        return ownerName(fileFor(owner, key), legacyFileFor(owner), key);
+    }
+
+    static Optional<String> ownerName(Path file, Path legacy, String key) {
+        TributeRoomBlob pending = PENDING.get(file);
+        String known = pending != null ? pending.ownerName() : NAMES.get(file);
+        return known != null ? Optional.of(known) : loadByOwner(file, legacy, key).map(TributeRoomBlob::ownerName);
     }
 
     /** {@link #load}, read on the IO thread. Completes there; the caller hops back to the server itself. */
@@ -143,9 +174,41 @@ public final class TributeRoomStore {
         return CompletableFuture.supplyAsync(() -> loadByOwner(owner, key), IO);
     }
 
+    /**
+     * {@link #loadByOwner} for the owner's build on the train: the room stays in memory for their next save.
+     * IO thread. Only its name and report may be handed on; its blocks are shared with every later save.
+     */
+    static Optional<TributeRoomBlob> loadToEdit(String owner, String key) {
+        Optional<TributeRoomBlob> keyed = loadToEdit(fileFor(owner, key));
+        return keyed.isPresent() ? keyed : loadByOwner(owner, key);
+    }
+
+    static Optional<TributeRoomBlob> loadToEdit(Path file) {
+        TributeRoomBlob pending = PENDING.get(file);
+        return pending != null ? Optional.of(pending) : BASES.load(file, TributeRoomStore::readFile);
+    }
+
+    /** {@link #loadToEdit}, on the IO thread. Completes there. */
+    public static CompletableFuture<Optional<TributeRoomBlob>> loadToEditAsync(String owner, String key) {
+        return supplyIo(() -> loadToEdit(owner, key));
+    }
+
+    /** Nobody builds in this room on the train any more: stop keeping it in memory. */
+    static void doneEditing(String owner, String key) {
+        runIo(() -> BASES.forget(fileFor(owner, key)));
+    }
+
+    /** {@link #doneEditing} for every room. */
+    static void doneEditing() {
+        runIo(BASES::clear);
+    }
+
     private static Optional<TributeRoomBlob> read(Path file) {
         TributeRoomBlob pending = PENDING.get(file);
-        if (pending != null) return Optional.of(pending);
+        return pending != null ? Optional.of(pending) : readFile(file);
+    }
+
+    private static Optional<TributeRoomBlob> readFile(Path file) {
         if (!Files.isRegularFile(file)) return Optional.empty();
         try {
             TributeRoomBlob blob = TributeRoomBlob.decode(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()));
@@ -166,7 +229,10 @@ public final class TributeRoomStore {
             LOGGER.warn("[DungeonTrain] tribute room: {}'s room has no key to save under ('{}')", blob.ownerName(), blob.difficulty());
             return CompletableFuture.completedFuture(false);
         }
-        Path file = fileFor(blob.owner(), blob.difficulty());
+        return saveAsync(fileFor(blob.owner(), blob.difficulty()), blob);
+    }
+
+    static CompletableFuture<Boolean> saveAsync(Path file, TributeRoomBlob blob) {
         PENDING.put(file, blob);
         return CompletableFuture.supplyAsync(() -> {
             try {
@@ -198,9 +264,11 @@ public final class TributeRoomStore {
             Path test = fileFor(who, PerksGate.TEST_PROFILE);
             Optional<TributeRoomBlob> live = loadByOwner(who, from);
             PENDING.remove(test);
+            BASES.forget(test);
             if (live.isPresent()) return write(test, live.get().withKey(PerksGate.TEST_PROFILE));
             try {
                 Files.deleteIfExists(test);
+                NAMES.remove(test);
                 return !Files.isRegularFile(fileFor(who, from));
             } catch (IOException e) {
                 LOGGER.warn("[DungeonTrain] tribute room: could not clear {}: {}", test, e.toString());
@@ -270,37 +338,59 @@ public final class TributeRoomStore {
         return true;
     }
 
-    /** What became of a write the server waited for. {@code UNKNOWN}: it did not finish in time and may still land. */
+    /**
+     * What became of a write the server waited for. {@code NO}: it did not land and never will.
+     * {@code UNKNOWN}: it had started, did not finish in time, and may still land.
+     */
     public enum Landed { YES, NO, UNKNOWN }
 
-    /** Run {@code write} on the room files' IO thread, in order with everything queued so far, and wait for its answer. */
-    static Landed await(java.util.function.BooleanSupplier write) {
+    /**
+     * Run {@code write} on the room files' IO thread, in order with everything queued so far, and wait up to
+     * {@code wait} for its answer. One that has not started by then never will.
+     */
+    static Landed await(java.util.function.BooleanSupplier write, Duration wait) {
+        return await(IO, write, wait);
+    }
+
+    static Landed await(ExecutorService io, java.util.function.BooleanSupplier write, Duration wait) {
+        // Taken by whichever comes first: the write starting, or the server giving up on it.
+        AtomicBoolean taken = new AtomicBoolean();
         try {
-            return IO.submit(write::getAsBoolean).get(FLUSH_TIMEOUT_SECONDS, TimeUnit.SECONDS) ? Landed.YES : Landed.NO;
+            return io.submit(() -> taken.compareAndSet(false, true) && write.getAsBoolean())
+                .get(wait.toMillis(), TimeUnit.MILLISECONDS) ? Landed.YES : Landed.NO;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             LOGGER.warn("[DungeonTrain] tribute room: interrupted waiting for a save");
-            return Landed.UNKNOWN;
+            return givenUp(taken);
         } catch (TimeoutException e) {
-            LOGGER.warn("[DungeonTrain] tribute room: a save did not finish in {} s", FLUSH_TIMEOUT_SECONDS);
-            return Landed.UNKNOWN;
+            Landed landed = givenUp(taken);
+            LOGGER.warn("[DungeonTrain] tribute room: a save did not {} in {} ms", landed == Landed.NO ? "start" : "finish", wait.toMillis());
+            return landed;
         } catch (ExecutionException e) {
             LOGGER.warn("[DungeonTrain] tribute room: a save failed: {}", String.valueOf(e.getCause()));
             return Landed.NO;
         }
     }
 
+    private static Landed givenUp(AtomicBoolean taken) {
+        return taken.compareAndSet(false, true) ? Landed.NO : Landed.UNKNOWN;
+    }
+
     /**
-     * Write {@code blob}, folded onto the newest room queued or on disk, now. IO thread. An older save still
-     * queued for the file is already inside it, so that one must not be written over it afterwards.
+     * Write {@code blob}, folded onto the newest room queued or on disk, now, and keep it for the next fold. IO
+     * thread. An older save still queued for the file is already inside it, so that one must not be written over
+     * it afterwards.
      */
     static boolean saveOver(TributeRoomBlob blob) {
-        if (!TributeRoomKeys.isKey(blob.difficulty())) return false;
-        Path file = fileFor(blob.owner(), blob.difficulty());
+        return TributeRoomKeys.isKey(blob.difficulty()) && saveOver(fileFor(blob.owner(), blob.difficulty()), blob);
+    }
+
+    static boolean saveOver(Path file, TributeRoomBlob blob) {
         TributeRoomBlob queued = PENDING.put(file, blob);
         boolean ok = false;
         try {
             ok = write(file, blob);
+            if (ok) BASES.wrote(file, blob);
         } finally {
             PENDING.remove(file, blob);
             if (!ok && queued != null) PENDING.putIfAbsent(file, queued);
@@ -310,12 +400,14 @@ public final class TributeRoomStore {
     }
 
     /** Atomic: a crash mid-write leaves the old file. IO thread. */
-    private static boolean write(Path file, TributeRoomBlob blob) {
+    static boolean write(Path file, TributeRoomBlob blob) {
+        BASES.forget(file);
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.createDirectories(file.getParent());
             NbtIo.writeCompressed(blob.encode(), tmp);
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            NAMES.put(file, blob.ownerName());
             return true;
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] tribute room: could not save {}'s room to {}: {}", blob.ownerName(), file, e.toString());

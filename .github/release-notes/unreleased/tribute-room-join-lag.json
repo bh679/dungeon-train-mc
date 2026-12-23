@@ -1,0 +1,18 @@
+{
+  "id": "tribute-room-join-lag",
+  "version": "0.2734.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Tribute room lag fix",
+  "summary": "Tribute rooms make the game stutter less as they join the train.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

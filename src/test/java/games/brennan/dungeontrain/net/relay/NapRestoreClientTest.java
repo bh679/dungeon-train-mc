@@ -81,14 +81,14 @@ final class NapRestoreClientTest {
         yesDoc.addProperty("id", "nr_0a1b2c3d4e5f");
         yesDoc.addProperty("nonce", "a".repeat(32));
         String yes = SignedRelayDocTestSupport.answer(keys, "nap-restore-claim", BARE, NOW + 60_000, yesDoc).toString();
-        assertTrue(NapRestoreClient.claimAccepted(yes, sent, NOW, keys.getPublic()));
+        assertTrue(NapRestoreClient.CLAIM.accepted(yes, sent, NOW, keys.getPublic()));
 
         JsonObject otherNonce = sent.deepCopy();
         otherNonce.addProperty("nonce", "b".repeat(32));
-        assertFalse(NapRestoreClient.claimAccepted(yes, otherNonce, NOW, keys.getPublic()));
+        assertFalse(NapRestoreClient.CLAIM.accepted(yes, otherNonce, NOW, keys.getPublic()));
         String inventoryKind = SignedRelayDocTestSupport.answer(keys, "restore-claim", BARE, NOW + 60_000, yesDoc).toString();
-        assertFalse(NapRestoreClient.claimAccepted(inventoryKind, sent, NOW, keys.getPublic()));
-        assertFalse(NapRestoreClient.claimAccepted("{\"ok\":true,\"first\":false,\"reason\":\"claimed\"}", sent, NOW, keys.getPublic()));
+        assertFalse(NapRestoreClient.CLAIM.accepted(inventoryKind, sent, NOW, keys.getPublic()));
+        assertFalse(NapRestoreClient.CLAIM.accepted("{\"ok\":true,\"first\":false,\"reason\":\"claimed\"}", sent, NOW, keys.getPublic()));
     }
 
     @Test

@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.client.loadingnews;
 
 import games.brennan.dungeontrain.client.version.compare.FullSemver;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,5 +55,20 @@ class PlayedVersionsTest {
         Path file = dir.resolve(PlayedVersions.FILE_NAME);
         Files.writeString(file, "{ not json");
         assertEquals(Optional.empty(), new PlayedVersions(file).state().current());
+    }
+
+    @Test
+    @DisplayName("A queued save is remembered at once, and saves run out of order still end on the newest")
+    void queuedSaves_endOnTheNewest() {
+        Path file = dir.resolve(PlayedVersions.FILE_NAME);
+        Deque<Runnable> queue = new ArrayDeque<>();
+        PlayedVersions p = new PlayedVersions(file, queue::add);
+        p.launch(A);
+        p.markSeen(1);
+        p.markSeen(2);
+        assertEquals(2, p.state().seen());
+        assertEquals(0, new PlayedVersions(file).state().seen()); // only the launch is on disk so far
+        while (!queue.isEmpty()) queue.removeLast().run();
+        assertEquals(2, new PlayedVersions(file).state().seen());
     }
 }

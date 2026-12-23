@@ -149,4 +149,68 @@ class TributeRoomLiveEditsTest {
             TributeRoomLiveEdits.inOrder(() -> false, () -> { throw new AssertionError("the room was written first"); }));
         assertEquals(TributeRoomStore.Landed.YES, TributeRoomLiveEdits.inOrder(() -> true, () -> TributeRoomStore.Landed.YES));
     }
+
+    /** What a fold gave when it copied the whole room, twice. */
+    private static CompoundTag copyingFold(CompoundTag base, CompoundTag delta) {
+        CompoundTag cellsOnly = delta.copy();
+        cellsOnly.remove("ents");
+        CompoundTag out = base.copy();
+        out.put("cells", games.brennan.dungeontrain.train.CarriageBlockSnapshot.applyDeltaCells(base, cellsOnly).getList("cells", Tag.TAG_COMPOUND));
+        return out;
+    }
+
+    @Test
+    void aFoldThatSharesGivesWhatOneThatCopiesDidAndChangesNeitherTag() {
+        CompoundTag delta = new CompoundTag();
+        ListTag set = new ListTag();
+        set.add(cell(1, 0, 0, "minecraft:glowstone"));
+        set.add(cell(8, 6, 8, "minecraft:chest"));
+        set.add(cell(8, 6, 8, "minecraft:barrel"));
+        delta.put("set", set);
+        ListTag del = new ListTag();
+        del.add(new IntArrayTag(new int[]{0, 0, 0}));
+        del.add(new IntArrayTag(new int[]{5, 5, 5}));
+        delta.put("del", del);
+        delta.put("ents", new ListTag());
+        CompoundTag base = base(), baseWas = base.copy(), deltaWas = delta.copy();
+        CompoundTag out = TributeRoomLiveEdits.fold(base, delta);
+        assertEquals(copyingFold(base, delta), out);
+        assertEquals(copyingFold(out, new CompoundTag()), TributeRoomLiveEdits.fold(out, new CompoundTag()));
+        assertEquals(baseWas, base);
+        assertEquals(deltaWas, delta);
+        // The next save's fold must not reach back into this one's.
+        CompoundTag next = new CompoundTag();
+        ListTag gone = new ListTag();
+        gone.add(new IntArrayTag(new int[]{8, 6, 8}));
+        next.put("del", gone);
+        CompoundTag outWas = out.copy();
+        TributeRoomLiveEdits.fold(out, next);
+        assertEquals(outWas, out);
+    }
+
+    @Test
+    void anAppleBuiltIntoTheRoomIsNeverSaved() {
+        CompoundTag chest = cell(2, 1, 3, "minecraft:chest");
+        ListTag items = new ListTag();
+        for (String id : new String[]{"dungeontrain:cosmic_apple", "minecraft:apple"}) {
+            CompoundTag item = new CompoundTag();
+            item.putString("id", id);
+            items.add(item);
+        }
+        CompoundTag be = new CompoundTag();
+        be.put("Items", items);
+        chest.put("b", be);
+        CompoundTag delta = new CompoundTag();
+        ListTag set = new ListTag();
+        set.add(chest);
+        delta.put("set", set);
+        TributeRoomBlob room = new TributeRoomBlob("a", "Ash", base(), 1, 1L, "hard");
+        String saved = room.saved(TributeRoomLiveEdits.fold(room.snapshot(), delta), "Ash", 2L, "hard").encode().toString();
+        assertFalse(saved.contains("cosmic_apple"));
+        assertTrue(saved.contains("minecraft:apple"));
+        // Nor one put into a copy of a room already checked.
+        CompoundTag tampered = TributeRoomLiveEdits.fold(room.snapshot(), new CompoundTag()).copy();
+        tampered.getList("cells", Tag.TAG_COMPOUND).add(chest.copy());
+        assertFalse(room.withSnapshot(tampered).encode().toString().contains("cosmic_apple"));
+    }
 }

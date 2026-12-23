@@ -9,8 +9,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,5 +74,20 @@ class LoseAllOnDeathTest {
             "items added since the note are not from before");
         assertEquals(Optional.empty(), LoseAllOnDeath.playedBeforeNow(Optional.of(false), false, false, false));
         assertEquals(Optional.empty(), LoseAllOnDeath.playedBeforeNow(Optional.of(true), false, false, false), "never unset");
+    }
+
+    @Test
+    @DisplayName("A room visit is left to the server thread, player lookup included")
+    void visitIsNotedOnTheServerThread() {
+        List<Runnable> serverTasks = new ArrayList<>();
+        AtomicInteger lookups = new AtomicInteger();
+        LoseAllOnDeath.noteVisit(serverTasks::add, () -> {
+            lookups.incrementAndGet();
+            return null;
+        });
+        assertEquals(1, serverTasks.size(), "queued at once");
+        assertEquals(0, lookups.get(), "nothing of the server's is read by the caller");
+        serverTasks.forEach(Runnable::run);
+        assertEquals(1, lookups.get(), "a player who has left by then is no trouble");
     }
 }

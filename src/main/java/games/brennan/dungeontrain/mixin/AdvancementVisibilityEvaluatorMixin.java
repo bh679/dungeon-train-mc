@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AdvancementVisibilityRule;
 import games.brennan.dungeontrain.advancement.BandAdvancements;
+import games.brennan.dungeontrain.advancement.EarlierPhotoTiles;
 import games.brennan.dungeontrain.advancement.TabGateways;
 import games.brennan.dungeontrain.advancement.TotemReveal;
 import net.minecraft.advancements.AdvancementNode;
@@ -65,6 +66,9 @@ import java.util.function.Predicate;
  * is held — see
  * {@link games.brennan.dungeontrain.advancement.AdvancementVisibilityRule}.</p>
  *
+ * <p>One exception comes before all of that: a photo advancement stays visible while the player keeps
+ * photos of it from before a reset ({@link EarlierPhotoTiles}).</p>
+ *
  * <p>This only decides whether a node is <em>sent</em> to the client at all —
  * it says nothing about where it's drawn once there. An earned node whose
  * real parent got hidden by this rule needs its synced tree connection
@@ -87,6 +91,8 @@ public abstract class AdvancementVisibilityEvaluatorMixin {
         ResourceLocation id = node.holder().id();
         if (!DungeonTrain.MOD_ID.equals(id.getNamespace())) return original;
         if (!BandAdvancements.isFrontierTab(id.getPath())) return original;
+        // Photos from before a reset keep their advancement in sight until it is earned again.
+        if (EarlierPhotoTiles.isShown(id)) return true;
         // Per-advancement mode from the advancement editor; with none set, the frontier rule
         // (hidden until parent) for a child and vanilla's own answer for a tab head.
         return AdvancementVisibilityRule.isVisible(node, AdvancementNode::parent, isDoneTest,

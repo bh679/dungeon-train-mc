@@ -81,15 +81,13 @@ final class EnchiridionAdvancementsTest {
     }
 
     @Test
-    @DisplayName("books and photos stay out of the burrito by default; the editor's settings decide both lists")
+    @DisplayName("books and photos stay out of the burrito by default; a reset clears them either way")
     void outsideTheBurrito() {
         for (String path : List.of("dungeon_train/taking_notes",
                 "dungeon_train/nothing_but_books", "enchiridion/say_cheese", "enchiridion/photo_stacks")) {
             Boolean required = TabGateways.layout().burrito().get(rl(path).toString());
             assertEquals(required != null && required, CompletionistAdvancement.isRequiredId(rl(path), Set.of(), true), path);
-            Boolean reset = TabGateways.layout().startAgainReset().get(rl(path).toString());
-            boolean wiped = reset != null ? reset : CompletionistAdvancement.isRequiredId(rl(path), Set.of(), true);
-            assertEquals(wiped, StartAgainAdvancement.isWiped(rl(path), CompletionistAdvancement.isRequiredId(rl(path), Set.of(), true)), path);
+            assertTrue(StartAgainAdvancement.isWiped(rl(path), false, true), path + ": its tab counts, so a reset clears it");
         }
     }
 

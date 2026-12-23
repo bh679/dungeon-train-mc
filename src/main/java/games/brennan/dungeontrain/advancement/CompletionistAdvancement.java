@@ -90,8 +90,7 @@ public final class CompletionistAdvancement {
 
     /**
      * Does {@code holder} count towards the capstone? The one definition of the required set, shared
-     * with {@link StartAgainAdvancement}'s wipe, which clears exactly these (plus the capstone) and
-     * leaves everything else earned.
+     * with {@link StartAgainAdvancement}'s wipe, which clears these and the rest of the tabs they stand for.
      *
      * @param notRequired the relay's live {@code notRequired} set ({@link AdvancementRequirementOverrides#notRequired()})
      */

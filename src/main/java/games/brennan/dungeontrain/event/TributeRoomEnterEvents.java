@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.net.TributeRoomReportPacket;
 import games.brennan.dungeontrain.portal.tribute.TributeMainScreen;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomBlob;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomPlacement;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomStore;
 import net.minecraft.server.MinecraftServer;
@@ -57,7 +58,11 @@ public final class TributeRoomEnterEvents {
             return;
         }
         MinecraftServer server = level.getServer();
-        TributeRoomStore.loadByOwnerAsync(standing.owner(), standing.key()).whenComplete((blob, error) -> server.execute(() -> {
+        // Their own room stays in memory, ready for what they build in it.
+        var room = TributeRoomLiveEdits.isOwner(level, player, standing)
+            ? TributeRoomStore.loadToEditAsync(standing.owner(), standing.key())
+            : TributeRoomStore.loadByOwnerAsync(standing.owner(), standing.key());
+        room.whenComplete((blob, error) -> server.execute(() -> {
             if (error != null || blob == null || blob.isEmpty() || player.hasDisconnected() || player.level() != level) return;
             TributeRoomRegistry.Standing now = TributeRoomRegistry.at(level.dimension(), player.blockPosition());
             if (now == null || !now.room().equals(standing.room())) return;
