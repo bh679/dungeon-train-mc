@@ -51,7 +51,7 @@ class ChangelogPlayerTest {
         p.next(0);
         assertEquals(-1, p.page(0));
         assertFalse(p.paused());
-        assertEquals(3, p.pagesDone(0));
+        assertEquals(3, p.pagesShown(0));
         assertEquals(0, p.endedAt());
     }
 
@@ -66,17 +66,36 @@ class ChangelogPlayerTest {
     }
 
     @Test
-    @DisplayName("Seen counts pages stepped past; stepping back never un-sees")
-    void seen_forwardOnly() {
+    @DisplayName("The page on screen counts as shown at once; stepping back never un-shows")
+    void shown_forwardOnly() {
         ChangelogPlayer p = player(false);
-        p.next(0);
-        p.next(0);
-        assertEquals(2, p.pagesDone(0));
+        assertEquals(1, p.pagesShown(0));
+        assertEquals(2, p.pagesShown(1000));
+        p.next(1000);
+        assertEquals(3, p.pagesShown(1000));
+        p.prev(1000);
+        p.prev(1000);
+        assertEquals(3, p.pagesShown(1000));
+    }
+
+    @Test
+    @DisplayName("In Only, stepping back from the first page to the last doesn't count the pages skipped over")
+    void shown_wrapBackDoesNotCount() {
+        ChangelogPlayer p = player(true);
         p.prev(0);
-        p.prev(0);
-        assertEquals(2, p.pagesDone(0));
-        p.resume(0);               // auto from page 0: nothing more done yet
-        assertEquals(2, p.pagesDone(500));
-        assertEquals(3, p.pagesDone(3000));
+        assertEquals(2, p.page(0));
+        assertEquals(1, p.pagesShown(0));
+        p.resume(0);
+        assertEquals(1, p.pagesShown(5000));
+    }
+
+    @Test
+    @DisplayName("The end of a change is the end of its last page")
+    void endOfPages_lastPage() {
+        ChangelogPlayer p = player(false);
+        assertEquals(1000, p.endOfPages(500, 0));
+        assertEquals(3000, p.endOfPages(500, 2));
+        assertEquals(3000, p.endOfPages(1500, 2));
+        assertEquals(9000, p.endOfPages(9000, 2)); // already ended
     }
 }

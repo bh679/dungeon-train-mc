@@ -75,11 +75,47 @@ class ChangelogPickTest {
     }
 
     @Test
-    @DisplayName("Only loops the whole range from the start, even once it has all been seen")
-    void only_loopsWholeRange() {
+    @DisplayName("Only starts with the unseen changes, then the ones already shown, numbered by their real place")
+    void only_unseenFirst() {
+        ChangelogPick p = ChangelogPick.pick(LoadingChangelogMode.ONLY, LEDGER, played(10, 2), v(30)).orElseThrow();
+        assertEquals(List.of("e", "c", "d"), ids(p));
+        assertTrue(p.loop());
+        assertEquals(List.of(3, 1, 2), List.of(p.numberOf(0), p.numberOf(1), p.numberOf(2)));
+        assertEquals(3, p.seenAfter(1));
+        assertEquals(3, p.seenAfter(3));
+    }
+
+    @Test
+    @DisplayName("Only loops the whole range from the top once it has all been seen")
+    void only_allSeen_loopsWholeRange() {
         ChangelogPick p = ChangelogPick.pick(LoadingChangelogMode.ONLY, LEDGER, played(10, 3), v(30)).orElseThrow();
         assertEquals(List.of("c", "d", "e"), ids(p));
-        assertTrue(p.loop());
+    }
+
+    @Test
+    @DisplayName("After an update only what is new since the version just played shows; older unseen changes are gone")
+    void update_dropsUnseen() {
+        PlayedVersions.State before = new PlayedVersions.State(Optional.of(v(20)), Optional.of(v(5)), 1);
+        ChangelogPick p = ChangelogPick.pick(LoadingChangelogMode.ON, LEDGER, before.onLaunch(v(30)), v(30)).orElseThrow();
+        assertEquals(List.of("d", "e"), ids(p));
+    }
+
+    @Test
+    @DisplayName("Default is Off until every story has been read twice, then On; the other settings stay as they are")
+    void default_resolves() {
+        assertEquals(LoadingChangelogMode.OFF, LoadingChangelogMode.DEFAULT.resolve(false));
+        assertEquals(LoadingChangelogMode.ON, LoadingChangelogMode.DEFAULT.resolve(true));
+        assertEquals(LoadingChangelogMode.OFF, LoadingChangelogMode.OFF.resolve(true));
+        assertEquals(LoadingChangelogMode.ONLY, LoadingChangelogMode.ONLY.resolve(false));
+    }
+
+    @Test
+    @DisplayName("An old saved Off becomes Default once; a later Off, On and Only are kept")
+    void oldOff_movesOnce() {
+        assertEquals(LoadingChangelogMode.DEFAULT, LoadingChangelogMode.OFF.movedToDefault(false));
+        assertEquals(LoadingChangelogMode.OFF, LoadingChangelogMode.OFF.movedToDefault(true));
+        assertEquals(LoadingChangelogMode.ON, LoadingChangelogMode.ON.movedToDefault(false));
+        assertEquals(LoadingChangelogMode.ONLY, LoadingChangelogMode.ONLY.movedToDefault(false));
     }
 
     @Test
@@ -119,12 +155,16 @@ class ChangelogPickTest {
     }
 
     @Test
-    @DisplayName("A change counts as seen only once its last page has had its time")
-    void entriesDone_waitsForLastPage() {
+    @DisplayName("A change counts as shown from its first page, and is held to its last")
+    void entriesShown_fromFirstPage() {
         int[] owners = {0, 0, 1, 2, 2};
-        assertEquals(0, LoadingChangelog.entriesDone(1, owners, 3));
-        assertEquals(1, LoadingChangelog.entriesDone(2, owners, 3));
-        assertEquals(2, LoadingChangelog.entriesDone(4, owners, 3));
-        assertEquals(3, LoadingChangelog.entriesDone(5, owners, 3));
+        assertEquals(0, LoadingChangelog.entriesShown(0, owners));
+        assertEquals(1, LoadingChangelog.entriesShown(1, owners));
+        assertEquals(1, LoadingChangelog.entriesShown(2, owners));
+        assertEquals(2, LoadingChangelog.entriesShown(3, owners));
+        assertEquals(3, LoadingChangelog.entriesShown(4, owners));
+        assertEquals(1, LoadingChangelog.lastPageOf(0, owners));
+        assertEquals(2, LoadingChangelog.lastPageOf(2, owners));
+        assertEquals(4, LoadingChangelog.lastPageOf(3, owners));
     }
 }

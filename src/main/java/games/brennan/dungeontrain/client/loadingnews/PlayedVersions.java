@@ -22,8 +22,8 @@ import java.util.concurrent.Executor;
  *
  * <pre>{ "current": "0.2676.0", "previous": "0.2665.0", "seen": 3 }</pre>
  *
- * <p>{@code seen} is how many of those changes have already had their full time on a loading
- * screen, for the {@code ON} mode. A new version moves {@code current} to {@code previous} and
+ * <p>{@code seen} is how many of those changes have already been on a loading screen, so the next
+ * one starts with the first unseen change. A new version moves {@code current} to {@code previous} and
  * starts {@code seen} again from 0.</p>
  *
  * <p>Never throws: an unreadable file reads as a first run and a failed write is logged, keeping the
