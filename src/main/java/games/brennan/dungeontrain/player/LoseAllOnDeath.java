@@ -8,10 +8,12 @@ import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeonperks.perks.effects.alchemist.PocketBrewing;
 import games.brennan.enderchestpersistence.EnderChestStore;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
@@ -20,6 +22,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.function.Supplier;
 
 /**
  * Where perks are on, a death takes everything: the only things that last from one life to the next are
@@ -39,7 +43,10 @@ public final class LoseAllOnDeath {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** The chest slot each player has stood in their tribute room with, this session. */
+    /**
+     * The chest slot each player has stood in their tribute room with, this session. Written on the server thread;
+     * the new-run warning reads it from the client's.
+     */
     private static final Map<UUID, String> VISITED = new ConcurrentHashMap<>();
 
     private LoseAllOnDeath() {}
@@ -99,8 +106,24 @@ public final class LoseAllOnDeath {
         return !stored.get() && fromThisChest ? Optional.of(true) : Optional.empty();
     }
 
-    /** {@code player} sees their tribute room around them: they can save what is in this chest. */
-    public static void visitedTributeRoom(ServerPlayer player) {
+    /**
+     * The player {@code id} sees their tribute room around them. From any thread: the server thread notes it, and
+     * whatever it is asked afterwards (the new run's wipe) sees the visit.
+     */
+    public static void noteVisit(MinecraftServer server, UUID id) {
+        noteVisit(server, () -> server.getPlayerList().getPlayer(id));
+    }
+
+    /** {@link #noteVisit(MinecraftServer, UUID)}, with {@code player} looked up on {@code serverThread} only. */
+    static void noteVisit(Executor serverThread, Supplier<@Nullable ServerPlayer> player) {
+        serverThread.execute(() -> {
+            ServerPlayer visitor = player.get();
+            if (visitor != null) visitedTributeRoom(visitor);
+        });
+    }
+
+    /** {@code player} sees their tribute room around them: they can save what is in this chest. Server thread. */
+    private static void visitedTributeRoom(ServerPlayer player) {
         VISITED.put(player.getUUID(), EnderChestLockBridge.effectiveSlotKey(player));
     }
 
