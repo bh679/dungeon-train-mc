@@ -1,0 +1,16 @@
+{
+  "id": "holy-senity-recipe",
+  "version": "0.2711.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Holy Senity recipe",
+  "summary": "The recipe book now shows exactly what Holy Senity needs in its corners: one Feather Totem, one Boom Totem, one Fire Totem and one curse totem. You can still place the corners in any order.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
