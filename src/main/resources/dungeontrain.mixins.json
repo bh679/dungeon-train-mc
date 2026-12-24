@@ -110,6 +110,7 @@
     "MinecraftServerAutosaveFlagMixin",
     "ServerLoopHeartbeatMixin",
     "LevelStorageAccessAsyncLevelDataMixin",
+    "NbtIoWholeFileWriteMixin",
     "ServerLevelAutosavePhasesMixin",
     "SavedDataAutosaveTimingMixin",
     "MultiNoiseBiomeSourceMixin",
