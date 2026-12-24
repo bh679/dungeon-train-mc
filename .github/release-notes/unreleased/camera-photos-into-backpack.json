@@ -1,0 +1,16 @@
+{
+  "id": "camera-photos-into-backpack",
+  "version": "0.2790.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Photos go in your backpack",
+  "summary": "When your inventory is full, a new photo goes into a free backpack slot. With no room at all, it waits at your feet.",
+  "highlights": [],
+  "pr": 3717,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
