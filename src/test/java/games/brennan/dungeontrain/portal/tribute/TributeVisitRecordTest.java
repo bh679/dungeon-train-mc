@@ -270,6 +270,52 @@ class TributeVisitRecordTest {
         assertEquals(2, count(all, Items.DIAMOND));
     }
 
+    // ---- a visit that ended, and its room's save ----
+
+    private static TributeVisitSave save(boolean landed) {
+        TributeRoomBlob base = new TributeRoomBlob("abc", "B", snapshot(cell(0, 0, 0, "stone")), 4, 10L, "hard");
+        return TributeVisitSave.of(landed, base, base.saved(snapshot(cell(0, 0, 0, "stone"), cell(1, 0, 0, "chest")), "B", 20L, "hard"));
+    }
+
+    @Test
+    void aSaveThatLandedLeavesNoRecord(@TempDir Path dir) {
+        TributeVisitRecordStore store = new TributeVisitRecordStore(dir);
+        TributeVisitRecord last = record("", new ListTag(), new ListTag());
+        assertTrue(store.write(last));
+        TributeVisitCheckpoints.settle(store, PLAYER, last, save(true));
+        assertFalse(store.hasAny(PLAYER));
+
+        assertTrue(store.write(last));
+        TributeVisitCheckpoints.settle(store, PLAYER, last, TributeVisitSave.NOTHING);
+        assertFalse(store.hasAny(PLAYER), "nothing to save is not a failed save");
+    }
+
+    @Test
+    void aSaveThatFailedLeavesTheRoomAloneInARecord(@TempDir Path dir) {
+        TributeVisitRecordStore store = new TributeVisitRecordStore(dir);
+        TributeVisitRecord last = record("", chestOf(0, new ItemStack(Items.DIAMOND)), new ListTag());
+        assertTrue(store.write(last));
+        TributeVisitSave failed = save(false);
+
+        TributeVisitCheckpoints.settle(store, PLAYER, last, failed);
+        TributeVisitRecord kept = store.read(PLAYER, "hard").orElseThrow();
+        assertTrue(kept.roomOnly());
+        assertFalse(last.roomOnly());
+        assertTrue(kept.chest().isEmpty(), "what they carried and kept is theirs already: none of it is in the record");
+        assertTrue(kept.carried().isEmpty());
+        TributeRoomBlob back = TributeVisitRoom.restored(kept.room(), Optional.of(failed.base()), 30L).orElseThrow();
+        assertEquals(5, back.revision());
+        assertEquals(blocks(failed.room().snapshot()), blocks(back.snapshot()));
+        assertTrue(TributeVisitRoom.restored(kept.room(), Optional.of(back), 40L).isEmpty(), "once written, there is nothing left to do");
+    }
+
+    @Test
+    void aFailedSaveWithNoRecordBeforeItStillKeepsTheRoom(@TempDir Path dir) {
+        TributeVisitRecordStore store = new TributeVisitRecordStore(dir);
+        TributeVisitCheckpoints.settle(store, PLAYER, null, save(false));
+        assertTrue(store.read(PLAYER, "hard").orElseThrow().roomOnly());
+    }
+
     // ---- the store ----
 
     @Test

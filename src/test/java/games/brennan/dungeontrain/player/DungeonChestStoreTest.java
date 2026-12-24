@@ -150,6 +150,60 @@ class DungeonChestStoreTest {
         assertTrue(Files.exists(dir.resolve(player + ".dat.corrupt")));
     }
 
+    @Test
+    void aSecondDamagedFileLeavesTheFirstCopyAlone(@TempDir Path dir) throws IOException {
+        DungeonChestStore store = new DungeonChestStore(dir);
+        UUID player = UUID.randomUUID();
+        Files.writeString(store.file(player), "first");
+        assertTrue(isEmpty(store.load(player, "normal", registries)));
+        Files.writeString(store.file(player), "second");
+        assertTrue(isEmpty(store.load(player, "normal", registries)));
+        assertEquals("first", Files.readString(dir.resolve(player + ".dat.corrupt")));
+        assertEquals("second", Files.readString(dir.resolve(player + ".dat.corrupt-2")));
+    }
+
+    @Test
+    void aFileThatCannotBeReadIsNotShownEmptyNorWrittenOver(@TempDir Path dir) throws IOException {
+        UUID player = UUID.randomUUID();
+        new DungeonChestStore(dir).save(player, "normal", chest(), registries);
+        DungeonChestStore store = new DungeonChestStore(dir);
+        Path file = store.file(player);
+        org.junit.jupiter.api.Assumptions.assumeTrue(lock(file));
+        try {
+            assertEquals(null, store.tryLoad(player, "normal", registries));
+            // Someone only looking sees nothing kept, and nothing is written from that.
+            assertTrue(isEmpty(store.load(player, "normal", registries)));
+            store.stage(player, "hard", holding(4, new ItemStack(Items.STICK), 0), registries);
+            assertFalse(store.flush(player));
+            assertFalse(store.flushRemovals(player, registries));
+            assertFalse(store.clearTest(player, registries));
+            assertTrue(store.hasStaged(player));
+        } finally {
+            unlock(file);
+        }
+        assertFalse(Files.exists(dir.resolve(player + ".dat.corrupt")));
+        assertChest(new DungeonChestStore(dir).load(player, "normal", registries));
+        // Readable again: the waiting chest is written beside the one that was there all along.
+        assertTrue(store.flush(player));
+        DungeonChestStore fresh = new DungeonChestStore(dir);
+        assertChest(fresh.load(player, "normal", registries));
+        assertTrue(fresh.load(player, "hard", registries).items().get(4).is(Items.STICK));
+    }
+
+    /** Take away every permission, as a program holding the file would; false where the disk can't (Windows, root). */
+    private static boolean lock(Path file) throws IOException {
+        try {
+            Files.setPosixFilePermissions(file, java.util.Set.of());
+        } catch (UnsupportedOperationException e) {
+            return false;
+        }
+        return !Files.isReadable(file);
+    }
+
+    private static void unlock(Path file) throws IOException {
+        Files.setPosixFilePermissions(file, java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--"));
+    }
+
     private static DungeonChestStore.Chest holding(int slot, ItemStack stack, long emeralds) {
         List<ItemStack> out = new ArrayList<>(DungeonChestStore.Chest.empty().items());
         out.set(slot, stack);

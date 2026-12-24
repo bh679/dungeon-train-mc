@@ -51743,6 +51743,88 @@
       "released": true,
       "released_in": "v0.2753.0",
       "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "chest-safety-update",
+      "version": "0.2758.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Chest safety improvement",
+      "summary": "A small improvement to how your chests are kept safe.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "client-freezes-slow-drives",
+      "version": "0.2757.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "compatibility"
+      ],
+      "title": "Fewer freezes on slow drives",
+      "summary": "The game no longer stops for a moment on slow drives while you play, and the first TV you see on the train no longer causes a hitch. Smoother with JourneyMap installed too.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3683,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "cosmic-apple-nap-fix",
+      "version": "0.2759.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Cosmic Apple fix",
+      "summary": "Cosmic Apples keep turning up as they should after a nap.",
+      "highlights": [],
+      "pr": 3685,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "performance-fix-small-4",
+      "version": "0.2755.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "A small performance improvement.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "tribute-room-fix-owner",
+      "version": "0.2756.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room fix.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
     }
   ]
 }

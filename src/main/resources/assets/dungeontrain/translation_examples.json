@@ -17429,6 +17429,14 @@
       ]
     }
   },
+  "chat.dungeontrain.live.also_on": {
+    "1": {
+      "label": "the clickable TikTok logo, shown as a small icon, not a word",
+      "examples": [
+        "[TikTok]"
+      ]
+    }
+  },
   "advancements.dungeontrain.enchiridion.prime_time.description": {
     "1": {
       "label": "minutes, from the requirement",
