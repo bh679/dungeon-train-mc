@@ -1,6 +1,6 @@
 {
   "id": "fewer-freezes-village-data-and-moves",
-  "version": "0.2775.0",
+  "version": "0.2776.0",
   "type": "perf",
   "tags": [
     "performance"
