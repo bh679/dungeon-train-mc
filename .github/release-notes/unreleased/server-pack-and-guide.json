@@ -1,0 +1,21 @@
+{
+  "id": "server-pack-and-guide",
+  "version": "0.2793.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer"
+  ],
+  "title": "Server pack for dedicated servers",
+  "summary": "Running your own Dungeon Train server is now a download and one installer. Every release comes with a server pack that sets up the right mods at the right versions, and there is a guide for server owners.",
+  "highlights": [
+    "Server pack on every release: unzip, run the installer, start the server",
+    "Run the installer again on a newer pack to update; your world and settings are left alone",
+    "Server guide covers ports, settings, updating, and how to keep runs Ranked"
+  ],
+  "pr": 3722,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
