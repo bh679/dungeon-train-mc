@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The shared budget behind both exhausted-window pool refreshes
- * ({@link NarrativeBookEvents#claimRefreshSlot(long)}).
+ * ({@link PendingBookPicker#claimRefreshSlot(long)}).
  *
  * <p>The bug this guards: the post-serve prefetch was ungated, so once a player's window was
  * exhausted every book pickup fired a relay request — measured at roughly one per second against a
@@ -28,24 +28,24 @@ class SharedBookRefreshThrottleTest {
     @Test
     @DisplayName("one refresh per retry window, however many callers ask")
     void throttlesToOnePerWindow() {
-        assertTrue(NarrativeBookEvents.claimRefreshSlot(T0),
+        assertTrue(PendingBookPicker.claimRefreshSlot(T0),
             "the first claim in a window must be granted — otherwise an exhausted pool never refreshes");
 
         // The burst that caused this: pickups arriving a second apart, each wanting a fetch.
-        assertFalse(NarrativeBookEvents.claimRefreshSlot(T0 + 1));
-        assertFalse(NarrativeBookEvents.claimRefreshSlot(T0 + 1_000));
-        assertFalse(NarrativeBookEvents.claimRefreshSlot(T0 + 5_000));
+        assertFalse(PendingBookPicker.claimRefreshSlot(T0 + 1));
+        assertFalse(PendingBookPicker.claimRefreshSlot(T0 + 1_000));
+        assertFalse(PendingBookPicker.claimRefreshSlot(T0 + 5_000));
 
         // Exactly on the boundary is still inside the window — the comparison is <=.
-        assertFalse(NarrativeBookEvents.claimRefreshSlot(T0 + RETRY_MS));
+        assertFalse(PendingBookPicker.claimRefreshSlot(T0 + RETRY_MS));
 
         // One millisecond past it, the next fetch is allowed.
-        assertTrue(NarrativeBookEvents.claimRefreshSlot(T0 + RETRY_MS + 1));
+        assertTrue(PendingBookPicker.claimRefreshSlot(T0 + RETRY_MS + 1));
 
         // And the window restarts from THAT claim, not from T0 — otherwise a steady stream of
         // pickups would drift back toward one fetch per pickup.
-        assertFalse(NarrativeBookEvents.claimRefreshSlot(T0 + RETRY_MS + 2));
-        assertFalse(NarrativeBookEvents.claimRefreshSlot(T0 + (2 * RETRY_MS) + 1));
-        assertTrue(NarrativeBookEvents.claimRefreshSlot(T0 + (2 * RETRY_MS) + 2));
+        assertFalse(PendingBookPicker.claimRefreshSlot(T0 + RETRY_MS + 2));
+        assertFalse(PendingBookPicker.claimRefreshSlot(T0 + (2 * RETRY_MS) + 1));
+        assertTrue(PendingBookPicker.claimRefreshSlot(T0 + (2 * RETRY_MS) + 2));
     }
 }
