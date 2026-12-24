@@ -1,0 +1,21 @@
+{
+  "id": "progress-follows-you",
+  "version": "0.2809.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer",
+    "advancements"
+  ],
+  "title": "Your advancements follow you",
+  "summary": "Advancements you earn in your own worlds now come with you when you join a server, a friend's world or play on another computer.",
+  "highlights": [
+    "They arrive about 30 seconds after you join, with a chat message saying how many were added",
+    "Needs the internet setting turned on"
+  ],
+  "pr": 3741,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
