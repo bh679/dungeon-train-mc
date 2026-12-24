@@ -29,6 +29,8 @@ public final class LiveChatRules {
     public static final String PREFIX_KEY = "chat.dungeontrain.live_chat.prefix";
     public static final String CONNECTED_KEY = "chat.dungeontrain.live_chat.connected";
     public static final String PATH_KEY = "chat.dungeontrain.live_chat.path";
+    /** The tip after a line sent by looking at a placed TV ({@link LiveTvLook}). */
+    public static final String WEAR_TV_TIP_KEY = "chat.dungeontrain.live_chat.wear_tv_tip";
     /** Longest line the bridge sends; the relay caps at the same length. */
     public static final int MAX_CONTENT = 500;
     /** Longest author name shown; anything longer is cut. */
@@ -54,12 +56,13 @@ public final class LiveChatRules {
     private LiveChatRules() {}
 
     /**
-     * In the chat: the switch is on, not Kid mode, and this client is either streaming or wearing a TV.
+     * In the chat: the switch is on, not Kid mode, and this client is streaming, wearing a TV, or looking
+     * at a placed TV that shows the stream ({@link LiveTvLook}).
      * A TV is in the room whether or not anyone is on air: TV wearers, Discord and the website keep
      * talking between streams, and a streamer with chat off only stops reading it.
      */
-    public static boolean granted(boolean setting, boolean kid, boolean streaming, boolean wearingTv) {
-        return setting && !kid && (streaming || wearingTv);
+    public static boolean granted(boolean setting, boolean kid, boolean streaming, boolean wearingTv, boolean lookingAtTv) {
+        return setting && !kid && (streaming || wearingTv || lookingAtTv);
     }
 
     /**
