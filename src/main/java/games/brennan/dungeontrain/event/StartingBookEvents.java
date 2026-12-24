@@ -813,6 +813,19 @@ public final class StartingBookEvents {
     }
 
     /**
+     * Drops {@code stack} at {@code player}'s feet as loot ({@link #markLootDrop}): a photo they had no room
+     * for, not one they threw away. Marked before it joins the level, which is when a drop is ignited.
+     */
+    public static void dropUnburnt(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        ItemEntity dropped = new ItemEntity(player.serverLevel(), player.getX(), player.getY() + 0.3, player.getZ(),
+                stack, 0, 0, 0);
+        markLootDrop(dropped);
+        dropped.setDefaultPickUpDelay();
+        player.serverLevel().addFreshEntity(dropped);
+    }
+
+    /**
      * Flag this life's starting book as burned and, the first time, tell the client
      * {@code the_far_start} is out of reach until the next life.
      */
