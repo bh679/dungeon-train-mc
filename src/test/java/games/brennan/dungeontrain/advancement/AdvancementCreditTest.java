@@ -37,8 +37,8 @@ class AdvancementCreditTest {
     @Test
     @DisplayName("live play counts every difficulty's profile; a perks test world only the test profile")
     void profiles() {
-        assertEquals(List.of("peaceful", "easy", "normal", "hard"), AdvancementCredit.profilesFor(false));
-        assertEquals(List.of(PerksGate.TEST_PROFILE), AdvancementCredit.profilesFor(true));
+        assertEquals(List.of("peaceful", "easy", "normal", "hard"), AdvancementCredit.profilesFor(null));
+        assertEquals(List.of(PerksGate.TEST_PROFILE), AdvancementCredit.profilesFor(PerksGate.TEST_PROFILE));
     }
 
     @Test

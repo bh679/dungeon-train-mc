@@ -8,7 +8,7 @@ The short version:
 1. Download the [server pack](https://github.com/bh679/dungeon-train-mc/releases/latest/download/dungeontrain-server-pack.zip) and unzip it into an empty folder.
 2. Run `install.sh` (macOS, Linux) or `install.bat` (Windows).
 3. Run `run.sh` or `run.bat`, accept the EULA in `eula.txt`, run it again.
-4. **Make nobody an operator** if you want runs to count as Ranked. Run the server from its console.
+4. Run the server from its console. An operator's own runs are Free Play, not Ranked.
 
 > **Servers are in Server Test for now.** Until server play has been tested enough, every world a
 > dedicated server runs is a Server Test world and nothing on it counts as Ranked. See
@@ -130,40 +130,47 @@ Test, so plan to start a new world then.
 *These rules apply to server worlds once Server Test has ended. Free Play works the same way today.*
 
 Dungeon Train runs are **Ranked** (they count on leaderboards and keep their rewards) or **Free
-Play** (they do not). On a server the rule is strict and it is easy to trip by accident:
+Play** (they do not). On a dedicated server Free Play is decided **per player, per life**: it lasts
+until that player dies and starts a new life, and it does not spread to the rest of the server.
 
-> **An operator being online puts the whole world in Free Play, for every player, for good.**
+- **An operator's own life is Free Play** while they are an operator. Other players stay Ranked.
+- **A cheat command puts every life in progress at that moment in Free Play**, including players
+  who are offline mid-run. That is the same whether an operator, the console, RCON or a command
+  block ran it. Lives that start afterwards are Ranked.
+- **A player's own mods count for that player only.** Each client reports its mods when it joins. A
+  cheat mod, an unapproved mod, or no report at all (after a 30 second wait) makes that one player
+  Free Play for as long as they are connected with those mods.
+- **Things that hold for the whole server** cover everyone while they hold: an unapproved mod on
+  the server, a changed balance setting.
+- **An easier gamerule or server setting marks the world for good** (below). Only a new world is
+  Ranked again.
 
-- It happens when the operator joins. They do not need to run a command.
-- `/deop` afterwards does not bring Ranked back. Only a new world does.
-- One player in Free Play puts everyone on that world in Free Play, including players who join later.
+So for a Ranked server: **run it from its console** (or RCON), keep operators to people who do not
+mind their own runs being Free Play, and do not run cheat commands while people are playing.
 
-So for a Ranked server: **keep `ops.json` empty and run the server from its console** (or RCON).
-
-For a casual server where records do not matter, op whoever you like. Everything still works.
+`/dungeontrain debug fair-play`, from the console, lists every online player's state and why. It is
+read-only and keeps Ranked.
 
 ### Console commands that keep Ranked
 
 `stop`, `save-all`, `save-off`, `save-on`, `say`, `tellraw`, `title`, `kick`, `ban`, `ban-ip`,
 `banlist`, `pardon`, `pardon-ip`, `whitelist`, `list`, `seed`, `reload`, `difficulty`,
-`setidletimeout`, `perf`, `jfr`, `neoforge`, `spark`, and Dungeon Backup's `dtbackup` / `dtrestore`.
-
-`op` is on that list too, but the player it names ends Ranked the moment they are online.
+`setidletimeout`, `perf`, `jfr`, `neoforge`, `spark`, `op`, `deop`, and Dungeon Backup's
+`dtbackup` / `dtrestore`.
 
 ### Console commands that end Ranked
 
 Anything else: `give`, `gamemode`, `tp`, `effect`, `gamerule`, `time`, `summon`, `kill` and so on,
-and all of `/dungeontrain` (`/dt`). From the console, RCON or a command block they run with no
-warning and mark the world as Free Play for good.
+and the rest of `/dungeontrain` (`/dt`). From the console, RCON or a command block they run with no
+warning, and every life in progress at that moment is in Free Play.
 
-### Other things that end Ranked for the world
+### Other things that end Ranked
 
-- A player in creative or spectator.
-- These gamerules: `keepInventory` on; `doMobSpawning`, `doPatrolSpawning`, `doWardenSpawning`,
-  `doInsomnia`, `fallDamage`, `fireDamage`, `drowningDamage`, `freezeDamage` or `mobGriefing` off;
-  `disableRaids` on.
-- Changing a balance setting in the config (next section). This one lasts only while the setting is
-  changed.
+- A player in creative or spectator (that player).
+- These gamerules, for the whole world and for good, even if you set them back: `keepInventory` on; `doMobSpawning`,
+  `doPatrolSpawning`, `doWardenSpawning`, `doInsomnia`, `fallDamage`, `fireDamage`,
+  `drowningDamage`, `freezeDamage` or `mobGriefing` off; `disableRaids` on.
+- Changing a balance setting in the config (next section), for everyone while it is changed.
 
 ### What players can run
 
@@ -228,7 +235,7 @@ pick the version your players are on.
 | Players are kicked for flying on the train | Set `allow-flight=true` and restart |
 | A player cannot join: `Incompatible client`, a mod or channel mismatch, or "registries with unknown keys" | They are on a different version, or missing a modpack mod. Several of the pack's mods must be on both sides (What Are They Up To, YDM's Weapon Master, Bookshelf, CreativeCore among them), so Dungeon Train and its required mods alone are not enough. They should install the modpack at the server's version |
 | Players see a Server Test badge | Every server world is in [Server Test](#server-test-every-server-for-now) for now. Nothing to fix |
-| The world says Free Play | An operator was online, a cheat command ran, or a setting above changed. If the cause was permanent, only a new world is Ranked again |
+| A player is in Free Play | They are an operator, a cheat command ran while they were online, their own mods are not approved, or a setting above was changed. Run `/dungeontrain debug fair-play` in the console to see why. A new life is Ranked again once the cause is gone; an easier gamerule or server setting is permanent for that world |
 | The server is not in the server list right after `Done` | Wait a few seconds; the first tick is long |
 
 Bug reports: `/bug` in game, or #bugs-feedback on the Dungeon Train Discord.
