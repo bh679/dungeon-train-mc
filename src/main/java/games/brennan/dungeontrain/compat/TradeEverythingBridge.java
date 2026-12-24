@@ -164,6 +164,25 @@ public final class TradeEverythingBridge {
      */
     static final int WHEAT_PER_HAY_BALE = 9;
 
+    /**
+     * Torches, by vanilla item path, in 256ths of an emerald: a quarter of the coal (16), stick (2)
+     * and extra material that craft four, rounded down (copper nugget 3, soul sand 16). Coal and its
+     * block craft into each other, a circle TE's recipe pricing can't solve, so it would price every
+     * torch at the flat common price, the same as a whole coal.
+     */
+    static final Map<String, Integer> TORCH_VALUES_256THS = Map.of(
+        "torch", 4,
+        "copper_torch", 5,
+        "soul_torch", 8);
+
+    /**
+     * Lanterns keep the flat common price. Once torches have a price TE can solve these too, at
+     * eight iron nuggets each: seven times as much, for something the carriages are full of.
+     */
+    static final Map<String, Integer> LANTERN_VALUES_256THS = Map.of(
+        "lantern", SIXTEENTH_IN_256THS,
+        "soul_lantern", SIXTEENTH_IN_256THS);
+
     /** One Exposure photograph — half a written book. A stack pays this per photo inside. */
     private static final int PHOTOGRAPH_VALUE_SIXTEENTHS = WRITTEN_BOOK_VALUE_SIXTEENTHS / 2;
 
@@ -238,6 +257,11 @@ public final class TradeEverythingBridge {
         VILLAGER_STOCK_VALUES_256THS.forEach((path, value) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
 
+        TORCH_VALUES_256THS.forEach((path, value) ->
+            TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
+        LANTERN_VALUES_256THS.forEach((path, value) ->
+            TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
+
         KEY_PAYOUT_EMERALDS.forEach((id, emeralds) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.parse(id), payoutTo256ths(emeralds)));
         APPLE_PAYOUT_EMERALDS.forEach((id, emeralds) ->
@@ -267,7 +291,9 @@ public final class TradeEverythingBridge {
     static boolean isHandTuned(ResourceLocation id, ItemStack stack) {
         if (stack.is(ItemTags.TRIM_TEMPLATES)) return true;
         if (ResourceLocation.DEFAULT_NAMESPACE.equals(id.getNamespace())
-            && VILLAGER_STOCK_VALUES_256THS.containsKey(id.getPath())) {
+            && (VILLAGER_STOCK_VALUES_256THS.containsKey(id.getPath())
+                || TORCH_VALUES_256THS.containsKey(id.getPath())
+                || LANTERN_VALUES_256THS.containsKey(id.getPath()))) {
             return true;
         }
         if (RandomTotemTable.contains(id)) return true;

@@ -187,6 +187,20 @@ final class VaultLootTest {
     }
 
     @Test
+    @DisplayName("a placed vault does not wait for the clock of the world it was saved in")
+    void savedClockDropped() {
+        CompoundTag serverData = new CompoundTag();
+        serverData.putLong("state_updating_resumes_at", 166228L);
+        serverData.putInt("total_ejections_needed", 2);
+        CompoundTag saved = new CompoundTag();
+        saved.put("server_data", serverData);
+        CompoundTag placed = VaultLoot.writeVault(diamondPool(VaultLoot.TRIBUTE_KEY), CELL, SEED, 0, 0, saved, registries);
+        assertFalse(placed.getCompound("server_data").contains("state_updating_resumes_at"));
+        assertEquals(2, placed.getCompound("server_data").getInt("total_ejections_needed"));
+        assertEquals(166228L, saved.getCompound("server_data").getLong("state_updating_resumes_at"));
+    }
+
+    @Test
     @DisplayName("vault NBT that DT never wrote keeps its block state")
     void foreignVaultNbtUntouched() {
         BlockState ominous = Blocks.VAULT.defaultBlockState().setValue(VaultBlock.OMINOUS, true);
