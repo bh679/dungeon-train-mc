@@ -292,6 +292,10 @@ public final class DebugCommand {
             // /dungeontrain debug mixin-guards — the guarded WorldWeaver/BCLib/BetterEnd/TerraBlender mixins
             // that are off this boot and what each falls back to. Also logged at INFO for RCON runs.
             .then(Commands.literal("mixin-guards").executes(ctx -> MixinGuardsDebug.report(ctx.getSource())))
+            // /dungeontrain debug fair-play — each online player's Free Play state and why, for a server
+            // admin. Read-only, so it is clean from the console. Also logged at INFO for RCON runs.
+            .then(Commands.literal("fair-play").executes(ctx ->
+                games.brennan.dungeontrain.cheat.SharedWorldFairPlay.report(ctx.getSource())))
             // /dungeontrain debug hack-check — dev-build self-test of hacked-item detection (HackCheckDebug).
             .then(HackCheckDebug.build())
             // /dungeontrain debug lost-city-templates [status|reset|reach|legacy] — the Big Lost City template

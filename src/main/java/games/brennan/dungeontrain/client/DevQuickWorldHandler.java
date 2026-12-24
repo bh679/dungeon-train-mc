@@ -141,13 +141,18 @@ public final class DevQuickWorldHandler {
     private static WeakReference<Button> perfNewWorldRef = new WeakReference<>(null);
     private static WeakReference<NewWorldButton> survivalNewWorldRef = new WeakReference<>(null);
     private static WeakReference<Button> settingsIconRef = new WeakReference<>(null);
+    private static WeakReference<Button> tributeRoomRef = new WeakReference<>(null);
     private static WeakReference<Button> contentToggleRef = new WeakReference<>(null);
     private static WeakReference<Screen> screenRef = new WeakReference<>(null);
 
-    /** Whether each New World button wakes a waiting nap: reads configs and the nap's file, so asked once per visit. */
-    private record WaitingNaps(boolean creative, boolean survival) {
+    /**
+     * Whether each New World button wakes a waiting nap, and whether the tribute room is offered beside the
+     * survival one ({@link TributeRoomMenuAccess}): reads configs and files, so asked once per visit.
+     */
+    private record WaitingNaps(boolean creative, boolean survival, boolean tributeRoom) {
         static WaitingNaps look() {
-            return new WaitingNaps(NextRunNap.waitingSlot(true).isPresent(), NextRunNap.waitingSlot(false).isPresent());
+            boolean survival = NextRunNap.waitingSlot(false).isPresent();
+            return new WaitingNaps(NextRunNap.waitingSlot(true).isPresent(), survival, TributeRoomMenuAccess.look(survival));
         }
     }
 
@@ -201,6 +206,12 @@ public final class DevQuickWorldHandler {
         Button settingsIcon = buildSettingsIcon(
                 spX + wideW + GAP, spY, iconW, spH, titleScreen);
 
+        // The cog's square, which it takes back while Shift shows it.
+        Button tributeRoom = new TributeRoomMenuButton(spX + wideW + GAP, spY, iconW,
+                b -> launchTributeRoomWorld(titleScreen));
+        // Back at the title screen with the answer still standing: the world it was for never loaded.
+        games.brennan.dungeontrain.portal.tribute.PendingMenuVisit.set(false);
+
         PlayerPermissions.refresh();
         games.brennan.dungeontrain.client.loadingnews.RegularPlayer.refresh();
 
@@ -208,6 +219,7 @@ public final class DevQuickWorldHandler {
         event.addListener(perfNewWorld);
         event.addListener(survivalNewWorld);
         event.addListener(settingsIcon);
+        event.addListener(tributeRoom);
         if (contentToggle != null) {
             event.addListener(contentToggle);
         }
@@ -217,6 +229,7 @@ public final class DevQuickWorldHandler {
         perfNewWorldRef = new WeakReference<>(perfNewWorld);
         survivalNewWorldRef = new WeakReference<>(survivalNewWorld);
         settingsIconRef = new WeakReference<>(settingsIcon);
+        tributeRoomRef = new WeakReference<>(tributeRoom);
         contentToggleRef = new WeakReference<>(contentToggle);
         screenRef = new WeakReference<>(titleScreen);
 
@@ -279,10 +292,14 @@ public final class DevQuickWorldHandler {
         // The world list needs Shift and the relay's say-so for this player, on dev builds too.
         boolean showSettings = showRow && shift && PlayerPermissions.has(PlayerPermissions.SAVE_LIST);
         settings.visible = showSettings;
+        // The tribute room shares the cog's square and gives it up while the cog shows.
+        Button tributeRoom = tributeRoomRef.get();
+        boolean showTributeRoom = showRow && !showSettings && waitingNaps != null && waitingNaps.tributeRoom();
+        if (tributeRoom != null) tributeRoom.visible = showTributeRoom;
         // New World absorbs the cog's square when it is hidden, so the row reads as one finished
         // button rather than a button with a hole next to it. Both edges are derived from the cog's
         // own bounds, which never move — no second set of widths to keep in sync.
-        int survivalRight = showSettings
+        int survivalRight = showSettings || showTributeRoom && tributeRoom != null
                 ? settings.getX() - GAP
                 : settings.getX() + settings.getWidth();
         survival.setWidth(survivalRight - survival.getX());
@@ -518,6 +535,30 @@ public final class DevQuickWorldHandler {
     }
 
     /**
+     * A new run's world that opens in the player's tribute room instead of on the train: the same world
+     * New World makes, with {@code TributeMenuVisit} told to take its owner to the room as they join. They
+     * leave it into a fresh run, as after a death.
+     */
+    private static void launchTributeRoomWorld(Screen lastScreen) {
+        String name = "World " + System.currentTimeMillis();
+        LOGGER.info("Quick-world: creating '{}' for a visit to the tribute room from the main menu", name);
+        LevelSettings settings = new LevelSettings(
+                name,
+                GameType.SURVIVAL,
+                false,
+                ClientDisplayConfig.getNewRunDifficulty(),
+                false,
+                new GameRules(),
+                WorldDataConfiguration.DEFAULT);
+        ResourceKey<WorldPreset> preset = presetFor(PerfTestMode.ENABLED);
+        if (CustomContentGate.askFirst(settings.gameType(), lastScreen,
+                () -> openLevelNow(name, settings, lastScreen, preset, PerfTestMode.ENABLED, true))) {
+            return;
+        }
+        openLevelNow(name, settings, lastScreen, preset, PerfTestMode.ENABLED, true);
+    }
+
+    /**
      * @param perf create this world for performance measurement — superflat and pinned-seed. The
      *             other callers pass {@link PerfTestMode#ENABLED} so the JVM-property path is
      *             unchanged; the dev perf button passes {@code true} directly.
@@ -558,8 +599,15 @@ public final class DevQuickWorldHandler {
 
     private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
                                      ResourceKey<WorldPreset> preset, boolean pinnedSeed) {
+        openLevelNow(name, settings, lastScreen, preset, pinnedSeed, false);
+    }
+
+    /** @param tributeRoom the world opens in its owner's tribute room ({@link #launchTributeRoomWorld}) */
+    private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
+                                     ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean tributeRoom) {
         // Every New World says so, so a stale answer never carries.
         games.brennan.dungeontrain.trainperks.PendingPerksTest.set(false);
+        games.brennan.dungeontrain.portal.tribute.PendingMenuVisit.set(tributeRoom);
         Minecraft mc = Minecraft.getInstance();
         mc.options.tutorialStep = TutorialSteps.NONE;
         mc.options.save();
@@ -595,6 +643,7 @@ public final class DevQuickWorldHandler {
         perfNewWorldRef = new WeakReference<>(null);
         survivalNewWorldRef = new WeakReference<>(null);
         settingsIconRef = new WeakReference<>(null);
+        tributeRoomRef = new WeakReference<>(null);
         screenRef = new WeakReference<>(null);
     }
 

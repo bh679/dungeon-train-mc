@@ -6,8 +6,10 @@ import games.brennan.dungeonperks.perks.PerkBalances;
 import games.brennan.dungeonperks.perks.PerkPoints;
 import games.brennan.dungeonperks.perks.PerkSpend;
 import games.brennan.dungeonperks.perks.Perks;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
@@ -118,6 +120,7 @@ public final class ArchiveResetEvents {
      * @return true when the reset was booked
      */
     static boolean book(ServerPlayer player) {
+        if (!canBook(player.isAlive(), TributeRoomVisitSessions.isVisiting(player.getUUID()))) return false;
         int used = used(player);
         Optional<ArchiveRecord> booked =
             bookedRecord(ArchiveStore.read(player.getUUID()), RunIntegrity.isOffRecord(player), used);
@@ -140,9 +143,20 @@ public final class ArchiveResetEvents {
         return Optional.of(record.withResetPrice(record.reset().withBooked(used)));
     }
 
-    /** Whether a death carries out a booked reset: only on the record, where the perks it paid for live. */
-    static boolean resetsOnDeath(boolean booked, boolean offRecord) {
-        return booked && !offRecord;
+    /**
+     * Whether a reset can be booked now: only by a living player in play. Its price is counted from the
+     * perks held at that moment, and the death screen and the room it carries on in are where more are bought.
+     */
+    static boolean canBook(boolean alive, boolean inDeathRoom) {
+        return alive && !inDeathRoom;
+    }
+
+    /**
+     * Whether a death carries out a booked reset: only on the record, where the perks it paid for live, and
+     * only while perks are on. With perks off nothing can be cleared, so the booking waits.
+     */
+    static boolean resetsOnDeath(boolean booked, boolean offRecord, boolean perksOn) {
+        return booked && !offRecord && perksOn;
     }
 
     /**
@@ -163,8 +177,12 @@ public final class ArchiveResetEvents {
      */
     static boolean applyBooked(ServerPlayer player) {
         ArchiveRecord record = ArchiveStore.read(player.getUUID());
-        if (!resetsOnDeath(record.reset().booked(), RunIntegrity.isOffRecord(player))) return false;
+        if (!resetsOnDeath(record.reset().booked(), RunIntegrity.isOffRecord(player), PerksGate.isOn())) return false;
         int used = used(player);
+        if (record.reset().coversMoreThanPaid(used)) {
+            LOGGER.warn("[DungeonTrain] Archive: perk reset for {} was booked for {} Advancement Point(s) but {} are used",
+                player.getScoreboardName(), record.reset().bookedFor(), used);
+        }
         PerkPoints.refundAll(player);
         Perks.clearAll(player);
         Optional<ArchiveRecord> done = afterReset(record, used(player));

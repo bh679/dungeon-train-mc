@@ -52385,6 +52385,132 @@
       "released": true,
       "released_in": "v0.2792.0",
       "released_at": "2026-12-24T17:31:56Z"
+    },
+    {
+      "id": "archive-bot-higher-apples",
+      "version": "0.2795.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Archive Bots take Celestial Bites and Violet Cores",
+      "summary": "Pay for a perk reset with any perk apple. A Celestial Bite counts as 5 Cosmic Apples and a Violet Core as 10.",
+      "highlights": [
+        "If one counts for more than you owe, the Archive Bot keeps the extra for your next reset."
+      ],
+      "pr": 3721,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2799.0",
+      "released_at": "2026-12-24T19:21:32Z"
+    },
+    {
+      "id": "crafted-item-prices",
+      "version": "0.2793.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Villager price update",
+      "summary": "More villager prices adjusted.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2799.0",
+      "released_at": "2026-12-24T19:21:32Z"
+    },
+    {
+      "id": "live-chat-tv-look",
+      "version": "0.2794.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Live chat by looking at a TV",
+      "summary": "Look at a TV that is showing the stream and you are in Live chat: you can read it and what you type is sent, with no TV on your head.",
+      "highlights": [
+        "Look away and you leave the chat",
+        "Wear a TV on your head to stay in Live chat wherever you go"
+      ],
+      "pr": 3720,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2799.0",
+      "released_at": "2026-12-24T19:21:32Z"
+    },
+    {
+      "id": "mp-version-mismatch-message",
+      "version": "0.2798.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer",
+        "ui"
+      ],
+      "title": "Clear message when friends are on different versions",
+      "summary": "Joining a friend who is on a different Dungeon Train version now shows both versions and tells you which of you should update, with a button to get the right one.",
+      "highlights": [
+        "The host is told too, so they know when they are the one behind.",
+        "Both players need this update or newer to see it."
+      ],
+      "pr": 3727,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2799.0",
+      "released_at": "2026-12-24T19:21:32Z"
+    },
+    {
+      "id": "multiplayer-fair-play-improvements",
+      "version": "0.2797.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Multiplayer fair play improvements",
+      "summary": "Fair play works better on multiplayer servers.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2799.0",
+      "released_at": "2026-12-24T19:21:32Z"
+    },
+    {
+      "id": "protocol-version-handler-edits",
+      "version": "0.2796.0",
+      "type": "ci",
+      "tags": [
+        "multiplayer",
+        "internal"
+      ],
+      "title": "Fewer version mismatches when joining servers",
+      "summary": "Players on slightly different versions can join each other more often.",
+      "highlights": [],
+      "pr": 3725,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2799.0",
+      "released_at": "2026-12-24T19:21:32Z"
+    },
+    {
+      "id": "tribute-room-menu-button",
+      "version": "0.2799.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Tribute room button on the main menu",
+      "summary": "A chest button beside New World takes you straight to your tribute room, with no run to play first. It shows once you have a room and no run waiting to reboard.",
+      "highlights": [
+        "The room's TV shows your perks menu when you arrive this way",
+        "Walk out a tube to start a new run, or go back to the main menu"
+      ],
+      "pr": 3723,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2799.0",
+      "released_at": "2026-12-24T19:21:32Z"
     }
   ]
 }

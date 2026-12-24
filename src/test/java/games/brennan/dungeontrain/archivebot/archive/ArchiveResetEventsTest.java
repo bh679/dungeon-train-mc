@@ -58,10 +58,24 @@ class ArchiveResetEventsTest {
 
     @Test
     void onlyADeathOnTheRecordCarriesOutABookedReset() {
-        assertTrue(ArchiveResetEvents.resetsOnDeath(true, false));
-        assertFalse(ArchiveResetEvents.resetsOnDeath(true, true), "Free Play keeps its own perks: the booking waits");
-        assertFalse(ArchiveResetEvents.resetsOnDeath(false, false));
-        assertFalse(ArchiveResetEvents.resetsOnDeath(false, true));
+        assertTrue(ArchiveResetEvents.resetsOnDeath(true, false, true));
+        assertFalse(ArchiveResetEvents.resetsOnDeath(true, true, true), "Free Play keeps its own perks: the booking waits");
+        assertFalse(ArchiveResetEvents.resetsOnDeath(false, false, true));
+        assertFalse(ArchiveResetEvents.resetsOnDeath(false, true, true));
+    }
+
+    @Test
+    void aDeathWithPerksOffLeavesTheResetBooked() {
+        assertFalse(ArchiveResetEvents.resetsOnDeath(true, false, false), "nothing can be cleared: the booking waits");
+        assertFalse(ArchiveResetEvents.resetsOnDeath(true, true, false));
+    }
+
+    @Test
+    void onlyALivingPlayerInPlayBooksAReset() {
+        assertTrue(ArchiveResetEvents.canBook(true, false));
+        assertFalse(ArchiveResetEvents.canBook(false, false), "dead");
+        assertFalse(ArchiveResetEvents.canBook(true, true), "in the room the death screen carries on in");
+        assertFalse(ArchiveResetEvents.canBook(false, true));
     }
 
     /** The whole price for {@link #USED} points: 4 apples and one book, all handed in. */
