@@ -693,8 +693,10 @@ public final class BlockVariantMenuInputHandler {
         }
         games.brennan.dungeontrain.editor.VariantBedColours current =
             BlockVariantMenu.bedColours(BlockVariantMenu.entries().get(hit.index()));
-        games.brennan.dungeontrain.editor.VariantBedColours next = current.toggled(
-            BedColourPopupLayout.colour(GrowthPopupLayout.section(code), GrowthPopupLayout.option(code)));
+        int section = GrowthPopupLayout.section(code);
+        games.brennan.dungeontrain.editor.VariantBedColours next = BedColourPopupLayout.isStageSection(section)
+            ? current.toggledStage(GrowthPopupLayout.option(code))
+            : current.toggled(BedColourPopupLayout.colour(section, GrowthPopupLayout.option(code)));
         if (next.equals(current)) return;
         DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
             BlockVariantEditPacket.Op.SET_BED_COLOURS, variantId, local, hit.index(), "", next.mask()));

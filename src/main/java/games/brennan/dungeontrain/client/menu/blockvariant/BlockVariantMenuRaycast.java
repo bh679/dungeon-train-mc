@@ -294,7 +294,7 @@ public final class BlockVariantMenuRaycast {
             && GrowthShapes.canGrow(parsed))
             || (concrete && BlockVariantMenu.growthSupported() && BlockVariantMenu.usesGrowSlot(entry, parsed))
             || BlockVariantMenu.isSlimeRow(entry) || BlockVariantMenu.isVillagerRow(entry)
-            || BlockVariantMenu.isPlayerMobRow(entry);
+            || BlockVariantMenu.isPlayerMobRow(entry) || BlockVariantMenu.isWhiteCushionRow(entry);
         double growthCellR = armsCellL;
         double growthCellL = !growable ? growthCellR
             : growthCellR - (BlockVariantMenu.isVillagerRow(entry)

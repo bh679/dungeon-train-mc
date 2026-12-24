@@ -26,6 +26,8 @@ public final class EditorBlocksInJei {
         addAll(out, StagePlaceholderBlocks.items());
         addAll(out, TrackStagePlaceholderBlocks.items());
         addAll(out, FlagPlaceholders.items());
+        addAll(out, List.of(games.brennan.dungeontrain.registry.ModItems.STAGE_CUSHION_PRIMARY,
+            games.brennan.dungeontrain.registry.ModItems.STAGE_CUSHION_SECONDARY));
         addAll(out, List.of(
             ModBlocks.SKYBOX_BLOCK_ITEM, ModBlocks.SKYBOX_SURFACE_ITEM, ModBlocks.SKYBOX_END_ITEM,
             ModBlocks.SKYBOX_NETHER_ITEM, ModBlocks.SKYBOX_UPSIDE_DOWN_ITEM, ModBlocks.SKYBOX_NIGHT_ITEM,
