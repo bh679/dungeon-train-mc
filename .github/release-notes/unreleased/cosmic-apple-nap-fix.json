@@ -1,0 +1,17 @@
+{
+  "id": "cosmic-apple-nap-fix",
+  "version": "0.2758.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "loot"
+  ],
+  "title": "Cosmic Apple fix",
+  "summary": "Cosmic Apples keep turning up as they should after a nap.",
+  "highlights": [],
+  "pr": 3685,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
