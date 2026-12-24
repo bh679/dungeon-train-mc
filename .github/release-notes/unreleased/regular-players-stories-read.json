@@ -1,0 +1,16 @@
+{
+  "id": "regular-players-stories-read",
+  "version": "0.2750.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Loading stories you already know",
+  "summary": "If you have been playing Dungeon Train a lot, the older loading screen stories now count as read. You get the newest stories first, then the loading screen moves on to what's new in the game.",
+  "highlights": [],
+  "date": "2026-12-23",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

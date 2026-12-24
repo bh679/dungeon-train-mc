@@ -205,6 +205,7 @@ public final class DevQuickWorldHandler {
                 spX + wideW + GAP, spY, iconW, spH, titleScreen);
 
         PlayerPermissions.refresh();
+        games.brennan.dungeontrain.client.loadingnews.RegularPlayer.refresh();
         // Approved perks testers start their live runs with perks on by holding Shift.
         games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
         games.brennan.dungeontrain.trainperks.EarlyPerks.setLocalPlayer(

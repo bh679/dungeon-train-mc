@@ -4785,6 +4785,7 @@
       "gui.dungeontrain.options.loading_changelog",
       "gui.dungeontrain.options.loading_changelog.hint",
       "gui.dungeontrain.options.loading_changelog.tip",
+      "gui.dungeontrain.options.loading_changelog.default",
       "gui.dungeontrain.options.loading_changelog.off",
       "gui.dungeontrain.options.loading_changelog.on",
       "gui.dungeontrain.options.loading_changelog.only",

@@ -50,7 +50,7 @@ public final class TributeRoomLiveEdits {
     private static final int CHECK_INTERVAL_TICKS = 20;
 
     /** One standing room's edits. Sets are concurrent: written on the server thread, never shared further. */
-    private static final class Edits {
+    static final class Edits {
         final String owner;
         final Set<BlockPos> placed = ConcurrentHashMap.newKeySet();
         /** Pedestals the owner put an item on since the room stood: only those items may be taken back. */
@@ -60,9 +60,44 @@ public final class TributeRoomLiveEdits {
         volatile long lastChangeTick;
         /** A block came out: saved on the next tick, before its drop can be picked up. */
         volatile boolean urgent;
+        /** A block came out and no save has landed since. Outlasts a failed save, unlike {@link #urgent}. */
+        private volatile boolean cameOut;
 
         Edits(String owner) {
             this.owner = owner;
+        }
+
+        void blockCameOut() {
+            urgent = true;
+            cameOut = true;
+        }
+
+        /** Whether what is pending is to be saved on tick {@code now}; {@code check} is whether quiet rooms are looked at on it. */
+        boolean isDue(long now, boolean check) {
+            return !pending.isEmpty() && (urgent || check && now - lastChangeTick >= SAVE_DELAY_TICKS);
+        }
+
+        /** How long a save in play waits: the long time while a block that came out may still be in the stored room. */
+        Duration playWait() {
+            return cameOut ? TributeRoomStore.LAST_WAIT : TributeRoomStore.PLAY_WAIT;
+        }
+
+        /** Everything pending, now being saved. */
+        Set<BlockPos> takePending() {
+            urgent = false;
+            Set<BlockPos> cells = Set.copyOf(pending);
+            pending.removeAll(cells);
+            return cells;
+        }
+
+        /** How the save of {@code cells} went; not surely on disk puts them back, tried again after a quiet time. */
+        void saved(Set<BlockPos> cells, TributeRoomStore.Landed landed, long now) {
+            if (landed == TributeRoomStore.Landed.YES) {
+                cameOut = false;
+                return;
+            }
+            pending.addAll(cells);
+            lastChangeTick = now;
         }
     }
 
@@ -137,7 +172,7 @@ public final class TributeRoomLiveEdits {
         if (edits == null) return;
         edits.pending.add(offsetOf(standing, pos));
         edits.pending.addAll(edits.placed);
-        edits.urgent = true;
+        edits.blockCameOut();
     }
 
     /**
@@ -200,10 +235,9 @@ public final class TributeRoomLiveEdits {
         boolean check = server.getTickCount() % CHECK_INTERVAL_TICKS == 0;
         for (Map.Entry<Integer, Edits> entry : EDITS.entrySet()) {
             Edits edits = entry.getValue();
-            if (edits.pending.isEmpty()) continue;
-            if (!edits.urgent && (!check || server.getTickCount() - edits.lastChangeTick < SAVE_DELAY_TICKS)) continue;
+            if (!edits.isDue(server.getTickCount(), check)) continue;
             TributeRoomRegistry.Standing standing = TributeRoomRegistry.byPair(entry.getKey());
-            if (standing != null) flush(server, standing, TributeRoomStore.PLAY_WAIT);
+            if (standing != null) flush(server, standing, edits.playWait());
         }
     }
 
@@ -247,12 +281,10 @@ public final class TributeRoomLiveEdits {
     private static void flush(MinecraftServer server, TributeRoomRegistry.Standing standing, Duration wait) {
         Edits edits = EDITS.get(standing.pairKey());
         if (edits == null) return;
-        edits.urgent = false;
         if (edits.pending.isEmpty() || !edits.owner.equals(standing.owner())) return;
         ServerLevel level = server.getLevel(standing.dimension());
         if (level == null) return;
-        Set<BlockPos> cells = Set.copyOf(edits.pending);
-        edits.pending.removeAll(cells);
+        Set<BlockPos> cells = edits.takePending();
         // A placed cell that is air again (its block broken, or taken with another) is theirs no longer.
         BlockPos origin = standing.origin();
         edits.placed.removeIf(off -> level.getBlockState(origin.offset(off)).isAir());
@@ -260,9 +292,8 @@ public final class TributeRoomLiveEdits {
         ServerPlayer owner = ownerOf(server, edits.owner);
         TributeRoomStore.Landed landed = inOrder(() -> owner == null || MarketSave.now(owner),
             () -> write(level, standing, cells, edits.ownerName, wait));
+        edits.saved(cells, landed, server.getTickCount());
         if (landed == TributeRoomStore.Landed.YES) return;
-        edits.pending.addAll(cells);
-        edits.lastChangeTick = server.getTickCount();
         LOGGER.warn("[DungeonTrain] tribute room: {}'s {} edit(s) on the train not saved yet ({})", edits.ownerName, cells.size(), landed);
     }
 
@@ -303,7 +334,7 @@ public final class TributeRoomLiveEdits {
             TributeRoomBlob base = stored.get();
             TributeRoomBlob next = base.saved(fold(base.snapshot(), delta),
                 name.isBlank() ? base.ownerName() : name, System.currentTimeMillis(), key);
-            if (!TributeRoomStore.saveOver(next)) return false;
+            if (!TributeRoomStore.saveOver(base, next)) return false;
             LOGGER.info("[DungeonTrain] tribute room: {}'s {} edit(s) on the train saved (rev {})", next.ownerName(), count, next.revision());
             return true;
         }, wait);

@@ -2,11 +2,13 @@ package games.brennan.dungeontrain.client.loadingnews;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.LoadingSequenceProgress;
+import games.brennan.dungeontrain.client.LoadingStories;
 import games.brennan.dungeontrain.client.version.compare.FullSemver;
 import games.brennan.dungeontrain.client.version.compare.InstalledVersion;
 import games.brennan.dungeontrain.client.version.compare.LedgerEntry;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareState;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.config.LoadingChangelogMode;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
 import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
@@ -19,7 +21,9 @@ import java.util.Optional;
  * The changelog in place of the loading screen's story line (General tab, Loading Changelog).
  * Decided once per login on the first frame that asks, from the ledger the title screen already
  * downloads ({@link VersionCompareState#ledger()}) and the versions this computer has run
- * ({@link PlayedVersions}). With no ledger yet, or nothing to show, that login keeps the stories.
+ * ({@link PlayedVersions}). On the Default setting it stays off until every story has been shown
+ * twice ({@link StoryReads}). A change is remembered as shown from the moment it is on screen, so the
+ * next loading screen carries on with the unseen ones. With no ledger yet, or nothing to show, that login keeps the stories.
  *
  * <p>Read through {@link games.brennan.dungeontrain.client.LoadingStories}, the one source of the
  * line on every loading screen. Render thread only.</p>
@@ -32,6 +36,7 @@ public final class LoadingChangelog {
     public record Shown(Component header, Component line, boolean paused) {}
 
     private static PlayedVersions played;
+    private static StoryReads storyReads;
     private static boolean launchRecorded;
 
     private static boolean decided;
@@ -53,6 +58,7 @@ public final class LoadingChangelog {
     public static void recordLaunch() {
         if (launchRecorded) return;
         launchRecorded = true;
+        ClientDisplayConfig.moveLoadingChangelogToDefault();
         Optional<FullSemver> installed = InstalledVersion.get();
         if (installed.isEmpty()) return;
         PlayedVersions.State state = played().launch(installed.get());
@@ -71,9 +77,9 @@ public final class LoadingChangelog {
         ensureDecided();
         if (timeline == null) return Optional.empty();
         long t = nowMs();
-        if (!pick.loop()) {
-            played().markSeen(pick.start() + entriesDone(player.pagesDone(t)));
-        }
+        // World ready: stay on this change until the screen closes. A frame of the next one would count as shown.
+        if (holdUntilMs >= 0 && !player.paused()) t = Math.min(t, holdUntilMs - 1);
+        played().markSeen(pick.seenAfter(entriesShown(player.pagesShown(t), entryOfPage)));
         int page = player.page(t);
         if (page < 0) return Optional.empty();
         if (lastShown == null || lastPage != page || lastShown.paused() != player.paused()) {
@@ -85,7 +91,7 @@ public final class LoadingChangelog {
 
     private static Shown build(int page, boolean paused) {
         int i = entryOfPage[page];
-        int number = pick.start() + i + 1;
+        int number = pick.numberOf(i);
         int total = pick.entries().size();
         LedgerEntry entry = shown.get(i);
         Component header = pick.since()
@@ -95,15 +101,17 @@ public final class LoadingChangelog {
         return new Shown(header, Component.literal(pages.get(page)), paused);
     }
 
-    /** Changes whose every page has had its time, from how many pages have. */
-    static int entriesDone(int pagesDone, int[] entryOfPage, int entries) {
-        if (pagesDone <= 0) return 0;
-        if (pagesDone >= entryOfPage.length) return entries;
-        return entryOfPage[pagesDone];
+    /** Changes that have been on screen, from how many pages have: one counts from its first page. */
+    static int entriesShown(int pagesShown, int[] entryOfPage) {
+        if (pagesShown <= 0 || entryOfPage.length == 0) return 0;
+        return entryOfPage[Math.min(pagesShown, entryOfPage.length) - 1] + 1;
     }
 
-    private static int entriesDone(int pagesDone) {
-        return entriesDone(pagesDone, entryOfPage, shown.size());
+    /** The last page of the change that {@code page} belongs to. */
+    static int lastPageOf(int page, int[] entryOfPage) {
+        int last = page;
+        while (last + 1 < entryOfPage.length && entryOfPage[last + 1] == entryOfPage[page]) last++;
+        return last;
     }
 
     /** How far the stories' clock starts behind the loading clock: the changelog's own time once ON has finished. */
@@ -135,14 +143,17 @@ public final class LoadingChangelog {
 
     /**
      * Whether the loading screen may let go, once the world is ready: when the change on screen
-     * at that moment has had its time. Never the whole changelog, which can run for minutes.
+     * at that moment has had its time, every page of it, since it won't be shown again. Never the whole changelog, which can run for minutes.
      */
     public static boolean holdFinished() {
         ensureDecided();
         if (timeline == null) return true;
         if (player.paused()) return false; // reading at their own pace: Space gets them in
         long t = nowMs();
-        if (holdUntilMs < 0) holdUntilMs = player.endOfPage(t);
+        if (holdUntilMs < 0) {
+            int page = player.page(t);
+            holdUntilMs = page < 0 ? t : player.endOfPages(t, lastPageOf(page, entryOfPage));
+        }
         return t >= holdUntilMs;
     }
 
@@ -164,9 +175,12 @@ public final class LoadingChangelog {
         if (decided) return;
         decided = true;
         recordLaunch();
+        if (RegularPlayer.isRegular()) LoadingStories.creditOlderStories(storyReads());
         Optional<FullSemver> installed = InstalledVersion.get();
         if (installed.isEmpty()) return;
-        Optional<ChangelogPick> chosen = ChangelogPick.pick(ClientDisplayConfig.getLoadingChangelogMode(),
+        LoadingChangelogMode mode = ClientDisplayConfig.getLoadingChangelogMode()
+                .resolve(storyReads().state().allTwice());
+        Optional<ChangelogPick> chosen = ChangelogPick.pick(mode,
                 VersionCompareState.ledger().orElse(null), played().state(), installed.get());
         if (chosen.isEmpty()) return;
         pick = chosen.get();
@@ -190,6 +204,14 @@ public final class LoadingChangelog {
 
     private static long nowMs() {
         return LoadingSequenceProgress.animNanos() / 1_000_000L;
+    }
+
+    /** How often each story has been shown on this computer. */
+    public static StoryReads storyReads() {
+        if (storyReads == null) {
+            storyReads = new StoryReads(PlayerDataPaths.root().resolve(StoryReads.FILE_NAME), Util.ioPool());
+        }
+        return storyReads;
     }
 
     private static PlayedVersions played() {
