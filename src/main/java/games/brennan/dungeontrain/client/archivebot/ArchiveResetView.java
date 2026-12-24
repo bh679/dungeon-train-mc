@@ -23,6 +23,8 @@ final class ArchiveResetView {
     static final int GAP = 6;
     static final int BUTTON = 12;
     private static final float BODY = 0.85f;
+    /** Body scales tried in turn, largest first, until the whole text fits. */
+    private static final float[] BODY_SCALES = {BODY, 0.7f, 0.6f};
 
     private ArchiveResetView() {}
 
@@ -157,11 +159,19 @@ final class ArchiveResetView {
      * @return the y of the buttons
      */
     private static int titled(ArchiveCanvas c, int x, int y, int w, int h, String title, String body) {
-        int step = c.lineHeight(BODY) + 1;
-        int lines = Math.min(c.lines(body, BODY, w * 4 / 5), bodyLinesThatFit(h, step));
+        int maxW = w * 4 / 5;
+        float scale = BODY;
+        int step = c.lineHeight(scale) + 1;
+        // A language whose text runs past the page gets smaller letters before it loses its last line.
+        for (float s : BODY_SCALES) {
+            scale = s;
+            step = c.lineHeight(s) + 1;
+            if (c.lines(body, s, maxW) <= bodyLinesThatFit(h, step)) break;
+        }
+        int lines = Math.min(c.lines(body, scale, maxW), bodyLinesThatFit(h, step));
         int top = blockTop(y, h, lines * step);
         c.centredFit(title, x + w / 2, top, 2f, w - 4, ArchiveCanvas.AMBER);
-        c.wrapped(body, x + w / 10, top + TITLE, BODY, w * 4 / 5, lines, ArchiveCanvas.MID);
+        c.wrapped(body, x + w / 10, top + TITLE, scale, maxW, lines, ArchiveCanvas.MID);
         return top + TITLE + lines * step + GAP;
     }
 
