@@ -1,6 +1,6 @@
 {
   "id": "protocol-version-coverage",
-  "version": "0.2801.0",
+  "version": "0.2805.0",
   "type": "ci",
   "tags": [
     "multiplayer",
