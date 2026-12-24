@@ -1,0 +1,17 @@
+{
+  "id": "stream-typing-bar",
+  "version": "0.2777.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Typing shows on stream",
+  "summary": "While a streamer types, viewers see that they are typing. What they type still stays private.",
+  "highlights": [],
+  "pr": 3703,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

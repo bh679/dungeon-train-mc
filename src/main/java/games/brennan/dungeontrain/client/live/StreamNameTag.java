@@ -197,14 +197,25 @@ public final class StreamNameTag {
         g.pose().popPose();
     }
 
-    /**
-     * Render thread: draw the tag into {@code target} (already holding this frame), then rebind the
-     * main target. Projection and model-view are set here and restored, as the call can land inside
-     * or after the GUI pass.
-     */
+    /** Something drawn onto the viewers' copy: {@code w}x{@code h} target pixels, {@code scale} target pixels per GUI pixel. */
+    @FunctionalInterface
+    interface TargetDrawer {
+        void draw(GuiGraphics graphics, Font font, int w, int h, float scale);
+    }
+
+    /** Render thread: draw the tag into {@code target} (already holding this frame), then rebind the main target. */
     static void drawInto(RenderTarget target) {
         Component label = label();
         if (label == null) return;
+        drawOn(target, (g, font, w, h, scale) -> draw(g, font, label, w, scale));
+    }
+
+    /**
+     * Render thread: run {@code drawer} on {@code target} (already holding this frame), then rebind
+     * the main target. Projection and model-view are set here and restored, as the call can land
+     * inside or after the GUI pass.
+     */
+    static void drawOn(RenderTarget target, TargetDrawer drawer) {
         Minecraft mc = Minecraft.getInstance();
         RenderTarget main = mc.getMainRenderTarget();
         if (main == null || main.width <= 0) return;
@@ -225,7 +236,7 @@ public final class StreamNameTag {
             RenderSystem.applyModelViewMatrix();
             target.bindWrite(true);
             if (graphics == null) graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-            draw(graphics, mc.font, label, w, scale);
+            drawer.draw(graphics, mc.font, w, h, scale);
             graphics.flush();
         } finally {
             modelView.popMatrix();

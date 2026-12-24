@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "LANGSUNG",
   "gui.dungeontrain.live.name_tag": "%s sedang bersiaran langsung",
   "gui.dungeontrain.live.name_tag.chat_off": "%s sedang bersiaran langsung, sembang dimatikan",
+  "gui.dungeontrain.live.typing": "%s sedang menaip",
+  "gui.dungeontrain.live.typing.unnamed": "Sedang menaip",
   "gui.dungeontrain.live.countdown": "Siaran dalam",
   "gui.dungeontrain.live.downloading": "Mendapatkan alat video",
   "gui.dungeontrain.live.stream_settings": "Tetapan strim",
@@ -7573,9 +7575,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Buku permulaan",
   "gui.dungeontrain.archive.reset.confirm": "Set semula perk?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Semua perk dikunci. Anda dapat semula kesemua %s Mata Kemajuan.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Perk anda ditetapkan semula apabila anda mati. Ketika itu semua perk dikunci dan anda dapat semula kesemua %s Mata Kemajuan.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Set semula",
-  "gui.dungeontrain.archive.reset.done": "Perk ditetapkan semula",
-  "gui.dungeontrain.archive.reset.done.body": "%s Mata Kemajuan boleh dibelanjakan semula.",
+  "gui.dungeontrain.archive.reset.done": "Set semula ditempah",
+  "gui.dungeontrain.archive.reset.done.body": "Perk anda ditetapkan semula apabila anda mati.",
+  "gui.dungeontrain.archive.reset.booked": "Set semula telah ditempah. Ia berlaku apabila anda mati.",
   "gui.dungeontrain.archive.reads.untitled": "Buku komuniti"
 }

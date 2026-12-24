@@ -329,6 +329,8 @@
   "gui.dungeontrain.live.badge": "NA ŻYWO",
   "gui.dungeontrain.live.name_tag": "%s nadaje na żywo",
   "gui.dungeontrain.live.name_tag.chat_off": "%s nadaje na żywo, czat wyłączony",
+  "gui.dungeontrain.live.typing": "%s pisze",
+  "gui.dungeontrain.live.typing.unnamed": "Pisze",
   "gui.dungeontrain.live.countdown": "Na żywo za",
   "gui.dungeontrain.live.downloading": "Pobieranie narzędzi wideo",
   "gui.dungeontrain.live.stream_settings": "Ustawienia transmisji",
@@ -7725,9 +7727,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Księga początkowa",
   "gui.dungeontrain.archive.reset.confirm": "Zresetować perki?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Wszystkie perki zostaną zablokowane. Odzyskasz wszystkie punkty postępu: %s.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Twoje perki zresetują się, gdy zginiesz. Wtedy wszystkie zostaną zablokowane, a ty odzyskasz wszystkie punkty postępu (%s).",
   "gui.dungeontrain.archive.reset.confirm.yes": "Zresetuj",
-  "gui.dungeontrain.archive.reset.done": "Perki zresetowane",
-  "gui.dungeontrain.archive.reset.done.body": "Punkty postępu do ponownego wydania: %s.",
+  "gui.dungeontrain.archive.reset.done": "Reset zarezerwowany",
+  "gui.dungeontrain.archive.reset.done.body": "Twoje perki zresetują się, gdy zginiesz.",
+  "gui.dungeontrain.archive.reset.booked": "Reset jest zarezerwowany. Nastąpi, gdy zginiesz.",
   "gui.dungeontrain.archive.reads.untitled": "Książka społeczności"
 }
