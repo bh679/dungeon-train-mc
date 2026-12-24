@@ -484,12 +484,6 @@ public final class GlobalAchievementStore {
             + appendAllAbsorbed(playerUuid, to, source.absorbed().stream().filter(id -> !isShared(id)).toList());
     }
 
-    /** Empty the perks Test profile and its kept list, and only those: every other profile is left as it is. */
-    static synchronized void clearTest(UUID playerUuid) {
-        store(new Key(playerUuid, PerksGate.TEST_PROFILE), Profile.EMPTY);
-        store(new Key(playerUuid, TEST_KEPT), Profile.EMPTY);
-    }
-
     /**
      * Delete every sidecar for {@code playerUuid}, in every partition. Unlike {@link #remove}, this
      * drops every grant at once — used by the Video Tools profile reset, where the point is that the

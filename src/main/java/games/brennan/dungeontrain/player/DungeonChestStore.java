@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSets;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
@@ -199,18 +198,6 @@ public final class DungeonChestStore {
                 common(root.getCompound(chest.getKey()), chest.getValue(), registries));
         }
         return root.equals(before) || write(uuid, root);
-    }
-
-    /** Empty {@code uuid}'s chests on the perks Test profile, leaving every other as it was. False when not written. */
-    public boolean clearTest(UUID uuid, HolderLookup.Provider registries) {
-        CompoundTag root = read(uuid);
-        if (root == null) return false;
-        for (boolean freePlay : new boolean[] {false, true}) {
-            String profile = profileKey(PerksGate.TEST_PROFILE, freePlay);
-            staged.getOrDefault(uuid, new HashMap<>()).remove(profile);
-            root = withChest(root, profile, chestTag(Chest.empty(), registries));
-        }
-        return write(uuid, root);
     }
 
     /** {@code uuid}'s chest on {@code profile} as its tag: on disk, or the staged one where there is one. */

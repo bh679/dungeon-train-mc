@@ -1118,9 +1118,6 @@ public final class AchievementEvents {
         // profile (a world from before the split, or a difficulty changed while offline), bank it
         // there and swap in this difficulty's. First, so a fresh world's tree is still empty.
         AdvancementProfiles.alignOnLogin(player);
-        // A new perks test world whose player asked for their live progress: into the Test profile now, so
-        // the revocations and the replay below treat it like the rest of it.
-        games.brennan.dungeontrain.trainperks.LiveCopy.advancements(player);
         // Advancements the developer took back (relay revocations): strip any earn they cover from
         // this world and the profile BEFORE absorb/replay below, or either would put it back. From
         // the on-disk cache now; the relay's fresh list is applied when it answers.

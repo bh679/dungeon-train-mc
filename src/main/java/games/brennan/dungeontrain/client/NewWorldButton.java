@@ -7,9 +7,6 @@ import net.minecraft.network.chat.Component;
  * A title-screen New World button: blue and reading "Reboard" when the run it starts wakes a waiting nap
  * ({@link NextRunNap}), otherwise the plain "New World". Told again through {@link #setReboard} whenever something
  * the answer depends on may have changed while the title screen stayed up.
- *
- * <p>While it would start a live run with perks before their launch ({@link #offerEarlyPerks}) it is dark red
- * and its label starts with a star.</p>
  */
 final class NewWorldButton extends PauseMenuActionButton {
 
@@ -19,12 +16,7 @@ final class NewWorldButton extends PauseMenuActionButton {
     private static final float REBOARD_TINT_R = 0.35F;
     private static final float REBOARD_TINT_G = 0.6F;
 
-    private static final String EARLY_PERKS_MARK = "\u2726 ";
-    private static final float EARLY_PERKS_TINT_R = 0.55F;
-    private static final float EARLY_PERKS_TINT_GB = 0.08F;
-
     private boolean reboard;
-    private boolean earlyPerks;
 
     NewWorldButton(boolean reboard, int x, int y, int w, int h, OnPress onPress) {
         super(x, y, w, h, NEW_WORLD_LABEL, 1.0F, 1.0F, 1.0F, false, onPress);
@@ -37,36 +29,17 @@ final class NewWorldButton extends PauseMenuActionButton {
         updateLabel();
     }
 
-    /** Whether pressing it now starts perks early. Called every frame. */
-    void offerEarlyPerks(boolean offer) {
-        if (offer == earlyPerks) return;
-        earlyPerks = offer;
-        updateLabel();
-    }
-
-    boolean offersEarlyPerks() {
-        return earlyPerks;
-    }
-
     private void updateLabel() {
-        Component label = reboard ? REBOARD_LABEL : NEW_WORLD_LABEL;
-        setMessage(earlyPerks ? Component.literal(EARLY_PERKS_MARK).append(label) : label);
+        setMessage(reboard ? REBOARD_LABEL : NEW_WORLD_LABEL);
     }
 
     @Override
     protected float tintR() {
-        if (earlyPerks) return EARLY_PERKS_TINT_R;
         return reboard ? REBOARD_TINT_R : super.tintR();
     }
 
     @Override
     protected float tintG() {
-        if (earlyPerks) return EARLY_PERKS_TINT_GB;
         return reboard ? REBOARD_TINT_G : super.tintG();
-    }
-
-    @Override
-    protected float tintB() {
-        return earlyPerks ? EARLY_PERKS_TINT_GB : super.tintB();
     }
 }

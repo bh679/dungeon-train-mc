@@ -119,8 +119,6 @@ public final class TitleScreenLayoutHandler {
         games.brennan.dungeontrain.net.relay.LiveWordListFetcher.ensureFetched();
         // And the approved-mod whitelist, which carries the enforcement switch as well as the list.
         ApprovedModListFetcher.ensureFetched();
-        // And whether this version has perks switched on yet.
-        games.brennan.dungeontrain.trainperks.PerksLiveFetcher.refresh();
         // And the Videos catalogue: the icon below shows a live dot when a streamer is on, so it
         // is needed before the page is opened (and the page then opens already populated).
         VideoCatalog.ensureFetched();

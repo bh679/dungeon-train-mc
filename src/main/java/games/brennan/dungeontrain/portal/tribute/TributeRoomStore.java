@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.editor.PortalRoomTemplateStore;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.train.CarriageDims;
@@ -307,30 +306,6 @@ public final class TributeRoomStore {
                 PENDING.remove(file, blob);
             }
         }, IO);
-    }
-
-    /**
-     * Make {@code owner}'s perks Test room a copy of their room under {@code from}, or none (the default
-     * stands) when they have none there. In order with every read and write queued so far; completes with
-     * whether it worked. The room under {@code from} is only read.
-     */
-    public static CompletableFuture<Boolean> copyToTest(UUID owner, String from) {
-        return supplyIo(() -> {
-            String who = dashless(owner);
-            Path test = fileFor(who, PerksGate.TEST_PROFILE);
-            Optional<TributeRoomBlob> live = loadByOwner(who, from);
-            PENDING.remove(test);
-            BASES.forget(test);
-            if (live.isPresent()) return write(test, live.get().withKey(PerksGate.TEST_PROFILE));
-            try {
-                Files.deleteIfExists(test);
-                NAMES.remove(test);
-                return !Files.isRegularFile(fileFor(who, from));
-            } catch (IOException e) {
-                LOGGER.warn("[DungeonTrain] tribute room: could not clear {}: {}", test, e.toString());
-                return false;
-            }
-        });
     }
 
     /** Run {@code task} on the room files' IO thread, in order with every read and write queued so far. */

@@ -39,7 +39,6 @@ final class ChestAccessSourceScanTest {
         Map.entry("provenance/HackSweep.java", 1), Map.entry("provenance/HackedFlagSweep.java", 1),
         Map.entry("tribute/TributeHopperCapabilities.java", 1),
         Map.entry("item/CosmicAppleEnderChestSweep.java", 1),
-        Map.entry("trainperks/LiveCopy.java", 1),
         // EnderChestCommit.writeAs holds other contents only while they are written, and puts the same stacks back.
         Map.entry("player/EnderChestCommit.java", 5),
         // Readers.

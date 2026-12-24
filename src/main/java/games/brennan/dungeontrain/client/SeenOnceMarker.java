@@ -50,12 +50,6 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     private boolean missing;
     private long missingAt;
 
-    /** Which launch rehearsal is on, 0 for none: what perks show once starts unseen, and is never written down. */
-    private static int rehearsal;
-    private static int rehearsals;
-    /** The rehearsal this was last seen in. */
-    private int seenInRehearsal;
-
     SeenOnceMarker(Path file) {
         this(file, System::nanoTime);
     }
@@ -129,26 +123,9 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
         return perksLaunchCard;
     }
 
-    /**
-     * Start or end a launch rehearsal ({@code trainperks.LaunchRehearsal}): during one, everything perks
-     * show a player once is new again, and seeing it there leaves the real markers alone.
-     */
-    public static void setRehearsing(boolean on) {
-        rehearsal = on ? ++rehearsals : 0;
-    }
-
-    public static boolean isRehearsing() {
-        return rehearsal != 0;
-    }
-
-    private boolean inRehearsal() {
-        return rehearsal != 0 && this != deathCutscene;
-    }
-
     /** True until it has once played to its end. */
     @Override
     public boolean isFirstEver() {
-        if (inRehearsal()) return seenInRehearsal != rehearsal;
         if (seenThisSession) return false;
         long now = nanoClock.getAsLong();
         if (missing && now - missingAt < RECHECK_NANOS) return true;
@@ -165,10 +142,6 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     /** Remember that it has played to its end. */
     @Override
     public void markSeen() {
-        if (inRehearsal()) {
-            seenInRehearsal = rehearsal;
-            return;
-        }
         seenThisSession = true;
         if (Files.exists(file)) return;
         try {
