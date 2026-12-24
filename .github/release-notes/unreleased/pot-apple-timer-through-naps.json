@@ -1,0 +1,17 @@
+{
+  "id": "pot-apple-timer-through-naps",
+  "version": "0.2758.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "loot"
+  ],
+  "title": "Cosmic Apple pot timer keeps its progress through a nap",
+  "summary": "Time on the train towards your next Cosmic Apple, and any apples still waiting for a pot, now come with you when you nap or come back from a crash.",
+  "highlights": [],
+  "pr": 3685,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
