@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -54,6 +55,9 @@ public class DungeonChestBlock extends AbstractChestBlock<DungeonChestBlockEntit
 
     public static final MapCodec<DungeonChestBlock> CODEC = simpleCodec(DungeonChestBlock::new);
     /** The same property vanilla chests use, which the chest renderer reads. */
+    /** Said over the hotbar when a kept chest's file can't be read right now, in place of opening it. */
+    public static final String UNREADABLE = "chat.dungeontrain.kept_chest.unreadable";
+
     public static final DirectionProperty FACING = ChestBlock.FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 15.0);
@@ -108,10 +112,16 @@ public class DungeonChestBlock extends AbstractChestBlock<DungeonChestBlockEntit
 
     private static void open(ServerPlayer player, DungeonChestBlockEntity chest) {
         String profile = DungeonChestStore.profileKey(player);
+        DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.tryLoad(player.getUUID(), profile, player.registryAccess());
+        if (kept == null) {
+            // Its file can't be read right now. Opened empty, closing it would store the emptiness.
+            player.displayClientMessage(Component.translatable(UNREADABLE).withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
         // Counts as opening a chest, in vanilla's statistics as in DT's own chest counts (AchievementEvents).
         player.awardStat(Stats.OPEN_CHEST);
         player.openMenu(new SimpleMenuProvider(
-            (id, inventory, p) -> DungeonChestMenu.server(id, inventory, chest, profile),
+            (id, inventory, p) -> DungeonChestMenu.server(id, inventory, chest, profile, kept),
             Component.translatable("container.dungeontrain.dungeon_chest")));
     }
 

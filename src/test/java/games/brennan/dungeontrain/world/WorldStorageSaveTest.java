@@ -22,8 +22,11 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Which blocks a player used are remembered, and which chunks are written for them. */
 class WorldStorageSaveTest {
@@ -69,6 +72,53 @@ class WorldStorageSaveTest {
             assertEquals(HERE, broken(block), "broken " + block);
             assertEquals(HERE, placed(block), "placed " + block);
         }
+    }
+
+    /** Its screen can still change it, with no click to mark it again. */
+    @Test
+    void aBlockWhoseScreenIsStillOpenStaysDueAfterASave() {
+        UUID player = UUID.randomUUID();
+        GlobalPos chest = GlobalPos.of(Level.OVERWORLD, POS);
+        WorldStorageSave.clicked(player, chest);
+
+        WorldStorageSave.written(WorldStorageSave.tracked(), Set.of(player));
+        assertEquals(Set.of(chest), WorldStorageSave.tracked(), "after the first save");
+        WorldStorageSave.written(WorldStorageSave.tracked(), Set.of(player));
+        assertEquals(Set.of(chest), WorldStorageSave.tracked(), "after the second save");
+    }
+
+    @Test
+    void aBlockWhoseScreenIsClosedIsForgottenByASave() {
+        UUID player = UUID.randomUUID();
+        WorldStorageSave.clicked(player, GlobalPos.of(Level.OVERWORLD, POS));
+
+        WorldStorageSave.written(WorldStorageSave.tracked(), Set.of());
+        assertEquals(Set.of(), WorldStorageSave.tracked());
+    }
+
+    @Test
+    void onlyTheOpenScreensBlockStaysDue() {
+        UUID closed = UUID.randomUUID(), open = UUID.randomUUID();
+        GlobalPos theirs = GlobalPos.of(Level.OVERWORLD, new BlockPos(40, 64, 8));
+        WorldStorageSave.clicked(closed, GlobalPos.of(Level.OVERWORLD, POS));
+        WorldStorageSave.clicked(open, theirs);
+
+        WorldStorageSave.written(WorldStorageSave.tracked(), Set.of(open));
+        assertEquals(Set.of(theirs), WorldStorageSave.tracked());
+    }
+
+    /** A player with a screen open who never clicked a block has nothing to keep. */
+    @Test
+    void anOpenScreenWithNoClickedBlockKeepsNothing() {
+        WorldStorageSave.written(Set.of(), Set.of(UUID.randomUUID()));
+        assertEquals(Set.of(), WorldStorageSave.tracked());
+    }
+
+    @Test
+    void onlyAChunkThatHadSomethingToWriteCanFail() {
+        assertTrue(WorldStorageSave.failed(true, false), "had changes, not written");
+        assertFalse(WorldStorageSave.failed(false, false), "nothing to write");
+        assertFalse(WorldStorageSave.failed(true, true), "written");
     }
 
     /** As the game does it: the break event comes before the block goes. */

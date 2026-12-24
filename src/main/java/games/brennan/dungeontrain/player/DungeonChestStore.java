@@ -141,7 +141,19 @@ public final class DungeonChestStore {
     public Chest load(UUID uuid, String profile, HolderLookup.Provider registries) {
         CompoundTag chest = staged.getOrDefault(uuid, Map.of()).get(profile);
         if (chest != null) return chestFrom(chest, registries);
-        return chestIn(read(uuid), profile, registries);
+        return chestIn(readOrEmpty(uuid), profile, registries);
+    }
+
+    /**
+     * {@link #load} for opening the chest: null when its file can't be read right now. Showing it empty would
+     * have the next save put that emptiness over whatever the file holds.
+     */
+    @Nullable
+    public Chest tryLoad(UUID uuid, String profile, HolderLookup.Provider registries) {
+        CompoundTag chest = staged.getOrDefault(uuid, Map.of()).get(profile);
+        if (chest != null) return chestFrom(chest, registries);
+        CompoundTag root = read(uuid);
+        return root == null ? null : chestIn(root, profile, registries);
     }
 
     /** Hold {@code chest} as {@code uuid}'s chest on {@code profile} until {@link #flush}. */
@@ -156,11 +168,12 @@ public final class DungeonChestStore {
 
     /**
      * Write {@code uuid}'s staged chests to disk, leaving every other profile as it was. False when they
-     * could not be written: they stay staged.
+     * could not be written, or the file could not be read to keep the other profiles: they stay staged.
      */
     public boolean flush(UUID uuid) {
         if (!hasStaged(uuid)) return true;
         CompoundTag before = read(uuid);
+        if (before == null) return false;
         CompoundTag root = before;
         for (Map.Entry<String, CompoundTag> chest : staged.get(uuid).entrySet()) {
             root = withChest(root, chest.getKey(), chest.getValue());
@@ -178,6 +191,7 @@ public final class DungeonChestStore {
     public boolean flushRemovals(UUID uuid, HolderLookup.Provider registries) {
         if (!hasStaged(uuid)) return true;
         CompoundTag before = read(uuid);
+        if (before == null) return false;
         CompoundTag root = before;
         for (Map.Entry<String, CompoundTag> chest : staged.get(uuid).entrySet()) {
             if (!root.contains(chest.getKey(), Tag.TAG_COMPOUND)) continue;
@@ -190,6 +204,7 @@ public final class DungeonChestStore {
     /** Empty {@code uuid}'s chests on the perks Test profile, leaving every other as it was. False when not written. */
     public boolean clearTest(UUID uuid, HolderLookup.Provider registries) {
         CompoundTag root = read(uuid);
+        if (root == null) return false;
         for (boolean freePlay : new boolean[] {false, true}) {
             String profile = profileKey(PerksGate.TEST_PROFILE, freePlay);
             staged.getOrDefault(uuid, new HashMap<>()).remove(profile);
@@ -201,7 +216,7 @@ public final class DungeonChestStore {
     /** {@code uuid}'s chest on {@code profile} as its tag: on disk, or the staged one where there is one. */
     public CompoundTag tag(UUID uuid, String profile, boolean onDisk) {
         CompoundTag chest = onDisk ? null : staged.getOrDefault(uuid, Map.of()).get(profile);
-        return (chest != null ? chest : read(uuid).getCompound(profile)).copy();
+        return (chest != null ? chest : readOrEmpty(uuid).getCompound(profile)).copy();
     }
 
     /**
@@ -384,24 +399,19 @@ public final class DungeonChestStore {
         return fixedDir != null ? fixedDir : PlayerDataPaths.dir(PlayerDataPaths.DUNGEON_CHEST);
     }
 
-    /** {@code uuid}'s whole file: shared, so never edit it. */
+    /**
+     * {@code uuid}'s whole file: shared, so never edit it. Null when it can't be read right now
+     * ({@link KeptChestFile}): nothing may be written from that.
+     */
+    @Nullable
     private CompoundTag read(UUID uuid) {
-        Path path = file(uuid);
-        try {
-            return files.read(path);
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warn("[DungeonTrain] Dungeon Chest save {} unreadable, moving it aside: {}", path, e.toString());
-            moveAside(path);
-            return new CompoundTag();
-        }
+        return KeptChestFile.read(file(uuid), files, "Dungeon Chest save");
     }
 
-    private static void moveAside(Path path) {
-        try {
-            Files.move(path, path.resolveSibling(path.getFileName() + ".corrupt"), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            LOGGER.warn("[DungeonTrain] could not move Dungeon Chest save {} aside: {}", path, e.toString());
-        }
+    /** {@link #read} for someone only looking: an unreadable file reads as nothing kept. */
+    private CompoundTag readOrEmpty(UUID uuid) {
+        CompoundTag root = read(uuid);
+        return root != null ? root : new CompoundTag();
     }
 
     /** Write beside the file and move over it, so a crash mid-write can't cost the player the whole chest. */

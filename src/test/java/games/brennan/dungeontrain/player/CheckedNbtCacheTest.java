@@ -102,8 +102,23 @@ class CheckedNbtCacheTest {
     void damaged() throws IOException {
         cache.write(file, tag(1), StandardCopyOption.REPLACE_EXISTING);
         Files.writeString(file, "not nbt");
-        assertThrows(IOException.class, () -> cache.read(file));
-        assertThrows(IOException.class, () -> cache.read(file));
+        assertThrows(CheckedNbtCache.DamagedNbtException.class, () -> cache.read(file));
+        assertThrows(CheckedNbtCache.DamagedNbtException.class, () -> cache.read(file));
+    }
+
+    @Test
+    @DisplayName("a file that can't be read is not called damaged: it may be fine")
+    void outOfReach() throws IOException {
+        outside(1, 60_000);
+        Files.setPosixFilePermissions(file, java.util.Set.of());
+        org.junit.jupiter.api.Assumptions.assumeFalse(Files.isReadable(file));
+        try {
+            IOException thrown = assertThrows(IOException.class, () -> cache.read(file));
+            assertFalse(thrown instanceof CheckedNbtCache.DamagedNbtException, thrown.toString());
+        } finally {
+            Files.setPosixFilePermissions(file, java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--"));
+        }
+        assertEquals(tag(1), cache.read(file));
     }
 
     @Test
