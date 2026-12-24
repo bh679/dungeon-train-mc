@@ -1,0 +1,16 @@
+{
+  "id": "dungeon-perks-0-29-0",
+  "version": "0.2801.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Dependency update",
+  "summary": "Dungeon Perks 0.29.0.",
+  "highlights": [],
+  "pr": 3729,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
