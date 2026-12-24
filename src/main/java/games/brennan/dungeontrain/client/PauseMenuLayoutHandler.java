@@ -339,7 +339,7 @@ public final class PauseMenuLayoutHandler {
      * red Abandon button: that one ends the run by killing the player server-side and narrating the
      * death, and on a save that was written mid-crash the kill-then-death-screen path is the
      * fragile one. There is no run result here worth recording anyway — the run ended when the
-     * game did. The crash record is forgotten first so nothing is offered next launch.
+     * game did. Leaving the world forgets the crash record; until then backing out keeps the session.
      *
      * @return true when the row was added and the slot below it is now spoken for
      */
@@ -349,11 +349,9 @@ public final class PauseMenuLayoutHandler {
         }
         Screen screen = event.getScreen();
         event.addListener(new DarkTintedButton(x, y, width, height, FRESH_RUN_LABEL, b -> {
-            LOGGER.info("PauseMenuLayout: salvage session over; starting a fresh run.");
-            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(screen, () -> {
-                CrashRunTracker.runEnded();
-                DeathScreenLayoutHandler.launchWorld(screen, false);
-            });
+            LOGGER.info("PauseMenuLayout: fresh run asked for from the salvage session.");
+            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(screen,
+                    () -> DeathScreenLayoutHandler.launchWorld(screen, false));
         }));
         return true;
     }

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.crash;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.snapshot.NapRideSnapshots;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.data.CrashRunState;
 import games.brennan.dungeontrain.data.ExperimentalWarningSeal;
@@ -18,11 +19,11 @@ import org.slf4j.Logger;
 import java.util.List;
 
 /**
- * "Your last run crashed" — the offer to go back into that world for one purpose: reach an Ender
- * Chest and stash what you can, because that is the one thing that carries to the next run.
+ * "Your last run crashed" — the offer to go back into that world for one purpose: reach the chest
+ * that carries to the next run (the Dungeon Chest; the Ender Chest without perks) and stash what you can.
  *
  * <p>The card is honest about the trade: a world saved mid-crash is not one to keep playing. The
- * body says it will be buggy, says what to do (Ender Chest), and says what to do after (start
+ * body says it will be buggy, says what to do (stash), and says what to do after (start
  * fresh). In the world itself {@link SalvageRunHudOverlay} keeps saying it and the pause menu
  * carries a "Start a Fresh Run" button.</p>
  *
@@ -36,9 +37,12 @@ public final class CrashRecoveryScreen extends Screen {
     static final String KEY_TITLE = "gui.dungeontrain.crash_recovery.title";
     static final String KEY_WORLD = "gui.dungeontrain.crash_recovery.world";
     static final String KEY_BODY = "gui.dungeontrain.crash_recovery.body";
+    /** Perks on: the Ender Chest is wiped at the next run, so only the Dungeon Chest keeps things. */
+    static final String KEY_BODY_PERKS = "gui.dungeontrain.crash_recovery.body_perks";
     static final String KEY_WARNING = "gui.dungeontrain.crash_recovery.warning";
     static final String KEY_SALVAGE = "gui.dungeontrain.crash_recovery.salvage";
     static final String KEY_SALVAGE_TOOLTIP = "gui.dungeontrain.crash_recovery.salvage.tooltip";
+    static final String KEY_SALVAGE_TOOLTIP_PERKS = "gui.dungeontrain.crash_recovery.salvage.tooltip_perks";
     static final String KEY_LATER = "gui.dungeontrain.crash_recovery.later";
     static final String KEY_DISCARD = "gui.dungeontrain.crash_recovery.discard";
     static final String KEY_DISCARD_TOOLTIP = "gui.dungeontrain.crash_recovery.discard.tooltip";
@@ -89,7 +93,9 @@ public final class CrashRecoveryScreen extends Screen {
     @Override
     protected void init() {
         int innerWidth = CARD_W - 2 * PAD;
-        bodyLines = font.split(Component.translatable(openFailed ? KEY_OPEN_FAILED : KEY_BODY), innerWidth);
+        boolean perksOn = PerksGate.isOnClient();
+        String body = perksOn ? KEY_BODY_PERKS : KEY_BODY;
+        bodyLines = font.split(Component.translatable(openFailed ? KEY_OPEN_FAILED : body), innerWidth);
         warningLines = openFailed ? List.of() : font.split(Component.translatable(KEY_WARNING), innerWidth);
 
         int textH = font.lineHeight + GAP_TITLE + font.lineHeight + GAP_PARAGRAPH
@@ -121,7 +127,7 @@ public final class CrashRecoveryScreen extends Screen {
         int third = (innerWidth - 2 * BUTTON_GAP) / 3;
         addRenderableWidget(Button.builder(Component.translatable(KEY_SALVAGE), b -> salvage())
                 .bounds(innerLeft, buttonsTop, third, BUTTON_H)
-                .tooltip(Tooltip.create(Component.translatable(KEY_SALVAGE_TOOLTIP)))
+                .tooltip(Tooltip.create(Component.translatable(perksOn ? KEY_SALVAGE_TOOLTIP_PERKS : KEY_SALVAGE_TOOLTIP)))
                 .build());
         addRenderableWidget(Button.builder(Component.translatable(KEY_LATER), b -> close())
                 .bounds(innerLeft + third + BUTTON_GAP, buttonsTop, third, BUTTON_H)
