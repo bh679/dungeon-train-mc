@@ -170,8 +170,13 @@ public final class LiveEyeLootResolver {
 
     /** Every real Live Eye {@code player} holds: inventory (worn included), ender chest and backpack, packed ones too. */
     public static int heldLiveEyes(ServerPlayer player) {
-        return countRealLiveEyes(player.getInventory()) + countRealLiveEyes(player.getEnderChestInventory())
+        return countRealLiveEyes(player.getInventory()) + enderChestEyes(player)
             + LiveEyeHoldings.count(backpack(player));
+    }
+
+    /** Real Live Eyes in {@code player}'s ender chest, packed ones too. */
+    static int enderChestEyes(ServerPlayer player) {
+        return countRealLiveEyes(player.getEnderChestInventory());
     }
 
     /** The player's Edible Backpack slots (a jarJar'd sibling, so always present). */

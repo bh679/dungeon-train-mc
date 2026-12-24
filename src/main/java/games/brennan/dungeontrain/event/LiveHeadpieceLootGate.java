@@ -18,6 +18,8 @@ import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -27,7 +29,7 @@ import java.util.WeakHashMap;
  * any other route that skipped {@link LiveEyeContainerEvents} (straight into the Edible Backpack
  * included). On an equip, or the throttled inventory
  * sweep, each pending stack becomes whatever {@link LiveEyeLootResolver} gives this player: a Live Eye,
- * or a TV when they can't have one.
+ * or a TV when they can't have one, and {@link LiveEyeTvNotice} says why.
  *
  * <p>It also holds every player to one Live Eye, counting the ender chest, the backpack and anything
  * packed in a shulker box: picking a second one up off the ground swaps it for the one they had (that one
@@ -122,6 +124,7 @@ public final class LiveHeadpieceLootGate {
     /** Walk the inventory once; pending headpieces are rare, and the tag check is the only cost. */
     private static void resolveEverywhere(ServerPlayer player) {
         Inventory inv = player.getInventory();
+        List<LiveEyeTvNotice.Where> becameTv = new ArrayList<>(0);
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
             if (LiveHeadpiecePendingTag.isUnclaimed(stack)) {
@@ -130,7 +133,7 @@ public final class LiveHeadpieceLootGate {
                 inv.setItem(i, claimed);
             }
             if (!LiveHeadpiecePendingTag.isPending(stack)) continue;
-            inv.setItem(i, LiveEyeLootResolver.resolve(player, stack));
+            inv.setItem(i, resolve(player, stack, becameTv));
         }
         ItemStackHandler backpack = LiveEyeLootResolver.backpack(player);
         for (int i = 0; i < backpack.getSlots(); i++) {
@@ -141,9 +144,18 @@ public final class LiveHeadpieceLootGate {
                 backpack.setStackInSlot(i, claimed);
             }
             if (!LiveHeadpiecePendingTag.isPending(stack)) continue;
-            backpack.setStackInSlot(i, LiveEyeLootResolver.resolve(player, stack));
+            backpack.setStackInSlot(i, resolve(player, stack, becameTv));
         }
+        LiveEyeTvNotice.tell(player, becameTv);
         enforceOne(player);
+    }
+
+    /** What {@code pending} becomes; a TV adds where the player's own Live Eye was to {@code becameTv}. */
+    private static ItemStack resolve(ServerPlayer player, ItemStack pending, List<LiveEyeTvNotice.Where> becameTv) {
+        LiveEyeTvNotice.Where own = LiveEyeTvNotice.find(player);
+        ItemStack resolved = LiveEyeLootResolver.resolve(player, pending);
+        if (!LiveEyeHoldings.isRealEye(resolved)) becameTv.add(own);
+        return resolved;
     }
 
     /** More than one Live Eye held: keep the worn one (else the first found), every other becomes a TV. */

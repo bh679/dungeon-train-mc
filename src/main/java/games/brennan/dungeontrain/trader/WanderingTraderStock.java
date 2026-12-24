@@ -1,20 +1,25 @@
 package games.brennan.dungeontrain.trader;
 
 import games.brennan.dungeontrain.compat.DisposableCamera;
+import games.brennan.dungeontrain.event.LiveEyeLootResolver;
 import games.brennan.dungeontrain.item.LiveHeadpiecePendingTag;
+import games.brennan.dungeontrain.player.LiveStreamers;
 import games.brennan.dungeontrain.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The one Dungeon Train item every wandering trader carries, one in stock
@@ -22,7 +27,9 @@ import java.util.Optional;
  *
  * <p>The Live Eye is sold pending, like a loot-rolled one: on reaching the buyer's inventory
  * {@code event.LiveHeadpieceLootGate} resolves it through {@code event.LiveEyeLootResolver}, so a buyer
- * who can't have one gets a TV. The album is the {@link ModItems#YOUR_PHOTOALBUM} placeholder, which
+ * who can't have one gets a TV. While anyone on the server has a Live Eye or is streaming
+ * ({@link #isLiveEyeTaken}), no trader sells one: a trader opened for the first time stocks something
+ * else, and one that already offered it is sold out of it for good. The album is the {@link ModItems#YOUR_PHOTOALBUM} placeholder, which
  * becomes the buyer's own album when taken in hand.</p>
  */
 public final class WanderingTraderStock {
@@ -58,14 +65,42 @@ public final class WanderingTraderStock {
 
     private WanderingTraderStock() {}
 
-    /** The offer for a newly stocked trader, or empty when none of its wares are registered. */
-    public static Optional<MerchantOffer> createOffer(RandomSource rng) {
-        List<Ware> stocked = Arrays.stream(Ware.values())
+    /**
+     * The offer for a newly stocked trader, or empty when none of its wares are registered.
+     * {@code liveEyeTaken}: leave the Live Eye out of the roll.
+     */
+    public static Optional<MerchantOffer> createOffer(RandomSource rng, boolean liveEyeTaken) {
+        List<Ware> stocked = wares(liveEyeTaken).stream()
             .filter(ware -> !stackOf(ware).isEmpty())
             .toList();
         if (stocked.isEmpty()) return Optional.empty();
         Ware ware = pick(rng.nextInt(totalWeight(stocked)), stocked);
         return Optional.of(new MerchantOffer(costOf(ware.priceEmeralds), stackOf(ware), STOCK, 0, 0.0f));
+    }
+
+    /** What a trader may roll. Pure for the tests. */
+    static List<Ware> wares(boolean liveEyeTaken) {
+        return Arrays.stream(Ware.values())
+            .filter(ware -> !liveEyeTaken || ware != Ware.LIVE_EYE)
+            .toList();
+    }
+
+    /** True while an online player has a Live Eye (worn, carried, ender chest or backpack) or is streaming. */
+    public static boolean isLiveEyeTaken(MinecraftServer server) {
+        return LiveStreamers.any(server) != null
+            || server.getPlayerList().getPlayers().stream().anyMatch(LiveEyeLootResolver::holdsLiveEye);
+    }
+
+    /** Sell {@code offers} out of any Live Eye. */
+    public static void sellOutLiveEyes(MerchantOffers offers) {
+        sellOut(offers, LiveHeadpiecePendingTag::isPending);
+    }
+
+    /** Pure form for the tests: every offer whose result is {@code what} is out of stock. */
+    static void sellOut(MerchantOffers offers, Predicate<ItemStack> what) {
+        for (MerchantOffer offer : offers) {
+            if (what.test(offer.getResult())) offer.setToOutOfStock();
+        }
     }
 
     static int totalWeight(List<Ware> wares) {
