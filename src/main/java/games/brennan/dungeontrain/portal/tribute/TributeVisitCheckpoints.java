@@ -119,13 +119,34 @@ public final class TributeVisitCheckpoints {
 
     /**
      * The visit ended by the player's own doing: whatever they did with their items is how it stays. The
-     * record goes once the room's save is done with ({@code saving}); completes as that does.
+     * record goes once the room's save has landed ({@code saving}); completes as that does. A room that did
+     * not land is kept in a record of the room alone, for their next login to write.
      */
-    static <T> CompletableFuture<T> finished(ServerPlayer player, CompletableFuture<T> saving) {
-        TributeVisitRecord last = LAST.get(player.getUUID());
-        forget(player.getUUID());
-        if (last == null) return saving;
-        return saving.whenComplete((saved, error) -> TributeVisitRecordStore.DEFAULT.delete(last.player(), last.key()));
+    static CompletableFuture<TributeVisitSave> finished(ServerPlayer player, CompletableFuture<TributeVisitSave> saving) {
+        UUID id = player.getUUID();
+        TributeVisitRecord last = LAST.get(id);
+        forget(id);
+        return saving.whenComplete((save, error) -> settle(TributeVisitRecordStore.DEFAULT, id, last, save));
+    }
+
+    /**
+     * What is left on disk of a visit that ended: nothing, or (the room's save failed) a record of the room alone.
+     * Never the visit's own record: it holds what they carried, which they have gone on with.
+     */
+    static void settle(TributeVisitRecordStore store, UUID player, @org.jetbrains.annotations.Nullable TributeVisitRecord last,
+                       @org.jetbrains.annotations.Nullable TributeVisitSave save) {
+        try {
+            if (save != null && save.failed()) {
+                String key = save.room().difficulty();
+                boolean kept = store.write(TributeVisitRecord.roomOnly(player, key, TributeVisitRoom.encode(save.base(), save.room())));
+                LOGGER.warn("[DungeonTrain] tribute visit: {}'s room did not save; {}", save.room().ownerName(),
+                    kept ? "it is kept in a record for their next login" : "and no record of it could be written either");
+                if (kept && last != null && last.key().equals(key)) return;
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not keep a room that did not save", e);
+        }
+        if (last != null) store.delete(last.player(), last.key());
     }
 
     /** Stop watching {@code player}; their record stays on disk. */
