@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.nap;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.compat.EchoLifeCarry;
+import games.brennan.dungeontrain.trainperks.TimedPotAppleCarry;
+import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
 import games.brennan.dungeontrain.data.SaveFreePlayProbe;
 import games.brennan.dungeontrain.data.SavedDataFile;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
@@ -114,7 +116,8 @@ public final class CrashNapBuilder {
         String slot = NapSlot.keyFor(freePlay, difficulty, testWorld);
         String profile = testWorld ? PerksGate.TEST_PROFILE : difficulty.getKey();
 
-        NapSnapshot nap = new NapSnapshot(UUID.randomUUID(), nowMs, modVersion, levelId, player, x,
+        NapSnapshot nap = new NapSnapshot(UUID.randomUUID(), nowMs, modVersion, levelId,
+            NapPerkTimers.rebased(player, levelData.getLong(TAG_TIME)), x,
             (int) Math.floor(x / NapService.BLOCKS_PER_CARRIAGE), "", facingAlongX(player),
             savedData(levelDir, BoardingProgressData.NAME).getInt(TAG_TRAVELLED), freePlay, profile,
             readText(levelDir.resolve(ADVANCEMENTS_DIR).resolve(owner + ".json")),
@@ -124,7 +127,8 @@ public final class CrashNapBuilder {
             PlayerRunState.extrasWithNapSaves(gate.napSaves()),
             world.getInt(TAG_DIFFICULTY_OFFSET)).withPlace(placeAt(cycle, x, world))
             .withMarket(MarketHandOver.read(levelDir, owner))
-            .withEchoLife(EchoLifeCarry.export(savedData(levelDir, EchoLifeCarry.DATA_NAME), owner, levelData.getLong(TAG_TIME)));
+            .withEchoLife(EchoLifeCarry.export(savedData(levelDir, EchoLifeCarry.DATA_NAME), owner, levelData.getLong(TAG_TIME)))
+            .withPotApple(TimedPotAppleCarry.export(savedData(levelDir, TimedPotAppleState.NAME), owner));
         return new Built(nap, slot);
     }
 

@@ -9,8 +9,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -55,5 +57,37 @@ class LoseAllOnDeathTest {
         assertEquals(0, LoseAllOnDeath.whatStays(chest, true, older).keptCount(), "visited");
         assertEquals(0, LoseAllOnDeath.whatStays(chest, true, Optional.empty()).keptCount(), "visited, never noted");
         assertEquals(0, LoseAllOnDeath.whatStays(chest, false, Optional.of(Entry.RELEASED)).keptCount(), "visited before");
+    }
+
+    @Test
+    @DisplayName("Played before perks: decided once from older notes, then set by a chest first noted full")
+    void playedBeforeNow() {
+        Optional<Boolean> never = Optional.empty();
+        assertEquals(Optional.of(true), LoseAllOnDeath.playedBeforeNow(never, true, true, false), "noted under perks before");
+        assertEquals(Optional.of(true), LoseAllOnDeath.playedBeforeNow(never, false, false, true), "first note finds items");
+        assertEquals(Optional.of(false), LoseAllOnDeath.playedBeforeNow(never, false, false, false), "new player, empty chest");
+        assertEquals(Optional.of(false), LoseAllOnDeath.playedBeforeNow(never, false, true, true),
+            "a chest noted before says nothing new");
+        assertEquals(Optional.of(true), LoseAllOnDeath.playedBeforeNow(Optional.of(false), true, false, true),
+            "another chest first noted full");
+        assertEquals(Optional.empty(), LoseAllOnDeath.playedBeforeNow(Optional.of(false), true, true, true),
+            "items added since the note are not from before");
+        assertEquals(Optional.empty(), LoseAllOnDeath.playedBeforeNow(Optional.of(false), false, false, false));
+        assertEquals(Optional.empty(), LoseAllOnDeath.playedBeforeNow(Optional.of(true), false, false, false), "never unset");
+    }
+
+    @Test
+    @DisplayName("A room visit is left to the server thread, player lookup included")
+    void visitIsNotedOnTheServerThread() {
+        List<Runnable> serverTasks = new ArrayList<>();
+        AtomicInteger lookups = new AtomicInteger();
+        LoseAllOnDeath.noteVisit(serverTasks::add, () -> {
+            lookups.incrementAndGet();
+            return null;
+        });
+        assertEquals(1, serverTasks.size(), "queued at once");
+        assertEquals(0, lookups.get(), "nothing of the server's is read by the caller");
+        serverTasks.forEach(Runnable::run);
+        assertEquals(1, lookups.get(), "a player who has left by then is no trouble");
     }
 }

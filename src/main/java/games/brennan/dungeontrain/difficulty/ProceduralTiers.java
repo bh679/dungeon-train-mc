@@ -24,10 +24,9 @@ import java.util.List;
  * potion effects layer in at progressively higher levels, and the effect
  * amplifier cap ticks up every 25 levels — keeping post-cap progression
  * meaningful well beyond level 100. Each mob rolls its amplifier from a
- * floor up to that cap. The floor stays at 0 (level I) until
- * {@link #MIN_RISE_START_LEVEL}, then climbs one step every
- * {@link #MIN_RISE_EVERY_LEVELS} levels, so very deep mobs stop rolling the
- * weakest buffs. See {@link EffectSoftCaps} for how Resistance and
+ * floor up to that cap. The floor starts at 0 (level I) and climbs at a pace
+ * each effect picks from {@link Floor}, so deep mobs stop rolling the weakest
+ * buffs. See {@link EffectSoftCaps} for how Resistance and
  * Regeneration behave above level IV.</p>
  */
 public final class ProceduralTiers {
@@ -95,13 +94,30 @@ public final class ProceduralTiers {
     private static final MaterialCurve NETHERITE_W  = new MaterialCurve(46, 58, TOP, TOP);
 
     /**
-     * Difficulty level (after {@link MobEffectOffsets}) at which a buff's floor first rises
-     * above level I: here it becomes level II.
+     * How a buff's floor (the lowest amplifier a mob may roll) climbs. It becomes level II at
+     * {@code startLevel}, a difficulty level after {@link MobEffectOffsets}, then gains one every
+     * {@code everyLevels}. No floor is ever below {@link #STANDARD}.
      */
-    static final int MIN_RISE_START_LEVEL = 250;
+    enum Floor {
+        /** Strength, Regeneration and Haste. Strength has no soft cap, so a faster floor would hit too hard. */
+        STANDARD(250, 100),
+        /** Speed, Jump Boost and Absorption: about half the cap all the way down. */
+        FAST(100, 50),
+        /** Starts early but climbs slowly: the first four levels of Resistance block 20% each. */
+        RESISTANCE(140, 125);
 
-    /** Levels between each further floor increment after {@link #MIN_RISE_START_LEVEL}. */
-    static final int MIN_RISE_EVERY_LEVELS = 100;
+        private final int startLevel;
+        private final int everyLevels;
+
+        Floor(int startLevel, int everyLevels) {
+            this.startLevel = startLevel;
+            this.everyLevels = everyLevels;
+        }
+
+        private int amplifier(int level) {
+            return level < startLevel ? 0 : 1 + (level - startLevel) / everyLevels;
+        }
+    }
 
     /** Levels between amplifier-cap increments for the levelled buffs. */
     private static final int AMP_EVERY_LEVELS = 25;
@@ -123,9 +139,10 @@ public final class ProceduralTiers {
      * appears at any chance > 0; {@code ampEveryLevels} = how many levels
      * between amplifier-cap increments (or {@link #TOP} to lock at amp 0).
      * {@code chanceRampLevels} = how many levels to climb from 0 to
-     * {@code maxChance}.
+     * {@code maxChance}. {@code floor} = how its lowest amplifier climbs.
      */
-    private record EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance) {
+    private record EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
+                               Floor floor) {
         int amplifier(int level) {
             if (ampEveryLevels == TOP) return 0;
             return Math.max(0, (level - startLevel) / ampEveryLevels);
@@ -144,15 +161,15 @@ public final class ProceduralTiers {
      * thresholds halved from the original 100-level scale.
      */
     private static final List<EffectCurve> EFFECTS = List.of(
-        new EffectCurve("minecraft:speed",           15, AMP_EVERY_LEVELS, 15, 0.80),
-        new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90),
-        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80),
-        new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70),
-        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70),
-        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60),
-        new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70),
-        new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50),
-        new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60)
+        new EffectCurve("minecraft:speed",           15, AMP_EVERY_LEVELS, 15, 0.80, Floor.FAST),
+        new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90, Floor.STANDARD),
+        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Floor.RESISTANCE),
+        new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70, Floor.STANDARD),
+        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Floor.STANDARD),
+        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Floor.FAST),
+        new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Floor.FAST),
+        new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50, Floor.STANDARD),
+        new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60, Floor.STANDARD)
     );
 
     private ProceduralTiers() {}
@@ -230,10 +247,15 @@ public final class ProceduralTiers {
     }
 
     /**
-     * A mob-gear spear's weight is its sword's divided by this. 2 = half as common as swords,
-     * level with axes. Package-private for {@code ProceduralTiersSpearTest}.
+     * A mob-gear spear's weight as a percentage of its sword's. Only mobs that can charge ever roll one
+     * ({@link SpearUsers}), so for them spears sit between swords and axes. Package-private for
+     * {@code ProceduralTiersSpearTest}.
      */
-    static final int SPEAR_DIVISOR = 2;
+    static final int SPEAR_PERCENT_OF_SWORD = 75;
+
+    static int spearWeight(int swordWeight) {
+        return swordWeight * SPEAR_PERCENT_OF_SWORD / 100;
+    }
 
     private static DifficultyTier.WeaponSet weaponSet(int level) {
         List<DifficultyTier.WeightedItem> pool = new ArrayList<>();
@@ -248,13 +270,14 @@ public final class ProceduralTiers {
         // Spears (VanillaBackport, a hard dependency) sit beside each sword at a fraction of its
         // weight, so mobs hold them less often than swords. Chest and vault loot keeps spears at
         // the sword's weight (scripts/loot/add-spears-and-copper.py); only mob gear is thinned.
-        addIfPositive(pool, "minecraft:wooden_spear",    WOOD_W.weight(level)      / SPEAR_DIVISOR);
-        addIfPositive(pool, "minecraft:stone_spear",     STONE_W.weight(level)     / SPEAR_DIVISOR);
-        addIfPositive(pool, "minecraft:copper_spear",    COPPER_W.weight(level)    / SPEAR_DIVISOR);
-        addIfPositive(pool, "minecraft:iron_spear",      IRON_W.weight(level)      / SPEAR_DIVISOR);
-        addIfPositive(pool, "minecraft:diamond_spear",   DIAMOND_W.weight(level)   / SPEAR_DIVISOR);
-        addIfPositive(pool, "minecraft:netherite_spear", NETHERITE_W.weight(level) / SPEAR_DIVISOR);
-        addIfPositive(pool, "minecraft:golden_spear",    GOLDEN_WEIGHT             / SPEAR_DIVISOR);
+        // Mobs that can't charge with a spear have them removed when they roll (SpearUsers).
+        addIfPositive(pool, "minecraft:wooden_spear",    spearWeight(WOOD_W.weight(level)));
+        addIfPositive(pool, "minecraft:stone_spear",     spearWeight(STONE_W.weight(level)));
+        addIfPositive(pool, "minecraft:copper_spear",    spearWeight(COPPER_W.weight(level)));
+        addIfPositive(pool, "minecraft:iron_spear",      spearWeight(IRON_W.weight(level)));
+        addIfPositive(pool, "minecraft:diamond_spear",   spearWeight(DIAMOND_W.weight(level)));
+        addIfPositive(pool, "minecraft:netherite_spear", spearWeight(NETHERITE_W.weight(level)));
+        addIfPositive(pool, "minecraft:golden_spear",    spearWeight(GOLDEN_WEIGHT));
         // Axes carry half weight — present but less common than swords.
         addIfPositive(pool, "minecraft:wooden_axe",    WOOD_W.weight(level)      / 2);
         addIfPositive(pool, "minecraft:stone_axe",     STONE_W.weight(level)     / 2);
@@ -311,14 +334,12 @@ public final class ProceduralTiers {
     }
 
     /**
-     * Lowest amplifier a mob may roll at {@code level} for an effect whose cap is {@code cap}:
-     * 0 below {@link #MIN_RISE_START_LEVEL}, then 1 (level II) there, +1 every
-     * {@link #MIN_RISE_EVERY_LEVELS}, never above {@code cap}.
+     * Lowest amplifier a mob may roll at {@code level} for an effect with this {@code floor}: never
+     * below {@link Floor#STANDARD}, never above {@code cap}.
      */
-    static int minAmplifier(int level, int cap) {
-        if (level < MIN_RISE_START_LEVEL || cap <= 0) return 0;
-        int floor = 1 + (level - MIN_RISE_START_LEVEL) / MIN_RISE_EVERY_LEVELS;
-        return Math.min(cap, floor);
+    static int minAmplifier(int level, int cap, Floor floor) {
+        int lowest = Math.max(floor.amplifier(level), Floor.STANDARD.amplifier(level));
+        return Math.max(0, Math.min(cap, lowest));
     }
 
     private static List<DifficultyTier.EffectSpec> effectsAt(int level) {
@@ -328,7 +349,7 @@ public final class ProceduralTiers {
             if (chance <= 0) continue;
             out.add(new DifficultyTier.EffectSpec(
                 ResourceLocation.parse(ec.id()),
-                minAmplifier(level, ec.amplifier(level)),
+                minAmplifier(level, ec.amplifier(level), ec.floor()),
                 ec.amplifier(level),
                 -1, // infinite duration
                 chance

@@ -22,7 +22,8 @@ import java.util.List;
 /**
  * "Your Dungeon Chest is empty": shown on the way out of a finished run, ahead of the screens that list what
  * will be lost. On the left is what lies elsewhere and the Dungeon Chest could keep, on the right the Dungeon
- * Chest itself ({@link DungeonChestScreen}'s, without the inventory). Items move as on any chest screen.
+ * Chest itself ({@link DungeonChestScreen}'s, without the inventory). On the first ever run items move as on any
+ * chest screen; after that it only shows them.
  *
  * <p><i>Back</i> and Escape return to where leaving was asked for; the other button goes on. The client gives the
  * slots their places, as only it knows the window.</p>
@@ -85,7 +86,8 @@ public final class TributeStashScreen extends DungeonChestScreen {
         leftW = leftWidth(width);
         leftX = (width - leftW - GAP - RIGHT_W) / 2;
         prompt = font.split(PROMPT, leftW - 2 * PAD);
-        note = font.split(NOTE, CHEST_W);
+        // Only the first ever run lets items move here, so only then is there anything to put in.
+        note = menu.movesItems() ? font.split(NOTE, CHEST_W) : List.of();
         TributeStashMenu stash = (TributeStashMenu) menu;
         int columns = roomIn(font, width, height).columns();
 

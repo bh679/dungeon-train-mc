@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * When the stash screen is worth showing, and which items it has room for. Pure rules over what the Dungeon
@@ -20,6 +21,14 @@ public final class StashOffer {
     public record Room(int columns, int height) {}
 
     private StashOffer() {}
+
+    /**
+     * Whether the run being left is the player's first ever, so items may still be moved on the stash screen.
+     * {@code games} already counts this run if it ended in death.
+     */
+    static boolean isFirstEverRun(long games, boolean dead) {
+        return games - (dead ? 1 : 0) <= 0;
+    }
 
     /** Whether the Dungeon Chest has a kind of slot for {@code stack}. */
     static boolean isStashable(ItemStack stack) {
@@ -51,6 +60,21 @@ public final class StashOffer {
     static boolean shouldAsk(List<ItemStack> kept, long emeralds, List<ItemStack> outside) {
         boolean empty = emeralds <= 0 && kept.stream().allMatch(ItemStack::isEmpty);
         return outside.stream().anyMatch(s -> isLooseChange(s, kept) || empty && isStashable(s));
+    }
+
+    /**
+     * Where an item has to be for the screen to ask about it: on the player or in their Ender Chest. The
+     * Tribute Chest and the chests standing in their tribute room are kept anyway, so they never ask.
+     */
+    static final Set<StashSources.Source> ASKS_FOR = Set.of(StashSources.Source.ON_YOU, StashSources.Source.ENDER_CHEST);
+
+    /** {@link #shouldAsk(List, long, List)} over only the items in {@link #ASKS_FOR}; {@code sources} is one per item. */
+    static boolean shouldAsk(List<ItemStack> kept, long emeralds, List<StashSources.Source> sources, List<ItemStack> outside) {
+        List<ItemStack> asking = new ArrayList<>();
+        for (int i = 0; i < outside.size(); i++) {
+            if (ASKS_FOR.contains(sources.get(i))) asking.add(outside.get(i));
+        }
+        return shouldAsk(kept, emeralds, asking);
     }
 
     /**

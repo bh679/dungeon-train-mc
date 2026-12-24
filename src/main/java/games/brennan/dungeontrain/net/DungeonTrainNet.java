@@ -28,7 +28,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "270"; // 270: rolled gravity snaps back inside dimensional rooms. 269: the Tribute Chest says what carriage items come out without a key. 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
+    public static final String PROTOCOL_VERSION = "275"; // 275: rolled gravity snaps back inside dimensional rooms. 274: the client says when the X menu is open (building time). 273: an advancement reset starts a new photo set, and the client reports which advancements have older ones. 272: the Ender Chest hints where its old contents went, with the Tribute Chest's items. 271: the band sync carries the carriage width (upside-down exit flip). 270: an AFK pause rolls the train back first (AfkRewindPacket + ack). 269: the Tribute Chest says what carriage items come out without a key. 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
 
     private DungeonTrainNet() {}
 
@@ -206,6 +206,9 @@ public final class DungeonTrainNet {
         // Pause-screen open/close. The server can't see a client's screen, and on a dedicated
         // server the world keeps ticking behind the menu — see PlayerActivityTracker.
         registrar.playToServer(PlayerPausedPacket.TYPE, PlayerPausedPacket.STREAM_CODEC, PlayerPausedPacket::handle);
+        // An AFK pause rolls the train back first, then the client pauses on the answer. See train/AfkRewind.
+        registrar.playToServer(AfkRewindPacket.TYPE, AfkRewindPacket.STREAM_CODEC, AfkRewindPacket::handle);
+        registrar.playToClient(AfkRewindAckPacket.TYPE, AfkRewindAckPacket.STREAM_CODEC, AfkRewindAckPacket::handle);
 
         // Time spent on a pausing screen other than the pause menu (books, photos), measured on the
         // client and credited to the Everything Burrito's play clock on close — see BurritoClock.
@@ -214,6 +217,9 @@ public final class DungeonTrainNet {
         // Whether this player lets spawned TVs come on — a client-only Performance setting the
         // carriage stamp reads (TvSpawnPower).
         registrar.playToServer(TvSpawnPrefPacket.TYPE, TvSpawnPrefPacket.STREAM_CODEC, TvSpawnPrefPacket::handle);
+
+        // The X menu opening and closing: time in it counts as building — see BuildingTimeEvents.
+        registrar.playToServer(EditorMenuOpenPacket.TYPE, EditorMenuOpenPacket.STREAM_CODEC, EditorMenuOpenPacket::handle);
 
         // Mouse movement / clicks inside an open screen, which freeze the camera and so are
         // invisible to the server's own look sampling — see PlayerActivityTracker.
@@ -304,7 +310,9 @@ public final class DungeonTrainNet {
 
         registrar.playToClient(LifeDisqualifiedPacket.TYPE, LifeDisqualifiedPacket.STREAM_CODEC, LifeDisqualifiedPacket::handle);
         registrar.playToClient(ChallengesLockedPacket.TYPE, ChallengesLockedPacket.STREAM_CODEC, ChallengesLockedPacket::handle);
+        registrar.playToClient(EnderChestTributeHintPacket.TYPE, EnderChestTributeHintPacket.STREAM_CODEC, EnderChestTributeHintPacket::handle);
         registrar.playToClient(EarnedPhotoPacket.TYPE, EarnedPhotoPacket.STREAM_CODEC, EarnedPhotoPacket::handle);
+        registrar.playToClient(PhotoSetResetPacket.TYPE, PhotoSetResetPacket.STREAM_CODEC, PhotoSetResetPacket::handle);
         registrar.playToClient(PhotoBiomesPacket.TYPE, PhotoBiomesPacket.STREAM_CODEC, PhotoBiomesPacket::handle);
         registrar.playToClient(RiddenBiomesPacket.TYPE, RiddenBiomesPacket.STREAM_CODEC, RiddenBiomesPacket::handle);
 
@@ -499,6 +507,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(CometShowerPacket.TYPE, CometShowerPacket.STREAM_CODEC, CometShowerPacket::handle);
         // Login: which mobs the client holds photos of, for the shared mob collections. See compat/photo/SharedPhotoCriteria.
         registrar.playToServer(PhotoAlbumReportPacket.TYPE, PhotoAlbumReportPacket.STREAM_CODEC, PhotoAlbumReportPacket::handle);
+        registrar.playToServer(EarlierPhotosPacket.TYPE, EarlierPhotosPacket.STREAM_CODEC, EarlierPhotosPacket::handle);
         // Effects stuck at 00:00 on the client: the server re-sends or removes each. See client/StuckEffectWatcher.
         registrar.playToServer(EffectStatusQueryPacket.TYPE, EffectStatusQueryPacket.STREAM_CODEC, EffectStatusQueryPacket::handle);
         registrar.playToClient(HackPromptPacket.TYPE, HackPromptPacket.STREAM_CODEC, HackPromptPacket::handle);

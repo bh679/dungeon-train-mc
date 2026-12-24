@@ -2,9 +2,12 @@ package games.brennan.dungeontrain.wind;
 
 import games.brennan.dungeonperks.perks.effects.speedster.SpeedsterPerks;
 import games.brennan.dungeontrain.util.ProjectilePush;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -32,10 +35,18 @@ public final class WindPush {
      */
     static final double TAPER = 0.25;
     /**
+     * {@link #MAX_DOWNWIND_SPEED} for a glider: above normal elytra glide speed, so a tailwind still carries you
+     * along, but below rocket speed, so it never adds to a boost.
+     */
+    static final double MAX_GLIDE_DOWNWIND_SPEED = 1.6;
+    /**
      * Speed along X or Z (blocks/tick) under which Minecraft treats a living thing as standing still: it zeroes
      * each axis below this every tick, so a smaller push never moves it.
      */
     static final double STILL_SPEED = 0.003;
+
+    /** The movement speed modifier vanilla's Slowness effect adds: -15% per level. */
+    static final ResourceLocation SLOWNESS_MODIFIER = ResourceLocation.withDefaultNamespace("effect.slowness");
 
     private WindPush() {}
 
@@ -62,13 +73,14 @@ public final class WindPush {
      *       ground),</li>
      *   <li>less the grip a grounded thing has for its weight ({@link WindProfile.Weight#threshold}) — the
      *       wind has to beat that before it moves anything,</li>
-     *   <li>times the category multiplier, the light-things boost ({@link WindProfile.Weight#boost}) and
-     *       (1 − knockback resistance).</li>
+     *   <li>times the category multiplier, the light-things boost ({@link WindProfile.Weight#boost}),
+     *       (1 − knockback resistance) and the {@linkplain #slownessFactor Slowness factor}.</li>
      * </ol>
      */
     public static double accel(Entity e, WindSample w, WindProfile profile, double extra) {
         double wind = w.strength() * extra;
         if (e instanceof LivingEntity living && !living.onGround()) wind *= profile.airFactor();
+        if (gliding(e)) wind *= profile.elytraFactor();
         double mass = mass(e);
         if (e.onGround()) wind -= profile.weight().threshold(mass);
         if (wind <= 0.0) return 0.0;
@@ -76,8 +88,25 @@ public final class WindPush {
         if (e instanceof LivingEntity rider) a *= SpeedsterPerks.windFactor(rider); // Wind Resistance perk, players and echoes
         if (e instanceof LivingEntity living) {
             a *= 1.0 - Math.min(1.0, Math.max(0.0, living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
+            a *= slownessFactor(living);
         }
         return Math.max(0.0, a);
+    }
+
+    /**
+     * The share of the wind left on {@code e} under Slowness: the same share it leaves of their walking speed, so
+     * being slowed never lets the wind win against someone who could walk into it before. Other speed changes
+     * (sprinting, perks, forms) don't count.
+     */
+    static double slownessFactor(LivingEntity e) {
+        AttributeInstance speed = e.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeModifier slowness = speed == null ? null : speed.getModifier(SLOWNESS_MODIFIER);
+        return slowness == null ? 1.0 : slownessFactor(slowness.amount());
+    }
+
+    /** {@link #slownessFactor(LivingEntity)} for a Slowness modifier of {@code amount} (-0.15 per level). */
+    static double slownessFactor(double amount) {
+        return Math.max(0.0, Math.min(1.0, 1.0 + amount));
     }
 
     /**
@@ -101,7 +130,7 @@ public final class WindPush {
      */
     public static double apply(Entity e, WindSample w, WindProfile profile, double extra) {
         if (ProjectilePush.stuck(e)) return 0.0;
-        double a = accel(e, w, profile, extra) * taper(e.getDeltaMovement(), w);
+        double a = accel(e, w, profile, extra) * taper(e.getDeltaMovement(), w, gliding(e));
         if (a <= 0.0) return 0.0;
         Vec3 v = e.getDeltaMovement();
         e.setDeltaMovement(v.x + w.dirX() * a, v.y, v.z + w.dirZ() * a);
@@ -109,9 +138,18 @@ public final class WindPush {
         return a;
     }
 
-    /** 1 well under the downwind cap, easing to 0 across the last {@link #TAPER} of it. */
-    static double taper(Vec3 v, WindSample w) {
+    /** Whether {@code e} is gliding on an elytra. */
+    public static boolean gliding(Entity e) {
+        return e instanceof LivingEntity living && living.isFallFlying();
+    }
+
+    /**
+     * 1 well under the downwind cap ({@link #MAX_GLIDE_DOWNWIND_SPEED} while gliding), easing to 0 across the last
+     * {@link #TAPER} of it.
+     */
+    static double taper(Vec3 v, WindSample w, boolean gliding) {
+        double cap = gliding ? MAX_GLIDE_DOWNWIND_SPEED : MAX_DOWNWIND_SPEED;
         double downwind = v.x * w.dirX() + v.z * w.dirZ();
-        return Math.max(0.0, Math.min(1.0, (MAX_DOWNWIND_SPEED - downwind) / TAPER));
+        return Math.max(0.0, Math.min(1.0, (cap - downwind) / TAPER));
     }
 }

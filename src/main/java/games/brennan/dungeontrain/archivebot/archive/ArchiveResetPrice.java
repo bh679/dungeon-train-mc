@@ -5,13 +5,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
 /**
  * What a player has handed in towards resetting their perks, and the random list of books they were asked
- * for. The price itself follows the Advancement Points they have used: a fifth in Cosmic Apples and a
- * twentieth in books, both rounded up. The list only grows while points are used, so nothing already
+ * for. The price itself follows the Advancement Points they have used: a tenth in Cosmic Apples and a
+ * fortieth in books, both rounded up. The list only grows while points are used, so nothing already
  * handed in is lost; {@link #withReset} clears it for the next one. Immutable.
  *
  * @param resets perk resets this player has made; the copy with more is the newer one ({@link #newerOf})
@@ -22,8 +23,8 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots) {
 
     public static final ArchiveResetPrice NONE = new ArchiveResetPrice(0, 0, List.of());
 
-    static final int POINTS_PER_APPLE = 5;
-    static final int POINTS_PER_BOOK = 20;
+    static final int POINTS_PER_APPLE = 10;
+    static final int POINTS_PER_BOOK = 40;
 
     /** One book of the price: {@code amount} of one item, with {@code have} handed in. */
     public record Slot(ArchiveResetItem item, int amount, int have) {
@@ -60,13 +61,23 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots) {
         return (Math.max(0, n) + by - 1) / by;
     }
 
-    /** This price with a slot rolled for every book {@code pointsUsed} asks for. */
+    /**
+     * This price with a slot rolled for every book {@code pointsUsed} asks for. A list longer than that puts
+     * its finished books first, then its started ones, so what was handed in still counts.
+     */
     public ArchiveResetPrice withSlotsFor(int pointsUsed, RandomSource random) {
         int need = booksFor(pointsUsed);
-        if (slots.size() >= need) return this;
+        if (slots.size() == need) return this;
+        if (slots.size() > need) return withStartedFirst();
         List<Slot> next = new ArrayList<>(slots);
         while (next.size() < need) next.add(roll(random));
         return new ArchiveResetPrice(resets, apples, next);
+    }
+
+    private ArchiveResetPrice withStartedFirst() {
+        List<Slot> sorted = slots.stream()
+            .sorted(Comparator.comparingInt(s -> s.done() ? 0 : s.have() > 0 ? 1 : 2)).toList();
+        return sorted.equals(slots) ? this : new ArchiveResetPrice(resets, apples, sorted);
     }
 
     /** One of the single books, or (as likely as any one of them) a whole print request. */

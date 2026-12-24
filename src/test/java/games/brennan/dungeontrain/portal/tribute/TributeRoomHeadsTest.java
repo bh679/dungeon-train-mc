@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,5 +43,38 @@ class TributeRoomHeadsTest {
         ResolvableProfile p = TributeRoomHeads.lazy(ID, "not a name!");
         assertTrue(p.name().isEmpty());
         assertEquals(Optional.of(ID), p.id());
+    }
+
+    /** A head as a live skin dresses it: titled with the name, its id made from the skin and not the player's. */
+    private static ResolvableProfile skinned(String name) {
+        PropertyMap textures = new PropertyMap();
+        textures.put("textures", new Property("textures", "e30="));
+        return new ResolvableProfile(Optional.ofNullable(name), Optional.of(new UUID(1, 2)), textures);
+    }
+
+    @Test
+    @DisplayName("A blank head gets the owner's face")
+    void blankHeadIsDressed() {
+        assertTrue(TributeRoomHeads.isOwnersToDress(null, ID, "Wren", "Wren"));
+        ResolvableProfile empty = new ResolvableProfile(Optional.empty(), Optional.empty(), new PropertyMap());
+        assertTrue(TributeRoomHeads.isOwnersToDress(empty, ID, "Wren", "Wren"));
+    }
+
+    @Test
+    @DisplayName("The owner's own head is dressed again, so it follows their skin and their name")
+    void ownersHeadIsDressedAgain() {
+        assertTrue(TributeRoomHeads.isOwnersToDress(TributeRoomHeads.lazy(ID, null), ID, "", null));
+        assertTrue(TributeRoomHeads.isOwnersToDress(skinned("wren"), ID, "Wren", "Wren"));
+        assertTrue(TributeRoomHeads.isOwnersToDress(skinned("Wren"), ID, "Wren", "Robin"), "saved under the old name");
+        assertTrue(TributeRoomHeads.isOwnersToDress(skinned("Robin"), ID, "Wren", "Robin"), "already under the new name");
+    }
+
+    @Test
+    @DisplayName("Another player's head, or a custom nameless one, keeps its face")
+    void otherHeadsAreKept() {
+        assertFalse(TributeRoomHeads.isOwnersToDress(skinned("Robin"), ID, "Wren", "Wren"));
+        assertFalse(TributeRoomHeads.isOwnersToDress(skinned("Robin"), ID, "", null), "owner's name unknown");
+        assertFalse(TributeRoomHeads.isOwnersToDress(skinned(null), ID, "Wren", "Wren"));
+        assertFalse(TributeRoomHeads.isOwnersToDress(TributeRoomHeads.lazy(new UUID(3, 4), "Robin"), ID, "Wren", "Wren"));
     }
 }

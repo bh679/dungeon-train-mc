@@ -32,7 +32,10 @@ final class RoomRestoreClientTest {
     private static final byte[] ROOM = {0x1f, (byte) 0x8b, 1, 2}, PNG = {7, 8};
 
     private static JsonObject answer(KeyPair keys, String kind, String uuid, long exp, String key) throws Exception {
-        JsonObject d = new JsonObject();
+        return answer(keys, kind, uuid, exp, key, new JsonObject());
+    }
+
+    private static JsonObject answer(KeyPair keys, String kind, String uuid, long exp, String key, JsonObject d) throws Exception {
         d.addProperty("id", "rr_1");
         d.addProperty("key", key);
         d.addProperty("sha256", SHA);
@@ -57,6 +60,26 @@ final class RoomRestoreClientTest {
         assertArrayEquals(ROOM, o.room());
         assertArrayEquals(PNG, o.pictures().get(HASH));
         assertEquals(SHA, o.pictureShas().get(HASH));
+        assertNull(o.base(), "a lost room, not an edit");
+    }
+
+    @Test
+    @DisplayName("an edit names the save it was made from; one without it, or a mode this game doesn't know, is no offer")
+    void parsesEdit() throws Exception {
+        KeyPair keys = SignedRelayDocTestSupport.keys();
+        assertEquals(new RoomRestoreClient.Base(27, 1_798_038_503_888L), offer(keys, "edit", true).base());
+        assertNull(offer(keys, "edit", false));
+        assertNull(offer(keys, "other", true));
+    }
+
+    private static RoomRestoreClient.Offer offer(KeyPair keys, String mode, boolean base) throws Exception {
+        JsonObject d = new JsonObject();
+        d.addProperty("mode", mode);
+        if (base) {
+            d.addProperty("baseRev", 27);
+            d.addProperty("baseAt", 1_798_038_503_888L);
+        }
+        return RoomRestoreClient.parse(answer(keys, "room-restore", BARE, NOW + 1, "hard", d).toString(), WHO, NOW, keys.getPublic());
     }
 
     @Test
@@ -86,15 +109,16 @@ final class RoomRestoreClientTest {
         assertEquals(PLACE.replace("-", ""), sent.get("place").getAsString());
         assertEquals("hard", sent.get("key").getAsString());
         assertFalse(sent.get("hosted").getAsBoolean());
+        assertTrue(sent.get("edits").getAsBoolean(), "this game knows edits");
         JsonObject yes = new JsonObject();
         yes.addProperty("id", "rr_1");
         yes.addProperty("nonce", "a".repeat(32));
         String signed = SignedRelayDocTestSupport.answer(keys, "room-restore-claim", BARE, NOW + 1, yes).toString();
-        assertTrue(RoomRestoreClient.claimAccepted(signed, sent, NOW, keys.getPublic()));
-        assertFalse(RoomRestoreClient.claimAccepted(signed, RoomRestoreClient.claimBody(WHO, "rr_1", "b".repeat(32)), NOW, keys.getPublic()));
+        assertTrue(RoomRestoreClient.CLAIM.accepted(signed, sent, NOW, keys.getPublic()));
+        assertFalse(RoomRestoreClient.CLAIM.accepted(signed, RoomRestoreClient.claimBody(WHO, "rr_1", "b".repeat(32)), NOW, keys.getPublic()));
         String nap = SignedRelayDocTestSupport.answer(keys, "nap-restore-claim", BARE, NOW + 1, yes).toString();
-        assertFalse(RoomRestoreClient.claimAccepted(nap, sent, NOW, keys.getPublic()));
-        assertFalse(RoomRestoreClient.claimAccepted("{\"ok\":true,\"first\":false}", sent, NOW, keys.getPublic()));
+        assertFalse(RoomRestoreClient.CLAIM.accepted(nap, sent, NOW, keys.getPublic()));
+        assertFalse(RoomRestoreClient.CLAIM.accepted("{\"ok\":true,\"first\":false}", sent, NOW, keys.getPublic()));
     }
 
     @Test
@@ -127,7 +151,7 @@ final class RoomRestoreClientTest {
         server.start();
         String base = "http://127.0.0.1:" + server.getAddress().getPort();
         assertEquals(new RoomRestoreClient.Reply(true, null), ask(base));
-        assertEquals("/room-restore/pending?uuid=" + BARE + "&key=hard&place=" + PLACE.replace("-", "") + "&hosted=0", uri.get(10, TimeUnit.SECONDS));
+        assertEquals("/room-restore/pending?uuid=" + BARE + "&key=hard&place=" + PLACE.replace("-", "") + "&hosted=0&edits=1", uri.get(10, TimeUnit.SECONDS));
         server.stop(0);
         assertFalse(ask(base).answered());
     }

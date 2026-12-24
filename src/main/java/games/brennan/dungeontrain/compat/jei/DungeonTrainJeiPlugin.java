@@ -65,13 +65,15 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
     }
 
     /**
-     * Applies DT's JEI on/off setting, then keeps perk items out of JEI until perks launch (PerksGate), as they
-     * stay out of the creative tab.
+     * Applies DT's JEI on/off setting, removes the editor-only blocks ({@link EditorBlocksInJei}), then keeps
+     * perk items out of JEI until perks launch (PerksGate), as they stay out of the creative tab.
      */
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         // JEI starts with its overlays on; DT's setting (off by default) decides. See JeiGate.
         JeiGate.applySetting();
+        // Editor-only blocks stay in the creative tabs, never in JEI.
+        runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, EditorBlocksInJei.stacks());
         if (PerksLaunch.live()) return;
         List<ItemStack> perkItems = List.of(
             new ItemStack(PerkItems.COSMIC_APPLE.get()),

@@ -60,7 +60,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * the enchanting table and anvil hooks are woven in, and runs the sweep's check with a throwaway flag
  * sink to see the detection event fire, inside a shulker box, a bundle in a box and the ender chest too, and checks
  * items DT has taken out of the game are hacked while kept ones, the library rooms' instant slides and the
- * disposable camera are not. Every line is logged at INFO with PASS / FAIL.
+ * disposable camera are not. It also checks which anvil jobs raise later costs ({@link AnvilCostDebug}). Every line is logged at INFO with PASS / FAIL.
  */
 final class HackCheckDebug {
 
@@ -95,6 +95,7 @@ final class HackCheckDebug {
         failures += expect(source, "anvil hook woven", woven(AnvilMenu.class) ? "yes" : "no", "yes");
         failures += expect(source, "enchanting table hook woven", woven(EnchantmentMenu.class) ? "yes" : "no", "yes");
 
+        failures += AnvilCostDebug.checks(source, fake, book(level, Enchantments.EFFICIENCY, 1, false));
         failures += disabledItems(source, level);
         failures += flagChecks(source, fake);
         failures += trades(source, level, perkSword);
@@ -336,7 +337,7 @@ final class HackCheckDebug {
         return stack;
     }
 
-    private static int expect(CommandSourceStack source, String what, String got, String want) {
+    static int expect(CommandSourceStack source, String what, String got, String want) {
         boolean ok = want.equals(got);
         send(source, "[DungeonTrain] hack-check " + (ok ? "PASS" : "FAIL") + " " + what + ": " + got
             + (ok ? "" : " (want " + want + ")"), ok ? ChatFormatting.GREEN : ChatFormatting.RED);

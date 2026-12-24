@@ -18,6 +18,7 @@ import games.brennan.dungeontrain.client.credits.DiscordLinkScreen;
 import games.brennan.dungeontrain.client.credits.PublicNameSwitch;
 import games.brennan.dungeontrain.client.twitch.TwitchAccountState;
 import games.brennan.dungeontrain.client.twitch.TwitchLinkClient;
+import games.brennan.dungeontrain.client.twitch.TwitchLinkRow;
 import games.brennan.dungeontrain.client.credits.DonationPrefsClient;
 import games.brennan.dungeontrain.client.credits.DonationPrefsState;
 import games.brennan.dungeontrain.client.display.DisplayScaleOption;
@@ -150,6 +151,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private boolean accountRequested = false;
     /** Same for the Twitch block of the Account tab ({@link TwitchAccountState}). */
     private boolean twitchRequested = false;
+    /** The Twitch block's type-your-link row; kept here so half-typed text survives a rebuild. */
+    private final TwitchLinkRow twitchLinkRow = new TwitchLinkRow(this::rebuildIfShown);
     /**
      * Set when this screen opens a child that can change what it shows (the consent card, the Discord
      * link screen): run when this screen is shown again, then rebuild. Showing a screen again does NOT
@@ -693,11 +696,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     /**
      * The Account tab's Twitch block: the player's linked channel as the relay last reported it
      * ({@link TwitchAccountState}). Not linked → one row saying what linking does, with a button that
-     * runs {@code /twitch} for them (the link itself is finished in a browser). Linked → the channel,
+     * runs {@code /twitch} for them (the link itself is finished in a browser), and one to type a channel
+     * instead, with no sign-in ({@link TwitchLinkRow}). A typed channel keeps both rows. Linked → the channel,
      * an Unlink button, and the two opt-ins; "Set my title" greys out while restream is off, since it
      * only applies to the stream on their channel. Nothing in Kid mode: there is no Twitch there.
      */
     private void addTwitchAccount(SettingsRowList list) {
+        this.twitchLinkRow.hide();
         if (ClientDisplayConfig.isKidMode()) return;
         if (!this.twitchRequested) {
             this.twitchRequested = true;
@@ -732,17 +737,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         list.addWidget(caption(twitch));
         if (!status.linked()) {
             Component why = Component.translatable("gui.dungeontrain.options.account.twitch.not_linked");
-            Button link = Button.builder(Component.translatable("gui.dungeontrain.options.account.twitch.get_code"), b -> {
-                        // The code and page land in chat; the Twitch half happens in a browser, and the tab
-                        // asks the relay again next time it opens.
-                        TwitchAccountState.invalidate();
-                        this.twitchRequested = false;
-                        this.minecraft.setScreen(null);
-                        if (this.minecraft.player != null) this.minecraft.player.connection.sendCommand("twitch");
-                    })
-                    .bounds(0, 0, CONTROL_W, ROW_H).build();
-            list.addSetting(ClientOptionsIcons.TWITCH,
-                    Component.translatable("gui.dungeontrain.options.account.twitch.link_action"), why, link, why);
+            addTwitchSignIn(list, why, why);
+            addTwitchTyped(list, false);
             return;
         }
         if (TwitchAccountState.toggleFailed()) {
@@ -751,30 +747,57 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         // A typed handle (unverified) has no Twitch grant: the two switches need the real link first.
         boolean verified = status.verified();
         Component verifyTip = Component.translatable("gui.dungeontrain.options.account.twitch.verify_tip");
-        if (!verified) list.addWidget(caption(verifyTip));
+        if (!verified) {
+            addTwitchTyped(list, true);
+            addTwitchSignIn(list, Component.translatable("gui.dungeontrain.options.account.twitch.link_action.typed_hint"), verifyTip);
+        }
+        Component locked = Component.translatable("gui.dungeontrain.options.account.twitch.needs_sign_in");
         String restreamKey = "gui.dungeontrain.options.account.twitch.restream";
         CycleButton<Boolean> restream = onOff(Component.translatable(restreamKey), status.restream(), on -> TwitchAccountState.setRestream(on, this::rebuildIfShown));
         restream.active = verified;
         // Paused for everyone on the relay (transfer costs): the opt-in still saves, the hint says why nothing is sent.
         list.addSetting(ClientOptionsIcons.TWITCH, Component.translatable(restreamKey),
-                Component.translatable(restreamKey + (status.restreamPaused() ? ".paused" : ".hint")), restream,
+                verified ? Component.translatable(restreamKey + (status.restreamPaused() ? ".paused" : ".hint")) : locked, restream,
                 verified ? Component.translatable(restreamKey + ".tip") : verifyTip);
         String titleKey = "gui.dungeontrain.options.account.twitch.set_title";
         CycleButton<Boolean> title = onOff(Component.translatable(titleKey), status.setTitle(),
                 on -> TwitchAccountState.setTitle(on, this::rebuildIfShown));
         title.active = verified && status.restream();
         list.addSetting(ClientOptionsIcons.TWITCH, Component.translatable(titleKey),
-                Component.translatable(titleKey + ".hint"), title, verified ? Component.translatable(titleKey + ".tip") : verifyTip);
-        Component unlinkHint = Component.translatable("gui.dungeontrain.options.account.twitch.unlink.hint");
+                verified ? Component.translatable(titleKey + ".hint") : locked, title, verified ? Component.translatable(titleKey + ".tip") : verifyTip);
+        Component unlinkHint = Component.translatable("gui.dungeontrain.options.account.twitch.unlink." + (verified ? "hint" : "typed_hint"));
         Button unlink = Button.builder(Component.translatable("gui.dungeontrain.options.account.twitch.unlink"), b ->
                         TwitchLinkClient.unlink().whenComplete((r, err) -> this.minecraft.execute(() -> {
                             TwitchAccountState.invalidate();
                             this.twitchRequested = false;
+                            this.twitchLinkRow.clearResult();
                             rebuildIfShown();
                         })))
                 .bounds(0, 0, CONTROL_W, ROW_H).build();
         list.addSetting(ClientOptionsIcons.TWITCH, Component.translatable("gui.dungeontrain.options.account.twitch.unlink"),
                 unlinkHint, unlink, unlinkHint);
+    }
+
+    /** "Connect your Twitch [Get link]": runs {@code /twitch} for the player. */
+    private void addTwitchSignIn(SettingsRowList list, Component hint, Component tip) {
+        Button link = Button.builder(Component.translatable("gui.dungeontrain.options.account.twitch.get_code"), b -> {
+                    // The code and page land in chat; the Twitch half happens in a browser, and the tab
+                    // asks the relay again next time it opens.
+                    TwitchAccountState.invalidate();
+                    this.twitchRequested = false;
+                    this.minecraft.setScreen(null);
+                    if (this.minecraft.player != null) this.minecraft.player.connection.sendCommand("twitch");
+                })
+                .bounds(0, 0, CONTROL_W, ROW_H).build();
+        list.addSetting(ClientOptionsIcons.TWITCH,
+                Component.translatable("gui.dungeontrain.options.account.twitch.link_action"), hint, link, tip);
+    }
+
+    /** The type-your-link row, and under it what the last Save came to. */
+    private void addTwitchTyped(SettingsRowList list, boolean change) {
+        this.twitchLinkRow.addTo(list, ClientOptionsIcons.TWITCH, this.font, change);
+        Component result = this.twitchLinkRow.result();
+        if (result != null) list.addWidget(caption(result));
     }
 
     /**
@@ -870,7 +893,14 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private void rebuildIfShown() {
         this.minecraft.tell(() -> {
             if (this.minecraft.screen == this) {
+                boolean typing = this.twitchLinkRow.isTyping();
+                double scroll = this.tabManager.getCurrentTab() instanceof OptionsTab t ? t.list.getScrollAmount() : 0;
                 rebuildWidgets();
+                if (typing && this.tabManager.getCurrentTab() instanceof OptionsTab t) {
+                    t.list.setScrollAmount(scroll);
+                    setFocused(t.list);
+                    this.twitchLinkRow.resumeTyping(t.list);
+                }
             }
         });
     }
@@ -1219,6 +1249,18 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // "Dungeon Train X is out" when a real release lands mid-session.
             case UPDATE_NOTICE_CHAT -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isUpdateNoticeChatEnabled(),
                     ClientDisplayConfig::setUpdateNoticeChat), key + ".tip");
+
+            // What the loading screen's story line shows: stories, the changelog since the last
+            // version played here (once), or the changelog every time.
+            case LOADING_CHANGELOG -> Setting.of(
+                    CycleButton.<games.brennan.dungeontrain.config.LoadingChangelogMode>builder(m -> Component.translatable(
+                                    key + "." + m.name().toLowerCase(java.util.Locale.ROOT)))
+                            .withValues(games.brennan.dungeontrain.config.LoadingChangelogMode.values())
+                            .withInitialValue(ClientDisplayConfig.getLoadingChangelogMode())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, m) -> ClientDisplayConfig.setLoadingChangelogMode(m)),
+                    key + ".tip");
 
             // Community-event countdown lines. The server sends them, so a flip re-syncs it.
             case EVENT_REMINDERS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isEventReminders(), on -> {

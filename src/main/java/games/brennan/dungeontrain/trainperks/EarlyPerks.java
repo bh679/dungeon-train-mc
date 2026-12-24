@@ -5,13 +5,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.util.AtomicTextFile;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -108,10 +108,7 @@ public final class EarlyPerks {
             ids.stream().map(UUID::toString).sorted().forEach(list::add);
             JsonObject root = new JsonObject();
             root.add(PLAYERS, list);
-            if (file.getParent() != null) Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.writeString(tmp, root.toString(), StandardCharsets.UTF_8);
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            AtomicTextFile.write(file, root.toString());
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] could not write {}: {}", file, e.toString());
         }

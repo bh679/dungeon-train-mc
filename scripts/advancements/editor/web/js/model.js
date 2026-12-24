@@ -161,7 +161,8 @@ function effective() {
   Object.keys(nodes).forEach(id => { if (!(id in parents)) parents[id] = ''; });
   // Everything Burrito / It's Not That Simple, as CompletionistAdvancement.isRequiredId: by default an advancement
   // counts only in the Dungeon Train tab, so moving one between tabs flips its default live. An override (the repo's,
-  // or a checkbox ticked here) wins; reset follows "counts" unless it was set on its own.
+  // or a checkbox ticked here) wins. Reset (StartAgainAdvancement.isWiped): all that counts, and everything else in a
+  // tab that counts, unless it was set on its own.
   const caps = edits.capstone || {};
   const tabRootOf = id => { let a = id; for (let g = 0; parents[a] && g < 500; g++) a = parents[a]; return a; };
   Object.keys(nodes).forEach(id => {
@@ -172,8 +173,18 @@ function effective() {
     const c = n.cap, e = caps[id] || {};
     const def = !!c.base && tabRootOf(id) === DT_ROOT;
     const req = 'req' in e ? e.req : (c.ovReq != null ? c.ovReq : def);
-    const reset = 'reset' in e ? e.reset : (c.ovReset != null ? c.ovReset : req);
-    nodes[id] = { ...n, cap: { ...c, req, reset, def } };
+    nodes[id] = { ...n, cap: { ...c, req, def } };
+  });
+  const countingTabs = new Set([DT_ROOT]);
+  Object.entries(M.complete || {}).forEach(([id, root]) => { if (nodes[id] && nodes[id].cap && nodes[id].cap.req) countingTabs.add(root); });
+  const isBackwards = id => id.startsWith('dungeontrain:secrete_menu/') || id === 'dungeontrain:dungeon_train/secrete_menu';
+  Object.keys(nodes).forEach(id => {
+    const n = nodes[id];
+    if (!n.cap || !n.cap.ed) return;
+    const c = n.cap, e = caps[id] || {};
+    const defReset = c.req || (countingTabs.has(tabRootOf(id)) && !isBackwards(id));
+    const reset = 'reset' in e ? e.reset : (c.ovReset != null ? c.ovReset : defReset);
+    nodes[id] = { ...n, cap: { ...c, reset, defReset } };
   });
   // Visibility: the editor's mode, else the one saved in the repo, else the default for where it sits now.
   const visEdits = edits.visibility || {};
@@ -440,7 +451,7 @@ function exportChanges() {
         ? { parent: E.parents[id] || null, duplicateOf: n.duplicateOf, title: n.t, description: n.d, hint: n.hint || '',
             icon: M.iconIds[n.i], value: n.req ? n.req.n : null }
         : { parent: E.parents[id] || null, title: n.t, description: n.d, frame: n.f, icon: M.iconIds[n.i], background: n.bg || null, unlockedBy: n.unlockedBy || null };
-      if (n.cap && n.cap.ed && (n.cap.req !== n.cap.def || n.cap.reset !== n.cap.req)) out.capstone[id] = { required: n.cap.req, reset: n.cap.reset };
+      if (n.cap && n.cap.ed && (n.cap.req !== n.cap.def || n.cap.reset !== n.cap.defReset)) out.capstone[id] = { required: n.cap.req, reset: n.cap.reset };
       if (n.vis && n.vis !== n.visDef) out.visibility[id] = n.vis;
       return;
     }

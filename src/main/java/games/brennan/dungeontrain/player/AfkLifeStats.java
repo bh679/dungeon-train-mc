@@ -47,6 +47,8 @@ public final class AfkLifeStats {
         Codec.INT.optionalFieldOf("pausedStops", 0).forGetter(s -> s.pausedStops),
         Codec.INT.optionalFieldOf("autoPausesWorld", 0).forGetter(s -> s.autoPausesWorld),
         Codec.INT.optionalFieldOf("autoPausesScreen", 0).forGetter(s -> s.autoPausesScreen),
+        Codec.INT.optionalFieldOf("rewinds", 0).forGetter(s -> s.rewinds),
+        Codec.LONG.optionalFieldOf("rewoundBlocks", 0L).forGetter(s -> s.rewoundBlocks),
         ResourceLocation.CODEC.listOf().optionalFieldOf("refused", List.of()).forGetter(AfkLifeStats::refusedList)
     ).apply(instance, AfkLifeStats::new));
 
@@ -62,6 +64,8 @@ public final class AfkLifeStats {
     private int pausedStops;
     private int autoPausesWorld;
     private int autoPausesScreen;
+    private int rewinds;
+    private long rewoundBlocks;
     private final Set<ResourceLocation> refused;
 
     public AfkLifeStats() {
@@ -70,7 +74,8 @@ public final class AfkLifeStats {
 
     AfkLifeStats(long mouseIdleTicks, long inputIdleTicks, long noProgressTicks, long containerTicks,
                  int mouseIdleStops, int inputIdleStops, int noProgressStops, int pausedStops,
-                 int autoPausesWorld, int autoPausesScreen, List<ResourceLocation> refused) {
+                 int autoPausesWorld, int autoPausesScreen, int rewinds, long rewoundBlocks,
+                 List<ResourceLocation> refused) {
         this.mouseIdleTicks = mouseIdleTicks;
         this.inputIdleTicks = inputIdleTicks;
         this.noProgressTicks = noProgressTicks;
@@ -81,6 +86,8 @@ public final class AfkLifeStats {
         this.pausedStops = pausedStops;
         this.autoPausesWorld = autoPausesWorld;
         this.autoPausesScreen = autoPausesScreen;
+        this.rewinds = rewinds;
+        this.rewoundBlocks = rewoundBlocks;
         this.refused = new HashSet<>(refused);
     }
 
@@ -121,6 +128,20 @@ public final class AfkLifeStats {
         }
     }
 
+    /** An AFK pause rolled the train back {@code blocks} blocks ({@code AfkRewind}). */
+    public void addRewind(long blocks) {
+        rewinds++;
+        rewoundBlocks += Math.max(0L, blocks);
+    }
+
+    public int rewinds() {
+        return rewinds;
+    }
+
+    public long rewoundBlocks() {
+        return rewoundBlocks;
+    }
+
     /** The AFK gate refused {@code advancement}. Counted once per advancement per life. */
     public void addRefused(ResourceLocation advancement) {
         if (refused.size() < MAX_REFUSED) refused.add(advancement);
@@ -131,6 +152,8 @@ public final class AfkLifeStats {
         mouseIdleTicks = inputIdleTicks = noProgressTicks = containerTicks = 0L;
         mouseIdleStops = inputIdleStops = noProgressStops = pausedStops = 0;
         autoPausesWorld = autoPausesScreen = 0;
+        rewinds = 0;
+        rewoundBlocks = 0L;
         refused.clear();
     }
 
@@ -201,6 +224,8 @@ public final class AfkLifeStats {
         afk.add("stops", stops);
         afk.add("autoPauses", autoPauses);
         afk.addProperty("refused", refused.size());
+        afk.addProperty("rewinds", rewinds);
+        afk.addProperty("rewoundBlocks", rewoundBlocks);
         return afk;
     }
 }

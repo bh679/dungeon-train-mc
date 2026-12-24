@@ -755,6 +755,8 @@ public final class TrainAssembler {
                 () -> HalfCarriageSelection.place(level, runOrigin, halfPick, dims, groupSize, genCfg.seed(), anchorPIdx)));
         }
 
+        java.util.function.LongPredicate portalGroups =
+            games.brennan.dungeontrain.portal.PortalCarriageSelection.portalGroups(level, genCfg.groupSize());
         for (int slot = 0; slot < groupSize; slot++) {
             int carriagePIdx = anchorPIdx + slot;
             BlockPos carriageOrigin = origin.offset(enclosedStartOffset + slot * length, 0, 0);
@@ -765,7 +767,7 @@ public final class TrainAssembler {
             boolean forcedFlatbed = singleTransitionFlatbeds && transitionFlatbed[slot];
             CarriageVariant variant = forcedFlatbed
                 ? CarriagePlacer.flatbedVariant()
-                : CarriagePlacer.enclosedVariantForIndex(carriagePIdx, genCfg, gateCtx);
+                : CarriagePlacer.enclosedVariantForIndex(carriagePIdx, genCfg, gateCtx, portalGroups);
             enclosedBySlot[slot] = variant;
             String stageId = games.brennan.dungeontrain.template.StageResolver.stageIdFor(gateCtx);
             stageBySlot[slot] = stageId;

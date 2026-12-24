@@ -89,12 +89,55 @@ final class GearValueFormulaTest {
             / GearValueFormula.statEmeralds(DIAMOND_SWORD, SWORDS), 1e-9);
     }
 
+    private static double rolledDurability(Stats plain, Reference ref, double times, Map<String, Integer> enchants) {
+        double max = GearValueFormula.pricedMaxDurability(plain.maxDurability(), times * plain.maxDurability());
+        return GearValueFormula.emeralds(plain.withDurability(max, max), ref, enchants);
+    }
+
+    @Test
+    @DisplayName("max durability above normal adds half of what it would, and more is still worth more")
+    void extraDurability() {
+        assertEquals(1561, GearValueFormula.pricedMaxDurability(1561, 1561), 1e-9);
+        assertEquals(1000, GearValueFormula.pricedMaxDurability(1561, 1000), 1e-9);
+        assertEquals(500, GearValueFormula.pricedMaxDurability(0, 500), 1e-9);
+        assertEquals(9.8, rolledDurability(DIAMOND_SWORD, SWORDS, 7, Map.of()), TOLERANCE);
+        assertEquals(107.4, rolledDurability(DIAMOND_SWORD, SWORDS, 7, Map.of("mending", 1)), 0.5);
+        assertEquals(31.5, rolledDurability(DIAMOND_CHESTPLATE, CHESTPLATES, 13, Map.of()), TOLERANCE);
+        assertEquals(11.05, rolledDurability(PLAIN_SHIELD, SHIELDS, 13, Map.of()), TOLERANCE);
+        double previous = 0;
+        for (double times = 1; times <= 13; times += 0.5) {
+            double price = rolledDurability(DIAMOND_SWORD, SWORDS, times, Map.of());
+            assertTrue(price > previous, times + "x durability not worth more");
+            previous = price;
+        }
+    }
+
     @Test
     @DisplayName("stat enchantments are priced as the stat they add")
     void statEnchantments() {
         double plain = GearValueFormula.emeralds(DIAMOND_SWORD, SWORDS, Map.of());
         assertEquals(11.7, GearValueFormula.emeralds(DIAMOND_SWORD, SWORDS, Map.of("sharpness", 5)) - plain, TOLERANCE);
         assertEquals(5.4, GearValueFormula.emeralds(DIAMOND_SWORD, SWORDS, Map.of("unbreaking", 3)) - plain, TOLERANCE);
+    }
+
+    @Test
+    @DisplayName("Unbreaking armour past III is priced on the longer-lasting curve, and keeps rising")
+    void unbreakingArmourPastThree() {
+        // Vanilla's own armour formula up to III, unchanged.
+        for (int level = 1; level <= 3; level++) {
+            assertEquals(1 / (0.6 + 0.4 / (level + 1)), GearValueFormula.unbreakingMultiplier(level, true), 1e-9);
+        }
+        // X skips 39% of wear: lasts 1 / 0.61 times as long.
+        assertEquals(1 / (1 - (0.8 - 16.0 / 39)), GearValueFormula.unbreakingMultiplier(10, true), 1e-9);
+        double previous = GearValueFormula.emeralds(DIAMOND_CHESTPLATE, CHESTPLATES, Map.of("unbreaking", 3));
+        // Prices stop rising at MAX_PRICED_LEVEL, as for every enchantment.
+        for (int level = 4; level <= GearValueFormula.MAX_PRICED_LEVEL; level++) {
+            double price = GearValueFormula.emeralds(DIAMOND_CHESTPLATE, CHESTPLATES, Map.of("unbreaking", level));
+            assertTrue(price > previous, "Unbreaking " + level + " armour not worth more than " + (level - 1));
+            previous = price;
+        }
+        // Tools keep vanilla's level + 1.
+        assertEquals(11, GearValueFormula.unbreakingMultiplier(10, false), 1e-9);
     }
 
     @Test

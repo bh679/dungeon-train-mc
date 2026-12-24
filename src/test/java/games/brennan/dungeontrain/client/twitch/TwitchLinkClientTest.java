@@ -46,6 +46,7 @@ class TwitchLinkClientTest {
         assertEquals(new Status(true, true, false, "steve_streams", "SteveStreams", false, false, Error.NONE), s);
         assertEquals(Error.UNKNOWN_CHANNEL, TwitchLinkClient.parseClaim(404, "{\"error\":\"unknown_channel\"}").error());
         assertEquals(Error.ALREADY_VERIFIED, TwitchLinkClient.parseClaim(409, "{\"error\":\"already_verified\",\"login\":\"pat_1\"}").error());
+        assertEquals(Error.CHANNEL_TAKEN, TwitchLinkClient.parseClaim(409, "{\"error\":\"channel_taken\"}").error());
         assertEquals(Error.BAD_LOGIN, TwitchLinkClient.parseClaim(400, "{\"error\":\"bad_login\"}").error());
         assertEquals(Error.NOT_VERIFIED, TwitchLinkClient.parseStatus(403, "{\"error\":\"not_verified\"}").error());
         assertEquals(Error.UNSUPPORTED, TwitchLinkClient.parseClaim(404, "nope").error(), "an older relay");

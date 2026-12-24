@@ -15,7 +15,6 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.joml.primitives.AABBdc;
 
-import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,8 +35,9 @@ import java.util.UUID;
  *
  * <h2>Detection</h2>
  * The corridor is static world geometry — the train only moves +X, so
- * {@link TrackGeometry}'s {@code bedY} / Z-range never change. We read it from
- * any live carriage's {@link games.brennan.dungeontrain.train.TrainTransformProvider}.
+ * {@link TrackGeometry}'s {@code bedY} / Z-range never change. We read it from the
+ * saved world settings ({@link TrackGeometry#forLevel}), never from a carriage: only a
+ * train's first group carries it, and that group unloads as the player moves on.
  * "On a carriage" tests the carriage {@code worldAABB()} with <em>strict</em>
  * horizontal bounds (no outward pad) so a player standing or towering up
  * <em>beside</em> the train never reads as aboard, plus {@code +1} Y slack so
@@ -136,11 +136,8 @@ public final class TrackPresenceEvents {
         List<Trains.Carriage> carriages = Trains.allCarriages(level);
         if (carriages.isEmpty()) return;
 
-        TrackGeometry g = firstTrackGeometry(carriages);
+        TrackGeometry g = TrackGeometry.forLevel(level);
         if (g == null) return;
-
-        double bedMinZ = g.trackZMin();
-        double bedMaxZ = g.trackZMax() + 1.0; // block width: bed spans [trackZMin, trackZMax+1)
 
         for (ServerPlayer player : level.players()) {
             double px = player.getX();
@@ -148,11 +145,8 @@ public final class TrackPresenceEvents {
             double pz = player.getZ();
 
             boolean onCarriage = isOnAnyCarriage(carriages, px, py, pz);
-            boolean onTracks = !onCarriage
-                && pz >= bedMinZ && pz <= bedMaxZ
-                && py >= g.bedY() && py <= g.bedY() + BED_Y_SLACK;
-            boolean offCorridor = !onCarriage
-                && (pz < bedMinZ - OFF_CORRIDOR_MARGIN || pz > bedMaxZ + OFF_CORRIDOR_MARGIN);
+            boolean onTracks = !onCarriage && isOnRailBed(g, py, pz);
+            boolean offCorridor = !onCarriage && isOffCorridor(g, pz);
 
             // "In a portal room", which is only the same as "below the bedrock" outside the
             // upside-down band — in it, rooms stand in the attic over the inverted lid instead.
@@ -214,14 +208,15 @@ public final class TrackPresenceEvents {
         STATES.remove(player);
     }
 
-    /** First non-null track geometry across the train's carriages (all share one). */
-    @Nullable
-    private static TrackGeometry firstTrackGeometry(List<Trains.Carriage> carriages) {
-        for (Trains.Carriage c : carriages) {
-            TrackGeometry g = c.provider().getTrackGeometry();
-            if (g != null) return g;
-        }
-        return null;
+    /** Feet on or just above the rail bed, inside its width. The bed spans [trackZMin, trackZMax + 1). */
+    static boolean isOnRailBed(TrackGeometry g, double y, double z) {
+        return z >= g.trackZMin() && z <= g.trackZMax() + 1.0
+            && y >= g.bedY() && y <= g.bedY() + BED_Y_SLACK;
+    }
+
+    /** Clear of the corridor's side by more than {@link #OFF_CORRIDOR_MARGIN}, at any height. */
+    static boolean isOffCorridor(TrackGeometry g, double z) {
+        return z < g.trackZMin() - OFF_CORRIDOR_MARGIN || z > g.trackZMax() + 1.0 + OFF_CORRIDOR_MARGIN;
     }
 
     /**

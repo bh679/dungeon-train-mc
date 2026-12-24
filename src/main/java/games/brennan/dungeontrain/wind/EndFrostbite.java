@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.wind;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeonperks.perks.effects.speedster.SpeedsterPerks;
-import games.brennan.dungeontrain.portal.PortalTwinSpace;
+import games.brennan.dungeontrain.portal.DimensionalRoomEffects;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.train.Trains;
@@ -15,13 +15,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.primitives.AABBdc;
 
 /**
- * Frostbite on top of the train in the End, from the second cycle on: out on a roof, a flatbed or a coupling pad
- * under an End sky, a player freezes the way powder snow freezes them. Inside a carriage, in a tunnel or under
- * cover they thaw. The first cycle ({@code cycleIndex == 0}) never freezes.
+ * Frostbite in the End, from the second cycle on: anywhere out under an End sky, on the train or off it, a player
+ * freezes the way powder snow freezes them. Inside a carriage or a structure they thaw. The first cycle
+ * ({@code cycleIndex == 0}) never freezes.
  *
  * <p>Drives vanilla's {@code ticksFrozen}, so the frost overlay, the slowness and the freeze damage once fully
  * frozen all come from vanilla and sync to the client on their own. Vanilla takes {@value #VANILLA_THAW} off every
@@ -45,17 +47,21 @@ import org.joml.primitives.AABBdc;
  * ({@link #frostThisTick}) that averages exactly the rate over time. Scaled by the End-sky intensity so it fades
  * in and out with the band's edges, netting a thaw below about two-thirds sky.</p>
  *
- * <p><b>Shelter is stricter than the wind's.</b> The cold reaches everyone at the train; only being boxed in by
- * carriage blocks on every side ({@link TrainExposure#enclosed}) saves you. A flatbed, a coupling pad, an open
- * roof or standing in a doorway all leave you freezing, and a tunnel does not help: the End has no wind to hide
- * from, and no warmth to find outside four walls.</p>
+ * <p><b>Shelter is stricter than the wind's.</b> On the train, only being boxed in by
+ * carriage blocks on every side, or in a tunnel dug through a carriage's solid fill, saves you
+ * ({@link TrainExposure#enclosed}). A flatbed, a coupling pad, an open
+ * roof or standing in a doorway all leave you freezing, and a railway tunnel does not help: the End has no wind to hide
+ * from, and no warmth to find outside four walls. Off the train the world's own blocks decide: a roof and walls
+ * ({@link WorldShelter}), so End cities, houses, huts and caves are warm, and open land, bridges and overhangs are
+ * not.</p>
  *
  * <p><b>Wind Resistance slows it too.</b> The Speedster perk multiplies the frost gained (not vanilla's thaw)
  * by {@link SpeedsterPerks#windFactor}, the same 0.9 per rank that cuts the wind's push, so the time to freeze solid
  * is divided by it. It stacks with leather and never makes a player immune.</p>
  *
- * <p>No frost in a dimensional carriage (portal twin space): it is somewhere else entirely, so a player there
- * thaws at vanilla's pace.</p>
+ * <p>No frost in a dimensional carriage: it is somewhere else entirely. In its room (portal twin space) any frost
+ * already gained clears at once ({@link #thaw}), and walking its corridor on the train counts as indoors
+ * ({@link FarWind#insideDimensionalCarriage}).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class EndFrostbite {
@@ -81,6 +87,8 @@ public final class EndFrostbite {
     private static final int TICKS_PER_SECOND = 20;
     private static final double SIDE_REACH = 1.0;
     private static final double ABOVE_REACH = 4.0;
+    /** Under a full End sky frost lands on every tick, so the block scans of {@link #inTheCold} are shared across a few. */
+    private static final ColdVerdicts COLD = new ColdVerdicts();
 
     private EndFrostbite() {}
 
@@ -162,17 +170,45 @@ public final class EndFrostbite {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(player.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return;
         if (player.isSpectator() || player.isCreative() || !player.isAlive()) return;
+        if (DimensionalRoomEffects.isExempt(level, player)) {
+            thaw(player);
+            return;
+        }
         hurtIfVanillaWont(player);
-        if (PortalTwinSpace.isInside(level, player.getBlockX(), player.getY())) return;
         int x = (int) Math.floor(player.getX());
         WorldGenCycle cycle = WorldGenCycle.fromConfig();
         int fx = frostX(cycle, x);
         double rate = frostRate(WindZones.endSkyAt(x), cycle.cycleIndex(fx), blocksIn(cycle, fx), halfLife(cycle),
                 player.getTicksRequiredToFreeze(), leatherPieces(player), SpeedsterPerks.windFactor(player));
-        int frost = frostThisTick(rate, level.getGameTime());
-        if (frost == 0 || !inTheCold(level, player)) return;
+        long now = level.getGameTime();
+        int frost = frostThisTick(rate, now);
+        if (frost == 0 || !recentlyInTheCold(level, player, now)) return;
         int cap = player.getTicksRequiredToFreeze() + OVERSHOOT;
         player.setTicksFrozen(Math.min(cap, player.getTicksFrozen() + frost));
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        COLD.forget(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        COLD.clear();
+    }
+
+    /** {@link #inTheCold}, at most {@link ColdVerdicts#RECHECK_TICKS} ticks old and never from another block. */
+    static boolean recentlyInTheCold(ServerLevel level, ServerPlayer player, long now) {
+        return COLD.get(player.getUUID(), player.blockPosition().asLong(), now, () -> inTheCold(level, player));
+    }
+
+    /**
+     * In a dimensional carriage the frost is gone at once rather than thawing at vanilla's pace, so the overlay,
+     * the slowness and the fully-frozen hits stop the moment the player arrives. This also keeps powder snow
+     * stamped inside a room from freezing anyone: no freezing of any kind in a dimensional carriage.
+     */
+    static void thaw(ServerPlayer player) {
+        if (player.getTicksFrozen() > 0) player.setTicksFrozen(0);
     }
 
     /**
@@ -210,16 +246,22 @@ public final class EndFrostbite {
         return period <= 0L ? 0L : Math.round(period * HALF_LIFE_CYCLES);
     }
 
-    /** At any carriage group near the player, and boxed in by none of them. */
+    /**
+     * Out in the cold: boxed in by no carriage, and either over a carriage's deck (where only carriage walls help)
+     * or off the train with no shelter in the world's own blocks ({@link WorldShelter}).
+     */
     static boolean inTheCold(ServerLevel level, ServerPlayer player) {
-        boolean atTrain = false;
+        boolean onTrain = false;
         for (Trains.Carriage c : Trains.allCarriages(level)) {
             ManagedShip ship = c.ship();
             if (!near(ship.worldAABB(), player)) continue;
-            atTrain = true;
-            if (ship instanceof SableManagedShip sable && TrainExposure.enclosed(sable.subLevel(), player)) return false;
+            // A dimensional carriage's corridor is indoors, even where its far end opens onto nothing on the train side.
+            if (FarWind.insideDimensionalCarriage(level, c, player)) return false;
+            if (!(ship instanceof SableManagedShip sable)) continue;
+            if (TrainExposure.enclosed(sable.subLevel(), player)) return false;
+            onTrain |= TrainExposure.classifyCover(sable.subLevel(), player) != TrainExposure.Result.NOT_ON_TRAIN;
         }
-        return atTrain;
+        return onTrain || !WorldShelter.enclosed(player);
     }
 
     private static boolean near(AABBdc bb, ServerPlayer p) {

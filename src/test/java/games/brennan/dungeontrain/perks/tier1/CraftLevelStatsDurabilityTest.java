@@ -40,11 +40,11 @@ class CraftLevelStatsDurabilityTest {
 
     @Test
     void previewAtLevelTwentyRankThree() {
-        // Best tier 11: +22%, or +44% for armour and shields.
-        assertRange(250, 305, Items.IRON_SWORD);
-        assertRange(240, 346, Items.IRON_CHESTPLATE);
-        assertRange(336, 484, Items.SHIELD);
-        assertRange(384, 468, Items.BOW);
+        // Best tier 11: +11%, or +22% for armour and shields.
+        assertRange(250, 278, Items.IRON_SWORD);
+        assertRange(240, 293, Items.IRON_CHESTPLATE);
+        assertRange(336, 410, Items.SHIELD);
+        assertRange(384, 426, Items.BOW);
     }
 
     @Test

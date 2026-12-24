@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.tribute;
 
+import games.brennan.dungeonperks.perks.item.CosmicAppleHoldings;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
@@ -39,7 +40,9 @@ final class TributeChestHopperInput implements IItemHandler {
 
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        if (stack.isEmpty() || slot < 0 || slot >= TributeChestStore.SIZE) return stack;
+        if (stack.isEmpty() || slot < 0 || slot >= TributeChestStore.SIZE || !isItemValid(slot, stack)) return stack;
+        // The chest's file can't be read right now: taking it for empty would store this item over the rest.
+        if (!readable()) return stack;
         ItemStack inSlot = getStackInSlot(slot);
         int room = room(inSlot, stack);
         if (room <= 0) return stack;
@@ -80,11 +83,18 @@ final class TributeChestHopperInput implements IItemHandler {
 
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
-        return true;
+        // A Cosmic Apple never keeps in a tribute room, nor in a box or bundle on its way in.
+        return !CosmicAppleHoldings.holdsApple(stack);
     }
 
     private TributeChestContents stored() {
-        if (stored == null) stored = TributeChests.load(owner.getUUID(), key, owner.registryAccess());
-        return stored;
+        if (stored == null) stored = TributeChests.tryLoad(owner.getUUID(), key, owner.registryAccess());
+        // Only to look at: insertItem refuses while the chest can't be read, and this is not remembered.
+        return stored != null ? stored : TributeChestContents.parse(new net.minecraft.nbt.ListTag(), owner.registryAccess());
+    }
+
+    private boolean readable() {
+        return TributeChestMenu.openOn(owner.getUUID(), key) != null || stored != null
+            || TributeChests.tryLoad(owner.getUUID(), key, owner.registryAccess()) != null;
     }
 }

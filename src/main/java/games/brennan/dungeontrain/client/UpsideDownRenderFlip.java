@@ -37,9 +37,10 @@ public final class UpsideDownRenderFlip {
     /**
      * Whether the block at {@code pos} renders upside-down.
      *
-     * <p>The full band and its entry lead-in flip every block; the exit crossfade flips with a
-     * Y-split (only at/above the mirror plane) so the dispersing mirror islands stay upside-down
-     * while the returning overworld below renders upright.</p>
+     * <p>The full band and its entry lead-in flip every block. The exit crossfade flips only its mirrored
+     * blocks: the server gives each exit cell to either the dispersing mirror or the returning overworld by
+     * a seeded noise, and {@link ClientUpsideDownBand#isExitMirrorBlock} repeats that choice, so the islands
+     * hang upside down while the overworld stands upright at every height.</p>
      *
      * <p>Two things are never flipped. <b>The train:</b> its carriages are Sable sub-levels meshed at
      * plot-space coordinates (near the world border, ~X 20.4M) through the very same meshing path —
@@ -54,7 +55,8 @@ public final class UpsideDownRenderFlip {
     public static boolean shouldFlip(BlockPos pos) {
         if (pos == null) return false;
         boolean bandFlip = ClientUpsideDownBand.isInBand(pos.getX())
-                || (ClientUpsideDownBand.isInExitFlip(pos.getX()) && pos.getY() >= ClientUpsideDownBand.plane());
+                || (ClientUpsideDownBand.isInExitFlip(pos.getX())
+                    && ClientUpsideDownBand.isExitMirrorBlock(pos.getX(), pos.getY(), pos.getZ()));
         // Evaluated only when a flip would otherwise happen (rare, meshed-once) — the no-flip hot
         // path stays a single X comparison.
         return bandFlip

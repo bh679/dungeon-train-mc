@@ -145,6 +145,39 @@ final class EnchantmentOverrideJsonTest {
     }
 
     @Test
+    @DisplayName("Unbreaking armour: vanilla to III, then each level adds less than the last, toward 80%")
+    void unbreakingArmour() throws IOException {
+        JsonObject armour = effects("unbreaking").getAsJsonArray("minecraft:item_damage").get(0).getAsJsonObject();
+        assertEquals("#minecraft:enchantable/armor",
+            armour.getAsJsonObject("requirements").getAsJsonObject("predicate").get("items").getAsString());
+        JsonElement chance = armour.getAsJsonObject("effect").get("chance");
+        for (int level = 1; level <= 3; level++) {
+            assertEquals(0.4 * level / (level + 1), eval(chance, level), EPS, "vanilla level " + level);
+        }
+        double previousStep = eval(chance, 3) - eval(chance, 2);
+        for (int level = 4; level <= TOP; level++) {
+            double v = eval(chance, level);
+            double step = v - eval(chance, level - 1);
+            assertTrue(step > 0, "not better at level " + level);
+            assertTrue(step < previousStep, "level " + level + " adds as much as the level before");
+            assertTrue(v < EnchantSoftCurves.UNBREAKING_ARMOUR_LIMIT, "reached 80% at level " + level);
+            assertEquals(EnchantSoftCurves.unbreakingArmourSkip(level), v, EPS, "EnchantSoftCurves at level " + level);
+            previousStep = step;
+        }
+    }
+
+    @Test
+    @DisplayName("Unbreaking tools and weapons stay vanilla: skip level/(level+1)")
+    void unbreakingToolsVanilla() throws IOException {
+        JsonObject tools = effects("unbreaking").getAsJsonArray("minecraft:item_damage").get(1).getAsJsonObject();
+        assertEquals("minecraft:inverted", tools.getAsJsonObject("requirements").get("condition").getAsString());
+        JsonElement chance = tools.getAsJsonObject("effect").get("chance");
+        for (int level = 1; level <= TOP; level++) {
+            assertEquals((double) level / (level + 1), eval(chance, level), EPS, "tool level " + level);
+        }
+    }
+
+    @Test
     @DisplayName("each override keeps vanilla's max level")
     void maxLevelsAreVanilla() throws IOException {
         assertEquals(3, maxLevel("swift_sneak"));
@@ -155,5 +188,6 @@ final class EnchantmentOverrideJsonTest {
         assertEquals(4, maxLevel("blast_protection"));
         assertEquals(3, maxLevel("quick_charge"));
         assertEquals(2, maxLevel("frost_walker"));
+        assertEquals(3, maxLevel("unbreaking"));
     }
 }

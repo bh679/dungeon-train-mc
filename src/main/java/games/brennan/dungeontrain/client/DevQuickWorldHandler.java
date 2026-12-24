@@ -147,6 +147,16 @@ public final class DevQuickWorldHandler {
     private static WeakReference<Button> contentToggleRef = new WeakReference<>(null);
     private static WeakReference<Screen> screenRef = new WeakReference<>(null);
 
+    /** Whether each New World button wakes a waiting nap: reads configs and the nap's file, so asked once per visit. */
+    private record WaitingNaps(boolean creative, boolean survival) {
+        static WaitingNaps look() {
+            return new WaitingNaps(NextRunNap.waitingSlot(true).isPresent(), NextRunNap.waitingSlot(false).isPresent());
+        }
+    }
+
+    /** The answer for the visit to {@link #screenRef}'s title screen; a window resize builds its buttons from it again. */
+    private static WaitingNaps waitingNaps;
+
     private DevQuickWorldHandler() {}
 
     @SubscribeEvent
@@ -177,7 +187,8 @@ public final class DevQuickWorldHandler {
 
         // Dev row uses the SAME wide+square split as the survival row, so the two rows line up
         // whichever is showing — only the square's occupant differs (perf world vs settings).
-        NewWorldButton creativeNewWorld = new NewWorldButton(true, spX, spY, wideW, spH,
+        if (waitingNaps == null || screenRef.get() != titleScreen) waitingNaps = WaitingNaps.look();
+        NewWorldButton creativeNewWorld = new NewWorldButton(waitingNaps.creative(), spX, spY, wideW, spH,
                 b -> launchCreativeWorld(titleScreen));
 
         Button perfNewWorld = Button.builder(PERF_ICON_LABEL,
@@ -185,7 +196,7 @@ public final class DevQuickWorldHandler {
                 .bounds(spX + wideW + GAP, spY, iconW, spH)
                 .build();
 
-        NewWorldButton survivalNewWorld = new NewWorldButton(false, survivalX, spY, survivalW, spH,
+        NewWorldButton survivalNewWorld = new NewWorldButton(waitingNaps.survival(), survivalX, spY, survivalW, spH,
                 b -> launchSurvivalWorld(titleScreen, ((NewWorldButton) b).offersEarlyPerks()));
 
         CustomContentToggleButton contentToggle = hasBuilds ? buildContentToggle(spX, spY, iconW) : null;
@@ -194,6 +205,7 @@ public final class DevQuickWorldHandler {
                 spX + wideW + GAP, spY, iconW, spH, titleScreen);
 
         PlayerPermissions.refresh();
+        games.brennan.dungeontrain.client.loadingnews.RegularPlayer.refresh();
         // Approved perks testers start their live runs with perks on by holding Shift.
         games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
         games.brennan.dungeontrain.trainperks.EarlyPerks.setLocalPlayer(
@@ -228,10 +240,11 @@ public final class DevQuickWorldHandler {
     }
 
     private static void refreshNewWorldButtons() {
+        waitingNaps = WaitingNaps.look();
         NewWorldButton creative = creativeNewWorldRef.get();
         NewWorldButton survival = survivalNewWorldRef.get();
-        if (creative != null) creative.refresh();
-        if (survival != null) survival.refresh();
+        if (creative != null) creative.setReboard(waitingNaps.creative());
+        if (survival != null) survival.setReboard(waitingNaps.survival());
     }
 
     @SubscribeEvent

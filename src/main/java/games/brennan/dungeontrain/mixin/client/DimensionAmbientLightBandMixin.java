@@ -53,8 +53,8 @@ public abstract class DimensionAmbientLightBandMixin {
         if (camera == null) return;
 
         double camX = camera.getPosition().x;
-        double band = Math.max(ClientNetherBand.netherIntensityAt(camX),
-            ClientVoidBand.endSkyIntensityAt(camX));
+        double band = games.brennan.dungeontrain.client.ClientDimensionalRoom.atCamera(Math.max(ClientNetherBand.netherIntensityAt(camX),
+            ClientVoidBand.endSkyIntensityAt(camX)));
         if (band > DUNGEONTRAIN_BAND_THRESHOLD) cir.setReturnValue(true);
     }
 }

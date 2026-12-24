@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.compat;
 import games.brennan.dungeontrain.compat.GearValueFormula.Slot;
 import games.brennan.dungeontrain.compat.GearValueFormula.Stats;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -76,6 +77,20 @@ final class GearStatsTest {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.setDamageValue(100);
         assertEquals(150, GearStats.read(sword, Slot.SWORD).durability(), EPS);
+    }
+
+    @Test
+    @DisplayName("rolled max durability reads as its priced share, at the same wear")
+    void rolledMaxDurability() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.set(DataComponents.MAX_DAMAGE, 1000);
+        double priced = GearValueFormula.pricedMaxDurability(250, 1000);
+        assertEquals(250 * 1.5 * 1.5, priced, EPS);
+        assertEquals(priced, GearStats.read(sword, Slot.SWORD).maxDurability(), EPS);
+        assertEquals(priced, GearStats.read(sword, Slot.SWORD).durability(), EPS);
+        sword.setDamageValue(400);
+        assertEquals(priced * 0.6, GearStats.read(sword, Slot.SWORD).durability(), EPS);
+        assertEquals(priced, GearStats.read(sword, Slot.SWORD).maxDurability(), EPS);
     }
 
     @Test

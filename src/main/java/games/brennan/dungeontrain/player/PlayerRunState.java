@@ -935,6 +935,16 @@ public final class PlayerRunState {
         return new ItemStack(item);
     }
 
+    /**
+     * Take {@code blocks} back off the per-run distance counter, never below zero — the train was rolled
+     * back over them after the player went AFK ({@code AfkRewind}). Negatives are ignored.
+     */
+    public double subtractDistance(double blocks) {
+        if (blocks <= 0.0 || !Double.isFinite(blocks)) return distanceBlocks;
+        distanceBlocks = Math.max(0.0, distanceBlocks - blocks);
+        return distanceBlocks;
+    }
+
     /** Add {@code blocks} to the per-run distance counter. Negatives are ignored. */
     public double addDistance(double blocks) {
         if (blocks <= 0.0 || !Double.isFinite(blocks)) return distanceBlocks;

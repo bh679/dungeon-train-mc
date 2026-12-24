@@ -8,10 +8,12 @@ import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeonperks.perks.effects.alchemist.PocketBrewing;
 import games.brennan.enderchestpersistence.EnderChestStore;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
@@ -20,6 +22,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.function.Supplier;
 
 /**
  * Where perks are on, a death takes everything: the only things that last from one life to the next are
@@ -39,7 +43,10 @@ public final class LoseAllOnDeath {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** The chest slot each player has stood in their tribute room with, this session. */
+    /**
+     * The chest slot each player has stood in their tribute room with, this session. Written on the server thread;
+     * the new-run warning reads it from the client's.
+     */
     private static final Map<UUID, String> VISITED = new ConcurrentHashMap<>();
 
     private LoseAllOnDeath() {}
@@ -70,16 +77,53 @@ public final class LoseAllOnDeath {
         if (!applies(player)) return;
         Path file = EnderChestStore.file(player.getUUID());
         String slot = EnderChestLockBridge.effectiveSlotKey(player);
-        if (EnderChestOlderItems.read(file, slot, player.registryAccess()).isPresent()) return;
+        boolean noted = EnderChestOlderItems.read(file, slot, player.registryAccess()).isPresent();
         List<ItemStack> chest = player.getEnderChestInventory().getItems();
+        playedBeforeNow(EnderChestOlderItems.playedBefore(file), EnderChestOlderItems.hasAnyEntry(file), noted,
+            chest.stream().anyMatch(s -> !s.isEmpty()))
+            .ifPresent(playedBefore -> EnderChestOlderItems.markPlayedBefore(file, playedBefore));
+        if (noted) return;
         if (EnderChestOlderItems.write(file, slot, new EnderChestOlderItems.Entry(false, chest), player.registryAccess())) {
             LOGGER.info("[DungeonTrain] Ender Chest of {} ({}): {} stack(s) from before are safe until their tribute room",
                 player.getGameProfile().getName(), slot, chest.stream().filter(s -> !s.isEmpty()).count());
         }
     }
 
-    /** {@code player} sees their tribute room around them: they can save what is in this chest. */
-    public static void visitedTributeRoom(ServerPlayer player) {
+    /**
+     * Whether they played before perks, when that should be written now; empty to leave it. Decided once from the
+     * notes already made (only a player from before this was written has any), then set by any chest first noted
+     * with something in it, which can only have been put there before perks.
+     *
+     * @param stored      what the file says, empty when never decided
+     * @param hadEntries  the file already noted some chest
+     * @param slotNoted   this chest was noted before
+     * @param chestHasItems this chest holds anything now
+     */
+    static Optional<Boolean> playedBeforeNow(Optional<Boolean> stored, boolean hadEntries, boolean slotNoted,
+                                             boolean chestHasItems) {
+        boolean fromThisChest = !slotNoted && chestHasItems;
+        if (stored.isEmpty()) return Optional.of(hadEntries || fromThisChest);
+        return !stored.get() && fromThisChest ? Optional.of(true) : Optional.empty();
+    }
+
+    /**
+     * The player {@code id} sees their tribute room around them. From any thread: the server thread notes it, and
+     * whatever it is asked afterwards (the new run's wipe) sees the visit.
+     */
+    public static void noteVisit(MinecraftServer server, UUID id) {
+        noteVisit(server, () -> server.getPlayerList().getPlayer(id));
+    }
+
+    /** {@link #noteVisit(MinecraftServer, UUID)}, with {@code player} looked up on {@code serverThread} only. */
+    static void noteVisit(Executor serverThread, Supplier<@Nullable ServerPlayer> player) {
+        serverThread.execute(() -> {
+            ServerPlayer visitor = player.get();
+            if (visitor != null) visitedTributeRoom(visitor);
+        });
+    }
+
+    /** {@code player} sees their tribute room around them: they can save what is in this chest. Server thread. */
+    private static void visitedTributeRoom(ServerPlayer player) {
         VISITED.put(player.getUUID(), EnderChestLockBridge.effectiveSlotKey(player));
     }
 

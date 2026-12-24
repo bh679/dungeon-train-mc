@@ -118,7 +118,16 @@ class TributeRoomGuardTest {
 
     @Test
     void anItemOnlyActsInALookOnlyRoomToPlaceBlocks() {
-        assertTrue(TributeRoomGuard.itemUseAllowed(true));
-        assertFalse(TributeRoomGuard.itemUseAllowed(false));
+        assertTrue(TributeRoomGuard.itemUseAllowed(true, false));
+        assertFalse(TributeRoomGuard.itemUseAllowed(false, false));
+    }
+
+    @Test
+    void onlyTheOwnerHangsAFrameAndOnlyWhereItGoesUpAsBlocks() {
+        assertTrue(TributeRoomGuard.hangsOwnFrame(true, true, true));
+        assertFalse(TributeRoomGuard.hangsOwnFrame(false, true, true), "somebody else's room");
+        assertFalse(TributeRoomGuard.hangsOwnFrame(true, true, false), "it would hang as an entity, which the room never saves");
+        assertFalse(TributeRoomGuard.hangsOwnFrame(true, false, true), "not a frame");
+        assertTrue(TributeRoomGuard.itemUseAllowed(false, true));
     }
 }

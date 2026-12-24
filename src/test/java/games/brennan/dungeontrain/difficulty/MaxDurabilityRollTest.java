@@ -61,10 +61,10 @@ final class MaxDurabilityRollTest {
     void armourAndShieldsGrowTwiceAsFast() {
         for (Item item : List.of(Items.LEATHER_HELMET, Items.IRON_CHESTPLATE, Items.DIAMOND_LEGGINGS,
                 Items.NETHERITE_BOOTS, Items.TURTLE_HELMET, Items.SHIELD)) {
-            assertEquals(3.0, ItemStatLevelScaling.maxDurabilityFactor(new ItemStack(item), 50), 1.0e-9, item.toString());
+            assertEquals(2.0, ItemStatLevelScaling.maxDurabilityFactor(new ItemStack(item), 50), 1.0e-9, item.toString());
         }
         for (Item item : List.of(Items.DIAMOND_SWORD, Items.IRON_PICKAXE, Items.BOW, Items.ELYTRA, Items.FISHING_ROD)) {
-            assertEquals(2.0, ItemStatLevelScaling.maxDurabilityFactor(new ItemStack(item), 50), 1.0e-9, item.toString());
+            assertEquals(1.5, ItemStatLevelScaling.maxDurabilityFactor(new ItemStack(item), 50), 1.0e-9, item.toString());
         }
     }
 

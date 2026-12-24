@@ -28,6 +28,8 @@ public final class BlackCarriagePlan {
 
     /** The carriage template this plan places. */
     public static final String VARIANT_ID = "black";
+    /** The room every black carriage carries (the Ender Chest room); no room, no black carriage. */
+    public static final String CONTENTS_ID = "ender";
     /** Groups per window; each window holds one black group. */
     public static final int WINDOW = 6;
     /** Highest offset of the black group inside its window. */

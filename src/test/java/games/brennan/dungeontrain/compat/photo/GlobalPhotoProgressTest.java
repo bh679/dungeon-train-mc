@@ -65,6 +65,24 @@ class GlobalPhotoProgressTest {
     }
 
     @Test
+    @DisplayName("a new photo set replaces older ones and an older world never raises it; the credit flag stays")
+    void newSetStartsAtZero() {
+        GlobalPhotoProgress.useDirectoryForTests(dir);
+        var old = new GlobalPhotoProgress.Tally(Map.of("hostile", 30), Set.of("minecraft:plains"), true);
+        GlobalPhotoProgress.merge(PLAYER, old);
+        GlobalPhotoProgress.merge(PLAYER, old.startSet(1));
+        assertEquals(new GlobalPhotoProgress.Tally(Map.of(), Set.of(), true, 1), GlobalPhotoProgress.read(PLAYER));
+
+        GlobalPhotoProgress.merge(PLAYER, new GlobalPhotoProgress.Tally(Map.of("hostile", 1), Set.of(), false, 1));
+        GlobalPhotoProgress.merge(PLAYER, old);   // a world last played before the reset
+        GlobalPhotoProgress.flushAndClearAll();
+        var read = GlobalPhotoProgress.read(PLAYER);
+        assertEquals(new GlobalPhotoProgress.Tally(Map.of("hostile", 1), Set.of(), true, 1), read);
+        assertEquals(read, old.merge(read), "either way round");
+        assertFalse(old.sameTallies(old.inSet(1)), "a world on an older set is written again");
+    }
+
+    @Test
     @DisplayName("the stats reset deletes the file")
     void deleteFor() throws Exception {
         GlobalPhotoProgress.useDirectoryForTests(dir);

@@ -94,21 +94,23 @@ final class ItemStatLevelScalingTest {
     }
 
     @Test
-    @DisplayName("maxDurabilityFactor: vanilla at level 0 and below, then 2% of vanilla per level")
+    @DisplayName("maxDurabilityFactor: vanilla at level 0 and below, then 1% of vanilla per level")
     void maxDurabilityFactor_growsFromVanilla() {
         assertEquals(1.0, ItemStatLevelScaling.maxDurabilityFactor(false, -3), EPS);
         assertEquals(1.0, ItemStatLevelScaling.maxDurabilityFactor(false, 0), EPS);
-        assertEquals(1.2, ItemStatLevelScaling.maxDurabilityFactor(false, 10), EPS);
-        assertEquals(2.0, ItemStatLevelScaling.maxDurabilityFactor(false, 50), EPS);
-        assertEquals(3.0, ItemStatLevelScaling.maxDurabilityFactor(false, 100), EPS);
+        assertEquals(1.1, ItemStatLevelScaling.maxDurabilityFactor(false, 10), EPS);
+        assertEquals(1.5, ItemStatLevelScaling.maxDurabilityFactor(false, 50), EPS);
+        assertEquals(2.0, ItemStatLevelScaling.maxDurabilityFactor(false, 100), EPS);
+        assertEquals(4.0, ItemStatLevelScaling.maxDurabilityFactor(false, 300), EPS);
     }
 
     @Test
-    @DisplayName("maxDurabilityFactor: armour and shields grow at 4% per level, still vanilla at level 0")
+    @DisplayName("maxDurabilityFactor: armour and shields grow at 2% per level, still vanilla at level 0")
     void maxDurabilityFactor_protectiveIsDouble() {
         assertEquals(1.0, ItemStatLevelScaling.maxDurabilityFactor(true, 0), EPS);
-        assertEquals(1.4, ItemStatLevelScaling.maxDurabilityFactor(true, 10), EPS);
-        assertEquals(3.0, ItemStatLevelScaling.maxDurabilityFactor(true, 50), EPS);
-        assertEquals(5.0, ItemStatLevelScaling.maxDurabilityFactor(true, 100), EPS);
+        assertEquals(1.2, ItemStatLevelScaling.maxDurabilityFactor(true, 10), EPS);
+        assertEquals(2.0, ItemStatLevelScaling.maxDurabilityFactor(true, 50), EPS);
+        assertEquals(3.0, ItemStatLevelScaling.maxDurabilityFactor(true, 100), EPS);
+        assertEquals(7.0, ItemStatLevelScaling.maxDurabilityFactor(true, 300), EPS);
     }
 }

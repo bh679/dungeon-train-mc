@@ -31,10 +31,12 @@ import com.google.gson.JsonParser;
  * @param curves           how each quantity grows with distance; {@code null} = no wind
  * @param reverseBandShift behind spawn, the Nth band met walking -X plays the wind of the (N + this)th band
  *                         reached walking +X (see {@code WorldGenCycle#reverseWindTwinX})
+ * @param elytraFactor     push multiplier while gliding on an elytra, on top of {@code airFactor}: a glider
+ *                         keeps 99% of its speed each tick, so the same push would build to ~9x the drift
  */
 public record WindProfile(boolean enabled, double headingDeg, double sneakFactor, double airFactor,
                           int visualLeadTicks, Multipliers multipliers, Weight weight, Curves curves,
-                          int reverseBandShift) {
+                          int reverseBandShift, double elytraFactor) {
 
     /** Bundled resource path (classpath) of the default profile. */
     public static final String RESOURCE_PATH = "/data/dungeontrain/wind/profile.json";
@@ -43,15 +45,18 @@ public record WindProfile(boolean enabled, double headingDeg, double sneakFactor
     public static final double MAX_GUSTS_PER_MIN = 60.0;
 
     /** A profile that never blows — used when the file is missing or malformed. */
-    public static final WindProfile CALM = new WindProfile(false, 90.0, 1.0, 1.0, 20, Multipliers.UNIT, Weight.NONE, null, 7);
+    public static final WindProfile CALM = new WindProfile(false, 90.0, 1.0, 1.0, 20, Multipliers.UNIT, Weight.NONE, null, 7, 1.0);
 
     /** Default {@link #reverseBandShift}: backward Stacks plays forward BetterNether, so it already blows. */
     public static final int DEFAULT_REVERSE_BAND_SHIFT = 7;
 
+    /** Default {@link #elytraFactor} when the file leaves it out. */
+    public static final double DEFAULT_ELYTRA_FACTOR = 1.0;
+
     public WindProfile(boolean enabled, double headingDeg, double sneakFactor, double airFactor,
                        int visualLeadTicks, Multipliers multipliers, Weight weight, Curves curves) {
         this(enabled, headingDeg, sneakFactor, airFactor, visualLeadTicks, multipliers, weight, curves,
-                DEFAULT_REVERSE_BAND_SHIFT);
+                DEFAULT_REVERSE_BAND_SHIFT, DEFAULT_ELYTRA_FACTOR);
     }
 
     /**
@@ -180,7 +185,8 @@ public record WindProfile(boolean enabled, double headingDeg, double sneakFactor
                 num(o, "sneakFactor", 0.35),
                 Math.max(0, num(o, "airFactor", 1.0)),
                 (int) Math.max(0, num(o, "visualLeadTicks", 20)),
-                mult, weight, curves, reverseBandShift(o));
+                mult, weight, curves, reverseBandShift(o),
+                Math.max(0, num(o, "elytraFactor", DEFAULT_ELYTRA_FACTOR)));
     }
 
     private static int reverseBandShift(JsonObject o) {
@@ -198,6 +204,7 @@ public record WindProfile(boolean enabled, double headingDeg, double sneakFactor
         o.addProperty("headingDeg", headingDeg);
         o.addProperty("sneakFactor", sneakFactor);
         o.addProperty("airFactor", airFactor);
+        o.addProperty("elytraFactor", elytraFactor);
         o.addProperty("visualLeadTicks", visualLeadTicks);
         JsonObject m = new JsonObject();
         m.addProperty("player", multipliers.player());

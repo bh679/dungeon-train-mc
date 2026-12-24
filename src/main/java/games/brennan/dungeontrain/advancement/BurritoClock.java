@@ -225,6 +225,11 @@ public final class BurritoClock {
         return current(uuid).profile(profileKey).completions();
     }
 
+    /** Which attempt {@code profileKey} is on: 1 until its first reset, one more per reset. */
+    public static int attempt(UUID uuid, String profileKey) {
+        return current(uuid).profile(profileKey).attempt();
+    }
+
     /** The "It's Not That Simple" wipe: the burrito on the player's current profile starts again now. */
     public static synchronized void reset(ServerPlayer player) {
         UUID uuid = player.getUUID();

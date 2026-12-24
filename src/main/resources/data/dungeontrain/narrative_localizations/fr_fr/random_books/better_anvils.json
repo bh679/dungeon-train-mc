@@ -1,0 +1,10 @@
+{
+  "id": "better_anvils",
+  "title": "Pénalité de travail antérieur",
+  "author": "Un forgeron voyageur",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "J'ai trouvé ces enclumes dans le train.\n\nElles ressemblent aux enclumes de chez moi.\n\nMais elles marchent un peu différemment.\n\n\nJe m'en sers pour réparer mon équipement.\n\nUn plastron avec un plastron, ça se répare, mais ça a un coût.\n\nMais avec juste du fer, du diamant ou du cuivre...\n\nAucun coût ?\n\n\nÇa prend de l'expérience, bien sûr...\n\nMais l'armure elle-même ne paie rien.\n\nC'est tellement mieux que celles que je connaissais."
+  ]
+}

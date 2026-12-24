@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import games.brennan.dungeontrain.item.CosmicAppleNbtStrip;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Credits;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Deaths;
 import games.brennan.dungeontrain.portal.PortalRoomBlob;
@@ -19,7 +20,7 @@ import java.util.Objects;
  * {@code revision} 0 is the untouched default; a room is only worth showing to anybody else once it
  * has been saved at least once.</p>
  *
- * <p>Immutable: every change is a new blob ({@link #saved}).</p>
+ * <p>Immutable: every change is a new blob ({@link #saved}). Holds no Cosmic Apples ({@link CosmicAppleNbtStrip}).</p>
  *
  * @param owner      the owner's uuid, dashless, as every relay-facing id is written
  * @param ownerName  the owner's name when last saved, for a credit line
@@ -45,12 +46,22 @@ public record TributeRoomBlob(String owner, String ownerName, CompoundTag snapsh
     public TributeRoomBlob {
         Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(snapshot, "snapshot");
+        // Cosmic Apples never keep in a tribute room: not in a chest, a box in one, a frame or a stand. Every blob,
+        // whether built from a live save, read from the file or put back from the relay, holds none.
+        if (!(snapshot instanceof AppleFree)) snapshot = CosmicAppleNbtStrip.withoutApples(snapshot);
         if (ownerName == null) ownerName = "";
         if (difficulty == null) difficulty = "";
         if (revision < 0) revision = 0;
         if (reportMessage == null) reportMessage = "";
         if (report != null && report.length == 0) report = null;
     }
+
+    /**
+     * A snapshot already known to hold no Cosmic Apple, so a full room, slow to look through, is not looked through
+     * at every save. Only {@link TributeRoomLiveEdits#fold} makes one: a blob's own blocks and checked new ones. Its
+     * {@link #copy} is an ordinary tag, checked again.
+     */
+    static final class AppleFree extends CompoundTag {}
 
     /** The old six-field shape: no report yet. */
     public TributeRoomBlob(String owner, String ownerName, CompoundTag snapshot, int revision, long savedAtMs, String difficulty) {

@@ -50448,6 +50448,1383 @@
       "released": true,
       "released_in": "v0.2673.0",
       "released_at": "2026-12-22T12:38:56Z"
+    },
+    {
+      "id": "book-of-day-author-ping",
+      "version": "0.2675.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books",
+        "ui"
+      ],
+      "title": "Book of the Day tags its writer",
+      "summary": "Linked your Discord? When a book you wrote is picked as Book of the Day, you now get tagged on the post.",
+      "highlights": [
+        "New \"Book of the Day\" switch in Options, Account tab"
+      ],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2676.0",
+      "released_at": "2026-12-22T13:14:21Z",
+      "pr": 3601
+    },
+    {
+      "id": "dungeon-chest-green-key-spot",
+      "version": "0.2676.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Green key spot appears when you find one",
+      "summary": "The Dungeon Chest no longer shows a spot for green keys until you find your first one. From then on the spot is there for good.",
+      "highlights": [],
+      "pr": 3602,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2676.0",
+      "released_at": "2026-12-22T13:14:21Z"
+    },
+    {
+      "id": "stage-furniture-shelves",
+      "version": "0.2674.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Train editor: chairs, stools and shelves",
+      "summary": "Builders can furnish their carriages with chairs, stools, bar stools and shelves that match each stage's wood.",
+      "highlights": [
+        "New Stage Chair, Stage Stool, Stage Bar Stool and Stage Shelf blocks.",
+        "Every stage gets them, each in its own wood."
+      ],
+      "pr": 3599,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2676.0",
+      "released_at": "2026-12-22T13:14:21Z"
+    },
+    {
+      "id": "black-carriages-carry-ender-room",
+      "version": "0.2677.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "Black carriages hold the Ender Chest room",
+      "summary": "Every black carriage now has the Ender Chest room inside.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2680.0",
+      "released_at": "2026-12-22T14:05:10Z"
+    },
+    {
+      "id": "elytra-wind",
+      "version": "0.2679.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Elytras feel the wind",
+      "summary": "Gliding on an elytra now catches the wind out along the line. A crosswind drifts you sideways, a headwind slows you down and a tailwind carries you further.",
+      "highlights": [],
+      "pr": 3605,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2680.0",
+      "released_at": "2026-12-22T14:05:10Z"
+    },
+    {
+      "id": "loading-screen-changelog",
+      "version": "0.2680.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "What's new on the loading screen",
+      "summary": "A new Loading Changelog option in Options, General tab, shows what changed since the version you last played while the world loads. Use the arrows to read at your own pace, and play to carry on. On shows each change once, then the usual stories come back. Only shows the changelog every time.",
+      "highlights": [],
+      "pr": 3604,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2680.0",
+      "released_at": "2026-12-22T14:05:10Z"
+    },
+    {
+      "id": "stash-screen-first-run-only",
+      "version": "0.2678.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Leaving a run shows your Dungeon Chest",
+      "summary": "When you leave a run, the screen with your Dungeon Chest now only shows what you have. Stash your things in a Dungeon Chest on the train before you go. On your very first run you can still put things in from that screen.",
+      "highlights": [],
+      "pr": 3606,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2680.0",
+      "released_at": "2026-12-22T14:05:10Z"
+    },
+    {
+      "id": "debuff-aura-start-2",
+      "version": "0.2682.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Debuff Aura: bigger from the start",
+      "summary": "Debuff Aura now reaches 2 blocks from your first point, and its second debuff arrives at your third point, so all four debuffs and their level ups come sooner.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2683.0",
+      "released_at": "2026-12-22T15:47:52Z"
+    },
+    {
+      "id": "hide-editor-blocks-jei",
+      "version": "0.2683.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor",
+        "compatibility"
+      ],
+      "title": "Cleaner JEI list",
+      "summary": "Builder-only blocks no longer show up in JEI.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2683.0",
+      "released_at": "2026-12-22T15:47:52Z"
+    },
+    {
+      "id": "loading-screen-story-13",
+      "version": "0.2681.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "ui"
+      ],
+      "title": "New loading story",
+      "summary": "A new story for the loading screen.",
+      "highlights": [],
+      "pr": 3607,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2683.0",
+      "released_at": "2026-12-22T15:47:52Z"
+    },
+    {
+      "id": "stash-screen-only-what-you-could-lose",
+      "version": "0.2684.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Fewer stash reminders when you leave",
+      "summary": "When you leave a run, the Dungeon Chest reminder now only comes up for things you are carrying or keeping in your Ender Chest. Your Tribute Chest and the chests and shulker boxes in your room are kept anyway, so they no longer bring it up. When the reminder does show, they are still listed.",
+      "highlights": [],
+      "pr": 3610,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2683.0",
+      "released_at": "2026-12-22T15:47:52Z"
+    },
+    {
+      "id": "fair-play-update-2612b",
+      "version": "0.2685.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2686.0",
+      "released_at": "2026-12-22T16:54:42Z"
+    },
+    {
+      "id": "roman-room-no-pedestal",
+      "version": "0.2686.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Room tidy",
+      "summary": "Removed a stray pedestal from one of the rooms.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2686.0",
+      "released_at": "2026-12-22T16:54:42Z"
+    },
+    {
+      "id": "ender-chest-tribute-tip",
+      "version": "0.2690.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Ender Chest tip",
+      "summary": "Played before the update and found your Ender Chest empty? A small tip on the Ender Chest now points you to where your old things are kept.",
+      "highlights": [],
+      "pr": 3614,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2690.0",
+      "released_at": "2026-12-22T17:56:34Z"
+    },
+    {
+      "id": "fair-play-update-2612c",
+      "version": "0.2689.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2690.0",
+      "released_at": "2026-12-22T17:56:34Z"
+    },
+    {
+      "id": "fair-play-update-dec23",
+      "version": "0.2687.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2690.0",
+      "released_at": "2026-12-22T17:56:34Z"
+    },
+    {
+      "id": "terrain-fix-hillsides",
+      "version": "0.2688.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Terrain fix",
+      "summary": "Terrain fix.",
+      "highlights": [],
+      "pr": 3615,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2690.0",
+      "released_at": "2026-12-22T17:56:34Z"
+    },
+    {
+      "id": "reset-perks-list-readability",
+      "version": "0.2691.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Easier to read Reset Perks list",
+      "summary": "The Reset Perks page on the Archive Bots is easier to follow: every other row is shaded so each item lines up with its count, and the books list has its own bold heading.",
+      "highlights": [],
+      "pr": 3618,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2691.0",
+      "released_at": "2026-12-22T18:32:13Z"
+    },
+    {
+      "id": "chair-seat-stamp-fix",
+      "version": "0.2693.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "train"
+      ],
+      "title": "Chair fix",
+      "summary": "Sitting in a chair no longer drops you through the floor.",
+      "highlights": [],
+      "pr": 3619,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2694.0",
+      "released_at": "2026-12-22T19:16:11Z"
+    },
+    {
+      "id": "netherite-upgrades-keep-stats",
+      "version": "0.2692.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Netherite upgrades keep their stats",
+      "summary": "Upgrading diamond gear to netherite now keeps its stats and adds netherite's extra damage, toughness and knockback resistance on top.",
+      "highlights": [],
+      "pr": 3617,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2694.0",
+      "released_at": "2026-12-22T19:16:11Z"
+    },
+    {
+      "id": "unbreaking-past-three",
+      "version": "0.2694.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Unbreaking keeps going past III",
+      "summary": "Armour with Unbreaking above III now lasts longer at every level, instead of levelling off. Enchant Max also lifts the anvil's Too Expensive limit, so you can keep merging higher.",
+      "highlights": [
+        "Armour Unbreaking keeps improving at every level past III, getting closer to 80% of wear saved",
+        "Enchant Max raises the anvil's Too Expensive limit with every point",
+        "Enchantment levels above X now show as numerals (XI, XII and up)"
+      ],
+      "pr": 3620,
+      "date": "2026-12-22",
+      "released": true,
+      "released_in": "v0.2694.0",
+      "released_at": "2026-12-22T19:16:11Z"
+    },
+    {
+      "id": "dimensional-carriages-keep-weather-outside",
+      "version": "0.2696.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Dimensional carriages keep the weather outside",
+      "summary": "Step inside a dimensional carriage and the cold, the wind and the sky outside stay outside.",
+      "highlights": [],
+      "pr": 3622,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2696.0",
+      "released_at": "2026-12-23T04:42:18Z"
+    },
+    {
+      "id": "replay-camera-ragdolls",
+      "version": "0.2695.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Replays open again",
+      "summary": "Replay Mod clips no longer drop to a network error when you open them.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2696.0",
+      "released_at": "2026-12-23T04:42:18Z"
+    },
+    {
+      "id": "mob-path-obstacles",
+      "version": "0.2697.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Mob pathing fix",
+      "summary": "Mobs walk around some narrow pillar blocks instead of getting stuck against them, and echoes keep clear of lit campfires instead of stepping into the fire.",
+      "highlights": [],
+      "pr": 3623,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2697.0",
+      "released_at": "2026-12-23T04:58:04Z"
+    },
+    {
+      "id": "archive-own-shared-books",
+      "version": "0.2698.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "books"
+      ],
+      "title": "Archive Bots know your books",
+      "summary": "Found one of your own shared books on the train? Hand it to an Archive Bot to unlock My books.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2698.0",
+      "released_at": "2026-12-23T06:31:25Z"
+    },
+    {
+      "id": "anvil-material-repair-cost",
+      "version": "0.2699.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Kinder anvil repairs",
+      "summary": "Repairing an item with its material on an anvil no longer makes its next anvil jobs cost more.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2699.0",
+      "released_at": "2026-12-23T06:47:24Z"
+    },
+    {
+      "id": "advancement-fix-between-lives",
+      "version": "0.2700.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Advancement fix",
+      "summary": "One more advancement can now be earned after a run ends.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2702.0",
+      "released_at": "2026-12-23T08:09:22Z"
+    },
+    {
+      "id": "cargo-tunnel-warmth",
+      "version": "0.2702.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Shelter from the cold",
+      "summary": "Tunnelling into a carriage's cargo now keeps you warm.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2702.0",
+      "released_at": "2026-12-23T08:09:22Z"
+    },
+    {
+      "id": "tribute-room-keeps-heads",
+      "version": "0.2701.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Heads in your tribute room",
+      "summary": "Other players' heads keep their own face in your tribute room.",
+      "highlights": [],
+      "pr": 3626,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2702.0",
+      "released_at": "2026-12-23T08:09:22Z"
+    },
+    {
+      "id": "choose-aura-effects",
+      "version": "0.2706.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui",
+        "balance"
+      ],
+      "title": "Choose your aura effects",
+      "summary": "Debuff Aura and Lover's Aura no longer pick effects at random. Every effect is on the perk's card, and you choose which are on.",
+      "highlights": [
+        "The points in the perk set how many can be on at once.",
+        "Turning on one more when it's full turns the oldest off.",
+        "Your choices carry over to your next life."
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "cold-off-the-train",
+      "version": "0.2704.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world",
+        "balance"
+      ],
+      "title": "The cold follows you off the train",
+      "summary": "Far along the line, where the cold bites on the roof, stepping off the train no longer saves you. Find somewhere with a roof and walls to warm up.",
+      "highlights": [],
+      "pr": 3631,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "perk-saves-keep-curses",
+      "version": "0.2707.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "balance"
+      ],
+      "title": "Totem and Save Ally keep curses",
+      "summary": "Being saved by the Totem or Save Ally perk now leaves totem curses such as Zombified in place, like a vanilla totem.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "slowness-wind-push",
+      "version": "0.2703.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "balance"
+      ],
+      "title": "Slowness in the wind",
+      "summary": "Slowness now weakens the wind's push on you as much as it slows your walking, so you can still make headway into the wind while holding a Totem of Slowness.",
+      "highlights": [],
+      "pr": 3629,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "twitch-link-in-settings",
+      "version": "0.2705.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Add your Twitch in settings",
+      "summary": "You can now add your Twitch channel from Options \u2192 Dungeon Train \u2192 Account by typing its name, no sign-in needed. It shows your channel to people watching your Live Eye ride. Streaming to your channel still needs sign-in.",
+      "highlights": [],
+      "pr": 3632,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2707.0",
+      "released_at": "2026-12-23T09:27:20Z"
+    },
+    {
+      "id": "loading-screen-story-14",
+      "version": "0.2709.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "ui"
+      ],
+      "title": "New loading story",
+      "summary": "A new story for the loading screen.",
+      "highlights": [],
+      "pr": 3635,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2710.0",
+      "released_at": "2026-12-23T10:19:57Z"
+    },
+    {
+      "id": "tribute-room-fix-dec-23",
+      "version": "0.2708.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room improvement.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2710.0",
+      "released_at": "2026-12-23T10:19:57Z"
+    },
+    {
+      "id": "zombie-hunger",
+      "version": "0.2710.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Zombies are always hungry",
+      "summary": "While you are Zombified you have Hunger until you are cured. Raw meat and rotten flesh still fill you up.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2710.0",
+      "released_at": "2026-12-23T10:19:57Z"
+    },
+    {
+      "id": "two-more-chest-books",
+      "version": "0.2711.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "More books to find",
+      "summary": "Two new books are hiding in chests along the train. One comes from a smith, the other from a curious passenger.",
+      "highlights": [],
+      "pr": 3637,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2711.0",
+      "released_at": "2026-12-23T10:45:25Z"
+    },
+    {
+      "id": "anvil-book-title",
+      "version": "0.2715.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "Book title tweak",
+      "summary": "The travelling smith's book about anvils is now called Prior Work Penalty.",
+      "highlights": [],
+      "pr": 3641,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2715.0",
+      "released_at": "2026-12-23T11:40:06Z"
+    },
+    {
+      "id": "holy-senity-recipe",
+      "version": "0.2712.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Holy Senity recipe",
+      "summary": "The recipe book now shows exactly what Holy Senity needs in its corners: one Feather Totem, one Boom Totem, one Fire Totem and one curse totem. You can still place the corners in any order.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2715.0",
+      "released_at": "2026-12-23T11:40:06Z"
+    },
+    {
+      "id": "mob-speed-soft-cap",
+      "version": "0.2714.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Fast mobs deep down the train",
+      "summary": "Mobs with high levels of Speed are less extreme deep into a run. They still get faster the further you go.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2715.0",
+      "released_at": "2026-12-23T11:40:06Z"
+    },
+    {
+      "id": "perk-reset-half-price",
+      "version": "0.2713.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Cheaper perk resets",
+      "summary": "Resetting your perks at an Archive Bot now costs half as many Cosmic Apples and books. Anything you already handed in still counts.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2715.0",
+      "released_at": "2026-12-23T11:40:06Z"
+    },
+    {
+      "id": "echo-drop-number",
+      "version": "0.2717.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Echo gear shows its drop number",
+      "summary": "Hold Shift over gear dropped by an echo to see which drop it came from. Also a small echo fix.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2717.0",
+      "released_at": "2026-12-23T12:35:21Z"
+    },
+    {
+      "id": "perk-cooldowns-through-rests",
+      "version": "0.2716.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Perk cooldowns carry on after a rest",
+      "summary": "Totem, Save Ally and the other perk cooldowns keep the time they had left when you rest on the train. If yours is stuck on a long wait, it will be ready after this update.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2717.0",
+      "released_at": "2026-12-23T12:35:21Z"
+    },
+    {
+      "id": "extra-durability-value",
+      "version": "0.2718.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Gear durability rebalanced",
+      "summary": "Max durability on the gear you find, buy and craft climbs more slowly the further you go, and adds less to what gear is worth in trades. More durability is still worth more.",
+      "highlights": [],
+      "pr": 3644,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2718.0",
+      "released_at": "2026-12-23T13:55:56Z"
+    },
+    {
+      "id": "carriage-pick-portal-groups",
+      "version": "0.2720.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "Train code tidy-up",
+      "summary": "Internal tidy-up of how carriages are chosen. Trains are the same as before.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2720.0",
+      "released_at": "2026-12-23T14:19:52Z"
+    },
+    {
+      "id": "fastest-boards-every-finish",
+      "version": "0.2719.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Every finish counts on the fastest boards",
+      "summary": "The Fastest Challenge and Fastest Everything Burrito leaderboards now list every time you make it, not just your best.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2720.0",
+      "released_at": "2026-12-23T14:19:52Z"
+    },
+    {
+      "id": "enchant-max-anvil-limit",
+      "version": "0.2721.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Keep upgrading your best gear",
+      "summary": "Every point in Enchant Max now raises the anvil's Too Expensive limit, starting with the first. Each new level past the maximum doubles it, so gear you've already worked on can keep climbing.",
+      "highlights": [],
+      "pr": 3649,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2721.0",
+      "released_at": "2026-12-23T15:04:59Z"
+    },
+    {
+      "id": "advancement-photo-fix",
+      "version": "0.2727.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Advancement photo fix",
+      "summary": "Photos kept by your advancements are looked after better.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "cold-check-less-work",
+      "version": "0.2724.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance improvement",
+      "summary": "The game does a little less work each tick while you are out in the cold.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "menus-less-work-per-frame",
+      "version": "0.2725.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "ui"
+      ],
+      "title": "Lighter menus",
+      "summary": "Several menus and the Live Eye's status line do a little less work every frame.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z",
+      "pr": 3654
+    },
+    {
+      "id": "mobs-away-from-train-lighter",
+      "version": "0.2726.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "mobs"
+      ],
+      "title": "Lighter mobs",
+      "summary": "Mobs away from the train take a little less work to run.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z",
+      "pr": 3653
+    },
+    {
+      "id": "shared-relay-plumbing",
+      "version": "0.2722.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "Tidier internet requests",
+      "summary": "Behind-the-scenes tidy-up of how the mod talks to its server. Nothing changes in the game.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "tribute-room-build-lag",
+      "version": "0.2723.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Tribute room lag fix",
+      "summary": "Building in a full tribute room on the train makes the game stutter far less.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "difficulty-chest-wording",
+      "version": "0.2731.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Clearer difficulty messages",
+      "summary": "Changing difficulty now tells you that each one keeps its own Dungeon Chest and Tribute Chest, so you know where your items are.",
+      "highlights": [
+        "The change difficulty pop-up fits small windows in every language."
+      ],
+      "pr": 3656,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "small-performance-fix-dec-23",
+      "version": "0.2728.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "The game does a little less work in the background.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "smoother-play-1223",
+      "version": "0.2729.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother play",
+      "summary": "Fewer small freezes while you play.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "storage-save-tweak",
+      "version": "0.2730.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Save tweak",
+      "summary": "Saving does less work.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "small-nether-fix",
+      "version": "0.2733.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "world"
+      ],
+      "title": "Nether fix",
+      "summary": "A small fix in the Nether.",
+      "highlights": [],
+      "pr": 3660,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
+    },
+    {
+      "id": "tribute-room-join-lag",
+      "version": "0.2734.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Tribute room lag fix",
+      "summary": "Tribute rooms make the game stutter less as they join the train.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
+    },
+    {
+      "id": "tribute-visit-server-thread",
+      "version": "0.2732.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "Behind-the-scenes tidy-up",
+      "summary": "A small tidy-up under the hood. Nothing changes in play.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
+    },
+    {
+      "id": "a-new-chest-book",
+      "version": "0.2737.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "A new book to find",
+      "summary": "A new book is hiding in chests along the train.",
+      "highlights": [],
+      "pr": 3665,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "advancement-unlock-late-run",
+      "version": "0.2738.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Advancement fix",
+      "summary": "A few hidden advancements could stop unlocking partway through a run. They now unlock at any point.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "fairer-building-time",
+      "version": "0.2743.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor",
+        "community"
+      ],
+      "title": "Fairer building time board",
+      "summary": "The longest time building leaderboard now counts the time you really spend building, testing your builds and using the editor menu.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "fairer-spear-fights",
+      "version": "0.2741.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs",
+        "balance"
+      ],
+      "title": "Fairer spear fights",
+      "summary": "Only mobs that know how to charge with a spear carry one. Zombies and piglins hold spears a little more often.",
+      "highlights": [],
+      "pr": 3667,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "kept-chests-save-quicker",
+      "version": "0.2736.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Kept chests save quicker",
+      "summary": "Closing, saving and backing up your Dungeon, Tribute and Ender Chests takes less work, most noticeably when they are full of packed shulker boxes.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "rest-needs-distance-from-hostiles",
+      "version": "0.2742.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Resting needs a safe spot",
+      "summary": "Beds and respawn anchors now refuse to work while hostile mobs are within 12 blocks. Clear the area first.",
+      "highlights": [],
+      "pr": 3668,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "small-performance-fix-dec-23-b",
+      "version": "0.2735.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Another small performance fix",
+      "summary": "The game does a little less work in the background.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "loading-changelog-remembers",
+      "version": "0.2745.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Loading screen remembers what's new",
+      "summary": "Once you have read every loading screen story twice, the loading screen starts showing what's new in Dungeon Train. It remembers which changes you have seen, so each load carries on with the ones you haven't. Loading Changelog in Options has a new Default choice for this, and you can still pick Off, On or Only.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2746.0",
+      "released_at": "2026-12-23T18:11:22Z"
+    },
+    {
+      "id": "mob-effect-minimum-levels",
+      "version": "0.2746.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Tougher mobs deep down the train",
+      "summary": "You'll meet fewer weak mobs deep into a run. Their potion effects are more reliably strong.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2746.0",
+      "released_at": "2026-12-23T18:11:22Z"
+    },
+    {
+      "id": "mob-regen-soft-cap",
+      "version": "0.2744.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Healing mobs deep down the train",
+      "summary": "Mobs with high levels of Regeneration heal more slowly deep into a run. They still heal faster the further you go.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2746.0",
+      "released_at": "2026-12-23T18:11:22Z"
+    },
+    {
+      "id": "regular-players-stories-read",
+      "version": "0.2750.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Loading stories you already know",
+      "summary": "If you have been playing Dungeon Train a lot, the older loading screen stories now count as read. You get the newest stories first, then the loading screen moves on to what's new in the game.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "save-fix-small",
+      "version": "0.2747.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Save fix",
+      "summary": "A small fix to saving.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "server-memory-departed-players",
+      "version": "0.2748.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "multiplayer"
+      ],
+      "title": "Servers use less memory",
+      "summary": "Servers now hold on to less memory as players come and go.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-fix-2",
+      "version": "0.2749.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room improvement.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-repairs",
+      "version": "0.2752.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Tribute room repairs",
+      "summary": "If something in your tribute room goes wrong, we can now fix just that and leave the rest of the room as it is.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "cascade-reset-push-retry",
+      "version": "0.2751.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Release tooling fix",
+      "summary": "Behind-the-scenes fix to the release tooling. Nothing changes in game.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-fix-3",
+      "version": "0.2753.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room improvement.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "chest-safety-update",
+      "version": "0.2758.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Chest safety improvement",
+      "summary": "A small improvement to how your chests are kept safe.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "client-freezes-slow-drives",
+      "version": "0.2757.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "compatibility"
+      ],
+      "title": "Fewer freezes on slow drives",
+      "summary": "The game no longer stops for a moment on slow drives while you play, and the first TV you see on the train no longer causes a hitch. Smoother with JourneyMap installed too.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3683,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "cosmic-apple-nap-fix",
+      "version": "0.2759.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Cosmic Apple fix",
+      "summary": "Cosmic Apples keep turning up as they should after a nap.",
+      "highlights": [],
+      "pr": 3685,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "performance-fix-small-4",
+      "version": "0.2755.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "A small performance improvement.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "tribute-room-fix-owner",
+      "version": "0.2756.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room fix.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
     }
   ]
 }

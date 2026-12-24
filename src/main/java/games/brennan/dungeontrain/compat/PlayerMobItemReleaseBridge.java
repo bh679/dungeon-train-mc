@@ -1,12 +1,20 @@
 package games.brennan.dungeontrain.compat;
 
 import games.brennan.dungeontrain.echo.HackedDropClaims;
+import games.brennan.dungeontrain.echo.EchoDropCredit;
+import games.brennan.dungeontrain.echo.EchoMending;
 import games.brennan.dungeontrain.echo.HackedEchoItems;
+import games.brennan.dungeontrain.echo.EchoDropClaims;
 import games.brennan.playermob.compat.PlayerMobItemReleaseHooks;
 import games.brennan.playermob.compat.PlayerMobItemReleaseHooks.Decision;
 import games.brennan.playermob.compat.PlayerMobItemReleaseHooks.Exit;
 import games.brennan.playermob.entity.PlayerMobEntity;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 import java.util.Optional;
 
@@ -18,7 +26,9 @@ import java.util.Optional;
  *   <li>a flagged item never leaves a living echo (gift, trade, menu, floor drop, chest swap), nor
  *       does a shulker box or bundle holding one (that one is destroyed at death, never claimed);</li>
  *   <li>at death, a relay echo's flagged item is handed to {@link HackedDropClaims}, which drops it only
- *       on the relay's one-time yes; any other echo's copy is destroyed with it.</li>
+ *       on the relay's one-time yes; any other echo's copy is destroyed with it;</li>
+ *   <li>an echo keeps the Mending gear it came back with until it dies, and only the echo's first
+ *       death anywhere drops it with Mending still on ({@link EchoDropClaims}).</li>
  * </ul>
  *
  * <p>Mirrors {@link PlayerMobSocialBridge}: the seam type is referenced only from {@link #install()},
@@ -46,7 +56,7 @@ public final class PlayerMobItemReleaseBridge {
         boolean nested = key.isEmpty() && HackedEchoItems.holdsFlagged(stack);
         switch (HackedEchoItems.verdict(key.isPresent() || nested, death, echo.isPresent() && !nested)) {
             case ALLOW:
-                return Decision.ALLOW;
+                return decideMending(mob, stack, exit);
             case CLAIM:
                 HackedDropClaims.submit(mob, stack, key.get(), echo.get());
                 return Decision.HANDED_OFF;
@@ -54,5 +64,41 @@ public final class PlayerMobItemReleaseBridge {
             default:
                 return Decision.KEEP;
         }
+    }
+
+    /** The one-Mending-drop rule for a stack the flagged-item rule lets go. */
+    private static Decision decideMending(PlayerMobEntity mob, ItemStack stack, Exit exit) {
+        if (mob == null || RunIntegrity.isOffRecordWorld() || !EchoMending.holdsOwn(mob, stack)) {
+            return Decision.ALLOW;
+        }
+        if (exit == Exit.DEATH) {
+            // Curse of Vanishing: vanilla destroys it, so there is nothing to settle.
+            if (EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
+                return Decision.ALLOW;
+            }
+            EchoDropCredit.onDrop(mob, stack);   // while the stack is still in its slot
+            EchoDropClaims.onDeathDrop(mob, stack);
+            return Decision.HANDED_OFF;
+        }
+        // PlayerMob would destroy a kept drop its pack has no room for. A worn piece is only being asked about.
+        if (exit == Exit.DROP && !isWorn(mob, stack) && !hasRoom(mob.getInventory())) {
+            EchoDropClaims.dropPlain(mob, stack);
+            return Decision.HANDED_OFF;
+        }
+        return Decision.KEEP;
+    }
+
+    private static boolean isWorn(PlayerMobEntity mob, ItemStack stack) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (mob.getItemBySlot(slot) == stack) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasRoom(SimpleContainer pack) {
+        for (int i = 0; i < pack.getContainerSize(); i++) {
+            if (pack.getItem(i).isEmpty()) return true;
+        }
+        return false;
     }
 }

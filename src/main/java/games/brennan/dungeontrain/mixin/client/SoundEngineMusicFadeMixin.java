@@ -43,9 +43,10 @@ public abstract class SoundEngineMusicFadeMixin {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
         double x = mc.player.getX();
-        double factor = Math.min(
-            Math.min(ClientVoidBand.musicVolumeFactor(x), ClientNetherBand.musicVolumeFactor(x)),
-            ClientPortalMusic.current());
+        // In a dimensional carriage the band's fade stands aside; the room's own music rule still applies.
+        double band = games.brennan.dungeontrain.client.ClientDimensionalRoom.playerInside() ? 1.0
+            : Math.min(ClientVoidBand.musicVolumeFactor(x), ClientNetherBand.musicVolumeFactor(x));
+        double factor = Math.min(band, ClientPortalMusic.current());
         if (factor < 1.0) {
             cir.setReturnValue((float) (original * factor));
         }

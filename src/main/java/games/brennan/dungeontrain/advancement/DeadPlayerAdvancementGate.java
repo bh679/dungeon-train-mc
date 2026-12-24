@@ -29,7 +29,7 @@ import java.util.function.Predicate;
  *
  * <p><b>The tribute room counts as death.</b> The visit after death respawns the player into their room, so
  * they are alive there, but it is still the time between lives: nothing is earned in it either, with the same two
- * exceptions ({@link #isAfterDeath}) and one of its own, {@link #ALLOWED_IN_TRIBUTE_ROOM}. Tracking pauses
+ * exceptions ({@link #isAfterDeath}) and a few of its own, {@link #ALLOWED_IN_TRIBUTE_ROOM}. Tracking pauses
  * there too ({@link LifeDisqualification#isPaused}).</p>
  *
  * <p>A refused award is lost, not deferred, as for a criterion already granted: a kill landing after the
@@ -42,11 +42,13 @@ public final class DeadPlayerAdvancementGate {
     static final Set<ResourceLocation> ALLOWED_WHILE_DEAD = Set.of(SurveyAdvancement.ID);
 
     /**
-     * Advancements also earned on the tribute room visit, though not on the death screen: Sound Check, which
-     * is a settings change and asks nothing of the life being lived.
+     * Advancements also earned on the tribute room visit, though not on the death screen. Neither asks
+     * anything of the life being lived: Sound Check is a settings change, and Hungry for Apples is a craft,
+     * which would be lost for good if it were refused, since its backpacks are used up.
      */
     static final Set<ResourceLocation> ALLOWED_IN_TRIBUTE_ROOM = Set.of(
-        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dungeon_train/changed_engine_volume"));
+        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dungeon_train/changed_engine_volume"),
+        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dungeon_train/upgraded_backpack"));
 
     private DeadPlayerAdvancementGate() {}
 

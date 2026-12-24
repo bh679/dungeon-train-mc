@@ -55,6 +55,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.LongPredicate;
 
 /**
  * Carriage blueprint — a hollow box whose dimensions are captured per-world
@@ -894,8 +895,13 @@ public final class CarriagePlacer {
             GateContext gateCtx = carriageIndex == CarriageContentsPlacer.EDITOR_SENTINEL_PIDX
                 ? null
                 : GateContext.forCarriageAtWorldX(level, groupAnchorWorldX, carriageIndex, dims.length());
-            CarriageContents contents = CarriageContentsRegistry.pick(config.seed(), carriageIndex, variant, gateCtx);
-            RestStopPlan.Kind restStop = restStopKind(variant, config, carriageIndex, gateCtx);
+            boolean enderCarrier = carriageIndex != CarriageContentsPlacer.EDITOR_SENTINEL_PIDX
+                && BlackCarriagePlan.VARIANT_ID.equals(variant.id());
+            CarriageContents contents = enderCarrier
+                ? pickEnderRoom(config.seed(), carriageIndex, variant, gateCtx)
+                : CarriageContentsRegistry.pick(config.seed(), carriageIndex, variant, gateCtx);
+            RestStopPlan.Kind restStop = enderCarrier ? RestStopPlan.Kind.NONE
+                : restStopKind(level, variant, config, carriageIndex, gateCtx);
             if (restStop != RestStopPlan.Kind.NONE) {
                 contents = CarriageContentsRegistry.find(restStop.contentsId()).orElse(contents);
             }
@@ -938,6 +944,21 @@ public final class CarriagePlacer {
     }
 
     /**
+     * The room of a black carriage: always the Ender Chest room (its group still rolls which version),
+     * since {@link #plannedBlack} only places black where that room fits. Editor previews don't come here.
+     */
+    static CarriageContents pickEnderRoom(long seed, int carriageIndex, CarriageVariant variant, GateContext gateCtx) {
+        CarriageContentsAllowList onlyEnder = new CarriageContentsAllowList(
+            java.util.Set.of(), java.util.Set.of(BlackCarriagePlan.CONTENTS_ID));
+        java.util.function.Predicate<String> ender = id -> BlackCarriagePlan.CONTENTS_ID.equals(id);
+        if (!CarriageContentsRegistry.anyAllowed(onlyEnder, ender)) {
+            return CarriageContentsRegistry.pick(seed, carriageIndex, variant, gateCtx);
+        }
+        return CarriageContentsRegistry.pick(seed, carriageIndex, onlyEnder, gateCtx,
+            ender.and(CarriageContentsRegistry.sizeFilter(sizeOf(variant))));
+    }
+
+    /**
      * The box {@code variant} actually occupies — which is <b>not</b> always the world's carriage
      * dims.
      *
@@ -967,17 +988,19 @@ public final class CarriagePlacer {
      * stretch whose phase or level flips inside the window can rarely miss or double its stop; the
      * gap rule still holds everywhere else.
      */
-    private static RestStopPlan.Kind restStopKind(CarriageVariant variant, CarriageGenerationConfig config,
-                                                  int carriageIndex, GateContext gateCtx) {
+    private static RestStopPlan.Kind restStopKind(ServerLevel level, CarriageVariant variant,
+                                                  CarriageGenerationConfig config, int carriageIndex,
+                                                  GateContext gateCtx) {
         if (gateCtx == null || RestStopPlan.windowOf(config.seed(), carriageIndex) == null) return RestStopPlan.Kind.NONE;
         RestStopPlan.Kind kind = RestStopPlan.kindFor(gateCtx.phase());
         if (kind == RestStopPlan.Kind.NONE) return kind;
         // No authored room for this kind yet (the Nether's anchor room): no rest stop rather than a
         // room that would not work here.
         if (CarriageContentsRegistry.find(kind.contentsId()).isEmpty()) return RestStopPlan.Kind.NONE;
+        LongPredicate portalGroups = PortalCarriageSelection.portalGroups(level, config.groupSize());
         boolean isStop = RestStopPlan.isRestStop(config.seed(), carriageIndex, i -> {
             CarriageVariant v = i == carriageIndex ? variant
-                : variantForIndex(i, config, CarriageWeights.current(), gateCtx);
+                : variantForIndex(i, config, CarriageWeights.current(), gateCtx, portalGroups);
             return !isAnyFlatbed(v) && sizeOf(v) == ContentsSize.ROOM && takesRestStop(v, kind);
         });
         return isStop ? kind : RestStopPlan.Kind.NONE;
@@ -1532,10 +1555,13 @@ public final class CarriagePlacer {
         return "";
     }
 
+    /** For the picks made without a train (tests): no group holds a portal. */
+    private static final LongPredicate NO_PORTAL_GROUPS = g -> false;
+
     /**
      * Deterministic variant selector for carriage index {@code i}, dispatched
      * on {@link CarriageGenerationMode}. Delegates to the weighted overload
-     * using the active server's {@link CarriageWeights#current()}. Weight 1
+     * using the active server's {@link CarriageWeights#current()}, ungated and with no portal groups. Weight 1
      * (the default for any variant not mentioned in {@code weights.json}) makes
      * the pick uniform over the pool, matching the pre-weighting behaviour.
      */
@@ -1555,7 +1581,7 @@ public final class CarriagePlacer {
      * pick from the non-flatbed pool.</p>
      */
     public static CarriageVariant enclosedVariantForIndex(int i, CarriageGenerationConfig config) {
-        return enclosedVariantForIndex(i, config, null);
+        return enclosedVariantForIndex(i, config, null, NO_PORTAL_GROUPS);
     }
 
     /**
@@ -1563,11 +1589,15 @@ public final class CarriagePlacer {
      * {@code gateCtx} is non-null, out-of-level / out-of-phase variants are dropped from the pool
      * before the weighted pick (an emptied pool falls back to the ungated pool — the train never
      * stalls). {@code null} skips gating (editor previews / tests).
+     *
+     * @param portalGroups which group ordinals hold a portal, so no black carriage is planned there; on a
+     *                     live train {@link PortalCarriageSelection#portalGroups(ServerLevel, int)}
      */
-    public static CarriageVariant enclosedVariantForIndex(int i, CarriageGenerationConfig config, GateContext gateCtx) {
-        CarriageVariant v = variantForIndex(i, config, CarriageWeights.current(), gateCtx);
+    public static CarriageVariant enclosedVariantForIndex(int i, CarriageGenerationConfig config, GateContext gateCtx,
+                                                          LongPredicate portalGroups) {
+        CarriageVariant v = variantForIndex(i, config, CarriageWeights.current(), gateCtx, portalGroups);
         if (!isAnyFlatbed(v)) return v;
-        CarriageVariant black = plannedBlack(i, config, CarriageWeights.current(), gateCtx);
+        CarriageVariant black = plannedBlack(i, config, CarriageWeights.current(), gateCtx, portalGroups);
         if (black != null) return black;
         List<CarriageVariant> pool =
             filterOutFlatbed(filterOutBlack(filterOutPortal(CarriageVariantRegistry.allVariants())));
@@ -1591,12 +1621,13 @@ public final class CarriagePlacer {
      * </ul>
      *
      * <p>All three modes are pure functions of {@code (i, config, registry state,
-     * weights state)} — no {@code java.util.Random} state escapes the call. So
+     * weights state)}, plus the gate and portal groups where an overload takes them — no
+     * {@code java.util.Random} state escapes the call and no server is looked up. So
      * long as the registry and weights are stable, walking back over a stretch
      * of track always re-places the identical carriage.</p>
      */
     public static CarriageVariant variantForIndex(int i, CarriageGenerationConfig config, CarriageWeights weights) {
-        return variantForIndex(i, config, weights, null);
+        return variantForIndex(i, config, weights, null, NO_PORTAL_GROUPS);
     }
 
     /**
@@ -1604,8 +1635,12 @@ public final class CarriagePlacer {
      * {@code gateCtx} (when non-null) prunes out-of-level / out-of-phase variants from the weighted
      * pool. The LOOPING mode is a deterministic cycle and ignores both weights and the gate (its
      * fixed rhythm must not be perturbed), matching how it already ignores {@code weights}.
+     *
+     * @param portalGroups which group ordinals hold a portal, so no black carriage is planned there; on a
+     *                     live train {@link PortalCarriageSelection#portalGroups(ServerLevel, int)}
      */
-    public static CarriageVariant variantForIndex(int i, CarriageGenerationConfig config, CarriageWeights weights, GateContext gateCtx) {
+    public static CarriageVariant variantForIndex(int i, CarriageGenerationConfig config, CarriageWeights weights,
+                                                  GateContext gateCtx, LongPredicate portalGroups) {
         // Portal templates are never an ordinary carriage's business — which carriages are portal
         // corridors is PortalCarriageSelection's answer alone, and it is given long before this is
         // asked. Filtered structurally rather than left to a weight of 0: LOOPING ignores weights
@@ -1624,7 +1659,7 @@ public final class CarriagePlacer {
         return switch (config.mode()) {
             case LOOPING -> variants.get(Math.floorMod(i, variants.size()));
             case RANDOM -> {
-                CarriageVariant black = plannedBlack(i, config, weights, gateCtx);
+                CarriageVariant black = plannedBlack(i, config, weights, gateCtx, portalGroups);
                 yield black != null ? black : weightedSeededPick(config.seed(), i, variants, weights, gateCtx);
             }
             case RANDOM_GROUPED -> {
@@ -1633,7 +1668,7 @@ public final class CarriagePlacer {
                 if (pos == config.groupSize()) {
                     yield FLATBED_VARIANT;
                 }
-                CarriageVariant black = plannedBlack(i, config, weights, gateCtx);
+                CarriageVariant black = plannedBlack(i, config, weights, gateCtx, portalGroups);
                 if (black != null) yield black;
                 List<CarriageVariant> nonFlatbed = filterOutFlatbed(variants);
                 if (nonFlatbed.isEmpty()) {
@@ -1675,36 +1710,26 @@ public final class CarriagePlacer {
 
     /**
      * The black carriage when {@link BlackCarriagePlan} puts one at index {@code i}, else null: also
-     * null when no {@code black} template is registered, its weight is 0 (off), or its gate excludes
-     * {@code gateCtx}.
+     * null when no {@code black} template is registered, its weight is 0 (off), its gate excludes
+     * {@code gateCtx}, or the Ender Chest room it carries ({@link BlackCarriagePlan#CONTENTS_ID}) can't
+     * go here. A null sends the index to the ordinary draw, which never holds black.
      */
     private static CarriageVariant plannedBlack(int i, CarriageGenerationConfig config, CarriageWeights weights,
-                                                GateContext gateCtx) {
+                                                GateContext gateCtx, LongPredicate portalGroups) {
         if (weights.weightFor(BlackCarriagePlan.VARIANT_ID) <= 0) return null;
         CarriageVariant black = CarriageVariantRegistry.find(BlackCarriagePlan.VARIANT_ID).orElse(null);
         if (black == null) return null;
         if (gateCtx != null && !gateCtx.allows(weights.gateFor(BlackCarriagePlan.VARIANT_ID))) return null;
-        int groupSize = config.groupSize();
-        if (!BlackCarriagePlan.isBlack(config.seed(), i, groupSize, portalGroups(groupSize))) return null;
+        if (!enderRoomFits(gateCtx)) return null;
+        if (!BlackCarriagePlan.isBlack(config.seed(), i, config.groupSize(), portalGroups)) return null;
         return black;
     }
 
-    /**
-     * Which group ordinals hold a portal on the running server's train, from the portal lottery's own
-     * pure draw (not a rebuild's recorded verdict, so every reader gets the same answer). No server
-     * (unit tests, editor previews off-server): none.
-     */
-    private static java.util.function.LongPredicate portalGroups(int groupSize) {
-        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return g -> false;
-        ServerLevel overworld = server.overworld();
-        if (overworld == null) return g -> false;
-        PortalCarriageSelection.Rate rate = PortalCarriageSelection.rateFor(overworld);
-        if (rate.isOff()) return g -> false;
-        long seed = PortalCarriageSelection.generationSeed(overworld);
-        int gate = PortalCarriageSelection.firstEligibleGroup();
-        int size = Math.max(1, groupSize);
-        return g -> PortalCarriageSelection.isPortalGroup((int) (g * size), size, rate, seed, gate);
+    /** Whether the Ender Chest room exists and its own contents gate lets it stand at {@code gateCtx}. */
+    static boolean enderRoomFits(GateContext gateCtx) {
+        if (CarriageContentsRegistry.find(BlackCarriagePlan.CONTENTS_ID).isEmpty()) return false;
+        return gateCtx == null
+            || gateCtx.allows(CarriageContentsWeights.current().gateFor(BlackCarriagePlan.CONTENTS_ID));
     }
 
     private static List<CarriageVariant> filterOutFlatbed(List<CarriageVariant> variants) {

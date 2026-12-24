@@ -362,6 +362,9 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue CONFIRM_COUNTDOWNS;
     /** Chat line when a new Dungeon Train release lands mid-session — see {@code LiveUpdateNotice}. */
     public static final ModConfigSpec.BooleanValue UPDATE_NOTICE_CHAT;
+    public static final ModConfigSpec.EnumValue<LoadingChangelogMode> LOADING_CHANGELOG;
+    /** Set once an old saved OFF has become DEFAULT, so an OFF chosen later stays: {@link #moveLoadingChangelogToDefault}. */
+    public static final ModConfigSpec.BooleanValue LOADING_CHANGELOG_MOVED;
     public static final ModConfigSpec.BooleanValue EVENT_REMINDERS;
     /** Once-a-session boot card + chat line when the game has too little memory — see {@code LowMemoryNotice}. */
     public static final ModConfigSpec.BooleanValue LOW_MEMORY_NOTICE_CHAT;
@@ -563,6 +566,8 @@ public final class ClientDisplayConfig {
         RAGDOLL_KEY = pair.getLeft().ragdollKey;
         CONFIRM_COUNTDOWNS = pair.getLeft().confirmCountdowns;
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
+        LOADING_CHANGELOG = pair.getLeft().loadingChangelog;
+        LOADING_CHANGELOG_MOVED = pair.getLeft().loadingChangelogMoved;
         EVENT_REMINDERS = pair.getLeft().eventReminders;
         LOW_MEMORY_NOTICE_CHAT = pair.getLeft().lowMemoryNoticeChat;
         LOW_DISK_WARNING = pair.getLeft().lowDiskWarning;
@@ -723,7 +728,7 @@ public final class ClientDisplayConfig {
 
         b.push("afkPause");
         ModConfigSpec.BooleanValue afkPauseEnabled = b
-                .comment("Open the pause menu when you go AFK: no key, click or mouse movement for 2 minutes, or 5 minutes with a screen open (a book, a chest, the inventory). Your time on the train stops sooner, after 30 seconds of a still mouse, whether or not the menu opens. Never in Free Play. In singleplayer this freezes the world, so the train does not carry you into danger while you are away. In multiplayer it only opens the menu. Set false to never pause automatically.")
+                .comment("Open the pause menu when you go AFK: no key, click or mouse movement for 2 minutes, or 5 minutes with a screen open (a book, a chest, the inventory). Your time on the train stops sooner, after 30 seconds of a still mouse, whether or not the menu opens. Never in Free Play. In singleplayer outside Free Play the pause always happens, whatever this says, and the train first goes back to where you stepped away; losing window focus pauses too. In multiplayer it only opens the menu. Set false to never pause automatically in multiplayer.")
                 .define("enabled", true);
         b.pop();
 
@@ -1117,6 +1122,16 @@ public final class ClientDisplayConfig {
                          "announced, never the small automatic patch releases. Checks update.json on GitHub",
                          "every 10 minutes while you are in a world; nothing about you is sent. On by default.")
                 .define("updateNoticeChat", true);
+        ModConfigSpec.EnumValue<LoadingChangelogMode> loadingChangelog = b
+                .comment("What the loading screen's story line shows. DEFAULT: the usual stories, then the same as ON once",
+                         "every story has been shown twice. OFF: the usual stories. ON: what changed since the",
+                         "version you last played on this computer, each change once, then the stories again. ONLY: the",
+                         "changelog on every loading screen, never the stories. The changelog is the one the Versions",
+                         "page downloads from GitHub at the title screen; without it the stories show.")
+                .defineEnum("loadingChangelog", LoadingChangelogMode.DEFAULT);
+        ModConfigSpec.BooleanValue loadingChangelogMoved = b
+                .comment("Set by the game: loadingChangelog's old default, OFF, has been changed to DEFAULT once.")
+                .define("loadingChangelogMoved", false);
         ModConfigSpec.BooleanValue eventReminders = b
                 .comment("Event reminders: chat lines 24 hours, 12 hours, 1 hour and 10 minutes before a community event on",
                          "dungeon.training/update, and when it starts. Synced to the server, which skips you when",
@@ -1236,7 +1251,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1808,6 +1823,25 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         UPDATE_NOTICE_CHAT.set(value);
         UPDATE_NOTICE_CHAT.save();
+    }
+
+    /** What the loading screen's story line shows. Pre-load, {@link LoadingChangelogMode#OFF}. */
+    public static LoadingChangelogMode getLoadingChangelogMode() {
+        return isLoaded() ? LOADING_CHANGELOG.get() : LoadingChangelogMode.OFF;
+    }
+
+    public static void setLoadingChangelogMode(LoadingChangelogMode value) {
+        if (!isLoaded() || value == null || LOADING_CHANGELOG.get() == value) return;
+        LOADING_CHANGELOG.set(value);
+        LOADING_CHANGELOG.save();
+    }
+
+    /** Once per install: an OFF saved while OFF was the default becomes DEFAULT. No-op pre-load and after the first time. */
+    public static void moveLoadingChangelogToDefault() {
+        if (!isLoaded() || LOADING_CHANGELOG_MOVED.get()) return;
+        setLoadingChangelogMode(LOADING_CHANGELOG.get().movedToDefault(false));
+        LOADING_CHANGELOG_MOVED.set(true);
+        LOADING_CHANGELOG_MOVED.save();
     }
 
     /**
@@ -2933,6 +2967,8 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue ragdollKey,
             ModConfigSpec.BooleanValue confirmCountdowns,
             ModConfigSpec.BooleanValue updateNoticeChat,
+            ModConfigSpec.EnumValue<LoadingChangelogMode> loadingChangelog,
+            ModConfigSpec.BooleanValue loadingChangelogMoved,
             ModConfigSpec.BooleanValue eventReminders,
             ModConfigSpec.BooleanValue lowMemoryNoticeChat,
             ModConfigSpec.EnumValue<LowDiskWarningMode> lowDiskWarning,

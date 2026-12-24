@@ -27,7 +27,8 @@ import org.slf4j.Logger;
  * only inside {@link #install()}, so this class loads even when the seam is absent; the caller
  * ({@code DungeonTrain.commonSetup}) gates on {@code ModList.isLoaded} and catches {@link Throwable},
  * so a PlayerMob build predating the seam (≤ 0.45.0) degrades to "no encounter stories" rather than a
- * crash. Local echoes ({@code remote == false}) are ignored.</p>
+ * crash. Local echoes ({@code remote == false}) get no journal, only their gear mark
+ * ({@link EchoMendingEvents}).</p>
  */
 public final class PlayerMobSpawnBridge {
 
@@ -40,6 +41,11 @@ public final class PlayerMobSpawnBridge {
         PlayerMobSpawnHooks.install(new PlayerMobSpawnHooks.SpawnObserver() {
             @Override
             public void onEchoSpawned(PlayerMobEntity mob, ReincarnationRecord record, boolean remote) {
+                try {
+                    EchoMendingEvents.onEchoSpawned(mob, record, remote);
+                } catch (Throwable t) {
+                    LOGGER.warn("[DungeonTrain] PlayerMob echo: could not mark its gear", t);
+                }
                 if (remote) {
                     RemoteEchoEncounters.onRemoteEchoSpawned(mob, record);
                 }

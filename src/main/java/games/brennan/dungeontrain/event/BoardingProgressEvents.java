@@ -134,6 +134,15 @@ public final class BoardingProgressEvents {
     private static final Map<UUID, Vec3> LAST_BOARDED_POS = new HashMap<>();
 
     /**
+     * Forget where this player last stood, so the next scan books nothing — they were just moved by
+     * something that is not travel (an AFK rewind, {@code AfkRewind}). A jump under
+     * {@link #MAX_DELTA_PER_SCAN} would otherwise count as distance.
+     */
+    public static void forgetDistanceBaseline(UUID uuid) {
+        LAST_BOARDED_POS.remove(uuid);
+    }
+
+    /**
      * Sanity cap on a single-scan distance delta. Above this is assumed to
      * be a teleport / dimension change rather than real movement, and we
      * skip the accumulation. SCAN_PERIOD_TICKS = 10 ticks = 0.5 s; even

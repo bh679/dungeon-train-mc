@@ -86,7 +86,7 @@ function withCurve(name, patch) {
 // ---------- form ----------
 function buildForm() {
   $("enabled").checked = !!profile.enabled;
-  for (const k of ["headingDeg", "sneakFactor", "airFactor", "visualLeadTicks"]) $(k).value = profile[k] ?? 1;
+  for (const k of ["headingDeg", "sneakFactor", "airFactor", "elytraFactor", "visualLeadTicks"]) $(k).value = profile[k] ?? 1;
   $("mults").innerHTML = MULTS.map((m) =>
     `<label>${m} × <input type="number" step="0.1" data-mult="${m}" value="${profile.multipliers[m]}"></label>`).join("");
   $("weight").innerHTML = WEIGHTS.map((k) =>
@@ -144,7 +144,7 @@ $("weight").addEventListener("input", (e) => {
   if (k && Number.isFinite(v)) withProfile({ weight: { ...profile.weight, [k]: v } });
 });
 $("enabled").addEventListener("change", (e) => withProfile({ enabled: e.target.checked }));
-for (const k of ["headingDeg", "sneakFactor", "airFactor", "visualLeadTicks"]) {
+for (const k of ["headingDeg", "sneakFactor", "airFactor", "elytraFactor", "visualLeadTicks"]) {
   $(k).addEventListener("input", (e) => {
     const v = parseFloat(e.target.value);
     if (Number.isFinite(v)) withProfile({ [k]: v });

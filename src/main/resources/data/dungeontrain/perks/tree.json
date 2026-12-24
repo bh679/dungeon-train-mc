@@ -345,7 +345,7 @@
    "id": "enchant-max",
    "cls": "c6",
    "name": "Enchant Max",
-   "desc": "Enchantments can roll past their max: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each rank in between raising more enchantment groups.",
+   "desc": "Enchantments can roll past their max: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each rank in between raising more enchantment groups. Each rank also lifts the anvil's Too Expensive limit.",
    "x": 323.3,
    "y": 682.7,
    "at3d": [
@@ -527,7 +527,7 @@
    "id": "debuff-aura",
    "cls": "c9",
    "name": "Debuff Aura",
-   "desc": "Hostiles near you get debuffs drawn each life (Weakness, Slowness, Glowing, and Harm: Poison, Wither or Healing, whichever hurts): one at 1 block growing to 4 by rank 4, a second from rank 5 (Glowing, never first, arrives at full range), more debuffs and range with rank.",
+   "desc": "Hostiles near you get the debuffs you choose (Weakness, Slowness, Glowing, and Harm: Poison, Wither or Healing, whichever hurts): one at a time at 2 blocks growing to 3 by rank 2, a second from rank 3, more at once and more range with rank. Turning one on when no more fit turns the oldest off.",
    "x": 597.7,
    "y": 432.6,
    "at3d": [
@@ -709,7 +709,7 @@
    "id": "aura",
    "cls": "c3",
    "name": "Aura",
-   "desc": "Friends, pets and your summons near you get buffs drawn each life (the first is Strength, Resistance or Absorption): one at 2 blocks, more buffs and range with rank.",
+   "desc": "Friends, pets and your summons near you get the buffs you choose from ten: one at a time at 2 blocks, more at once and more range with rank. Turning one on when no more fit turns the oldest off.",
    "x": 584.1,
    "y": 262.9,
    "at3d": [

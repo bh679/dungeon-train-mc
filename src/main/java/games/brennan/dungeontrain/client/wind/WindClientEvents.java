@@ -70,7 +70,7 @@ public final class WindClientEvents {
             return;
         }
         // A dimensional carriage is somewhere else entirely: no wind, no streaks, no sound.
-        if (ClientUpsideDownBand.isInPortalTwinSpace((int) Math.floor(player.getX()), (int) Math.floor(player.getY()))) {
+        if (games.brennan.dungeontrain.client.ClientDimensionalRoom.contains(player.getX(), player.getY())) {
             stillWindy(level);
             AmbientWind.release();
             WindFeel.calm();
@@ -93,7 +93,8 @@ public final class WindClientEvents {
         }
 
         double windOnYou = skip == null && exposure.exposed()
-                ? now.strength() * extra * (player.onGround() ? 1.0 : profile.airFactor()) : 0.0;
+                ? now.strength() * extra * (player.onGround() ? 1.0 : profile.airFactor())
+                        * (WindPush.gliding(player) ? profile.elytraFactor() : 1.0) : 0.0;
         WindFeel.update(windOnYou, now,
                 skip == null && exposure.exposed() && WindPush.moves(player, now, profile, extra));
 
@@ -189,7 +190,6 @@ public final class WindClientEvents {
         if (player.isSpectator()) return "spectator";
         if (player.getAbilities().flying) return "flying";
         if (player.isPassenger()) return "riding";
-        if (player.isFallFlying()) return "elytra";
         if (sub == null && player.isInWater()) return "in water";
         return null;
     }

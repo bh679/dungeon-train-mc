@@ -34,6 +34,8 @@ public final class ClientUpsideDownBand {
     private static volatile boolean startsWithTrain = false;
     private static volatile int trainY = 0;
     private static volatile int bedrockY = Integer.MIN_VALUE;
+    private static volatile long generationSeed = 0L;
+    private static volatile int carriageWidth = 0;
 
     static {
         // GravityBody (common) asks the client side whether this world has bands and whether the local player is in a dimensional room
@@ -46,12 +48,15 @@ public final class ClientUpsideDownBand {
 
     /**
      * Apply a server sync: whether this world has the train system, the carriage height, and the
-     * world's terrain floor (which lives on the chunk generator, so the client cannot work it out).
+     * world's terrain floor (which lives on the chunk generator, so the client cannot work it out), the
+     * world's generation seed (the exit crossfade's island noise) and the carriage width (the track rows).
      */
-    public static void update(boolean starts, int trainYIn, int bedrockYIn) {
+    public static void update(boolean starts, int trainYIn, int bedrockYIn, long seed, int width) {
         startsWithTrain = starts;
         trainY = trainYIn;
         bedrockY = bedrockYIn;
+        generationSeed = seed;
+        carriageWidth = width;
     }
 
     /** Reset on disconnect so a band never leaks into the next world. */
@@ -59,6 +64,8 @@ public final class ClientUpsideDownBand {
         startsWithTrain = false;
         trainY = 0;
         bedrockY = Integer.MIN_VALUE;
+        generationSeed = 0L;
+        carriageWidth = 0;
     }
 
     /** True once the server has said this world starts with a train (its bands exist). */
@@ -256,5 +263,20 @@ public final class ClientUpsideDownBand {
         // The step can overshoot the far end, so the last block of the window is always tested.
         int end = worldX + span;
         return isInBand(end) || isInExitFlip(end);
+    }
+
+    /**
+     * True iff the block at {@code (x, y, z)} in the exit crossfade is a <b>mirrored</b> block, so it renders
+     * upside down; false for the returning upright overworld. The server gives each exit cell to exactly
+     * one of the two layers by a seeded noise ({@link UpsideDownBand#exitOverworldOwns(long, int, int, int,
+     * double, int, double)}), and this repeats that choice. The track's bed and rail rows are laid after the
+     * mirror, so they are neither: they stay upright, as they always have in the exit.
+     */
+    public static boolean isExitMirrorBlock(int x, int y, int z) {
+        int bedY = trainY - 2;                                   // TrackGeometry.from: bedY = trainY − 2
+        if ((y == bedY || y == bedY + 1) && z >= 0 && z < carriageWidth) return false;
+        double reveal = WorldGenCycle.fromConfig().upsideDownExitOwRevealRamp(x);
+        return !UpsideDownBand.exitOverworldOwns(generationSeed, x, y, z, reveal, bedY,
+                DungeonTrainCommonConfig.getUpsideDownExitNoiseSkipEpsilon());
     }
 }

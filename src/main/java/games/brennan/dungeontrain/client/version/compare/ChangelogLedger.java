@@ -50,6 +50,13 @@ public final class ChangelogLedger {
                 .toList();
     }
 
+    /** The newest release the ledger has entries for that is no newer than {@code atOrBefore}. */
+    public java.util.Optional<FullSemver> newestReleaseAtOrBefore(FullSemver atOrBefore) {
+        return byRelease.keySet().stream()
+                .filter(r -> !r.isNewerThan(atOrBefore))
+                .max(FullSemver::compareTo);
+    }
+
     /** The entries that shipped in {@code release}, in ledger (merge) order; empty when unknown. */
     public List<LedgerEntry> entriesReleasedIn(FullSemver release) {
         return byRelease.getOrDefault(release, List.of());

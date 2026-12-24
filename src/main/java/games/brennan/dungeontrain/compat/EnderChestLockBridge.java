@@ -156,6 +156,8 @@ public final class EnderChestLockBridge {
         ChestWrites.swap(player, () -> {
             EnderChestCommit.swap(player, () -> EnderChestStore.refreshSlot(player));
         });
+        // The chest now live may be one an apple was left in: it never keeps one.
+        games.brennan.dungeontrain.item.CosmicAppleEnderChestSweep.clean(player);
     }
 
     /**
@@ -179,6 +181,7 @@ public final class EnderChestLockBridge {
             games.brennan.dungeontrain.trainperks.LiveCopy.enderChest(player);
             EnderChestCommit.joined(player);
             ChestWrites.joined(player);
+            games.brennan.dungeontrain.item.CosmicAppleEnderChestSweep.clean(player);
             games.brennan.dungeontrain.player.LoseAllOnDeath.noteOlderItems(player);
         }
     }

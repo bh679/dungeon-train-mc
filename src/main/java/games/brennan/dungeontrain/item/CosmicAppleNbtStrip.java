@@ -53,6 +53,11 @@ public final class CosmicAppleNbtStrip {
     static final Set<String> APPLE_IDS = Set.of(
         "dungeontrain:cosmic_apple", "dungeontrain:celestial_bite", "dungeontrain:violet_core");
 
+    /** Whether {@code item}, a saved item tag, is itself a Cosmic Apple (not one inside it). */
+    public static boolean isApple(CompoundTag item) {
+        return isApple(item, CosmicAppleNbtStrip::isAppleId);
+    }
+
     private static boolean isAppleId(String id) {
         ResourceLocation key = ResourceLocation.tryParse(id);
         return key != null && APPLE_IDS.contains(key.toString());

@@ -21,6 +21,10 @@ final class DeadPlayerAdvancementGateTest {
 
     private static final ResourceLocation SOUND_CHECK =
         ResourceLocation.fromNamespaceAndPath("dungeontrain", "dungeon_train/changed_engine_volume");
+    private static final ResourceLocation HUNGRY_FOR_APPLES =
+        ResourceLocation.fromNamespaceAndPath("dungeontrain", "dungeon_train/upgraded_backpack");
+    private static final ResourceLocation ATE_BACKPACK =
+        ResourceLocation.fromNamespaceAndPath("dungeontrain", "dungeon_train/ate_edible_backpack");
 
     private static final Predicate<ResourceLocation> NONE_DERIVED = id -> false;
     private static final Predicate<ResourceLocation> CAPSTONE_DERIVED = CAPSTONE::equals;
@@ -72,8 +76,18 @@ final class DeadPlayerAdvancementGateTest {
     }
 
     @Test
+    @DisplayName("tribute room: Hungry for Apples is earned there, but not on the death screen")
+    void hungryForApplesEarnedOnVisitOnly() {
+        assertTrue(DeadPlayerAdvancementGate.isEarnedOnVisit(false, true, HUNGRY_FOR_APPLES));
+        assertFalse(DeadPlayerAdvancementGate.isEarnedOnVisit(true, true, HUNGRY_FOR_APPLES));
+        assertFalse(DeadPlayerAdvancementGate.isEarnedOnVisit(true, false, HUNGRY_FOR_APPLES));
+        assertTrue(DeadPlayerAdvancementGate.refuses(true, HUNGRY_FOR_APPLES, NONE_DERIVED));
+    }
+
+    @Test
     @DisplayName("tribute room: every other advancement stays refused")
     void othersNotEarnedOnVisit() {
+        assertFalse(DeadPlayerAdvancementGate.isEarnedOnVisit(false, true, ATE_BACKPACK));
         assertFalse(DeadPlayerAdvancementGate.isEarnedOnVisit(false, true, ECHO_ENCOUNTER));
         assertFalse(DeadPlayerAdvancementGate.isEarnedOnVisit(false, true, VANILLA_KILL));
         assertFalse(DeadPlayerAdvancementGate.isEarnedOnVisit(false, true, null));

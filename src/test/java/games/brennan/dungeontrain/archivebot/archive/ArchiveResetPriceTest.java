@@ -42,8 +42,8 @@ class ArchiveResetPriceTest {
     }
 
     @Test
-    void priceIsAFifthInApplesAndATwentiethInBooks() {
-        int[][] expected = {{0, 0, 0}, {1, 1, 1}, {20, 4, 1}, {21, 5, 2}, {60, 12, 3}, {122, 25, 7}, {555, 111, 28}};
+    void priceIsATenthInApplesAndAFortiethInBooks() {
+        int[][] expected = {{0, 0, 0}, {1, 1, 1}, {20, 2, 1}, {40, 4, 1}, {41, 5, 2}, {60, 6, 2}, {122, 13, 4}, {555, 56, 14}};
         for (int[] e : expected) {
             assertEquals(e[1], ArchiveResetPrice.applesFor(e[0]), e[0] + " points: apples");
             assertEquals(e[2], ArchiveResetPrice.booksFor(e[0]), e[0] + " points: books");
@@ -53,52 +53,64 @@ class ArchiveResetPriceTest {
     @Test
     void repeatsShareOneLine() {
         ArchiveResetPrice p = of(new Slot(QUILL, 1, 0), new Slot(PAPER, 40, 5), new Slot(QUILL, 6, 0), new Slot(QUILL, 1, 1));
-        assertEquals(List.of(new Line(QUILL, 8, 1), new Line(PAPER, 40, 5)), p.lines(80));
-        assertEquals(1, p.booksDone(80));
+        assertEquals(List.of(new Line(QUILL, 8, 1), new Line(PAPER, 40, 5)), p.lines(160));
+        assertEquals(1, p.booksDone(160));
     }
 
     @Test
     void aStackFillsEverySlotOfItsLineAndNoMore() {
         ArchiveResetPrice p = of(new Slot(PAPER, 40, 0), new Slot(START, 1, 0), new Slot(PAPER, 50, 0));
-        ArchiveResetPrice some = p.withItem(PAPER, 64, 60);
-        assertEquals(26, some.wanted(PAPER, 60));
-        assertEquals(1, some.booksDone(60));
-        ArchiveResetPrice all = some.withItem(PAPER, 64, 60);
-        assertEquals(0, all.wanted(PAPER, 60));
-        assertEquals(2, all.booksDone(60));
-        assertSame(all, all.withItem(PAPER, 64, 60));
+        ArchiveResetPrice some = p.withItem(PAPER, 64, 120);
+        assertEquals(26, some.wanted(PAPER, 120));
+        assertEquals(1, some.booksDone(120));
+        ArchiveResetPrice all = some.withItem(PAPER, 64, 120);
+        assertEquals(0, all.wanted(PAPER, 120));
+        assertEquals(2, all.booksDone(120));
+        assertSame(all, all.withItem(PAPER, 64, 120));
     }
 
     @Test
     void usingMorePointsOnlyAddsToTheList() {
         RandomSource random = RandomSource.create(7);
-        ArchiveResetPrice few = ArchiveResetPrice.NONE.withSlotsFor(40, random).withApples(3);
-        ArchiveResetPrice more = few.withSlotsFor(200, random);
+        ArchiveResetPrice few = ArchiveResetPrice.NONE.withSlotsFor(80, random).withApples(3);
+        ArchiveResetPrice more = few.withSlotsFor(400, random);
         assertEquals(10, more.slots().size());
         assertEquals(few.slots(), more.slots().subList(0, 2));
         assertEquals(3, more.apples());
-        assertSame(more, more.withSlotsFor(20, random));
-        assertEquals(1, more.lines(20).size());
+        assertSame(more, more.withSlotsFor(40, random));
+        assertEquals(1, more.lines(40).size());
+    }
+
+    @Test
+    void aListLongerThanThePriceKeepsWhatWasHandedIn() {
+        RandomSource random = RandomSource.create(7);
+        ArchiveResetPrice old = of(new Slot(START, 1, 0), new Slot(PAPER, 40, 5), new Slot(NOTE, 1, 0), new Slot(TALLY, 1, 1));
+        ArchiveResetPrice now = old.withSlotsFor(80, random);
+        assertEquals(List.of(new Slot(TALLY, 1, 1), new Slot(PAPER, 40, 5), new Slot(START, 1, 0), new Slot(NOTE, 1, 0)),
+            now.slots());
+        assertEquals(1, now.booksDone(80));
+        assertSame(now, now.withSlotsFor(80, random));
+        assertTrue(now.withItem(PAPER, 35, 80).withApples(8).paid(80));
     }
 
     @Test
     void paidNeedsEveryAppleAndBook() {
         ArchiveResetPrice p = of(new Slot(TALLY, 1, 0));
-        assertFalse(p.withApples(4).paid(20));
-        assertFalse(p.withItem(TALLY, 1, 20).withApples(3).paid(20));
-        assertTrue(p.withItem(TALLY, 1, 20).withApples(4).paid(20));
-        assertFalse(p.withItem(TALLY, 1, 20).withApples(4).paid(40), "more points used, more to pay");
+        assertFalse(p.withApples(4).paid(40));
+        assertFalse(p.withItem(TALLY, 1, 40).withApples(3).paid(40));
+        assertTrue(p.withItem(TALLY, 1, 40).withApples(4).paid(40));
+        assertFalse(p.withItem(TALLY, 1, 40).withApples(4).paid(80), "more points used, more to pay");
         assertFalse(ArchiveResetPrice.NONE.paid(0), "nothing to reset");
     }
 
     @Test
     void rolledSlotsCanBeEveryKindAndAlwaysFinish() {
-        ArchiveResetPrice p = ArchiveResetPrice.NONE.withSlotsFor(20 * 2000, RandomSource.create(1));
+        ArchiveResetPrice p = ArchiveResetPrice.NONE.withSlotsFor(40 * 2000, RandomSource.create(1));
         for (ArchiveResetItem item : ArchiveResetItem.values()) {
-            assertTrue(p.wanted(item, 40000) > 0, item + " never asked for");
-            p = p.withItem(item, Integer.MAX_VALUE, 40000);
+            assertTrue(p.wanted(item, 80000) > 0, item + " never asked for");
+            p = p.withItem(item, Integer.MAX_VALUE, 80000);
         }
-        assertEquals(2000, p.booksDone(40000));
+        assertEquals(2000, p.booksDone(80000));
     }
 
     @Test
@@ -110,18 +122,18 @@ class ArchiveResetPriceTest {
     @Test
     void applesUnlockThenCountAndExtrasAreRefused() {
         ArchiveRecord fresh = ArchiveRecord.EMPTY;
-        assertEquals(0, ArchiveResetEvents.applesTaken(fresh, false, 60, 8), "nothing unlocked yet");
-        assertEquals(0, ArchiveResetEvents.applesTaken(fresh.withUnlock(ArchiveProgram.LIFE_STATS), false, 60, 8),
+        assertEquals(0, ArchiveResetEvents.applesTaken(fresh, false, 120, 8), "nothing unlocked yet");
+        assertEquals(0, ArchiveResetEvents.applesTaken(fresh.withUnlock(ArchiveProgram.LIFE_STATS), false, 120, 8),
             "My books comes first");
         ArchiveRecord life = fresh.withUnlock(ArchiveProgram.LIFE_STATS).withUnlock(ArchiveProgram.MY_STATS)
             .withUnlock(ArchiveProgram.LEADERBOARDS).withUnlock(ArchiveProgram.MY_BOOKS);
-        assertEquals(8, ArchiveResetEvents.applesTaken(life, false, 60, 8));
+        assertEquals(8, ArchiveResetEvents.applesTaken(life, false, 120, 8));
         assertEquals(1, ArchiveResetEvents.applesTaken(life, false, 0, 8), "one apple unlocks it");
-        assertEquals(0, ArchiveResetEvents.applesTaken(life, true, 60, 8), "Free Play never pays");
+        assertEquals(0, ArchiveResetEvents.applesTaken(life, true, 120, 8), "Free Play never pays");
         ArchiveRecord open = life.withUnlock(ArchiveProgram.RESET_PERKS)
             .withResetPrice(ArchiveResetPrice.NONE.withApples(8));
-        assertEquals(4, ArchiveResetEvents.applesTaken(open, false, 60, 8));
-        assertEquals(0, ArchiveResetEvents.applesTaken(open.withResetPrice(open.reset().withApples(4)), false, 60, 8));
+        assertEquals(4, ArchiveResetEvents.applesTaken(open, false, 120, 8));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open.withResetPrice(open.reset().withApples(4)), false, 120, 8));
     }
 
     @Test

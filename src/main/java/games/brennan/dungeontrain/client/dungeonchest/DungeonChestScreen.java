@@ -101,6 +101,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** Every way of taking an item comes through here, so the question is asked for all of them. */
     @Override
     protected void slotClicked(@Nullable Slot slot, int slotId, int button, ClickType type) {
+        if (!menu.movesItems()) return;
         int chestSlot = slot == null ? -1 : DungeonChestMenu.chestSlot(slot);
         boolean takes = type != ClickType.QUICK_CRAFT && type != ClickType.PICKUP_ALL && type != ClickType.CLONE;
         if (takes && chestSlot >= 0 && DungeonChestLevels.asksFirst(menu.price(chestSlot), menu.emeralds())) {
@@ -182,7 +183,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         forward.visible = menu.page() < menu.shownSets() - 1;
         // A clicked arrow keeps the focus, and with it the lit-up look.
         if (getFocused() instanceof PageButton && !minecraft.getLastInputType().isKeyboard()) setFocused(null);
-        if (!isLockedPage()) {
+        if (!isLockedPage() || !menu.movesItems()) {
             if (unlock != null) removeWidget(unlock);
             unlock = null;
             return;
@@ -318,10 +319,16 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** The count as it fits on a slot: 999, then 1.2k, 12k, 1.2M. */
     static String shortCount(long count) {
         if (count < SHORTENED_FROM) return Long.toString(count);
-        if (count < 10_000) return String.format(Locale.ROOT, "%.1fk", count / 1000.0).replace(".0k", "k");
+        if (count < 10_000) return oneDecimal(count, 1_000) + "k";
         if (count < 1_000_000) return count / 1000 + "k";
-        if (count < 10_000_000) return String.format(Locale.ROOT, "%.1fM", count / 1_000_000.0).replace(".0M", "M");
+        if (count < 10_000_000) return oneDecimal(count, 1_000_000) + "M";
         return count / 1_000_000 + "M";
+    }
+
+    /** {@code count} in {@code unit}s to the nearest tenth, halves up, without a ".0". Whole numbers only: drawn every frame. */
+    private static String oneDecimal(long count, long unit) {
+        long tenths = (count * 10 + unit / 2) / unit;
+        return tenths % 10 == 0 ? Long.toString(tenths / 10) : tenths / 10 + "." + tenths % 10;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.echo.EchoDropClaims;
 import games.brennan.dungeontrain.echo.EchoDropCredit;
 import games.brennan.dungeontrain.compat.PlayerMobDrops;
 import games.brennan.playermob.entity.PlayerMobEntity;
@@ -30,6 +31,7 @@ public abstract class EchoDropCreditMixin {
                                              CallbackInfoReturnable<ItemEntity> cir) {
         if ((Object) this instanceof PlayerMobEntity mob) {
             EchoDropCredit.onDrop(mob, stack);
+            EchoDropClaims.onDrop(mob, stack);
             // The join event fires inside spawnAtLocation: let it know a PlayerMob is the one dropping,
             // so a disposable-camera photograph among its death loot / spill lands instead of igniting.
             PlayerMobDrops.begin();

@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.photo.PhotoCdn;
 import games.brennan.dungeontrain.compat.photo.PhotoPngCodec;
 import games.brennan.dungeontrain.event.SharedBookGate;
+import games.brennan.dungeontrain.net.relay.RelayConnection;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 
@@ -34,8 +35,7 @@ final class AlbumPictureRescue {
     static final long RETRY_MS = 60_000;
 
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1).connectTimeout(REQUEST_TIMEOUT).build();
+    private static final RelayConnection RELAY = new RelayConnection("album pictures", REQUEST_TIMEOUT);
 
     /** One at a time: a chest of old albums is dozens of pictures, and none of them is urgent. */
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable -> {
@@ -84,8 +84,7 @@ final class AlbumPictureRescue {
     private static void fetch(MinecraftServer server, String hash) {
         if (!server.isRunning()) return;
         try {
-            HttpResponse<byte[]> answer = PhotoCdn.send(HTTP, null,
-                    DungeonTrain.relayBaseUrl() + PlayerAlbums.IMAGE_PATH + "/" + hash, REQUEST_TIMEOUT);
+            HttpResponse<byte[]> answer = download(hash);
             if (answer.statusCode() == 404) {
                 LOGGER.info("[DungeonTrain] Album picture {} is no longer on the relay", hash);
                 return;
@@ -102,6 +101,16 @@ final class AlbumPictureRescue {
         } catch (IOException | RuntimeException e) {
             ASKS.failed(hash, System.currentTimeMillis());
             LOGGER.debug("[DungeonTrain] Album picture {} not fetched again: {}", hash, e.toString());
+        }
+    }
+
+    private static HttpResponse<byte[]> download(String hash) throws IOException, InterruptedException {
+        String url = DungeonTrain.relayBaseUrl() + PlayerAlbums.IMAGE_PATH + "/" + hash;
+        HttpClient http = RELAY.acquire();
+        try {
+            return PhotoCdn.send(http, null, url, REQUEST_TIMEOUT);
+        } finally {
+            RELAY.release();
         }
     }
 

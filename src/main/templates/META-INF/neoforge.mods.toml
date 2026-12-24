@@ -627,6 +627,12 @@ logoFile="logo.png"
 [[mixins]]
     config="${mod_id}.windy.mixins.json"
 
+# Replay Mod / ReForgedPlay (client). Sable Ragdolls asks every client player isInvisible(), and Replay Mod's
+# camera throws there until it watches someone, so replays dropped with a network error on open.
+# dungeontrain.replaymod.mixins.json is gated by ReplayModMixinPlugin (only with Replay Mod installed). @Pseudo.
+[[mixins]]
+    config="${mod_id}.replaymod.mixins.json"
+
 # Stream-muted music mods (Show the Lyrics, Dango Music, Concerto: ApprovedModList#streamMuted). Their lyrics
 # are drawn into the frame Live Eye captures, so dungeontrain.musicmods.mixins.json (gated by
 # MusicModsMixinPlugin: each mixin only when its mod is installed) skips them while this client streams.

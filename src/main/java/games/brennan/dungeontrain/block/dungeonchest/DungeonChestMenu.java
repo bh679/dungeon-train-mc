@@ -134,10 +134,13 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             DungeonChestStore.Chest.empty(), null, null);
     }
 
-    /** Server side: {@code player}'s chest on {@code profile}, opened at {@code blockEntity}. */
-    static DungeonChestMenu server(int id, Inventory inventory, DungeonChestBlockEntity blockEntity, String profile) {
+    /**
+     * Server side: {@code player}'s chest on {@code profile}, opened at {@code blockEntity}. {@code kept} is
+     * the chest as {@link DungeonChestStore#tryLoad} read it: the caller checks that it could be read at all.
+     */
+    static DungeonChestMenu server(int id, Inventory inventory, DungeonChestBlockEntity blockEntity, String profile,
+                                   DungeonChestStore.Chest kept) {
         Player player = inventory.player;
-        DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.load(player.getUUID(), profile, player.registryAccess());
         DungeonChestMenu menu = new DungeonChestMenu(id, inventory, holding(kept), kept, blockEntity, profile);
         if (player instanceof ServerPlayer sp) menu.startLife(sp);
         if (!kept.spill().isEmpty() && player instanceof ServerPlayer sp) {
@@ -297,9 +300,15 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         refresh(player);
     }
 
+    /** Whether items and emeralds move in and out here. Only some stash screens say no. */
+    public boolean movesItems() {
+        return true;
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (!sameProfile(player)) return false;
+        if (id == BUY_BUTTON && !movesItems()) return false;
         if (id == BUY_BUTTON) return !(player instanceof ServerPlayer serverPlayer) || profile == null || buy(serverPlayer);
         if (id < 0 || id >= shownSets()) return false;
         page = id;
@@ -310,12 +319,26 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private boolean buy(ServerPlayer player) {
         if (!DungeonChestSets.canBuy(sets(), shownSets(), emeralds)) return false;
         // Emeralds banked just now are out of the saved inventory before a set is bought with them.
-        DungeonChestCommit.now(player);
+        if (savesBeforeBuying(TributeRoomVisitSessions.isVisiting(player.getUUID()), emeralds, storedEmeralds(player))) {
+            DungeonChestCommit.now(player);
+        }
         setEmeralds(emeralds - DungeonChestSets.price(sets()));
         state.set(SETS, sets() + 1);
         refresh(player);
         DungeonChestCommit.now(player);
         return true;
+    }
+
+    private long storedEmeralds(ServerPlayer player) {
+        return DungeonChestStore.DEFAULT.tag(player.getUUID(), profile, true).getLong(DungeonChestStore.TAG_EMERALDS);
+    }
+
+    /**
+     * Whether a save has to come before the one that buys a set: the bank holds more than its file, so some of it
+     * is still in the saved inventory too. A visit's own record is left to work as it always has.
+     */
+    static boolean savesBeforeBuying(boolean visiting, long bank, long stored) {
+        return visiting || bank > stored;
     }
 
     /** The server's count, read 16 bits at a time for the data-slot sync. */
@@ -497,11 +520,32 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     @Override
     public void removed(Player player) {
+        if (player instanceof ServerPlayer serverPlayer && profile != null && serverPlayer.hasDisconnected()) {
+            putBackHeld();
+        }
         super.removed(player);
         if (player instanceof ServerPlayer serverPlayer && profile != null) {
             DungeonChestCommit.closed(serverPlayer, this);
             if (blockEntity != null) blockEntity.stopOpen(player);
         }
+    }
+
+    /**
+     * Disconnected with something on the cursor: into the chest, where the saves before this already counted
+     * it ({@link #stageChanges}), not dropped on the floor of a world that may not outlast the run. What the
+     * chest has no room for is still dropped.
+     */
+    private void putBackHeld() {
+        ItemStack held = getCarried();
+        if (held.isEmpty()) return;
+        if (DungeonChestEmeralds.banks(held)) {
+            setEmeralds(emeralds() + DungeonChestEmeralds.worth(held));
+            setCarried(ItemStack.EMPTY);
+            return;
+        }
+        ItemStack rest = held.copy();
+        moveIntoChest(rest);
+        setCarried(rest);
     }
 
     /**

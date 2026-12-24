@@ -40,6 +40,8 @@ public abstract class ClientLevelBandSkyColorMixin {
         if (!ShaderCompat.active() || !ShaderBisect.skyColourEnabled()) return;
         ClientLevel level = (ClientLevel) (Object) this;
         if (!level.dimension().equals(Level.OVERWORLD)) return;
+        // A dimensional carriage is somewhere else: no band tint on its sky.
+        if (games.brennan.dungeontrain.client.ClientDimensionalRoom.contains(pos.x, pos.y)) return;
         double nether = ClientNetherBand.netherIntensityAt(pos.x);
         double end = nether > 0.0 ? 0.0 : ClientVoidBand.endSkyIntensityAt(pos.x);
         if (nether <= 0.0 && end <= 0.0) {

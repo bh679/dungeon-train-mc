@@ -94,7 +94,7 @@ public final class HackedDropClaims {
         if (level == null) {
             return;
         }
-        Vec3 at = landingSpot(level, p);
+        Vec3 at = landingSpot(level, p.killer(), p.pos());
         ItemEntity item = new ItemEntity(level, at.x, at.y + 0.25, at.z, p.stack());
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);
@@ -106,13 +106,13 @@ public final class HackedDropClaims {
      * moving train the carriage has moved on from that world position by then, so the item goes to the
      * killer's feet when they are still near; otherwise the death spot.
      */
-    private static Vec3 landingSpot(ServerLevel level, Pending p) {
-        if (p.killer() != null
-                && level.getPlayerByUUID(p.killer()) instanceof net.minecraft.server.level.ServerPlayer killer
-                && killer.isAlive() && killer.position().distanceTo(p.pos()) <= KILLER_RADIUS) {
+    static Vec3 landingSpot(ServerLevel level, UUID killerId, Vec3 deathPos) {
+        if (killerId != null
+                && level.getPlayerByUUID(killerId) instanceof net.minecraft.server.level.ServerPlayer killer
+                && killer.isAlive() && killer.position().distanceTo(deathPos) <= KILLER_RADIUS) {
             return killer.position();
         }
-        return p.pos();
+        return deathPos;
     }
 
     /** Server stopping: everything still held is destroyed. */

@@ -12,8 +12,6 @@ import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -28,7 +26,6 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -157,6 +154,8 @@ public final class EnderChestCommit {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         SLOTS.clear();
+        EnderChestFile.clearCache();
+        EnderChestOlderItems.clearCache();
     }
 
     // ---- reading -----------------------------------------------------------------------------------
@@ -185,11 +184,11 @@ public final class EnderChestCommit {
         return out;
     }
 
-    /** {@code player}'s chest file as it stands, every slot; null when it does not read. */
+    /** {@code player}'s chest file as it stands, every slot; null when it does not read. Shared: never edit it. */
     private static CompoundTag file(ServerPlayer player) {
         Path file = EnderChestStore.file(player.getUUID());
         try {
-            return Files.isRegularFile(file) ? NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()) : new CompoundTag();
+            return EnderChestFile.shared(file);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Couldn't read the Ender Chest file {}: {}", file, e.toString());
             return null;

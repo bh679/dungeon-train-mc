@@ -1411,6 +1411,7 @@ neoForge.ideSyncTask tasks.named('generateModRoster')
 
 // The baked Free Play whitelist: modpack + siblings + dependencies generated, the rest curated.
 apply from: 'gradle/approved-mods.gradle'
+apply from: 'gradle/changelog-stats.gradle'
 
 // The CurseForge-only jar (dungeontrain-<v>-curseforge.jar): the main jar minus the jarJar'd Stream
 // Detect + DPI Bypass Detect. Registered here because the JarJar task class isn't visible to the

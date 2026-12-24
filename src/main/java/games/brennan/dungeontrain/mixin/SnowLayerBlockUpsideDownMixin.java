@@ -29,6 +29,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * a solid cube that never needs support. This does not touch {@code randomTick} light-melting — brightly
  * lit mirrored snow can still melt, as in vanilla.</p>
  *
+ * <p>The exit crossfade counts too: its mirror islands hang snow from their ceilings exactly as the band
+ * does (bug report 5DB5KGCV).</p>
+ *
  * <p>Server-side ({@code updateShape}'s support-destruction runs server-side; the client follows the
  * authoritative block the server keeps). Overworld + band gated exactly like
  * {@link SpreadingSnowyDirtBlockUpsideDownMixin}, so the real Nether/End and every out-of-band overworld
@@ -44,8 +47,8 @@ public abstract class SnowLayerBlockUpsideDownMixin {
             BlockPos currentPos, BlockPos facingPos, CallbackInfoReturnable<BlockState> cir) {
         if (!(level instanceof ServerLevel server)) return;
         if (!server.dimension().equals(Level.OVERWORLD)) return;
-        if (UpsideDownBand.isInBandOrEntryLead(server, currentPos.getX(), currentPos.getZ())) {
-            cir.setReturnValue(state); // in-band or lead-in: keep the layer, ignore missing support
+        if (UpsideDownBand.isInBandEntryLeadOrExit(server, currentPos.getX(), currentPos.getZ())) {
+            cir.setReturnValue(state); // band, lead-in or exit crossfade: keep the layer, ignore missing support
         }
     }
 }

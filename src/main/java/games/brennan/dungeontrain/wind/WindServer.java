@@ -260,7 +260,7 @@ public final class WindServer {
             // Only entities that will actually move this tick: a non-ticking one would just bank velocity.
             if (!level.isPositionEntityTicking(e.blockPosition())) continue;
             // A dimensional carriage is somewhere else entirely: no wind there.
-            if (PortalTwinSpace.isInside(level, e.getBlockX(), e.getY())) continue;
+            if (games.brennan.dungeontrain.portal.DimensionalRoomEffects.isExempt(level, e)) continue;
             candidates.computeIfAbsent(e, k -> new ArrayList<>(2)).add(carriage);
         }
     }

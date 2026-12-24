@@ -1,8 +1,10 @@
 {
   "death_lore/default": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "252879edfa1a665a"},
+  "random_books/a_closer_look": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "6ff0d25b3f4ac475"},
   "random_books/adventurers_field_notes": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "816c23c6548a6e6f"},
   "random_books/all_the_creator_asks": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "4b9af4626ecccd34"},
   "random_books/bestiary_fragments": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "b145ecb9672a1e60"},
+  "random_books/better_anvils": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "e212c1f572c3741c"},
   "random_books/complaint_log": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "297e184b3272c45b"},
   "random_books/deathnote": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "c204cedbd28f388f"},
   "random_books/faulthursts_asides_i": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "90c67890aeafe1a7"},
@@ -19,6 +21,7 @@
   "random_books/the_creators_burden": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "5ecd676bc78887d3"},
   "random_books/the_drifting_carriages": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "bbe6e95bef1cbccc"},
   "random_books/the_second_offering": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "9aa6aae4677910c0"},
+  "random_books/the_wind": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "f5363b0c199d8608"},
   "random_books/train_glossary_entry": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "bbfc379c2d2b8583"},
   "random_books/tribute_vault": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "9d064d3d2943e89d"},
   "random_books/turned_into_a_bat": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "87bca0e2c3e13407"},

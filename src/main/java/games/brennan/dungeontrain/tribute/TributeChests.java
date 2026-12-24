@@ -6,11 +6,13 @@ import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.market.MarketWire;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +37,13 @@ public final class TributeChests {
         return TributeChestContents.parse(TributeChestStore.DEFAULT.items(player, key), registries);
     }
 
+    /** {@link #load} for opening the chest or adding to it: null when its file can't be read right now. */
+    @Nullable
+    public static TributeChestContents tryLoad(UUID player, String key, HolderLookup.Provider registries) {
+        ListTag items = TributeChestStore.DEFAULT.tryItems(player, key);
+        return items == null ? null : TributeChestContents.parse(items, registries);
+    }
+
     /** Store {@code contents} as {@code player}'s chest under {@code key}. False if the write failed. */
     public static boolean save(UUID player, String key, TributeChestContents contents, HolderLookup.Provider registries) {
         boolean ok = TributeChestStore.DEFAULT.setItems(player, key, contents.toTag(registries));
@@ -46,8 +55,14 @@ public final class TributeChests {
 
     /** Whether a vault with {@code cap} has anything of {@code player}'s to pay. */
     public static boolean canPay(UUID player, String key, long cap, HolderLookup.Provider registries) {
-        OptionalLong cheapest = CHEAPEST.computeIfAbsent(cacheKey(player, key),
-            k -> cheapest(slots(load(player, key, registries))));
+        OptionalLong cheapest = CHEAPEST.get(cacheKey(player, key));
+        if (cheapest == null) {
+            TributeChestContents contents = tryLoad(player, key, registries);
+            // Not remembered: a chest that could not be read is not an empty one.
+            if (contents == null) return false;
+            cheapest = cheapest(slots(contents));
+            CHEAPEST.put(cacheKey(player, key), cheapest);
+        }
         return cheapest.isPresent() && cheapest.getAsLong() <= cap;
     }
 

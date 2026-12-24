@@ -21,16 +21,17 @@ import java.util.UUID;
  * The world's side of {@link TimedPotApple}, kept in the overworld's data storage so it lasts one life and
  * survives a relog: per player, the train time towards the next apple, the apples owed, how many were given,
  * and the last {@link #SEEN_KEEP} pots they have looked at (older ones are far behind on the line by
- * then). Server thread only.
+ * then). A nap takes the time, the apples owed and the count to the world it wakes in
+ * ({@link TimedPotAppleCarry}). Server thread only.
  */
 public final class TimedPotAppleState extends SavedData {
 
     public static final String NAME = "dungeontrain_timed_pot_apple";
-    private static final String TAG_PLAYERS = "Players";
-    private static final String TAG_ID = "Id";
-    private static final String TAG_TICKS = "Ticks";
-    private static final String TAG_OWED = "Owed";
-    private static final String TAG_GIVEN = "Given";
+    static final String TAG_PLAYERS = "Players";
+    static final String TAG_ID = "Id";
+    static final String TAG_TICKS = "Ticks";
+    static final String TAG_OWED = "Owed";
+    static final String TAG_GIVEN = "Given";
     private static final String TAG_SEEN = "Seen";
     private static final String TAG_DIM = "Dim";
     private static final String TAG_POS = "Pos";
@@ -91,6 +92,25 @@ public final class TimedPotAppleState extends SavedData {
         setDirty();
     }
 
+    /** {@code player}'s clock and apples owed, for a nap to carry ({@link TimedPotAppleCarry}); empty when none. */
+    public CompoundTag exportFor(UUID player) {
+        Entry e = players.get(player);
+        return e == null ? new CompoundTag() : TimedPotAppleCarry.of(e.ticks, e.owed, e.given);
+    }
+
+    /**
+     * Puts a nap's {@link #exportFor} back as {@code owner}'s progress in this world. The pots they have
+     * looked at here are kept; an empty {@code carried} changes nothing.
+     */
+    public void restore(UUID owner, CompoundTag carried) {
+        if (carried == null || carried.isEmpty()) return;
+        Entry e = entry(owner);
+        e.ticks = TimedPotAppleCarry.ticks(carried);
+        e.owed = TimedPotAppleCarry.owed(carried);
+        e.given = TimedPotAppleCarry.given(carried);
+        setDirty();
+    }
+
     static TimedPotAppleState load(CompoundTag tag) {
         TimedPotAppleState data = new TimedPotAppleState();
         ListTag list = tag.getList(TAG_PLAYERS, Tag.TAG_COMPOUND);
@@ -98,9 +118,9 @@ public final class TimedPotAppleState extends SavedData {
             CompoundTag p = list.getCompound(i);
             if (!p.hasUUID(TAG_ID)) continue;
             Entry e = data.entry(p.getUUID(TAG_ID));
-            e.ticks = Math.max(0, p.getLong(TAG_TICKS));
-            e.owed = Math.max(0, Math.min(TimedPotApple.MAX_OWED, p.getInt(TAG_OWED)));
-            e.given = Math.max(0, p.getInt(TAG_GIVEN));
+            e.ticks = TimedPotAppleCarry.ticks(p);
+            e.owed = TimedPotAppleCarry.owed(p);
+            e.given = TimedPotAppleCarry.given(p);
             ListTag seen = p.getList(TAG_SEEN, Tag.TAG_COMPOUND);
             for (int j = 0; j < seen.size(); j++) {
                 CompoundTag s = seen.getCompound(j);

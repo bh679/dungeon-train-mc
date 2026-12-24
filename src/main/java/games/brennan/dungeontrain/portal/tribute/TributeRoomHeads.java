@@ -21,10 +21,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Every player head in a tribute room wears its owner's face: the one in their saved room, the one on
- * the train, the one the test rig stands. Unlike an author room ({@link PortalRoomAuthorHeads}) an
- * already-titled head is re-dressed too, so a head placed with someone else's face in the editor
- * still turns into the owner's when the room is theirs.
+ * The blank player heads in a tribute room wear its owner's face: in their saved room, on the train and
+ * on the test rig. A head that is already the owner's is dressed again, so it follows their current
+ * skin. Anyone else's head is one the owner put there and keeps its face: the room is saved with
+ * whatever it is dressed in, so a face changed here is lost for good.
  *
  * <p>The face comes from the owner's live session textures while they are online (the integrated
  * server's own player included), else from a profile carrying only their name and uuid, which the
@@ -37,11 +37,13 @@ public final class TributeRoomHeads {
 
     private TributeRoomHeads() {}
 
-    /** Dress every player head inside the room box as {@code owner} (dashless uuid). Returns how many. */
+    /** Dress the blank heads, and the owner's own, inside the room box as {@code owner} (dashless uuid). Returns how many. */
     public static int dress(ServerLevel level, BlockPos origin, Vec3i size, String owner, String ownerName) {
         if (level == null || origin == null || size == null) return 0;
         Optional<ResolvableProfile> profile = profileFor(level, owner, ownerName);
         if (profile.isEmpty()) return 0;
+        UUID ownerId = parseDashless(owner);
+        String currentName = profile.get().name().orElse(null);
         int dressed = 0;
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int dy = 0; dy < size.getY(); dy++) {
@@ -51,6 +53,7 @@ public final class TributeRoomHeads {
                     BlockState state = level.getBlockState(cursor);
                     if (!state.is(Blocks.PLAYER_HEAD) && !state.is(Blocks.PLAYER_WALL_HEAD)) continue;
                     if (!(level.getBlockEntity(cursor) instanceof SkullBlockEntity skull)) continue;
+                    if (!isOwnersToDress(skull.getOwnerProfile(), ownerId, ownerName, currentName)) continue;
                     skull.setOwner(profile.get());
                     skull.setChanged();
                     level.sendBlockUpdated(cursor.immutable(), state, state, 3);
@@ -62,6 +65,20 @@ public final class TributeRoomHeads {
             LOGGER.info("[DungeonTrain] tribute room: dressed {} head(s) as its owner '{}'", dressed, ownerName);
         }
         return dressed;
+    }
+
+    /**
+     * Whether a head wearing {@code worn} is blank or the room owner's own. By name as well as uuid: a head
+     * dressed from a live skin carries an id made from the skin's url ({@link HeadProfiles}), not the owner's.
+     *
+     * @param savedName   the owner's name when the room was last saved
+     * @param currentName their name now, which differs after a rename
+     */
+    static boolean isOwnersToDress(@Nullable ResolvableProfile worn, @Nullable UUID ownerId,
+                                   @Nullable String savedName, @Nullable String currentName) {
+        if (worn == null || (worn.name().isEmpty() && worn.id().isEmpty() && worn.properties().isEmpty())) return true;
+        if (ownerId != null && worn.id().filter(ownerId::equals).isPresent()) return true;
+        return worn.name().filter(n -> n.equalsIgnoreCase(savedName) || n.equalsIgnoreCase(currentName)).isPresent();
     }
 
     /** The owner's face: their live textures when online, else a name+uuid profile the skull resolves itself. */
