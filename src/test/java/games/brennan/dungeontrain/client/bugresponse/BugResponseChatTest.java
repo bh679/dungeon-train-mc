@@ -45,6 +45,7 @@ class BugResponseChatTest {
     private static final String KEY = "gui.dungeontrain.bug_response.";
     private static final String MODRINTH_PACK = "https://modrinth.com/modpack/bEFyz3ji";
     private static final String CURSEFORGE_PACK = "https://www.curseforge.com/projects/1556213";
+    private static final String ROADMAP = "https://dungeon.training/update/#roadmap";
     private static final String CHANGES = "RUN_COMMAND dungeontrain:bug-response/changes";
 
     private static FullSemver v(String s) {
@@ -173,8 +174,21 @@ class BugResponseChatTest {
         Result r = decide(BugIssue.TRAIN_VANISHED, true, "0.1080.0", Platform.MODRINTH, null);
         assertEquals(Kind.MULTIPLAYER, r.kind());
         assertEquals(List.of(BugResponseChat.PREFIX_KEY, KEY + "mp.title", KEY + "mp.body", KEY + "mp.sent",
-                KEY + "outdated.one", KEY + "outdated.server", BugResponseChat.UPDATE_KEY, KEY + "button.changes"),
+                KEY + "outdated.one", KEY + "outdated.server", BugResponseChat.ROADMAP_KEY,
+                BugResponseChat.UPDATE_KEY, KEY + "button.changes"),
                 keys(lines(r, List.of())));
+        assertEquals("OPEN_URL " + ROADMAP, clicks(lines(r, List.of())).get(0), "the roadmap link comes first");
+    }
+
+    @Test
+    @DisplayName("Train vanished in multiplayer, up to date: the roadmap link is the only link")
+    void multiplayerUpToDate() {
+        Result r = decide(BugIssue.TRAIN_VANISHED, true, "0.1081.0", Platform.MODRINTH, null);
+        assertEquals(Kind.MULTIPLAYER, r.kind());
+        List<Component> lines = lines(r, List.of());
+        assertEquals(List.of(BugResponseChat.PREFIX_KEY, KEY + "mp.title", KEY + "mp.body", KEY + "mp.sent",
+                BugResponseChat.ROADMAP_KEY), keys(lines));
+        assertEquals(List.of("OPEN_URL " + ROADMAP), clicks(lines));
     }
 
     @Test
@@ -182,6 +196,7 @@ class BugResponseChatTest {
     void trainVanishedSingleplayer() {
         Result r = decide(BugIssue.TRAIN_VANISHED, false, "0.1081.0", Platform.MODRINTH, null);
         assertEquals(List.of(BugResponseChat.PREFIX_KEY, KEY + "sent"), keys(lines(r, List.of())));
+        assertTrue(clicks(lines(r, List.of())).isEmpty(), "no roadmap link outside the multiplayer reply");
     }
 
     @Test

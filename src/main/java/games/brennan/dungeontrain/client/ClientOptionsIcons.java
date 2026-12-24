@@ -59,6 +59,7 @@ final class ClientOptionsIcons {
             case POLITICAL_FILTER -> Icon.item(Items.BARRIER);
             case BOOK_AUTHOR_CHAT -> Icon.item(Items.BOOK);
             case PROTECT_OWN_PETS -> Icon.item(Items.BONE);
+            case TRAIN_CRAWL -> Icon.item(Items.OAK_TRAPDOOR);
             case SHARE_TRIBUTE_ROOM -> Icon.item(Items.PLAYER_HEAD);
             case CONFIRM_COUNTDOWNS -> Icon.item(Items.LEATHER_BOOTS);
             case UPDATE_NOTICE_CHAT -> NEWS;
