@@ -3,58 +3,42 @@ package games.brennan.dungeontrain.event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
 
 import java.util.Collection;
 import java.util.Comparator;
 
 /**
- * Tells a player why a Live Eye they picked up or bought just became a TV ({@link LiveHeadpieceLootGate}).
- * Nearly always they already have one, often forgotten in the Ender Chest, so the line says where it is.
- * The other reasons (cooldown, someone live, not allowed one) are hidden rules, so they share one line
- * that names none of them. Live Eyes that become TVs inside a container are never announced: the player
- * only ever sees the TV there.
+ * Tells a player what became of the Live Eyes they just picked up or bought ({@link LiveHeadpieceLootGate}),
+ * in one line per pass. The cooldown, someone being live and not being allowed one are hidden rules, so they
+ * share a line that names none of them. Live Eyes that become TVs inside a container are never announced:
+ * the player only ever sees the TV there.
  */
-final class LiveEyeTvNotice {
+enum LiveEyeTvNotice {
 
-    /** Where the player's own Live Eye is, in the order it is looked for. */
-    enum Where {
-        WORN("chat.dungeontrain.live.tv_worn"),
-        INVENTORY("chat.dungeontrain.live.tv_inventory"),
-        ENDER_CHEST("chat.dungeontrain.live.tv_ender_chest"),
-        BACKPACK("chat.dungeontrain.live.tv_backpack"),
-        /** They have none: the TV has another reason. */
-        NOWHERE("chat.dungeontrain.live.tv_not_now");
+    /** The new one stayed and the one they had became a TV. */
+    SWAPPED(LiveHeadpieceLootGate.KEY_EYE_SWAPPED),
+    /** It became a TV: they are wearing theirs, or streaming. */
+    WORN("chat.dungeontrain.live.tv_worn"),
+    /** It became a TV: another from the same pass was kept. */
+    EXTRA(LiveHeadpieceLootGate.KEY_ONE_EYE),
+    /** It became a TV for a reason we don't give away. */
+    NOT_NOW("chat.dungeontrain.live.tv_not_now");
 
-        final String key;
+    final String key;
 
-        Where(String key) {
-            this.key = key;
-        }
+    LiveEyeTvNotice(String key) {
+        this.key = key;
     }
 
-    private LiveEyeTvNotice() {}
-
-    /** Where {@code player}'s Live Eye is now. One packed in a shulker box counts as where the box is. */
-    static Where find(ServerPlayer player) {
-        return where(
-            LiveEyeHoldings.isRealEye(player.getItemBySlot(EquipmentSlot.HEAD)),
-            LiveEyeHoldings.count(player.getInventory()),
-            LiveEyeLootResolver.enderChestEyes(player),
-            LiveEyeHoldings.count(LiveEyeLootResolver.backpack(player)));
+    /** Why one Live Eye became a TV. */
+    static LiveEyeTvNotice whyTv(boolean wornOrLive, boolean keptAnother) {
+        if (wornOrLive) return WORN;
+        return keptAnother ? EXTRA : NOT_NOW;
     }
 
-    /** Pure form for the tests. */
-    static Where where(boolean worn, int inInventory, int inEnderChest, int inBackpack) {
-        if (worn) return Where.WORN;
-        if (inInventory > 0) return Where.INVENTORY;
-        if (inEnderChest > 0) return Where.ENDER_CHEST;
-        return inBackpack > 0 ? Where.BACKPACK : Where.NOWHERE;
-    }
-
-    /** One line for every Live Eye that became a TV in one pass; {@code swaps} is where the player's own was each time. */
-    static void tell(ServerPlayer player, Collection<Where> swaps) {
-        swaps.stream().min(Comparator.naturalOrder()).ifPresent(where ->
-            player.sendSystemMessage(Component.translatable(where.key).withStyle(ChatFormatting.GRAY)));
+    /** One line for everything that happened in one pass: the most important (first declared) of {@code notices}. */
+    static void tell(ServerPlayer player, Collection<LiveEyeTvNotice> notices) {
+        notices.stream().min(Comparator.naturalOrder()).ifPresent(notice ->
+            player.sendSystemMessage(Component.translatable(notice.key).withStyle(ChatFormatting.GRAY)));
     }
 }

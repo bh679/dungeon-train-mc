@@ -22,7 +22,9 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * resolves to a real Live Eye or, whenever the player can't have one, a TV:</p>
  * <ul>
  *   <li>a Kid with Livestreaming off never gets one ({@link ContentModeMirror#mayLootLiveHeadpiece});</li>
- *   <li>one at a time — a player already holding a Live Eye (inventory, worn, or ender chest) gets a TV;</li>
+ *   <li>one at a time — a player already holding a Live Eye (inventory, worn, or ender chest) finds a TV in
+ *       a container; a pending one that reaches their inventory replaces theirs instead, unless they are
+ *       wearing it or live ({@link LiveHeadpieceLootGate});</li>
  *   <li>after seeing a Live Eye in a container, none for {@link #COOLDOWN_TICKS} (15 min);</li>
  *   <li>while anyone is broadcasting on the Live Feed only {@link #LIVE_KEEP_CHANCE} of slots stay a
  *       Live Eye ({@link ServerLiveStatus#isAnyoneLive}) — unless the Two Streams reward has its second
@@ -90,10 +92,19 @@ public final class LiveEyeLootResolver {
 
     /** As {@link #resolve(ServerPlayer)} for the pending stack {@code pending} (read for its boosted stamp). */
     public static ItemStack resolve(ServerPlayer player, ItemStack pending) {
+        return resolve(player, pending, holdsLiveEye(player));
+    }
+
+    /**
+     * As {@link #resolve(ServerPlayer, ItemStack)}; {@code ownBlocks}: they have a Live Eye that a new one
+     * can't replace. For a pending stack already picked up that is only one they wear or stream with
+     * ({@link LiveHeadpieceLootGate}, which turns any other into a TV).
+     */
+    static ItemStack resolve(ServerPlayer player, ItemStack pending, boolean ownBlocks) {
         boolean boostedSpare = LiveHeadpiecePendingTag.isBoosted(pending) && !LiveEyeBoost.isArmed();
         Outcome outcome = decide(
             ContentModeMirror.mayLootLiveHeadpiece(player),
-            holdsLiveEye(player),
+            ownBlocks,
             onCooldown(player),
             ServerLiveStatus.isLiveForEyes(player.server),
             LiveModeration.isBanned(player.getUUID()),
@@ -170,13 +181,8 @@ public final class LiveEyeLootResolver {
 
     /** Every real Live Eye {@code player} holds: inventory (worn included), ender chest and backpack, packed ones too. */
     public static int heldLiveEyes(ServerPlayer player) {
-        return countRealLiveEyes(player.getInventory()) + enderChestEyes(player)
+        return countRealLiveEyes(player.getInventory()) + countRealLiveEyes(player.getEnderChestInventory())
             + LiveEyeHoldings.count(backpack(player));
-    }
-
-    /** Real Live Eyes in {@code player}'s ender chest, packed ones too. */
-    static int enderChestEyes(ServerPlayer player) {
-        return countRealLiveEyes(player.getEnderChestInventory());
     }
 
     /** The player's Edible Backpack slots (a jarJar'd sibling, so always present). */

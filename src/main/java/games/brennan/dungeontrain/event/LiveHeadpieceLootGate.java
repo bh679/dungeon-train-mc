@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 /**
  * The last chance to resolve a loot-rolled Live Eye: one that reached a player's inventory still
@@ -29,7 +31,8 @@ import java.util.WeakHashMap;
  * any other route that skipped {@link LiveEyeContainerEvents} (straight into the Edible Backpack
  * included). On an equip, or the throttled inventory
  * sweep, each pending stack becomes whatever {@link LiveEyeLootResolver} gives this player: a Live Eye,
- * or a TV when they can't have one, and {@link LiveEyeTvNotice} says why.
+ * or a TV when they can't have one, and {@link LiveEyeTvNotice} says why. A new Live Eye replaces the one
+ * they had stored, which becomes the TV.
  *
  * <p>It also holds every player to one Live Eye, counting the ender chest, the backpack and anything
  * packed in a shulker box: picking a second one up off the ground swaps it for the one they had (that one
@@ -47,6 +50,8 @@ public final class LiveHeadpieceLootGate {
     static final String KEY_EYE_SWAPPED = "chat.dungeontrain.live.eye_swapped";
     /** {@link Inventory} slot of the worn helmet: armour starts at 36, head is the last of the four. */
     private static final int HEAD_SLOT = Inventory.INVENTORY_SIZE + 3;
+    /** No slot to keep, for {@link #keepOnly}. */
+    private static final int NO_SLOT = -1;
     /** Where an allowed swap pickup is about to land, from Pre to Post (server thread only). */
     private static final Map<ServerPlayer, Integer> SWAP_SLOTS = new WeakHashMap<>();
 
@@ -79,7 +84,7 @@ public final class LiveHeadpieceLootGate {
         if (LiveEyeHoldings.count(event.getItemEntity().getItem()) == 0) return;
         if (!LiveEyeLootResolver.holdsLiveEye(player)) return;
         Inventory inv = player.getInventory();
-        if (LiveEyeHoldings.isRealEye(inv.getItem(HEAD_SLOT)) || LiveStreamers.isStreamer(player.server, player.getUUID())) {
+        if (isWornOrLive(player)) {
             event.setCanPickup(TriState.FALSE);
             return;
         }
@@ -95,19 +100,34 @@ public final class LiveHeadpieceLootGate {
         Inventory inv = player.getInventory();
         // Landed somewhere else (another mod's routing): the sweep's enforceOne still keeps them at one.
         if (!LiveEyeHoldings.isRealEye(inv.getItem(slot))) return;
+        if (keepOnly(player, slot, NO_SLOT) > 0) {
+            player.sendSystemMessage(Component.translatable(KEY_EYE_SWAPPED).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** Their own Live Eye can't be replaced by a new one: they are wearing it, or streaming. */
+    private static boolean isWornOrLive(ServerPlayer player) {
+        return LiveEyeHoldings.isRealEye(player.getInventory().getItem(HEAD_SLOT))
+            || LiveStreamers.isStreamer(player.server, player.getUUID());
+    }
+
+    /**
+     * Turn every Live Eye {@code player} has into a TV, except in the one inventory or backpack slot given
+     * ({@link #NO_SLOT} for the other). Returns how many turned.
+     */
+    private static int keepOnly(ServerPlayer player, int inventorySlot, int backpackSlot) {
         int[] allowance = {0};
+        Inventory inv = player.getInventory();
         int converted = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (i != slot) converted += LiveEyeHoldings.cap(inv, i, allowance, LiveEyeLootResolver::tv);
+            if (i != inventorySlot) converted += LiveEyeHoldings.cap(inv, i, allowance, LiveEyeLootResolver::tv);
         }
         converted += capEnderChest(player, allowance);
         ItemStackHandler backpack = LiveEyeLootResolver.backpack(player);
         for (int i = 0; i < backpack.getSlots(); i++) {
-            converted += LiveEyeHoldings.cap(backpack, i, allowance, LiveEyeLootResolver::tv);
+            if (i != backpackSlot) converted += LiveEyeHoldings.cap(backpack, i, allowance, LiveEyeLootResolver::tv);
         }
-        if (converted > 0) {
-            player.sendSystemMessage(Component.translatable(KEY_EYE_SWAPPED).withStyle(ChatFormatting.GRAY));
-        }
+        return converted;
     }
 
     private static int capEnderChest(ServerPlayer player, int[] allowance) {
@@ -124,7 +144,8 @@ public final class LiveHeadpieceLootGate {
     /** Walk the inventory once; pending headpieces are rare, and the tag check is the only cost. */
     private static void resolveEverywhere(ServerPlayer player) {
         Inventory inv = player.getInventory();
-        List<LiveEyeTvNotice.Where> becameTv = new ArrayList<>(0);
+        List<LiveEyeTvNotice> notices = new ArrayList<>(0);
+        boolean kept = false;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
             if (LiveHeadpiecePendingTag.isUnclaimed(stack)) {
@@ -133,7 +154,8 @@ public final class LiveHeadpieceLootGate {
                 inv.setItem(i, claimed);
             }
             if (!LiveHeadpiecePendingTag.isPending(stack)) continue;
-            inv.setItem(i, resolve(player, stack, becameTv));
+            int slot = i;
+            kept |= settle(player, stack, kept, eye -> inv.setItem(slot, eye), () -> keepOnly(player, slot, NO_SLOT), notices);
         }
         ItemStackHandler backpack = LiveEyeLootResolver.backpack(player);
         for (int i = 0; i < backpack.getSlots(); i++) {
@@ -144,18 +166,28 @@ public final class LiveHeadpieceLootGate {
                 backpack.setStackInSlot(i, claimed);
             }
             if (!LiveHeadpiecePendingTag.isPending(stack)) continue;
-            backpack.setStackInSlot(i, resolve(player, stack, becameTv));
+            int slot = i;
+            kept |= settle(player, stack, kept, eye -> backpack.setStackInSlot(slot, eye), () -> keepOnly(player, NO_SLOT, slot), notices);
         }
-        LiveEyeTvNotice.tell(player, becameTv);
+        LiveEyeTvNotice.tell(player, notices);
         enforceOne(player);
     }
 
-    /** What {@code pending} becomes; a TV adds where the player's own Live Eye was to {@code becameTv}. */
-    private static ItemStack resolve(ServerPlayer player, ItemStack pending, List<LiveEyeTvNotice.Where> becameTv) {
-        LiveEyeTvNotice.Where own = LiveEyeTvNotice.find(player);
-        ItemStack resolved = LiveEyeLootResolver.resolve(player, pending);
-        if (!LiveEyeHoldings.isRealEye(resolved)) becameTv.add(own);
-        return resolved;
+    /**
+     * Turn one {@code pending} Live Eye into what this player gets and {@code put} it back. A real one
+     * replaces the one they had ({@code dropOthers} turns those into TVs). Returns true when it is real.
+     */
+    private static boolean settle(ServerPlayer player, ItemStack pending, boolean keptAnother,
+                                  Consumer<ItemStack> put, IntSupplier dropOthers, List<LiveEyeTvNotice> notices) {
+        boolean wornOrLive = isWornOrLive(player);
+        ItemStack resolved = LiveEyeLootResolver.resolve(player, pending, wornOrLive);
+        put.accept(resolved);
+        if (!LiveEyeHoldings.isRealEye(resolved)) {
+            notices.add(LiveEyeTvNotice.whyTv(wornOrLive, keptAnother));
+            return false;
+        }
+        if (dropOthers.getAsInt() > 0) notices.add(LiveEyeTvNotice.SWAPPED);
+        return true;
     }
 
     /** More than one Live Eye held: keep the worn one (else the first found), every other becomes a TV. */

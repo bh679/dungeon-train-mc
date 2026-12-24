@@ -1,31 +1,28 @@
 package games.brennan.dungeontrain.event;
 
-import games.brennan.dungeontrain.event.LiveEyeTvNotice.Where;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Which line explains a Live Eye that became a TV. */
+/** Which line explains what a picked-up Live Eye became. */
 final class LiveEyeTvNoticeTest {
 
     @Test
-    @DisplayName("names the first place the player's own Live Eye is found")
-    void namesThePlace() {
-        assertEquals(Where.WORN, LiveEyeTvNotice.where(true, 1, 1, 1));
-        assertEquals(Where.INVENTORY, LiveEyeTvNotice.where(false, 1, 1, 1));
-        assertEquals(Where.ENDER_CHEST, LiveEyeTvNotice.where(false, 0, 1, 1));
-        assertEquals(Where.BACKPACK, LiveEyeTvNotice.where(false, 0, 0, 1));
-        assertEquals(Where.NOWHERE, LiveEyeTvNotice.where(false, 0, 0, 0));
+    @DisplayName("worn or live wins, then one kept in the same pass, else no reason is given")
+    void whyItBecameATv() {
+        assertEquals(LiveEyeTvNotice.WORN, LiveEyeTvNotice.whyTv(true, false));
+        assertEquals(LiveEyeTvNotice.WORN, LiveEyeTvNotice.whyTv(true, true));
+        assertEquals(LiveEyeTvNotice.EXTRA, LiveEyeTvNotice.whyTv(false, true));
+        assertEquals(LiveEyeTvNotice.NOT_NOW, LiveEyeTvNotice.whyTv(false, false));
     }
 
     @Test
-    @DisplayName("every place has its own line, and having none sorts last so a real place wins")
-    void linesAndOrder() {
-        assertEquals(List.of("tv_worn", "tv_inventory", "tv_ender_chest", "tv_backpack", "tv_not_now"),
-            Arrays.stream(Where.values()).map(w -> w.key.substring("chat.dungeontrain.live.".length())).toList());
+    @DisplayName("a swap is the line told when several things happened at once")
+    void swapComesFirst() {
+        assertEquals(List.of(LiveEyeTvNotice.SWAPPED, LiveEyeTvNotice.WORN, LiveEyeTvNotice.EXTRA, LiveEyeTvNotice.NOT_NOW),
+            List.of(LiveEyeTvNotice.values()));
     }
 }
