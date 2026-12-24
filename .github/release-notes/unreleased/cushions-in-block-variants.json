@@ -1,0 +1,21 @@
+{
+  "id": "cushions-in-block-variants",
+  "version": "0.2786.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor"
+  ],
+  "title": "Cushions for carriage builders",
+  "summary": "Builders can now add cushions to a block variant, pick which colours they come in, and use Stage Cushions that match each stage's colours.",
+  "highlights": [
+    "Right-click a variant block with a cushion to add it",
+    "White cushions get the same Colours picker as beds, plus two stage colours",
+    "New Stage Cushion (Primary) and (Secondary) in the Stage Blocks tab"
+  ],
+  "pr": 3708,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

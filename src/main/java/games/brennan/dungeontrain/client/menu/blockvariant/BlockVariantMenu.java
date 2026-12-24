@@ -76,6 +76,8 @@ public final class BlockVariantMenu {
         ENTRY_ACTIVE_MODE,
         /** Villager row's J / R / N job-mode pill, in the Grow slot. */
         ENTRY_VILLAGER_MODE,
+        /** Player mob row's Edit pill, in the Grow slot: opens the player mob screen for the row. */
+        ENTRY_PLAYER_MOB_EDIT,
         /** The four fence / wall / pane connect-mode segments, in {@code VariantConnect.Mode} order. */
         ENTRY_CONNECT_DEFAULT,
         ENTRY_CONNECT_AUTO,
@@ -330,12 +332,69 @@ public final class BlockVariantMenu {
             && games.brennan.dungeontrain.editor.VariantBedColours.isWhiteBed(parsed);
     }
 
+    /** True when {@code entry} is a cushion row (VanillaBackport's cushion entity), of any colour. */
+    public static boolean isCushionRow(BlockVariantSyncPacket.Entry entry) {
+        return entry.groupRef() <= 0 && games.brennan.dungeontrain.editor.VariantCushions.isCushion(entry.entityId());
+    }
+
+    /**
+     * True when {@code entry} is a white cushion row: like a white bed it shows the Colours pill and
+     * popup in the Grow slot, with the two stage colours added.
+     */
+    public static boolean isWhiteCushionRow(BlockVariantSyncPacket.Entry entry) {
+        return isCushionRow(entry) && cushionColour(entry) == net.minecraft.world.item.DyeColor.WHITE;
+    }
+
+    /** The colour a cushion row's NBT fixes; white when it names none. */
+    public static net.minecraft.world.item.DyeColor cushionColour(BlockVariantSyncPacket.Entry entry) {
+        String snbt = entry.beNbt();
+        if (snbt == null || snbt.isEmpty()) return net.minecraft.world.item.DyeColor.WHITE;
+        try {
+            return games.brennan.dungeontrain.editor.VariantCushions.colourOf(
+                net.minecraft.nbt.TagParser.parseTag(snbt));
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return net.minecraft.world.item.DyeColor.WHITE;
+        }
+    }
+
     /**
      * True when {@code entry} is a slime, magma cube or End slime mob row — it shows the Size pill
      * and Slime popup in the Grow slot (a mob row has no Grow).
      */
     public static boolean isSlimeRow(BlockVariantSyncPacket.Entry entry) {
         return entry.groupRef() <= 0 && games.brennan.dungeontrain.editor.VariantSlime.isSlime(entry.entityId());
+    }
+
+    /** True when {@code entry} is a player mob row: it shows the Edit pill in the Grow slot. */
+    public static boolean isPlayerMobRow(BlockVariantSyncPacket.Entry entry) {
+        return entry.groupRef() <= 0 && games.brennan.dungeontrain.editor.VariantPlayerMob.isPlayerMob(entry.entityId());
+    }
+
+    /** Names already read out of row data, by that data's text: the label is drawn every frame. */
+    private static final java.util.Map<String, java.util.Optional<String>> PLAYER_MOB_NAMES =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The name an edited player mob row carries, or {@code null} for an unnamed or unedited one. */
+    @org.jetbrains.annotations.Nullable
+    public static String playerMobName(BlockVariantSyncPacket.Entry entry) {
+        if (!isPlayerMobRow(entry) || entry.beNbt() == null) return null;
+        if (PLAYER_MOB_NAMES.size() > 256) PLAYER_MOB_NAMES.clear();
+        return PLAYER_MOB_NAMES.computeIfAbsent(entry.beNbt(), BlockVariantMenu::readPlayerMobName).orElse(null);
+    }
+
+    private static java.util.Optional<String> readPlayerMobName(String rowData) {
+        try {
+            String json = games.brennan.dungeontrain.editor.VariantPlayerMob.customNameJson(
+                net.minecraft.nbt.TagParser.parseTag(rowData));
+            net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+            if (json == null || level == null) return java.util.Optional.empty();
+            net.minecraft.network.chat.Component name =
+                net.minecraft.network.chat.Component.Serializer.fromJson(json, level.registryAccess());
+            String text = name == null ? "" : name.getString();
+            return text.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(text);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException | RuntimeException e) {
+            return java.util.Optional.empty();
+        }
     }
 
     /** True when {@code entry} is a villager mob row — it shows the J / R / N pill in the Grow slot. */
@@ -388,6 +447,9 @@ public final class BlockVariantMenu {
     @Nullable
     static SlotPopup slotPopup(BlockVariantSyncPacket.Entry entry, @Nullable BlockState parsed,
                                double panelW, double halfH) {
+        if (isWhiteCushionRow(entry)) {
+            return new SlotPopup(CellKind.BED_COLOUR_OPTION, BedColourPopupLayout.rows(panelW, halfH, true));
+        }
         if (isSlimeRow(entry)) {
             return new SlotPopup(CellKind.SLIME_OPTION, SlimePopupLayout.rows(
                 games.brennan.dungeontrain.editor.VariantSlime.isEndSlime(entry.entityId()), panelW, halfH));
@@ -410,7 +472,7 @@ public final class BlockVariantMenu {
                 games.brennan.dungeontrain.editor.VariantCharges.maxFor(parsed), panelW, halfH));
         }
         if (isWhiteBedRow(entry, parsed)) {
-            return new SlotPopup(CellKind.BED_COLOUR_OPTION, BedColourPopupLayout.rows(panelW, halfH));
+            return new SlotPopup(CellKind.BED_COLOUR_OPTION, BedColourPopupLayout.rows(panelW, halfH, false));
         }
         return null;
     }

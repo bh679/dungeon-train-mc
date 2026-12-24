@@ -110,7 +110,9 @@ public final class StageBlocksTabLayout {
         // Furniture and shelf: the carriage set only.
         if (px.equals("stage_")) {
             List<String> f = StagePlaceholderBlocks.FURNITURE;
-            rows.add(pair(f.subList(0, 3), f.subList(3, 4)));
+            // Seats, the shelf, then the two Stage Cushion items (not placeholders: see StageCushionItem).
+            rows.add(pair(pair(f.subList(0, 3), f.subList(3, 4)),
+                games.brennan.dungeontrain.item.StageCushionItem.NAMES));
         }
 
         List<List<String>> stones = new ArrayList<>();

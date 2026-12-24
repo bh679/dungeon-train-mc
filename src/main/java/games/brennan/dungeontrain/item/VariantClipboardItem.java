@@ -752,7 +752,10 @@ public final class VariantClipboardItem extends Item {
                         ? new games.brennan.dungeontrain.editor.VariantSlime(entry.getInt(NBT_SLIME))
                         : games.brennan.dungeontrain.editor.VariantSlime.NONE)
                     .withVillager(games.brennan.dungeontrain.editor.VariantVillager.Mode.fromOrdinal(
-                        entry.contains(NBT_VILLAGER, Tag.TAG_BYTE) ? entry.getByte(NBT_VILLAGER) : 0)));
+                        entry.contains(NBT_VILLAGER, Tag.TAG_BYTE) ? entry.getByte(NBT_VILLAGER) : 0))
+                    .withBedColours(entry.contains(NBT_BED_COLOURS, Tag.TAG_INT)
+                        ? new games.brennan.dungeontrain.editor.VariantBedColours(entry.getInt(NBT_BED_COLOURS))
+                        : games.brennan.dungeontrain.editor.VariantBedColours.WHITE_ONLY));
                 continue;
             }
             String stateStr = entry.getString(NBT_STATE);

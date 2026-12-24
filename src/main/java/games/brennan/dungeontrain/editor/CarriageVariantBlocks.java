@@ -409,7 +409,9 @@ public final class CarriageVariantBlocks {
                 return mob.withHalf(mobHalf).withDifficulty(mobDiff).withLinkedLootPrefabId(mobLootPrefab)
                     .withCondition(parseCondition(obj.get("if"), contextId, contextPos))
                     .withSlime(parseSlime(obj.get("slime"), contextId, contextPos))
-                    .withVillager(parseVillager(obj.get("villager"), contextId, contextPos));
+                    .withVillager(parseVillager(obj.get("villager"), contextId, contextPos))
+                    // A white cushion row's colours (VariantCushions). Absent → white.
+                    .withBedColours(parseBedColours(obj.get("colours"), contextId, contextPos));
             }
             if (!obj.has("state") || !obj.get("state").isJsonPrimitive()) {
                 LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: object entry missing 'state' field, skipping.",
@@ -907,6 +909,18 @@ public final class CarriageVariantBlocks {
         }
     }
 
+    /** {@code "colours": [...]} for a white bed or white cushion row; nothing when white only. */
+    private static void appendColoursJson(StringBuilder sb, VariantBedColours colours) {
+        if (colours.isDefault()) return;
+        sb.append(", \"colours\": [");
+        List<String> names = colours.names();
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append("\"").append(names.get(i)).append("\"");
+        }
+        sb.append("]");
+    }
+
     public static void appendVariantJson(StringBuilder sb, VariantState s) {
         if (s.isMob()) {
             // v7 mob entry — "entity" instead of "state". The state field is
@@ -940,6 +954,7 @@ public final class CarriageVariantBlocks {
                 sb.append(", \"active\": \"").append(activeModeName(s.active().mode())).append("\"");
             }
             appendConditionJson(sb, s.condition());
+            appendColoursJson(sb, s.bedColours());
             appendSlimeJson(sb, s.slime());
             if (!s.villager().isDefault()) {
                 sb.append(", \"villager\": \"").append(s.villager().id()).append("\"");
@@ -1015,15 +1030,7 @@ public final class CarriageVariantBlocks {
         if (!s.charges().isDefault()) {
             sb.append(", \"charges\": \"").append(s.charges().id()).append("\"");
         }
-        if (!s.bedColours().isDefault()) {
-            sb.append(", \"colours\": [");
-            List<String> names = s.bedColours().names();
-            for (int i = 0; i < names.size(); i++) {
-                if (i > 0) sb.append(", ");
-                sb.append("\"").append(names.get(i)).append("\"");
-            }
-            sb.append("]");
-        }
+        appendColoursJson(sb, s.bedColours());
         if (!s.sign().isDefault()) {
             sb.append(", \"sign\": \"").append(s.sign().id()).append("\"");
         }

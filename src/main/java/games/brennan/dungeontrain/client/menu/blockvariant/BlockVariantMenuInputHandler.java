@@ -139,7 +139,7 @@ public final class BlockVariantMenuInputHandler {
     private static boolean isRowCell(BlockVariantMenu.CellKind kind) {
         return switch (kind) {
             case ENTRY_NAME, ENTRY_WEIGHT, ENTRY_REMOVE_X, ENTRY_ROT_MODE, ENTRY_ROT_DIRS,
-                 ENTRY_HALF_MODE, ENTRY_ACTIVE_MODE, ENTRY_VILLAGER_MODE, ENTRY_DIFF_MIN, ENTRY_DIFF_MAX -> true;
+                 ENTRY_HALF_MODE, ENTRY_ACTIVE_MODE, ENTRY_VILLAGER_MODE, ENTRY_PLAYER_MOB_EDIT, ENTRY_DIFF_MIN, ENTRY_DIFF_MAX -> true;
             default -> false;
         };
     }
@@ -460,6 +460,11 @@ public final class BlockVariantMenuInputHandler {
                 DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
                     BlockVariantEditPacket.Op.SET_VILLAGER_MODE, variantId, local, hit.index(), "", next.ordinal()));
             }
+            case ENTRY_PLAYER_MOB_EDIT -> {
+                if (hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) return;
+                DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+                    BlockVariantEditPacket.Op.OPEN_PLAYER_MOB, variantId, local, hit.index(), "", 0));
+            }
             case ENTRY_ARM_NORTH, ENTRY_ARM_EAST, ENTRY_ARM_SOUTH, ENTRY_ARM_WEST -> {
                 if (hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) return;
                 BlockState parsed = BlockVariantMenu.parseState(BlockVariantMenu.entries().get(hit.index()).stateString());
@@ -688,8 +693,10 @@ public final class BlockVariantMenuInputHandler {
         }
         games.brennan.dungeontrain.editor.VariantBedColours current =
             BlockVariantMenu.bedColours(BlockVariantMenu.entries().get(hit.index()));
-        games.brennan.dungeontrain.editor.VariantBedColours next = current.toggled(
-            BedColourPopupLayout.colour(GrowthPopupLayout.section(code), GrowthPopupLayout.option(code)));
+        int section = GrowthPopupLayout.section(code);
+        games.brennan.dungeontrain.editor.VariantBedColours next = BedColourPopupLayout.isStageSection(section)
+            ? current.toggledStage(GrowthPopupLayout.option(code))
+            : current.toggled(BedColourPopupLayout.colour(section, GrowthPopupLayout.option(code)));
         if (next.equals(current)) return;
         DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
             BlockVariantEditPacket.Op.SET_BED_COLOURS, variantId, local, hit.index(), "", next.mask()));

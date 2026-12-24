@@ -2,8 +2,8 @@
   "locale": "pt_pt",
   "name": "IA sem revisão humana",
   "human_reviewed": false,
-  "total_keys": 7635,
-  "ai_authored": 7635,
-  "ai_unreviewed": 7635,
-  "counted_keys": 5546
+  "total_keys": 7641,
+  "ai_authored": 7641,
+  "ai_unreviewed": 7641,
+  "counted_keys": 5548
 }
