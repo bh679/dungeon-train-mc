@@ -53,4 +53,27 @@ class ArchiveLayoutTest {
         assertEquals("4:05", ArchiveFormat.duration(245));
         assertEquals("18,044", ArchiveFormat.value(new ArchiveState.Stat("distance", 18044, ArchiveState.Unit.BLOCKS)));
     }
+
+    @Test
+    void resetPagesFitALongBodyAndKeepTheirButtonsOnScreen() {
+        int step = 9;
+        int fixed = ArchiveResetView.TITLE + ArchiveResetView.GAP + ArchiveResetView.BUTTON;
+        // The screen at GUI scale 4 is about 130 tall: the seven-line confirm text fits whole.
+        assertTrue(ArchiveResetView.bodyLinesThatFit(130, step) >= 7);
+        for (int h : new int[] {30, 60, 100, 130, 240}) {
+            int lines = Math.min(7, ArchiveResetView.bodyLinesThatFit(h, step));
+            int top = ArchiveResetView.blockTop(10, h, lines * step);
+            assertTrue(top >= 10, "starts on the page at " + h);
+            if (h >= fixed + step) assertTrue(top + fixed + lines * step <= 10 + h, "buttons on the page at " + h);
+        }
+        assertEquals(1, ArchiveResetView.bodyLinesThatFit(10, step));
+        assertTrue(ArchiveResetView.bodyLinesThatFit(100, 0) >= 1);
+    }
+
+    @Test
+    void resetPagesCentreTheirBlock() {
+        int fixed = ArchiveResetView.TITLE + ArchiveResetView.GAP + ArchiveResetView.BUTTON;
+        assertEquals(20, ArchiveResetView.blockTop(0, fixed + 27 + 40, 27));
+        assertEquals(5, ArchiveResetView.blockTop(5, 10, 27));
+    }
 }

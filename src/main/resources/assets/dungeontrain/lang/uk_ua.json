@@ -420,6 +420,8 @@
   "gui.dungeontrain.live.badge": "В ЕФІРІ",
   "gui.dungeontrain.live.name_tag": "%s в ефірі",
   "gui.dungeontrain.live.name_tag.chat_off": "%s в ефірі, чат вимкнено",
+  "gui.dungeontrain.live.typing": "%s друкує",
+  "gui.dungeontrain.live.typing.unnamed": "Друкує",
   "gui.dungeontrain.live.countdown": "Ефір через",
   "gui.dungeontrain.live.downloading": "Завантаження відеоінструментів",
   "gui.dungeontrain.live.stream_settings": "Налаштування трансляції",
@@ -7725,9 +7727,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Початкова книга",
   "gui.dungeontrain.archive.reset.confirm": "Скинути перки?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Усі перки закриються. Ви повернете всі очки досягнень: %s.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Ваші перки скинуться, коли ви помрете. Тоді всі перки закриються, і ви повернете всі очки досягнень (%s).",
   "gui.dungeontrain.archive.reset.confirm.yes": "Скинути",
-  "gui.dungeontrain.archive.reset.done": "Перки скинуто",
-  "gui.dungeontrain.archive.reset.done.body": "Знову можна витратити очок досягнень: %s.",
+  "gui.dungeontrain.archive.reset.done": "Скидання замовлено",
+  "gui.dungeontrain.archive.reset.done.body": "Ваші перки скинуться, коли ви помрете.",
+  "gui.dungeontrain.archive.reset.booked": "Скидання замовлено. Воно відбудеться, коли ви помрете.",
   "gui.dungeontrain.archive.reads.untitled": "Книжка спільноти"
 }

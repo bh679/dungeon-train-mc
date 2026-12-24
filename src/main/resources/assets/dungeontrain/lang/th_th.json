@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "สด",
   "gui.dungeontrain.live.name_tag": "%s กำลังไลฟ์",
   "gui.dungeontrain.live.name_tag.chat_off": "%s กำลังไลฟ์ (ปิดแชท)",
+  "gui.dungeontrain.live.typing": "%s กำลังพิมพ์",
+  "gui.dungeontrain.live.typing.unnamed": "กำลังพิมพ์",
   "gui.dungeontrain.live.countdown": "ถ่ายทอดสดใน",
   "gui.dungeontrain.live.downloading": "กำลังดาวน์โหลดเครื่องมือวิดีโอ",
   "gui.dungeontrain.live.stream_settings": "ตั้งค่าการสตรีม",
@@ -7576,9 +7578,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "หนังสือเริ่มต้น",
   "gui.dungeontrain.archive.reset.confirm": "รีเซ็ตพลังพิเศษหรือไม่?",
-  "gui.dungeontrain.archive.reset.confirm.body": "พลังพิเศษทั้งหมดจะถูกล็อก เจ้าจะได้แต้มความก้าวหน้าคืนทั้งหมด %s แต้ม",
+  "gui.dungeontrain.archive.reset.confirm.body": "พลังพิเศษของเจ้าจะรีเซ็ตเมื่อเจ้าตาย ตอนนั้นพลังพิเศษทั้งหมดจะถูกล็อก และเจ้าจะได้แต้มความก้าวหน้าคืนทั้งหมด %s แต้ม",
   "gui.dungeontrain.archive.reset.confirm.yes": "รีเซ็ต",
-  "gui.dungeontrain.archive.reset.done": "รีเซ็ตพลังพิเศษแล้ว",
-  "gui.dungeontrain.archive.reset.done.body": "เจ้าใช้แต้มความก้าวหน้า %s แต้มได้อีกครั้ง",
+  "gui.dungeontrain.archive.reset.done": "จองการรีเซ็ตแล้ว",
+  "gui.dungeontrain.archive.reset.done.body": "พลังพิเศษของเจ้าจะรีเซ็ตเมื่อเจ้าตาย",
+  "gui.dungeontrain.archive.reset.booked": "มีการรีเซ็ตที่จองไว้ จะเกิดขึ้นเมื่อเจ้าตาย",
   "gui.dungeontrain.archive.reads.untitled": "หนังสือจากชุมชน"
 }

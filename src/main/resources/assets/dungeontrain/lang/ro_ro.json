@@ -420,6 +420,8 @@
   "gui.dungeontrain.live.badge": "LIVE",
   "gui.dungeontrain.live.name_tag": "%s este live",
   "gui.dungeontrain.live.name_tag.chat_off": "%s este live, chat dezactivat",
+  "gui.dungeontrain.live.typing": "%s scrie",
+  "gui.dungeontrain.live.typing.unnamed": "Scrie",
   "gui.dungeontrain.live.countdown": "Live în",
   "gui.dungeontrain.live.downloading": "Se obțin uneltele video",
   "gui.dungeontrain.live.stream_settings": "Setări transmisiune",
@@ -7728,9 +7730,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Carte de început",
   "gui.dungeontrain.archive.reset.confirm": "Resetezi avantajele?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Toate avantajele se blochează. Primești înapoi toate cele %s puncte de progres.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Avantajele tale se resetează când mori. Atunci se blochează toate și primești înapoi toate cele %s puncte de progres.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Resetează",
-  "gui.dungeontrain.archive.reset.done": "Avantaje resetate",
-  "gui.dungeontrain.archive.reset.done.body": "Poți cheltui din nou %s puncte de progres.",
+  "gui.dungeontrain.archive.reset.done": "Resetare rezervată",
+  "gui.dungeontrain.archive.reset.done.body": "Avantajele tale se resetează când mori.",
+  "gui.dungeontrain.archive.reset.booked": "O resetare este rezervată. Are loc când mori.",
   "gui.dungeontrain.archive.reads.untitled": "Carte a comunității"
 }
