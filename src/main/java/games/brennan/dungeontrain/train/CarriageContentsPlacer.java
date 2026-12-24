@@ -11,6 +11,7 @@ import games.brennan.dungeontrain.editor.MultiBlockVariants;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.debug.DebugFlags;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
+import games.brennan.dungeontrain.difficulty.SpearUsers;
 import games.brennan.dungeontrain.editor.CarriageContentsGroupStore;
 import games.brennan.dungeontrain.editor.CarriageContentsStore;
 import games.brennan.dungeontrain.portal.PortalCarriageBuilder;
@@ -1737,6 +1738,8 @@ public final class CarriageContentsPlacer {
                 try {
                     mob.finalizeSpawn(level, level.getCurrentDifficultyAt(worldPos),
                         MobSpawnType.SPAWN_EGG, null);
+                    SpearUsers.thinDefaultSpear(mob, DifficultyProgression.tierForTravelled(
+                        DifficultyProgression.maxTravelledCarriageIndex(level)), level.getRandom());
                 } catch (Throwable t) {
                     LOGGER.warn("[DungeonTrain] Mob-variant: finalizeSpawn threw for {} at {} pIdx={}: {}",
                         picked.entityId(), worldPos, carriagePIdx, t.toString());
