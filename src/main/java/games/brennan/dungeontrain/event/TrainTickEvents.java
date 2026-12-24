@@ -379,6 +379,9 @@ public final class TrainTickEvents {
         // entity trackers and the chunk view below all measure from where the client shows them.
         DeadRiderServerCarry.tick(level);
 
+        // Carriage plots get their POI data read ahead, so a stamp or a villager search never waits on disk.
+        games.brennan.dungeontrain.ship.sable.PlotPoiWarmup.onLevelTick(level);
+
         long t0 = System.nanoTime();
         long c0 = AppenderPhases.cpuNow();
 
