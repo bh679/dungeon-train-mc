@@ -51825,6 +51825,264 @@
       "released": true,
       "released_in": "v0.2759.0",
       "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "jade-bookshelf-titles",
+      "version": "0.2766.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "books"
+      ],
+      "title": "Bookshelf titles match the books",
+      "summary": "With Jade installed, the title shown on a chiseled bookshelf is now the book you take from it.",
+      "highlights": [],
+      "pr": 3696,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "lag-logs-cpu-wait",
+      "version": "0.2763.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Lag reports say more",
+      "summary": "Lag reports now show whether a slow moment came from the computer being busy, so the cause can be found faster.",
+      "highlights": [],
+      "pr": 3690,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "live-eye-tiktok",
+      "version": "0.2762.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Live Eye streams reach TikTok",
+      "summary": "While your Live Eye stream is showing on the Dungeon Train TikTok, the game tells you in chat, and TikTok viewers now count towards your viewer total.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "performance-saving-slow-drives-1",
+      "version": "0.2764.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "Saving is a little quicker on slow drives.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "performance-saving-slow-drives-2",
+      "version": "0.2765.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "Closing your Ender Chest holds the game up for less time in singleplayer.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "performance-saving-slow-drives-3",
+      "version": "0.2768.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother autosaves on slow drives",
+      "summary": "Autosaves freeze the game for less time on slow drives.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "perks-start-offline",
+      "version": "0.2767.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Perks on a first start without internet",
+      "summary": "A new install or new server now has perks from its very first world, even when it starts offline.",
+      "highlights": [],
+      "pr": 3691,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "ride-photos-after-crash",
+      "version": "0.2769.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Ride photos come back after a crash",
+      "summary": "If the game crashes and you go back to that run, your saved ride photos are still there.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "save-fix-3",
+      "version": "0.2760.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Save fix",
+      "summary": "A small save improvement.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "smoother-nether-spawning",
+      "version": "0.2770.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "mobs"
+      ],
+      "title": "Smoother Nether",
+      "summary": "The game runs more smoothly while the train is in the Nether.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3697,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "tribute-room-save-safety",
+      "version": "0.2761.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Safer tribute room saves",
+      "summary": "Your tribute room is looked after better if saving it goes wrong.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2770.0",
+      "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "baby-zombies-later",
+      "version": "0.2774.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Baby zombies come later",
+      "summary": "Baby zombies now show up further down the train and slowly become more common. Their spears come later still, and all baby mobs wait longer for armour and effects.",
+      "highlights": [],
+      "pr": 3700,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2774.0",
+      "released_at": "2026-12-24T08:40:25Z"
+    },
+    {
+      "id": "protocol-version-from-build",
+      "version": "0.2772.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Build improvement",
+      "summary": "A behind-the-scenes change to how the game is built.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2774.0",
+      "released_at": "2026-12-24T08:40:25Z"
+    },
+    {
+      "id": "smoother-carriage-loading",
+      "version": "0.2771.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "train"
+      ],
+      "title": "Smoother carriage loading",
+      "summary": "Smoother play while the train adds carriages ahead.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3698,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2774.0",
+      "released_at": "2026-12-24T08:40:25Z"
+    },
+    {
+      "id": "tribute-room-visitor-blocks",
+      "version": "0.2773.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train"
+      ],
+      "title": "Build in other players' tribute rooms",
+      "summary": "You can now place blocks in a tribute room that isn't yours. They stay for your ride, but only the owner's own blocks are kept in the room.",
+      "highlights": [
+        "You can take your own blocks out again, and so can the room's owner",
+        "Everything that was already in the room stays protected"
+      ],
+      "pr": 3695,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2774.0",
+      "released_at": "2026-12-24T08:40:25Z"
     }
   ]
 }

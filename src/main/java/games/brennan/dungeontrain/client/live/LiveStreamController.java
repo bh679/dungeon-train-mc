@@ -156,6 +156,7 @@ public final class LiveStreamController {
     private static final long LIVE_LINE_FALLBACK_MS = 10_000L;
     private final LiveViewerBands bands = new LiveViewerBands();
     private boolean announcedLive; // render thread: this stream's going-live line has been said
+    private boolean announcedTikTok; // render thread: this stream's "also live on TikTok" line has been said
     /**
      * Render thread: the "Livestream ended" pop-up of a stream that ended by leaving the world, held
      * until the world is gone — vanilla's {@code Gui.onDisconnected} clears every toast after
@@ -496,6 +497,18 @@ public final class LiveStreamController {
      * {@link #LIVE_LINE_FALLBACK_MS} with none, as 0) and the mic line ({@link LiveMicHint}), then a line each time the count settles in a
      * new band ({@link LiveViewerBands}).
      */
+    /**
+     * "You are also live on [TikTok]", once per stream, the first time the relay's heartbeat reply says TikTok is
+     * showing this stream ({@link LiveUploader#tiktokLive}). TikTok picks a stream up some seconds after it starts,
+     * and only when the official account is broadcasting, so it cannot be part of the going-live line.
+     */
+    private void announceTikTok() {
+        LiveUploader u = uploader;
+        if (announcedTikTok || u == null || !u.tiktokLive()) return;
+        announcedTikTok = true;
+        say(LiveWatchLinks.alsoOnTikTok());
+    }
+
     private void announceViewers(long nowMs) {
         int viewers = viewerCount();
         if (!announcedLive) {
@@ -511,6 +524,7 @@ public final class LiveStreamController {
             sayShoutoutHint();
             return;
         }
+        announceTikTok();
         if (bands.update(viewers, nowMs)) {
             say(PluralRules.clause(ClientLanguage.selected(), "chat.dungeontrain.live.viewers", viewers)
                 .withStyle(ChatFormatting.GRAY));
@@ -737,6 +751,7 @@ public final class LiveStreamController {
             fps, enc.videoKbps(), governor != null ? " (adaptive)" : "", audio == null ? "" : LiveMic.enabled() ? " with sound and a mic track" : " with sound", enc.saveBandwidth() ? ", saving bandwidth" : "",
             cadence.segmentSeconds(), cadence.listSize(), cadence.keyframeSeconds(), c.playlistUrl());
         announcedLive = false;
+        announcedTikTok = false;
         if (c.prevName() != null) say(Component.translatable("chat.dungeontrain.live.took_over", c.prevName()).withStyle(ChatFormatting.GRAY));
         // Two Streams: the relay gave this player the second channel instead of the takeover prompt.
         if (c.second()) say(Component.translatable("chat.dungeontrain.live.second_stream").withStyle(ChatFormatting.GRAY));

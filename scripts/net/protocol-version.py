@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Work out DungeonTrainNet.PROTOCOL_VERSION from the packet code, so no branch ever edits it.
+
+PROTOCOL_VERSION is the string NeoForge's payload handshake compares (for equality only) between
+client and server. It is the ONLY guard that keeps an older client off a newer server: NeoForge
+negotiates payload *types*, not their layouts, so a packet that gains a field still handshakes fine
+and then kicks the client mid-session when the server reads past the end of its buffer (PR #1449).
+
+It used to be a hand-bumped number on one line, which every packet PR edited — so any two open packet
+PRs conflicted, and a conflicting PR gets no CI run. Now the build computes it: a SHA-256 over every
+main Java file that mentions `StreamCodec` (the packets and the records they embed, wherever they
+live) plus the registrar itself, with comments and whitespace removed. Same packet code, same
+version; any code change in one of those files, a new one. Comment and formatting edits change
+nothing, and neither do the HTTP relay clients in net/relay/ (no stream codec in them).
+
+Not covered: a packet that writes a type whose layout lives in a file with no `StreamCodec` mention,
+or in another mod. Touch the packet file itself when such a layout changes.
+
+Usage:
+    python3 scripts/net/protocol-version.py                    # print the version
+    python3 scripts/net/protocol-version.py --list             # the files it is made from
+    python3 scripts/net/protocol-version.py --write <File.java> # the generated constant (Gradle)
+    python3 scripts/net/protocol-version.py --check            # CI: registrar covered, no literal
+Stdlib only. Exit 0 = ok, 1 = check failed, 2 = bad input.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+SRC_ROOT = "src/main/java"
+PACKAGE = "games.brennan.dungeontrain.net"
+REGISTRAR = f"{SRC_ROOT}/{PACKAGE.replace('.', '/')}/DungeonTrainNet.java"
+MARKER = "StreamCodec"
+VERSION_LENGTH = 12
+
+# A registration names the payload class three times; the codec argument is the reliable one.
+REGISTERED_CLASS = re.compile(r"([A-Za-z_][\w.]*)\.STREAM_CODEC\b")
+HAND_WRITTEN_VERSION = re.compile(r'PROTOCOL_VERSION\s*=\s*"')
+PACKAGE_LINE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.MULTILINE)
+
+
+def strip_comments(source: str) -> str:
+    """Java source without // and /* */ comments. String, char and text-block literals are kept whole."""
+    out: list[str] = []
+    i, n = 0, len(source)
+    while i < n:
+        two = source[i:i + 2]
+        if source.startswith('"""', i):
+            end = source.find('"""', i + 3)
+            end = n if end < 0 else end + 3
+            out.append(source[i:end])
+            i = end
+        elif source[i] in "\"'":
+            quote, j = source[i], i + 1
+            while j < n and source[j] != quote and source[j] != "\n":
+                j += 2 if source[j] == "\\" else 1
+            out.append(source[i:j + 1])
+            i = j + 1
+        elif two == "//":
+            end = source.find("\n", i)
+            i = n if end < 0 else end
+        elif two == "/*":
+            end = source.find("*/", i + 2)
+            out.append(" ")
+            i = n if end < 0 else end + 2
+        else:
+            out.append(source[i])
+            i += 1
+    return "".join(out)
+
+
+def normalise(source: str) -> str:
+    """What the hash sees: no comments, one space between tokens, no blank lines, LF endings."""
+    lines = (" ".join(line.split()) for line in strip_comments(source).replace("\r", "").split("\n"))
+    return "\n".join(line for line in lines if line)
+
+
+def tracked_files(repo: Path) -> dict[str, str]:
+    """Repo-relative path -> source, for the registrar and every main Java file mentioning a stream codec."""
+    files: dict[str, str] = {}
+    root = repo / SRC_ROOT
+    for path in sorted(root.rglob("*.java")):
+        rel = path.relative_to(repo).as_posix()
+        text = path.read_text(encoding="utf-8")
+        if rel == REGISTRAR or MARKER in text:
+            files[rel] = text
+    return files
+
+
+def version_of(files: dict[str, str]) -> str:
+    digest = hashlib.sha256()
+    for rel in sorted(files):
+        digest.update(rel.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(normalise(files[rel]).encode("utf-8"))
+        digest.update(b"\0")
+    return digest.hexdigest()[:VERSION_LENGTH]
+
+
+def registered_classes(registrar_source: str) -> list[str]:
+    """Class names (simple or fully qualified) whose STREAM_CODEC the registrar registers."""
+    return sorted(set(REGISTERED_CLASS.findall(strip_comments(registrar_source))))
+
+
+def path_of(class_name: str) -> str:
+    qualified = class_name if "." in class_name else f"{PACKAGE}.{class_name}"
+    return f"{SRC_ROOT}/{qualified.replace('.', '/')}.java"
+
+
+def check(files: dict[str, str]) -> list[str]:
+    """Problems that would let a layout change slip past the version. Empty = fine."""
+    registrar = files.get(REGISTRAR)
+    if registrar is None:
+        return [f"registrar not found: {REGISTRAR}"]
+    problems = [
+        f"{name}: registered in DungeonTrainNet but {path_of(name)} is not part of the version "
+        f"(file missing, or it never mentions {MARKER})"
+        for name in registered_classes(registrar)
+        if path_of(name) not in files
+    ]
+    if not registered_classes(registrar):
+        problems.append("no registrations found in DungeonTrainNet: the registrar's shape changed, fix this check")
+    for rel, text in files.items():
+        if HAND_WRITTEN_VERSION.search(strip_comments(text)):
+            problems.append(
+                f"{rel}: PROTOCOL_VERSION is written by hand. The build computes it "
+                "(GeneratedProtocolVersion.VALUE); a hand-edited line is what made packet PRs conflict."
+            )
+    return problems
+
+
+def generated_source(version: str) -> str:
+    return (
+        f"package {PACKAGE};\n\n"
+        "/** Generated by scripts/net/protocol-version.py from the packet code. Never edit, never commit. */\n"
+        "public final class GeneratedProtocolVersion {\n\n"
+        f'    public static final String VALUE = "{version}";\n\n'
+        "    private GeneratedProtocolVersion() {}\n"
+        "}\n"
+    )
+
+
+def write_if_changed(target: Path, content: str) -> None:
+    if target.exists() and target.read_text(encoding="utf-8") == content:
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--repo", type=Path, default=REPO, help="repository root (default: this checkout)")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--list", action="store_true", help="print the files the version is made from")
+    mode.add_argument("--write", type=Path, metavar="FILE", help="write GeneratedProtocolVersion.java there")
+    mode.add_argument("--check", action="store_true", help="fail if a registered packet is not covered")
+    args = ap.parse_args()
+
+    try:
+        files = tracked_files(args.repo)
+    except (OSError, UnicodeDecodeError) as e:
+        sys.stderr.write(f"error: could not read the packet sources under {args.repo / SRC_ROOT}: {e}\n")
+        return 2
+    if REGISTRAR not in files:
+        sys.stderr.write(f"error: {REGISTRAR} not found under {args.repo}\n")
+        return 2
+    version = version_of(files)
+
+    if args.list:
+        print("\n".join(sorted(files)))
+    elif args.write:
+        try:
+            write_if_changed(args.write, generated_source(version))
+        except OSError as e:
+            sys.stderr.write(f"error: could not write {args.write}: {e}\n")
+            return 2
+        print(f"protocol version {version} ({len(files)} files) -> {args.write}")
+    elif args.check:
+        problems = check(files)
+        if problems:
+            print("FAIL: the protocol version would miss a packet change\n")
+            for p in problems:
+                print(f"  {p}")
+            return 1
+        count = len(registered_classes(files[REGISTRAR]))
+        print(f"ok: all {count} registered payloads are part of protocol version {version} ({len(files)} files)")
+    else:
+        print(version)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

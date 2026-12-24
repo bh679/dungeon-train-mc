@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.crash;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.client.snapshot.NapRideSnapshots;
 import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.data.CrashRunState;
 import games.brennan.dungeontrain.data.ExperimentalWarningSeal;
@@ -157,6 +158,7 @@ public final class CrashRecoveryScreen extends Screen {
     /** Forget the run. The save is left alone — only the offer goes. */
     private void discard() {
         CrashRunState.clear(PlayerDataPaths.root());
+        NapRideSnapshots.forget(run.levelId());
         LOGGER.info("[DungeonTrain] Crash recovery: player discarded the crashed run '{}'.", run.levelId());
         close();
     }

@@ -17,21 +17,23 @@ final class PerksGateTest {
     void reset() {
         PerksGate.clearClient();
         PendingPerksTest.take();
+        PerksLaunch.setInRemoteWorld(false);
     }
 
     @Test
-    @DisplayName("perks are not launched: off unless the world is a perks test world")
-    void offByDefault() {
-        assertFalse(PerksLaunch.LAUNCHED, "flip only on launch day, with held.py launch perks");
-        assertFalse(PerksGate.isOn());
+    @DisplayName("perks are launched: on with no relay answer, and no world is a perks test world by default")
+    void onByDefault() {
+        assertTrue(PerksLaunch.LAUNCHED, "perks launched on 2026-12-21: this build never waits for the relay");
+        assertTrue(PerksGate.isOn());
         assertFalse(PerksGate.isTestWorld());
-        assertFalse(PerksGate.isOnClient());
-        assertFalse(PerksGate.isOn(null));
+        assertTrue(PerksGate.isOnClient());
     }
 
     @Test
     @DisplayName("the client follows what the server says, and forgets it on leaving")
     void clientMirror() {
+        PerksLaunch.setInRemoteWorld(true); // someone else's server: only its answer counts
+        assertFalse(PerksGate.isOnClient());
         PerksGate.setClient(true);
         assertTrue(PerksGate.isOnClient());
         PerksGate.clearClient();

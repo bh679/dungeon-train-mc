@@ -93,7 +93,7 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
      * @param lines     what makes up those books, one line per item
      */
     public record Reset(int used, int apples, int applesNeed, int booksDone, int booksNeed,
-                        List<ArchiveResetPrice.Line> lines, boolean offRecord) {
+                        List<ArchiveResetPrice.Line> lines, boolean offRecord, boolean booked) {
 
         public Reset {
             lines = List.copyOf(lines);
@@ -115,12 +115,13 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
                 b.writeVarInt(l.have());
             });
             buf.writeBoolean(offRecord);
+            buf.writeBoolean(booked);
         }
 
         static Reset read(FriendlyByteBuf buf) {
             return new Reset(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                 readList(buf, b -> new ArchiveResetPrice.Line(b.readEnum(ArchiveResetItem.class), b.readVarInt(), b.readVarInt())),
-                buf.readBoolean());
+                buf.readBoolean(), buf.readBoolean());
         }
     }
 

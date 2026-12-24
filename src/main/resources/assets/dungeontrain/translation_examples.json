@@ -17438,6 +17438,14 @@
       ]
     }
   },
+  "chat.dungeontrain.live.also_on": {
+    "1": {
+      "label": "the clickable TikTok logo, shown as a small icon, not a word",
+      "examples": [
+        "[TikTok]"
+      ]
+    }
+  },
   "advancements.dungeontrain.enchiridion.prime_time.description": {
     "1": {
       "label": "minutes, from the requirement",
@@ -20911,9 +20919,6 @@
   },
   "gui.dungeontrain.archive.reset.confirm.body": {
     "1": { "label": "how many Advancement Points the player gets back", "examples": ["20", "122"] }
-  },
-  "gui.dungeontrain.archive.reset.done.body": {
-    "1": { "label": "how many Advancement Points the player got back", "examples": ["20", "122"] }
   },
   "gui.dungeontrain.crash_recovery.recovered.body_waits": {
     "1": { "label": "the kind of run: Free Play, Ranked, or a difficulty, already translated", "examples": ["Free Play", "Ranked", "Hard"] }

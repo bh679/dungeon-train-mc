@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriageSpace;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
@@ -338,19 +339,13 @@ public final class NetherMobSpawner {
         if (type != MobSpawnType.NATURAL && type != MobSpawnType.CHUNK_GENERATION) return;
         ServerLevel level = event.getLevel().getLevel();
         if (!level.dimension().equals(Level.OVERWORLD)) return;
-        int x = (int) Math.floor(event.getX());
-        if (NetherBand.heightRampAt(level, x) > 0.0 && DisintegrationBand.middleRampAt(level, x) <= 0.0) {
-            // A Nether fortress runs its own roster through its spawn_overrides, exactly as it does in the
-            // Nether. Blanket-cancelling the band would eat those too, and the fortresses would stand empty.
-            BlockPos pos = BlockPos.containing(event.getX(), event.getY(), event.getZ());
-            if (BandStructureSpawns.inMonsterSpawningStructure(level, pos)) return;
-            // A Deeper Dark core spawns from its Otherside biomes' own lists (snappers, shattered, centipedes),
-            // as the Otherside does; only the overworld mountains around it stay empty.
-            if (games.brennan.dungeontrain.worldgen.OthersideCore.isOthersideBiome(level.getBiome(pos))) return;
-            // The mountains' lush caves spawn their own vanilla roster (axolotls, glow squid, tropical fish,
-            // bats, dark-cave monsters), as lush caves do anywhere in the overworld.
-            if (level.getBiome(pos).is(Biomes.LUSH_CAVES)) return;
+        // The rule and its exemptions (fortresses, Deeper Dark biomes, lush caves) are BandSpawnListGate's,
+        // which already refuses these at the spawn list. This catches what never reads that list
+        // (chunk-generation spawns) and anything that drifts in from a neighbouring block.
+        BlockPos pos = BlockPos.containing(event.getX(), event.getY(), event.getZ());
+        if (BandSpawnListGate.netherRefusesAt(level, pos)) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BAND);
         }
     }
 

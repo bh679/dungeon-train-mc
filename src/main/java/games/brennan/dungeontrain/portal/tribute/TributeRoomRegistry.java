@@ -52,6 +52,7 @@ public final class TributeRoomRegistry {
         if (!TributeRooms.TEMPLATE.equals(structure.roomName())) {
             STANDING.remove(pairKey);
             TributeRoomLiveEdits.onRoomChanged(pairKey, "");
+            TributeRoomGuestBlocks.onRoomGone(pairKey);
             return;
         }
         PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
@@ -85,6 +86,7 @@ public final class TributeRoomRegistry {
     /** The pair's room is about to be erased: what its owner built is saved first, while it can be read. */
     public static void onStructureGone(int pairKey) {
         TributeRoomLiveEdits.onRoomGone(pairKey);
+        TributeRoomGuestBlocks.onRoomGone(pairKey);
         STANDING.remove(pairKey);
     }
 

@@ -131,7 +131,12 @@ public final class TickPhaseClock {
         final long[] committed = new long[SLOTS];
         final long[] drained = new long[SLOTS];
         long drainedAtTick;
+        /** A second baseline, for {@link #drainOthers}: reading a level from another level's window leaves its own alone. */
+        final long[] drainedByOthers = new long[SLOTS];
     }
+
+    /** What one other level cost per tick over a window: its whole tick, and the Sable step inside it. */
+    public record OtherLevel(Object level, long totalNanos, long physNanos) {}
 
     /** One drained window: nanoseconds per phase for a level and for the server, over {@code ticks} ticks. */
     public record Window(long[] level, long[] server, long ticks) {
@@ -206,6 +211,7 @@ public final class TickPhaseClock {
     public static long entityNanosNow() { return INSTANCE.phaseNanosNow(Phase.ENTITIES); }
     public static void addEntityNanos(EntityGroup group, long n) { INSTANCE.addEntity(group, n); }
     public static Window drain(Object level) { return INSTANCE.drainWindow(level); }
+    public static java.util.List<OtherLevel> drainOthers(Object level) { return INSTANCE.drainOtherLevels(level); }
 
     // ---- the clock ----
 
@@ -313,6 +319,25 @@ public final class TickPhaseClock {
         long[] serverDelta = new long[SLOTS];
         delta(server, serverDelta);
         return new Window(levelDelta, serverDelta, ticks);
+    }
+
+    /**
+     * Every level but {@code level}: committed time since the last call, whole tick and physics.
+     * Keeps its own baseline, so a level that logs its own window still gets a full one.
+     */
+    java.util.List<OtherLevel> drainOtherLevels(Object level) {
+        java.util.List<OtherLevel> out = new java.util.ArrayList<>(levels.size());
+        for (Map.Entry<Object, Totals> e : levels.entrySet()) {
+            Object key = e.getKey();
+            if (key == null || key == level) continue;
+            Totals t = e.getValue();
+            long total = 0;
+            for (int i = 0; i < PHASES; i++) total += t.committed[i] - t.drainedByOthers[i];
+            long phys = t.committed[Phase.PHYS.ordinal()] - t.drainedByOthers[Phase.PHYS.ordinal()];
+            System.arraycopy(t.committed, 0, t.drainedByOthers, 0, SLOTS);
+            out.add(new OtherLevel(key, total, phys));
+        }
+        return out;
     }
 
     private static void delta(Totals t, long[] out) {

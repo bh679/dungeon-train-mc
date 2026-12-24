@@ -1,0 +1,18 @@
+// generateProtocolVersion: DungeonTrainNet.PROTOCOL_VERSION, worked out from the packet code so no
+// branch edits it (a hand-bumped line made every two open packet PRs conflict). The script hashes
+// the registrar and every main Java file that mentions a stream codec, comments and whitespace
+// removed; see scripts/net/protocol-version.py. Never committed.
+def protocolVersionDir = layout.buildDirectory.dir('generated/sources/protocolVersion/java')
+
+tasks.register('generateProtocolVersion', Exec) {
+    group = 'build'
+    description = 'Works out the network protocol version from the packet code.'
+    inputs.file 'scripts/net/protocol-version.py'
+    inputs.files(fileTree('src/main/java') { include '**/*.java' })
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir protocolVersionDir
+    commandLine 'python3', 'scripts/net/protocol-version.py', '--write',
+            protocolVersionDir.get().file('games/brennan/dungeontrain/net/GeneratedProtocolVersion.java').asFile.path
+}
+sourceSets.main.java.srcDir(files(protocolVersionDir) { builtBy 'generateProtocolVersion' })
+neoForge.ideSyncTask tasks.named('generateProtocolVersion')

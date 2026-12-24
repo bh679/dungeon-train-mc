@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.market;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.mixin.MinecraftServerStorageAccessor;
 import games.brennan.dungeontrain.mixin.PlayerListPlayerIoAccessor;
 import games.brennan.dungeontrain.mixin.PlayerListSaveInvoker;
+import games.brennan.dungeontrain.world.OwnerSave;
 import games.brennan.dungeontrain.world.WorldStorageSave;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +29,8 @@ import java.util.WeakHashMap;
  * not their stats or advancements files, which hold no items. A singleplayer host's inventory is read
  * back from {@code level.dat}, so for the host the full {@code PlayerList.save} still runs (the
  * integrated server's override refreshes the copy {@code level.dat} is written from) and then
- * {@code level.dat}. Of the world only the storage blocks players used since they were last written
+ * {@code level.dat}, once: {@link OwnerSave#levelData} skips it when a chest saved along with the player
+ * already put this very save there. Of the world only the storage blocks players used since they were last written
  * ({@link WorldStorageSave}), and nobody else's file.</p>
  *
  * <p>Each save is stamped ({@link MarketPlayerData#withStamp}) with the world id and the player's next
@@ -102,8 +103,8 @@ public final class MarketSave {
     private static void write(MinecraftServer server, ServerPlayer player) {
         if (server.isSingleplayerOwner(player.getGameProfile())) {
             ((PlayerListSaveInvoker) server.getPlayerList()).dungeontrain$save(player);
-            ((MinecraftServerStorageAccessor) server).dungeontrain$storageSource().saveDataTag(
-                server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
+            // Once per save: a chest saved along with the player may have put it there already.
+            OwnerSave.levelData(server);
         } else {
             ((PlayerListPlayerIoAccessor) server.getPlayerList()).dungeontrain$playerIo().save(player);
         }
