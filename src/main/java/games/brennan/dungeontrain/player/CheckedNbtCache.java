@@ -54,6 +54,35 @@ public final class CheckedNbtCache {
     private record Held(Stamp stamp, CompoundTag root) {}
 
     private final Map<Path, Held> held = new ConcurrentHashMap<>();
+    private final Disk disk;
+
+    /**
+     * How the files are reached. A test hands in one that refuses chosen files, to stand in for a file another
+     * program has locked: the real thing can't be staged the same way on every system.
+     */
+    public interface Disk {
+        Disk REAL = new Disk() {};
+
+        default byte[] read(Path file) throws IOException {
+            return Files.readAllBytes(file);
+        }
+
+        default void move(Path from, Path to, StandardCopyOption... options) throws IOException {
+            Files.move(from, to, options);
+        }
+
+        default void delete(Path file) throws IOException {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    public CheckedNbtCache() {
+        this(Disk.REAL);
+    }
+
+    public CheckedNbtCache(Disk disk) {
+        this.disk = disk;
+    }
 
     /** {@code file} was read, and what it holds is not a tag: the file is damaged, not merely out of reach. */
     public static final class DamagedNbtException extends IOException {
@@ -78,7 +107,7 @@ public final class CheckedNbtCache {
         if (known != null && known.stamp().equals(stamp)) return known.root();
         held.remove(file);
         long now = System.currentTimeMillis();
-        CompoundTag root = parse(file, Files.readAllBytes(file));
+        CompoundTag root = parse(file, disk.read(file));
         if (stamp.settled(now) && Objects.equals(stamp, Stamp.of(file))) held.put(file, new Held(stamp, root));
         return root;
     }
@@ -104,8 +133,14 @@ public final class CheckedNbtCache {
         NbtIo.writeCompressed(root, temp);
         // Before the move, which keeps all three: after it, the file there could already be someone else's.
         Stamp stamp = Stamp.of(temp);
-        Files.move(temp, file, move);
+        disk.move(temp, file, move);
         if (stamp != null) held.put(file, new Held(stamp, root));
+    }
+
+    /** Remove {@code file}, and forget it. Nothing is thrown when there is no such file. */
+    public void delete(Path file) throws IOException {
+        held.remove(file);
+        disk.delete(file);
     }
 
     /** Whether {@link #read} would answer from memory. */

@@ -45,6 +45,10 @@
               "name": "Protect My Pets"
             },
             {
+              "id": "train-crawl",
+              "name": "Train Crawl"
+            },
+            {
               "id": "confirm-countdowns",
               "name": "Confirm Countdowns"
             },

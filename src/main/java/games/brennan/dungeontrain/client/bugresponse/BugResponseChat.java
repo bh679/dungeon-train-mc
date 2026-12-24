@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.chat.ChatClick;
 import games.brennan.dungeontrain.client.version.compare.ChangelogTag;
 import games.brennan.dungeontrain.client.version.compare.FullSemver;
 import games.brennan.dungeontrain.client.version.compare.Platform;
+import games.brennan.dungeontrain.client.version.compare.UpdatePage;
 import games.brennan.dungeontrain.narrative.PluralRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
@@ -34,6 +35,8 @@ public final class BugResponseChat {
     private static final String KEY = "gui.dungeontrain.bug_response.";
     static final String PREFIX_KEY = "chat.dungeontrain.bug_response.prefix";
     static final String UPDATE_KEY = "gui.dungeontrain.death.update_button";
+    /** "See the roadmap": the same words as the multiplayer feedback note's button. */
+    static final String ROADMAP_KEY = "gui.dungeontrain.known_feature.button.roadmap";
 
     /** The links' chat-click action ({@link ChatClick}); handled by {@link BugResponseChatNotifier}. */
     public static final String CLICK_ACTION = "bug-response";
@@ -174,9 +177,12 @@ public final class BugResponseChat {
                 .append(" ").append(tail).withStyle(ChatFormatting.YELLOW);
     }
 
-    /** Update / Get on Modrinth / See changes, on one line; empty when none apply. */
+    /** See the roadmap / Update / Get on Modrinth / See changes, on one line; empty when none apply. */
     private static Optional<Component> links(Result r) {
         List<Component> links = new ArrayList<>();
+        if (r.kind() == Kind.MULTIPLAYER) {
+            links.add(urlLink(Component.translatable(ROADMAP_KEY), UpdatePage.ROADMAP_URL));
+        }
         if (r.behind() && r.updateTarget().isPresent()) {
             links.add(urlLink(Component.translatable(UPDATE_KEY, r.updateTarget().get().toString()),
                     BugResponseCard.packUrl(r.launcher())));

@@ -1998,6 +1998,8 @@
       "gui.dungeontrain.bug_response.mp.body",
       "gui.dungeontrain.bug_response.mp.sent",
       "chat.dungeontrain.bug_response.prefix",
+      "chat.dungeontrain.bug_response.crawl",
+      "chat.dungeontrain.bug_response.crawl.link",
       "chat.dungeontrain.bug_report.queued",
       "chat.dungeontrain.bug_report.queued_sent",
       "chat.dungeontrain.public_posts.death",
@@ -4781,6 +4783,9 @@
       "gui.dungeontrain.options.protect_own_pets",
       "gui.dungeontrain.options.protect_own_pets.hint",
       "gui.dungeontrain.options.protect_own_pets.tip",
+      "gui.dungeontrain.options.train_crawl",
+      "gui.dungeontrain.options.train_crawl.hint",
+      "gui.dungeontrain.options.train_crawl.tip",
       "gui.dungeontrain.options.share_tribute_room",
       "gui.dungeontrain.options.share_tribute_room.hint",
       "gui.dungeontrain.options.share_tribute_room.tip",
@@ -7603,6 +7608,7 @@
     "dungeontrain": [
       "chat.dungeontrain.hack_report.send.tip",
       "advancements.dungeontrain.dungeon_train.the_enchiridion.description",
+      "gui.dungeontrain.options.train_crawl.hint",
       "gui.dungeontrain.archive.reads.points",
       "gui.dungeontrain.archive.reads.request"
     ],

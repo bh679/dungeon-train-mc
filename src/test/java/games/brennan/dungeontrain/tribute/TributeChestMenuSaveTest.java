@@ -118,4 +118,18 @@ final class TributeChestMenuSaveTest {
         assertTrue(saveRun(false, true, true, false));
         assertEquals(List.of("player", "chest"), order);
     }
+
+    @Test
+    @DisplayName("closed unwritten: the chest is kept for later, and nothing is handed back")
+    void closedUnwrittenIsKept() {
+        assertTrue(TributeChestMenu.closeUnstored(() -> true, () -> order.add("handed back")));
+        assertTrue(order.isEmpty());
+    }
+
+    @Test
+    @DisplayName("closed unwritten and it could not be kept either: what went in is handed back")
+    void closedUnwrittenAndNotKept() {
+        assertFalse(TributeChestMenu.closeUnstored(() -> false, () -> order.add("handed back")));
+        assertEquals(List.of("handed back"), order);
+    }
 }

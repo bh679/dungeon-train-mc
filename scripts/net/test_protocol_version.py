@@ -3,8 +3,10 @@
 
 The version must move with a change to what a packet file sends (a new field, a reordered enum, a
 constant, a helper method) and must stay put for comment, formatting, line-ending and import edits,
-for edits inside a handler (what a packet does on arrival), and for files that hold no stream codec
-(the HTTP relay clients). The last tests run the real tree: every payload the registrar registers has to
+for edits inside a handler (what a packet does on arrival), for files that hold no stream codec or
+byte buffer (the HTTP relay clients), and for enums a packet file merely mentions. It must also move
+for a file that only reads or writes a byte buffer and for an enum a packet decodes out of another
+file. The last tests run the real tree: every payload the registrar registers has to
 be part of the hash, which is the check CI's `net-checks` job runs.
 
 Run: python3 scripts/net/test_protocol_version.py   (or via pytest)
@@ -309,6 +311,200 @@ class TrackedFilesTest(unittest.TestCase):
             self.assertEqual(sorted(base_files()), sorted(pv.tracked_files(repo)))
 
 
+DT = pv.SRC_ROOT + "/games/brennan/dungeontrain/"
+STATE_PATH = DT + "archive/ArchiveState.java"
+STATE_SOURCE = """package games.brennan.dungeontrain.archive;
+import net.minecraft.network.FriendlyByteBuf;
+public record ArchiveState(int level) {
+    public void write(FriendlyByteBuf buf) {
+        buf.writeVarInt(level); // how far
+    }
+}
+"""
+KIND_PATH = DT + "train/PartKind.java"
+KIND_SOURCE = """package games.brennan.dungeontrain.train;
+/** Sent by ordinal. */
+public enum PartKind {
+    FLOOR("floor"), WALLS("walls"), ROOF("roof");
+    private final String id;
+    PartKind(String id) { this.id = id; }
+    public static PartKind fromId(String id) { return FLOOR; }
+}
+"""
+HOLDER_PATH = DT + "stash/StashSources.java"
+HOLDER_SOURCE = """package games.brennan.dungeontrain.stash;
+public final class StashSources {
+    public enum Source { CHEST, ROOM }
+    public enum Unsent { A, B }
+    static int count() { return 2; }
+}
+"""
+PLAIN_PATH = DT + "config/Theme.java"
+PLAIN_SOURCE = "package games.brennan.dungeontrain.config;\npublic enum Theme { DARK, LIGHT }\n"
+
+
+def packet_reading(imports: str, decode: str) -> str:
+    """A packet file in net/ whose decoder holds `decode`."""
+    return (
+        "package games.brennan.dungeontrain.net;\n" + imports +
+        "public record KindPacket(Object kind) {\n"
+        "    static final StreamCodec<A, KindPacket> STREAM_CODEC = null;\n"
+        "    static KindPacket decode(FriendlyByteBuf buf) { return new KindPacket(" + decode + "); }\n"
+        "}\n"
+    )
+
+
+KIND_PACKET_PATH = NET + "KindPacket.java"
+IMPORT_KIND = "import games.brennan.dungeontrain.train.PartKind;\n"
+KIND_KEY = KIND_PATH + "#PartKind"
+SOURCE_KEY = HOLDER_PATH + "#Source"
+
+
+def tree(packet: str, **changed: str) -> dict:
+    """All main sources of a small mod: the base packets, one more packet, and four files with no codec."""
+    sources = {
+        **base_files(), KIND_PACKET_PATH: packet,
+        STATE_PATH: STATE_SOURCE, KIND_PATH: KIND_SOURCE, HOLDER_PATH: HOLDER_SOURCE, PLAIN_PATH: PLAIN_SOURCE,
+    }
+    return {**sources, **changed}
+
+
+def version(sources: dict) -> str:
+    return pv.version_of(pv.tracked(sources))
+
+
+class ByteBufferFileTest(unittest.TestCase):
+    """A file that never says StreamCodec but reads or writes a byte buffer is hashed whole."""
+
+    def setUp(self):
+        self.packet = packet_reading("", "null")
+        self.base = version(tree(self.packet))
+
+    def test_it_is_tracked(self):
+        self.assertIn(STATE_PATH, pv.tracked(tree(self.packet)))
+
+    def test_added_field(self):
+        edited = STATE_SOURCE.replace("buf.writeVarInt(level);", "buf.writeVarInt(level);\n        buf.writeBoolean(true);")
+        self.assertNotEqual(self.base, version(tree(self.packet, **{STATE_PATH: edited})))
+
+    def test_comment_edit(self):
+        edited = STATE_SOURCE.replace("// how far", "// how far along")
+        self.assertEqual(self.base, version(tree(self.packet, **{STATE_PATH: edited})))
+
+    def test_markers(self):
+        for text in ("RegistryFriendlyByteBuf b;", "ByteBuf b;", "x(ByteBufCodecs.BOOL);", "NeoForgeStreamCodecs.x();"):
+            self.assertTrue(pv.is_wire_file("A.java", text), text)
+
+    def test_java_nio_buffers_are_not_wire(self):
+        self.assertFalse(pv.is_wire_file("A.java", "import java.nio.ByteBuffer; ByteBuffer b;"))
+
+
+class WireEnumTest(unittest.TestCase):
+    """An enum in its own, codec-free file is hashed once a hashed file reaches it through the type."""
+
+    def moves(self, imports: str, decode: str, key: str = KIND_KEY, path: str = KIND_PATH,
+              old: str = "FLOOR(\"floor\"), WALLS(\"walls\")", new: str = "WALLS(\"walls\"), FLOOR(\"floor\")"):
+        packet = packet_reading(imports, decode)
+        self.assertIn(key, pv.tracked(tree(packet)))
+        reordered = tree(packet)[path].replace(old, new)
+        self.assertNotEqual(tree(packet)[path], reordered)
+        self.assertNotEqual(version(tree(packet)), version(tree(packet, **{path: reordered})))
+
+    def test_reordered_enum_read_by_class(self):
+        self.moves(IMPORT_KIND, "buf.readEnum(PartKind.class)")
+
+    def test_reordered_enum_read_by_values(self):
+        self.moves(IMPORT_KIND, "PartKind.values()[buf.readVarInt()]")
+
+    def test_enum_read_by_id(self):
+        self.moves(IMPORT_KIND, "PartKind.fromId(buf.readUtf())")
+
+    def test_enum_read_by_method_reference(self):
+        self.moves(IMPORT_KIND, "buf.readOptional(b -> b.readUtf()).map(PartKind::fromId)")
+
+    def test_wildcard_import(self):
+        self.moves("import games.brennan.dungeontrain.train.*;\n", "buf.readEnum(PartKind.class)")
+
+    def test_fully_qualified_name(self):
+        self.moves("", "buf.readEnum(games.brennan.dungeontrain.train.PartKind.class)")
+
+    def test_same_package(self):
+        packet = packet_reading("", "buf.readEnum(SamePackageKind.class)")
+        extra = {NET + "SamePackageKind.java": "package games.brennan.dungeontrain.net;\nenum SamePackageKind { A, B }\n"}
+        self.assertIn(NET + "SamePackageKind.java#SamePackageKind", pv.tracked(tree(packet, **extra)))
+
+    def test_nested_enum_through_its_outer_class(self):
+        self.moves("import games.brennan.dungeontrain.stash.StashSources;\n", "buf.readEnum(StashSources.Source.class)",
+                   key=SOURCE_KEY, path=HOLDER_PATH, old="CHEST, ROOM", new="ROOM, CHEST")
+
+    def test_nested_enum_imported_directly(self):
+        self.moves("import games.brennan.dungeontrain.stash.StashSources.Source;\n", "buf.readEnum(Source.class)",
+                   key=SOURCE_KEY, path=HOLDER_PATH, old="CHEST, ROOM", new="ROOM, CHEST")
+
+    def test_id_string_change(self):
+        self.moves(IMPORT_KIND, "PartKind.fromId(buf.readUtf())", old='"roof"', new='"top"')
+
+    def test_reached_from_a_byte_buffer_file(self):
+        state = STATE_SOURCE.replace("public void write", "static Object read(FriendlyByteBuf b) { return "
+                                     "games.brennan.dungeontrain.train.PartKind.values()[b.readVarInt()]; }\n    public void write")
+        self.assertIn(KIND_KEY, pv.tracked(tree(packet_reading("", "null"), **{STATE_PATH: state})))
+
+    def test_enum_decoded_inside_a_handler(self):
+        """The packet carries a string; only its handler names the enum. The handler body itself stays unhashed."""
+        packet = packet_reading(IMPORT_KIND, "buf.readUtf()")[:-2] + \
+            "    void handle(IPayloadContext ctx) { use(PartKind.fromId(kind)); }\n}\n"
+        self.assertIn("IPayloadContext", packet)
+        self.assertIn(KIND_KEY, pv.tracked(tree(packet)))
+        edited = packet.replace("use(PartKind.fromId(kind));", "use(PartKind.fromId(kind)); log();")
+        self.assertEqual(version(tree(packet)), version(tree(edited)))
+
+    def test_only_the_enum_is_hashed_not_the_class_around_it(self):
+        packet = packet_reading("import games.brennan.dungeontrain.stash.StashSources;\n", "buf.readEnum(StashSources.Source.class)")
+        tracked = pv.tracked(tree(packet))
+        self.assertNotIn(HOLDER_PATH, tracked)
+        self.assertNotIn(HOLDER_PATH + "#Unsent", tracked)
+        for old, new in (("return 2;", "return 3;"), ("{ A, B }", "{ B, A }")):
+            edited = HOLDER_SOURCE.replace(old, new)
+            self.assertEqual(version(tree(packet)), version(tree(packet, **{HOLDER_PATH: edited})), old)
+
+    def test_comment_edit_in_the_enum(self):
+        packet = packet_reading(IMPORT_KIND, "buf.readEnum(PartKind.class)")
+        edited = KIND_SOURCE.replace("Sent by ordinal.", "Sent by its position.")
+        self.assertEqual(version(tree(packet)), version(tree(packet, **{KIND_PATH: edited})))
+
+    def test_mentioned_constant_is_not_followed(self):
+        """A handler that only compares against `Theme.DARK` does not put Theme on the wire."""
+        packet = packet_reading("import games.brennan.dungeontrain.config.Theme;\nimport games.brennan.dungeontrain.train.PartKind;\n",
+                                "Theme.DARK.name().isEmpty() ? PartKind.FLOOR : null")
+        tracked = pv.tracked(tree(packet))
+        self.assertFalse([key for key in tracked if "#" in key], tracked.keys())
+
+    def test_enum_inside_a_hashed_file_is_not_listed_twice(self):
+        packet = packet_reading("", "buf.readEnum(EchoPhotoPacket.Mode.class)")
+        self.assertFalse([key for key in pv.tracked(tree(packet)) if "#" in key])
+
+    def test_non_project_types_are_ignored(self):
+        packet = packet_reading("import net.minecraft.world.Difficulty;\n", "Difficulty.byId(buf.readVarInt())")
+        self.assertFalse([key for key in pv.tracked(tree(packet)) if "#" in key])
+
+
+class EnumFingerprintTest(unittest.TestCase):
+    def test_an_enum_from_another_file_has_its_own_fingerprint(self):
+        packet = packet_reading(IMPORT_KIND, "buf.readEnum(PartKind.class)")
+        before = pv.fingerprints(pv.tracked(tree(packet)))
+        after = pv.fingerprints(pv.tracked(tree(packet, **{KIND_PATH: KIND_SOURCE.replace("FLOOR(", "BASE(")})))
+        self.assertEqual({"train/PartKind#PartKind"}, {name for name in before if before[name] != after.get(name)})
+
+
+class EnumBlocksTest(unittest.TestCase):
+    def test_braces_in_literals_do_not_end_the_enum(self):
+        source = 'class A { enum K { A("}"), B(\'}\'); int f() { return 1; } } int after; }'
+        self.assertEqual(['enum K { A("}"), B(\'}\'); int f() { return 1; } }'], pv.enum_blocks(source, "K"))
+
+    def test_name_is_matched_whole(self):
+        self.assertEqual([], pv.enum_blocks("enum Kinds { A }", "Kind"))
+
+
 class CheckTest(unittest.TestCase):
     def test_clean(self):
         self.assertEqual([], pv.check(base_files()))
@@ -447,7 +643,23 @@ class RealTreeTest(unittest.TestCase):
         self.assertIn(FOLLOW_PATH, self.files)
 
     def test_relay_clients_are_not(self):
-        self.assertFalse([f for f in self.files if "/net/relay/" in f])
+        """Not as whole files; an enum a packet decodes out of one is still followed."""
+        self.assertFalse([f for f in self.files if "/net/relay/" in f and "#" not in f])
+
+    def test_byte_buffer_files_are_hashed(self):
+        for name in ("archivebot/archive/ArchiveState", "net/DeathNarrative", "echo/EchoSummary",
+                     "player/PlayerMobAppearance", "discord/chat/ChatReactionCodec", "tribute/stash/TributeStashMenu"):
+            self.assertIn(f"{DT}{name}.java", self.files)
+
+    def test_enums_sent_from_other_files_are_hashed(self):
+        for key in ("train/CarriagePartKind.java#CarriagePartKind", "config/ContentMode.java#ContentMode",
+                    "net/SnapshotCue.java#SnapshotCue", "archivebot/archive/ArchiveResetItem.java#ArchiveResetItem",
+                    "tribute/stash/StashSources.java#Source", "track/PillarSection.java#PillarSection",
+                    "track/PillarAdjunct.java#PillarAdjunct"):
+            self.assertIn(DT + key, self.files)
+
+    def test_file_and_audio_buffers_are_not(self):
+        self.assertNotIn(DT + "client/live/LiveEncoder.java", self.files)
 
     def test_many_payloads_found(self):
         self.assertGreater(len(pv.registered_classes(self.files[pv.REGISTRAR])), 200)
