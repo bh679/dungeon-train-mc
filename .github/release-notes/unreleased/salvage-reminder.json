@@ -1,0 +1,16 @@
+{
+  "id": "salvage-reminder",
+  "version": "0.2781.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Clearer salvage after a crash",
+  "summary": "When you go back to a crashed run to save your things, the game now reminds you where to put them and gives you a button to start a fresh run.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
