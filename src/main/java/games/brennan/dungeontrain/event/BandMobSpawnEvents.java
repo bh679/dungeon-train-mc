@@ -39,7 +39,9 @@ public final class BandMobSpawnEvents {
 
     private BandMobSpawnEvents() {}
 
-    @SubscribeEvent
+    // receiveCanceled: another mod may cancel this event to skip vanilla's finishing step (Piglin Proliferation
+    // does, for about half its zombified piglins). That mob still spawns, so the guard must still see it.
+    @SubscribeEvent(receiveCanceled = true)
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         MobSpawnType type = event.getSpawnType();
         if (type != MobSpawnType.NATURAL && type != MobSpawnType.CHUNK_GENERATION) return;
