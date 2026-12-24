@@ -1119,6 +1119,7 @@
   "chat.dungeontrain.restore.waiting": "May ilang item mo na naghihintay na maibalik. Darating lang ang mga ito sa isang run na walang cheats.",
   "chat.dungeontrain.restore.applied": "Naibalik na ang mga item mo.",
   "chat.dungeontrain.restore.progress": "Naibalik na ang progreso mo.",
+  "chat.dungeontrain.progress_follow.added.other": "Nadagdag ang %s advancement mula sa iba mong laro.",
   "chat.dungeontrain.restore.applied_with_chest": "Naibalik na ang mga item mo. Ang dala mo ay nasa chest na \"Bago ang pagbalik\".",
   "item.dungeontrain.player_album.name": "Album ni %s",
   "item.dungeontrain.player_album.name_numbered": "Album ni %1$s %2$s",

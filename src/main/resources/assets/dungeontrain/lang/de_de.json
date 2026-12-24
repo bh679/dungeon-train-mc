@@ -1155,6 +1155,8 @@
   "chat.dungeontrain.restore.waiting": "Einige deiner Gegenstände warten darauf, wiederhergestellt zu werden. Sie können nur in einer Partie ohne Cheats ankommen.",
   "chat.dungeontrain.restore.applied": "Deine Gegenstände wurden wiederhergestellt.",
   "chat.dungeontrain.restore.progress": "Dein Fortschritt wurde wiederhergestellt.",
+  "chat.dungeontrain.progress_follow.added.one": "%s Fortschritt aus deinen anderen Spielen hinzugefügt.",
+  "chat.dungeontrain.progress_follow.added.other": "%s Fortschritte aus deinen anderen Spielen hinzugefügt.",
   "chat.dungeontrain.restore.applied_with_chest": "Deine Gegenstände wurden wiederhergestellt. Was du bei dir hattest, liegt in der Kiste „Vor der Wiederherstellung“.",
   "item.dungeontrain.player_album.name": "Album von %s",
   "item.dungeontrain.player_album.name_numbered": "Album von %1$s %2$s",

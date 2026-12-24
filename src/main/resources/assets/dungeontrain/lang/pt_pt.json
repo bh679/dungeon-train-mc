@@ -1155,6 +1155,8 @@
   "chat.dungeontrain.restore.waiting": "Alguns dos teus itens estão à espera de ser restaurados. Só podem chegar numa partida sem batotas.",
   "chat.dungeontrain.restore.applied": "Os teus itens foram restaurados.",
   "chat.dungeontrain.restore.progress": "O teu progresso foi restaurado.",
+  "chat.dungeontrain.progress_follow.added.one": "%s progresso adicionado dos teus outros jogos.",
+  "chat.dungeontrain.progress_follow.added.other": "%s progressos adicionados dos teus outros jogos.",
   "chat.dungeontrain.restore.applied_with_chest": "Os teus itens foram restaurados. O que trazias está no baú \"Antes do restauro\".",
   "item.dungeontrain.player_album.name": "Álbum de %s",
   "item.dungeontrain.player_album.name_numbered": "Álbum de %1$s %2$s",

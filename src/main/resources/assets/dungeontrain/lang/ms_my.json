@@ -1119,6 +1119,7 @@
   "chat.dungeontrain.restore.waiting": "Sebahagian item anda sedang menunggu untuk dipulihkan. Item itu hanya boleh tiba dalam larian tanpa tipu.",
   "chat.dungeontrain.restore.applied": "Item anda telah dipulihkan.",
   "chat.dungeontrain.restore.progress": "Kemajuan anda telah dipulihkan.",
+  "chat.dungeontrain.progress_follow.added.other": "%s kemajuan ditambah daripada permainan anda yang lain.",
   "chat.dungeontrain.restore.applied_with_chest": "Item anda telah dipulihkan. Barang yang anda bawa ada dalam peti \"Sebelum pemulihan\".",
   "item.dungeontrain.player_album.name": "Album %s",
   "item.dungeontrain.player_album.name_numbered": "Album %1$s %2$s",

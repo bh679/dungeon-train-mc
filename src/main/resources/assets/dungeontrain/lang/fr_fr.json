@@ -1155,6 +1155,8 @@
   "chat.dungeontrain.restore.waiting": "Certains de tes objets attendent d'être restaurés. Ils ne peuvent arriver que dans une partie sans triche.",
   "chat.dungeontrain.restore.applied": "Tes objets ont été restaurés.",
   "chat.dungeontrain.restore.progress": "Ta progression a été restaurée.",
+  "chat.dungeontrain.progress_follow.added.one": "%s progrès ajouté depuis tes autres parties.",
+  "chat.dungeontrain.progress_follow.added.other": "%s progrès ajoutés depuis tes autres parties.",
   "chat.dungeontrain.restore.applied_with_chest": "Tes objets ont été restaurés. Ce que tu portais est dans le coffre « Avant la restauration ».",
   "item.dungeontrain.player_album.name": "Album de %s",
   "item.dungeontrain.player_album.name_numbered": "Album de %1$s %2$s",
