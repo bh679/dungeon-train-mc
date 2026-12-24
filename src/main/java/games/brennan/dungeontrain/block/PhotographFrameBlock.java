@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.compat.photo.FramePhotoRemoval;
 import games.brennan.dungeontrain.compat.photo.PhotoFrameLayout;
 import games.brennan.dungeontrain.compat.photo.RandomFramePhotos;
 import games.brennan.dungeontrain.compat.photo.TestFramePhoto;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import games.brennan.dungeontrain.registry.ModItems;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
@@ -13,6 +14,7 @@ import io.github.mortuusars.exposure.Exposure;
 import io.github.mortuusars.exposure.world.item.PhotographItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -215,11 +217,17 @@ public class PhotographFrameBlock extends Block implements EntityBlock {
      * block entity when the <em>block</em> changes, so a stamp that turns a single frame's master into
      * a cell of a bigger frame (a re-rolled or flipped template) would otherwise keep the old photo
      * there — and the client would go on drawing it.
+     *
+     * <p>A frame can also fall with nobody breaking it (its wall was sand, and it fell), so its owner's
+     * tribute room hears of it here. A stamp takes nothing out of a room.</p>
      */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (newState.getBlock() instanceof PhotographFrameBlock && !isMaster(newState)) {
             level.removeBlockEntity(pos);
+        }
+        if (isMaster(state) && !newState.is(this) && !CarriageStampGuard.isActive() && level instanceof ServerLevel serverLevel) {
+            TributeRoomLiveEdits.recordCameOut(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
