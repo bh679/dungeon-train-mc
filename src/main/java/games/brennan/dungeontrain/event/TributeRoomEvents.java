@@ -117,7 +117,6 @@ public final class TributeRoomEvents {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         TributeRoomVisitService.tick(event.getServer());
-        games.brennan.dungeontrain.portal.tribute.TributeRoomGuestBlocks.tick(event.getServer());
         games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.tick(event.getServer());
         games.brennan.dungeontrain.portal.tribute.TributeSiteCache.tick(event.getServer());
         games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.tick(event.getServer());
@@ -137,7 +136,6 @@ public final class TributeRoomEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onServerStopping(ServerStoppingEvent event) {
         // Queued first: saveAll waits on the room files, so these land before the world goes.
-        games.brennan.dungeontrain.portal.tribute.TributeRoomGuestBlocks.mineAll(event.getServer());
         games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.flushAll(event.getServer());
         TributeRoomVisitService.saveAll(event.getServer());
     }

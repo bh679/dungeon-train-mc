@@ -85,12 +85,12 @@ class TributeRoomGuardTest {
     void aBlockIsNeverBothTheOwnersAndAVisitors() {
         for (boolean isOwner : new boolean[] {true, false}) {
             assertFalse(TributeRoomGuard.ownLiveBuild(isOwner, true, true, false) && TributeRoomGuard.guestBuild(isOwner, true, true, false),
-                "a saved block and a ten second one are never the same block");
+                "a saved block and a visitor's are never the same block");
         }
     }
 
     @Test
-    void visitorsNeverPlaceWhatWouldNotBeThereToMine() {
+    void visitorsNeverPlaceWhatCouldNotComeOutAgain() {
         assertTrue(TributeRoomGuard.guestRefused(Blocks.TNT.defaultBlockState()));
         assertTrue(TributeRoomGuard.guestRefused(Blocks.SAND.defaultBlockState()));
         assertTrue(TributeRoomGuard.guestRefused(Blocks.ANVIL.defaultBlockState()));

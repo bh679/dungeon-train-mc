@@ -1,160 +1,63 @@
 package games.brennan.dungeontrain.portal.tribute;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Blocks a visitor placed in somebody else's tribute room on the train. Each one cracks for
- * {@link #SELF_MINE_TICKS}, then mines itself and drops as the block it was, so the room ends up as its
- * owner left it. Only the visitor who placed one may mine it sooner ({@code TributeRoomGuard}).
+ * Blocks a visitor placed in somebody else's tribute room on the train. They stand in the room as it is on
+ * this train, and are never saved: only what a room's owner places is written to their room
+ * ({@link TributeRoomLiveEdits}). A visitor's block comes out again by its placer's hand or the owner's
+ * ({@code TributeRoomGuard}).
  *
- * <p>Server memory only: ten seconds is too short to be worth a file. A room about to be erased, and a
- * server stopping, mine theirs at once.</p>
+ * <p>Per standing room (by pair key), as room-local offsets, so they hold across the room being stamped
+ * again further down the line. Server memory only: after a restart a visitor's block is part of the room
+ * as it stands, like any other, until the room is stood afresh from its owner's save.</p>
  */
 public final class TributeRoomGuestBlocks {
 
-    /** How long a visitor's block stands. */
-    public static final int SELF_MINE_TICKS = 200;
-    /** The crack has ten stages, 0 to 9. */
-    private static final int CRACK_STAGES = 10;
-
-    /**
-     * One cell. {@code others}: the rest of what was placed with it (a door's other half), which goes when it
-     * does. {@code drops}: whether this cell gives the item back; one cell of a placement does, unless its
-     * placer was in creative.
-     */
-    private record Guest(UUID placer, Block block, long placedTick, boolean drops, int crackId, List<BlockPos> others) {}
-
-    private static final Map<GlobalPos, Guest> GUESTS = new ConcurrentHashMap<>();
-    /** Crack ids are entity ids to the client: negative ones never meet a real entity's. */
-    private static int nextCrackId = -1_000_000;
+    private static final Map<Integer, Map<BlockPos, UUID>> GUESTS = new ConcurrentHashMap<>();
 
     private TributeRoomGuestBlocks() {}
 
-    /** The crack stage {@code age} ticks after placing: 0 at once, 9 just before it goes. Pure. */
-    static int crackStage(long age) {
-        return (int) Math.max(0, Math.min(CRACK_STAGES - 1, age * CRACK_STAGES / SELF_MINE_TICKS));
+    private static BlockPos offsetOf(TributeRoomRegistry.Standing standing, BlockPos pos) {
+        return pos.subtract(standing.origin());
     }
 
-    /** Whether a block placed at {@code placedTick} is due at {@code now}. Pure. */
-    static boolean due(long placedTick, long now) {
-        return now - placedTick >= SELF_MINE_TICKS;
+    /** {@code player} placed blocks at {@code cells} in {@code standing}, which is not theirs. */
+    public static void add(TributeRoomRegistry.Standing standing, List<BlockPos> cells, ServerPlayer player) {
+        Map<BlockPos, UUID> room = GUESTS.computeIfAbsent(standing.pairKey(), k -> new ConcurrentHashMap<>());
+        for (BlockPos pos : cells) room.put(offsetOf(standing, pos), player.getUUID());
     }
 
-    /**
-     * {@code player} placed one thing over {@code cells} (one cell, or a door's two) in a room that is not
-     * theirs. The first cell gives the item back.
-     */
-    public static void add(ServerLevel level, List<BlockPos> cells, ServerPlayer player) {
-        long now = level.getServer().getTickCount();
-        for (int i = 0; i < cells.size(); i++) {
-            BlockPos pos = cells.get(i).immutable();
-            List<BlockPos> others = cells.stream().filter(c -> !c.equals(pos)).map(BlockPos::immutable).toList();
-            GUESTS.put(GlobalPos.of(level.dimension(), pos), new Guest(player.getUUID(), level.getBlockState(pos).getBlock(),
-                now, i == 0 && !player.isCreative(), nextCrackId--, others));
-        }
+    /** Whether the block at {@code pos} is one a visitor placed. */
+    public static boolean isGuestBlock(TributeRoomRegistry.Standing standing, BlockPos pos) {
+        Map<BlockPos, UUID> room = GUESTS.get(standing.pairKey());
+        return room != null && room.containsKey(offsetOf(standing, pos));
     }
 
-    /** Whether the block at {@code pos} is one {@code player} placed as a visitor, and still stands. */
-    public static boolean placedBy(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        if (GUESTS.isEmpty()) return false;
-        Guest guest = GUESTS.get(GlobalPos.of(level.dimension(), pos));
-        return guest != null && guest.placer.equals(player.getUUID()) && level.getBlockState(pos).is(guest.block);
+    /** Whether the block at {@code pos} is one {@code player} placed as a visitor. */
+    public static boolean placedBy(TributeRoomRegistry.Standing standing, BlockPos pos, ServerPlayer player) {
+        Map<BlockPos, UUID> room = GUESTS.get(standing.pairKey());
+        return room != null && player.getUUID().equals(room.get(offsetOf(standing, pos)));
     }
 
-    /** Whether a visitor's block stands at {@code pos}. */
-    public static boolean isGuestBlock(ServerLevel level, BlockPos pos) {
-        if (GUESTS.isEmpty()) return false;
-        Guest guest = GUESTS.get(GlobalPos.of(level.dimension(), pos));
-        return guest != null && level.getBlockState(pos).is(guest.block);
+    /** The block at {@code pos} came out. */
+    public static void forget(TributeRoomRegistry.Standing standing, BlockPos pos) {
+        Map<BlockPos, UUID> room = GUESTS.get(standing.pairKey());
+        if (room != null) room.remove(offsetOf(standing, pos));
     }
 
-    /** Every tick: deepen each block's crack, and mine the ones whose time is up. */
-    public static void tick(MinecraftServer server) {
-        if (GUESTS.isEmpty()) return;
-        long now = server.getTickCount();
-        for (Iterator<Map.Entry<GlobalPos, Guest>> it = GUESTS.entrySet().iterator(); it.hasNext();) {
-            Map.Entry<GlobalPos, Guest> entry = it.next();
-            Guest guest = entry.getValue();
-            ServerLevel level = server.getLevel(entry.getKey().dimension());
-            BlockPos pos = entry.getKey().pos();
-            if (level == null || !level.isLoaded(pos) || !level.getBlockState(pos).is(guest.block)) {
-                // Mined by its placer, or gone with its other half: nothing left to do.
-                if (level != null) level.destroyBlockProgress(guest.crackId, pos, -1);
-                it.remove();
-                continue;
-            }
-            long age = now - guest.placedTick;
-            if (due(guest.placedTick, now)) {
-                it.remove();
-                mine(level, pos, guest);
-            } else if (age % (SELF_MINE_TICKS / CRACK_STAGES) == 0) {
-                level.destroyBlockProgress(guest.crackId, pos, crackStage(age));
-            }
-        }
-    }
-
-    /** The room in {@code standing} is about to be erased: its visitors' blocks go now. */
-    static void mineAllIn(MinecraftServer server, TributeRoomRegistry.Standing standing) {
-        if (GUESTS.isEmpty()) return;
-        ServerLevel level = server.getLevel(standing.dimension());
-        for (Iterator<Map.Entry<GlobalPos, Guest>> it = GUESTS.entrySet().iterator(); it.hasNext();) {
-            Map.Entry<GlobalPos, Guest> entry = it.next();
-            if (!entry.getKey().dimension().equals(standing.dimension()) || !standing.room().isInside(entry.getKey().pos())) continue;
-            it.remove();
-            if (level != null && level.getBlockState(entry.getKey().pos()).is(entry.getValue().block)) {
-                mine(level, entry.getKey().pos(), entry.getValue());
-            }
-        }
-    }
-
-    /** Server stopping: nothing a visitor placed is left in the world. */
-    public static void mineAll(MinecraftServer server) {
-        for (Iterator<Map.Entry<GlobalPos, Guest>> it = GUESTS.entrySet().iterator(); it.hasNext();) {
-            Map.Entry<GlobalPos, Guest> entry = it.next();
-            it.remove();
-            ServerLevel level = server.getLevel(entry.getKey().dimension());
-            if (level != null && level.isLoaded(entry.getKey().pos()) && level.getBlockState(entry.getKey().pos()).is(entry.getValue().block)) {
-                mine(level, entry.getKey().pos(), entry.getValue());
-            }
-        }
+    /** The pair's room is erased, or stands as somebody else's: its visitors' blocks went with it. */
+    static void onRoomGone(int pairKey) {
+        GUESTS.remove(pairKey);
     }
 
     public static void clear() {
         GUESTS.clear();
-    }
-
-    /**
-     * Take the block out with its break sound and particles, and the rest of what was placed with it. The
-     * item comes back as the block it was (glass and ender chests whole), once for the whole placement,
-     * whichever of its cells came due first. What the room's owner stood on it may have come loose with it,
-     * so their room is saved again ({@link TributeRoomLiveEdits#onNeighbourGone}).
-     */
-    private static void mine(ServerLevel level, BlockPos pos, Guest guest) {
-        level.destroyBlockProgress(guest.crackId, pos, -1);
-        boolean drops = guest.drops;
-        level.destroyBlock(pos, false);
-        for (BlockPos other : guest.others) {
-            Guest rest = GUESTS.remove(GlobalPos.of(level.dimension(), other));
-            if (rest == null) continue;
-            drops |= rest.drops;
-            level.destroyBlockProgress(rest.crackId, other, -1);
-            if (level.getBlockState(other).is(rest.block)) level.setBlock(other, level.getFluidState(other).createLegacyBlock(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
-        }
-        ItemStack back = new ItemStack(guest.block.asItem());
-        if (drops && !back.isEmpty()) Block.popResource(level, pos, back);
-        TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
-        if (standing != null) TributeRoomLiveEdits.onNeighbourGone(level, standing);
     }
 }

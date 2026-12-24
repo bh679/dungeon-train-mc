@@ -128,7 +128,7 @@ public final class TributeRoomLiveEdits {
     }
 
     /**
-     * A block that was not the owner's left the room (a visitor's, mining itself): anything the owner stood
+     * A block that was not the owner's left the room (a visitor's, taken out again): anything the owner stood
      * on it may have come loose with it, so every cell they placed is read again and saved at once.
      */
     public static void onNeighbourGone(ServerLevel level, TributeRoomRegistry.Standing standing) {

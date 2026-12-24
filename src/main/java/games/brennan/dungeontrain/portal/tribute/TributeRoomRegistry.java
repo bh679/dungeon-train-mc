@@ -52,6 +52,7 @@ public final class TributeRoomRegistry {
         if (!TributeRooms.TEMPLATE.equals(structure.roomName())) {
             STANDING.remove(pairKey);
             TributeRoomLiveEdits.onRoomChanged(pairKey, "");
+            TributeRoomGuestBlocks.onRoomGone(pairKey);
             return;
         }
         PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
@@ -78,11 +79,8 @@ public final class TributeRoomRegistry {
 
     /** The pair's room is about to be erased: what its owner built is saved first, while it can be read. */
     public static void onStructureGone(int pairKey) {
-        Standing standing = STANDING.get(pairKey);
-        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        // Visitors' blocks first: one may take the owner's block with it, which the save below then sees.
-        if (standing != null && server != null) TributeRoomGuestBlocks.mineAllIn(server, standing);
         TributeRoomLiveEdits.onRoomGone(pairKey);
+        TributeRoomGuestBlocks.onRoomGone(pairKey);
         STANDING.remove(pairKey);
     }
 
