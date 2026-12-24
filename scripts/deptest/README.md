@@ -33,10 +33,27 @@ the main jar minus the jarJar'd StreamDetect and DpiBypassDetect (`gradle/cursef
 ## Running
 
 ```bash
-scripts/deptest/setup.sh     # once — installs a NeoForge server (~200 MB), fetches one fixture
+scripts/deptest/setup.sh     # once — installs a NeoForge server (~200 MB), fetches the fixtures
 ./gradlew build              # the jar under test
 scripts/deptest/run-all.sh
 ```
+
+Every case carries its expected result in `run-all.sh`, so nobody has to compare it with the table
+below by hand. The run ends with a summary and exits 1 if any case failed:
+
+```
+=== SUMMARY: 25 passed, 1 skipped, 0 failed ===
+  skipped: D - PlayerMob above floor (cascade tolerance)
+```
+
+- A case that should be refused passes only if the error names **exactly** the expected mods. An
+  extra name means the case's mod list is out of date, usually a new required mod that was not
+  added to every case.
+- A crash, a timeout or a missing jar is a failure. On a busy machine give each boot longer than the
+  default 300 seconds: `CASE_TIMEOUT=1200 scripts/deptest/run-all.sh`.
+- If Case A fails the run stops there.
+
+To judge one case on its own, set `EXPECT` (and `EXPECT_LOG`) for `run-case.sh`; its header has the format.
 
 Everything the harness writes (`server/`, `logs/`, downloaded jars) is gitignored.
 
@@ -60,7 +77,7 @@ unset NEO_VERSION
 | **A** | DT + Sable + all five siblings + Fast Paintings + Moonlight + BetterNether + BetterEnd and their three shared libraries + WWOO/BoP and their libraries + VanillaBackport + Platform + Deeper Darker + Exposure + Exposure: Polaroid + top-level KeepTrim/DungeonBackup/SableFenceTrapdoorFix/Dungeon Totems (CurseForge-app layout) | Server starts cleanly; prints `JarJar: nested copy skipped, mods/ copy wins` for all three hybrid ids, and for `dungeontotems` (jarJar'd, not yet listed: every other case runs its nested copy) |
 | **B** | minus AIN | Fails — `adventureitemnames … Actual version: '[MISSING]'` |
 | **C** | DT + Sable only | Fails — names **all five**, with each declared range (the hybrid trio is nested, so never missing) |
-| **D** | PlayerMob **above** the floor | Server starts cleanly |
+| **D** | PlayerMob **above** the floor | Server starts cleanly. Skipped while `playermob_version` and `playermob_min_version` are the same: there is no newer build to try |
 | **E** | PlayerMob **below** the floor | Fails — `Expected range: '[<floor>,)', Actual version: '0.50.0'` |
 | **F** | minus Sable | Fails — `Expected range: '[x,x]'` (exact pin, not a minimum); the fence fix's own `[2.0.5,)` Sable floor also fires |
 | **G** | DT + Sable + five siblings, no top-level hybrid jars (Modrinth / manual layout) | Server starts cleanly on the nested copies |
@@ -84,6 +101,7 @@ unset NEO_VERSION
 | **W** | minus Creeper Overhaul (the only case without it; its libraries stay) | Fails — names `creeperoverhaul` with its `[x,)` floor |
 | **X** | minus Sable: Ragdolls and its Patch (the only case without them) | Fails — names `sable_player_ragdoll` with its `[x,)` floor |
 | **Y** | minus Async Locator Refined (the only case without it) | Fails — names `asynclocator` with its `[x,)` floor |
+| **Z** | Case A with Trade Everything **below** the floor | Fails — `Expected range: '[<floor>,)', Actual version: '0.18.0'` |
 
 **A is the positive control.** If it fails, every other "failed" result is meaningless — fix A
 before reading anything else.
@@ -91,7 +109,7 @@ before reading anything else.
 **C is the upgrade path** — what a player sees the first time they launch after updating. The
 point is that it is a readable list of what to install, not a stack trace.
 
-**D and E are the range semantics.** DT declares minimums (`[x,)`) for the siblings, so a newer
+**D, E and Z are the range semantics.** DT declares minimums (`[x,)`) for the siblings, so a newer
 build must be accepted and an older one rejected. D matters more than it looks: the auto-release
 cascade bumps `playermob_version` roughly 22 times per release cycle while `playermob_min_version`
 stays put, and D is the standing proof that those bumps don't strand anyone. Under an exact pin

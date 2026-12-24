@@ -45,6 +45,7 @@ test-results/
 scripts/deptest/server/
 scripts/deptest/neoforge-installer.jar
 scripts/deptest/playermob-old.jar
+scripts/deptest/tradeeverything-old.jar
 scripts/deptest/watut.jar
 scripts/deptest/coroutil.jar
 
