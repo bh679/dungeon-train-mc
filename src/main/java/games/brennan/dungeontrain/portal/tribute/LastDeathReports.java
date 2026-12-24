@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class LastDeathReports {
 
-    /** Bumped with {@code DungeonTrainNet.PROTOCOL_VERSION} whenever the packet layout changes. */
+    /** Bump by hand whenever {@code DeathStatsPacket}'s layout changes: saved reports outlive a build. */
     public static final byte FORMAT = 1;
 
     /** One death: the packet's bytes and the death message as vanilla worded it, third person. */

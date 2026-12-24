@@ -34,8 +34,8 @@ import java.util.List;
  * story lines, and {@link #deathCause} is the second-person death message
  * ("You fell from a high place") shown as the fall-page title — all feed the
  * paginated narrative death screen. {@code deathCause} is empty for the
- * alive-logout snapshot (no death). Any change to this layout must bump
- * {@code DungeonTrainNet.PROTOCOL_VERSION}.</p>
+ * alive-logout snapshot (no death). A change to this layout changes
+ * {@code DungeonTrainNet.PROTOCOL_VERSION} by itself (the build computes it).</p>
  *
  * <p>{@link #side} + {@link #portrait} carry the DEEDS-page portrait subject:
  * {@code side} 0 = none, 1 = befriended (drawn left), 2 = killed (drawn right);
