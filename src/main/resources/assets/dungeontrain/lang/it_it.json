@@ -1824,6 +1824,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train non supporta ancora ufficialmente il multigiocatore. I problemi con il treno verranno risolti nell'aggiornamento ufficiale del multigiocatore.",
   "gui.dungeontrain.bug_response.mp.sent": "La tua segnalazione è stata inviata e ci aiuta ad arrivarci.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_response.crawl": "Strisciare sotto i blocchi bassi del treno è voluto. Non ti piace?",
+  "chat.dungeontrain.bug_response.crawl.link": "Disattiva Striscia sul treno",
   "chat.dungeontrain.bug_report.queued": "Impossibile raggiungere il server. La tua segnalazione di bug è salvata e verrà inviata quando tornerà online.",
   "chat.dungeontrain.bug_report.queued_sent": "La tua segnalazione di bug salvata è stata inviata.",
   "chat.dungeontrain.public_posts.death": "La tua morte al vagone %s è nella nostra storia di %s!",

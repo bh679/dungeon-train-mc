@@ -1776,6 +1776,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train은 아직 멀티플레이를 공식 지원하지 않아요. 열차 관련 문제는 공식 멀티플레이 업데이트에서 고쳐질 거예요.",
   "gui.dungeontrain.bug_response.mp.sent": "신고가 전송되었고, 그날을 앞당기는 데 도움이 돼요.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_response.crawl": "열차의 낮은 블록 아래에서 기어가는 것은 의도된 기능입니다. 원하지 않나요?",
+  "chat.dungeontrain.bug_response.crawl.link": "열차에서 기어가기 끄기",
   "chat.dungeontrain.bug_report.queued": "서버에 연결할 수 없습니다. 버그 신고가 저장되었으며 서버가 다시 온라인이 되면 전송됩니다.",
   "chat.dungeontrain.bug_report.queued_sent": "저장된 버그 신고가 전송되었습니다.",
   "chat.dungeontrain.public_posts.death": "%s번째 객차에서의 당신의 죽음이 우리 %s 스토리에 올라갔어요!",

@@ -1776,6 +1776,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train 目前还未正式支持多人游戏。列车相关的问题会在正式的多人游戏更新中修复。",
   "gui.dungeontrain.bug_response.mp.sent": "你的报告已发送，能帮助我们更快实现这一目标。",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_response.crawl": "在列车上的低矮方块下爬行是特意设计的。不想要？",
+  "chat.dungeontrain.bug_response.crawl.link": "关闭列车爬行",
   "chat.dungeontrain.bug_report.queued": "无法连接服务器。你的错误报告已保存，服务器恢复后会自动发送。",
   "chat.dungeontrain.bug_report.queued_sent": "你保存的错误报告已发送。",
   "chat.dungeontrain.public_posts.death": "你在第 %s 节车厢的死亡上了我们的 %s 快拍！",

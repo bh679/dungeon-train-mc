@@ -2028,6 +2028,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train doesn't officially support multiplayer yet. Issues with the train will be fixed in the official multiplayer update.",
   "gui.dungeontrain.bug_response.mp.sent": "Your report has been sent and helps us get there.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_response.crawl": "Crawling under low blocks on the train is a feature. Don't want it?",
+  "chat.dungeontrain.bug_response.crawl.link": "Turn off Train Crawl",
   "chat.dungeontrain.bug_report.queued": "Couldn't reach the server. Your bug report is saved and will send when it's back online.",
   "chat.dungeontrain.bug_report.queued_sent": "Your saved bug report has been sent.",
   "chat.dungeontrain.public_posts.death": "Your death at carriage %s is on our %s story!",
