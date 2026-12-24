@@ -1,0 +1,18 @@
+{
+  "id": "archive-bot-higher-apples",
+  "version": "0.2793.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Archive Bots take Celestial Bites and Violet Cores",
+  "summary": "Pay for a perk reset with any perk apple. A Celestial Bite counts as 5 Cosmic Apples and a Violet Core as 10.",
+  "highlights": [
+    "If one counts for more than you owe, the Archive Bot keeps the extra for your next reset."
+  ],
+  "pr": 3721,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
