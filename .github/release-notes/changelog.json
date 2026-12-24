@@ -52338,6 +52338,53 @@
       "released": true,
       "released_in": "v0.2789.0",
       "released_at": "2026-12-24T17:05:37Z"
+    },
+    {
+      "id": "camera-photos-into-backpack",
+      "version": "0.2790.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Photos go in your backpack",
+      "summary": "When your inventory is full, a new photo goes into a free backpack slot. With no room at all, it waits at your feet.",
+      "highlights": [],
+      "pr": 3717,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2792.0",
+      "released_at": "2026-12-24T17:31:56Z"
+    },
+    {
+      "id": "fish-fix",
+      "version": "0.2792.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Fish fix",
+      "summary": "Fish have deeper water to swim in.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2792.0",
+      "released_at": "2026-12-24T17:31:56Z"
+    },
+    {
+      "id": "mob-report-logging",
+      "version": "0.2791.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Better logs for bug reports",
+      "summary": "Bug reports about mobs now carry more detail, so they are quicker to track down.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2792.0",
+      "released_at": "2026-12-24T17:31:56Z"
     }
   ]
 }

@@ -31,29 +31,29 @@ class ArchiveResetEventsTest {
 
     @Test
     void freePlayAndEmptyHandsGiveNothing() {
-        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), true, USED, 8));
-        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), false, USED, 0));
-        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), false, USED, -1));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), true, USED, 8, 1));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), false, USED, 0, 1));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), false, USED, -1, 1));
     }
 
     @Test
     void aLockedProgramTakesNoApples() {
-        assertEquals(0, ArchiveResetEvents.applesTaken(ArchiveRecord.EMPTY, false, USED, 8));
+        assertEquals(0, ArchiveResetEvents.applesTaken(ArchiveRecord.EMPTY, false, USED, 8, 1));
     }
 
     @Test
     void anOpenProgramTakesWhatThePriceStillWants() {
-        assertEquals(4, ArchiveResetEvents.applesTaken(open(0), false, USED, 8));
-        assertEquals(3, ArchiveResetEvents.applesTaken(open(0), false, USED, 3));
-        assertEquals(1, ArchiveResetEvents.applesTaken(open(3), false, USED, 8));
-        assertEquals(0, ArchiveResetEvents.applesTaken(open(4), false, USED, 8));
-        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), false, 0, 8));
+        assertEquals(4, ArchiveResetEvents.applesTaken(open(0), false, USED, 8, 1));
+        assertEquals(3, ArchiveResetEvents.applesTaken(open(0), false, USED, 3, 1));
+        assertEquals(1, ArchiveResetEvents.applesTaken(open(3), false, USED, 8, 1));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(4), false, USED, 8, 1));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), false, 0, 8, 1));
     }
 
     @Test
     void aBookedResetTakesNoMoreApples() {
         ArchiveRecord booked = with(new ArchiveResetPrice(1, 0, List.of(), true), ArchiveProgram.RESET_PERKS);
-        assertEquals(0, ArchiveResetEvents.applesTaken(booked, false, USED, 8));
+        assertEquals(0, ArchiveResetEvents.applesTaken(booked, false, USED, 8, 1));
     }
 
     @Test
@@ -66,8 +66,36 @@ class ArchiveResetEventsTest {
 
     @Test
     void aReadyProgramTakesAtLeastOneToUnlock() {
-        assertEquals(1, ArchiveResetEvents.applesTaken(ready(), false, 0, 8));
-        assertEquals(4, ArchiveResetEvents.applesTaken(ready(), false, USED, 8));
-        assertEquals(2, ArchiveResetEvents.applesTaken(ready(), false, USED, 2));
+        assertEquals(1, ArchiveResetEvents.applesTaken(ready(), false, 0, 8, 1));
+        assertEquals(4, ArchiveResetEvents.applesTaken(ready(), false, USED, 8, 1));
+        assertEquals(2, ArchiveResetEvents.applesTaken(ready(), false, USED, 2, 1));
+    }
+
+    @Test
+    void aBiteCountsAsFiveAndACoreAsTen() {
+        assertEquals(1, ArchiveResetEvents.applesTaken(open(0), false, 50, 8, 5), "5 owed: one Bite fits exactly");
+        assertEquals(1, ArchiveResetEvents.applesTaken(open(1), false, USED, 8, 5), "3 owed: one Bite, 2 over");
+        assertEquals(3, ArchiveResetEvents.applesTaken(open(0), false, 120, 4, 5), "12 owed: three of four Bites");
+        assertEquals(2, ArchiveResetEvents.applesTaken(open(0), false, 120, 8, 10), "12 owed: two Cores");
+        assertEquals(1, ArchiveResetEvents.applesTaken(open(0), false, 120, 1, 10), "never more than is held");
+        assertEquals(1, ArchiveResetEvents.applesTaken(open(3), false, USED, 8, 10), "1 owed: one Core, 9 over");
+    }
+
+    @Test
+    void higherApplesAreRefusedWhereCosmicApplesAre() {
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(4), false, USED, 8, 5), "nothing owed");
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(9), false, USED, 8, 10), "already over the price");
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), true, USED, 8, 5), "Free Play never pays");
+        assertEquals(0, ArchiveResetEvents.applesTaken(ArchiveRecord.EMPTY, false, USED, 8, 10), "locked");
+        ArchiveRecord booked = with(new ArchiveResetPrice(1, 0, List.of(), true), ArchiveProgram.RESET_PERKS);
+        assertEquals(0, ArchiveResetEvents.applesTaken(booked, false, USED, 8, 5));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open(0), false, USED, 8, 0), "not a perk apple");
+    }
+
+    @Test
+    void oneHigherAppleUnlocksAReadyProgram() {
+        assertEquals(1, ArchiveResetEvents.applesTaken(ready(), false, 0, 8, 5));
+        assertEquals(1, ArchiveResetEvents.applesTaken(ready(), false, USED, 8, 10));
+        assertEquals(3, ArchiveResetEvents.applesTaken(ready(), false, 120, 8, 5));
     }
 }
