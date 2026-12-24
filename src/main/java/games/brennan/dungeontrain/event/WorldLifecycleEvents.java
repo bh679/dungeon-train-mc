@@ -87,6 +87,12 @@ public final class WorldLifecycleEvents {
             games.brennan.dungeonperks.perks.PerksGate.markTestWorld(overworld);
         }
 
+        // A visit to the tribute room from the main menu: taken and written by the same rule.
+        boolean menuVisit = games.brennan.dungeontrain.portal.tribute.PendingMenuVisit.take();
+        if (newWorld && menuVisit) {
+            games.brennan.dungeontrain.portal.tribute.TributeMenuVisit.arm();
+        }
+
         // Starting dimension is published unconditionally by the World-Type
         // mixin (defaults to OVERWORLD), so it must be committed even when the
         // user did not open the Dungeon Train Options sub-screen — otherwise a

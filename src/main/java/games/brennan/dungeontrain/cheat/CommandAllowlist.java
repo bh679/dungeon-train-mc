@@ -173,7 +173,7 @@ public final class CommandAllowlist {
         "band-earlyout status", "band-spawn-gate status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
         "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
         "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump",
-        "mixin-guards", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
+        "mixin-guards", "fair-play", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
         "event-countdown", "sampler-pool", "mailbox status", "perk list", "apples", "apples report", "carriage-id", "archive-bots status", "hacked info",
         "nap-gate # show", "market status", "market quote", "market box", "market browse",
         "market browse #", "market listing #", "lost-city-templates", "lost-city-templates status",

@@ -1,12 +1,15 @@
 package games.brennan.dungeontrain.archivebot.archive;
 
+import games.brennan.dungeonperks.perks.item.CosmicAppleItem;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.PerkBalances;
 import games.brennan.dungeonperks.perks.PerkPoints;
 import games.brennan.dungeonperks.perks.PerkSpend;
 import games.brennan.dungeonperks.perks.Perks;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
@@ -77,21 +80,29 @@ public final class ArchiveResetEvents {
     }
 
     /**
-     * How many of {@code held}, a stack of plain Cosmic Apples, a bot takes from {@code player}: what the price
-     * still wants, or one when it unlocks the program. 0 when the bot has no use for them.
+     * How many of {@code held}, a stack of perk apples each counting as {@code value} Cosmic Apples, a bot
+     * takes from {@code player}: just enough to cover what the price still wants, or one when it unlocks the
+     * program. The last one may count for more than is owed; the extra stays on the price. 0 when the bot has
+     * no use for them.
      */
-    static int applesTaken(ArchiveRecord record, boolean offRecord, int used, int held) {
-        if (offRecord || held <= 0) return 0;
+    static int applesTaken(ArchiveRecord record, boolean offRecord, int used, int held, int value) {
+        if (offRecord || held <= 0 || value <= 0) return 0;
         boolean open = record.programs().contains(ArchiveProgram.RESET_PERKS);
         boolean ready = ArchiveLadder.state(ArchiveProgram.RESET_PERKS, record.programs()) == ArchiveLadder.State.READY;
         if (!open && !ready) return 0;
         int wanted = record.reset().applesWanted(used);
-        return Math.min(held, open ? wanted : Math.max(1, wanted));
+        int owed = open ? wanted : Math.max(1, wanted);
+        return Math.min(held, (owed + value - 1) / value);
     }
 
     /** {@link #applesTaken} for {@code player} now. */
     static int applesTaken(ServerPlayer player, ArchiveRecord record, ItemStack held) {
-        return applesTaken(record, RunIntegrity.isOffRecord(player), used(player), held.getCount());
+        return applesTaken(record, RunIntegrity.isOffRecord(player), used(player), held.getCount(), appleValue(held));
+    }
+
+    /** How many Cosmic Apples one of {@code held} counts as: the points it gives. 0 for anything else. */
+    static int appleValue(ItemStack held) {
+        return held.getItem() instanceof CosmicAppleItem apple ? Math.max(0, apple.points()) : 0;
     }
 
     /** Cosmic Apples {@code player} still owes for a reset they can pay for; 0 when there is no such reset. */
@@ -109,19 +120,31 @@ public final class ArchiveResetEvents {
      * @return true when the reset was booked
      */
     static boolean book(ServerPlayer player) {
+        if (!canBook(player.isAlive(), TributeRoomVisitSessions.isVisiting(player.getUUID()))) return false;
         ArchiveRecord record = ArchiveStore.read(player.getUUID());
         int used = used(player);
         if (!counts(player, record) || !record.reset().paid(used)) return false;
-        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().withBooked()));
+        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().withBooked(used)));
         PlayerBackupEvents.progressChanged(player);
         LOGGER.info("[DungeonTrain] Archive: {} booked a perk reset for {} Advancement Point(s)",
             player.getScoreboardName(), used);
         return true;
     }
 
-    /** Whether a death carries out a booked reset: only on the record, where the perks it paid for live. */
-    static boolean resetsOnDeath(boolean booked, boolean offRecord) {
-        return booked && !offRecord;
+    /**
+     * Whether a reset can be booked now: only by a living player in play. Its price is counted from the
+     * perks held at that moment, and the death screen and the room it carries on in are where more are bought.
+     */
+    static boolean canBook(boolean alive, boolean inDeathRoom) {
+        return alive && !inDeathRoom;
+    }
+
+    /**
+     * Whether a death carries out a booked reset: only on the record, where the perks it paid for live, and
+     * only while perks are on. With perks off nothing can be cleared, so the booking waits.
+     */
+    static boolean resetsOnDeath(boolean booked, boolean offRecord, boolean perksOn) {
+        return booked && !offRecord && perksOn;
     }
 
     /**
@@ -133,8 +156,12 @@ public final class ArchiveResetEvents {
      */
     static boolean applyBooked(ServerPlayer player) {
         ArchiveRecord record = ArchiveStore.read(player.getUUID());
-        if (!resetsOnDeath(record.reset().booked(), RunIntegrity.isOffRecord(player))) return false;
+        if (!resetsOnDeath(record.reset().booked(), RunIntegrity.isOffRecord(player), PerksGate.isOn())) return false;
         int used = used(player);
+        if (record.reset().coversMoreThanPaid(used)) {
+            LOGGER.warn("[DungeonTrain] Archive: perk reset for {} was booked for {} Advancement Point(s) but {} are used",
+                player.getScoreboardName(), record.reset().bookedFor(), used);
+        }
         PerkPoints.refundAll(player);
         Perks.clearAll(player);
         if (used(player) > 0) {
