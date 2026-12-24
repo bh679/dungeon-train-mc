@@ -1,8 +1,10 @@
 package games.brennan.dungeontrain.logging;
 
 import com.mojang.logging.LogUtils;
+import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.Appender;
+import org.apache.logging.log4j.core.Logger;
 import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.appender.AsyncAppender;
 import org.apache.logging.log4j.core.config.AppenderControl;
@@ -17,7 +19,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Takes Dungeon Train's INFO and DEBUG lines off the server thread while a world runs.
+ * Takes Dungeon Train's INFO and DEBUG lines off the server thread while a world runs, and off the
+ * render thread while the client runs.
  *
  * <p>FML's {@code log4j2.xml} writes and flushes every line on the thread that logged it, so a slow
  * disk stops the game at whichever line comes next: a 2026-12 sweep of player bug logs found three
@@ -28,6 +31,11 @@ import java.util.concurrent.TimeUnit;
  * <p>No line is dropped: if {@value #QUEUE_CAPACITY} are already waiting, the caller waits, as it
  * always did before. {@link AsyncRouteAppender} decides what is queued. During a stall a warning can
  * land in the file above earlier queued lines; the timestamps give the real order.</p>
+ *
+ * <p>The render thread was added after a 2026-12 sweep found four players' clients stopped for about
+ * a second at a time on the same writes ({@code LifeDisqualificationClient}, ride photos, the engine
+ * sound). The same sweep showed installing this had been switching other mods' debug logging on: see
+ * {@link #keepingLevels}.</p>
  */
 public final class AsyncServerLog {
 
@@ -43,6 +51,9 @@ public final class AsyncServerLog {
 
     private static AsyncServerLog installed;
     private static boolean installAttempted;
+    /** Asked for before or after install, so the order of the two starts does not matter. */
+    private static boolean serverWanted;
+    private static boolean clientWanted;
 
     private final AsyncAppender queue;
     private final AsyncRouteAppender route;
@@ -54,16 +65,36 @@ public final class AsyncServerLog {
 
     /** Queue server-thread lines from now on, installing on first use. If that fails, logging stays as it was. */
     public static synchronized void start() {
-        if (!installAttempted) {
+        serverWanted = true;
+        apply();
+    }
+
+    /** Write the server thread's lines directly again. Lines already queued still land. */
+    public static synchronized void stop() {
+        serverWanted = false;
+        apply();
+    }
+
+    /** Queue render-thread lines from now on, installing on first use. If that fails, logging stays as it was. */
+    public static synchronized void startClient() {
+        clientWanted = true;
+        apply();
+    }
+
+    /** Write the render thread's lines directly again. Lines already queued still land. */
+    public static synchronized void stopClient() {
+        clientWanted = false;
+        apply();
+    }
+
+    private static void apply() {
+        if (!installAttempted && (serverWanted || clientWanted)) {
             installAttempted = true;
             installed = installOrNull();
         }
-        if (installed != null) installed.setQueueing(true);
-    }
-
-    /** Write every line directly again. Lines already queued still land. */
-    public static synchronized void stop() {
-        if (installed != null) installed.setQueueing(false);
+        if (installed == null) return;
+        installed.setQueueing(serverWanted);
+        installed.setClientQueueing(clientWanted);
     }
 
     private static AsyncServerLog installOrNull() {
@@ -116,8 +147,33 @@ public final class AsyncServerLog {
         config.addAppender(route);
 
         for (String name : loggerNames) attach(config, name, route);
-        ctx.updateLoggers();
+        keepingLevels(ctx, loggerNames, ctx::updateLoggers);
         return new AsyncServerLog(queue, route);
+    }
+
+    /**
+     * Runs {@code update} (log4j's {@code updateLoggers}), then puts back every other mod's logger
+     * level it changed.
+     *
+     * <p>{@code updateLoggers} resets each logger to the level in the configuration, discarding one
+     * set in code with {@code Logger.setLevel}. JourneyMap caps its logger at INFO that way; without
+     * this, installing the queue turned its DEBUG lines on, each flushed to {@code journeymap.log} on
+     * the render thread: 106 client freezes in one slow-disk player's 2026-12 reports. Our own
+     * loggers are left alone, since picking up the new configuration is the point for them.</p>
+     */
+    static void keepingLevels(LoggerContext ctx, List<String> ownNames, Runnable update) {
+        Map<Logger, Level> before = new HashMap<>();
+        for (Logger logger : ctx.getLoggers()) {
+            if (!isOwn(logger.getName(), ownNames)) before.put(logger, logger.getLevel());
+        }
+        update.run();
+        before.forEach((logger, level) -> {
+            if (logger.getLevel() != level) logger.setLevel(level);
+        });
+    }
+
+    private static boolean isOwn(String loggerName, List<String> ownNames) {
+        return ownNames.stream().anyMatch(own -> loggerName.equals(own) || loggerName.startsWith(own + "."));
     }
 
     private static void attach(Configuration config, String name, AsyncRouteAppender route) {
@@ -137,9 +193,14 @@ public final class AsyncServerLog {
         route.setQueueing(on);
     }
 
+    void setClientQueueing(boolean on) {
+        route.setClientQueueing(on);
+    }
+
     /** Stop queueing and wait up to {@code timeoutMs} for what is queued to be written. */
     void close(long timeoutMs) {
         route.setQueueing(false);
+        route.setClientQueueing(false);
         queue.stop(timeoutMs, TimeUnit.MILLISECONDS);
     }
 }

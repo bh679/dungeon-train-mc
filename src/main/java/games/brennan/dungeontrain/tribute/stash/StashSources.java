@@ -4,7 +4,9 @@ import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.player.LoseAllOnDeath;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
+import games.brennan.dungeontrain.tribute.TributeChestContents;
 import games.brennan.dungeontrain.tribute.TributeChestMenu;
+import games.brennan.dungeontrain.tribute.TributeChests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,9 +51,12 @@ record StashSources(List<Item> items, @Nullable TributeChestMenu tribute) {
         // Dead, what they carried is already on the ground of a world about to go.
         if (player.isAlive()) add(out, Source.ON_YOU, player.getInventory());
         add(out, Source.ENDER_CHEST, player.getEnderChestInventory());
-        TributeChestMenu tribute = mayEmptyTribute(player, visit)
-            ? TributeChestMenu.open(0, player, TributeRoomKeys.keyFor(player.getServer().overworld(), player),
-                TributeChestMenu.Mode.FULL, BlockPos.ZERO)
+        String key = TributeRoomKeys.keyFor(player.getServer().overworld(), player);
+        // A Tribute Chest whose file can't be read right now is left out: shown empty, it would be stored empty.
+        TributeChestContents kept = mayEmptyTribute(player, visit)
+            ? TributeChests.tryLoad(player.getUUID(), key, player.registryAccess()) : null;
+        TributeChestMenu tribute = kept != null
+            ? TributeChestMenu.open(0, player, key, TributeChestMenu.Mode.FULL, BlockPos.ZERO, kept)
             : null;
         if (tribute != null) add(out, Source.TRIBUTE_CHEST, tribute.chest());
         if (visit != null) {

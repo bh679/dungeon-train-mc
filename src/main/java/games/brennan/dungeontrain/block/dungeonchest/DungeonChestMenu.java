@@ -134,10 +134,13 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             DungeonChestStore.Chest.empty(), null, null);
     }
 
-    /** Server side: {@code player}'s chest on {@code profile}, opened at {@code blockEntity}. */
-    static DungeonChestMenu server(int id, Inventory inventory, DungeonChestBlockEntity blockEntity, String profile) {
+    /**
+     * Server side: {@code player}'s chest on {@code profile}, opened at {@code blockEntity}. {@code kept} is
+     * the chest as {@link DungeonChestStore#tryLoad} read it: the caller checks that it could be read at all.
+     */
+    static DungeonChestMenu server(int id, Inventory inventory, DungeonChestBlockEntity blockEntity, String profile,
+                                   DungeonChestStore.Chest kept) {
         Player player = inventory.player;
-        DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.load(player.getUUID(), profile, player.registryAccess());
         DungeonChestMenu menu = new DungeonChestMenu(id, inventory, holding(kept), kept, blockEntity, profile);
         if (player instanceof ServerPlayer sp) menu.startLife(sp);
         if (!kept.spill().isEmpty() && player instanceof ServerPlayer sp) {
@@ -517,11 +520,32 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     @Override
     public void removed(Player player) {
+        if (player instanceof ServerPlayer serverPlayer && profile != null && serverPlayer.hasDisconnected()) {
+            putBackHeld();
+        }
         super.removed(player);
         if (player instanceof ServerPlayer serverPlayer && profile != null) {
             DungeonChestCommit.closed(serverPlayer, this);
             if (blockEntity != null) blockEntity.stopOpen(player);
         }
+    }
+
+    /**
+     * Disconnected with something on the cursor: into the chest, where the saves before this already counted
+     * it ({@link #stageChanges}), not dropped on the floor of a world that may not outlast the run. What the
+     * chest has no room for is still dropped.
+     */
+    private void putBackHeld() {
+        ItemStack held = getCarried();
+        if (held.isEmpty()) return;
+        if (DungeonChestEmeralds.banks(held)) {
+            setEmeralds(emeralds() + DungeonChestEmeralds.worth(held));
+            setCarried(ItemStack.EMPTY);
+            return;
+        }
+        ItemStack rest = held.copy();
+        moveIntoChest(rest);
+        setCarried(rest);
     }
 
     /**
