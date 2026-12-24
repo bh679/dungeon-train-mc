@@ -457,6 +457,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(BookAuthorChatSyncPacket.TYPE, BookAuthorChatSyncPacket.STREAM_CODEC, BookAuthorChatSyncPacket::handle);
         // Whether the player's own pets are safe from them (PetProtectionMirror; OwnPetProtectionEvents).
         registrar.playToServer(PetProtectionSyncPacket.TYPE, PetProtectionSyncPacket.STREAM_CODEC, PetProtectionSyncPacket::handle);
+        // Whether low train blocks may drop the player into a crawl (TrainCrawlMirror; SubLevelPoseFit).
+        registrar.playToServer(TrainCrawlSyncPacket.TYPE, TrainCrawlSyncPacket.STREAM_CODEC, TrainCrawlSyncPacket::handle);
 
         // Community shared-book read history: client → server login sync (+ per-read top-ups) of the
         // player's GLOBAL client-side read set, the fallback source for the loot selector's unread-first

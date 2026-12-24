@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.net.TributeChestAvailabilityPacket;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitCheckpoints;
 import games.brennan.dungeontrain.registry.ModBlocks;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.world.OwnerSave;
@@ -128,6 +129,8 @@ public final class TributeChestMenu extends ChestMenu {
      */
     public static TributeChestMenu open(int id, ServerPlayer player, String key, Mode mode, BlockPos pos,
                                         TributeChestContents contents) {
+        // The chest is read and nothing has moved: a visit's record that could not read it earlier knows it now.
+        TributeVisitCheckpoints.tributeChestRead(player);
         settlePhotos(player, key, contents);
         SimpleContainer chest = new SimpleContainer(TributeChestStore.SIZE);
         for (int slot = 0; slot < TributeChestStore.SIZE; slot++) chest.setItem(slot, contents.get(slot).copy());
@@ -139,6 +142,8 @@ public final class TributeChestMenu extends ChestMenu {
             menu.stored = now;
             return true;
         };
+        menu.oweChest = () -> store(contents, TributeRunLedger.contents(chest))
+            && TributeChests.owe(player.getUUID(), key, contents, player.registryAccess());
         menu.saver = closing -> save(TributeRoomVisitSessions.isVisiting(player.getUUID()), closing,
             () -> MarketSave.now(player), menu.storeChest);
         if (mode == Mode.RUN) menu.startRun(player, key, contents);
@@ -202,8 +207,13 @@ public final class TributeChestMenu extends ChestMenu {
     }
 
     private static boolean store(ServerPlayer player, String key, TributeChestContents contents, List<ItemStack> items) {
+        return store(contents, items) && TributeChests.save(player.getUUID(), key, contents, player.registryAccess());
+    }
+
+    /** Make {@code contents} hold {@code items}. Always true. */
+    private static boolean store(TributeChestContents contents, List<ItemStack> items) {
         for (int slot = 0; slot < TributeChestStore.SIZE; slot++) contents.set(slot, items.get(slot).copy());
-        return TributeChests.save(player.getUUID(), key, contents, player.registryAccess());
+        return true;
     }
 
     /**
@@ -239,6 +249,8 @@ public final class TributeChestMenu extends ChestMenu {
     private Predicate<Boolean> saver = closing -> true;
     /** Answers whether the chest reached disk. */
     private BooleanSupplier storeChest = () -> true;
+    /** Keeps the chest as it stands to be stored later ({@link TributeChests#owe}); answers whether that was written. */
+    private BooleanSupplier oweChest = () -> false;
     /** In {@link Mode#RUN}: count this run's deposits by the chest as it was last stored. */
     private Runnable forgetUnstored = () -> {};
     private boolean dirty;
@@ -270,12 +282,27 @@ public final class TributeChestMenu extends ChestMenu {
         if (ledger != null && player instanceof ServerPlayer sp && sp.hasDisconnected()) putBackHeld();
         super.removed(player);
         flush(true);
-        if (dirty && player instanceof ServerPlayer sp) handBackUnstored(sp);
+        if (dirty && player instanceof ServerPlayer sp) {
+            dirty = !closeUnstored(oweChest, () -> handBackUnstored(sp));
+            if (!dirty) LOGGER.warn("[DungeonTrain] Tribute Chest of {} could not be written as it closed: kept to be stored when its file can be written",
+                sp.getName().getString());
+        }
         OPEN.remove(openKey, this);
     }
 
     /**
-     * Closed, and the chest could not be written: what went in since it was last stored is in no file. Back to
+     * The chest closed without reaching disk. First {@code owe}: the whole chest as it stands is kept for later,
+     * which is right for what went in and what came out, whoever is still here. Only when that fails too is what
+     * went in handed back. True when the chest was kept. Pure ordering seam.
+     */
+    static boolean closeUnstored(BooleanSupplier owe, Runnable handBack) {
+        if (owe.getAsBoolean()) return true;
+        handBack.run();
+        return false;
+    }
+
+    /**
+     * Closed, and the chest could not be written or kept for later: what went in since it was last stored is in no file. Back to
      * the player while they are here to take it; the stored chest never had it, so it can't end up in both.
      */
     private void handBackUnstored(ServerPlayer player) {
