@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "LANGSUNG",
   "gui.dungeontrain.live.name_tag": "%s sedang live",
   "gui.dungeontrain.live.name_tag.chat_off": "%s sedang live, obrolan dinonaktifkan",
+  "gui.dungeontrain.live.typing": "%s sedang mengetik",
+  "gui.dungeontrain.live.typing.unnamed": "Sedang mengetik",
   "gui.dungeontrain.live.countdown": "Siaran dalam",
   "gui.dungeontrain.live.downloading": "Mengambil alat video",
   "gui.dungeontrain.live.stream_settings": "Pengaturan siaran",
@@ -7547,9 +7549,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Buku awal",
   "gui.dungeontrain.archive.reset.confirm": "Atur ulang perk?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Semua perk terkunci. Kamu mendapat kembali semua %s Poin Kemajuan.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Perk kamu diatur ulang saat kamu mati. Saat itu semua perk terkunci dan kamu mendapat kembali semua %s Poin Kemajuan.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Atur ulang",
-  "gui.dungeontrain.archive.reset.done": "Perk diatur ulang",
-  "gui.dungeontrain.archive.reset.done.body": "%s Poin Kemajuan bisa kamu gunakan lagi.",
+  "gui.dungeontrain.archive.reset.done": "Atur ulang dipesan",
+  "gui.dungeontrain.archive.reset.done.body": "Perk kamu diatur ulang saat kamu mati.",
+  "gui.dungeontrain.archive.reset.booked": "Atur ulang sudah dipesan. Terjadi saat kamu mati.",
   "gui.dungeontrain.archive.reads.untitled": "Buku komunitas"
 }

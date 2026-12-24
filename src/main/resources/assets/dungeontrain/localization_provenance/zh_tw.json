@@ -287,6 +287,8 @@
       "gui.dungeontrain.live.badge",
       "gui.dungeontrain.live.name_tag",
       "gui.dungeontrain.live.name_tag.chat_off",
+      "gui.dungeontrain.live.typing",
+      "gui.dungeontrain.live.typing.unnamed",
       "gui.dungeontrain.live.countdown",
       "gui.dungeontrain.live.downloading",
       "gui.dungeontrain.live.stream_settings",
@@ -7581,6 +7583,7 @@
       "gui.dungeontrain.archive.reset.confirm.yes",
       "gui.dungeontrain.archive.reset.done",
       "gui.dungeontrain.archive.reset.done.body",
+      "gui.dungeontrain.archive.reset.booked",
       "gui.dungeontrain.archive.reads.untitled"
     ],
     "adventureitemnames": "*",

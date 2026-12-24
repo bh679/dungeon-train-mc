@@ -154,7 +154,9 @@ public final class TributeVisitRestore {
     /** False when the room could not be written: then nothing else is put back either, and the next login tries again. */
     private static boolean restoreRoom(ServerPlayer player, TributeVisitRecord record) {
         Optional<TributeRoomBlob> room = TributeVisitRoom.restored(record.room(),
-            TributeRoomStore.load(player.getUUID(), record.key()), System.currentTimeMillis());
+            // Under the room's own key: the record's is the player's at its last checkpoint, which a
+            // visit that turned Free Play no longer shares with the room it loaded.
+            TributeRoomStore.load(player.getUUID(), TributeVisitRoom.key(record.room(), record.key())), System.currentTimeMillis());
         return room.isEmpty() || TributeRoomStore.saveAsync(room.get()).join();
     }
 
