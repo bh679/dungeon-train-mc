@@ -1,0 +1,15 @@
+{
+  "id": "open-screen-save-cost",
+  "version": "0.2802.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Smoother chests",
+  "summary": "Fewer short freezes while a chest or trading screen is open.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -242,7 +242,34 @@ public final class TributeTvVisit {
         if (phase == Phase.AWAITING_ROOM) LOGGER.info("[DungeonTrain] tribute room: TV at {}, tubes {}", screenBox, tubes);
         // Not asked for from a death: the server stood us back in a visit that was cut short. There is no
         // recap to show any more, but the tubes still lead out.
-        if (phase == Phase.IDLE) setPhase(Phase.WATCHING);
+        if (phase == Phase.IDLE) {
+            setPhase(Phase.WATCHING);
+            showUnlockMenuOnTv();
+        }
+    }
+
+    /**
+     * A visit with no death before it (from the main menu, or stood back after a crash) has no recap, so
+     * the TV shows the unlock menu, not static. The menu is built on the window and handed straight to the
+     * TV, as {@link #begin} does, and whatever the window showed is put back.
+     */
+    private static void showUnlockMenuOnTv() {
+        if (perksScreen != null || !games.brennan.dungeonperks.perks.PerksGate.isOnClient()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        Screen before = mc.screen;
+        try {
+            PerksScreen.openForDeath(() -> null);
+            if (!(mc.screen instanceof PerksScreen menu)) return;
+            ScreenToTexture picture = new ScreenToTexture(PerksScreen.SKY_BG);
+            picture.attach(menu);
+            texture = picture;
+            perksScreen = menu;
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] tribute room: the unlock menu could not be put on the TV", e);
+        } finally {
+            if (mc.screen != before) mc.setScreen(before);
+        }
     }
 
     /** The server saved the room. Singleplayer owns the run's end from here; a server has placed us already. */
