@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.snapshot;
 
+import games.brennan.dungeontrain.client.crash.CrashRunTracker;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.CinematicCameraController;
 import games.brennan.dungeontrain.client.FramerateThrottle;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -453,18 +455,25 @@ public final class RideSnapshotDirector {
             || games.brennan.dungeontrain.editor.ContainerContentsRoller.isGloomslatePot(broken)) potPending = true;
     }
 
-    @SubscribeEvent
+    /** First, so the crash record is read before {@link CrashRunTracker} writes this run's own. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         // Fresh run: clear any stale in-memory shots and wipe an orphan disk dir left behind by a
         // prior run that didn't log out cleanly (a hard crash). clear() also deletes the run dir.
         RideSnapshotGallery.clear();
         RideSnapshotCapture.disposeTarget();
         reset();
+        // The same run reopened after a crash gets its photos back; the title screen set them aside.
+        String levelId = CrashRunTracker.currentLevelId();
+        RideSnapshotGallery.beginRun(levelId);
+        if (CrashRunTracker.isCrashedRun(levelId)) NapRideSnapshots.adopt(levelId);
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        RideSnapshotGallery.clear();
+        // A crash disconnects too, and its photos are wanted if the run is reopened.
+        if (CrashRunTracker.isCrashing()) RideSnapshotGallery.releaseKeepingFiles();
+        else RideSnapshotGallery.clear();
         RideSnapshotCapture.disposeTarget();
         reset();
     }
