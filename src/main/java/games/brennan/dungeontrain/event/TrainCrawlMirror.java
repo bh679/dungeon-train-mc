@@ -28,7 +28,41 @@ public final class TrainCrawlMirror {
     /** Per-player preference, seeded from the client sync. Absent = on. */
     private static final Map<UUID, Boolean> ENABLED = new ConcurrentHashMap<>();
 
+    /** Where a player's crawl entry stands on the server. */
+    public enum Entry {
+        /** No entry: the pose is picked as it always was. */
+        OFF,
+        /** The client reported it is crawling under a train block: upright poses are refused. */
+        ON,
+        /** The client is upright again; the server follows, then goes back to {@link #OFF}. */
+        RECOVERING
+    }
+
+    /** Players with a crawl entry running or just ended. Absent = {@link Entry#OFF}. */
+    private static final Map<UUID, Entry> ENTRY = new ConcurrentHashMap<>();
+
     private TrainCrawlMirror() {}
+
+    /** The client's crawl entry turned on or off ({@code TrainCrawlEntryPacket}). Server thread. */
+    public static void setEntry(Player player, boolean active) {
+        if (player == null) return;
+        if (active) {
+            ENTRY.put(player.getUUID(), Entry.ON);
+        } else {
+            ENTRY.computeIfPresent(player.getUUID(), (id, was) -> Entry.RECOVERING);
+        }
+    }
+
+    /** Where {@code player}'s crawl entry stands. */
+    public static Entry entry(Player player) {
+        if (player == null) return Entry.OFF;
+        return ENTRY.getOrDefault(player.getUUID(), Entry.OFF);
+    }
+
+    /** The player is upright again after an entry: back to the usual pose pick. */
+    public static void entryRecovered(Player player) {
+        if (player != null) ENTRY.remove(player.getUUID(), Entry.RECOVERING);
+    }
 
     /** Seed / update the mirror from the client's sync packet. Server thread. */
     public static void set(Player player, boolean enabled) {
@@ -46,6 +80,7 @@ public final class TrainCrawlMirror {
     public static void forget(UUID playerId) {
         if (playerId != null) {
             ENABLED.remove(playerId);
+            ENTRY.remove(playerId);
         }
     }
 
@@ -53,5 +88,6 @@ public final class TrainCrawlMirror {
     public static void onServerStopped(ServerStoppedEvent event) {
         // Nothing leaks into the next world: every client re-seeds its state on the next login.
         ENABLED.clear();
+        ENTRY.clear();
     }
 }
