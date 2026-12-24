@@ -1,0 +1,18 @@
+{
+  "id": "jade-bookshelf-titles",
+  "version": "0.2764.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility",
+    "books"
+  ],
+  "title": "Bookshelf titles match the books",
+  "summary": "With Jade installed, the title shown on a chiseled bookshelf is now the book you take from it.",
+  "highlights": [],
+  "pr": 3696,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
