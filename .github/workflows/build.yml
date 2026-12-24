@@ -183,9 +183,10 @@ jobs:
   # handshakes fine and then kicks the client mid-session when the server reads past the end of
   # its buffer (PR #1449). The build computes that string from the packet code
   # (scripts/net/protocol-version.py), so no branch edits it and packet PRs no longer conflict on
-  # it. This job checks every registered payload's file feeds the hash, and that nobody wrote the
-  # version by hand again. The hash also takes in byte-buffer files and the enums packets decode
-  # from other files; what it still cannot see is listed at the top of the script. Pull requests only: the translation step below diffs against the base.
+  # it. Handler bodies and imports are left out, so changing what a packet does on arrival keeps the
+  # version. Byte-buffer files and enums packets decode from other files are hashed too; what is
+  # still unseen is listed at the top of the script. This job checks every registered payload's file feeds the hash, that handlers are still
+  # found, and that nobody wrote the version by hand again. Pull requests only: the translation step below diffs against the base.
   net-checks:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
