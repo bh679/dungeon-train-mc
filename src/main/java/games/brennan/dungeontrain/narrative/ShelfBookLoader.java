@@ -38,7 +38,9 @@ import java.util.function.IntPredicate;
  * <p>Everywhere else a community book is chosen when it reaches a player's inventory, because the
  * choice is per player. A shelf shows each book's title before anyone takes it, so here the choice is
  * made early, for the nearest player, and only <em>shown</em>: the stack stays pending and gains a
- * {@link ShelfPickTag}. Taking it makes it found ({@link PendingBookPicker#resolvePending}).</p>
+ * {@link ShelfPickTag}. Taking it makes it found ({@link PendingBookPicker#resolvePending}). The mod's
+ * own books, which are swapped at take when the player has seen them, get that swap early too
+ * ({@link ShelfRandomBooks}).</p>
  *
  * <h3>When</h3>
  * <ul>
@@ -153,7 +155,7 @@ public final class ShelfBookLoader {
 
     /**
      * Pick the books of one shelf. Returns whether the shelf is finished with: every pending book has
-     * its pick, or the shelf is gone, or it has no pending books at all.
+     * its pick and every built-in book is settled, or the shelf is gone, or it holds neither kind.
      */
     private static boolean fill(MinecraftServer server, ChiseledBookShelfBlockEntity shelf, boolean repick) {
         if (shelf.isRemoved()) return true;
@@ -164,6 +166,10 @@ public final class ShelfBookLoader {
         if (player == null) return false;
 
         Set<Integer> showing = new HashSet<>();
+        // A shelf that comes back offers new books, not the ones it showed last time.
+        Set<Integer> shownLastTime = repick ? shownOn(shelf) : Set.of();
+        Set<String> builtIn = new HashSet<>();
+        long seed = level.getGameTime() ^ shelf.getBlockPos().asLong();
         boolean changed = false;
         boolean complete = true;
         for (int slot = 0; slot < shelf.getContainerSize(); slot++) {
@@ -175,18 +181,27 @@ public final class ShelfBookLoader {
                     showing.add(current.get().id());
                     continue;
                 }
-                if (!SharedBookGate.canDiscover()) continue; // stays a stand-in; nothing to wait for
-                IntPredicate heldBack = id -> showing.contains(id) || isShown(id);
-                Optional<SharedBookPool.PoolBook> chosen = PendingBookPicker.pick(player, stack, heldBack);
+                IntPredicate heldBack = id -> showing.contains(id) || shownLastTime.contains(id) || isShown(id);
+                Optional<SharedBookPool.PoolBook> chosen = SharedBookGate.canDiscover()
+                        ? PendingBookPicker.pick(player, stack, heldBack) : Optional.empty();
                 if (chosen.isEmpty()) {
-                    complete = false;
-                    current.ifPresent(pick -> showing.add(pick.id()));
+                    if (current.isPresent()) {
+                        showing.add(current.get().id()); // keeps the book it shows until a new one can be picked
+                    } else if (repick || !ShelfRandomBooks.isSettled(stack)) {
+                        // No community book to be had: it stays a built-in stand-in, settled like one.
+                        changed |= ShelfRandomBooks.settle(player, stack, builtIn, seed + slot * 0x9E3779B97F4A7C15L);
+                    }
+                    // With discovery on, a book may still come: keep waiting. Off, there is nothing to wait for.
+                    if (SharedBookGate.canDiscover()) complete = false;
                     continue;
                 }
                 PendingBookPicker.writeContent(stack, chosen.get());
                 ShelfPickTag.stamp(stack, ShelfPickTag.Pick.of(chosen.get()));
+                ShelfRandomBooks.clear(stack);
                 showing.add(chosen.get().id());
                 changed = true;
+                LOGGER.debug("[DungeonTrain] ShelfBooks: slot {} at {} shows community book {} (re-pick {})",
+                        slot, shelf.getBlockPos(), chosen.get().id(), repick);
             } else if (LeaderboardBookPendingTag.isPending(stack)) {
                 // The board comes from the stamped seed, so the title is right for everyone. The closing
                 // line is this player's rank; the marker stays, and whoever takes the book gets their own.
@@ -201,6 +216,9 @@ public final class ShelfBookLoader {
                     stack.set(DataComponents.WRITTEN_BOOK_CONTENT, content);
                     changed = true;
                 }
+            } else if (repick || !ShelfRandomBooks.isSettled(stack)) {
+                // One of the mod's own books: swapped now if this player has seen it, not at take.
+                changed |= ShelfRandomBooks.settle(player, stack, builtIn, seed + slot * 0x9E3779B97F4A7C15L);
             }
         }
         SHOWN.put(shelf, showing);
@@ -219,6 +237,7 @@ public final class ShelfBookLoader {
             ItemStack stack = shelf.getItem(slot);
             if (stack.isEmpty() || !stack.is(Items.WRITTEN_BOOK)) continue;
             if (PlayerBookPendingTag.isPending(stack) || LeaderboardBookPendingTag.isPending(stack)) return true;
+            if (RandomBookTag.read(stack).isPresent() && !RandomBookTag.isHeld(stack)) return true;
         }
         return false;
     }

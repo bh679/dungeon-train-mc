@@ -269,6 +269,7 @@ public final class PendingBookPicker {
      */
     static void putBackStandIn(ItemStack stack) {
         ShelfPickTag.clear(stack);
+        ShelfRandomBooks.clear(stack);
         RandomBookFactory.rollFromPool(System.identityHashCode(stack) * 0x9E3779B97F4A7C15L).ifPresent(local -> {
             stack.set(DataComponents.WRITTEN_BOOK_CONTENT, local.get(DataComponents.WRITTEN_BOOK_CONTENT));
             RandomBookTag.read(local).ifPresent(id -> RandomBookTag.stamp(stack, id.basename(), id.variantIndex()));
@@ -295,6 +296,7 @@ public final class PendingBookPicker {
         RandomBookTag.clearIdentity(stack);   // drop stale dt_random_book* keys (incl. any held marker)
         PlayerBookPendingTag.clear(stack);    // resolved — no longer pending
         ShelfPickTag.clear(stack);            // no longer the shelf's to re-pick
+        ShelfRandomBooks.clear(stack);        // nor a settled built-in book
         SharedBookFoundTag.stamp(stack);      // it's now a discovered player book
         SharedBookReadTag.stampId(stack, bookId);
         games.brennan.dungeontrain.narrative.reply.ReplyBooks.stampIfReply(stack, bookId);

@@ -393,6 +393,15 @@ public final class NarrativeBookEvents {
 
         RandomBookTag.RandomBookIdentity id = idOpt.get();
         UUID uuid = player.getUUID();
+        // Off a chiseled bookshelf, already settled for its reader when the shelf loaded: taken as it
+        // is, so the title read off the shelf is the book in hand. See ShelfRandomBooks.
+        if (ShelfRandomBooks.isSettled(stack)) {
+            ShelfRandomBooks.clear(stack);
+            markRandomBookHeld(player, data, id.basename(), id.variantIndex());
+            AchievementEvents.notifyStoryProgress(player);
+            RandomBookTag.markHeld(stack);
+            return;
+        }
         boolean worldSeen = data.hasSeenRandomBook(id.basename(), id.variantIndex());
         boolean playerSeen = GlobalRandomBookProgress.hasSeen(uuid, id.basename(), id.variantIndex());
         if (!worldSeen && !playerSeen) {
