@@ -7,6 +7,8 @@ import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.function.Predicate;
+
 /**
  * Every stack a player can reach right now: their inventory, cursor, ender chest and the menu they have open.
  * Shared by Brennan's verdicts that act on an item in game ({@link HackKeepMarks}, {@link HackRemovals}).
@@ -23,6 +25,20 @@ final class HackReach {
     record Changed(int total, boolean enderChest) {}
 
     private HackReach() {}
+
+    /**
+     * Whether {@code test} holds for any stack {@code player} can reach now. Only looks: {@code test} must not change
+     * the stack, and the ender chest is not opened for writing, so this is the cheap question to ask every second
+     * before {@link #forEach}. Server thread.
+     */
+    static boolean any(ServerPlayer player, Predicate<ItemStack> test) {
+        boolean[] found = {false};
+        all(player, stack -> {
+            if (!found[0]) found[0] = test.test(stack);
+            return 0;
+        });
+        return found[0];
+    }
 
     /** Run {@code action} on everything {@code player} can reach now. Server thread. */
     static Changed forEach(ServerPlayer player, Action action) {

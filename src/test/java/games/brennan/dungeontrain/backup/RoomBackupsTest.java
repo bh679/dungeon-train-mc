@@ -21,6 +21,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -53,7 +58,11 @@ final class RoomBackupsTest {
 
     /** A game just opened on this folder. */
     private RoomBackups make() {
-        return new RoomBackups(() -> rooms, Runnable::run, new RoomBackupLedger(() -> dir.resolve(RoomBackupLedger.FILE)),
+        return make(Runnable::run, Runnable::run);
+    }
+
+    private RoomBackups make(Executor roomIo, Executor worker) {
+        return new RoomBackups(() -> rooms, roomIo, worker, new RoomBackupLedger(() -> dir.resolve(RoomBackupLedger.FILE)),
             () -> relay, hash -> Optional.ofNullable(Map.of(HASH, new byte[] {1, 2, 3}).get(hash)),
             body -> {
                 sent.add(JsonParser.parseString(body).getAsJsonObject());
@@ -213,6 +222,42 @@ final class RoomBackupsTest {
         settle(backups);
         assertEquals(3, sent.size());
         assertEquals(4, sent.get(2).get("items").getAsInt());
+    }
+
+    @Test
+    @DisplayName("backup work that hangs never holds up the room files' thread, and a stop still waits for all of it")
+    void ownThread() throws Exception {
+        ExecutorService io = Executors.newSingleThreadExecutor();
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            RoomBackups b = make(io, worker);
+            join(b);
+            CountDownLatch stuck = new CountDownLatch(1);
+            worker.execute(() -> {
+                try {
+                    stuck.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            room(ID + ".hard.nbt", "hard", 1);
+            b.saved(ID + ".hard.nbt");
+            b.left(OWNER);
+            io.submit(() -> {}).get(5, TimeUnit.SECONDS);
+            assertTrue(sent.isEmpty());
+            stuck.countDown();
+            // A join and a save right before the stop: both are in it.
+            room(ID + ".easy.nbt", "easy", 1);
+            b.consent(OWNER, "AshSeven", false, true);
+            room(ID + ".normal.nbt", "normal", 1);
+            b.saved(ID + ".normal.nbt");
+            b.stopped(WAIT);
+            settle(b);
+            assertEquals(List.of("easy", "hard", "normal"), sent.stream().map(o -> o.get("key").getAsString()).sorted().distinct().toList());
+        } finally {
+            io.shutdownNow();
+            worker.shutdownNow();
+        }
     }
 
     @Test

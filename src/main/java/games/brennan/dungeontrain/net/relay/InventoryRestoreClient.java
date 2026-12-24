@@ -61,8 +61,6 @@ public final class InventoryRestoreClient {
     static final String ACK_PATH = "/restore/ack";
     static final String CLAIM_PATH = "/restore/claim";
     static final String CLAIM_KIND = "restore-claim";
-    /** Seconds before each claim retry (same nonce, so a lost yes comes back the same). */
-    static final long[] CLAIM_RETRY_DELAYS_SECONDS = {3L, 8L};
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
 
     /** Furthest world-X a {@code run} may name: inside the world border with room for the train. */
@@ -75,6 +73,9 @@ public final class InventoryRestoreClient {
             .build();
 
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+
+    static final SignedRelayClaim CLAIM = new SignedRelayClaim("restore", CLAIM_PATH, CLAIM_KIND,
+            REQUEST_TIMEOUT, SignedRelayClaim.RESTORE_RETRY_DELAYS, List.of("id", "nonce", "world"));
 
     private InventoryRestoreClient() {}
 
@@ -176,86 +177,7 @@ public final class InventoryRestoreClient {
         body.addProperty("id", id);
         body.addProperty("nonce", nonce);
         body.addProperty("world", world);
-        try {
-            sendClaim(body, 0, callback);
-        } catch (Throwable t) {
-            LOGGER.info("[DungeonTrain] restore claim failed to start: {}", t.toString());
-            callback.accept(false);
-        }
-    }
-
-    private static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback) {
-        String base = DungeonTrain.relayBaseUrl();
-        UUID player = RequestProof.uuidOf(body.toString());
-        RequestProof.obtain(player, base).thenAccept(proof -> {
-            try {
-                sendClaim(body, attempt, callback, base, player, proof);
-            } catch (Throwable t) {
-                LOGGER.info("[DungeonTrain] restore claim failed to start: {}", t.toString());
-                callback.accept(false);
-            }
-        });
-    }
-
-    /** One attempt. {@code proof} (may be null) goes on a copy: {@code body} is what the answer is checked against. */
-    static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback, String base, UUID player,
-                          SharedCarriageClient.OwnerProof proof) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(base + CLAIM_PATH))
-                .timeout(REQUEST_TIMEOUT)
-                .header("Content-Type", "application/json")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(RequestProof.addTo(body.toString(), proof), java.nio.charset.StandardCharsets.UTF_8))
-                .build();
-        HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
-            boolean yes = false;
-            try {
-                boolean wantsProof = err == null && RequestProof.wantsProof(resp.body());
-                if (wantsProof) RequestProof.refused(player, base, proof);
-                boolean retryable = err != null || wantsProof || resp.statusCode() == 429 || resp.statusCode() >= 500;
-                if (retryable && attempt < CLAIM_RETRY_DELAYS_SECONDS.length) {
-                    java.util.concurrent.CompletableFuture
-                        .delayedExecutor(CLAIM_RETRY_DELAYS_SECONDS[attempt], java.util.concurrent.TimeUnit.SECONDS)
-                        .execute(() -> sendClaim(body, attempt + 1, callback));
-                    return;
-                }
-                yes = err == null && resp.statusCode() / 100 == 2
-                    && claimAccepted(resp.body(), body, System.currentTimeMillis(), null);
-                if (!yes) {
-                    LOGGER.info("[DungeonTrain] restore claim {} refused: {}", body.get("id").getAsString(),
-                        err != null ? err.toString() : "HTTP " + resp.statusCode());
-                }
-            } catch (Throwable t) {
-                LOGGER.info("[DungeonTrain] restore claim answer unreadable: {}", t.toString());
-            }
-            callback.accept(yes);
-        });
-    }
-
-    /**
-     * Whether {@code answer} is a relay-signed yes to the claim in {@code sent}: kind
-     * {@value #CLAIM_KIND}, this player, and the same id, nonce and world. {@code key} null means the
-     * relay's real key (and a dev build's test key). Never throws.
-     */
-    static boolean claimAccepted(String answer, JsonObject sent, long nowMs, PublicKey key) {
-        try {
-            JsonElement root = JsonParser.parseString(answer);
-            if (!root.isJsonObject()) return false;
-            JsonObject o = root.getAsJsonObject();
-            JsonElement first = o.get("first");
-            if (first == null || !first.isJsonPrimitive() || !first.getAsJsonPrimitive().isBoolean() || !first.getAsBoolean()) {
-                return false;
-            }
-            String uuid = sent.get("uuid").getAsString();
-            java.util.Optional<JsonObject> doc = key == null
-                ? SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs)
-                : SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs, key);
-            return doc.isPresent()
-                && SignedRelayDoc.hasString(doc.get(), "id", sent.get("id").getAsString())
-                && SignedRelayDoc.hasString(doc.get(), "nonce", sent.get("nonce").getAsString())
-                && SignedRelayDoc.hasString(doc.get(), "world", sent.get("world").getAsString());
-        } catch (RuntimeException e) {
-            return false;
-        }
+        CLAIM.send(body, callback);
     }
 
     /** What happened to a restore, as reported back to the relay. */

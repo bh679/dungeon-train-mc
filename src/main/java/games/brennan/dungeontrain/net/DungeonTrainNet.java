@@ -28,7 +28,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "272"; // 272: the Ender Chest hints where its old contents went, with the Tribute Chest's items. 271: the band sync carries the carriage width (upside-down exit flip). 270: an AFK pause rolls the train back first (AfkRewindPacket + ack). 269: the Tribute Chest says what carriage items come out without a key. 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
+    public static final String PROTOCOL_VERSION = "274"; // 274: the client says when the X menu is open (building time). 273: an advancement reset starts a new photo set, and the client reports which advancements have older ones. 272: the Ender Chest hints where its old contents went, with the Tribute Chest's items. 271: the band sync carries the carriage width (upside-down exit flip). 270: an AFK pause rolls the train back first (AfkRewindPacket + ack). 269: the Tribute Chest says what carriage items come out without a key. 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
 
     private DungeonTrainNet() {}
 
@@ -218,6 +218,9 @@ public final class DungeonTrainNet {
         // carriage stamp reads (TvSpawnPower).
         registrar.playToServer(TvSpawnPrefPacket.TYPE, TvSpawnPrefPacket.STREAM_CODEC, TvSpawnPrefPacket::handle);
 
+        // The X menu opening and closing: time in it counts as building — see BuildingTimeEvents.
+        registrar.playToServer(EditorMenuOpenPacket.TYPE, EditorMenuOpenPacket.STREAM_CODEC, EditorMenuOpenPacket::handle);
+
         // Mouse movement / clicks inside an open screen, which freeze the camera and so are
         // invisible to the server's own look sampling — see PlayerActivityTracker.
         registrar.playToServer(ClientInputPacket.TYPE, ClientInputPacket.STREAM_CODEC, ClientInputPacket::handle);
@@ -309,6 +312,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(ChallengesLockedPacket.TYPE, ChallengesLockedPacket.STREAM_CODEC, ChallengesLockedPacket::handle);
         registrar.playToClient(EnderChestTributeHintPacket.TYPE, EnderChestTributeHintPacket.STREAM_CODEC, EnderChestTributeHintPacket::handle);
         registrar.playToClient(EarnedPhotoPacket.TYPE, EarnedPhotoPacket.STREAM_CODEC, EarnedPhotoPacket::handle);
+        registrar.playToClient(PhotoSetResetPacket.TYPE, PhotoSetResetPacket.STREAM_CODEC, PhotoSetResetPacket::handle);
         registrar.playToClient(PhotoBiomesPacket.TYPE, PhotoBiomesPacket.STREAM_CODEC, PhotoBiomesPacket::handle);
         registrar.playToClient(RiddenBiomesPacket.TYPE, RiddenBiomesPacket.STREAM_CODEC, RiddenBiomesPacket::handle);
 
@@ -502,6 +506,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(CometShowerPacket.TYPE, CometShowerPacket.STREAM_CODEC, CometShowerPacket::handle);
         // Login: which mobs the client holds photos of, for the shared mob collections. See compat/photo/SharedPhotoCriteria.
         registrar.playToServer(PhotoAlbumReportPacket.TYPE, PhotoAlbumReportPacket.STREAM_CODEC, PhotoAlbumReportPacket::handle);
+        registrar.playToServer(EarlierPhotosPacket.TYPE, EarlierPhotosPacket.STREAM_CODEC, EarlierPhotosPacket::handle);
         // Effects stuck at 00:00 on the client: the server re-sends or removes each. See client/StuckEffectWatcher.
         registrar.playToServer(EffectStatusQueryPacket.TYPE, EffectStatusQueryPacket.STREAM_CODEC, EffectStatusQueryPacket::handle);
         registrar.playToClient(HackPromptPacket.TYPE, HackPromptPacket.STREAM_CODEC, HackPromptPacket::handle);

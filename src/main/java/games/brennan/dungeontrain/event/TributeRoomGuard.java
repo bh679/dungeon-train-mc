@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.event;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.PhotographFrameBlock;
 import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
+import games.brennan.dungeontrain.compat.photo.PhotoFrameBlockPlacer;
 import games.brennan.dungeontrain.item.CosmicAppleEnderChestRefusal;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomGuestBlocks;
@@ -10,6 +11,7 @@ import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomPedestals;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
+import io.github.mortuusars.exposure.world.item.PhotographFrameItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -300,9 +302,28 @@ public final class TributeRoomGuard {
         return passage || readsLectern;
     }
 
-    /** Whether the held item may act on a block in a look-only room: only to place blocks, which the place rules judge. Pure. */
-    static boolean itemUseAllowed(boolean placesBlocks) {
-        return placesBlocks;
+    /**
+     * Whether the held item may act on a block in a look-only room: only to place blocks, which the place rules
+     * judge, a photo frame its owner hangs ({@link #hangsOwnFrame}) among them. Pure.
+     */
+    static boolean itemUseAllowed(boolean placesBlocks, boolean hangsOwnFrame) {
+        return placesBlocks || hangsOwnFrame;
+    }
+
+    /**
+     * Whether a photo frame in hand is the owner's to hang here. Pure. Only one going up as blocks: on a floor, a
+     * ceiling or a wall with no room it would be Exposure's entity, which a live room never saves.
+     */
+    static boolean hangsOwnFrame(boolean isOwner, boolean isFrame, boolean asBlocks) {
+        return isOwner && isFrame && asBlocks;
+    }
+
+    private static boolean hangsOwnFrame(ServerLevel level, ServerPlayer player, TributeRoomRegistry.Standing standing,
+                                         PlayerInteractEvent.RightClickBlock event) {
+        ItemStack held = event.getItemStack();
+        boolean frame = held.getItem() instanceof PhotographFrameItem;
+        return hangsOwnFrame(owns(level, player, standing), frame, frame && event.getFace() != null
+            && PhotoFrameBlockPlacer.hangsAsBlock(level, player, held, event.getPos(), event.getFace()));
     }
 
     /** A door, trapdoor or gate: the way through the room. */
@@ -347,7 +368,7 @@ public final class TributeRoomGuard {
             return;
         }
         boolean block = blockUseAllowed(passage(state), readsLectern(state));
-        boolean item = itemUseAllowed(held.getItem() instanceof BlockItem);
+        boolean item = itemUseAllowed(held.getItem() instanceof BlockItem, hangsOwnFrame(level, player, standing, event));
         if (block && item) return;
         if (!block && !item) {
             event.setCanceled(true);

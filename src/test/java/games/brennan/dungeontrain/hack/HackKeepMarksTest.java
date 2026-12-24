@@ -8,11 +8,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.Unbreakable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,6 +38,10 @@ class HackKeepMarksTest {
         root.put(HackReports.FLAG_TAG, f);
         s.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
         return s;
+    }
+
+    private static HackKeepMarks.Wanted remembered(String key) {
+        return HackKeepMarks.Wanted.of(Map.of(), List.of(new HackKeepMarks.Keep(key, 9)));
     }
 
     @Test
@@ -63,26 +71,26 @@ class HackKeepMarksTest {
     @Test
     @DisplayName("Only the kept item is marked verified, once")
     void marksOnlyTheItem() {
-        HackKeepMarks.Keep keep = new HackKeepMarks.Keep(KEY, 9);
+        HackKeepMarks.Wanted keep = remembered(KEY);
         ItemStack item = flagged(KEY);
         ItemStack other = flagged("ffffffffffffffffffffffffffffffff");
-        assertTrue(HackKeepMarks.markIfMatch(item, keep));
+        assertTrue(HackKeepMarks.markIfMatch(item, keep, new HashSet<>()));
         assertTrue(HackVerified.isVerified(item));
-        assertFalse(HackKeepMarks.markIfMatch(item, keep), "already marked");
-        assertFalse(HackKeepMarks.markIfMatch(other, keep));
+        assertFalse(HackKeepMarks.markIfMatch(item, keep, new HashSet<>()), "already marked");
+        assertFalse(HackKeepMarks.markIfMatch(other, keep, new HashSet<>()));
         assertFalse(HackVerified.isVerified(other));
-        assertFalse(HackKeepMarks.markIfMatch(ItemStack.EMPTY, keep));
+        assertFalse(HackKeepMarks.markIfMatch(ItemStack.EMPTY, keep, new HashSet<>()));
     }
 
     @Test
     @DisplayName("A kept item inside a carried shulker box is marked too")
     void marksInsideBox() {
-        HackKeepMarks.Keep keep = new HackKeepMarks.Keep(KEY, 9);
+        HackKeepMarks.Wanted keep = remembered(KEY);
         ItemStack box = new ItemStack(Items.LIGHT_BLUE_SHULKER_BOX);
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(flagged(KEY))));
         int[] n = {0};
         HackContainerCheck.forEachInside(box, inner -> {
-            if (!HackKeepMarks.markIfMatch(inner, keep)) return false;
+            if (!HackKeepMarks.markIfMatch(inner, keep, new HashSet<>())) return false;
             n[0]++;
             return true;
         }, s -> null);
@@ -120,16 +128,76 @@ class HackKeepMarksTest {
     @Test
     @DisplayName("A standing keep marks its item and what is inside a box, once, and leaves other items alone")
     void standingMarks() {
-        java.util.Map<String, Long> keeps = java.util.Map.of(KEY, 23L);
+        HackKeepMarks.Wanted keeps = HackKeepMarks.Wanted.of(java.util.Map.of(KEY, 23L), List.of());
         ItemStack kept = flagged(KEY);
-        assertEquals(1, HackKeepMarks.markWithInside(kept, keeps));
+        assertEquals(1, HackKeepMarks.markWithInside(kept, keeps, new HashSet<>()));
         assertTrue(HackVerified.isVerified(kept));
-        assertEquals(0, HackKeepMarks.markWithInside(kept, keeps), "already verified");
+        assertEquals(0, HackKeepMarks.markWithInside(kept, keeps, new HashSet<>()), "already verified");
         ItemStack other = flagged("ffffeeeeddddccccbbbbaaaa99998888");
-        assertEquals(0, HackKeepMarks.markWithInside(other, keeps));
+        assertEquals(0, HackKeepMarks.markWithInside(other, keeps, new HashSet<>()));
         assertFalse(HackVerified.isVerified(other));
         ItemStack box = new ItemStack(Items.SHULKER_BOX);
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(flagged(KEY), flagged("ffffeeeeddddccccbbbbaaaa99998888"))));
-        assertEquals(1, HackKeepMarks.markWithInside(box, keeps));
+        assertEquals(1, HackKeepMarks.markWithInside(box, keeps, new HashSet<>()));
+    }
+
+    @Test
+    @DisplayName("An unbreakable item nobody flagged yet is still marked by its id")
+    void marksUnflaggedSignalItem() {
+        ItemStack item = new ItemStack(Items.NETHERITE_CHESTPLATE);
+        item.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+        HackKeepMarks.Wanted keep = remembered(HackReports.incidentKey(item));
+        assertFalse(keep.plain());
+        assertTrue(HackKeepMarks.markIfMatch(item, keep, new HashSet<>()));
+        assertTrue(HackVerified.isVerified(item));
+    }
+
+    @Test
+    @DisplayName("A remembered keep for an item the game never flagged still marks it, beside a standing one")
+    void marksPlainItem() {
+        ItemStack stick = new ItemStack(Items.STICK);
+        String plainKey = HackReports.fingerprint(stick);
+        HackKeepMarks.Wanted keeps = HackKeepMarks.Wanted.of(Map.of(KEY, 23L), List.of(new HackKeepMarks.Keep(plainKey, 9)));
+        assertTrue(keeps.plain());
+        Set<String> marked = new HashSet<>();
+        assertEquals(1, HackKeepMarks.markWithInside(stick, keeps, marked));
+        assertEquals(1, HackKeepMarks.markWithInside(flagged(KEY), keeps, marked));
+        assertEquals(Set.of(plainKey, KEY), marked);
+        assertFalse(HackKeepMarks.isWanted(new ItemStack(Items.APPLE), keeps));
+    }
+
+    @Test
+    @DisplayName("Keeps with hacked ids never hash ordinary items")
+    void hackedKeepsSkipPlainItems() {
+        assertFalse(HackKeepMarks.Wanted.of(Map.of(KEY, 23L), List.of(new HackKeepMarks.Keep(KEY, 9))).plain());
+        assertTrue(HackReports.hackedKey(new ItemStack(Items.STICK)).isEmpty());
+        assertFalse(HackKeepMarks.isWanted(new ItemStack(Items.STICK), remembered(KEY)));
+    }
+
+    @Test
+    @DisplayName("When both name an item the standing keep's incident is written, and the key is reported once")
+    void standingWins() {
+        HackKeepMarks.Wanted keeps = HackKeepMarks.Wanted.of(Map.of(KEY, 23L), List.of(new HackKeepMarks.Keep(KEY, 9)));
+        ItemStack item = flagged(KEY);
+        Set<String> marked = new HashSet<>();
+        assertTrue(HackKeepMarks.markIfMatch(item, keeps, marked));
+        assertEquals(23L, item.get(DataComponents.CUSTOM_DATA).copyTag().getLong(HackVerified.KEY));
+        assertEquals(Set.of(KEY), marked);
+    }
+
+    @Test
+    @DisplayName("Looking finds loose and boxed items, changes nothing, and finds nothing once they are marked")
+    void lookingChangesNothing() {
+        ItemStack loose = flagged(KEY);
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.STICK), flagged(KEY))));
+        for (ItemStack stack : List.of(loose, box)) {
+            ItemStack before = stack.copy();
+            assertTrue(HackKeepMarks.isWanted(stack, remembered(KEY)));
+            assertTrue(ItemStack.matches(before, stack));
+            assertEquals(1, HackKeepMarks.markWithInside(stack, remembered(KEY), new HashSet<>()));
+            assertFalse(HackKeepMarks.isWanted(stack, remembered(KEY)));
+        }
+        assertFalse(HackKeepMarks.isWanted(ItemStack.EMPTY, remembered(KEY)));
     }
 }

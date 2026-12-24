@@ -46,6 +46,9 @@ import java.util.Set;
  * images per world, while DT carries earned advancements across worlds, so the copy here is what lets
  * the photo follow the advancement. Clicking an earned advancement with a photo opens
  * {@link EarnedPhotoScreen}; its tooltip shows a small print ({@link EarnedPhotoThumbnails}). All access is on the client thread.</p>
+ *
+ * <p>An advancement reset puts every photo away as an earlier set and starts a new one ({@link #startNewSet},
+ * {@link EarnedPhotoSets}); the pages of old photos are built in {@link EarnedPhotoPages}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class EarnedPhotos {
@@ -59,7 +62,7 @@ public final class EarnedPhotos {
     private static final int RETRY_TICKS = 20;
 
     /** Where a photo goes: an advancement's own photo ({@code entry} empty), or one entry of its album. */
-    record Slot(ResourceLocation advancement, String entry) {}
+    record Slot(ResourceLocation advancement, String entry, int set) {}
 
     record Pending(String exposureId, ResourceLocation type, int ticksLeft, int nextTry) {}
 
@@ -79,22 +82,54 @@ public final class EarnedPhotos {
         ResourceLocation album = entry == null || entry.isEmpty() ? null : albumOf(advancement);
         if (album != null && EnchiridionAdvancements.isBiomeAlbum(album.getPath())) PHOTOGRAPHED_BIOMES.add(entry);
         if (album != null && EnchiridionAdvancements.isCountAlbum(album.getPath())) countLogged(album.getPath(), entry);
-        PENDING.put(new Slot(advancement, entry == null ? "" : entry),
+        PENDING.put(new Slot(advancement, entry == null ? "" : entry, EarnedPhotoSets.NOW),
                 new Pending(exposureId, type, FETCH_TIMEOUT_TICKS, RETRY_TICKS));
     }
 
-    /** File names kept on disk, read once — {@link #has} runs every frame a tooltip is hovered. */
-    private static java.util.Set<String> kept;
-
-    /** Whether a photo is kept for {@code advancement}. */
-    public static boolean has(ResourceLocation advancement) {
-        return advancement != null && kept().contains(fileName(advancement));
+    /**
+     * The server says this player reset their advancements: put every photo away as an earlier set, with any
+     * still arriving from Exposure to follow it there.
+     */
+    public static void startNewSet() {
+        int set = EarnedPhotoSets.archive(root(), !PENDING.isEmpty());
+        if (set != EarnedPhotoSets.NOW) {
+            Map<Slot, Pending> arriving = new LinkedHashMap<>(PENDING);
+            PENDING.clear();
+            arriving.forEach((slot, p) -> PENDING.put(slot.set() == EarnedPhotoSets.NOW
+                ? new Slot(slot.advancement(), slot.entry(), set) : slot, p));
+        }
+        KEPT.clear();
+        ALBUMS.clear();
+        earlierSets = null;
+        EarnedPhotoThumbnails.forgetAll();
+        PhotoAlbumReportClient.sendEarlier();
     }
 
-    private static java.util.Set<String> kept() {
-        if (kept == null) {
-            java.util.Set<String> names = new java.util.HashSet<>();
-            Path dir = PlayerDataPaths.dir(PlayerDataPaths.USER).resolve(DIR);
+    /** The folder every photo set lives under. */
+    static Path root() {
+        return PlayerDataPaths.dir(PlayerDataPaths.USER).resolve(DIR);
+    }
+
+    /** The earlier sets' numbers, newest first; read once. */
+    static List<Integer> earlierSets() {
+        if (earlierSets == null) earlierSets = EarnedPhotoSets.earlier(root());
+        return earlierSets;
+    }
+
+    private static List<Integer> earlierSets;
+
+    /** File names each set keeps, read once — {@link #has} runs every frame a tooltip is hovered. */
+    private static final Map<Integer, Set<String>> KEPT = new java.util.HashMap<>();
+
+    /** Whether set {@code set} keeps a photo for {@code advancement}. */
+    static boolean has(ResourceLocation advancement, int set) {
+        return advancement != null && kept(set).contains(fileName(advancement));
+    }
+
+    static Set<String> kept(int set) {
+        return KEPT.computeIfAbsent(set, n -> {
+            Set<String> names = new java.util.HashSet<>();
+            Path dir = EarnedPhotoSets.dir(root(), n);
             if (Files.isDirectory(dir)) {
                 try (var files = Files.list(dir)) {
                     files.forEach(f -> names.add(f.getFileName().toString()));
@@ -102,9 +137,8 @@ public final class EarnedPhotos {
                     LOGGER.warn("[DungeonTrain] Couldn't list advancement photos: {}", e.toString());
                 }
             }
-            kept = names;
-        }
-        return kept;
+            return names;
+        });
     }
 
     /** The album {@code advancement} shows, or {@code null} for an advancement with one photo. */
@@ -114,18 +148,29 @@ public final class EarnedPhotos {
         return album == null ? null : ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, album);
     }
 
-    /** {@code advancement}'s album entries, oldest first; empty when it has no album or nothing logged yet. */
+    /** {@code advancement}'s album entries in the current set, oldest first; empty when it has no album or nothing logged yet. */
     public static List<Entry> entries(ResourceLocation advancement) {
-        ResourceLocation album = albumOf(advancement);
-        if (album == null) return List.of();
-        return ALBUMS.computeIfAbsent(album, EarnedPhotos::listAlbum);
+        return entries(advancement, EarnedPhotoSets.NOW);
     }
 
-    /** Album listings, read once each — the tooltip asks every frame it is hovered. */
-    private static final Map<ResourceLocation, List<Entry>> ALBUMS = new java.util.HashMap<>();
+    /** {@code advancement}'s album entries in set {@code set}, oldest first. */
+    static List<Entry> entries(ResourceLocation advancement, int set) {
+        ResourceLocation album = albumOf(advancement);
+        return album == null ? List.of() : albumEntries(album, set);
+    }
 
-    private static List<Entry> listAlbum(ResourceLocation album) {
-        Path dir = albumDir(album);
+    static List<Entry> albumEntries(ResourceLocation album, int set) {
+        return ALBUMS.computeIfAbsent(new AlbumKey(album, set), EarnedPhotos::listAlbum);
+    }
+
+    private record AlbumKey(ResourceLocation album, int set) {}
+
+    /** Album listings, read once each — the tooltip asks every frame it is hovered. */
+    private static final Map<AlbumKey, List<Entry>> ALBUMS = new java.util.HashMap<>();
+
+    private static List<Entry> listAlbum(AlbumKey key) {
+        ResourceLocation album = key.album();
+        Path dir = albumDir(album, key.set());
         if (!Files.isDirectory(dir)) return List.of();
         List<Path> files = new ArrayList<>();
         try (var listing = Files.list(dir)) {
@@ -172,7 +217,7 @@ public final class EarnedPhotos {
     }
 
     /** The album a collection borrows a missing photo from ({@link EnchiridionAdvancements#photoFallbackAlbum}). */
-    private static ResourceLocation fallbackAlbum(ResourceLocation advancement) {
+    static ResourceLocation fallbackAlbum(ResourceLocation advancement) {
         if (advancement == null || !DungeonTrain.MOD_ID.equals(advancement.getNamespace())) return null;
         String path = EnchiridionAdvancements.photoFallbackAlbum(advancement.getPath());
         return path == null ? null : ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, path);
@@ -230,45 +275,52 @@ public final class EarnedPhotos {
         if (n > 0) PHOTO_COUNTS.merge(category, n, Math::max);
     }
 
-    /** The picture for {@code advancement}'s tooltip: its own photo once earned, else the album's latest that counts. */
+    /**
+     * The picture for {@code advancement}'s tooltip: its own photo once earned, else the album's latest that
+     * counts. One with no photo in the current set shows its latest from before a reset, earned or not.
+     */
     public static Path thumbnail(ResourceLocation advancement, AdvancementProgress progress) {
         boolean earned = progress != null && progress.isDone();
-        if (earned && has(advancement)) return file(advancement);
+        if (earned && has(advancement, EarnedPhotoSets.NOW)) return file(advancement, EarnedPhotoSets.NOW);
         List<Entry> album = visibleEntries(advancement, progress);
-        return album.isEmpty() ? null : album.get(album.size() - 1).file();
+        if (!album.isEmpty()) return album.get(album.size() - 1).file();
+        return EarnedPhotoPages.latestEarlier(advancement);
     }
 
     /**
-     * Open what {@code advancement} has kept. A collection always opens its album — every slot it asks
-     * for, photographed or still missing — earned or not; anything else opens its own photo once earned.
-     * Returns whether anything opened.
+     * Open what {@code advancement} has kept: the current set first, then a page for each earlier set holding
+     * any. A collection always opens its album — every slot it asks for, photographed or still missing —
+     * earned or not; anything else opens its own photo once earned. Returns whether anything opened.
+     *
+     * @param earlierAlone open even when only an earlier set has a photo
      */
     public static boolean tryOpen(ResourceLocation advancement, net.minecraft.network.chat.Component title,
-                                  AdvancementProgress progress) {
+                                  AdvancementProgress progress, boolean earlierAlone) {
+        ResourceLocation album = albumOf(advancement);
+        if (album == null) return openOwn(advancement, title, progress, earlierAlone);
+        EarnedPhotoAlbumScreen.Kind kind = EarnedPhotoPages.kindOf(album);
+        List<Entry> slots = albumSlots(advancement, progress, kind);
+        // A count album with nothing kept yet (photos from before albums) falls back to the tier's own photo.
+        if (kind == EarnedPhotoAlbumScreen.Kind.COUNT && slots.isEmpty()
+                && openOwn(advancement, title, progress, false)) return true;
+        List<EarnedPhotoAlbumScreen.Page> pages = EarnedPhotoPages.album(advancement, slots, kind);
+        if (kind == EarnedPhotoAlbumScreen.Kind.COUNT && slots.isEmpty() && pages.size() == 1) return false;
         Minecraft mc = Minecraft.getInstance();
         Screen parent = mc.screen;
-        ResourceLocation album = albumOf(advancement);
-        if (album != null) {
-            EarnedPhotoAlbumScreen.Kind kind = EnchiridionAdvancements.isBiomeAlbum(album.getPath())
-                    ? EarnedPhotoAlbumScreen.Kind.BIOME
-                    : EnchiridionAdvancements.isCountAlbum(album.getPath())
-                            ? EarnedPhotoAlbumScreen.Kind.COUNT : EarnedPhotoAlbumScreen.Kind.ENTITY;
-            List<Entry> slots = albumSlots(advancement, progress, kind);
-            // A count album with nothing kept yet (photos from before albums) falls back to the tier's own photo.
-            if (kind == EarnedPhotoAlbumScreen.Kind.COUNT && slots.isEmpty()) return openOwn(advancement, title, progress);
-            mc.execute(() -> mc.setScreen(new EarnedPhotoAlbumScreen(parent, title, slots, kind)));
-            return true;
-        }
-        return openOwn(advancement, title, progress);
+        mc.execute(() -> mc.setScreen(new EarnedPhotoAlbumScreen(parent, title, pages)));
+        return true;
     }
 
-    /** Open {@code advancement}'s own photo once earned; false when there is none. */
+    /** Open {@code advancement}'s own photo, one page per set that has it; false when there is none. */
     private static boolean openOwn(ResourceLocation advancement, net.minecraft.network.chat.Component title,
-                                   AdvancementProgress progress) {
-        if (progress == null || !progress.isDone() || !has(advancement)) return false;
+                                   AdvancementProgress progress, boolean earlierAlone) {
+        boolean now = progress != null && progress.isDone() && has(advancement, EarnedPhotoSets.NOW);
+        if (!now && !earlierAlone) return false;
+        List<EarnedPhotoScreen.Page> pages = EarnedPhotoPages.own(advancement, now);
+        if (pages.isEmpty()) return false;
         Minecraft mc = Minecraft.getInstance();
         Screen parent = mc.screen;
-        mc.execute(() -> mc.setScreen(new EarnedPhotoScreen(parent, title, file(advancement))));
+        mc.execute(() -> mc.setScreen(new EarnedPhotoScreen(parent, title, pages)));
         return true;
     }
 
@@ -317,7 +369,7 @@ public final class EarnedPhotos {
      * Only the photos kept, in the order they were counted — no empty slots, so a count album never
      * gives away how many photos its hidden tiers ask for.
      */
-    private static List<Entry> countSlots(List<Entry> visible) {
+    static List<Entry> countSlots(List<Entry> visible) {
         List<Entry> out = new ArrayList<>(visible);
         out.sort(java.util.Comparator.comparingInt(e -> EnchiridionAdvancements.countEntryNumber(e.id().getPath())));
         return out;
@@ -447,7 +499,7 @@ public final class EarnedPhotos {
             byte[] png = PhotoPngCodec.encodeArgb(w, h, argb);
             List<Slot> written = new ArrayList<>(slots.size());
             for (Slot slot : slots) {
-                Path target = slot.entry().isEmpty() ? file(slot.advancement()) : entryFile(slot.advancement(), slot.entry());
+                Path target = fileOf(slot);
                 if (target == null) continue;
                 Files.createDirectories(target.getParent());
                 Files.write(target, png);
@@ -464,13 +516,19 @@ public final class EarnedPhotos {
     private static void noteKept(String exposureId, int w, int h, List<Slot> written) {
         for (Slot slot : written) {
             ResourceLocation advancement = slot.advancement();
-            Path target = slot.entry().isEmpty() ? file(advancement) : entryFile(advancement, slot.entry());
-            if (slot.entry().isEmpty()) kept().add(fileName(advancement));
-            else ALBUMS.remove(albumOf(advancement));
+            Path target = fileOf(slot);
+            // A folder made by an album's first photo counts too: the album of old photos lists them.
+            if (slot.entry().isEmpty()) kept(slot.set()).add(fileName(advancement));
+            else {
+                KEPT.remove(slot.set());
+                ALBUMS.remove(new AlbumKey(albumOf(advancement), slot.set()));
+            }
             EarnedPhotoThumbnails.forget(target);
             LOGGER.info("[DungeonTrain] Kept photo {} ({}x{}) for {}{}", exposureId, w, h, advancement,
                     slot.entry().isEmpty() ? "" : " [" + slot.entry() + "]");
         }
+        // One that was still arriving at the reset.
+        if (written.stream().anyMatch(slot -> slot.set() != EarnedPhotoSets.NOW)) PhotoAlbumReportClient.sendEarlier();
     }
 
     /** The paper texture, {@code PAPER_SIZE²} ARGB, from the resource packs; empty when it can't be read. */
@@ -495,8 +553,14 @@ public final class EarnedPhotos {
         return (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
     }
 
-    static Path file(ResourceLocation advancement) {
-        return PlayerDataPaths.dir(PlayerDataPaths.USER).resolve(DIR).resolve(fileName(advancement));
+    /** Where {@code slot}'s photo is kept, or {@code null} for an entry with no album / a bad id. */
+    private static Path fileOf(Slot slot) {
+        return slot.entry().isEmpty() ? file(slot.advancement(), slot.set())
+            : entryFile(slot.advancement(), slot.entry(), slot.set());
+    }
+
+    static Path file(ResourceLocation advancement, int set) {
+        return EarnedPhotoSets.dir(root(), set).resolve(fileName(advancement));
     }
 
     /** {@code dungeontrain:enchiridion/say_cheese} → {@code dungeontrain__enchiridion.say_cheese.png}. */
@@ -505,17 +569,17 @@ public final class EarnedPhotos {
     }
 
     /** The folder an album's entries live in, beside the advancement photos. */
-    static Path albumDir(ResourceLocation album) {
+    static Path albumDir(ResourceLocation album, int set) {
         String name = fileName(album);
-        return PlayerDataPaths.dir(PlayerDataPaths.USER).resolve(DIR).resolve(name.substring(0, name.length() - 4));
+        return EarnedPhotoSets.dir(root(), set).resolve(name.substring(0, name.length() - 4));
     }
 
     /** Where {@code entry} of {@code advancement}'s album is kept, or {@code null} for no album / a bad id. */
-    static Path entryFile(ResourceLocation advancement, String entry) {
+    static Path entryFile(ResourceLocation advancement, String entry, int set) {
         ResourceLocation album = albumOf(advancement);
         ResourceLocation id = ResourceLocation.tryParse(entry);
         if (album == null || id == null) return null;
-        return albumDir(album).resolve(fileName(id));
+        return albumDir(album, set).resolve(fileName(id));
     }
 
     /** The entity or biome id an album file was kept for: the reverse of {@link #fileName}. */

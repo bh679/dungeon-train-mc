@@ -58,8 +58,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *       got, summed over every life. Distinct from both odometers above: it is
  *       ground actually covered down the line, not path length. Feeds the public
  *       "distance covered" leaderboard.</li>
- *   <li>{@code building} — ticks spent AUTHORING rather than riding: time in a
- *       Train Builder world and time up at the sky-editor plots, kept apart and
+ *   <li>{@code building} — ticks spent AUTHORING rather than riding: in a
+ *       Train Builder world and in the train editor, kept apart and
  *       summed for the public "longest building" leaderboard.</li>
  * </ul>
  * All counters accrue across worlds and sessions; switching worlds does
@@ -146,11 +146,11 @@ public final class GlobalPlayerStats {
      * Lifetime time spent AUTHORING content, in server ticks — the one pair of counters here that is
      * not about riding the train.
      *
-     * <p>Split by where the time was spent, deliberately. {@code builderTicks} is time in a
-     * {@code dungeontrain:builder} world (the Train Builder); {@code editorTicks} is time up at the
-     * sky-editor plots in an ordinary world. The public board reports their SUM
-     * ({@link #totalTicks()}) — the two tools are one activity to a reader — but keeping them apart
-     * is what lets a later change treat them differently (an idle cutoff, a per-tool board) without
+     * <p>Split by where the time was spent, deliberately. {@code builderTicks} is building in a
+     * {@code dungeontrain:builder} world (the Train Builder); {@code editorTicks} is building anywhere
+     * else, which is the train editor. {@code BuildingTimeEvents} says what counts. The
+     * public board reports their SUM ({@link #totalTicks()}) — the two tools are one activity to a reader — but keeping them apart
+     * is what lets a later change treat them differently (a per-tool board) without
      * invalidating the history already on disk.</p>
      *
      * <p>Nested for the same reason {@link Damage} and {@link Echoes} are: {@link Data} sits on

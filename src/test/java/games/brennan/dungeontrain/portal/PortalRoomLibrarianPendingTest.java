@@ -26,9 +26,12 @@ class PortalRoomLibrarianPendingTest {
     private static final Vec3i SIZE = new Vec3i(8, 7, 9);
     private static final int MAX = PortalRoomLibrarian.MAX_PENDING_ROOMS;
 
-    /** A room that locks to an author, so {@code register} actually keeps it. */
+    /**
+     * A room that locks to an author, so {@code register} actually keeps it. Its stats weight is 0:
+     * registering a room that rolls stats loads every leaderboard from the live relay.
+     */
     private static PortalRoomBooks locking() {
-        return new PortalRoomBooks(PortalRoomBooks.Kind.MIX, 1, 1, 1, 10, 24);
+        return new PortalRoomBooks(PortalRoomBooks.Kind.MIX, 1, 1, 1, 0, 10, 24);
     }
 
     private static void register(int pairKey) {

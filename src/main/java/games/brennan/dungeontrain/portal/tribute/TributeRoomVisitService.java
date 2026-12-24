@@ -610,10 +610,16 @@ public final class TributeRoomVisitService {
         if (!TributeRoomVisitSessions.isVisiting(player.getUUID())) return;
         MinecraftServer server = player.getServer();
         boolean newWorld = server != null && server.isSingleplayer() && server.isSingleplayerOwner(player.getGameProfile());
-        java.util.concurrent.CompletableFuture<TributeRoomBlob> saving = end(player, !newWorld);
+        java.util.concurrent.CompletableFuture<TributeVisitSave> saving = end(player, !newWorld);
         if (server == null) return;
         int myEpoch = epoch;
+        String who = player.getName().getString();
         saving.whenComplete((saved, error) -> server.execute(() -> {
+            if (error != null || saved != null && saved.failed()) {
+                // They are let go all the same: the visit is already over here, and its room waits in a record
+                // for their next login (TributeVisitCheckpoints#finished).
+                LOGGER.warn("[DungeonTrain] tribute room: {}'s room did not reach disk as their visit ended", who);
+            }
             if (myEpoch != epoch || player.hasDisconnected()) return;
             DungeonTrainNet.sendTo(player, new TributeRoomSavedPacket(newWorld));
         }));
@@ -622,19 +628,19 @@ public final class TributeRoomVisitService {
     /**
      * End {@code player}'s visit: capture the room and queue its save, clear the kit, and
      * ({@code placeOnTrain}) put them on the train. The site is swept a tick later, once they are out of
-     * it. Safe when they are not visiting. Completes, off the server thread, with the room saved, or null.
+     * it. Safe when they are not visiting. Completes, off the server thread, with what became of the save.
      */
-    public static java.util.concurrent.CompletableFuture<TributeRoomBlob> end(ServerPlayer player, boolean placeOnTrain) {
+    public static java.util.concurrent.CompletableFuture<TributeVisitSave> end(ServerPlayer player, boolean placeOnTrain) {
         TributeRoomVisitSessions.Session session = TributeRoomVisitSessions.take(player.getUUID());
-        if (session == null) return java.util.concurrent.CompletableFuture.completedFuture(null);
+        if (session == null) return java.util.concurrent.CompletableFuture.completedFuture(TributeVisitSave.NOTHING);
         MinecraftServer server = player.getServer();
-        if (server == null) return java.util.concurrent.CompletableFuture.completedFuture(null);
+        if (server == null) return java.util.concurrent.CompletableFuture.completedFuture(TributeVisitSave.NOTHING);
         ServerLevel overworld = server.overworld();
         DungeonTrainWorldData worldData = DungeonTrainWorldData.get(overworld);
         CarriageDims dims = worldData.dims();
 
         long t0 = System.nanoTime();
-        java.util.concurrent.CompletableFuture<TributeRoomBlob> saving =
+        java.util.concurrent.CompletableFuture<TributeVisitSave> saving =
             TributeVisitCheckpoints.finished(player, captureAndSave(overworld, player, session));
         long captureMs = TributeRoomStandJob.ms(System.nanoTime() - t0);
         takeBack(player, session.kitGiven());
@@ -723,12 +729,12 @@ public final class TributeRoomVisitService {
 
     /**
      * Capture the room as it stands (server thread: it reads the level) and queue its save (IO thread).
-     * Completes with the room saved, or null when nothing was. The TV must still be there.
+     * Completes with what became of it ({@link TributeVisitSave}). The TV must still be there.
      */
-    static java.util.concurrent.CompletableFuture<TributeRoomBlob> captureAndSave(ServerLevel overworld, ServerPlayer player, TributeRoomVisitSessions.Session session) {
+    static java.util.concurrent.CompletableFuture<TributeVisitSave> captureAndSave(ServerLevel overworld, ServerPlayer player, TributeRoomVisitSessions.Session session) {
         TributeRoomBlob saving = captureRoom(overworld, player, session).orElse(null);
-        if (saving == null) return java.util.concurrent.CompletableFuture.completedFuture(null);
-        return TributeRoomStore.saveAsync(saving).thenApply(ok -> ok ? saving : null);
+        if (saving == null) return java.util.concurrent.CompletableFuture.completedFuture(TributeVisitSave.NOTHING);
+        return TributeRoomStore.saveAsync(saving).thenApply(ok -> TributeVisitSave.of(ok, session.blob(), saving));
     }
 
     /** The room as it stands, as its next save would hold it. Server thread. Empty when its TV is gone or the read fails. */

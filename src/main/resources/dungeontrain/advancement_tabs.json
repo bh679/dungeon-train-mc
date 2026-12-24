@@ -226,6 +226,10 @@
     "dungeontrain:dungeon_train/archive_printed_5": true,
     "dungeontrain:dungeon_train/archive_printed_20": true
   },
+  "startAgainReset": {
+    "dungeontrain:dungeon_train/the_creator_answers": false,
+    "dungeontrain:dungeon_train/all_out_of_secrets": false
+  },
   "visibility": {
     "dungeontrain:enchiridion/cave_painting": "always",
     "dungeontrain:enchiridion/never_dies": "always",

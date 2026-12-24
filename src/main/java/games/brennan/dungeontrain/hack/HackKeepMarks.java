@@ -14,8 +14,11 @@ import com.google.gson.JsonParser;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
@@ -48,6 +51,9 @@ public final class HackKeepMarks {
 
     private static final Map<UUID, Standing> STANDING = new ConcurrentHashMap<>();
 
+    /** Item keys already worked out for a player whose keeps need every item hashed ({@link Wanted#plain}). */
+    private static final Map<UUID, HackKeyMemo> MEMOS = new ConcurrentHashMap<>();
+
     private HackKeepMarks() {}
 
     /**
@@ -63,8 +69,10 @@ public final class HackKeepMarks {
         else STANDING.put(player, new Standing(Map.copyOf(map), until));
     }
 
+    /** The player has left: their standing keeps and remembered item keys go. */
     public static void forgetStanding(UUID player) {
         STANDING.remove(player);
+        MEMOS.remove(player);
     }
 
     /** {@code player}'s standing keeps, fingerprint to incident; empty once lapsed. */
@@ -112,81 +120,115 @@ public final class HackKeepMarks {
     }
 
     /**
-     * Mark every matching item {@code player} can reach now and forget each keep that marked something.
+     * The keeps to look for, item key to incident. {@code plain}: one of them names an item the game never flagged
+     * (a report from its prompt), so every ordinary item has to be hashed to know it. Otherwise only items with a
+     * hacked id can match, and the rest cost nothing. {@code memo}: where a plain search remembers the keys it has
+     * worked out, or null to work each one out every time.
+     */
+    record Wanted(Map<String, Long> incidents, boolean plain, HackKeyMemo memo) {
+
+        /** Standing and remembered keeps together; the relay's standing one wins when both name an item. */
+        static Wanted of(Map<String, Long> standing, List<Keep> remembered) {
+            Map<String, Long> all = new HashMap<>(standing);
+            for (Keep k : remembered) {
+                if (!k.fingerprint().isEmpty()) all.putIfAbsent(k.fingerprint(), k.incidentId());
+            }
+            boolean plain = all.keySet().stream().anyMatch(key -> !HACKED_ID.matcher(key).matches());
+            return new Wanted(Map.copyOf(all), plain, null);
+        }
+
+        /** The same keeps, remembering item keys in {@code memo}. */
+        Wanted remembering(HackKeyMemo memo) {
+            return new Wanted(incidents, plain, memo);
+        }
+
+        boolean isEmpty() {
+            return incidents.isEmpty();
+        }
+
+        /** The key {@code stack} is wanted by, when it is one of these keeps' items and not yet marked. */
+        Optional<String> match(ItemStack stack) {
+            if (stack == null || stack.isEmpty() || HackVerified.isVerified(stack)) return Optional.empty();
+            Optional<String> key = plain ? Optional.of(plainKey(stack)) : HackReports.hackedKey(stack);
+            return key.filter(incidents::containsKey);
+        }
+
+        private String plainKey(ItemStack stack) {
+            return memo == null ? HackReports.incidentKey(stack) : memo.keyOf(stack);
+        }
+    }
+
+    /**
+     * Mark every matching item {@code player} can reach now and forget each remembered keep that marked something.
      * Returns how many stacks were marked. Server thread.
      */
     public static int apply(ServerPlayer player) {
-        return applyStanding(player, System.currentTimeMillis()) + applyRemembered(player);
-    }
-
-    /** Mark every item matching one of {@code player}'s standing keeps, in one pass. Returns how many. */
-    static int applyStanding(ServerPlayer player, long now) {
-        Map<String, Long> keeps = standing(player.getUUID(), now);
-        if (keeps.isEmpty()) return 0;
-        return HackReach.forEach(player, stack -> markWithInside(stack, keeps)).total();
-    }
-
-    private static int applyRemembered(ServerPlayer player) {
-        if (!hasPending(player)) return 0;
-        CompoundTag data = persisted(player);
-        int total = 0;
-        for (Keep keep : read(data)) {
-            int marked = markReachable(player, keep);
-            if (marked > 0) {
-                remove(data, keep.fingerprint());
-                total += marked;
-            }
+        Map<String, Long> standing = standing(player.getUUID(), System.currentTimeMillis());
+        boolean pending = hasPending(player);
+        if (standing.isEmpty() && !pending) return 0;
+        Set<String> marked = new HashSet<>();
+        Wanted wanted = Wanted.of(standing, pending ? read(persisted(player)) : List.of());
+        HackKeyMemo memo = memoFor(player.getUUID(), wanted.plain());
+        int total = markReachable(player, memo == null ? wanted : wanted.remembering(memo), marked);
+        if (memo != null) memo.endPass();
+        if (pending && !marked.isEmpty()) {
+            CompoundTag data = persisted(player);
+            for (String key : marked) remove(data, key);
         }
         return total;
     }
 
+    /** The player's memo while their keeps need every item hashed; none, and the old one dropped, once they don't. */
+    static HackKeyMemo memoFor(UUID player, boolean plain) {
+        if (plain) return MEMOS.computeIfAbsent(player, id -> new HackKeyMemo());
+        MEMOS.remove(player);
+        return null;
+    }
+
     /** Mark {@code keep}'s item in the inventory, cursor, ender chest and open menu. Returns how many. */
     public static int markReachable(ServerPlayer player, Keep keep) {
-        if (keep.fingerprint().isEmpty()) return 0;
-        return HackReach.forEach(player, stack -> markWithInside(stack, keep)).total();
+        return markReachable(player, Wanted.of(Map.of(), List.of(keep)), new HashSet<>());
     }
 
-    /** {@code stack} itself and whatever it holds, against several keeps (fingerprint to incident). */
-    static int markWithInside(ItemStack stack, Map<String, Long> keeps) {
-        if (stack == null || stack.isEmpty()) return 0;
-        int n = markIfMatch(stack, keeps) ? 1 : 0;
-        int[] inside = {0};
+    /** Looks first: the ender chest is only opened for writing when there is something to mark. */
+    private static int markReachable(ServerPlayer player, Wanted wanted, Set<String> marked) {
+        if (wanted.isEmpty() || !HackReach.any(player, stack -> isWanted(stack, wanted))) return 0;
+        return HackReach.forEach(player, stack -> markWithInside(stack, wanted, marked)).total();
+    }
+
+    /** Whether {@code stack} or anything it holds is still to be marked. Changes nothing. */
+    static boolean isWanted(ItemStack stack, Wanted wanted) {
+        if (wanted.match(stack).isPresent()) return true;
+        boolean[] inside = {false};
         HackContainerCheck.forEachInside(stack, inner -> {
-            if (!markIfMatch(inner, keeps)) return false;
-            inside[0]++;
+            if (!inside[0]) inside[0] = wanted.match(inner).isPresent();
+            return false;
+        });
+        return inside[0];
+    }
+
+    /**
+     * Mark {@code stack} itself and whatever it holds (shulker boxes, bundles, backpacks). Returns how many, and
+     * adds the keys that marked something to {@code marked}.
+     */
+    static int markWithInside(ItemStack stack, Wanted wanted, Set<String> marked) {
+        int[] n = {markIfMatch(stack, wanted, marked) ? 1 : 0};
+        HackContainerCheck.forEachInside(stack, inner -> {
+            if (!markIfMatch(inner, wanted, marked)) return false;
+            n[0]++;
             return true;
         });
-        return n + inside[0];
+        return n[0];
     }
 
-    /** Marks {@code stack} verified when it is one of {@code keeps}' items and not yet marked. */
-    static boolean markIfMatch(ItemStack stack, Map<String, Long> keeps) {
-        if (stack == null || stack.isEmpty() || HackVerified.isVerified(stack)) return false;
-        Long incident = keeps.get(HackReports.incidentKey(stack));
-        if (incident == null) return false;
-        HackVerified.mark(stack, incident);
-        return true;
-    }
-
-    /** {@code stack} itself and whatever it holds (shulker boxes, bundles, backpacks). */
-    private static int markWithInside(ItemStack stack, Keep keep) {
-        if (stack == null || stack.isEmpty()) return 0;
-        int n = markIfMatch(stack, keep) ? 1 : 0;
-        int[] inside = {0};
-        HackContainerCheck.forEachInside(stack, inner -> {
-            if (!markIfMatch(inner, keep)) return false;
-            inside[0]++;
-            return true;
+    /** Marks {@code stack} verified when it is a wanted item and not yet marked. */
+    static boolean markIfMatch(ItemStack stack, Wanted wanted, Set<String> marked) {
+        Optional<String> key = wanted.match(stack);
+        key.ifPresent(k -> {
+            HackVerified.mark(stack, wanted.incidents().get(k));
+            marked.add(k);
         });
-        return n + inside[0];
-    }
-
-    /** Marks {@code stack} verified when it is {@code keep}'s item and not yet marked. */
-    public static boolean markIfMatch(ItemStack stack, Keep keep) {
-        if (stack == null || stack.isEmpty() || HackVerified.isVerified(stack)) return false;
-        if (!keep.fingerprint().equals(HackReports.incidentKey(stack))) return false;
-        HackVerified.mark(stack, keep.incidentId());
-        return true;
+        return key.isPresent();
     }
 
     // ---- the remembered list (pure over a CompoundTag) ----

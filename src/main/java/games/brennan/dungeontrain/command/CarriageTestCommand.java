@@ -372,7 +372,8 @@ public final class CarriageTestCommand {
         CarriageDims dims = worldData.dims();
         CarriageGenerationConfig config = worldData.getGenerationConfig();
         CarriageVariant shell = CarriagePlacer.enclosedVariantForIndex(CarriageTestSession.TEST_INDEX,
-            new CarriageGenerationConfig(config.mode(), config.groupSize(), sceneSeed), band.context());
+            new CarriageGenerationConfig(config.mode(), config.groupSize(), sceneSeed), band.context(),
+            games.brennan.dungeontrain.portal.PortalCarriageSelection.portalGroups(overworld, config.groupSize()));
         CarriageContents contents = contentsFor(shell, sceneSeed, band.context());
         CarriageDims shellDims = CarriagePlacer.variantDims(shell, dims);
         int spacing = TrackGenerator.computeSpacing(TrackTestLayout.COLUMN_HEIGHT);

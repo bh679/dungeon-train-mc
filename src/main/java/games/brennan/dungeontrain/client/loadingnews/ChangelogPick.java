@@ -8,12 +8,13 @@ import games.brennan.dungeontrain.config.LoadingChangelogMode;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Which changelog entries one loading screen shows, oldest first. Pure: no Minecraft, unit-tested.
  *
  * @param entries every entry in range, oldest release first, ledger order within a release
- * @param start   the first one to show ({@code ON} resumes where the last loading screen stopped)
+ * @param start   the first one to show: where the last loading screen stopped
  * @param loop    {@code ONLY}: start over after the last one instead of handing back to the stories
  * @param since   the version last played before this one; empty when this is the newest release's
  *                notes shown to a computer with no earlier version on record
@@ -24,15 +25,28 @@ public record ChangelogPick(List<LedgerEntry> entries, int start, boolean loop, 
         entries = List.copyOf(entries);
     }
 
-    /** The entries from {@link #start} on. */
+    /** The entries from {@link #start} on; looping, the ones before it follow. */
     public List<LedgerEntry> shown() {
-        return entries.subList(start, entries.size());
+        List<LedgerEntry> rest = entries.subList(start, entries.size());
+        if (!loop || start == 0) return rest;
+        return Stream.concat(rest.stream(), entries.subList(0, start).stream()).toList();
+    }
+
+    /** The place of {@code shown().get(i)} among all of {@link #entries}, from 1. */
+    public int numberOf(int i) {
+        return (start + i) % entries.size() + 1;
+    }
+
+    /** How many entries have been shown in all, once the first {@code n} of {@link #shown} have. */
+    public int seenAfter(int n) {
+        return Math.min(entries.size(), start + n);
     }
 
     /** What to show, or empty for the stories. */
     public static Optional<ChangelogPick> pick(LoadingChangelogMode mode, ChangelogLedger ledger,
                                                PlayedVersions.State played, FullSemver installed) {
-        if (mode == null || mode == LoadingChangelogMode.OFF || ledger == null || installed == null) {
+        // DEFAULT is resolved to ON or OFF by the caller; unresolved, it is the stories.
+        if (mode == null || mode == LoadingChangelogMode.OFF || mode == LoadingChangelogMode.DEFAULT || ledger == null || installed == null) {
             return Optional.empty();
         }
         Optional<FullSemver> previous = played.previous().filter(installed::isNewerThan);
@@ -44,14 +58,19 @@ public record ChangelogPick(List<LedgerEntry> entries, int start, boolean loop, 
             if (since.isEmpty() || played.seen() >= since.size()) return Optional.empty();
             return Optional.of(new ChangelogPick(since, played.seen(), false, previous));
         }
-        // ONLY: the changes since the last version, or, with none, the newest release's own notes.
+        // ONLY: the changes since the last version, unseen ones first, or, with none, the newest release's own notes.
         if (!since.isEmpty()) {
-            return Optional.of(new ChangelogPick(since, 0, true, previous));
+            return Optional.of(looping(since, played.seen(), previous));
         }
         return ledger.newestReleaseAtOrBefore(installed)
                 .map(ledger::entriesReleasedIn)
                 .filter(list -> !list.isEmpty())
-                .map(list -> new ChangelogPick(list, 0, true, Optional.empty()));
+                .map(list -> looping(list, played.seen(), Optional.empty()));
+    }
+
+    /** From the first unseen entry, or from the top once all have been seen. */
+    private static ChangelogPick looping(List<LedgerEntry> entries, int seen, Optional<FullSemver> since) {
+        return new ChangelogPick(entries, seen < entries.size() ? seen : 0, true, since);
     }
 
     /** One loading-screen line for an entry: its title, then its summary. */

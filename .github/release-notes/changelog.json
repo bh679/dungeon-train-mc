@@ -51188,6 +51188,643 @@
       "released": true,
       "released_in": "v0.2717.0",
       "released_at": "2026-12-23T12:35:21Z"
+    },
+    {
+      "id": "extra-durability-value",
+      "version": "0.2718.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Gear durability rebalanced",
+      "summary": "Max durability on the gear you find, buy and craft climbs more slowly the further you go, and adds less to what gear is worth in trades. More durability is still worth more.",
+      "highlights": [],
+      "pr": 3644,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2718.0",
+      "released_at": "2026-12-23T13:55:56Z"
+    },
+    {
+      "id": "carriage-pick-portal-groups",
+      "version": "0.2720.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "Train code tidy-up",
+      "summary": "Internal tidy-up of how carriages are chosen. Trains are the same as before.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2720.0",
+      "released_at": "2026-12-23T14:19:52Z"
+    },
+    {
+      "id": "fastest-boards-every-finish",
+      "version": "0.2719.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Every finish counts on the fastest boards",
+      "summary": "The Fastest Challenge and Fastest Everything Burrito leaderboards now list every time you make it, not just your best.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2720.0",
+      "released_at": "2026-12-23T14:19:52Z"
+    },
+    {
+      "id": "enchant-max-anvil-limit",
+      "version": "0.2721.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Keep upgrading your best gear",
+      "summary": "Every point in Enchant Max now raises the anvil's Too Expensive limit, starting with the first. Each new level past the maximum doubles it, so gear you've already worked on can keep climbing.",
+      "highlights": [],
+      "pr": 3649,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2721.0",
+      "released_at": "2026-12-23T15:04:59Z"
+    },
+    {
+      "id": "advancement-photo-fix",
+      "version": "0.2727.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Advancement photo fix",
+      "summary": "Photos kept by your advancements are looked after better.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "cold-check-less-work",
+      "version": "0.2724.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance improvement",
+      "summary": "The game does a little less work each tick while you are out in the cold.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "menus-less-work-per-frame",
+      "version": "0.2725.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "ui"
+      ],
+      "title": "Lighter menus",
+      "summary": "Several menus and the Live Eye's status line do a little less work every frame.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z",
+      "pr": 3654
+    },
+    {
+      "id": "mobs-away-from-train-lighter",
+      "version": "0.2726.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "mobs"
+      ],
+      "title": "Lighter mobs",
+      "summary": "Mobs away from the train take a little less work to run.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z",
+      "pr": 3653
+    },
+    {
+      "id": "shared-relay-plumbing",
+      "version": "0.2722.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "Tidier internet requests",
+      "summary": "Behind-the-scenes tidy-up of how the mod talks to its server. Nothing changes in the game.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "tribute-room-build-lag",
+      "version": "0.2723.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Tribute room lag fix",
+      "summary": "Building in a full tribute room on the train makes the game stutter far less.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2727.0",
+      "released_at": "2026-12-23T15:35:34Z"
+    },
+    {
+      "id": "difficulty-chest-wording",
+      "version": "0.2731.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Clearer difficulty messages",
+      "summary": "Changing difficulty now tells you that each one keeps its own Dungeon Chest and Tribute Chest, so you know where your items are.",
+      "highlights": [
+        "The change difficulty pop-up fits small windows in every language."
+      ],
+      "pr": 3656,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "small-performance-fix-dec-23",
+      "version": "0.2728.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "The game does a little less work in the background.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "smoother-play-1223",
+      "version": "0.2729.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother play",
+      "summary": "Fewer small freezes while you play.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "storage-save-tweak",
+      "version": "0.2730.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Save tweak",
+      "summary": "Saving does less work.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2731.0",
+      "released_at": "2026-12-23T16:12:09Z"
+    },
+    {
+      "id": "small-nether-fix",
+      "version": "0.2733.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "world"
+      ],
+      "title": "Nether fix",
+      "summary": "A small fix in the Nether.",
+      "highlights": [],
+      "pr": 3660,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
+    },
+    {
+      "id": "tribute-room-join-lag",
+      "version": "0.2734.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Tribute room lag fix",
+      "summary": "Tribute rooms make the game stutter less as they join the train.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
+    },
+    {
+      "id": "tribute-visit-server-thread",
+      "version": "0.2732.0",
+      "type": "refactor",
+      "tags": [
+        "internal"
+      ],
+      "title": "Behind-the-scenes tidy-up",
+      "summary": "A small tidy-up under the hood. Nothing changes in play.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2734.0",
+      "released_at": "2026-12-23T16:32:56Z"
+    },
+    {
+      "id": "a-new-chest-book",
+      "version": "0.2737.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "A new book to find",
+      "summary": "A new book is hiding in chests along the train.",
+      "highlights": [],
+      "pr": 3665,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "advancement-unlock-late-run",
+      "version": "0.2738.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Advancement fix",
+      "summary": "A few hidden advancements could stop unlocking partway through a run. They now unlock at any point.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "fairer-building-time",
+      "version": "0.2743.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor",
+        "community"
+      ],
+      "title": "Fairer building time board",
+      "summary": "The longest time building leaderboard now counts the time you really spend building, testing your builds and using the editor menu.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "fairer-spear-fights",
+      "version": "0.2741.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs",
+        "balance"
+      ],
+      "title": "Fairer spear fights",
+      "summary": "Only mobs that know how to charge with a spear carry one. Zombies and piglins hold spears a little more often.",
+      "highlights": [],
+      "pr": 3667,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "kept-chests-save-quicker",
+      "version": "0.2736.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Kept chests save quicker",
+      "summary": "Closing, saving and backing up your Dungeon, Tribute and Ender Chests takes less work, most noticeably when they are full of packed shulker boxes.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "rest-needs-distance-from-hostiles",
+      "version": "0.2742.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Resting needs a safe spot",
+      "summary": "Beds and respawn anchors now refuse to work while hostile mobs are within 12 blocks. Clear the area first.",
+      "highlights": [],
+      "pr": 3668,
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "small-performance-fix-dec-23-b",
+      "version": "0.2735.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Another small performance fix",
+      "summary": "The game does a little less work in the background.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2743.0",
+      "released_at": "2026-12-23T17:14:19Z"
+    },
+    {
+      "id": "loading-changelog-remembers",
+      "version": "0.2745.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Loading screen remembers what's new",
+      "summary": "Once you have read every loading screen story twice, the loading screen starts showing what's new in Dungeon Train. It remembers which changes you have seen, so each load carries on with the ones you haven't. Loading Changelog in Options has a new Default choice for this, and you can still pick Off, On or Only.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2746.0",
+      "released_at": "2026-12-23T18:11:22Z"
+    },
+    {
+      "id": "mob-effect-minimum-levels",
+      "version": "0.2746.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Tougher mobs deep down the train",
+      "summary": "You'll meet fewer weak mobs deep into a run. Their potion effects are more reliably strong.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2746.0",
+      "released_at": "2026-12-23T18:11:22Z"
+    },
+    {
+      "id": "mob-regen-soft-cap",
+      "version": "0.2744.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Healing mobs deep down the train",
+      "summary": "Mobs with high levels of Regeneration heal more slowly deep into a run. They still heal faster the further you go.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2746.0",
+      "released_at": "2026-12-23T18:11:22Z"
+    },
+    {
+      "id": "regular-players-stories-read",
+      "version": "0.2750.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Loading stories you already know",
+      "summary": "If you have been playing Dungeon Train a lot, the older loading screen stories now count as read. You get the newest stories first, then the loading screen moves on to what's new in the game.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "save-fix-small",
+      "version": "0.2747.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Save fix",
+      "summary": "A small fix to saving.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "server-memory-departed-players",
+      "version": "0.2748.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "multiplayer"
+      ],
+      "title": "Servers use less memory",
+      "summary": "Servers now hold on to less memory as players come and go.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-fix-2",
+      "version": "0.2749.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room improvement.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-repairs",
+      "version": "0.2752.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Tribute room repairs",
+      "summary": "If something in your tribute room goes wrong, we can now fix just that and leave the rest of the room as it is.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "cascade-reset-push-retry",
+      "version": "0.2751.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Release tooling fix",
+      "summary": "Behind-the-scenes fix to the release tooling. Nothing changes in game.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-fix-3",
+      "version": "0.2753.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room improvement.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "chest-safety-update",
+      "version": "0.2758.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Chest safety improvement",
+      "summary": "A small improvement to how your chests are kept safe.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "client-freezes-slow-drives",
+      "version": "0.2757.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "compatibility"
+      ],
+      "title": "Fewer freezes on slow drives",
+      "summary": "The game no longer stops for a moment on slow drives while you play, and the first TV you see on the train no longer causes a hitch. Smoother with JourneyMap installed too.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3683,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "cosmic-apple-nap-fix",
+      "version": "0.2759.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Cosmic Apple fix",
+      "summary": "Cosmic Apples keep turning up as they should after a nap.",
+      "highlights": [],
+      "pr": 3685,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "performance-fix-small-4",
+      "version": "0.2755.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Small performance fix",
+      "summary": "A small performance improvement.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
+    },
+    {
+      "id": "tribute-room-fix-owner",
+      "version": "0.2756.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room fix.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2759.0",
+      "released_at": "2026-12-24T07:01:44Z"
     }
   ]
 }

@@ -65,11 +65,17 @@ public final class TributeRoomRegistry {
         TributeRoomBlob found = FoundTributeRooms.of(level, pairKey);
         STANDING.put(pairKey, new Standing(pairKey, level.dimension(), room, owner, key, found != null));
         if (!owner.isEmpty()) OWNER_BY_PAIR.put(pairKey, owner);
+        // One of this server's own rooms goes in the world's data as well: this map does not outlive the
+        // server, the remembered room does. A stranger's is already there, as the pair's pick.
+        if (!owner.isEmpty() && found == null) {
+            games.brennan.dungeontrain.world.DungeonTrainWorldData.get(level).rememberTributeRoomOwner(pairKey, owner);
+        }
         // The same owner's room moved on keeps what they placed in it; anything else starts afresh.
         TributeRoomLiveEdits.onRoomChanged(pairKey, owner);
         if (!owner.isEmpty()) {
-            String name = (found != null ? java.util.Optional.of(found) : TributeRoomStore.loadByOwner(owner, key))
-                .map(TributeRoomBlob::ownerName).filter(n -> !n.isBlank()).orElseGet(() -> TributeRoomHeads.nameFor(level, owner));
+            // The name only: reading a full room for it would hold the server up at every stamp.
+            String name = (found != null ? java.util.Optional.of(found.ownerName()) : TributeRoomStore.ownerName(owner, key))
+                .filter(n -> !n.isBlank()).orElseGet(() -> TributeRoomHeads.nameFor(level, owner));
             TributeRoomHeads.dress(level, origin, size, owner, name);
             games.brennan.dungeontrain.compat.vista.TvBlocks.tuneTributeTvs(level, room);
         }
@@ -104,8 +110,29 @@ public final class TributeRoomRegistry {
                                                                          @Nullable games.brennan.dungeontrain.portal.PortalRoomBlob blob) {
         if (blob == null || !blob.owner().isEmpty() || blob.isLeased() || !TributeRooms.TEMPLATE.equals(planned.roomName())) return blob;
         TributeRoomBlob found = FoundTributeRooms.of(level, pairKey);
-        String owner = found != null ? found.owner() : OWNER_BY_PAIR.get(pairKey);
+        String owner = ownerFor(pairKey, found == null ? null : found.owner(),
+            key -> games.brennan.dungeontrain.world.DungeonTrainWorldData.get(level).tributeRoomOwner(key));
         return owner == null ? blob : games.brennan.dungeontrain.portal.PortalRoomBlob.live(blob.snapshot(), owner);
+    }
+
+    /**
+     * Whose room {@code pairKey} stands: the relay room's owner when it stands one, else the owner it stood
+     * this session, else the one {@code saved} holds from before a restart (null when nobody).
+     */
+    @Nullable
+    static String ownerFor(int pairKey, @Nullable String foundOwner, java.util.function.IntFunction<String> saved) {
+        if (foundOwner != null) return foundOwner;
+        String owner = OWNER_BY_PAIR.get(pairKey);
+        if (owner != null) return owner;
+        String kept = saved.apply(pairKey);
+        if (kept == null || kept.isEmpty()) return null;
+        OWNER_BY_PAIR.put(pairKey, kept);
+        return kept;
+    }
+
+    /** Test seam: {@code pairKey} stood {@code owner}'s room this session. */
+    static void noteOwner(int pairKey, String owner) {
+        OWNER_BY_PAIR.put(pairKey, owner);
     }
 
     public static boolean isEmpty() {

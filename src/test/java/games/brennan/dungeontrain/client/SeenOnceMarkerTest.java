@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -66,5 +67,25 @@ class SeenOnceMarkerTest {
         assertFalse(seen.isFirstEver(), "really seen before");
         assertTrue(unseen.isFirstEver(), "only seen in a rehearsal");
         assertFalse(Files.exists(dir.resolve(SeenOnceMarker.PERKS_WORLD_FILE)));
+    }
+
+    @Test
+    void neverSeenIsRememberedForASecond(@TempDir Path dir) throws Exception {
+        AtomicLong clock = new AtomicLong(-5L); // nanoTime may be negative
+        Path file = dir.resolve(SeenOnceMarker.FIRST_APPLE_EATEN_FILE);
+        SeenOnceMarker seen = new SeenOnceMarker(file, clock::get);
+        assertTrue(seen.isFirstEver());
+        Files.writeString(file, "{}"); // put there by something else, such as a restored backup
+        assertTrue(seen.isFirstEver(), "not looked for again yet");
+        clock.addAndGet(SeenOnceMarker.RECHECK_NANOS);
+        assertFalse(seen.isFirstEver());
+    }
+
+    @Test
+    void markingEndsARememberedNeverSeenAtOnce(@TempDir Path dir) {
+        SeenOnceMarker seen = new SeenOnceMarker(dir.resolve(SeenOnceMarker.FIRST_APPLE_EATEN_FILE), () -> 0L);
+        assertTrue(seen.isFirstEver());
+        seen.markSeen();
+        assertFalse(seen.isFirstEver());
     }
 }

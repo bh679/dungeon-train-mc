@@ -14,6 +14,7 @@ import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.event.RunStatsEvents;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
+import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.NapBackupResultPacket;
 import games.brennan.dungeontrain.net.NapSavedPacket;
@@ -89,7 +90,7 @@ public final class NapService {
         MinecraftServer server = player.getServer();
         if (!NapEligibility.runAllowsNap(player) || levelIdOf(server) == null) return Outcome.NONE;
         if (!NapEligibility.spotWorks(player.serverLevel(), spot)) return Outcome.NONE;
-        if (NapEligibility.monstersNearby(player, spot)) return Outcome.MONSTERS;
+        if (NapEligibility.restBlocked(player, spot)) return Outcome.MONSTERS;
         if (NapGuests.othersSaved(player.getServer(), player.getUUID())) return Outcome.GUESTS;
         Offer offer = new Offer(spot.immutable(), night);
         OFFERS.put(player.getUUID(), offer);
@@ -155,6 +156,13 @@ public final class NapService {
         String levelId = levelIdOf(player.getServer());
         if (levelId == null || !NapEligibility.canNap(player, offer.bedPos())) {
             refuse(player, "no longer eligible");
+            return;
+        }
+        // The prompt doesn't pause the game, so a mob may have walked up to the anchor or obelisk since.
+        if (NapEligibility.isAnchorOrObelisk(player.level().getBlockState(offer.bedPos()))
+            && NapEligibility.hostilesNearby(player, offer.bedPos())) {
+            LOGGER.info("[DungeonTrain] Nap for {} refused: hostile mobs nearby", player.getName().getString());
+            player.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
             return;
         }
         if (NapGuests.othersSaved(player.getServer(), player.getUUID())) {
@@ -274,7 +282,18 @@ public final class NapService {
             .withPIdx(spot.carriageOr(
                 games.brennan.dungeontrain.train.TrainCarriageAppender.lastCarriageIndex(player.getUUID())))
             // How they treated PlayerMobs so far, which the echo of this life is made from.
-            .withEchoLife(PlayerMobLifeBridge.exportLife(player));
+            .withEchoLife(PlayerMobLifeBridge.exportLife(player))
+            .withPotApple(potApple(player));
+    }
+
+    /** The player's pot apple clock and apples owed, for the world they wake in; empty when unreadable. */
+    private static CompoundTag potApple(ServerPlayer player) {
+        try {
+            return TimedPotAppleState.get(player.getServer()).exportFor(player.getUUID());
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap: pot apple progress not carried", e);
+            return new CompoundTag();
+        }
     }
 
     /** The train's band place at {@code x} plus the world's reverse-slide state, or null with no layout. */

@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.concurrent.Executor;
 
 /**
  * Which Dungeon Train version this computer last ran, and the one before it, so the loading screen
@@ -21,8 +22,8 @@ import java.util.Optional;
  *
  * <pre>{ "current": "0.2676.0", "previous": "0.2665.0", "seen": 3 }</pre>
  *
- * <p>{@code seen} is how many of those changes have already had their full time on a loading
- * screen, for the {@code ON} mode. A new version moves {@code current} to {@code previous} and
+ * <p>{@code seen} is how many of those changes have already been on a loading screen, so the next
+ * one starts with the first unseen change. A new version moves {@code current} to {@code previous} and
  * starts {@code seen} again from 0.</p>
  *
  * <p>Never throws: an unreadable file reads as a first run and a failed write is logged, keeping the
@@ -34,7 +35,9 @@ public final class PlayedVersions {
     public static final String FILE_NAME = "played-versions.json";
 
     private final Path file;
-    private State state;
+    /** Where {@link #markSeen} saves, so a loading screen never waits for the disk. */
+    private final Executor saver;
+    private volatile State state;
 
     /** What the file holds. {@code previous} is empty on the first version this computer ran. */
     public record State(Optional<FullSemver> current, Optional<FullSemver> previous, int seen) {
@@ -54,7 +57,12 @@ public final class PlayedVersions {
     }
 
     public PlayedVersions(Path file) {
+        this(file, Runnable::run);
+    }
+
+    public PlayedVersions(Path file, Executor saver) {
         this.file = file;
+        this.saver = saver;
     }
 
     /** Records that {@code installed} is running now, and returns the state that leaves. */
@@ -62,7 +70,7 @@ public final class PlayedVersions {
         State next = loaded().onLaunch(installed);
         if (!next.equals(state)) {
             state = next;
-            write(next);
+            save();
         }
         return next;
     }
@@ -76,6 +84,11 @@ public final class PlayedVersions {
         State now = loaded();
         if (seen <= now.seen()) return;
         state = now.withSeen(seen);
+        saver.execute(this::save);
+    }
+
+    /** Writes the newest state, whichever change asked, so saves that overtake each other still end on it. */
+    private synchronized void save() {
         write(state);
     }
 

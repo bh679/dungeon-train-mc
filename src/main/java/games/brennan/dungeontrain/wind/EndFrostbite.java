@@ -15,6 +15,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.primitives.AABBdc;
 
@@ -85,6 +87,8 @@ public final class EndFrostbite {
     private static final int TICKS_PER_SECOND = 20;
     private static final double SIDE_REACH = 1.0;
     private static final double ABOVE_REACH = 4.0;
+    /** Under a full End sky frost lands on every tick, so the block scans of {@link #inTheCold} are shared across a few. */
+    private static final ColdVerdicts COLD = new ColdVerdicts();
 
     private EndFrostbite() {}
 
@@ -176,10 +180,26 @@ public final class EndFrostbite {
         int fx = frostX(cycle, x);
         double rate = frostRate(WindZones.endSkyAt(x), cycle.cycleIndex(fx), blocksIn(cycle, fx), halfLife(cycle),
                 player.getTicksRequiredToFreeze(), leatherPieces(player), SpeedsterPerks.windFactor(player));
-        int frost = frostThisTick(rate, level.getGameTime());
-        if (frost == 0 || !inTheCold(level, player)) return;
+        long now = level.getGameTime();
+        int frost = frostThisTick(rate, now);
+        if (frost == 0 || !recentlyInTheCold(level, player, now)) return;
         int cap = player.getTicksRequiredToFreeze() + OVERSHOOT;
         player.setTicksFrozen(Math.min(cap, player.getTicksFrozen() + frost));
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        COLD.forget(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        COLD.clear();
+    }
+
+    /** {@link #inTheCold}, at most {@link ColdVerdicts#RECHECK_TICKS} ticks old and never from another block. */
+    static boolean recentlyInTheCold(ServerLevel level, ServerPlayer player, long now) {
+        return COLD.get(player.getUUID(), player.blockPosition().asLong(), now, () -> inTheCold(level, player));
     }
 
     /**

@@ -1,0 +1,20 @@
+{
+  "id": "tribute-room-visitor-blocks",
+  "version": "0.2764.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "train"
+  ],
+  "title": "Build in other players' tribute rooms",
+  "summary": "You can now place blocks in a tribute room that isn't yours. They stay for your ride, but only the owner's own blocks are kept in the room.",
+  "highlights": [
+    "You can take your own blocks out again, and so can the room's owner",
+    "Everything that was already in the room stays protected"
+  ],
+  "pr": 3695,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

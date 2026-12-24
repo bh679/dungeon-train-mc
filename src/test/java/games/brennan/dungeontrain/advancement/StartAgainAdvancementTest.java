@@ -68,12 +68,12 @@ final class StartAgainAdvancementTest {
     @Test
     @DisplayName("The wipe clears only the capstone's parts; what never counted towards it stays earned")
     void wipeKeepsNonCapstoneAdvancements() {
-        assertTrue(StartAgainAdvancement.isWiped(ResourceLocation.parse("dungeontrain:dungeon_train/reached_nether"), true));
-        assertTrue(StartAgainAdvancement.isWiped(CompletionistAdvancement.ID, false));
-        assertTrue(StartAgainAdvancement.isWiped(StartAgainAdvancement.ID, false));
-        assertFalse(StartAgainAdvancement.isWiped(ResourceLocation.parse("dungeontrain:secrete_menu/reversed_nether"), false));
-        assertFalse(StartAgainAdvancement.isWiped(ResourceLocation.parse("dungeontrain:editor/root"), false));
-        assertFalse(StartAgainAdvancement.isWiped(ResourceLocation.parse("minecraft:story/mine_stone"), false));
+        assertTrue(StartAgainAdvancement.isWiped(ResourceLocation.parse("dungeontrain:dungeon_train/reached_nether"), true, false));
+        assertTrue(StartAgainAdvancement.isWiped(CompletionistAdvancement.ID, false, false));
+        assertTrue(StartAgainAdvancement.isWiped(StartAgainAdvancement.ID, false, false));
+        assertFalse(StartAgainAdvancement.isWiped(ResourceLocation.parse("dungeontrain:secrete_menu/reversed_nether"), false, false));
+        assertFalse(StartAgainAdvancement.isWiped(ResourceLocation.parse("dungeontrain:editor/root"), false, false));
+        assertFalse(StartAgainAdvancement.isWiped(ResourceLocation.parse("minecraft:story/mine_stone"), false, false));
     }
 
     @Test
@@ -82,12 +82,13 @@ final class StartAgainAdvancementTest {
         for (String path : BandAdvancements.reverseChain(null)) assertKept("secrete_menu/" + path);
         assertKept("secrete_menu/root");
         assertKept("dungeon_train/secrete_menu");
+        assertKept("dungeon_train/all_out_of_secrets");
         ResourceLocation forward = ResourceLocation.parse("dungeontrain:dungeon_train/reached_nether");
-        assertTrue(StartAgainAdvancement.isWiped(forward, CompletionistAdvancement.isRequiredId(forward, java.util.Set.of(), true)));
+        assertTrue(StartAgainAdvancement.isWiped(forward, CompletionistAdvancement.isRequiredId(forward, java.util.Set.of(), true), true));
     }
 
     private static void assertKept(String path) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath("dungeontrain", path);
-        assertFalse(StartAgainAdvancement.isWiped(id, CompletionistAdvancement.isRequiredId(id, java.util.Set.of(), true)), path);
+        assertFalse(StartAgainAdvancement.isWiped(id, CompletionistAdvancement.isRequiredId(id, java.util.Set.of(), true), true), path);
     }
 }

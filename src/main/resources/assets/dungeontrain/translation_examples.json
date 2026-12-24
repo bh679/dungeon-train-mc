@@ -1807,6 +1807,13 @@
         "Hard",
         "Easy"
       ]
+    },
+    "2": {
+      "label": "the difficulty the player was on before the restart",
+      "examples": [
+        "Normal",
+        "Hard"
+      ]
     }
   },
   "chat.dungeontrain.difficulty_queue_cancelled": {
@@ -5366,6 +5373,15 @@
       "examples": [
         "Normal",
         "Hard"
+      ]
+    }
+  },
+  "gui.dungeontrain.difficulty_confirm.loss_server_perks": {
+    "1": {
+      "label": "the difficulty the server switches to at the restart",
+      "examples": [
+        "Hard",
+        "Easy"
       ]
     }
   },
@@ -17019,6 +17035,15 @@
       ]
     }
   },
+  "gui.dungeontrain.earned_photos.page.before_n": {
+    "1": {
+      "label": "which older set of photos this page shows, counted from the first",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
   "gui.dungeontrain.totem_pole.count": {
     "1": {
       "label": "how many kinds of Dungeon Totem have saved the player, out of all of them",
@@ -17401,6 +17426,14 @@
       "label": "a row of clickable platform logos (the Dungeon Train logo for the website, Twitch, YouTube, Kick), shown as small icons, not words",
       "examples": [
         "[Dungeon Train] [Twitch] [YouTube] [Kick]"
+      ]
+    }
+  },
+  "chat.dungeontrain.live.also_on": {
+    "1": {
+      "label": "the clickable TikTok logo, shown as a small icon, not a word",
+      "examples": [
+        "[TikTok]"
       ]
     }
   },
