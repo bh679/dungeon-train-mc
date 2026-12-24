@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.cheat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import games.brennan.dungeontrain.RepoPaths;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,7 +21,7 @@ import org.junit.jupiter.api.Test;
  */
 class OffRecordWorldCallersTest {
 
-    private static final Path MAIN = Path.of("src/main/java/games/brennan/dungeontrain");
+    private static final Path MAIN = RepoPaths.root().resolve("src/main/java/games/brennan/dungeontrain");
 
     private static final String DIRECT = "PerksGate.isTestWorld()";
 
