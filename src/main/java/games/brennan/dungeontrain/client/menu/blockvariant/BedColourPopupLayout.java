@@ -15,6 +15,9 @@ import java.util.List;
  * <p>A 4×4 grid of dye swatches in {@link DyeColor} id order: section {@code r}, option {@code c}
  * is colour {@code r * 4 + c}. A click switches that colour on or off; the last one left on stays
  * on. The renderer paints each button in its dye's colour ({@link #swatchColour}).</p>
+ *
+ * <p>A white cushion row's popup is the same grid with one more row under it: the stage's accent and
+ * second accent ({@link #STAGE_SECTION}), painted in the editor stage's own colours.</p>
  */
 final class BedColourPopupLayout {
 
@@ -23,29 +26,63 @@ final class BedColourPopupLayout {
 
     private BedColourPopupLayout() {}
 
-    /** The grid's rows, top to bottom; only the first carries the label. Buttons have no text. */
-    static List<GrowthPopupLayout.Row> rows(double panelW, double halfH) {
+    /** Section of the stage row a cushion's popup adds under the grid. */
+    static final int STAGE_SECTION = ROWS;
+
+    /** Stage colours on the stage row: the accent, then the second accent. */
+    static final int STAGE_OPTIONS = 2;
+
+    /**
+     * The grid's rows, top to bottom; the first carries the label. Grid buttons have no text. With
+     * {@code stage} (a cushion row) a last row holds the two stage colours.
+     */
+    static List<GrowthPopupLayout.Row> rows(double panelW, double halfH, boolean stage) {
         double left = Math.max(-panelW / 2.0 + GrowthPopupLayout.PAD, -GrowthPopupLayout.POPUP_WIDTH / 2.0);
         double base = halfH + 2 * GrowthPopupLayout.PAD;
-        List<GrowthPopupLayout.Row> rows = new ArrayList<>(ROWS);
-        for (int r = 0; r < ROWS; r++) {
-            String[] buttons = new String[COLUMNS];
+        int total = ROWS + (stage ? 1 : 0);
+        List<GrowthPopupLayout.Row> rows = new ArrayList<>(total);
+        for (int r = 0; r < total; r++) {
+            boolean stageRow = r == STAGE_SECTION;
+            String[] buttons = new String[stageRow ? STAGE_OPTIONS : COLUMNS];
             java.util.Arrays.fill(buttons, "");
-            double bottom = base + (ROWS - 1 - r) * GrowthPopupLayout.ROW_HEIGHT;
-            rows.add(new GrowthPopupLayout.Row(r, r == 0 ? MenuLang.t("block_variant.bed_colours") : "",
+            double bottom = base + (total - 1 - r) * GrowthPopupLayout.ROW_HEIGHT;
+            String label = r == 0 ? MenuLang.t("block_variant.bed_colours")
+                : stageRow ? MenuLang.t("block_variant.cushion_stage") : "";
+            rows.add(new GrowthPopupLayout.Row(r, label,
                 buttons, -1, left, left + GrowthPopupLayout.POPUP_WIDTH,
                 bottom, bottom + GrowthPopupLayout.ROW_HEIGHT));
         }
         return rows;
     }
 
-    /** The colour a grid button stands for. */
+    /** True for the stage row of a cushion's popup. */
+    static boolean isStageSection(int section) {
+        return section == STAGE_SECTION;
+    }
+
+    /**
+     * The dye stage colour {@code index} is for the editor's effective stage, read off what the
+     * matching stage glass resolves to; null with no stage in scope.
+     */
+    @org.jetbrains.annotations.Nullable
+    static DyeColor stageColour(int index) {
+        String glass = games.brennan.dungeontrain.client.menu.ClientStagePalette.resolved(
+            "stage_glass_" + games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.GLASS_ROLES.get(index));
+        if (glass == null) return null;
+        String path = glass.substring(glass.indexOf(':') + 1);
+        String suffix = "_stained_glass";
+        if (!path.endsWith(suffix)) return null;
+        return DyeColor.byName(path.substring(0, path.length() - suffix.length()), null);
+    }
+
+    /** The colour a grid button stands for (not the stage row). */
     static DyeColor colour(int section, int option) {
         return DyeColor.byId(section * COLUMNS + option);
     }
 
     /** Whether the grid button is one of the row's enabled colours. */
     static boolean isSelected(VariantBedColours colours, GrowthPopupLayout.Row row, int option) {
+        if (isStageSection(row.section())) return colours.hasStage(option);
         return colours.has(colour(row.section(), option));
     }
 
@@ -63,6 +100,9 @@ final class BedColourPopupLayout {
 
     /** Row pill label: the colour's name when one is on (White by default), else {@code N col}. */
     static String shortLabel(VariantBedColours colours) {
+        if (colours.count() == 1 && colours.colours().isEmpty()) {
+            return MenuLang.t("block_variant.cushion_stage_n", colours.hasStage(0) ? 1 : 2);
+        }
         if (colours.count() == 1) {
             return Component.translatable("color.minecraft." + colours.colours().get(0).getSerializedName()).getString();
         }

@@ -8,6 +8,7 @@
     "dungeontrain/textures/block/forced_air",
     "dungeontrain/textures/item/stage_door",
     "dungeontrain/textures/item/trackstage_door",
+    "dungeontrain/textures/item/stage_cushion_",
     "dungeontrain/textures/gui/builder/",
     "dungeontrain/textures/gui/sprites/icon/(flip|offset|quick_|bake|apply|test_|default_train|duplicate|group|reroll)"
   ]

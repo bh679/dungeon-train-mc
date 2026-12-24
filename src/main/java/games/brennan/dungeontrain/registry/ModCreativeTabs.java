@@ -230,6 +230,9 @@ public final class ModCreativeTabs {
                 for (var item : games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.items()) {
                     byName.put(item.getId().getPath(), item.get());
                 }
+                // The Stage Cushions are plain items (a cushion is an entity), listed with the furniture.
+                byName.put(ModItems.STAGE_CUSHION_PRIMARY.getId().getPath(), ModItems.STAGE_CUSHION_PRIMARY.get());
+                byName.put(ModItems.STAGE_CUSHION_SECONDARY.getId().getPath(), ModItems.STAGE_CUSHION_SECONDARY.get());
                 // Exactly the layout's items: CreativeStageBlocksLayoutMixin pads the rows only when
                 // the count matches, so anything extra here collapses the whole tab.
                 for (String name : games.brennan.dungeontrain.block.stage.StageBlocksTabLayout.names()) {

@@ -103,6 +103,11 @@ public final class VariantBlockInteractions {
             newVariant = captureVariant(event, level, player, blockItem, held, clicked);
         } else if (held.getItem() instanceof SpawnEggItem egg) {
             newVariant = captureMobVariant(egg, held, player);
+        } else if (held.getItem() instanceof games.brennan.dungeontrain.item.StageCushionItem stageCushion) {
+            newVariant = VariantCushions.stageRow(stageCushion.accentIndex());
+        } else if (VariantCushions.itemColour(BuiltInRegistries.ITEM.getKey(held.getItem())) != null) {
+            // A cushion is an entity with no spawn egg: its own item adds the row.
+            newVariant = VariantCushions.row(VariantCushions.itemColour(BuiltInRegistries.ITEM.getKey(held.getItem())));
         } else if (held.is(net.minecraft.world.item.Items.PAINTING)) {
             newVariant = capturePaintingVariant(event, level, held);
         } else {

@@ -49,6 +49,18 @@ public final class ModItems {
         () -> new VariantClipboardItem(new Item.Properties().stacksTo(1))
     );
 
+    /** Stage Cushion (Primary): adds a cushion row in the stage's accent colour to a variant cell. */
+    public static final DeferredItem<Item> STAGE_CUSHION_PRIMARY = ITEMS.register(
+        games.brennan.dungeontrain.item.StageCushionItem.NAMES.get(0),
+        () -> new games.brennan.dungeontrain.item.StageCushionItem(new Item.Properties(), 0)
+    );
+
+    /** Stage Cushion (Secondary): the same, in the stage's second accent colour. */
+    public static final DeferredItem<Item> STAGE_CUSHION_SECONDARY = ITEMS.register(
+        games.brennan.dungeontrain.item.StageCushionItem.NAMES.get(1),
+        () -> new games.brennan.dungeontrain.item.StageCushionItem(new Item.Properties(), 1)
+    );
+
     /**
      * Editor-only placeholder. Never appears in survival inventories — at
      * chest spawn time {@code ContainerContentsRoller.rollItemStack}
