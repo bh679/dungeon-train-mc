@@ -7,11 +7,12 @@
     "ui"
   ],
   "title": "Archive Bot perk reset waits until you die",
-  "summary": "Resetting your perks at an Archive Bot no longer takes them away in the middle of a run. The reset is booked, you keep every perk for the rest of that life, and when you die your perks lock and all your Advancement Points come back to spend.",
+  "summary": "A perk reset at an Archive Bot is now booked for your next death. You keep every perk for the rest of that life, and when you die your perks lock and all your Advancement Points come back to spend.",
   "highlights": [
-    "The bot now says the reset happens when you die, before and after you confirm",
+    "The bot says the reset happens when you die, before and after you confirm",
     "Once a reset is booked the bot asks for nothing more"
   ],
+  "pr": 3701,
   "date": "2026-12-24",
   "released": false,
   "released_in": null,
