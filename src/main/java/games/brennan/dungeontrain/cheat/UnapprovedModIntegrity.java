@@ -41,7 +41,8 @@ import java.util.Set;
  *
  * <p><b>Coverage:</b> in single-player the integrated server shares the JVM with the client, so
  * {@link ModList} sees <em>all</em> mods including client-only ones — the primary case. On a
- * dedicated server, {@link ModList} sees only server-side mods (same limitation as the blacklist).</p>
+ * dedicated server, {@link ModList} sees only server-side mods; each guest's own mods are reported
+ * by their game and judged for them alone by {@link ClientModIntegrity}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class UnapprovedModIntegrity {
@@ -210,6 +211,9 @@ public final class UnapprovedModIntegrity {
      */
     public static void rejudge() {
         if (!serverRunning) return;
+        // Guests' reported mods are judged against the same lists (dedicated servers).
+        var live = server;
+        if (live != null) live.execute(() -> ClientModIntegrity.rejudgeAll(live));
         List<String> before = unverified;
         List<String> after = scanFiles();
         if (!before.equals(after)) {
