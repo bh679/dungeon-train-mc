@@ -52121,6 +52121,55 @@
       "released": true,
       "released_in": "v0.2776.0",
       "released_at": "2026-12-24T09:34:48Z"
+    },
+    {
+      "id": "stream-typing-bar",
+      "version": "0.2777.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Typing shows on stream",
+      "summary": "While a streamer types, viewers see that they are typing. What they type still stays private.",
+      "highlights": [],
+      "pr": 3703,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2779.0",
+      "released_at": "2026-12-24T10:01:19Z"
+    },
+    {
+      "id": "tidier-editor-loot-list",
+      "version": "0.2778.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Tidier loot list in the editor",
+      "summary": "The editor's loot list no longer shows a few loot tables made for specific rooms. Those rooms still give the same loot.",
+      "highlights": [],
+      "pr": 3704,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2779.0",
+      "released_at": "2026-12-24T10:01:19Z"
+    },
+    {
+      "id": "tribute-room-key-at-visit-start",
+      "version": "0.2779.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "Your tribute room saves more reliably.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2779.0",
+      "released_at": "2026-12-24T10:01:19Z"
     }
   ]
 }
