@@ -1,0 +1,16 @@
+{
+  "id": "lag-logs-cpu-wait",
+  "version": "0.2762.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Lag reports say more",
+  "summary": "Lag reports now show whether a slow moment came from the computer being busy, so the cause can be found faster.",
+  "highlights": [],
+  "pr": 3690,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
