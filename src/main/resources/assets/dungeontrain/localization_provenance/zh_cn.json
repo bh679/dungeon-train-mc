@@ -985,6 +985,7 @@
       "gui.dungeontrain.death.leave",
       "gui.dungeontrain.death.exit",
       "gui.dungeontrain.tribute_room.main_menu",
+      "gui.dungeontrain.tribute_room.menu_button",
       "gui.dungeontrain.tribute_room.no_signing",
       "gui.dungeontrain.abandon_confirm.title",
       "gui.dungeontrain.abandon_confirm.line1",
