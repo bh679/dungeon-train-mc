@@ -7568,9 +7568,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "시작 책",
   "gui.dungeontrain.archive.reset.confirm": "특성을 초기화할까요?",
-  "gui.dungeontrain.archive.reset.confirm.body": "모든 특성이 죽을 때까지 잠깁니다. 발전 과제 포인트 %s점을 모두 돌려받아 그때 쓸 수 있습니다. 이번 생에 먹은 우주 사과의 포인트는 사라집니다.",
+  "gui.dungeontrain.archive.reset.confirm.body": "특성은 죽을 때 초기화됩니다. 그때 모든 특성이 잠기고 발전 과제 포인트 %s점을 모두 돌려받습니다.",
   "gui.dungeontrain.archive.reset.confirm.yes": "초기화",
-  "gui.dungeontrain.archive.reset.done": "특성 초기화 완료",
-  "gui.dungeontrain.archive.reset.done.body": "발전 과제 포인트 %s점은 죽었을 때 쓸 수 있습니다.",
+  "gui.dungeontrain.archive.reset.done": "초기화 예약됨",
+  "gui.dungeontrain.archive.reset.done.body": "특성은 죽을 때 초기화됩니다.",
+  "gui.dungeontrain.archive.reset.booked": "초기화가 예약되어 있습니다. 죽을 때 실행됩니다.",
   "gui.dungeontrain.archive.reads.untitled": "커뮤니티 책"
 }

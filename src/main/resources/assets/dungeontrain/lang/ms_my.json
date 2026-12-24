@@ -7568,9 +7568,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Buku permulaan",
   "gui.dungeontrain.archive.reset.confirm": "Set semula perk?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Semua perk dikunci sehingga anda mati. Anda dapat semula kesemua %s Mata Kemajuan untuk dibelanjakan ketika itu. Mata daripada Epal Kosmik yang anda makan dalam hayat ini akan hilang.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Perk anda ditetapkan semula apabila anda mati. Ketika itu semua perk dikunci dan anda dapat semula kesemua %s Mata Kemajuan.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Set semula",
-  "gui.dungeontrain.archive.reset.done": "Perk ditetapkan semula",
-  "gui.dungeontrain.archive.reset.done.body": "%s Mata Kemajuan boleh dibelanjakan apabila anda mati.",
+  "gui.dungeontrain.archive.reset.done": "Set semula ditempah",
+  "gui.dungeontrain.archive.reset.done.body": "Perk anda ditetapkan semula apabila anda mati.",
+  "gui.dungeontrain.archive.reset.booked": "Set semula telah ditempah. Ia berlaku apabila anda mati.",
   "gui.dungeontrain.archive.reads.untitled": "Buku komuniti"
 }

@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArchiveResetEventsTest {
 
@@ -46,6 +48,20 @@ class ArchiveResetEventsTest {
         assertEquals(1, ArchiveResetEvents.applesTaken(open(3), false, USED, 8));
         assertEquals(0, ArchiveResetEvents.applesTaken(open(4), false, USED, 8));
         assertEquals(0, ArchiveResetEvents.applesTaken(open(0), false, 0, 8));
+    }
+
+    @Test
+    void aBookedResetTakesNoMoreApples() {
+        ArchiveRecord booked = with(new ArchiveResetPrice(1, 0, List.of(), true), ArchiveProgram.RESET_PERKS);
+        assertEquals(0, ArchiveResetEvents.applesTaken(booked, false, USED, 8));
+    }
+
+    @Test
+    void onlyADeathOnTheRecordCarriesOutABookedReset() {
+        assertTrue(ArchiveResetEvents.resetsOnDeath(true, false));
+        assertFalse(ArchiveResetEvents.resetsOnDeath(true, true), "Free Play keeps its own perks: the booking waits");
+        assertFalse(ArchiveResetEvents.resetsOnDeath(false, false));
+        assertFalse(ArchiveResetEvents.resetsOnDeath(false, true));
     }
 
     @Test

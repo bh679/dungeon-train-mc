@@ -45,8 +45,8 @@ final class ArchiveResetView {
         String used = ArchiveCanvas.tr(K + "used", r.used());
         float us = c.fitScale(used, 0.7f, (int) (w * 0.42f));
         c.text(used, x + w - c.width(used, us), y + 3, us, ArchiveCanvas.MID);
-        if (r.offRecord() || r.used() <= 0) {
-            String why = ArchiveCanvas.tr(K + (r.offRecord() ? "free_play" : "none"));
+        if (r.offRecord() || r.booked() || r.used() <= 0) {
+            String why = ArchiveCanvas.tr(K + (r.offRecord() ? "free_play" : r.booked() ? "booked" : "none"));
             c.wrapped(why, x + 4, y + h / 2 - 8, 0.85f, w - 8, 3, ArchiveCanvas.MID);
             return;
         }

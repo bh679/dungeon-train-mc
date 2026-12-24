@@ -7568,9 +7568,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "はじまりの本",
   "gui.dungeontrain.archive.reset.confirm": "パークをリセットしますか？",
-  "gui.dungeontrain.archive.reset.confirm.body": "すべてのパークは死ぬまでロックされます。進捗ポイント%sはすべて戻り、そのときに使えます。この人生で食べた宇宙のリンゴのポイントは失われます。",
+  "gui.dungeontrain.archive.reset.confirm.body": "パークは死んだときにリセットされます。そのときすべてのパークがロックされ、進捗ポイント%sがすべて戻ります。",
   "gui.dungeontrain.archive.reset.confirm.yes": "リセット",
-  "gui.dungeontrain.archive.reset.done": "パークをリセットしました",
-  "gui.dungeontrain.archive.reset.done.body": "進捗ポイント%sは死んだときに使えます。",
+  "gui.dungeontrain.archive.reset.done": "リセットを予約しました",
+  "gui.dungeontrain.archive.reset.done.body": "パークは死んだときにリセットされます。",
+  "gui.dungeontrain.archive.reset.booked": "リセットを予約済みです。死んだときに実行されます。",
   "gui.dungeontrain.archive.reads.untitled": "コミュニティの本"
 }

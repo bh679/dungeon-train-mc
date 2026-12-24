@@ -7568,9 +7568,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "หนังสือเริ่มต้น",
   "gui.dungeontrain.archive.reset.confirm": "รีเซ็ตพลังพิเศษหรือไม่?",
-  "gui.dungeontrain.archive.reset.confirm.body": "พลังพิเศษทั้งหมดจะถูกล็อกจนกว่าเจ้าจะตาย เจ้าจะได้แต้มความก้าวหน้าคืนทั้งหมด %s แต้มไว้ใช้ตอนนั้น แต้มจากแอปเปิลจักรวาลที่เจ้ากินในชีวิตนี้จะหายไป",
+  "gui.dungeontrain.archive.reset.confirm.body": "พลังพิเศษของเจ้าจะรีเซ็ตเมื่อเจ้าตาย ตอนนั้นพลังพิเศษทั้งหมดจะถูกล็อก และเจ้าจะได้แต้มความก้าวหน้าคืนทั้งหมด %s แต้ม",
   "gui.dungeontrain.archive.reset.confirm.yes": "รีเซ็ต",
-  "gui.dungeontrain.archive.reset.done": "รีเซ็ตพลังพิเศษแล้ว",
-  "gui.dungeontrain.archive.reset.done.body": "เจ้าใช้แต้มความก้าวหน้า %s แต้มได้เมื่อเจ้าตาย",
+  "gui.dungeontrain.archive.reset.done": "จองการรีเซ็ตแล้ว",
+  "gui.dungeontrain.archive.reset.done.body": "พลังพิเศษของเจ้าจะรีเซ็ตเมื่อเจ้าตาย",
+  "gui.dungeontrain.archive.reset.booked": "มีการรีเซ็ตที่จองไว้ จะเกิดขึ้นเมื่อเจ้าตาย",
   "gui.dungeontrain.archive.reads.untitled": "หนังสือจากชุมชน"
 }

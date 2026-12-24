@@ -7568,9 +7568,10 @@
   "gui.dungeontrain.archive.reset.item.note": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5f7f09a4635b17d8"},
   "gui.dungeontrain.archive.reset.item.start": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "007a1249ed784210"},
   "gui.dungeontrain.archive.reset.confirm": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "87ea3b99c8448e19"},
-  "gui.dungeontrain.archive.reset.confirm.body": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "343d5973c6ea727f"},
+  "gui.dungeontrain.archive.reset.confirm.body": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "05250e28c8f892a5"},
   "gui.dungeontrain.archive.reset.confirm.yes": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "daee7606b339f3c3"},
-  "gui.dungeontrain.archive.reset.done": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b3e73dcf8f4ef67b"},
-  "gui.dungeontrain.archive.reset.done.body": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "6e676d578eb75098"},
+  "gui.dungeontrain.archive.reset.done": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "3f168b7fe304c7ea"},
+  "gui.dungeontrain.archive.reset.done.body": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "d9b34b01c7a55106"},
+  "gui.dungeontrain.archive.reset.booked": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "55e209a0b2938541"},
   "gui.dungeontrain.archive.reads.untitled": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2715df3b1cf49cc8"}
 }

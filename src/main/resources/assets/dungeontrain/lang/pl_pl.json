@@ -7720,9 +7720,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Księga początkowa",
   "gui.dungeontrain.archive.reset.confirm": "Zresetować perki?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Wszystkie perki będą zablokowane aż do śmierci. Odzyskasz wszystkie punkty postępu (%s) i wydasz je dopiero wtedy. Punkty z kosmicznych jabłek zjedzonych w tym życiu przepadną.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Twoje perki zresetują się, gdy zginiesz. Wtedy wszystkie zostaną zablokowane, a ty odzyskasz wszystkie punkty postępu (%s).",
   "gui.dungeontrain.archive.reset.confirm.yes": "Zresetuj",
-  "gui.dungeontrain.archive.reset.done": "Perki zresetowane",
-  "gui.dungeontrain.archive.reset.done.body": "Punkty postępu do wydania po śmierci: %s.",
+  "gui.dungeontrain.archive.reset.done": "Reset zarezerwowany",
+  "gui.dungeontrain.archive.reset.done.body": "Twoje perki zresetują się, gdy zginiesz.",
+  "gui.dungeontrain.archive.reset.booked": "Reset jest zarezerwowany. Nastąpi, gdy zginiesz.",
   "gui.dungeontrain.archive.reads.untitled": "Książka społeczności"
 }

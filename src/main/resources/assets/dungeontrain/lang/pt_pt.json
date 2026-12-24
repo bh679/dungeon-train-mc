@@ -7644,9 +7644,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Livro inicial",
   "gui.dungeontrain.archive.reset.confirm": "Repor vantagens?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Todas as vantagens ficam bloqueadas até morreres. Recuperas todos os %s pontos de progresso para gastar nessa altura. Os pontos das maçãs cósmicas que comeste nesta vida perdem-se.",
+  "gui.dungeontrain.archive.reset.confirm.body": "As tuas vantagens são repostas quando morreres. Nessa altura ficam todas bloqueadas e recuperas todos os %s pontos de progresso.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Repor",
-  "gui.dungeontrain.archive.reset.done": "Vantagens repostas",
-  "gui.dungeontrain.archive.reset.done.body": "Poderás gastar %s pontos de progresso quando morreres.",
+  "gui.dungeontrain.archive.reset.done": "Reposição reservada",
+  "gui.dungeontrain.archive.reset.done.body": "As tuas vantagens são repostas quando morreres.",
+  "gui.dungeontrain.archive.reset.booked": "Há uma reposição reservada. Acontece quando morreres.",
   "gui.dungeontrain.archive.reads.untitled": "Livro da comunidade"
 }

@@ -7582,9 +7582,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "初始之书",
   "gui.dungeontrain.archive.reset.confirm": "重置特权？",
-  "gui.dungeontrain.archive.reset.confirm.body": "所有特权都会锁定，直到你死亡。你将取回全部 %s 进度点数，届时才能使用。本次生命中吃下的宇宙苹果所得点数将会失去。",
+  "gui.dungeontrain.archive.reset.confirm.body": "你的特权会在你死亡时重置。届时所有特权都会锁定，你将取回全部 %s 进度点数。",
   "gui.dungeontrain.archive.reset.confirm.yes": "重置",
-  "gui.dungeontrain.archive.reset.done": "特权已重置",
-  "gui.dungeontrain.archive.reset.done.body": "%s 进度点数可在你死亡时使用。",
+  "gui.dungeontrain.archive.reset.done": "已预约重置",
+  "gui.dungeontrain.archive.reset.done.body": "你的特权会在你死亡时重置。",
+  "gui.dungeontrain.archive.reset.booked": "已预约一次重置，将在你死亡时进行。",
   "gui.dungeontrain.archive.reads.untitled": "社区书籍"
 }

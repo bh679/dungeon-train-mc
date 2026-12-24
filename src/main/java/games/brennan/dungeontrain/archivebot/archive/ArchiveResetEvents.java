@@ -14,7 +14,8 @@ import org.slf4j.Logger;
 import java.util.Optional;
 
 /**
- * The server side of the Reset perks program: what a hand-over counts for, and the reset itself. Free Play
+ * The server side of the Reset perks program: what a hand-over counts for, booking the reset, and the reset
+ * itself when the player dies. Free Play
  * and Test mode ({@link RunIntegrity#isOffRecord}) can neither pay nor reset: the price is saved outside the
  * world, so items spawned there would pay for a real reset.
  */
@@ -46,7 +47,7 @@ public final class ArchiveResetEvents {
         ArchiveResetPrice price = record.reset();
         int need = ArchiveResetPrice.applesFor(used);
         return new ArchiveState.Reset(used, Math.min(price.apples(), need), need, price.booksDone(used),
-            ArchiveResetPrice.booksFor(used), price.lines(used), RunIntegrity.isOffRecord(player));
+            ArchiveResetPrice.booksFor(used), price.lines(used), RunIntegrity.isOffRecord(player), price.booked());
     }
 
     /** The first line of the list {@code held} fits that still wants some; empty when there is none. */
@@ -100,30 +101,51 @@ public final class ArchiveResetEvents {
     }
 
     /**
-     * Lock every perk and give the points back, if the whole price is paid. Active points spent this life go
-     * back to the balance first, since clearing the perks would lose them.
+     * Book a perk reset, if the whole price is paid. The price is spent now; the perks and this life's
+     * active points stay as they are until the player dies ({@link #applyBooked}). Resetting on the spot
+     * would cost the rest of the life: Dungeon Perks unlocks only after death, and a new life empties the
+     * active balance (Brennan, 2026-12-24).
      *
-     * <p>On a carriage this costs the rest of the life: Dungeon Perks unlocks only after death, and a new life
-     * empties the active balance, so the perks stay locked until then and those active points are never spent.
-     * Intended (Brennan, 2026-12-24); the confirm text says so.
-     *
-     * @return true when the perks were reset
+     * @return true when the reset was booked
      */
-    static boolean reset(ServerPlayer player) {
+    static boolean book(ServerPlayer player) {
         ArchiveRecord record = ArchiveStore.read(player.getUUID());
         int used = used(player);
         if (!counts(player, record) || !record.reset().paid(used)) return false;
+        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().withBooked()));
+        PlayerBackupEvents.progressChanged(player);
+        LOGGER.info("[DungeonTrain] Archive: {} booked a perk reset for {} Advancement Point(s)",
+            player.getScoreboardName(), used);
+        return true;
+    }
+
+    /** Whether a death carries out a booked reset: only on the record, where the perks it paid for live. */
+    static boolean resetsOnDeath(boolean booked, boolean offRecord) {
+        return booked && !offRecord;
+    }
+
+    /**
+     * The player died: carry out their booked reset, if they have one. Every perk locks and the points come
+     * back, in time for the perks menu of the death screen. Active points spent this life go back to the
+     * balance first, since clearing the perks would lose track of them.
+     *
+     * @return true when the perks were reset
+     */
+    static boolean applyBooked(ServerPlayer player) {
+        ArchiveRecord record = ArchiveStore.read(player.getUUID());
+        if (!resetsOnDeath(record.reset().booked(), RunIntegrity.isOffRecord(player))) return false;
+        int used = used(player);
         PerkPoints.refundAll(player);
         Perks.clearAll(player);
         if (used(player) > 0) {
-            LOGGER.warn("[DungeonTrain] Archive: perk reset for {} left {} point(s) used; the price is kept",
+            LOGGER.warn("[DungeonTrain] Archive: perk reset for {} left {} point(s) used; it stays booked",
                 player.getScoreboardName(), used(player));
             return false;
         }
-        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().withReset()));
+        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().afterDeath()));
         PerkBalances.sync(player);
         PlayerBackupEvents.progressChanged(player);
-        LOGGER.info("[DungeonTrain] Archive: {} reset their perks, {} Advancement Point(s) back",
+        LOGGER.info("[DungeonTrain] Archive: {} died with a reset booked, {} Advancement Point(s) back",
             player.getScoreboardName(), used);
         return true;
     }
