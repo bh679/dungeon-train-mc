@@ -111,7 +111,7 @@
       "mod_ids": [
         "tradeeverything"
       ],
-      "sha1": "784692fd69f2168edaae481204996198583e8a05",
+      "sha1": "b0f3dad918aff3cf0ea55188ac7a2247213d5ee2",
       "packages": [
         "games.brennan"
       ],
@@ -119,10 +119,10 @@
       "file_id": 10008755,
       "required": true,
       "dependency_type": "required",
-      "version": "0.18.0",
+      "version": "0.19.0",
       "gradle_property": "tradeeverything_min_version",
       "modrinth_project": "trade-everything",
-      "modrinth_version": "A9LkeuuK",
+      "modrinth_version": "EtEST48A",
       "modrinth_pin": false
     },
     {
