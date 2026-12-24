@@ -117,12 +117,10 @@ public final class TributeVisitRestore {
     private static boolean restore(MinecraftServer server, ServerPlayer player, Arrival arrival) {
         String who = player.getName().getString();
         String key = TributeRoomKeys.keyFor(server.overworld(), player);
+        writeWaitingRooms(server, player);
         TributeVisitRecord record = TributeVisitRecordStore.DEFAULT.read(player.getUUID(), key).orElse(null);
-        if (record == null) return false;
-        if (record.roomOnly()) {
-            restoreRoomOnly(player, record);
-            return false;
-        }
+        // A room alone that is still there did not save just now, and they have been told.
+        if (record == null || record.roomOnly()) return false;
         String slot = EnderChestLockBridge.effectiveSlotKey(player);
         if (!record.slot().equals(slot)) {
             LOGGER.info("[DungeonTrain] tribute visit: {}'s record waits for Ender Chest slot '{}', this is '{}'", who, record.slot(), slot);
@@ -134,7 +132,7 @@ public final class TributeVisitRestore {
             TributeVisitRecordStore.DEFAULT.setAside(player.getUUID(), key, "their Ender Chest has changed since");
             return false;
         }
-        if (!restoreRoom(player, record)) return false;
+        if (!restoreRoom(server, player, record)) return false;
         // In the same world but no longer in the visit: they have lived on, so it must not replace what they carry.
         if (arrival.inVisit() && record.visit().world().equals(WorldIds.of(server))) {
             PlayerJoinEvents.cancelPlacement(player.getUUID());
@@ -152,23 +150,35 @@ public final class TributeVisitRestore {
     }
 
     /** False when the room could not be written: then nothing else is put back either, and the next login tries again. */
-    private static boolean restoreRoom(ServerPlayer player, TributeVisitRecord record) {
+    private static boolean restoreRoom(MinecraftServer server, ServerPlayer player, TributeVisitRecord record) {
         Optional<TributeRoomBlob> room = TributeVisitRoom.restored(record.room(),
             // Under the room's own key: the record's is the player's at its last checkpoint, which a
-            // visit that turned Free Play no longer shares with the room it loaded.
-            TributeRoomStore.load(player.getUUID(), TributeVisitRoom.key(record.room(), record.key())), System.currentTimeMillis());
+            // visit that turned Free Play no longer shares with the room it loaded. A file of another size
+            // than the room's counts as none, as it did to the visit, which was stood from the default.
+            TributeRoomStore.load(player.getUUID(), TributeVisitRoom.key(record.room(), record.key()))
+                .filter(TributeRooms.fits(server.overworld())), System.currentTimeMillis());
         return room.isEmpty() || TributeRoomStore.saveAsync(room.get()).join();
     }
 
-    /** A visit that ended as it should, but whose room did not reach disk: written now, or tried again next login. */
-    private static void restoreRoomOnly(ServerPlayer player, TributeVisitRecord record) {
+    /**
+     * Visits that ended as they should, but whose room did not reach disk: each is written now, or tried again
+     * at their next visit or login. Under every key, not only today's: a room waits under the key its visit
+     * began with, which a run that turned Free Play since no longer has.
+     */
+    private static void writeWaitingRooms(MinecraftServer server, ServerPlayer player) {
         String who = player.getName().getString();
-        if (restoreRoom(player, record)) {
-            TributeVisitRecordStore.DEFAULT.delete(record.player(), record.key());
-            LOGGER.info("[DungeonTrain] tribute visit: {}'s room, which did not save as their last visit ended, is settled", who);
-            return;
+        boolean stillWaiting = false;
+        for (String key : TributeVisitRecordStore.DEFAULT.roomOnlyKeys(player.getUUID())) {
+            TributeVisitWaitingRoom.Outcome outcome = TributeVisitWaitingRoom.write(TributeVisitRecordStore.DEFAULT,
+                player.getUUID(), key, TributeRooms.fits(server.overworld()), TributeVisitWaitingRoom.FROM_SERVER);
+            LOGGER.info("[DungeonTrain] tribute visit: {}'s room under '{}', which did not save as a visit ended: {}", who, key, outcome);
+            stillWaiting |= outcome.stillWaiting();
         }
-        LOGGER.warn("[DungeonTrain] tribute visit: {}'s room from their last visit still does not save; the record is kept", who);
+        if (stillWaiting) tellNotSaved(player);
+    }
+
+    /** Their room is not on disk yet, and the game goes on trying. */
+    static void tellNotSaved(ServerPlayer player) {
         player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(ROOM_NOT_SAVED)
             .withStyle(net.minecraft.ChatFormatting.RED));
     }
