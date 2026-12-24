@@ -11,6 +11,7 @@ import games.brennan.dungeontrain.event.RespawnDimensionEvents;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.tribute.TributeChestContents;
+import games.brennan.dungeontrain.tribute.TributeChestStore;
 import games.brennan.dungeontrain.tribute.TributeChests;
 import games.brennan.dungeontrain.util.WorldIds;
 import net.minecraft.core.HolderLookup;
@@ -26,6 +27,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -34,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
  * Puts a {@link TributeVisitRecord} back at its owner's next login.
@@ -174,6 +177,11 @@ public final class TributeVisitRestore {
     }
 
     private static void restoreTributeChest(ServerPlayer player, TributeVisitRecord record) {
+        if (record.tributeUnknown()) {
+            LOGGER.info("[DungeonTrain] tribute visit: {}'s Tribute Chest could not be read during the visit; left as it is",
+                player.getName().getString());
+            return;
+        }
         TributeChests.save(player.getUUID(), record.key(),
             TributeChestContents.parse(record.tributeChest(), player.registryAccess()), player.registryAccess());
     }
@@ -215,7 +223,26 @@ public final class TributeVisitRestore {
         TributeVisitChest.checkpoint(player);
     }
 
-    private static void intoNextRun(ServerPlayer player, TributeVisitRecord record) {
+    /**
+     * {@code record}, knowing the Tribute Chest. One that could not read the chest during the visit takes what the
+     * file holds now ({@code onDisk}); the visit never wrote it. Null when the file still can't be read: nothing
+     * may be put back yet. Pure.
+     */
+    @Nullable
+    static TributeVisitRecord withKnownTribute(TributeVisitRecord record, Supplier<ListTag> onDisk) {
+        if (!record.tributeUnknown()) return record;
+        ListTag now = onDisk.get();
+        return now == null ? null : record.withTributeChest(now);
+    }
+
+    private static void intoNextRun(ServerPlayer player, TributeVisitRecord visit) {
+        // Kept in the record written below, so a restore cut short goes on from the record, not from a file it has added to.
+        TributeVisitRecord record = withKnownTribute(visit, () -> TributeChestStore.DEFAULT.tryItems(player.getUUID(), visit.key()));
+        if (record == null) {
+            LOGGER.warn("[DungeonTrain] tribute visit: {}'s Tribute Chest can't be read right now; their last visit is put back at a later login",
+                player.getName().getString());
+            return;
+        }
         List<ItemStack> owned = TributeVisitCarried.owned(record.carried(), record.kit(), player.registryAccess());
         Placed placed = place(record, owned, player.getEnderChestInventory().getContainerSize(), player.registryAccess());
         TributeVisitChest.Filled filled = placed.ender();

@@ -86,6 +86,23 @@ public record TributeVisitRecord(CompoundTag tag) {
         return new TributeVisitRecord(next);
     }
 
+    /**
+     * This record, with {@code tributeChest} as the player's Tribute Chest, or null when its file could not be
+     * read: then the record does not know the chest, and putting the record back must not write it.
+     */
+    public TributeVisitRecord withTributeChest(@Nullable ListTag tributeChest) {
+        CompoundTag next = tag.copy();
+        next.put("tribute", tributeChest != null ? tributeChest.copy() : new ListTag());
+        if (tributeChest != null) next.remove("tributeUnknown");
+        else next.putBoolean("tributeUnknown", true);
+        return new TributeVisitRecord(next);
+    }
+
+    /** Whether the Tribute Chest's file could not be read as the record was made. False for older records. */
+    public boolean tributeUnknown() {
+        return tag.getBoolean("tributeUnknown");
+    }
+
     /** This record, noting whether the player loses what they carry when they leave ({@code LoseAllOnDeath}). */
     public TributeVisitRecord withLoseAll(boolean loseAll) {
         CompoundTag next = tag.copy();
@@ -168,6 +185,7 @@ public record TributeVisitRecord(CompoundTag tag) {
         return tag.getList("chest", Tag.TAG_COMPOUND).copy();
     }
 
+    /** Empty too when the chest is not known ({@link #tributeUnknown}): ask that first. */
     public ListTag tributeChest() {
         return tag.getList("tribute", Tag.TAG_COMPOUND).copy();
     }

@@ -308,7 +308,9 @@ public final class PlayerJoinEvents {
         BuilderSpawn.startFlying(player);
         // If the intro cinematic will play, open the loading screen + freeze the
         // player from world-entry so they don't fall while the train settles.
-        CinematicIntroService.armPreloadIfNeeded(player);
+        // Not for someone going straight to their tribute room from the main menu: no train awaits them.
+        boolean toTributeRoom = games.brennan.dungeontrain.portal.tribute.TributeMenuVisit.awaits(player);
+        if (!toTributeRoom) CinematicIntroService.armPreloadIfNeeded(player);
         // Reopening an already-built Train Builder world: replay the arrival shot over the
         // template. A freshly created one is still void at this point — BuilderSetupPacket
         // triggers that one after it stamps.
@@ -326,7 +328,7 @@ public final class PlayerJoinEvents {
         // Otherwise every join to an editor or builder world burns MAX_RETRY_TICKS (5 s) of
         // per-tick lookups that can never succeed, and ends in a timeout log that reads like
         // a failure rather than "this world has no train by design".
-        if (bandData.startsWithTrain()) {
+        if (bandData.startsWithTrain() && !toTributeRoom) {
             PENDING.put(player.getUUID(), 0);
         }
     }

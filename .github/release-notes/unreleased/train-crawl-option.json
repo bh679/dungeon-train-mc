@@ -1,6 +1,6 @@
 {
   "id": "train-crawl-option",
-  "version": "0.2796.0",
+  "version": "0.2808.0",
   "type": "feat",
   "tags": [
     "feature",
@@ -10,7 +10,8 @@
   "summary": "Low blocks on the train can drop you into a crawl. If you would rather stay on your feet, turn Train Crawl off in the Dungeon Train options.",
   "highlights": [
     "On by default, so nothing changes unless you switch it off",
-    "Tight gaps still make you crawl or crouch"
+    "Tight gaps still make you crawl or crouch",
+    "Report it as a bug and the game points you to the setting"
   ],
   "pr": 3724,
   "date": "2026-12-24",

@@ -26,7 +26,11 @@ public final class BugIssueClassifier {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String KEYWORDS_RESOURCE = "/assets/dungeontrain/bug_response/keywords.json";
 
-    private static List<String> trainKeywords;
+    /** The keyword lists in the bundled file, by name. */
+    static final String TRAIN_VANISHED = "train_vanished";
+    static final String CRAWL = "crawl";
+
+    private static java.util.Map<String, List<String>> bundled;
 
     private BugIssueClassifier() {}
 
@@ -48,18 +52,29 @@ public final class BugIssueClassifier {
         return BugIssue.OTHER;
     }
 
-    static synchronized List<String> trainKeywords() {
-        if (trainKeywords == null) {
-            trainKeywords = loadKeywords();
+    static List<String> trainKeywords() {
+        return keywords(TRAIN_VANISHED);
+    }
+
+    /** One named list from the bundled file; empty when the file or the list is missing. */
+    static synchronized List<String> keywords(String list) {
+        if (bundled == null) {
+            String json = loadKeywords();
+            bundled = java.util.Map.of(TRAIN_VANISHED, parseKeywords(json, TRAIN_VANISHED), CRAWL, parseKeywords(json, CRAWL));
         }
-        return trainKeywords;
+        return bundled.getOrDefault(list, List.of());
     }
 
     static List<String> parseKeywords(String json) {
+        return parseKeywords(json, TRAIN_VANISHED);
+    }
+
+    static List<String> parseKeywords(String json, String list) {
         List<String> out = new ArrayList<>();
+        if (json == null) return out;
         JsonElement root = JsonParser.parseString(json);
         if (!root.isJsonObject()) return out;
-        JsonElement arr = ((JsonObject) root).get("train_vanished");
+        JsonElement arr = ((JsonObject) root).get(list);
         if (arr == null || !arr.isJsonArray()) return out;
         for (JsonElement el : (JsonArray) arr) {
             if (el.isJsonPrimitive()) {
@@ -70,16 +85,17 @@ public final class BugIssueClassifier {
         return List.copyOf(out);
     }
 
-    private static List<String> loadKeywords() {
+    /** The bundled file's text, or null when it is missing or unreadable. */
+    private static String loadKeywords() {
         try (InputStream in = BugIssueClassifier.class.getResourceAsStream(KEYWORDS_RESOURCE)) {
             if (in == null) {
                 LOGGER.warn("[DungeonTrain] Bug-report keyword list {} missing", KEYWORDS_RESOURCE);
-                return List.of();
+                return null;
             }
-            return parseKeywords(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] Bug-report keyword list unreadable: {}", e.toString());
-            return List.of();
+            return null;
         }
     }
 }

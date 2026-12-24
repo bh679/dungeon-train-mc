@@ -10,6 +10,7 @@
   "source_changed": {
     "dungeontrain": [
       "chat.dungeontrain.hack_report.send.tip",
+      "gui.dungeontrain.options.train_crawl.hint",
       "gui.dungeontrain.archive.reads.points",
       "gui.dungeontrain.archive.reads.request"
     ],

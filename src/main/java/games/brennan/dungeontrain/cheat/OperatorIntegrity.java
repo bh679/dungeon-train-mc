@@ -87,7 +87,22 @@ public final class OperatorIntegrity {
 
     /** Is the current server session Free Play because someone online has cheats? */
     public static boolean isSessionFreePlay() {
-        return !detected.isEmpty();
+        // On a dedicated server an operator costs only the operator: see isOperatorFreePlay.
+        return !detected.isEmpty() && !SharedWorldFairPlay.isActive();
+    }
+
+    /**
+     * Dedicated servers only: is this player Free Play for having cheats themselves?
+     *
+     * <p>A server needs someone opped to run it, and under the session-wide rule that one person
+     * kept every player in Free Play for as long as they were on. So there the operator alone pays,
+     * for as long as they are opped (this) and for the rest of that run after a {@code /deop} (the
+     * stamp in {@link #update}). Everyone else is touched only when an operator actually runs a
+     * cheat command ({@link SharedWorldFairPlay#onCheatCommand}). The price is known and accepted:
+     * an operator can still hand a level player something they created.</p>
+     */
+    public static boolean isOperatorFreePlay(ServerPlayer player) {
+        return SharedWorldFairPlay.isActive() && player.hasPermissions(OPERATOR_PERMISSION_LEVEL);
     }
 
     /**
@@ -143,7 +158,10 @@ public final class OperatorIntegrity {
         boolean isFreePlay = !detected.isEmpty();
 
         if (!previous.equals(detected)) {
-            if (isFreePlay) {
+            if (SharedWorldFairPlay.isActive()) {
+                LOGGER.info("[DungeonTrain] Operators online (Free Play for them only): {}",
+                    detected.isEmpty() ? "none" : String.join(", ", detected));
+            } else if (isFreePlay) {
                 LOGGER.warn("[DungeonTrain] Cheats are available to {} — this session runs in Free Play: {}",
                     detected.size() == 1 ? "a player" : "players", String.join(", ", detected));
             } else {
@@ -155,10 +173,13 @@ public final class OperatorIntegrity {
         for (ServerPlayer player : operators) {
             // Idempotent off the RUN_CHEATED attachment, so this is a no-op after the first sweep.
             // This is the half that survives /deop: the operator's own run stays Free Play.
-            RunIntegrity.markCheated(player, Component.translatable(
-                "chat.dungeontrain.free_play.cause.operator"));
+            RunIntegrity.markOperator(player, Component.translatable(SharedWorldFairPlay.isActive()
+                ? "chat.dungeontrain.free_play.cause.operator_self"
+                : "chat.dungeontrain.free_play.cause.operator"));
         }
 
+        // On a dedicated server nobody else's state moved, and each operator was told by the stamp.
+        if (SharedWorldFairPlay.isActive()) return;
         if (wasFreePlay == isFreePlay) return; // no state change — nothing to announce or swap
 
         // Unlike the boot-scanned taints (AIS, DT config, cheat mods) this one flips mid-session:
