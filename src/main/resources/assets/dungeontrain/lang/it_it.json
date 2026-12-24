@@ -2774,6 +2774,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "Da qui puoi riprendere solo ciò che hai inserito in questa partita",
   "chat.dungeontrain.tribute_chest.deposit_only": "Da qui puoi solo inserire oggetti",
   "chat.dungeontrain.tribute_chest.look_only": "Da qui puoi solo guardare",
+  "chat.dungeontrain.kept_chest.unreadable": "Impossibile leggere questo baule. Riprova tra un momento.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Uovo generatore di piglin bruto con brocchiere",
   "item.dungeontrain.knockback_slime.tooltip": "Si consuma al colpo",
   "item.dungeontrain.random_book": "Libro casuale",

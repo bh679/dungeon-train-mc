@@ -109,6 +109,55 @@ class TributeChestStoreTest {
     }
 
     @Test
+    void aSecondCorruptFileLeavesTheFirstCopyAlone() throws IOException {
+        TributeChestStore store = new TributeChestStore(dir);
+        UUID uuid = UUID.randomUUID();
+        Files.createDirectories(store.file(uuid).getParent());
+        Files.writeString(store.file(uuid), "first");
+        assertTrue(store.items(uuid, "normal").isEmpty());
+        store.clearCache();
+        Files.writeString(store.file(uuid), "second");
+        assertTrue(store.items(uuid, "normal").isEmpty());
+        assertEquals("first", Files.readString(dir.resolve(uuid + ".dat.corrupt")));
+        assertEquals("second", Files.readString(dir.resolve(uuid + ".dat.corrupt-2")));
+    }
+
+    @Test
+    void aFileThatCannotBeReadIsNotShownEmptyNorWrittenOver() throws IOException {
+        UUID uuid = UUID.randomUUID();
+        assertTrue(new TributeChestStore(dir).setItems(uuid, "normal", list(item(0, "minecraft:diamond", 3))));
+        TributeChestStore store = new TributeChestStore(dir);
+        Path file = store.file(uuid);
+        org.junit.jupiter.api.Assumptions.assumeTrue(lock(file));
+        try {
+            assertEquals(null, store.tryItems(uuid, "normal"));
+            assertTrue(store.items(uuid, "normal").isEmpty());
+            assertFalse(store.setItems(uuid, "normal", list(item(1, "minecraft:stick", 1))));
+            assertFalse(store.setItems(uuid, "hard", list(item(1, "minecraft:stick", 1))));
+        } finally {
+            unlock(file);
+        }
+        assertFalse(Files.exists(dir.resolve(uuid + ".dat.corrupt")));
+        // Not remembered as empty: the same store reads the chest once it can.
+        assertEquals("minecraft:diamond", store.tryItems(uuid, "normal").getCompound(0).getString("id"));
+        assertEquals(3, new TributeChestStore(dir).items(uuid, "normal").getCompound(0).getInt("count"));
+    }
+
+    /** Take away every permission, as a program holding the file would; false where the disk can't (Windows, root). */
+    private static boolean lock(Path file) throws IOException {
+        try {
+            Files.setPosixFilePermissions(file, java.util.Set.of());
+        } catch (UnsupportedOperationException e) {
+            return false;
+        }
+        return !Files.isReadable(file);
+    }
+
+    private static void unlock(Path file) throws IOException {
+        Files.setPosixFilePermissions(file, java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--"));
+    }
+
+    @Test
     void whatABackupTakesIsWhatTheDiskHolds() throws IOException {
         TributeChestStore store = new TributeChestStore(dir);
         UUID uuid = UUID.randomUUID();

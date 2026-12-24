@@ -2723,6 +2723,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "Từ đây bạn chỉ có thể lấy lại những gì đã bỏ vào trong lượt chơi này",
   "chat.dungeontrain.tribute_chest.deposit_only": "Từ đây bạn chỉ có thể bỏ vật phẩm vào",
   "chat.dungeontrain.tribute_chest.look_only": "Từ đây bạn chỉ có thể xem",
+  "chat.dungeontrain.kept_chest.unreadable": "Không đọc được rương này. Hãy thử lại sau giây lát.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Trứng sinh piglin hung bạo cầm khiên tròn",
   "item.dungeontrain.knockback_slime.tooltip": "Mất đi khi đánh trúng",
   "item.dungeontrain.random_book": "Sách Ngẫu nhiên",

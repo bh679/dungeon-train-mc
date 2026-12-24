@@ -25,13 +25,14 @@ import java.util.function.Consumer;
  * reports what happened (dp-relay {@code room-restores.js}). {@code portal.tribute.TributeRestoreEvents} does the rest.
  *
  * <pre>
- * GET  &lt;relayBase&gt;/room-restore/pending?uuid=&amp;key=&amp;place=&amp;hosted=0|1
+ * GET  &lt;relayBase&gt;/room-restore/pending?uuid=&amp;key=&amp;place=&amp;hosted=0|1&amp;edits=1
  *   200 { "ok": true, "signed": "{v:1,kind:'room-restore',uuid,exp,doc:{id,key,sha256,pictures:{hash:sha256}}}",
  *         "sig": "&lt;Ed25519&gt;", "blob": "&lt;the room file, base64&gt;", "pictures": {"&lt;hash&gt;": "&lt;PNG, base64&gt;"} }
  *   200 { "ok": true, "restore": null }
  *   The document is read only out of "signed" ({@link SignedRelayDoc}); the files beside it are trusted only
  *   when their SHA-256 is the signed one.
- * POST /room-restore/claim { uuid, key, place, hosted, id, nonce }
+ *   An edit's doc also has mode:'edit', baseRev and baseAt: the save it was made from ({@link Base}).
+ * POST /room-restore/claim { uuid, key, place, hosted, edits, id, nonce }
  *   200 { "ok": true, "first": true, "signed": "{…kind:'room-restore-claim',doc:{id,nonce}}", "sig" }
  * POST /room-restore/ack { uuid, id, state: "applied"|"refused", reason, leftOut }
  * All three carry the player's proof when there is one ({@link RequestProof}).
@@ -42,6 +43,7 @@ public final class RoomRestoreClient {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     static final String KIND = "room-restore";
+    private static final String MODE_EDIT = "edit";
     static final String CLAIM_KIND = "room-restore-claim";
     static final String PENDING_PATH = "/room-restore/pending";
     static final String CLAIM_PATH = "/room-restore/claim";
@@ -62,9 +64,16 @@ public final class RoomRestoreClient {
      */
     public record Asker(UUID player, String key, String place, boolean hosted) {}
 
-    /** A restore the relay signed: the files it sent, and the SHA-256 it signed for each. */
+    /** The save an edit was made from, by its number and time: the only one it may replace. */
+    public record Base(int revision, long savedAtMs) {}
+
+    /**
+     * A restore the relay signed: the files it sent, and the SHA-256 it signed for each.
+     *
+     * @param base the save this is an edit of, or null for a lost room being put back
+     */
     public record Offer(String id, String key, byte[] room, String sha256, Map<String, byte[]> pictures,
-                        Map<String, String> pictureShas) {}
+                        Map<String, String> pictureShas, @Nullable Base base) {}
 
     /** What came of asking. {@code answered} false: the relay couldn't be reached, so it is worth asking again. */
     public record Reply(boolean answered, @Nullable Offer offer) {}
@@ -95,7 +104,7 @@ public final class RoomRestoreClient {
 
     static String query(Asker who) {
         return "?uuid=" + InventoryRestoreClient.noDashes(who.player()) + "&key=" + who.key() + "&place=" + who.place().replace("-", "")
-            + "&hosted=" + (who.hosted() ? 1 : 0);
+            + "&hosted=" + (who.hosted() ? 1 : 0) + "&edits=1";
     }
 
     /**
@@ -123,10 +132,18 @@ public final class RoomRestoreClient {
                 shas.put(e.getKey(), e.getValue().getAsString());
                 pictures.put(e.getKey(), StrictBase64.decode(sent.get(e.getKey()).getAsString()));
             }
-            return new Offer(id, roomKey, StrictBase64.decode(o.get("blob").getAsString()), sha, Map.copyOf(pictures), Map.copyOf(shas));
+            return new Offer(id, roomKey, StrictBase64.decode(o.get("blob").getAsString()), sha, Map.copyOf(pictures), Map.copyOf(shas), base(d));
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** The save {@code doc} is an edit of, or null when it says no mode. Throws on a mode this game doesn't know. */
+    @Nullable
+    private static Base base(JsonObject doc) {
+        if (!doc.has("mode")) return null;
+        if (!MODE_EDIT.equals(doc.get("mode").getAsString())) throw new IllegalArgumentException("unknown room restore mode");
+        return new Base(doc.get("baseRev").getAsInt(), doc.get("baseAt").getAsLong());
     }
 
     /**
@@ -143,6 +160,7 @@ public final class RoomRestoreClient {
         body.addProperty("key", who.key());
         body.addProperty("place", who.place().replace("-", ""));
         body.addProperty("hosted", who.hosted());
+        body.addProperty("edits", true);
         body.addProperty("id", id);
         body.addProperty("nonce", nonce);
         return body;

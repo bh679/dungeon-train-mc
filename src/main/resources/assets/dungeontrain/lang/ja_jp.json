@@ -2723,6 +2723,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "ここでは今回のランで入れたものしか取り出せません",
   "chat.dungeontrain.tribute_chest.deposit_only": "ここではアイテムを入れることしかできません",
   "chat.dungeontrain.tribute_chest.look_only": "ここでは見ることしかできません",
+  "chat.dungeontrain.kept_chest.unreadable": "このチェストを読み込めませんでした。少ししてからもう一度お試しください。",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "バックラー持ちピグリンブルートのスポーンエッグ",
   "item.dungeontrain.knockback_slime.tooltip": "命中すると消費される",
   "item.dungeontrain.random_book": "ランダムな本",
