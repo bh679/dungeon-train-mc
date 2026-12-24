@@ -96,18 +96,6 @@ class EnderChestOlderItemsTest {
     }
 
     @Test
-    @DisplayName("Forgetting one slot leaves every other entry")
-    void forgetOne() {
-        Path chest = dir.resolve("player.dat");
-        assertTrue(EnderChestOlderItems.forget(chest, "survival|perktest"), "nothing there yet");
-        EnderChestOlderItems.write(chest, "survival", Entry.RELEASED, registries);
-        EnderChestOlderItems.write(chest, "survival|perktest", Entry.RELEASED, registries);
-        assertTrue(EnderChestOlderItems.forget(chest, "survival|perktest"));
-        assertTrue(EnderChestOlderItems.read(chest, "survival|perktest", registries).isEmpty());
-        assertTrue(EnderChestOlderItems.read(chest, "survival", registries).orElseThrow().released());
-    }
-
-    @Test
     @DisplayName("The played-before flag sits beside the chests' entries and leaves them alone")
     void playedBeforeFlag() {
         Path chest = dir.resolve("player.dat");
@@ -121,8 +109,6 @@ class EnderChestOlderItemsTest {
         assertTrue(EnderChestOlderItems.markPlayedBefore(chest, true));
         assertEquals(java.util.Optional.of(true), EnderChestOlderItems.playedBefore(chest));
         assertTrue(EnderChestOlderItems.read(chest, "survival", registries).orElseThrow().released(), "and the flag keeps the chest");
-        assertTrue(EnderChestOlderItems.forget(chest, "survival"));
-        assertEquals(java.util.Optional.of(true), EnderChestOlderItems.playedBefore(chest), "forgetting a chest keeps the flag");
     }
 
     @Test
@@ -133,7 +119,6 @@ class EnderChestOlderItemsTest {
         Files.createDirectory(dir.resolve(EnderChestOlderItems.beside(chest).getFileName() + ".tmp"));
         assertFalse(EnderChestOlderItems.markPlayedBefore(chest, false));
         assertFalse(EnderChestOlderItems.write(chest, "survival", Entry.RELEASED, registries));
-        assertFalse(EnderChestOlderItems.forget(chest, EnderChestOlderItems.PLAYED_BEFORE));
         assertEquals(java.util.Optional.of(true), EnderChestOlderItems.playedBefore(chest));
         assertTrue(EnderChestOlderItems.read(chest, "survival", registries).isEmpty());
     }

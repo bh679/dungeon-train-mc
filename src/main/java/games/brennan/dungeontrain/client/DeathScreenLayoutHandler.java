@@ -195,8 +195,6 @@ public final class DeathScreenLayoutHandler {
                 DungeonTrainWorldData dt = DungeonTrainWorldData.get(overworld);
                 // "Board anew" from a perks test world boards another one; from any other world, not.
                 games.brennan.dungeontrain.trainperks.PendingPerksTest.set(dt != null && dt.isPerksTest());
-                // Boarding anew never copies live progress, even if an earlier start never finished.
-                games.brennan.dungeontrain.trainperks.PendingLiveCopy.set(null);
                 if (dt != null && dt.dims() != null) {
                     PendingWorldChoices.set(
                             dt.getTrainY(),

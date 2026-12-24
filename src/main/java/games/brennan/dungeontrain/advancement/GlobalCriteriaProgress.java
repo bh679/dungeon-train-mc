@@ -191,14 +191,6 @@ public final class GlobalCriteriaProgress {
         return removed;
     }
 
-    /** Empty the perks Test profile, and only that one: every other profile is left as it is. */
-    static synchronized void clearTest(UUID playerUuid) {
-        Key key = new Key(playerUuid, PerksGate.TEST_PROFILE);
-        UNVERIFIED.remove(key);
-        TAINTED.remove(key);
-        store(key, Map.of());
-    }
-
     /** Delete every criteria file for {@code playerUuid} — the Video Tools profile reset. */
     public static synchronized boolean deleteFor(UUID playerUuid) throws IOException {
         flush();

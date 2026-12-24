@@ -85,21 +85,6 @@ public final class EnderChestOlderItems {
         }
     }
 
-    /** Drop {@code slot}'s entry alone, so what that chest holds next counts as older. False when it could not be written. */
-    public static boolean forget(Path chestFile, String slot) {
-        CompoundTag root = load(chestFile);
-        if (!root.contains(slot)) return true;
-        CompoundTag without = root.copy();
-        without.remove(slot);
-        try {
-            save(beside(chestFile), without);
-            return true;
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warn("[DungeonTrain] Couldn't write {}: {}", beside(chestFile).getFileName(), e.toString());
-            return false;
-        }
-    }
-
     /** Whether they played before perks; empty when that was never decided ({@code LoseAllOnDeath#noteOlderItems}). */
     public static Optional<Boolean> playedBefore(Path chestFile) {
         CompoundTag root = load(chestFile);

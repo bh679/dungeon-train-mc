@@ -178,7 +178,6 @@ public final class EnderChestLockBridge {
         engage(player);
         // Only now: before the swap the live chest could still be another slot's own.
         if (active) {
-            games.brennan.dungeontrain.trainperks.LiveCopy.enderChest(player);
             EnderChestCommit.joined(player);
             ChestWrites.joined(player);
             games.brennan.dungeontrain.item.CosmicAppleEnderChestSweep.clean(player);

@@ -151,19 +151,6 @@ class KeptAdvancementsTest {
     }
 
     @Test
-    @DisplayName("copying live progress into Test brings the kept list, and a rehearsal drops Test's old one")
-    void copiedIntoTest() {
-        GlobalAchievementStore.append(P, "normal", A);
-        resetAdvancements(P, "normal");
-        GlobalAchievementStore.append(P, GlobalAchievementStore.TEST_KEPT, D);
-        LiveAdvancementCopy.intoTest(P);
-        assertEquals(Set.of(A, D, AGAIN), credited(P, true).ids());
-        LiveAdvancementCopy.replaceTest(P);
-        assertEquals(Set.of(A, AGAIN), credited(P, true).ids());
-        assertEquals(Set.of(AGAIN), GlobalAchievementStore.read(P, PerksGate.TEST_PROFILE));
-    }
-
-    @Test
     @DisplayName("an old reset gets back only what was confirmed, never a revoked one, and only once")
     void recovered() {
         GlobalAchievementStore.append(P, "normal", AGAIN);

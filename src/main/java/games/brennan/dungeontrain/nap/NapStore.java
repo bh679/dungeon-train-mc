@@ -162,34 +162,6 @@ public final class NapStore {
         }
     }
 
-    /**
-     * Make Test mode's waiting nap a copy of the one waiting in {@code liveSlot}, or none when nothing waits
-     * there. The live nap and its file are only read.
-     *
-     * @return the copy
-     * @throws IOException when the live nap can't be read or was changed outside the game; Test then has none
-     */
-    public Optional<NapSnapshot> copyToTest(UUID player, String liveSlot) throws IOException {
-        for (String slot : NapSlot.testSlots()) dropWaiting(player, slot);
-        Path file = fileFor(player, liveSlot);
-        if (!Files.isRegularFile(file)) return Optional.empty();
-        Loaded live = open(file, player, liveSlot);
-        if (live == null || live.tampered()) throw new IOException("nap file can't be vouched for: " + file.getFileName());
-        NapAppliedLog.State list = applied.read();
-        if (list.woken().contains(live.nap().napId()) || !list.allows(key(player, liveSlot), live.nap().napId())) {
-            return Optional.empty();
-        }
-        NapSnapshot copy = live.nap().forTest();
-        save(player, NapSlot.key(copy.cheated(), copy.difficulty()), copy);
-        return Optional.of(copy);
-    }
-
-    private void dropWaiting(UUID player, String slot) throws IOException {
-        Path file = fileFor(player, slot);
-        if (!Files.isRegularFile(file)) return;
-        Loaded waiting = open(file, player, slot);
-        if (waiting != null) consume(player, slot, waiting.nap()); else Files.deleteIfExists(file);
-    }
 
     /** The nap in {@code file} and whether it is tampered; null when the file holds no nap. */
     private Loaded open(Path file, UUID player, String slot) throws IOException {

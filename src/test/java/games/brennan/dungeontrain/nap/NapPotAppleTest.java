@@ -55,7 +55,7 @@ class NapPotAppleTest {
     void theyStayThroughEveryOtherChangeToTheNap() {
         NapSnapshot nap = NapTestFiles.napAt("World 1796281000000", 1_000L).withPotApple(nineteenMinutesInOneOwed());
         NapSnapshot changed = nap.withX(40).withPlace(null).withPIdx(7).withMarket(null)
-            .withEchoLife(new CompoundTag()).boundTo("World 2").asFreePlay().forTest();
+            .withEchoLife(new CompoundTag()).boundTo("World 2").asFreePlay();
         assertEquals(nineteenMinutesInOneOwed(), changed.potApple());
     }
 

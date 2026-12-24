@@ -13,7 +13,7 @@ import java.util.Set;
  * Extras the relay allows this one player ({@code player-permissions.js}), ticked on their page of the
  * dashboard. The relay answers {@code GET /permissions/check?uuid=} with {@code {"permissions": ["…"]}}.
  *
- * <p>Modelled on {@code PerkTesterStatus}: <b>only with network consent</b> (the uuid leaves the machine),
+ * <p><b>Only with network consent</b> (the uuid leaves the machine),
  * asked at most once every ten minutes, and a failed fetch keeps the last answer. With no answer nothing is
  * allowed, so an older relay, or no network, allows nobody anything.</p>
  */

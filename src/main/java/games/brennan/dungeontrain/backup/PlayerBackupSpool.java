@@ -102,7 +102,7 @@ public final class PlayerBackupSpool {
     }
 
     /**
-     * Player backups taken before a run with early perks ({@link PerksStartBackup}): one waiting file per start
+     * Player backups a perks tester's game took before a run with early perks, before the launch: one waiting file per start
      * under {@code dungeontrain/perks-start-backup-spool/}, so no later backup ever replaces one.
      */
     public static PlayerBackupSpool perksStarts() {

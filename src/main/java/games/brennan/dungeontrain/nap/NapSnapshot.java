@@ -139,17 +139,6 @@ public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, St
             levelId, place, pIdx, market, echoLife, potApple);
     }
 
-    /**
-     * A copy of this nap for Test mode: the same life under an id of its own, so using it up can't use this
-     * one up, with no market record and no real save folder named. Unbound, whatever this one is.
-     */
-    NapSnapshot forTest() {
-        UUID id = UUID.randomUUID();
-        return new NapSnapshot(id, savedAtEpochMs, modVersion, "rehearsal-" + id, player, x, carriage, band, direction,
-            worldDepth, cheated, games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            "", place, pIdx, null, echoLife, potApple);
-    }
-
     /** This nap with its X replaced (the X it wakes at, once resolved from {@link #place}). */
     public NapSnapshot withX(double newX) {
         return new NapSnapshot(napId, savedAtEpochMs, modVersion, levelId, player, newX, carriage, band, direction,

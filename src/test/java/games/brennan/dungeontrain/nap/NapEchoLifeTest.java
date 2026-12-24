@@ -150,7 +150,6 @@ class NapEchoLifeTest {
         assertFalse(nap.echoLife().isEmpty());
         assertEquals(nap.echoLife(), nap.asFreePlay().withX(5).withPIdx(3).withPlace(null).withMarket(null)
             .boundTo("World 1796281368024").echoLife());
-        assertEquals(nap.echoLife(), nap.forTest().echoLife());
     }
 
     @Test

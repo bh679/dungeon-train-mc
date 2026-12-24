@@ -97,8 +97,6 @@ public final class DiscordAccountState {
     public static void onLinked() {
         invalidate();
         refresh(() -> {});
-        games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.invalidate();
-        games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
     }
 
     /** Forget the cached answer, e.g. after opening the link screen — the next tab draw asks again. */
@@ -136,8 +134,6 @@ public final class DiscordAccountState {
             if (why == CommunityLinkClient.Error.NONE || why == CommunityLinkClient.Error.NOT_LINKED) {
                 unlinkError = CommunityLinkClient.Error.NONE;
                 invalidate();
-                games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.invalidate();
-                games.brennan.dungeontrain.client.trainperks.PerkTesterStatus.refresh();
                 refresh(onChange);
             } else {
                 unlinkError = why;
