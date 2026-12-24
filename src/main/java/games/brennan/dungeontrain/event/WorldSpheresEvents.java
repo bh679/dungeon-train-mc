@@ -58,9 +58,12 @@ import java.util.Set;
  *
  * <p>Runs on {@link ChunkEvent.Load} gated on {@link ChunkEvent.Load#isNewChunk()} — once at
  * generation, never on reload (player builds survive), after all decoration. Inline on the server
- * thread like {@code WorldChuncksEvents}: a fresh chunk is not yet shared with light workers, so the
- * raw {@link LevelChunkSection#setBlockState} write (the Sable-safe path) needs no neighbourhood
- * guard. Heightmaps are re-primed afterwards so spawning and weather read the lifted surface, and
+ * thread like {@code WorldChuncksEvents}, through the raw {@link LevelChunkSection#setBlockState}
+ * write (the Sable-safe path). A fresh chunk <b>is</b> already shared with light workers: a chunk
+ * becomes full while its neighbours are still being lit, and their light reads this chunk's edge
+ * blocks mid-rewrite. The carve cannot wait for them (raw terrain would show, then vanish), so the
+ * reader is guarded instead: {@link games.brennan.dungeontrain.worldgen.PaletteRaceRetry}.
+ * Heightmaps are re-primed afterwards so spawning and weather read the lifted surface, and
  * the chunk is lit as open sky ({@link SunlitChunks}) because those raw writes never reach the light
  * engine.</p>
  */
