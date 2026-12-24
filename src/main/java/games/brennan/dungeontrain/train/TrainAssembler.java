@@ -503,15 +503,19 @@ public final class TrainAssembler {
         // arms hold for the carriage's life. The finally drops a capture a failed lift left open.
         ConnectPass.beginLiftCapture();
         try {
-            long[] stampDone = new long[1];
+            long[] stampDone = new long[2];
             return CarriageStampGuard.call(() -> {
                 ManagedShip ship = ColliderBatch.call(() -> {
                     ManagedShip built = spawnGroupGuarded(level, origin, velocity, anchorPIdx, groupSize, dims, trainId);
                     stampDone[0] = System.nanoTime();
+                    stampDone[1] = AppenderPhases.cpuNow();
                     return built;
                 });
                 // The collider batch's one rebuild of every touched section runs as the scope closes.
-                if (stampDone[0] != 0L) AppenderPhases.add(AppenderPhases.Phase.COLLIDER, stampDone[0]);
+                if (stampDone[0] != 0L) {
+                    AppenderPhases.add(AppenderPhases.Phase.COLLIDER, stampDone[0]);
+                    AppenderPhases.addCpu(AppenderPhases.Phase.COLLIDER, stampDone[1]);
+                }
                 return ship;
             });
         } finally {

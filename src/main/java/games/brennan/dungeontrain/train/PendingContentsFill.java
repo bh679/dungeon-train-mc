@@ -132,13 +132,17 @@ public final class PendingContentsFill {
                 return false;
             }
             // The same guards the fill ran under inside TrainAssembler.spawnGroup.
-            long[] done = new long[1];
+            long[] done = new long[2];
             CarriageStampGuard.run(() -> {
                 ColliderBatch.run(() -> {
                     job.fill().run();
                     done[0] = System.nanoTime();
+                    done[1] = AppenderPhases.cpuNow();
                 });
-                if (done[0] != 0L) AppenderPhases.add(AppenderPhases.Phase.COLLIDER, done[0]);
+                if (done[0] != 0L) {
+                    AppenderPhases.add(AppenderPhases.Phase.COLLIDER, done[0]);
+                    AppenderPhases.addCpu(AppenderPhases.Phase.COLLIDER, done[1]);
+                }
             });
             return true;
         } catch (RuntimeException e) {
@@ -152,6 +156,14 @@ public final class PendingContentsFill {
         for (ServerLevel level : new ArrayList<>(PENDING.keySet())) {
             drain(level);
         }
+    }
+
+    /**
+     * Fill every waiting group now. Called at the head of a world save: Sable writes a level's
+     * sub-levels before {@link LevelEvent.Save} fires for it, so the event alone is too late.
+     */
+    public static void fillAllNow(MinecraftServer server) {
+        drainAll(server);
     }
 
     @SubscribeEvent

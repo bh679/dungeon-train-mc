@@ -3716,6 +3716,8 @@ public final class TrainCarriageAppender {
         if (!shouldRequestEarlySave(unsavedSurplus, sinceLast)) return;
         LAST_EARLY_SAVE_TICK.put(level.dimension(), now);
         holdAllLoadedTrains(level.getServer(), EARLY_SAVE_HOLD_GRACE_TICKS);
+        // A group built this tick may still be waiting for its contents: fill it before it is written.
+        PendingContentsFill.drain(level);
         long startNs = System.nanoTime();
         boolean saved = Shipyards.of(level).saveSubLevelsNow();
         if (saved) {
