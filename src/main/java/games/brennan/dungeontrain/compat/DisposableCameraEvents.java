@@ -186,7 +186,7 @@ public final class DisposableCameraEvents {
     /**
      * The print animation is done: in one tick the photograph takes the camera's slot and the camera drops
      * and burns. With an Extra Cam-Shots reload left, the camera stays, reloaded, and the photograph goes
-     * to the inventory instead (dropped at the player's feet when it is full).
+     * to the player instead ({@link #handOver}).
      */
     private static void printAndBurn(ServerPlayer player, Inventory inventory, int slot, ItemStack camera) {
         Optional<Frame> pending = DisposableCamera.pendingFrame(camera, player.registryAccess());
@@ -207,16 +207,28 @@ public final class DisposableCameraEvents {
         photograph.set(Exposure.DataComponents.PHOTOGRAPH_FRAME, frame);
         photograph.set(Exposure.DataComponents.PHOTOGRAPH_TYPE, frame.type());
         photograph.setPopTime(Inventory.POP_TIME_DURATION);
+        // Stamps the badges and the upload key on the print, so it comes before the hand-over.
+        SharedPhotos.queueUpload(player, photograph);
         if (reloaded) {
-            if (!inventory.add(photograph.copy())) player.drop(photograph.copy(), false);
+            handOver(player, inventory, photograph.copy());
         } else {
             inventory.setItem(slot, photograph);
         }
-        SharedPhotos.queueUpload(player, photograph);
         OwnPhotoTribute.sync(player);
         player.level().playSound(null, player, Exposure.SoundEvents.PHOTOGRAPH_RUSTLE.get(), SoundSource.PLAYERS,
             0.6f, player.level().getRandom().nextFloat() * 0.2f + 1.0f);
         Exposure.CriteriaTriggers.FRAME_PRINTED.get().trigger(player, player.blockPosition(), frame, photograph);
+    }
+
+    /**
+     * Gives the player a print their reloaded camera's slot has no room for: the inventory, then the unlocked
+     * backpack slots, and with no room in either, dropped at their feet unburnt so they can make room for it.
+     * The free slot is checked first because in creative {@code Inventory.add} deletes what doesn't fit.
+     */
+    private static void handOver(ServerPlayer player, Inventory inventory, ItemStack photograph) {
+        if (inventory.getFreeSlot() >= 0 && inventory.add(photograph)) return;
+        ItemStack left = BackpackRoom.insert(player, photograph);
+        if (!left.isEmpty()) StartingBookEvents.dropUnburnt(player, left);
     }
 
     /** A disposable camera's slide can't be taken out or topped up. */

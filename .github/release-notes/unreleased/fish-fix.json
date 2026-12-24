@@ -1,12 +1,13 @@
 {
-  "id": "live-eye-fix",
-  "version": "0.2788.0",
+  "id": "fish-fix",
+  "version": "0.2792.0",
   "type": "fix",
   "tags": [
-    "fix"
+    "fix",
+    "mobs"
   ],
-  "title": "Live Eye fix",
-  "summary": "A small Live Eye fix.",
+  "title": "Fish fix",
+  "summary": "Fish have deeper water to swim in.",
   "highlights": [],
   "date": "2026-12-24",
   "released": false,
