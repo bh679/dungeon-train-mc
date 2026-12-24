@@ -52010,6 +52010,79 @@
       "released": true,
       "released_in": "v0.2770.0",
       "released_at": "2026-12-24T08:19:25Z"
+    },
+    {
+      "id": "baby-zombies-later",
+      "version": "0.2774.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Baby zombies come later",
+      "summary": "Baby zombies now show up further down the train and slowly become more common. Their spears come later still, and all baby mobs wait longer for armour and effects.",
+      "highlights": [],
+      "pr": 3700,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2774.0",
+      "released_at": "2026-12-24T08:40:25Z"
+    },
+    {
+      "id": "protocol-version-from-build",
+      "version": "0.2772.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Build improvement",
+      "summary": "A behind-the-scenes change to how the game is built.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2774.0",
+      "released_at": "2026-12-24T08:40:25Z"
+    },
+    {
+      "id": "smoother-carriage-loading",
+      "version": "0.2771.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "train"
+      ],
+      "title": "Smoother carriage loading",
+      "summary": "Smoother play while the train adds carriages ahead.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3698,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2774.0",
+      "released_at": "2026-12-24T08:40:25Z"
+    },
+    {
+      "id": "tribute-room-visitor-blocks",
+      "version": "0.2773.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train"
+      ],
+      "title": "Build in other players' tribute rooms",
+      "summary": "You can now place blocks in a tribute room that isn't yours. They stay for your ride, but only the owner's own blocks are kept in the room.",
+      "highlights": [
+        "You can take your own blocks out again, and so can the room's owner",
+        "Everything that was already in the room stays protected"
+      ],
+      "pr": 3695,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2774.0",
+      "released_at": "2026-12-24T08:40:25Z"
     }
   ]
 }
