@@ -196,7 +196,7 @@ pick the version your players are on.
 | `Missing or unsupported mandatory dependencies` at start, with a list of mod ids | A mod is missing or the wrong version. Run the installer again; do not hand-pick jars |
 | The server crashes at start after you added a mod | It is probably client-only. Remove it |
 | Players are kicked for flying on the train | Set `allow-flight=true` and restart |
-| A player cannot join: mod or channel mismatch | They are on a different version, or missing a modpack mod. They should install the modpack at the server's version |
+| A player cannot join: `Incompatible client`, a mod or channel mismatch, or "registries with unknown keys" | They are on a different version, or missing a modpack mod. Several of the pack's mods must be on both sides (What Are They Up To, YDM's Weapon Master, Bookshelf, CreativeCore among them), so Dungeon Train and its required mods alone are not enough. They should install the modpack at the server's version |
 | The world says Free Play | An operator was online, a cheat command ran, or a setting above changed. If the cause was permanent, only a new world is Ranked again |
 | The server is not in the server list right after `Done` | Wait a few seconds; the first tick is long |
 
