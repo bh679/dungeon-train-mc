@@ -1,7 +1,8 @@
 // generateProtocolVersion: DungeonTrainNet.PROTOCOL_VERSION, worked out from the packet code so no
 // branch edits it (a hand-bumped line made every two open packet PRs conflict). The script hashes
-// the registrar and every main Java file that mentions a stream codec, comments and whitespace
-// removed; see scripts/net/protocol-version.py. Never committed.
+// the registrar, every main Java file that mentions a stream codec or a network byte buffer, and
+// the enums those files decode out of other files, comments and whitespace removed; see
+// scripts/net/protocol-version.py. Never committed.
 def protocolVersionDir = layout.buildDirectory.dir('generated/sources/protocolVersion/java')
 
 tasks.register('generateProtocolVersion', Exec) {

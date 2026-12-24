@@ -7,18 +7,31 @@ negotiates payload *types*, not their layouts, so a packet that gains a field st
 and then kicks the client mid-session when the server reads past the end of its buffer (PR #1449).
 
 It used to be a hand-bumped number on one line, which every packet PR edited — so any two open packet
-PRs conflicted, and a conflicting PR gets no CI run. Now the build computes it: a SHA-256 over every
-main Java file that mentions `StreamCodec` (the packets and the records they embed, wherever they
-live) plus the registrar itself, with comments and whitespace removed. Same packet code, same
-version; any code change in one of those files, a new one. Comment and formatting edits change
-nothing, and neither do the HTTP relay clients in net/relay/ (no stream codec in them).
+PRs conflicted, and a conflicting PR gets no CI run. Now the build computes it: a SHA-256, with
+comments and whitespace removed, over
 
-Not covered: a packet that writes a type whose layout lives in a file with no `StreamCodec` mention,
-or in another mod. Touch the packet file itself when such a layout changes.
+  1. the registrar itself;
+  2. every main Java file that mentions `StreamCodec` or a byte buffer (`FriendlyByteBuf`,
+     `RegistryFriendlyByteBuf`, `ByteBuf`, `ByteBufCodecs`; not `java.nio.ByteBuffer`): the packets, the records they embed, and the classes that
+     read or write themselves, wherever they live. Menu-open data and entity spawn data are in here
+     too, though they never pass the registrar;
+  3. every enum one of those files reaches through the type itself (`X.class`, `X.values()`,
+     `X.fromId(..)`, `X::fromId`) and that is declared in a file outside 2. That is how a decoder
+     names the enum it reads, by ordinal or by id. Only the enum's own declaration is hashed, not the
+     class around a nested one. `--list` shows these as `path#Enum`.
+
+Same packet code, same version; any code change in one of those, a new one. Comment and formatting
+edits change nothing, and neither do the HTTP relay clients in net/relay/ (no byte buffer in them).
+
+Not covered, so touch the packet file itself when one of these changes:
+  - a layout held in another mod's class;
+  - an enum sent on the wire that no hashed file ever names as a type (only ever `value.ordinal()`
+    on one side and a lookup hidden in an unhashed helper on the other);
+  - the keys inside an NBT or JSON blob a packet carries.
 
 Usage:
     python3 scripts/net/protocol-version.py                    # print the version
-    python3 scripts/net/protocol-version.py --list             # the files it is made from
+    python3 scripts/net/protocol-version.py --list             # the files and enums it is made from
     python3 scripts/net/protocol-version.py --write <File.java> # the generated constant (Gradle)
     python3 scripts/net/protocol-version.py --check            # CI: registrar covered, no literal
 Stdlib only. Exit 0 = ok, 1 = check failed, 2 = bad input.
@@ -35,13 +48,21 @@ REPO = Path(__file__).resolve().parents[2]
 SRC_ROOT = "src/main/java"
 PACKAGE = "games.brennan.dungeontrain.net"
 REGISTRAR = f"{SRC_ROOT}/{PACKAGE.replace('.', '/')}/DungeonTrainNet.java"
-MARKER = "StreamCodec"
+CODEC_MARKER = "StreamCodec"
+# Minecraft's network buffers and their codecs. Not java.nio.ByteBuffer: file and audio code uses that.
+WIRE_MARKER = re.compile(r"StreamCodec|\b(?:(?:Registry)?FriendlyByteBuf|ByteBuf(?:Codecs)?)\b")
+ENUM_SEPARATOR = "#"
 VERSION_LENGTH = 12
 
 # A registration names the payload class three times; the codec argument is the reliable one.
 REGISTERED_CLASS = re.compile(r"([A-Za-z_][\w.]*)\.STREAM_CODEC\b")
 HAND_WRITTEN_VERSION = re.compile(r'PROTOCOL_VERSION\s*=\s*"')
-PACKAGE_LINE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.MULTILINE)
+IMPORT_LINE = re.compile(r"^\s*import\s+(static\s+)?([\w.]+?)(\.\*)?\s*;", re.MULTILINE)
+# A type used as a type, not through one of its values: `X.class`, `X.values()`, `X.fromId(`, `X::`.
+# `X.CONSTANT.method(` captures `X.CONSTANT`, which is no enum, so a mere constant mention is not followed.
+STATIC_ACCESS = re.compile(
+    r"\b((?:[a-z]\w*\.)*(?:[A-Z]\w*\.)*[A-Z]\w*)\s*(?:\.\s*(?:class\b|[a-z]\w*\s*\()|::)"
+)
 
 
 def strip_comments(source: str) -> str:
@@ -80,16 +101,91 @@ def normalise(source: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
+def is_wire_file(rel: str, source: str) -> bool:
+    return rel == REGISTRAR or WIRE_MARKER.search(source) is not None
+
+
+def source_path(qualified: str, sources: dict[str, str]) -> str | None:
+    """The file declaring a dotted name: `a.b.Outer.Inner` is found in a/b/Outer.java."""
+    parts = qualified.split(".")
+    while parts:
+        rel = f"{SRC_ROOT}/{'/'.join(parts)}.java"
+        if rel in sources:
+            return rel
+        parts = parts[:-1]
+    return None
+
+
+def enum_blocks(stripped: str, name: str) -> list[str]:
+    """Each `enum <name> { .. }` declaration in comment-free source, braces matched outside literals."""
+    blocks: list[str] = []
+    for match in re.finditer(rf"\benum\s+{re.escape(name)}\b", stripped):
+        i, n, depth = match.end(), len(stripped), 0
+        while i < n:
+            c = stripped[i]
+            if c in "\"'":
+                i += 1
+                while i < n and stripped[i] != c and stripped[i] != "\n":
+                    i += 2 if stripped[i] == "\\" else 1
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        blocks.append(stripped[match.start():i + 1])
+    return blocks
+
+
+def enums_reached(rel: str, text: str, sources: dict[str, str]) -> set[tuple[str, str]]:
+    """(file, enum name) for each project enum that `text`, a piece of the file `rel`, uses as a type."""
+    stripped_file = strip_comments(sources[rel])
+    explicit = {q.rsplit(".", 1)[-1]: q for static, q, star in IMPORT_LINE.findall(stripped_file) if not static and not star}
+    packages = [rel.rsplit("/", 1)[0]] + [
+        f"{SRC_ROOT}/{q.replace('.', '/')}" for static, q, star in IMPORT_LINE.findall(stripped_file) if star and not static
+    ]
+    reached: set[tuple[str, str]] = set()
+    for name in set(STATIC_ACCESS.findall(IMPORT_LINE.sub("", strip_comments(text)))):
+        parts = name.split(".")
+        if parts[0][0].islower():
+            target = source_path(name, sources)
+        elif parts[0] in explicit:
+            target = source_path(explicit[parts[0]], sources)
+        else:
+            target = next((f"{p}/{parts[0]}.java" for p in packages if f"{p}/{parts[0]}.java" in sources), None)
+        if target is not None and enum_blocks(strip_comments(sources[target]), parts[-1]):
+            reached.add((target, parts[-1]))
+    return reached
+
+
+def tracked(sources: dict[str, str]) -> dict[str, str]:
+    """What the version is made from, out of all main Java sources (repo-relative path -> source).
+
+    Whole files keep their path as the key; an enum reached from one of them but declared in a file
+    that is not itself hashed is keyed `path#Enum` and holds only that enum's declaration.
+    """
+    files = {rel: text for rel, text in sources.items() if is_wire_file(rel, text)}
+    enums: dict[str, str] = {}
+    todo = list(files.items())
+    while todo:
+        rel, text = todo.pop()
+        for target, name in enums_reached(rel.split(ENUM_SEPARATOR)[0], text, sources):
+            key = f"{target}{ENUM_SEPARATOR}{name}"
+            if target in files or key in enums:
+                continue
+            enums[key] = "\n".join(enum_blocks(strip_comments(sources[target]), name))
+            todo.append((key, enums[key]))
+    return {**files, **enums}
+
+
 def tracked_files(repo: Path) -> dict[str, str]:
-    """Repo-relative path -> source, for the registrar and every main Java file mentioning a stream codec."""
-    files: dict[str, str] = {}
+    """`tracked` over the checkout's main Java sources."""
     root = repo / SRC_ROOT
-    for path in sorted(root.rglob("*.java")):
-        rel = path.relative_to(repo).as_posix()
-        text = path.read_text(encoding="utf-8")
-        if rel == REGISTRAR or MARKER in text:
-            files[rel] = text
-    return files
+    return tracked({
+        path.relative_to(repo).as_posix(): path.read_text(encoding="utf-8")
+        for path in sorted(root.rglob("*.java"))
+    })
 
 
 def version_of(files: dict[str, str]) -> str:
@@ -119,7 +215,7 @@ def check(files: dict[str, str]) -> list[str]:
         return [f"registrar not found: {REGISTRAR}"]
     problems = [
         f"{name}: registered in DungeonTrainNet but {path_of(name)} is not part of the version "
-        f"(file missing, or it never mentions {MARKER})"
+        f"(file missing, or it never mentions {CODEC_MARKER} or a byte buffer)"
         for name in registered_classes(registrar)
         if path_of(name) not in files
     ]
@@ -156,7 +252,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", type=Path, default=REPO, help="repository root (default: this checkout)")
     mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--list", action="store_true", help="print the files the version is made from")
+    mode.add_argument("--list", action="store_true", help="print the files and enums the version is made from")
     mode.add_argument("--write", type=Path, metavar="FILE", help="write GeneratedProtocolVersion.java there")
     mode.add_argument("--check", action="store_true", help="fail if a registered packet is not covered")
     args = ap.parse_args()
@@ -188,7 +284,7 @@ def main() -> int:
                 print(f"  {p}")
             return 1
         count = len(registered_classes(files[REGISTRAR]))
-        print(f"ok: all {count} registered payloads are part of protocol version {version} ({len(files)} files)")
+        print(f"ok: all {count} registered payloads are part of protocol version {version} ({len(files)} files and enums)")
     else:
         print(version)
     return 0
