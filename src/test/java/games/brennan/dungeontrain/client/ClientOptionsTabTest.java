@@ -128,7 +128,7 @@ final class ClientOptionsTabTest {
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(102, rows.size());
+        assertEquals(103, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -168,6 +168,7 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.LOADING_CHANGELOG,
                         ClientOptionsTab.Row.EVENT_REMINDERS,
                         ClientOptionsTab.Row.PROTECT_OWN_PETS,
+                        ClientOptionsTab.Row.TRAIN_CRAWL,
                         ClientOptionsTab.Row.CONFIRM_COUNTDOWNS,
                         ClientOptionsTab.Row.MENU_BACKDROP,
                         ClientOptionsTab.Row.DEATH_RECORDING,
@@ -264,7 +265,7 @@ final class ClientOptionsTabTest {
 
         // 98 rows (section titles and the perks-only Perk effects, Sky edge, Star layout and Faster sky included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(114, rows.size());
+        assertEquals(115, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
