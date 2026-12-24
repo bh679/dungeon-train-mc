@@ -7649,9 +7649,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Libro inicial",
   "gui.dungeontrain.archive.reset.confirm": "¿Reiniciar ventajas?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Se bloquean todas las ventajas. Recuperas los %s puntos de progreso.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Tus ventajas se reinician cuando mueras. Entonces se bloquean todas y recuperas los %s puntos de progreso.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Reiniciar",
-  "gui.dungeontrain.archive.reset.done": "Ventajas reiniciadas",
-  "gui.dungeontrain.archive.reset.done.body": "Puedes volver a gastar %s puntos de progreso.",
+  "gui.dungeontrain.archive.reset.done": "Reinicio reservado",
+  "gui.dungeontrain.archive.reset.done.body": "Tus ventajas se reinician cuando mueras.",
+  "gui.dungeontrain.archive.reset.booked": "Hay un reinicio reservado. Ocurre cuando mueras.",
   "gui.dungeontrain.archive.reads.untitled": "Libro de la comunidad"
 }

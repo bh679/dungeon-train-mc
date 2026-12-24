@@ -138,13 +138,15 @@ public final class ArchiveStore {
                     slots.add(new ArchiveResetPrice.Slot(item, count(s, "amount"), count(s, "have"))));
             }
         }
-        return new ArchiveResetPrice(count(r, "resets"), count(r, "apples"), slots);
+        boolean booked = r.has("booked") && r.get("booked").isJsonPrimitive() && r.get("booked").getAsBoolean();
+        return new ArchiveResetPrice(count(r, "resets"), count(r, "apples"), slots, booked);
     }
 
     private static JsonObject encodeReset(ArchiveResetPrice reset) {
         JsonObject r = new JsonObject();
         r.addProperty("resets", reset.resets());
         r.addProperty("apples", reset.apples());
+        if (reset.booked()) r.addProperty("booked", true);
         JsonArray slots = new JsonArray();
         for (ArchiveResetPrice.Slot slot : reset.slots()) {
             JsonObject s = new JsonObject();

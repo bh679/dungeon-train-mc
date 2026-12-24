@@ -7573,9 +7573,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Panimulang aklat",
   "gui.dungeontrain.archive.reset.confirm": "I-reset ang mga perk?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Mala-lock ang lahat ng perk. Babalik sa iyo ang lahat ng %s Advancement Point.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Mare-reset ang mga perk mo kapag namatay ka. Doon mala-lock ang lahat ng perk at babalik sa iyo ang lahat ng %s Advancement Point.",
   "gui.dungeontrain.archive.reset.confirm.yes": "I-reset",
-  "gui.dungeontrain.archive.reset.done": "Na-reset ang mga perk",
-  "gui.dungeontrain.archive.reset.done.body": "Puwede mo na ulit gastusin ang %s Advancement Point.",
+  "gui.dungeontrain.archive.reset.done": "Naka-book ang reset",
+  "gui.dungeontrain.archive.reset.done.body": "Mare-reset ang mga perk mo kapag namatay ka.",
+  "gui.dungeontrain.archive.reset.booked": "May naka-book na reset. Mangyayari ito kapag namatay ka.",
   "gui.dungeontrain.archive.reads.untitled": "Aklat ng komunidad"
 }
