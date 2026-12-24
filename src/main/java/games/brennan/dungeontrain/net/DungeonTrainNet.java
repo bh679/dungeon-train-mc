@@ -12,13 +12,18 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Central network registrar for Dungeon Train's client/server payloads.
  *
- * <p>Versioning: NeoForge's payload handshake compares {@link #PROTOCOL_VERSION} for equality and
- * refuses a client whose string differs. Nobody writes it: the build works it out from the packet
- * code ({@code scripts/net/protocol-version.py}, Gradle task {@code generateProtocolVersion}), a
- * hash of this file and every main Java file that mentions a stream codec, comments and whitespace
- * removed. Change a packet and the version changes with it, so an older client is turned away at
- * login where it would otherwise be kicked mid-session when a widened payload is decoded past its
- * end (PR #1449 shipped that way, on a hand-bumped number).</p>
+ * <p>Versioning: two versions, two jobs. {@link #PROTOCOL_VERSION} is the real one: nobody writes
+ * it, the build works it out from the packet code ({@code scripts/net/protocol-version.py}, Gradle
+ * task {@code generateProtocolVersion}), a hash of this file and every main Java file that mentions
+ * a stream codec, comments and whitespace removed. Change a packet and the version changes with it,
+ * so an older client is turned away at login where it would otherwise be kicked mid-session when a
+ * widened payload is decoded past its end (PR #1449 shipped that way, on a hand-bumped number).</p>
+ *
+ * <p>{@link #WIRE_VERSION} is the string NeoForge's payload handshake compares, and it is fixed.
+ * NeoForge can only refuse with a table of channel ids, so it is always let through and
+ * {@link games.brennan.dungeontrain.net.handshake.VersionHandshake} compares
+ * {@code PROTOCOL_VERSION} instead, where the refusal can name both mod versions and say who
+ * should update. Never register a payload on {@code PROTOCOL_VERSION}; CI checks it.</p>
  *
  * <p>The hash cannot see a layout that lives in a file with no stream codec, or in another mod. When
  * one of those changes what a packet writes, change that packet's file too.</p>
@@ -27,6 +32,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class DungeonTrainNet {
 
     public static final String PROTOCOL_VERSION = GeneratedProtocolVersion.VALUE;
+
+    /** NeoForge's channel version: fixed for good, see the class comment. Pinned in protocol-version.py too. */
+    public static final String WIRE_VERSION = "dt-handshake-1";
 
     private DungeonTrainNet() {}
 
@@ -37,7 +45,16 @@ public final class DungeonTrainNet {
      */
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(DungeonTrain.MOD_ID).versioned(PROTOCOL_VERSION);
+        PayloadRegistrar registrar = event.registrar(DungeonTrain.MOD_ID).versioned(WIRE_VERSION);
+
+        // The version handshake (login phase): the host says what it runs, the joiner answers, and
+        // only an equal PROTOCOL_VERSION gets in. Both layouts are frozen. See handshake/VersionHandshake.
+        registrar.configurationToClient(games.brennan.dungeontrain.net.handshake.HelloPacket.TYPE,
+            games.brennan.dungeontrain.net.handshake.HelloPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.net.handshake.HelloPacket::handle);
+        registrar.configurationToServer(games.brennan.dungeontrain.net.handshake.HelloReplyPacket.TYPE,
+            games.brennan.dungeontrain.net.handshake.HelloReplyPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.net.handshake.HelloReplyPacket::handle);
 
         // The broker's consignment window (trader/consign): market state down, presses up.
         registrar.playToClient(ConsignmentStatePacket.TYPE, ConsignmentStatePacket.STREAM_CODEC, ConsignmentStatePacket::handle);
