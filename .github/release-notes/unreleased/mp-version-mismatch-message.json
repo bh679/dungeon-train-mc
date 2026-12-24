@@ -1,0 +1,21 @@
+{
+  "id": "mp-version-mismatch-message",
+  "version": "0.2796.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer",
+    "ui"
+  ],
+  "title": "Clear message when friends are on different versions",
+  "summary": "Joining a friend who is on a different Dungeon Train version now shows both versions and tells you which of you should update, with a button to get the right one.",
+  "highlights": [
+    "The host is told too, so they know when they are the one behind.",
+    "Both players need this update or newer to see it."
+  ],
+  "pr": 3727,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

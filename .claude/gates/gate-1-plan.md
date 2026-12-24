@@ -31,7 +31,7 @@ Flag each that applies in the plan's Risks, with its follow-up:
 | New mixin | Target mod present on both client and server? Mixin guard if third-party |
 | New registered block/item/entity | Lang keys in all 20 locales; loot/creative tabs |
 | World-gen change | Determinism across bands; existing worlds unaffected? |
-| Network packet added/changed | Nothing to bump: the build computes `PROTOCOL_VERSION` (`scripts/net/protocol-version.py`). Handler bodies (methods taking `IPayloadContext`) and imports are not part of it. A layout held in a file with no stream codec, or a handler reading a JSON/NBT payload differently: touch the packet's codec or a helper in its file |
+| Network packet added/changed | Nothing to bump: the build computes `PROTOCOL_VERSION` (`scripts/net/protocol-version.py`). Handler bodies (methods taking `IPayloadContext`) and imports are not part of it. A layout held in a file with no stream codec, or a handler reading a JSON/NBT payload differently: touch the packet's codec or a helper in its file. Any packet change stops older and newer builds joining each other (`net/handshake/VersionHandshake` refuses with both versions named), so batch packet changes where you can. Never change `HelloPacket`/`HelloReplyPacket` layouts or `WIRE_VERSION` |
 | Bundled templates added or re-saved, or room weights changed | Regenerate `house_credits.json` (CI fails if stale) |
 | Block physics / collision / world interaction | Gate 2 Sable test on a moving train |
 | Relay API change | Relay deploy order relative to the mod release |

@@ -24,6 +24,15 @@ Not covered: a packet that writes a type whose layout lives in a file with no `S
 or in another mod; and a handler that starts reading a JSON or NBT payload differently. Touch the
 packet's codec or a helper in its file when such a layout changes.
 
+Who compares it: since the version handshake (net/handshake/), Dungeon Train does, not NeoForge.
+NeoForge's own channel version is the fixed WIRE_VERSION, so its negotiation always passes between
+two builds that have the handshake, and the handshake then refuses a different PROTOCOL_VERSION
+with a screen that names both mod versions. `--check` keeps that honest: the registrar must be on
+WIRE_VERSION (a registrar back on the hash would bring the nameless NeoForge refusal back; one on
+no version at all with no handshake would let mismatched layouts in), and the handshake's packets
+and login task must be there. The build also gets one fingerprint per file, so a refusal can say
+which packets differed.
+
 Usage:
     python3 scripts/net/protocol-version.py                    # print the version
     python3 scripts/net/protocol-version.py --list             # the files it is made from
@@ -46,6 +55,17 @@ REGISTRAR = f"{SRC_ROOT}/{PACKAGE.replace('.', '/')}/DungeonTrainNet.java"
 MARKER = "StreamCodec"
 HANDLER_CONTEXT = "IPayloadContext"
 VERSION_LENGTH = 12
+FINGERPRINT_LENGTH = 8
+JAVA_ROOT = f"{SRC_ROOT}/games/brennan/dungeontrain/"
+
+# NeoForge's channel version. Fixed: two builds with the handshake must always get as far as it.
+# Changing it locks every older build out with NeoForge's nameless screen, so it is pinned here
+# and in DungeonTrainNet, and `--check` fails unless both say the same.
+WIRE_VERSION = "dt-handshake-1"
+HANDSHAKE = f"{JAVA_ROOT}net/handshake/VersionHandshake.java"
+HANDSHAKE_PACKETS = ("HelloPacket", "HelloReplyPacket")
+WIRE_VERSION_LINE = re.compile(r'WIRE_VERSION\s*=\s*"([^"]*)"')
+VERSIONED_CALL = re.compile(r"\.versioned\(\s*([^)]*?)\s*\)")
 
 # A registration names the payload class three times; the codec argument is the reliable one.
 REGISTERED_CLASS = re.compile(r"([A-Za-z_][\w.]*)\.STREAM_CODEC\b")
@@ -222,6 +242,58 @@ def version_of(files: dict[str, str]) -> str:
     return digest.hexdigest()[:VERSION_LENGTH]
 
 
+def fingerprints(files: dict[str, str]) -> dict[str, str]:
+    """Short name -> hash of that one file, for every file the version is made from.
+
+    The name is the path under the mod's package without `.java` (`net/CometPacket`). Two builds
+    whose versions differ can compare these and name the packets that changed. Hashes the same text
+    the version does, so an edit the version ignores (a handler body, an import) names no file.
+    """
+    out: dict[str, str] = {}
+    texts = wire_texts(files)
+    for rel in sorted(texts):
+        name = rel[len(JAVA_ROOT):] if rel.startswith(JAVA_ROOT) else rel
+        name = name[:-len(".java")] if name.endswith(".java") else name
+        out[name] = hashlib.sha256(texts[rel][0].encode("utf-8")).hexdigest()[:FINGERPRINT_LENGTH]
+    return out
+
+
+def handshake_problems(files: dict[str, str]) -> list[str]:
+    """Ways the version handshake could stop guarding joins. Empty = fine."""
+    registrar = strip_comments(files[REGISTRAR])
+    problems: list[str] = []
+    wire = WIRE_VERSION_LINE.search(registrar)
+    if wire is None:
+        problems.append("DungeonTrainNet has no WIRE_VERSION constant: NeoForge's channel version must be the fixed one")
+    elif wire.group(1) != WIRE_VERSION:
+        problems.append(
+            f'DungeonTrainNet.WIRE_VERSION is "{wire.group(1)}" but this script pins "{WIRE_VERSION}". '
+            "Changing it shuts every older build out with NeoForge's own screen; if that is meant, change both."
+        )
+    calls = VERSIONED_CALL.findall(registrar)
+    if not calls:
+        problems.append("DungeonTrainNet registers payloads with no .versioned(...) call")
+    for arg in calls:
+        if arg != "WIRE_VERSION":
+            problems.append(
+                f"DungeonTrainNet registers payloads with .versioned({arg}): it must be WIRE_VERSION. "
+                "The packet hash is compared by the handshake, which can name both versions; NeoForge cannot."
+            )
+    registered = registered_classes(files[REGISTRAR])
+    for packet in HANDSHAKE_PACKETS:
+        if not any(name.split(".")[-1] == packet for name in registered):
+            problems.append(f"{packet} is not registered in DungeonTrainNet: without it nothing compares PROTOCOL_VERSION")
+    handshake = files.get(HANDSHAKE)
+    if handshake is None:
+        problems.append(f"{HANDSHAKE} is missing (or mentions no {MARKER}): nothing compares PROTOCOL_VERSION at login")
+    else:
+        code = strip_comments(handshake)
+        for needed in ("RegisterConfigurationTasksEvent", "PROTOCOL_VERSION", "disconnect("):
+            if needed not in code:
+                problems.append(f"{HANDSHAKE} no longer mentions {needed}: the login check may have stopped refusing")
+    return problems
+
+
 def registered_classes(registrar_source: str) -> list[str]:
     """Class names (simple or fully qualified) whose STREAM_CODEC the registrar registers."""
     return sorted(set(REGISTERED_CLASS.findall(strip_comments(registrar_source))))
@@ -256,15 +328,20 @@ def check(files: dict[str, str]) -> list[str]:
                 f"{rel}: PROTOCOL_VERSION is written by hand. The build computes it "
                 "(GeneratedProtocolVersion.VALUE); a hand-edited line is what made packet PRs conflict."
             )
-    return problems
+    return problems + handshake_problems(files)
 
 
-def generated_source(version: str) -> str:
+def generated_source(version: str, prints: dict[str, str]) -> str:
+    pairs = "".join(f'        "{name}", "{value}",\n' for name, value in sorted(prints.items()))
     return (
         f"package {PACKAGE};\n\n"
         "/** Generated by scripts/net/protocol-version.py from the packet code. Never edit, never commit. */\n"
         "public final class GeneratedProtocolVersion {\n\n"
         f'    public static final String VALUE = "{version}";\n\n'
+        "    /** Name, fingerprint, name, fingerprint… one pair per file {@link #VALUE} is made from. */\n"
+        "    public static final String[] FINGERPRINTS = {\n"
+        f"{pairs}"
+        "    };\n\n"
         "    private GeneratedProtocolVersion() {}\n"
         "}\n"
     )
@@ -300,7 +377,7 @@ def main() -> int:
         print("\n".join(sorted(files)))
     elif args.write:
         try:
-            write_if_changed(args.write, generated_source(version))
+            write_if_changed(args.write, generated_source(version, fingerprints(files)))
         except OSError as e:
             sys.stderr.write(f"error: could not write {args.write}: {e}\n")
             return 2
