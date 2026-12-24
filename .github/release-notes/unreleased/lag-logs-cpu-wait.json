@@ -1,6 +1,6 @@
 {
   "id": "lag-logs-cpu-wait",
-  "version": "0.2762.0",
+  "version": "0.2763.0",
   "type": "chore",
   "tags": [
     "internal"
