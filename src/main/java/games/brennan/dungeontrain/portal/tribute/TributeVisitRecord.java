@@ -59,6 +59,22 @@ public record TributeVisitRecord(CompoundTag tag) {
     }
 
     /**
+     * A record of {@code room} ({@link TributeVisitRoom}) and nothing else: the visit ended as it should, but its
+     * room did not reach disk. No items are in it, so putting it back can double nothing.
+     */
+    public static TributeVisitRecord roomOnly(UUID player, String key, CompoundTag room) {
+        TributeVisitRecord record = of(player, key, "", new Visit("", "", "", 0, 0, 0, 0), new CompoundTag(),
+            new ListTag(), new ListTag(), new ListTag(), new ListTag(), room);
+        record.tag.putBoolean("roomOnly", true);
+        return record;
+    }
+
+    /** Whether only {@link #room} is to be put back ({@link #roomOnly(UUID, String, CompoundTag)}). */
+    public boolean roomOnly() {
+        return tag.getBoolean("roomOnly");
+    }
+
+    /**
      * This record with the player's Dungeon Chest on {@code profile}: {@code now}, and {@code before}, what its
      * file held as the record was made.
      */
