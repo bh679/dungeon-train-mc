@@ -114,7 +114,7 @@ public final class TributeVisitCheckpoints {
 
     /** The save folder that ends with this run: a singleplayer owner's. Empty on a server, whose world goes on. */
     private static String throwawayLevel(MinecraftServer server, ServerPlayer player) {
-        if (!server.isSingleplayer() || !server.isSingleplayerOwner(player.getGameProfile())) return "";
+        if (!games.brennan.dungeontrain.player.SharedRun.endsWorld(server, player)) return "";
         return server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
     }
 

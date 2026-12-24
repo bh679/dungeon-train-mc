@@ -915,9 +915,13 @@ public final class NarrativeDeathScreen extends Screen {
         }
     }
 
-    /** True when this death is on a remote (LAN / dedicated) server rather than our own. */
+    /**
+     * True when this death does not end the world: on a remote (LAN / dedicated) server, or on our own
+     * world while other players are on it ({@link DeathScreenLayoutHandler#ownsWorld}). The player
+     * respawns; there is no new run to board.
+     */
     private static boolean remote() {
-        return Minecraft.getInstance().getSingleplayerServer() == null;
+        return !DeathScreenLayoutHandler.ownsWorld();
     }
 
     /**
@@ -3148,7 +3152,8 @@ public final class NarrativeDeathScreen extends Screen {
                 SurveyQuestionPayload.Entry e = page.survey();
                 String option = e.options().get(scores.getOrDefault(BUG_REPORT_ID, 0));
                 bugCard = new BugResponseCard(this,
-                        BugIssueClassifier.classify(option, comments.getOrDefault(BUG_REPORT_ID, "")), remote());
+                        BugIssueClassifier.classify(option, comments.getOrDefault(BUG_REPORT_ID, "")),
+                        Minecraft.getInstance().getSingleplayerServer() == null);
                 if (bugResponsePageIndex() >= 0) {
                     startTransition(bugResponsePageIndex());
                     return;
