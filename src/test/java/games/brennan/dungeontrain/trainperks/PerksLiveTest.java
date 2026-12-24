@@ -30,26 +30,28 @@ final class PerksLiveTest {
     }
 
     @Test
-    @DisplayName("a world keeps the answer it started with; the next one takes the new answer")
-    void latchedPerWorld() {
-        PerksLaunch.latch(false);
-        PerksLiveAnswer.resetForTests(true);
-        assertFalse(PerksLaunch.live(), "open world: unchanged");
-        assertFalse(PerksGate.isOn());
-        PerksLaunch.unlatch();
+    @DisplayName("a world starts with perks whatever the relay said, or with no answer at all")
+    void worldStartsLiveWithoutTheRelay() {
+        assertFalse(PerksLiveAnswer.isYes(), "the relay never said yes");
+        assertTrue(PerksLaunch.released());
+        assertTrue(PerksLaunch.live(), "menus");
         PerksLaunch.latch(false);
         assertTrue(PerksLaunch.live());
+        assertTrue(PerksLaunch.launchedHere());
         assertTrue(PerksGate.isOn());
         PerksLiveAnswer.resetForTests(false);
-        assertTrue(PerksGate.isOn(), "nor does it go off half-way");
+        assertTrue(PerksGate.isOn(), "a late no changes nothing");
+        PerksLaunch.unlatch();
+        PerksLaunch.latch(false);
+        assertTrue(PerksGate.isOn(), "nor does the next world wait for a yes");
     }
 
     @Test
     @DisplayName("on someone else's server only that server's answer counts")
     void remoteServerDecides() {
-        PerksLiveAnswer.resetForTests(true);
-        assertTrue(PerksGate.isOnClient(), "title screen: this version has them");
+        assertTrue(PerksGate.isOnClient(), "title screen: this build has them");
         PerksLaunch.setInRemoteWorld(true);
+        assertFalse(PerksLaunch.launchedHere(), "the launched build stays out of it");
         assertFalse(PerksGate.isOnClient());
         PerksGate.setClient(true);
         assertTrue(PerksGate.isOnClient());
