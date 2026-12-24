@@ -168,7 +168,7 @@ public final class CommandAllowlist {
     static final Set<String> SERVER_DT_DEBUG_READONLY = Set.of(
         "", "scan", "date-periods", "stage-placeholders", "track-stage-placeholders",
         "track-stage-placeholders #", "editor-locate", "editor-layer",
-        "physicsfreeze status", "physicsfreeze rooms status", "colliderbatch status", "trackside status",
+        "physicsfreeze status", "physicsfreeze rooms status", "colliderbatch status", "trackside status", "defer-contents status",
         "substep-tuner status", "contentsdespawn status", "gen-timing status", "mirror-drain status",
         "band-earlyout status", "band-spawn-gate status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
         "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
