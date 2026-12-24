@@ -72,6 +72,40 @@ class TributeRoomGuardTest {
     }
 
     @Test
+    void visitorPlacesIntoAirAndTakesOutOnlyTheirOwnBlock() {
+        assertTrue(TributeRoomGuard.guestBuild(false, true, true, false), "place into air");
+        assertFalse(TributeRoomGuard.guestBuild(false, true, false, false), "place over an original block");
+        assertTrue(TributeRoomGuard.guestBuild(false, false, false, true), "break their own block");
+        assertFalse(TributeRoomGuard.guestBuild(false, false, false, false), "break an original, or another visitor's");
+        assertFalse(TributeRoomGuard.guestBuild(true, true, true, false), "the owner's blocks stay: never a visitor's");
+        assertFalse(TributeRoomGuard.guestBuild(true, false, false, true), "the owner's blocks stay: never a visitor's");
+    }
+
+    @Test
+    void aBlockIsNeverBothTheOwnersAndAVisitors() {
+        for (boolean isOwner : new boolean[] {true, false}) {
+            assertFalse(TributeRoomGuard.ownLiveBuild(isOwner, true, true, false) && TributeRoomGuard.guestBuild(isOwner, true, true, false),
+                "a saved block and a visitor's are never the same block");
+        }
+    }
+
+    @Test
+    void visitorsNeverPlaceWhatCouldNotComeOutAgain() {
+        assertTrue(TributeRoomGuard.guestRefused(Blocks.TNT.defaultBlockState()));
+        assertTrue(TributeRoomGuard.guestRefused(Blocks.SAND.defaultBlockState()));
+        assertTrue(TributeRoomGuard.guestRefused(Blocks.ANVIL.defaultBlockState()));
+        assertTrue(TributeRoomGuard.guestRefused(Blocks.REDSTONE_BLOCK.defaultBlockState()), "would empty the room's droppers");
+        assertTrue(TributeRoomGuard.guestRefused(Blocks.LEVER.defaultBlockState()));
+        assertTrue(TributeRoomGuard.guestRefused(Blocks.REDSTONE_TORCH.defaultBlockState()));
+        assertTrue(TributeRoomGuard.guestRefused(Blocks.CHEST.defaultBlockState()), "would fill from the room's hopper");
+        assertTrue(TributeRoomGuard.guestRefused(Blocks.SHULKER_BOX.defaultBlockState()));
+        assertFalse(TributeRoomGuard.guestRefused(Blocks.STONE.defaultBlockState()));
+        assertFalse(TributeRoomGuard.guestRefused(Blocks.GLASS.defaultBlockState()));
+        assertFalse(TributeRoomGuard.guestRefused(Blocks.OAK_DOOR.defaultBlockState()));
+        assertFalse(TributeRoomGuard.guestRefused(Blocks.TORCH.defaultBlockState()));
+    }
+
+    @Test
     void liveRoomDecorIsSparedFromEverythingButTheVoid() {
         assertTrue(TributeRoomGuard.sparedFromHarm(true, false));
         assertFalse(TributeRoomGuard.sparedFromHarm(true, true), "/kill and the void still get through");

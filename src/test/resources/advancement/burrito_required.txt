@@ -23,12 +23,14 @@ dungeontrain:dungeon_train/business_time
 dungeontrain:dungeon_train/carts_100
 dungeontrain:dungeon_train/carts_1000
 dungeontrain:dungeon_train/carts_10000
+dungeontrain:dungeon_train/celestial_bite
 dungeontrain:dungeon_train/challenge_complete
 dungeontrain:dungeon_train/changed_engine_volume
 dungeontrain:dungeon_train/chests_100_unique
 dungeontrain:dungeon_train/collecting_stories
 dungeontrain:dungeon_train/come_along_with_me
 dungeontrain:dungeon_train/contained_loop
+dungeontrain:dungeon_train/cosmic_apple
 dungeontrain:dungeon_train/cross_country
 dungeontrain:dungeon_train/deathnote_self_target
 dungeontrain:dungeon_train/done_deal
@@ -146,6 +148,7 @@ dungeontrain:dungeon_train/train_inside_a_train
 dungeontrain:dungeon_train/upgraded_backpack
 dungeontrain:dungeon_train/used_pillar_stairs
 dungeontrain:dungeon_train/used_tunnel_stairs
+dungeontrain:dungeon_train/violet_core
 dungeontrain:dungeon_train/void_starting_book
 dungeontrain:dungeon_train/what_goes_up
 dungeontrain:enchiridion/appreciating_photos

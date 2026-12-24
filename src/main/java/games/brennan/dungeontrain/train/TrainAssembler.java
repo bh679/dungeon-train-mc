@@ -503,15 +503,19 @@ public final class TrainAssembler {
         // arms hold for the carriage's life. The finally drops a capture a failed lift left open.
         ConnectPass.beginLiftCapture();
         try {
-            long[] stampDone = new long[1];
+            long[] stampDone = new long[2];
             return CarriageStampGuard.call(() -> {
                 ManagedShip ship = ColliderBatch.call(() -> {
                     ManagedShip built = spawnGroupGuarded(level, origin, velocity, anchorPIdx, groupSize, dims, trainId);
                     stampDone[0] = System.nanoTime();
+                    stampDone[1] = AppenderPhases.cpuNow();
                     return built;
                 });
                 // The collider batch's one rebuild of every touched section runs as the scope closes.
-                if (stampDone[0] != 0L) AppenderPhases.add(AppenderPhases.Phase.COLLIDER, stampDone[0]);
+                if (stampDone[0] != 0L) {
+                    AppenderPhases.add(AppenderPhases.Phase.COLLIDER, stampDone[0]);
+                    AppenderPhases.addCpu(AppenderPhases.Phase.COLLIDER, stampDone[1]);
+                }
                 return ship;
             });
         } finally {
@@ -957,212 +961,226 @@ public final class TrainAssembler {
         int appleSlot = games.brennan.dungeontrain.trainperks.CosmicAppleDrops.open(level.getServer())
                 && games.brennan.dungeontrain.trainperks.AppleNeed.needed(level.getServer())
             ? games.brennan.dungeontrain.trainperks.CosmicAppleDrops.slotFor(genCfg.seed(), anchorPIdx, groupSize) : -1;
-        boolean appleOwed = appleSlot >= 0;
         // First apple (FirstAppleBoost): while nobody on the server has taken one, the group is topped up to
         // two apples, in the unshared boxes that ran a contents pass, after the loop.
         games.brennan.dungeontrain.trainperks.FirstAppleBoost.Owed firstAppleOwed =
             games.brennan.dungeontrain.trainperks.FirstAppleBoost.owed(level.getServer());
         boolean firstAppleSeeking = firstAppleOwed != games.brennan.dungeontrain.trainperks.FirstAppleBoost.Owed.NONE;
         // The unshared boxes that ran a contents pass: where a pot apple or a first-find extra may go after the loop.
-        java.util.List<games.brennan.dungeontrain.trainperks.FirstAppleBoost.Box> appleBoxes = new java.util.ArrayList<>();
-        for (int slot = 0; slot < groupSize; slot++) {
-            int carriagePIdx = anchorPIdx + slot;
-            BlockPos carriageShipyardOrigin = shipyardOrigin.offset(enclosedStartOffset + slot * length, 0, 0);
-            CarriageVariant variant = enclosedBySlot[slot];
-            SharedPick pick = pickBySlot[slot];
-            if (pick != null) {
-                // RELAY carriage: its blocks were stamped verbatim from the relay snapshot. Do NOT run the
-                // contents/loot pass — contents come from the relay, and so do the ENTITIES: the build's
-                // own armor stands, item frames and mobs are stashed for the deferred spawn (this world
-                // generates nothing for a leased slot; it puts back what the author left).
-                // Register it as leased so later edits save back to the relay.
-                SharedCarriageClient.PoolLease lease = pick.lease();
-                pendingEntities[slot] = null;
-                net.minecraft.nbt.ListTag relayEnts = relayEntsBySlot[slot];
-                if (relayEnts != null && !relayEnts.isEmpty()) {
-                    pendingRelayEntities[slot] =
-                            new PendingRelayEntitySpawn(carriageShipyardOrigin, relayEnts, carriagePIdx);
+        final net.minecraft.nbt.ListTag groupLeaseEntsHeld = groupLeaseEnts;
+        // The contents pass, as one unit: it runs here, or on the next tick when no player is near the
+        // group (PendingContentsFill). Everything it reads is fixed by now.
+        final Runnable contents = () -> {
+            boolean appleOwed = appleSlot >= 0;
+            java.util.List<games.brennan.dungeontrain.trainperks.FirstAppleBoost.Box> appleBoxes = new java.util.ArrayList<>();
+            for (int slot = 0; slot < groupSize; slot++) {
+                int carriagePIdx = anchorPIdx + slot;
+                BlockPos carriageShipyardOrigin = shipyardOrigin.offset(enclosedStartOffset + slot * length, 0, 0);
+                CarriageVariant variant = enclosedBySlot[slot];
+                SharedPick pick = pickBySlot[slot];
+                if (pick != null) {
+                    // RELAY carriage: its blocks were stamped verbatim from the relay snapshot. Do NOT run the
+                    // contents/loot pass — contents come from the relay, and so do the ENTITIES: the build's
+                    // own armor stands, item frames and mobs are stashed for the deferred spawn (this world
+                    // generates nothing for a leased slot; it puts back what the author left).
+                    // Register it as leased so later edits save back to the relay.
+                    SharedCarriageClient.PoolLease lease = pick.lease();
+                    pendingEntities[slot] = null;
+                    net.minecraft.nbt.ListTag relayEnts = relayEntsBySlot[slot];
+                    if (relayEnts != null && !relayEnts.isEmpty()) {
+                        pendingRelayEntities[slot] =
+                                new PendingRelayEntitySpawn(carriageShipyardOrigin, relayEnts, carriagePIdx);
+                    }
+                    SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.register(
+                        level, ship.subLevelId(), trainId, carriagePIdx,
+                        carriageShipyardOrigin, dims, variant.id(), true, pick.authoredHere(), lease.owner(),
+                        lease.id(), lease.token(),
+                        LeaseSnapshots.seqSeed(lease), // seq floor = max(baseSeq, delta seqs) so our edits clear the relay watermark
+                        stageBySlot[slot], lease.credits(), lease.deaths());
+                    inst.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forLease(lease, level, carriagePIdx));
+                    reportArrival(inst, relayFuelBySlot[slot]);
+                    continue;
                 }
-                SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.register(
-                    level, ship.subLevelId(), trainId, carriagePIdx,
-                    carriageShipyardOrigin, dims, variant.id(), true, pick.authoredHere(), lease.owner(),
-                    lease.id(), lease.token(),
-                    LeaseSnapshots.seqSeed(lease), // seq floor = max(baseSeq, delta seqs) so our edits clear the relay watermark
-                    stageBySlot[slot], lease.credits(), lease.deaths());
-                inst.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forLease(lease, level, carriagePIdx));
-                reportArrival(inst, relayFuelBySlot[slot]);
-                continue;
-            }
-            if (fullGroup) {
-                // One carriage over the run: its contents and its entities go in once, from the
-                // anchor slot, into the Full box; the shell's own decor goes back like a whole
-                // group's. The other slots are inside the same carriage and have nothing of their own.
-                pendingEntities[slot] = null;
-                if (slot == 0 && groupLeasePick != null) {
-                    // A leased Group carriage: its blocks and entities are the build as its world left it,
-                    // so nothing is generated. Registered once, at the first carriage, over the whole box.
-                    registerLeasedGroup(level, ship.subLevelId(), trainId, carriagePIdx, carriageShipyardOrigin,
-                        groupBox, fullPick.shell(), fullStage, groupLeasePick, groupLeaseFuel);
-                    if (groupLeaseEnts != null && !groupLeaseEnts.isEmpty()) {
-                        pendingRelayEntities[slot] = new PendingRelayEntitySpawn(
-                            carriageShipyardOrigin, groupLeaseEnts, carriagePIdx, length, groupSize);
+                if (fullGroup) {
+                    // One carriage over the run: its contents and its entities go in once, from the
+                    // anchor slot, into the Full box; the shell's own decor goes back like a whole
+                    // group's. The other slots are inside the same carriage and have nothing of their own.
+                    pendingEntities[slot] = null;
+                    if (slot == 0 && groupLeasePick != null) {
+                        // A leased Group carriage: its blocks and entities are the build as its world left it,
+                        // so nothing is generated. Registered once, at the first carriage, over the whole box.
+                        registerLeasedGroup(level, ship.subLevelId(), trainId, carriagePIdx, carriageShipyardOrigin,
+                            groupBox, fullPick.shell(), fullStage, groupLeasePick, groupLeaseFuel);
+                        if (groupLeaseEntsHeld != null && !groupLeaseEntsHeld.isEmpty()) {
+                            pendingRelayEntities[slot] = new PendingRelayEntitySpawn(
+                                carriageShipyardOrigin, groupLeaseEntsHeld, carriagePIdx, length, groupSize);
+                        }
+                        continue;
+                    }
+                    if (slot == 0) {
+                        CarriagePlacer.applyContentsBlocksAt(level, carriageShipyardOrigin, fullPick.shell(), dims,
+                            genCfg, carriagePIdx, groupAnchorWorldX);
+                        if (appleOwed) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, groupSize, genCfg, anchorPIdx);
+                        if (!groupDrifts) {
+                            appleBoxes.add(appleBox(carriageShipyardOrigin, dims, groupSize, anchorPIdx));
+                        }
+                        pendingEntities[slot] = new PendingContentsEntitySpawn(
+                            carriageShipyardOrigin, fullPick.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX);
+                        pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
+                            carriageShipyardOrigin, fullPick.template(), carriagePIdx, groupSize);
+                        if (groupDrifts) {
+                            // A fresh drifting Group carriage: uploads whole the first time someone changes it.
+                            // Registered AFTER the contents pass, as a fresh shared slot is — registered before
+                            // it, every contents block would count as an edit and upload an untouched build.
+                            int coal = games.brennan.dungeontrain.train.engine.EngineStamp.ensure(level,
+                                carriageShipyardOrigin, groupBox, games.brennan.dungeontrain.train.engine.DriftEngine.FRESH_COAL);
+                            SharedCarriageRegistry.Instance fresh = SharedCarriageRegistry.register(level, ship.subLevelId(), trainId, carriagePIdx,
+                                carriageShipyardOrigin, groupBox, fullPick.shell().id(), false, false, "", null, null, 0,
+                                fullStage, SharedCarriageClient.Credits.EMPTY, SharedCarriageClient.Deaths.EMPTY,
+                                SharedCarriageClient.PoolLease.KIND_CARRIAGE_GROUP);
+                            fresh.setFuel(coal);
+                            fresh.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, carriagePIdx));
+                        }
                     }
                     continue;
                 }
-                if (slot == 0) {
-                    CarriagePlacer.applyContentsBlocksAt(level, carriageShipyardOrigin, fullPick.shell(), dims,
-                        genCfg, carriagePIdx, groupAnchorWorldX);
-                    if (appleOwed) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, groupSize, genCfg, anchorPIdx);
-                    if (!groupDrifts) {
-                        appleBoxes.add(appleBox(carriageShipyardOrigin, dims, groupSize, anchorPIdx));
-                    }
-                    pendingEntities[slot] = new PendingContentsEntitySpawn(
-                        carriageShipyardOrigin, fullPick.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX);
-                    pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
-                        carriageShipyardOrigin, fullPick.template(), carriagePIdx, groupSize);
-                    if (groupDrifts) {
-                        // A fresh drifting Group carriage: uploads whole the first time someone changes it.
-                        // Registered AFTER the contents pass, as a fresh shared slot is — registered before
-                        // it, every contents block would count as an edit and upload an untouched build.
-                        int coal = games.brennan.dungeontrain.train.engine.EngineStamp.ensure(level,
-                            carriageShipyardOrigin, groupBox, games.brennan.dungeontrain.train.engine.DriftEngine.FRESH_COAL);
-                        SharedCarriageRegistry.Instance fresh = SharedCarriageRegistry.register(level, ship.subLevelId(), trainId, carriagePIdx,
-                            carriageShipyardOrigin, groupBox, fullPick.shell().id(), false, false, "", null, null, 0,
-                            fullStage, SharedCarriageClient.Credits.EMPTY, SharedCarriageClient.Deaths.EMPTY,
-                            SharedCarriageClient.PoolLease.KIND_CARRIAGE_GROUP);
-                        fresh.setFuel(coal);
-                        fresh.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, carriagePIdx));
-                    }
-                }
-                continue;
-            }
-            if (halfGroup) {
-                // Each half is its own carriage box: the first from slot 0, the second from the last
-                // slot at its own origin. Contents, entities and the shell's decor go in per half.
-                pendingEntities[slot] = null;
-                int halfOffset = slot == 0 ? 0 : slot == groupSize - 1 ? halfPick.secondOffset() : -1;
-                if (halfOffset >= 0) {
-                    BlockPos halfShipyardOrigin = shipyardOrigin.offset(enclosedStartOffset + halfOffset, 0, 0);
-                    HalfCarriageSelection.Half half = slot == 0 ? halfPick.first() : halfPick.second();
-                    // Both halves' lock groups roll at the pair's key (the second half's is remapped).
-                    try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair =
-                             HalfCarriageSelection.pairScope(genCfg.seed(), anchorPIdx, groupSize)) {
-                        CarriagePlacer.applyContentsBlocksAt(level, halfShipyardOrigin, half.shell(), dims,
-                            genCfg, carriagePIdx, groupAnchorWorldX);
-                    }
-                    // The drawn half first; a first half with no free container hands it to the second.
-                    boolean firstHalf = appleSlot < (groupSize + 1) / 2;
-                    int halfLength = slot == 0 ? halfPick.secondOffset() : groupSize * length - halfPick.secondOffset();
-                    {
-                        appleBoxes.add(appleBox(halfShipyardOrigin,
-                            new CarriageDims(halfLength, dims.width(), dims.height()), 1, carriagePIdx));
-                    }
-                    if (appleOwed && (slot != 0 || firstHalf)) {
-                        appleOwed = !placeApple(level, halfShipyardOrigin, new CarriageDims(halfLength, dims.width(), dims.height()),
-                            1, genCfg, anchorPIdx);
-                    }
-                    pendingEntities[slot] = new PendingContentsEntitySpawn(
-                        halfShipyardOrigin, half.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX, anchorPIdx);
-                    pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
-                        halfShipyardOrigin, half.template(), carriagePIdx, 1);
-                }
-                continue;
-            }
-            if (wholeGroup || roomBySlot[slot] != null) {
-                // Stamped verbatim from the Whole pool — no contents pass and nothing generated, but
-                // the template's OWN entities still have to go back: the armor stands, pictures,
-                // minecarts and mobs its author saved with it. Deferred like both siblings above,
-                // because the blocks here are lifted into the sub-level the same tick and a stamp-time
-                // entity is left standing on the track. See PendingWholeDecorSpawn.
-                pendingEntities[slot] = null;
-                if (wholeGroup) {
-                    // One record for the run, on the anchor slot: a group's template spans every
-                    // carriage, and spawning it once per slot would put the whole group's decor in
-                    // each of them. The per-carriage tagging happens inside spawnWholeDecorAt.
-                    if (slot == 0) {
+                if (halfGroup) {
+                    // Each half is its own carriage box: the first from slot 0, the second from the last
+                    // slot at its own origin. Contents, entities and the shell's decor go in per half.
+                    pendingEntities[slot] = null;
+                    int halfOffset = slot == 0 ? 0 : slot == groupSize - 1 ? halfPick.secondOffset() : -1;
+                    if (halfOffset >= 0) {
+                        BlockPos halfShipyardOrigin = shipyardOrigin.offset(enclosedStartOffset + halfOffset, 0, 0);
+                        HalfCarriageSelection.Half half = slot == 0 ? halfPick.first() : halfPick.second();
+                        // Both halves' lock groups roll at the pair's key (the second half's is remapped).
+                        try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair =
+                                 HalfCarriageSelection.pairScope(genCfg.seed(), anchorPIdx, groupSize)) {
+                            CarriagePlacer.applyContentsBlocksAt(level, halfShipyardOrigin, half.shell(), dims,
+                                genCfg, carriagePIdx, groupAnchorWorldX);
+                        }
+                        // The drawn half first; a first half with no free container hands it to the second.
+                        boolean firstHalf = appleSlot < (groupSize + 1) / 2;
+                        int halfLength = slot == 0 ? halfPick.secondOffset() : groupSize * length - halfPick.secondOffset();
+                        {
+                            appleBoxes.add(appleBox(halfShipyardOrigin,
+                                new CarriageDims(halfLength, dims.width(), dims.height()), 1, carriagePIdx));
+                        }
+                        if (appleOwed && (slot != 0 || firstHalf)) {
+                            appleOwed = !placeApple(level, halfShipyardOrigin, new CarriageDims(halfLength, dims.width(), dims.height()),
+                                1, genCfg, anchorPIdx);
+                        }
+                        pendingEntities[slot] = new PendingContentsEntitySpawn(
+                            halfShipyardOrigin, half.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX, anchorPIdx);
                         pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
-                            carriageShipyardOrigin, groupPick.template(), carriagePIdx, groupSize);
+                            halfShipyardOrigin, half.template(), carriagePIdx, 1);
                     }
-                } else {
-                    pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
-                        carriageShipyardOrigin, roomBySlot[slot].template(), carriagePIdx, 1);
+                    continue;
                 }
-                continue;
+                if (wholeGroup || roomBySlot[slot] != null) {
+                    // Stamped verbatim from the Whole pool — no contents pass and nothing generated, but
+                    // the template's OWN entities still have to go back: the armor stands, pictures,
+                    // minecarts and mobs its author saved with it. Deferred like both siblings above,
+                    // because the blocks here are lifted into the sub-level the same tick and a stamp-time
+                    // entity is left standing on the track. See PendingWholeDecorSpawn.
+                    pendingEntities[slot] = null;
+                    if (wholeGroup) {
+                        // One record for the run, on the anchor slot: a group's template spans every
+                        // carriage, and spawning it once per slot would put the whole group's decor in
+                        // each of them. The per-carriage tagging happens inside spawnWholeDecorAt.
+                        if (slot == 0) {
+                            pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
+                                carriageShipyardOrigin, groupPick.template(), carriagePIdx, groupSize);
+                        }
+                    } else {
+                        pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
+                            carriageShipyardOrigin, roomBySlot[slot].template(), carriagePIdx, 1);
+                    }
+                    continue;
+                }
+                CarriagePlacer.applyContentsBlocksAt(level, carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
+                if (appleOwed && slot >= appleSlot) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, 1, genCfg, carriagePIdx);
+                // Stash for the appender's tick handler to fire once the
+                // placement-collision tracker confirms this group has settled.
+                // FLATBEDs (variant.type == FLATBED) have null entries — the
+                // appender skips null slots. Per-slot stashing (rather than one
+                // record for the group) keeps the model trivially correct if
+                // groupSize ever moves to mixed-variant groups.
+                pendingEntities[slot] = new PendingContentsEntitySpawn(
+                    carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
+                // Fresh shared carriage (NEW path): register it so a real edit later queues a delta and
+                // uploads the build to the pool for the first time. seqSeed=0 (a brand-new relay row is baseSeq=0).
+                // The stage precondition mirrors tryLeaseShared's: the relay pools a carriage under its stage
+                // and refuses to lease one that has none, so registering a stageless slot would upload a build
+                // nobody can ever be served — pool pollution, and the author's work silently stranded.
+                // The portal exclusion mirrors tryLeaseShared's: what stands in a portal slot is a corridor
+                // (or the sealed cart between two of them), not this slot's rolled variant, so registering
+                // it would upload a corridor to the community pool the first time anyone edited one.
+                // An ordinary carriage whose template carries a Drifting Engine Block drifts too: the engine is what
+                // makes a carriage drift. Every fresh drifting carriage gets one, empty (FRESH_COAL), set down
+                // before registering so it is not mistaken for somebody's edit.
+                boolean registeredShared = false;
+                if (games.brennan.dungeontrain.event.SharedCarriageGate.canDiscover()
+                        && games.brennan.dungeontrain.event.SharedCarriageGate.canDriftNow()
+                        && !PortalCarriageSelection.isPortalPart(level, carriagePIdx)
+                        && stageBySlot[slot] != null && !stageBySlot[slot].isEmpty()
+                        && (SharedCarriageFlags.isSharedVariant(variant.id())
+                            || games.brennan.dungeontrain.train.engine.EngineStamp.find(level, carriageShipyardOrigin,
+                                games.brennan.dungeontrain.train.engine.EngineStamp.size(dims)) != null)) {
+                    int coal = games.brennan.dungeontrain.train.engine.EngineStamp.ensure(level, carriageShipyardOrigin,
+                            dims, games.brennan.dungeontrain.train.engine.DriftEngine.FRESH_COAL);
+                    // No credits and no deaths: nobody has contributed to — or died in — a brand-new local
+                    // build yet.
+                    SharedCarriageRegistry.Instance fresh = SharedCarriageRegistry.register(level, ship.subLevelId(),
+                            trainId, carriagePIdx, carriageShipyardOrigin, dims, variant.id(), false, false, "", null, null, 0,
+                            stageBySlot[slot], SharedCarriageClient.Credits.EMPTY,
+                            SharedCarriageClient.Deaths.EMPTY);
+                    fresh.setFuel(coal);
+                    fresh.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, carriagePIdx));
+                    registeredShared = true;
+                } else if (games.brennan.dungeontrain.event.SharedCarriageGate.canDiscover()
+                        && !PortalCarriageSelection.isPortalPart(level, carriagePIdx)
+                        && stageBySlot[slot] != null && !stageBySlot[slot].isEmpty()
+                        && !(variant instanceof CarriageVariant.Builtin b && b.type() == CarriagePlacer.CarriageType.FLATBED)) {
+                    // Not drifting, but could be: setting a Drifting Engine Block down in it later makes it drift.
+                    games.brennan.dungeontrain.train.engine.EngineConversion.remember(
+                            carriagePIdx, stageBySlot[slot], variant.id());
+                }
+                if (!registeredShared) {
+                    // Not shared: a pot apple or a first-find extra may go here (and come out again) without uploading anything.
+                    appleBoxes.add(appleBox(carriageShipyardOrigin, dims, 1, carriagePIdx));
+                }
             }
-            CarriagePlacer.applyContentsBlocksAt(level, carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
-            if (appleOwed && slot >= appleSlot) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, 1, genCfg, carriagePIdx);
-            // Stash for the appender's tick handler to fire once the
-            // placement-collision tracker confirms this group has settled.
-            // FLATBEDs (variant.type == FLATBED) have null entries — the
-            // appender skips null slots. Per-slot stashing (rather than one
-            // record for the group) keeps the model trivially correct if
-            // groupSize ever moves to mixed-variant groups.
-            pendingEntities[slot] = new PendingContentsEntitySpawn(
-                carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
-            // Fresh shared carriage (NEW path): register it so a real edit later queues a delta and
-            // uploads the build to the pool for the first time. seqSeed=0 (a brand-new relay row is baseSeq=0).
-            // The stage precondition mirrors tryLeaseShared's: the relay pools a carriage under its stage
-            // and refuses to lease one that has none, so registering a stageless slot would upload a build
-            // nobody can ever be served — pool pollution, and the author's work silently stranded.
-            // The portal exclusion mirrors tryLeaseShared's: what stands in a portal slot is a corridor
-            // (or the sealed cart between two of them), not this slot's rolled variant, so registering
-            // it would upload a corridor to the community pool the first time anyone edited one.
-            // An ordinary carriage whose template carries a Drifting Engine Block drifts too: the engine is what
-            // makes a carriage drift. Every fresh drifting carriage gets one, empty (FRESH_COAL), set down
-            // before registering so it is not mistaken for somebody's edit.
-            boolean registeredShared = false;
-            if (games.brennan.dungeontrain.event.SharedCarriageGate.canDiscover()
-                    && games.brennan.dungeontrain.event.SharedCarriageGate.canDriftNow()
-                    && !PortalCarriageSelection.isPortalPart(level, carriagePIdx)
-                    && stageBySlot[slot] != null && !stageBySlot[slot].isEmpty()
-                    && (SharedCarriageFlags.isSharedVariant(variant.id())
-                        || games.brennan.dungeontrain.train.engine.EngineStamp.find(level, carriageShipyardOrigin,
-                            games.brennan.dungeontrain.train.engine.EngineStamp.size(dims)) != null)) {
-                int coal = games.brennan.dungeontrain.train.engine.EngineStamp.ensure(level, carriageShipyardOrigin,
-                        dims, games.brennan.dungeontrain.train.engine.DriftEngine.FRESH_COAL);
-                // No credits and no deaths: nobody has contributed to — or died in — a brand-new local
-                // build yet.
-                SharedCarriageRegistry.Instance fresh = SharedCarriageRegistry.register(level, ship.subLevelId(),
-                        trainId, carriagePIdx, carriageShipyardOrigin, dims, variant.id(), false, false, "", null, null, 0,
-                        stageBySlot[slot], SharedCarriageClient.Credits.EMPTY,
-                        SharedCarriageClient.Deaths.EMPTY);
-                fresh.setFuel(coal);
-                fresh.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, carriagePIdx));
-                registeredShared = true;
-            } else if (games.brennan.dungeontrain.event.SharedCarriageGate.canDiscover()
-                    && !PortalCarriageSelection.isPortalPart(level, carriagePIdx)
-                    && stageBySlot[slot] != null && !stageBySlot[slot].isEmpty()
-                    && !(variant instanceof CarriageVariant.Builtin b && b.type() == CarriagePlacer.CarriageType.FLATBED)) {
-                // Not drifting, but could be: setting a Drifting Engine Block down in it later makes it drift.
-                games.brennan.dungeontrain.train.engine.EngineConversion.remember(
-                        carriagePIdx, stageBySlot[slot], variant.id());
+            if (appleOwed && !appleBoxes.isEmpty()) {
+                // No chest took it by the group's last carriage: an empty decorated pot may.
+                appleOwed = !games.brennan.dungeontrain.trainperks.CosmicAppleDrops.placeInPot(level,
+                    appleBoxes.stream().map(games.brennan.dungeontrain.trainperks.FirstAppleBoost.Box::box).toList(),
+                    genCfg.seed(), anchorPIdx);
             }
-            if (!registeredShared) {
-                // Not shared: a pot apple or a first-find extra may go here (and come out again) without uploading anything.
-                appleBoxes.add(appleBox(carriageShipyardOrigin, dims, 1, carriagePIdx));
+            if (firstAppleSeeking) {
+                games.brennan.dungeontrain.trainperks.FirstAppleBoost.placeExtras(level, appleBoxes,
+                    appleSlot >= 0 && !appleOwed, groupSize,
+                    firstAppleOwed == games.brennan.dungeontrain.trainperks.FirstAppleBoost.Owed.MARKERS);
             }
+        };
+        final boolean holdFill = PendingContentsFill.mayHold(level, origin, subLevelLength);
+        long tAfterContents = tAfterAssemble;
+        long cpuContents = 0L;
+        if (!holdFill) {
+            contents.run();
+            tAfterContents = AppenderPhases.add(AppenderPhases.Phase.CONTENTS, tAfterAssemble);
+            cpuContents = AppenderPhases.addCpu(AppenderPhases.Phase.CONTENTS, cPhase) - cPhase;
         }
-        if (appleOwed && !appleBoxes.isEmpty()) {
-            // No chest took it by the group's last carriage: an empty decorated pot may.
-            appleOwed = !games.brennan.dungeontrain.trainperks.CosmicAppleDrops.placeInPot(level,
-                appleBoxes.stream().map(games.brennan.dungeontrain.trainperks.FirstAppleBoost.Box::box).toList(),
-                genCfg.seed(), anchorPIdx);
-        }
-        if (firstAppleSeeking) {
-            games.brennan.dungeontrain.trainperks.FirstAppleBoost.placeExtras(level, appleBoxes,
-                appleSlot >= 0 && !appleOwed, groupSize,
-                firstAppleOwed == games.brennan.dungeontrain.trainperks.FirstAppleBoost.Owed.MARKERS);
-        }
-        long tAfterContents = AppenderPhases.add(AppenderPhases.Phase.CONTENTS, tAfterAssemble);
-        long cAfterContents = AppenderPhases.addCpu(AppenderPhases.Phase.CONTENTS, cPhase);
-        long cpuContents = cAfterContents - cPhase;
 
         TrainTransformProvider provider = new TrainTransformProvider(
             velocity, shipyardOrigin, level.dimension(), anchorPIdx, groupSize, dims, trainId);
-        provider.setPendingContentsEntitySpawns(pendingEntities);
-        provider.setPendingRelayEntitySpawns(pendingRelayEntities);
-        holdPendingRelayEnts(ship.subLevelId(), pendingRelayEntities);
-        provider.setPendingWholeDecorSpawns(pendingWholeDecor);
+        // What the contents pass leaves for the settle tracker; handed over once the pass has run.
+        final Runnable attachPending = () -> {
+            provider.setPendingContentsEntitySpawns(pendingEntities);
+            provider.setPendingRelayEntitySpawns(pendingRelayEntities);
+            holdPendingRelayEnts(ship.subLevelId(), pendingRelayEntities);
+            provider.setPendingWholeDecorSpawns(pendingWholeDecor);
+        };
+        if (!holdFill) attachPending.run();
         ship.setKinematicDriver(provider);
         ship.setStatic(true);
 
@@ -1186,14 +1204,15 @@ public final class TrainAssembler {
         Trains.registerSpawned(trainId, anchorPIdx, ship);
         // Template-baked chest contents were never rolled: fingerprint them as placed, so a difficulty
         // swap leaves them alone until someone touches them.
-        games.brennan.dungeontrain.event.DifficultyWorldLootEvents.fingerprintCarriage(level, ship);
+        if (!holdFill) games.brennan.dungeontrain.event.DifficultyWorldLootEvents.fingerprintCarriage(level, ship);
 
         long tEnd = System.nanoTime();
         // stages=[...] and gateX are the only in-log view of the worldgen stage this group resolved.
         // A second spawn of the same anchorPIdx must show the SAME stages and the SAME enclosed
         // variants as the first — that equality is what Trains.gateWorldXOrRecord buys, and how the
         // "different stage at render distance" regression would announce itself again.
-        LOGGER.info("[DungeonTrain] Spawned group anchorPIdx={} groupSize={} enclosed=[{}] stages=[{}] whole={} gateX={} placedX={} pads={} trainId={} ship id={} shipyardOrigin={} blocks={} timing(ms): clear={} place={} assemble={} contents={} total={} cpu(ms): place={} assemble={} contents={} total={}",
+        // fill=next-tick: the contents pass is held (contents=0 here); its own "Filled group" line follows.
+        LOGGER.info("[DungeonTrain] Spawned group anchorPIdx={} groupSize={} enclosed=[{}] stages=[{}] whole={} gateX={} placedX={} pads={} trainId={} ship id={} shipyardOrigin={} blocks={} timing(ms): clear={} place={} assemble={} contents={} total={} cpu(ms): place={} assemble={} contents={} total={} fill={}",
             anchorPIdx, groupSize, summariseVariants(enclosedBySlot),
             summariseStages(stageBySlot), summariseWhole(groupPick, roomBySlot), groupAnchorWorldX, placedAnchorWorldX,
             wrapWithPads ? "back+front" : "none",
@@ -1204,7 +1223,31 @@ public final class TrainAssembler {
             (tAfterContents - tAfterAssemble) / 1_000_000,
             (tEnd - tStart) / 1_000_000,
             cpuPlace / 1_000_000, cpuAssemble / 1_000_000, cpuContents / 1_000_000,
-            (AppenderPhases.cpuNow() - cStart) / 1_000_000);
+            (AppenderPhases.cpuNow() - cStart) / 1_000_000,
+            holdFill ? "next-tick" : "now");
+
+        if (holdFill) {
+            PendingContentsFill.hold(level, new PendingContentsFill.Job(anchorPIdx,
+                () -> ship.isResident() && Trains.knownAnchors(trainId).contains(anchorPIdx),
+                () -> {
+                    long tFill = System.nanoTime();
+                    long cFill = AppenderPhases.cpuNow();
+                    contents.run();
+                    attachPending.run();
+                    games.brennan.dungeontrain.event.DifficultyWorldLootEvents.fingerprintCarriage(level, ship);
+                    long tFilled = AppenderPhases.add(AppenderPhases.Phase.CONTENTS, tFill);
+                    long cFilled = AppenderPhases.addCpu(AppenderPhases.Phase.CONTENTS, cFill);
+                    LOGGER.info("[DungeonTrain] Filled group anchorPIdx={} ship id={} timing(ms): contents={} cpu(ms): contents={}",
+                        anchorPIdx, ship.id(), (tFilled - tFill) / 1_000_000, (cFilled - cFill) / 1_000_000);
+                },
+                () -> {
+                    // The fill would have registered these leases; with the group gone, hand them back.
+                    for (SharedPick pick : pickBySlot) {
+                        if (pick != null) SharedCarriagePool.returnLease(pick.lease());
+                    }
+                    if (groupLeasePick != null) SharedGroupPool.returnLease(groupLeasePick.lease());
+                }));
+        }
 
         return ship;
     }

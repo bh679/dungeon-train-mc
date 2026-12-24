@@ -147,6 +147,7 @@ public final class TributeRoomEvents {
         games.brennan.dungeontrain.portal.tribute.TributeSiteCache.clear();
         TributeRoomDeathKit.clear();
         games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.clear();
+        games.brennan.dungeontrain.portal.tribute.TributeRoomGuestBlocks.clear();
         games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.clear();
         games.brennan.dungeontrain.portal.tribute.LastDeathReports.clear();
         games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.reset();

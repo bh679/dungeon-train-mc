@@ -6,19 +6,22 @@ import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
 /**
  * Per-run disk store for offloaded ride photos. Lives at
  * {@code <gameDirectory>/dungeontrain/ride-snapshots/} and holds the current run's flushed
- * photos as small (&le;640px) PNGs. The directory is wiped on world join (clearing any orphan
- * left by a crashed prior run) and on world leave by {@link RideSnapshotGallery} /
- * {@link RideSnapshotDirector}.
+ * photos as small (&le;640px) PNGs, with an {@code index.json} naming the run and its photos. The
+ * directory is wiped on world join and on world leave by {@link RideSnapshotGallery} /
+ * {@link RideSnapshotDirector}. A crash skips the leave, so the next title screen can set the photos
+ * aside for the same run ({@link NapRideSnapshots#keepCrashed}) before a join wipes them.
  *
  * <p>Pure I/O — it does <em>not</em> consult the config. Whether to offload at all is decided
  * upstream (the director gates flushing on {@code diskOffloadEnabled} + performance + an open
@@ -33,10 +36,15 @@ public final class RideSnapshotDisk {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final AtomicLong SEQ = new AtomicLong();
 
+    /** Held for every index write and for the wipe, so a late write can't bring a wiped folder back. */
+    private static final Object INDEX_LOCK = new Object();
+    /** The newest index not written yet, or null. */
+    private static String pendingIndex;
+
     private RideSnapshotDisk() {}
 
     /** {@code <gameDirectory>/dungeontrain/ride-snapshots}, or {@code null} if the client isn't ready. */
-    private static Path runDir() {
+    static Path runDir() {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.gameDirectory == null) return null;
         return mc.gameDirectory.toPath().resolve("dungeontrain").resolve("ride-snapshots");
@@ -90,6 +98,47 @@ public final class RideSnapshotDisk {
         }
     }
 
+    /** Write the run's index on {@code worker}; a newer one queued meanwhile replaces it. */
+    static void writeIndexAsync(String json, Executor worker) {
+        synchronized (INDEX_LOCK) {
+            boolean queued = pendingIndex != null;
+            pendingIndex = json;
+            if (queued) return;
+        }
+        worker.execute(() -> {
+            synchronized (INDEX_LOCK) {
+                String newest = pendingIndex;
+                pendingIndex = null;
+                if (newest != null) writeIndex(runDir(), newest);
+            }
+        });
+    }
+
+    /** Write the run's index now, dropping any older one still queued; whether it is on disk. */
+    static boolean writeIndexNow(String json) {
+        synchronized (INDEX_LOCK) {
+            pendingIndex = null;
+            return writeIndex(runDir(), json);
+        }
+    }
+
+    /** Written beside and then moved into place, so a crash mid-write leaves the previous index. */
+    static boolean writeIndex(Path dir, String json) {
+        if (dir == null) return false;
+        Path target = dir.resolve(NapRideIndex.FILE);
+        Path tmp = dir.resolve(NapRideIndex.FILE + ".tmp");
+        try {
+            Files.createDirectories(dir);
+            Files.writeString(tmp, json, StandardCharsets.UTF_8);
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Ride photo list not written", e);
+            deleteQuietly(tmp);
+            return false;
+        }
+    }
+
     /** Read a previously-written PNG back into a {@link NativeImage}, or {@code null} on failure. */
     public static NativeImage read(Path path) {
         if (path == null) return null;
@@ -109,11 +158,14 @@ public final class RideSnapshotDisk {
     /** Remove the whole run directory and its contents. Safe to call when it was never created. */
     public static void deleteRunDir() {
         Path dir = runDir();
-        if (dir == null || !Files.exists(dir)) return;
-        try (Stream<Path> walk = Files.walk(dir)) {
-            walk.sorted(Comparator.reverseOrder()).forEach(RideSnapshotDisk::deleteQuietly);
-        } catch (Exception e) {
-            LOGGER.warn("[DungeonTrain] Ride snapshot disk cleanup failed for {}", dir, e);
+        synchronized (INDEX_LOCK) {
+            pendingIndex = null;
+            if (dir == null || !Files.exists(dir)) return;
+            try (Stream<Path> walk = Files.walk(dir)) {
+                walk.sorted(Comparator.reverseOrder()).forEach(RideSnapshotDisk::deleteQuietly);
+            } catch (Exception e) {
+                LOGGER.warn("[DungeonTrain] Ride snapshot disk cleanup failed for {}", dir, e);
+            }
         }
     }
 

@@ -123,6 +123,13 @@ public final class DebugCommand {
                 .then(Commands.literal("on").executes(ctx -> setColliderBatch(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setColliderBatch(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> colliderBatchStatus(ctx.getSource()))))
+            // /dungeontrain debug defer-contents <on|off|status> — toggles PendingContentsFill: a group
+            // built far from every player gets its contents on the next tick. `off` fills every group on
+            // the tick it is built, as before. A/B inside one ride: compare [stuck.appender] per tick.
+            .then(Commands.literal("defer-contents")
+                .then(Commands.literal("on").executes(ctx -> setDeferContents(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setDeferContents(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> deferContentsStatus(ctx.getSource()))))
             // /dungeontrain debug trackside <on|off|status> — toggles TracksideColliderFilter, which keeps
             // the world blocks touching the train's sides out of Sable's physics. Switching re-uploads the
             // sections beside the track. A/B: park the train in a forest and compare [mspt] physMs=.
@@ -139,6 +146,14 @@ public final class DebugCommand {
             .then(Commands.literal("sealedspawns")
                 .then(Commands.literal("on").executes(ctx -> setSealedSpawns(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setSealedSpawns(ctx.getSource(), false))))
+            // /dungeontrain debug band-spawn-gate <on|off|status> — off leaves band spawn refusals to the late
+            // FinalizeSpawn handlers again (BandSpawnListGate). Same-ride A/B: compare [mspt.phases]
+            // spBuilt= and ctSpawn= inside a band.
+            .then(Commands.literal("band-spawn-gate")
+                .then(Commands.literal("on").executes(ctx -> setBandSpawnGate(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setBandSpawnGate(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> setBandSpawnGate(ctx.getSource(),
+                    games.brennan.dungeontrain.event.BandSpawnListGate.ENABLED))))
             // /dungeontrain debug ticktimers <on|off|status> — toggles TickPhaseClock, the per-phase
             // tick timing behind [mspt] entMs=/beMs=/chunkMs=/evMs= and [mspt.phases]. Drives the
             // Gate 2 overhead A/B: same ride, compare [mspt] tickMs= with it on vs off.
@@ -658,6 +673,21 @@ public final class DebugCommand {
         return 1;
     }
 
+    private static int setDeferContents(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.train.PendingContentsFill.setEnabled(on);
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Contents on the next tick " + (on ? "ON" : "OFF, every group is filled on the tick it is built")
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int deferContentsStatus(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Contents on the next tick "
+                + (games.brennan.dungeontrain.train.PendingContentsFill.enabled() ? "ON" : "OFF")), false);
+        return 1;
+    }
+
     private static int setTrackside(CommandSourceStack source, boolean on) {
         TracksideColliderFilter.ENABLED = on;
         int sections = TracksideColliderFilter.reupload(source.getServer().overworld());
@@ -685,6 +715,13 @@ public final class DebugCommand {
         games.brennan.dungeontrain.spawn.SealedSpawnStarts.ENABLED = on;
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Skipping spawn tries under the bedrock " + (on ? "ON" : "OFF")), true);
+        return 1;
+    }
+
+    private static int setBandSpawnGate(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.event.BandSpawnListGate.ENABLED = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Refusing band spawns at the spawn list " + (on ? "ON" : "OFF")), true);
         return 1;
     }
 

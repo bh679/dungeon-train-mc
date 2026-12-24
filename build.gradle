@@ -172,6 +172,7 @@ neoForge {
             }
             // Launch-switch seam (trainperks/PerksLiveAnswer): answer for the relay, in a dev build only, e.g.
             //   ./gradlew runClient -PperksLive=true
+            // No effect on perks since PerksLaunch.LAUNCHED is true: they are on either way.
             if (project.hasProperty('perksLive')) {
                 systemProperty 'dungeontrain.perkslive', project.property('perksLive').toString()
             }
@@ -344,6 +345,11 @@ neoForge {
             if (project.hasProperty('templatePrewarm')) {
                 systemProperty 'dungeontrain.templatePrewarm', project.property('templatePrewarm').toString()
             }
+            // Contents-next-tick A/B seam: -PdeferContents=false fills every carriage group on the tick
+            // it is built, as before train/PendingContentsFill.
+            if (project.hasProperty('deferContents')) {
+                systemProperty 'dungeontrain.deferContents', project.property('deferContents').toString()
+            }
             // Versions-page seam: ./gradlew runClient -PmockInstalledVersion=0.800.0 makes the page
             // (and its boot prompt) treat that as the installed version, so the behind state can be
             // seen against real Modrinth/CurseForge listings on a dev build that is ahead of
@@ -513,6 +519,11 @@ neoForge {
             // lazily on the spawn tick, as before editor/TemplatePrewarm.
             if (project.hasProperty('templatePrewarm')) {
                 systemProperty 'dungeontrain.templatePrewarm', project.property('templatePrewarm').toString()
+            }
+            // Contents-next-tick A/B seam: -PdeferContents=false fills every carriage group on the tick
+            // it is built, as before train/PendingContentsFill.
+            if (project.hasProperty('deferContents')) {
+                systemProperty 'dungeontrain.deferContents', project.property('deferContents').toString()
             }
             if (project.hasProperty('perfSeed')) {
                 systemProperty 'dungeontrain.perfSeed', project.property('perfSeed').toString()
@@ -1412,6 +1423,7 @@ neoForge.ideSyncTask tasks.named('generateModRoster')
 // The baked Free Play whitelist: modpack + siblings + dependencies generated, the rest curated.
 apply from: 'gradle/approved-mods.gradle'
 apply from: 'gradle/changelog-stats.gradle'
+apply from: 'gradle/protocol-version.gradle'
 
 // The CurseForge-only jar (dungeontrain-<v>-curseforge.jar): the main jar minus the jarJar'd Stream
 // Detect + DPI Bypass Detect. Registered here because the JarJar task class isn't visible to the

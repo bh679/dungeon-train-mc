@@ -115,6 +115,18 @@ public final class CrashRunTracker {
         crashing = true;
     }
 
+    /** The game is on its way down after a crash: a logout now is not the player leaving. */
+    public static boolean isCrashing() {
+        return crashing;
+    }
+
+    /** Save folder of the singleplayer world that is open, or null (a server, or unreadable). */
+    @Nullable
+    public static String currentLevelId() {
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+        return server == null ? null : levelIdOf(server);
+    }
+
     /** Whether an exit clears the run record: every clean one does, a crash never does. */
     static boolean shouldClearOnExit(boolean crashing) {
         return !crashing;

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.crash;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.client.snapshot.NapRideSnapshots;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.data.CrashRunState;
@@ -89,6 +90,7 @@ public final class CrashRecoveryPromptHandler {
             // opened from the world list, it must still be known for a run that was Free Play.
             UncleanWorld.markUnfinished(mc.getLevelSource().getLevelPath(crashed.get().levelId()));
             CrashRunState.clear(PlayerDataPaths.root());
+            NapRideSnapshots.forget(crashed.get().levelId());
             return;
         }
         LOGGER.info("[DungeonTrain] Crash recovery: last session ended mid-run in '{}'; offering salvage.",
@@ -103,6 +105,8 @@ public final class CrashRecoveryPromptHandler {
         Optional<CrashRunState.RunState> crashed = crashedRun(Minecraft.getInstance());
         LOGGER.debug("[DungeonTrain] Crash recovery: title screen init, record={}", crashed.map(CrashRunState.RunState::levelId).orElse("none"));
         if (crashed.isEmpty()) return;
+        // Now, not with the offer: any world joined first would wipe them.
+        NapRideSnapshots.keepCrashed(crashed.get().levelId());
         openDelayRemaining = OPEN_DELAY_TICKS;
         pendingParent = titleScreen;
     }

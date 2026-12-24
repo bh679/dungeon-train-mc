@@ -90,6 +90,20 @@ class LiveWatchLinksTest {
         assertEquals(LiveWatchLinks.YOUTUBE_URL, icons.get(2).getStyle().getClickEvent().getValue());
     }
 
+    @Test
+    void theTikTokLineIsOneClickableTikTokLogoAndNeverInTheGoingLiveRow() {
+        Component line = LiveWatchLinks.alsoOnTikTok();
+        assertEquals("chat.dungeontrain.live.also_on", key(line));
+        Object[] args = ((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getArgs();
+        List<Component> icons = ((Component) args[0]).getSiblings().stream().filter(c -> c.getStyle().getClickEvent() != null).toList();
+        assertEquals(1, icons.size());
+        assertEquals(String.valueOf(LiveChatRules.Icon.TIKTOK.glyph), icons.get(0).getString());
+        assertEquals(LiveChatRules.ICON_FONT, icons.get(0).getStyle().getFont());
+        assertEquals("https://www.tiktok.com/@dungeontrain/live", icons.get(0).getStyle().getClickEvent().getValue());
+        assertEquals(0, LiveWatchLinks.destinations("main").stream().filter(d -> d.icon() == LiveChatRules.Icon.TIKTOK).count(),
+            "TikTok is fed by hand, so the going-live row never promises it");
+    }
+
     private static String key(Component c) {
         return ((net.minecraft.network.chat.contents.TranslatableContents) c.getContents()).getKey();
     }

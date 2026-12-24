@@ -1,0 +1,18 @@
+{
+  "id": "baby-zombies-later",
+  "version": "0.2774.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "Baby zombies come later",
+  "summary": "Baby zombies now show up further down the train and slowly become more common. Their spears come later still, and all baby mobs wait longer for armour and effects.",
+  "highlights": [],
+  "pr": 3700,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
