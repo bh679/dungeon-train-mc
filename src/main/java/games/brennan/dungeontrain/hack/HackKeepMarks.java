@@ -51,6 +51,9 @@ public final class HackKeepMarks {
 
     private static final Map<UUID, Standing> STANDING = new ConcurrentHashMap<>();
 
+    /** Item keys already worked out for a player whose keeps need every item hashed ({@link Wanted#plain}). */
+    private static final Map<UUID, HackKeyMemo> MEMOS = new ConcurrentHashMap<>();
+
     private HackKeepMarks() {}
 
     /**
@@ -66,8 +69,10 @@ public final class HackKeepMarks {
         else STANDING.put(player, new Standing(Map.copyOf(map), until));
     }
 
+    /** The player has left: their standing keeps and remembered item keys go. */
     public static void forgetStanding(UUID player) {
         STANDING.remove(player);
+        MEMOS.remove(player);
     }
 
     /** {@code player}'s standing keeps, fingerprint to incident; empty once lapsed. */
@@ -117,9 +122,10 @@ public final class HackKeepMarks {
     /**
      * The keeps to look for, item key to incident. {@code plain}: one of them names an item the game never flagged
      * (a report from its prompt), so every ordinary item has to be hashed to know it. Otherwise only items with a
-     * hacked id can match, and the rest cost nothing.
+     * hacked id can match, and the rest cost nothing. {@code memo}: where a plain search remembers the keys it has
+     * worked out, or null to work each one out every time.
      */
-    record Wanted(Map<String, Long> incidents, boolean plain) {
+    record Wanted(Map<String, Long> incidents, boolean plain, HackKeyMemo memo) {
 
         /** Standing and remembered keeps together; the relay's standing one wins when both name an item. */
         static Wanted of(Map<String, Long> standing, List<Keep> remembered) {
@@ -128,7 +134,12 @@ public final class HackKeepMarks {
                 if (!k.fingerprint().isEmpty()) all.putIfAbsent(k.fingerprint(), k.incidentId());
             }
             boolean plain = all.keySet().stream().anyMatch(key -> !HACKED_ID.matcher(key).matches());
-            return new Wanted(Map.copyOf(all), plain);
+            return new Wanted(Map.copyOf(all), plain, null);
+        }
+
+        /** The same keeps, remembering item keys in {@code memo}. */
+        Wanted remembering(HackKeyMemo memo) {
+            return new Wanted(incidents, plain, memo);
         }
 
         boolean isEmpty() {
@@ -138,8 +149,12 @@ public final class HackKeepMarks {
         /** The key {@code stack} is wanted by, when it is one of these keeps' items and not yet marked. */
         Optional<String> match(ItemStack stack) {
             if (stack == null || stack.isEmpty() || HackVerified.isVerified(stack)) return Optional.empty();
-            Optional<String> key = plain ? Optional.of(HackReports.incidentKey(stack)) : HackReports.hackedKey(stack);
+            Optional<String> key = plain ? Optional.of(plainKey(stack)) : HackReports.hackedKey(stack);
             return key.filter(incidents::containsKey);
+        }
+
+        private String plainKey(ItemStack stack) {
+            return memo == null ? HackReports.incidentKey(stack) : memo.keyOf(stack);
         }
     }
 
@@ -152,12 +167,22 @@ public final class HackKeepMarks {
         boolean pending = hasPending(player);
         if (standing.isEmpty() && !pending) return 0;
         Set<String> marked = new HashSet<>();
-        int total = markReachable(player, Wanted.of(standing, pending ? read(persisted(player)) : List.of()), marked);
+        Wanted wanted = Wanted.of(standing, pending ? read(persisted(player)) : List.of());
+        HackKeyMemo memo = memoFor(player.getUUID(), wanted.plain());
+        int total = markReachable(player, memo == null ? wanted : wanted.remembering(memo), marked);
+        if (memo != null) memo.endPass();
         if (pending && !marked.isEmpty()) {
             CompoundTag data = persisted(player);
             for (String key : marked) remove(data, key);
         }
         return total;
+    }
+
+    /** The player's memo while their keeps need every item hashed; none, and the old one dropped, once they don't. */
+    static HackKeyMemo memoFor(UUID player, boolean plain) {
+        if (plain) return MEMOS.computeIfAbsent(player, id -> new HackKeyMemo());
+        MEMOS.remove(player);
+        return null;
     }
 
     /** Mark {@code keep}'s item in the inventory, cursor, ender chest and open menu. Returns how many. */
