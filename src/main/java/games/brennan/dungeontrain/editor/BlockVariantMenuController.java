@@ -969,8 +969,14 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 int idx = packet.entryIndex();
                 if (idx < 0 || idx >= mutated.size()) return;
                 VariantState entry = mutated.get(idx);
-                if (entry.isMob() || entry.isGroupRef() || !VariantBedColours.isWhiteBed(entry.state())) return;
-                mutated.set(idx, entry.withBedColours(new VariantBedColours(packet.delta())));
+                // A white cushion row takes the stage colours too; a bed keeps dyes only.
+                VariantBedColours next = new VariantBedColours(packet.delta());
+                if (VariantCushions.isWhiteCushion(entry)) {
+                    mutated.set(idx, entry.withBedColours(next));
+                } else {
+                    if (entry.isMob() || entry.isGroupRef() || !VariantBedColours.isWhiteBed(entry.state())) return;
+                    mutated.set(idx, entry.withBedColours(next.dyesOnly()));
+                }
                 VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
                 dirty = true;
             }

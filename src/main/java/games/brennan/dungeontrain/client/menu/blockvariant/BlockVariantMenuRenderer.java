@@ -435,7 +435,7 @@ public final class BlockVariantMenuRenderer {
             // Candle and flower pot rows do the same with their Candles / Plant pills.
             boolean slotRow = (concrete && BlockVariantMenu.growthSupported()
                 && BlockVariantMenu.usesGrowSlot(entry, parsed))
-                || BlockVariantMenu.isSlimeRow(entry);
+                || BlockVariantMenu.isSlimeRow(entry) || BlockVariantMenu.isWhiteCushionRow(entry);
             boolean villagerRow = BlockVariantMenu.isVillagerRow(entry);
             boolean playerMobRow = BlockVariantMenu.isPlayerMobRow(entry);
             boolean growable = (parsed != null && concrete && BlockVariantMenu.growthSupported()
@@ -472,7 +472,11 @@ public final class BlockVariantMenuRenderer {
             // they're visually distinct from the empty-placeholder
             // sentinel and from regular block entries.
             if (entry.isMob()) {
-                drawMobIcon(ps, buffer, entry.entityId(), nameCellL, rowCY, icons);
+                if (BlockVariantMenu.isCushionRow(entry)) {
+                    drawIconStack(ps, buffer, cushionIconStack(entry), nameCellL, rowCY, icons);
+                } else {
+                    drawMobIcon(ps, buffer, entry.entityId(), nameCellL, rowCY, icons);
+                }
             } else if (isPinnedRef(entry) && games.brennan.dungeontrain.client.menu.BlockStateIcon.canDraw(parsed)) {
                 // An item icon is always the default facing; a reference pinned to a facing
                 // draws its (already turned) placeholder from the block model instead.
@@ -506,7 +510,7 @@ public final class BlockVariantMenuRenderer {
                 // Decorative entities (armor stands) read oddly as "(mob)", so
                 // use the bare path; living mobs keep the "(mob)" suffix.
                 boolean decorative = games.brennan.dungeontrain.editor.EntityVariantApplicator
-                    .ID_ARMOR_STAND.equals(entry.entityId());
+                    .ID_ARMOR_STAND.equals(entry.entityId()) || BlockVariantMenu.isCushionRow(entry);
                 String base = decorative ? entityPathLabel(entry.entityId()) : mobLabel(entry.entityId());
                 if (linkedId != null) {
                     // Equipped entity (armor stand + loadout) — show
@@ -865,7 +869,11 @@ public final class BlockVariantMenuRenderer {
                                      BlockVariantMenu.Hit hovered) {
         boolean on;
         String label;
-        if (BlockVariantMenu.isSlimeRow(entry)) {
+        if (BlockVariantMenu.isWhiteCushionRow(entry)) {
+            games.brennan.dungeontrain.editor.VariantBedColours colours = BlockVariantMenu.bedColours(entry);
+            on = !colours.isDefault();
+            label = BedColourPopupLayout.shortLabel(colours);
+        } else if (BlockVariantMenu.isSlimeRow(entry)) {
             games.brennan.dungeontrain.editor.VariantSlime slime = BlockVariantMenu.slime(entry);
             on = !slime.isDefault();
             label = SlimePopupLayout.shortLabel(slime);
@@ -922,9 +930,19 @@ public final class BlockVariantMenuRenderer {
             double bTop = row.top() - 0.04;
             double cy = (bBot + bTop) / 2.0;
             for (int i = 0; i < row.buttons().length; i++) {
-                net.minecraft.world.item.DyeColor dye = BedColourPopupLayout.colour(row.section(), i);
                 double bL = row.buttonLeft(i) + 0.025;
                 double bR = row.buttonLeft(i) + row.buttonWidth() - 0.025;
+                if (BedColourPopupLayout.isStageSection(row.section())) {
+                    // Stage colour: the editor stage's own accent when one is in scope, numbered either way.
+                    net.minecraft.world.item.DyeColor stage = BedColourPopupLayout.stageColour(i);
+                    int fill = stage == null ? 0xFF555555 : BedColourPopupLayout.swatchColour(stage);
+                    int ink = stage == null ? 0xFFFFFFFF : BedColourPopupLayout.tickColour(stage);
+                    drawQuad(ps, buffer, bL, bBot, bR, bTop, fill);
+                    drawCenteredText(ps, buffer, font, (colours.hasStage(i) ? "✔ " : "") + (i + 1),
+                        (bL + bR) / 2.0, cy, ink);
+                    continue;
+                }
+                net.minecraft.world.item.DyeColor dye = BedColourPopupLayout.colour(row.section(), i);
                 drawQuad(ps, buffer, bL, bBot, bR, bTop, BedColourPopupLayout.swatchColour(dye));
                 if (colours.has(dye)) {
                     drawCenteredText(ps, buffer, font, "✔", (bL + bR) / 2.0, cy, BedColourPopupLayout.tickColour(dye));
@@ -1530,6 +1548,22 @@ public final class BlockVariantMenuRenderer {
         drawIconStack(ps, buffer, stack, cellLeftX, rowCY, icons);
     }
 
+
+    /**
+     * A cushion row's icon: the cushion item of its colour, or a Stage Cushion when the row takes
+     * only stage colours.
+     */
+    private static ItemStack cushionIconStack(BlockVariantSyncPacket.Entry entry) {
+        games.brennan.dungeontrain.editor.VariantBedColours colours = BlockVariantMenu.bedColours(entry);
+        if (BlockVariantMenu.isWhiteCushionRow(entry) && colours.colours().isEmpty()) {
+            return new ItemStack(colours.hasStage(0)
+                ? games.brennan.dungeontrain.registry.ModItems.STAGE_CUSHION_PRIMARY.get()
+                : games.brennan.dungeontrain.registry.ModItems.STAGE_CUSHION_SECONDARY.get());
+        }
+        Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+            games.brennan.dungeontrain.editor.VariantCushions.itemId(BlockVariantMenu.cushionColour(entry)));
+        return new ItemStack(item == null || item == Items.AIR ? Items.BARRIER : item);
+    }
 
     /** Resolve the spawn-egg ItemStack for a given entity id; BARRIER fallback. */
     private static ItemStack mobIconStack(String entityId) {

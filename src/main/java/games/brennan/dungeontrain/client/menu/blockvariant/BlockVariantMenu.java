@@ -332,6 +332,31 @@ public final class BlockVariantMenu {
             && games.brennan.dungeontrain.editor.VariantBedColours.isWhiteBed(parsed);
     }
 
+    /** True when {@code entry} is a cushion row (VanillaBackport's cushion entity), of any colour. */
+    public static boolean isCushionRow(BlockVariantSyncPacket.Entry entry) {
+        return entry.groupRef() <= 0 && games.brennan.dungeontrain.editor.VariantCushions.isCushion(entry.entityId());
+    }
+
+    /**
+     * True when {@code entry} is a white cushion row: like a white bed it shows the Colours pill and
+     * popup in the Grow slot, with the two stage colours added.
+     */
+    public static boolean isWhiteCushionRow(BlockVariantSyncPacket.Entry entry) {
+        return isCushionRow(entry) && cushionColour(entry) == net.minecraft.world.item.DyeColor.WHITE;
+    }
+
+    /** The colour a cushion row's NBT fixes; white when it names none. */
+    public static net.minecraft.world.item.DyeColor cushionColour(BlockVariantSyncPacket.Entry entry) {
+        String snbt = entry.beNbt();
+        if (snbt == null || snbt.isEmpty()) return net.minecraft.world.item.DyeColor.WHITE;
+        try {
+            return games.brennan.dungeontrain.editor.VariantCushions.colourOf(
+                net.minecraft.nbt.TagParser.parseTag(snbt));
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return net.minecraft.world.item.DyeColor.WHITE;
+        }
+    }
+
     /**
      * True when {@code entry} is a slime, magma cube or End slime mob row — it shows the Size pill
      * and Slime popup in the Grow slot (a mob row has no Grow).
@@ -422,6 +447,9 @@ public final class BlockVariantMenu {
     @Nullable
     static SlotPopup slotPopup(BlockVariantSyncPacket.Entry entry, @Nullable BlockState parsed,
                                double panelW, double halfH) {
+        if (isWhiteCushionRow(entry)) {
+            return new SlotPopup(CellKind.BED_COLOUR_OPTION, BedColourPopupLayout.rows(panelW, halfH, true));
+        }
         if (isSlimeRow(entry)) {
             return new SlotPopup(CellKind.SLIME_OPTION, SlimePopupLayout.rows(
                 games.brennan.dungeontrain.editor.VariantSlime.isEndSlime(entry.entityId()), panelW, halfH));
@@ -444,7 +472,7 @@ public final class BlockVariantMenu {
                 games.brennan.dungeontrain.editor.VariantCharges.maxFor(parsed), panelW, halfH));
         }
         if (isWhiteBedRow(entry, parsed)) {
-            return new SlotPopup(CellKind.BED_COLOUR_OPTION, BedColourPopupLayout.rows(panelW, halfH));
+            return new SlotPopup(CellKind.BED_COLOUR_OPTION, BedColourPopupLayout.rows(panelW, halfH, false));
         }
         return null;
     }

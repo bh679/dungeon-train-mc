@@ -187,6 +187,11 @@ public record StagePalette(List<String> solid, List<String> stairs, List<String>
         return looped(concrete, index);
     }
 
+    /** Accent colour {@code index} (0 accent, 1 second accent) as a dye name, e.g. {@code light_blue}. */
+    public String accentDye(int index) {
+        return StageAccentColour.accent(concrete, index);
+    }
+
     /** Stained glass in accent colour {@code index} (0 accent, 1 second accent) — see {@link StageAccentColour}. */
     public String glass(int index) {
         return "minecraft:" + StageAccentColour.accent(concrete, index) + "_stained_glass";

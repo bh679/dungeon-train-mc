@@ -8146,6 +8146,15 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.block_variant.cushion_stage_n": {
+    "1": {
+      "label": "which stage colour the cushion takes: 1 or 2",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_menu.block_variant.sign_screen_title_shared": {
     "1": { "label": "how many sign options in the cell share this text", "examples": ["2", "4"] }
   },
