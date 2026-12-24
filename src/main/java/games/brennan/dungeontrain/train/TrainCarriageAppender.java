@@ -2196,8 +2196,15 @@ public final class TrainCarriageAppender {
         // Dead players on the death screen count as riders standing where they fell (world
         // space) until they respawn, so the train carries on around them (DeadRiderAnchors).
         List<ServerPlayer> players = DeadRiderAnchors.withDead(level);
-        if (players.isEmpty()) return;
+        if (players.isEmpty()) {
+            // A group built last tick may still be waiting for its contents; it gets them with or
+            // without players. See PendingContentsFill.
+            PendingContentsFill.drain(level);
+            return;
+        }
         AppenderPhases.reset();
+        // First: the contents of a group built last tick, before anything below looks at the train.
+        PendingContentsFill.drain(level);
         long tPhase = System.nanoTime();
 
         // First, so every reader of the registry this tick (portal walk included) sees live
