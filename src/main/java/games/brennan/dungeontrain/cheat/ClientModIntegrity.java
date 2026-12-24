@@ -90,16 +90,21 @@ public final class ClientModIntegrity {
         if (!SharedWorldFairPlay.isActive()) return false;
         Entry e = ENTRIES.get(player.getUUID());
         if (e == null) return false;
-        return costs(e.report != null, e.graceOver, e.verdict,
+        Report r = e.report;
+        return costs(r != null, r != null && r.scanned(), e.graceOver, e.verdict,
             ApprovedModList.enforce(), ApprovedModList.enforceHashes());
     }
 
-    /** Pure: does this state cost the run? */
-    static boolean costs(boolean reported, boolean graceOver, Verdict v, boolean enforceIds, boolean enforceHashes) {
+    /**
+     * Pure: does this state cost the run? A report sent before the client's file scan finished is
+     * followed by a second, so its missing file list is given the same grace time as no report.
+     */
+    static boolean costs(boolean reported, boolean scanned, boolean graceOver, Verdict v,
+                         boolean enforceIds, boolean enforceHashes) {
         if (!reported) return graceOver;
         return !v.cheat().isEmpty()
             || (enforceIds && !v.unapproved().isEmpty())
-            || (enforceHashes && !v.unverified().isEmpty());
+            || (enforceHashes && (!v.unverified().isEmpty() || (!scanned && graceOver)));
     }
 
     /** The reasons behind {@link #isPlayerFreePlay}, for the badge tooltip. */
@@ -115,8 +120,15 @@ public final class ClientModIntegrity {
         Verdict v = e.verdict;
         if (!v.cheat().isEmpty()) out.add(cause("cheat_mod", v.cheat()));
         if (ApprovedModList.enforce() && !v.unapproved().isEmpty()) out.add(cause("unapproved_mod", v.unapproved()));
-        if (ApprovedModList.enforceHashes() && !v.unverified().isEmpty()) out.add(cause("unverified_mod", v.unverified()));
+        if (ApprovedModList.enforceHashes() && !unverifiedOf(e).isEmpty()) out.add(cause("unverified_mod", unverifiedOf(e)));
         return out;
+    }
+
+    /** The unverified files, or the "still being checked" line for a file list that never came. */
+    private static List<String> unverifiedOf(Entry e) {
+        Report r = e.report;
+        if (r != null && !r.scanned() && e.graceOver) return List.of(UnapprovedModIntegrity.PENDING);
+        return e.verdict.unverified();
     }
 
     private static RunIntegrity.FreePlayCause cause(String key, List<String> details) {
@@ -182,15 +194,11 @@ public final class ClientModIntegrity {
         List<String> unapproved = UnapprovedModIntegrity.unapprovedFrom(approvedIds, prefixes, revokedIds,
             cheatIds, report.mods());
         TreeSet<String> unverified = new TreeSet<>();
-        if (!report.scanned()) {
-            unverified.add(UnapprovedModIntegrity.PENDING);
-        } else {
-            for (ModFileFingerprint f : report.files()) {
-                boolean ok = ApprovedModList.isFileApproved(f, approvedSha1s)
-                    || (f.carrierSha1() != null && !f.carrierSha1().isEmpty()
-                        && (approvedSha1s.contains(f.carrierSha1()) || carrierApproved.contains(f.carrierSha1())));
-                if (!ok) unverified.add(f.display());
-            }
+        for (ModFileFingerprint f : report.files()) {
+            boolean ok = ApprovedModList.isFileApproved(f, approvedSha1s)
+                || (f.carrierSha1() != null && !f.carrierSha1().isEmpty()
+                    && (approvedSha1s.contains(f.carrierSha1()) || carrierApproved.contains(f.carrierSha1())));
+            if (!ok) unverified.add(f.display());
         }
         return new Verdict(cheat, unapproved, List.copyOf(unverified));
     }
@@ -227,8 +235,8 @@ public final class ClientModIntegrity {
         if (ApprovedModList.enforce() && !v.unapproved().isEmpty()) {
             notice(player, "unapproved_mod", "unapproved_mods", v.unapproved());
         }
-        if (ApprovedModList.enforceHashes() && !v.unverified().isEmpty()) {
-            notice(player, "unverified_mod", "unverified_mods", v.unverified());
+        if (ApprovedModList.enforceHashes() && !unverifiedOf(e).isEmpty()) {
+            notice(player, "unverified_mod", "unverified_mods", unverifiedOf(e));
         }
     }
 
@@ -256,11 +264,15 @@ public final class ClientModIntegrity {
         int now = server.getTickCount();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             Entry e = ENTRIES.get(player.getUUID());
-            if (e == null || e.report != null || e.graceOver) continue;
+            if (e == null || e.graceOver) continue;
+            Report r = e.report;
+            if (r != null && r.scanned()) continue;
             if (!graceOver(e.joinedTick, now)) continue;
+            boolean before = isPlayerFreePlay(player);
             e.graceOver = true;
-            LOGGER.warn("[DungeonTrain] {} sent no mod report within {} s: Free Play until one arrives.",
-                player.getGameProfile().getName(), GRACE_TICKS / 20);
+            if (before == isPlayerFreePlay(player)) continue;
+            LOGGER.warn("[DungeonTrain] {} sent no {} within {} s: Free Play until one arrives.",
+                player.getGameProfile().getName(), r == null ? "mod report" : "mod file list", GRACE_TICKS / 20);
             apply(player, e, true);
         }
     }

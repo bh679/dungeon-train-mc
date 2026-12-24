@@ -73,10 +73,12 @@ class ClientModIntegrityTest {
     }
 
     @Test
-    @DisplayName("A report sent before the file scan finished is not a verified one")
-    void unscannedReportIsPending() {
-        Verdict v = judge(new Report(false, mods("jei"), List.of()));
-        assertEquals(List.of(UnapprovedModIntegrity.PENDING), v.unverified());
+    @DisplayName("A report sent before the file scan finished waits out the grace time, then costs")
+    void unscannedReportWaitsForGrace() {
+        assertEquals(Verdict.CLEAN, judge(new Report(false, mods("jei"), List.of())));
+        assertFalse(ClientModIntegrity.costs(true, false, false, Verdict.CLEAN, true, true));
+        assertTrue(ClientModIntegrity.costs(true, false, true, Verdict.CLEAN, true, true));
+        assertFalse(ClientModIntegrity.costs(true, false, true, Verdict.CLEAN, true, false));
     }
 
     @Test
@@ -85,19 +87,19 @@ class ClientModIntegrityTest {
         Verdict cheat = new Verdict(List.of("xray v1"), List.of(), List.of());
         Verdict unapproved = new Verdict(List.of(), List.of("m v1"), List.of());
         Verdict unverified = new Verdict(List.of(), List.of(), List.of("m.jar (m)"));
-        assertTrue(ClientModIntegrity.costs(true, false, cheat, false, false));
-        assertTrue(ClientModIntegrity.costs(true, false, unapproved, true, false));
-        assertFalse(ClientModIntegrity.costs(true, false, unapproved, false, true));
-        assertTrue(ClientModIntegrity.costs(true, false, unverified, false, true));
-        assertFalse(ClientModIntegrity.costs(true, false, unverified, true, false));
-        assertFalse(ClientModIntegrity.costs(true, true, Verdict.CLEAN, true, true));
+        assertTrue(ClientModIntegrity.costs(true, true, false, cheat, false, false));
+        assertTrue(ClientModIntegrity.costs(true, true, false, unapproved, true, false));
+        assertFalse(ClientModIntegrity.costs(true, true, false, unapproved, false, true));
+        assertTrue(ClientModIntegrity.costs(true, true, false, unverified, false, true));
+        assertFalse(ClientModIntegrity.costs(true, true, false, unverified, true, false));
+        assertFalse(ClientModIntegrity.costs(true, true, true, Verdict.CLEAN, true, true));
     }
 
     @Test
     @DisplayName("No report costs nothing during the grace time and everything after it")
     void silenceCostsAfterGrace() {
-        assertFalse(ClientModIntegrity.costs(false, false, Verdict.CLEAN, true, true));
-        assertTrue(ClientModIntegrity.costs(false, true, Verdict.CLEAN, false, false));
+        assertFalse(ClientModIntegrity.costs(false, false, false, Verdict.CLEAN, true, true));
+        assertTrue(ClientModIntegrity.costs(false, false, true, Verdict.CLEAN, false, false));
     }
 
     @Test

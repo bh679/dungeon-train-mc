@@ -169,6 +169,37 @@ public final class SharedWorldFairPlay {
         }
     }
 
+    /**
+     * {@code /dungeontrain debug fair-play}: one line per online player, saying whether their run
+     * counts and every reason it does not. For a server admin asking "why is this player in Free
+     * Play?", and read-only, so asking never costs anyone anything.
+     */
+    public static int report(net.minecraft.commands.CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        int events = server.overworld() == null ? 0 : DungeonTrainWorldData.get(server.overworld()).fairPlayEvents();
+        String head = "Fair play: " + (active ? "dedicated server, per player" : "world-wide rules")
+            + ", cheat commands so far " + events;
+        LOGGER.info("[DungeonTrain] {}", head);
+        source.sendSuccess(() -> Component.literal(head), false);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            StringBuilder why = new StringBuilder();
+            for (RunIntegrity.FreePlayCause cause : RunIntegrity.freePlayCauses(player)) {
+                if (why.length() > 0) why.append(" | ");
+                why.append(cause.cause().getString());
+                if (cause.detail() != null) why.append(' ').append(cause.detail().getString());
+            }
+            String line = player.getGameProfile().getName()
+                + (RunIntegrity.isCheated(player) ? ": FREE PLAY" : ": RANKED")
+                + " stamped=" + RunIntegrity.isPermanentlyCheated(player)
+                + " operator=" + player.hasPermissions(OperatorIntegrity.OPERATOR_PERMISSION_LEVEL)
+                + " badge=" + player.hasEffect(games.brennan.dungeontrain.registry.ModMobEffects.FREE_PLAY)
+                + (why.length() > 0 ? " why=" + why : "");
+            LOGGER.info("[DungeonTrain] {}", line);
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return 1;
+    }
+
     /** Test seam. */
     static void setActiveForTest(boolean value) {
         active = value;
