@@ -999,6 +999,13 @@ dependencies {
     // "Could not start Gradle Test Executor" instead of naming the cause. Test-scoped, so nothing
     // about the shipped jar or either run classpath changes.
     testImplementation 'org.joml:joml-primitives:1.10.0'
+
+    // Sable's companion math types (Pose3d, BoundingBox3d) for tests that drive Sable's own box
+    // maths, such as SubLevelPoseFitTest. `compileOnly` above keeps them off the test classpath for
+    // the same reason joml-primitives was. Test-scoped: nothing about the shipped jar changes.
+    testImplementation fileTree(dir: layout.buildDirectory.dir('extracted/sable-companion'),
+                                include: '*.jar',
+                                builtBy: ['extractSableCompanion'])
 }
 
 tasks.named('test', Test).configure {

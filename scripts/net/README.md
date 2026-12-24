@@ -1,7 +1,9 @@
 # Network protocol version
 
 `protocol-version.py` works out `DungeonTrainNet.PROTOCOL_VERSION` from the packet code (a hash of
-every main Java file that mentions `StreamCodec`), plus one fingerprint per file. Nobody edits it.
+every main Java file that mentions `StreamCodec` or a network byte buffer, and of the enums those
+files decode out of other files), plus one fingerprint per file or enum. What it cannot see is
+listed at the top of the script. Nobody edits it.
 
 Two builds may join each other only when that version is equal. NeoForge is not what checks it:
 every payload is registered on the fixed `WIRE_VERSION`, and `net/handshake/VersionHandshake`
