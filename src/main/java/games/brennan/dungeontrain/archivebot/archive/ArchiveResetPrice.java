@@ -22,14 +22,21 @@ import java.util.Map;
  * @param apples Cosmic Apples handed in, by value; may be more than the price asks
  * @param slots  the books asked for, in the order they were rolled; one slot is one book of the price
  * @param booked a reset is paid for and waits for the player's next death
+ * @param bookedFor the Advancement Points the booked reset was paid for; 0 with none booked, or one
+ *                  booked before this was kept
  */
-public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolean booked) {
+public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolean booked, int bookedFor) {
 
     public static final ArchiveResetPrice NONE = new ArchiveResetPrice(0, 0, List.of());
 
     /** A price with no reset booked. */
     public ArchiveResetPrice(int resets, int apples, List<Slot> slots) {
-        this(resets, apples, slots, false);
+        this(resets, apples, slots, false, 0);
+    }
+
+    /** A price whose booked reset, if any, does not say what it was paid for. */
+    public ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolean booked) {
+        this(resets, apples, slots, booked, 0);
     }
 
     static final int POINTS_PER_APPLE = 10;
@@ -54,6 +61,7 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
         resets = Math.max(0, resets);
         apples = Math.max(0, apples);
         slots = List.copyOf(slots);
+        bookedFor = booked ? Math.max(0, bookedFor) : 0;
     }
 
     // ---- the price ----
@@ -81,13 +89,13 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
         if (slots.size() > need) return withStartedFirst();
         List<Slot> next = new ArrayList<>(slots);
         while (next.size() < need) next.add(roll(random));
-        return new ArchiveResetPrice(resets, apples, next, booked);
+        return new ArchiveResetPrice(resets, apples, next, booked, bookedFor);
     }
 
     private ArchiveResetPrice withStartedFirst() {
         List<Slot> sorted = slots.stream()
             .sorted(Comparator.comparingInt(s -> s.done() ? 0 : s.have() > 0 ? 1 : 2)).toList();
-        return sorted.equals(slots) ? this : new ArchiveResetPrice(resets, apples, sorted, booked);
+        return sorted.equals(slots) ? this : new ArchiveResetPrice(resets, apples, sorted, booked, bookedFor);
     }
 
     /** One of the single books, or (as likely as any one of them) a whole print request. */
@@ -150,7 +158,7 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
     }
 
     public ArchiveResetPrice withApples(int n) {
-        return n <= 0 ? this : new ArchiveResetPrice(resets, apples + n, slots, booked);
+        return n <= 0 ? this : new ArchiveResetPrice(resets, apples + n, slots, booked, bookedFor);
     }
 
     /** {@code n} more of {@code item} handed in, filling its slots in order; what does not fit is ignored. */
@@ -165,7 +173,7 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
             next.set(i, new Slot(item, s.amount(), s.have() + add));
             left -= add;
         }
-        return new ArchiveResetPrice(resets, apples, next, booked);
+        return new ArchiveResetPrice(resets, apples, next, booked, bookedFor);
     }
 
     /**
@@ -173,7 +181,16 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
      * happens. Apples counted beyond that price are kept for the next one.
      */
     public ArchiveResetPrice withBooked(int pointsUsed) {
-        return new ArchiveResetPrice(resets + 1, Math.max(0, apples - applesFor(pointsUsed)), List.of(), true);
+        return new ArchiveResetPrice(resets + 1, Math.max(0, apples - applesFor(pointsUsed)), List.of(), true,
+            pointsUsed);
+    }
+
+    /**
+     * Whether a reset about to clear {@code pointsUsed} clears more than its booking paid for. Never true
+     * for a booking that does not say what it was paid for.
+     */
+    public boolean coversMoreThanPaid(int pointsUsed) {
+        return booked && bookedFor > 0 && pointsUsed > bookedFor;
     }
 
     /** The booked reset happened: a new price starts once points are used again, with any kept apples on it. */
@@ -183,11 +200,12 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
 
     /**
      * The newer of two copies, {@code this} on a tie. A price already spent on a reset has a lower count,
-     * so an old copy can never bring it back; on a tie a booked reset is never dropped.
+     * so an old copy can never bring it back; on a tie a booked reset is never dropped, nor what it was paid for.
      */
     public ArchiveResetPrice newerOf(ArchiveResetPrice other) {
         if (other.resets > resets) return other;
         if (other.resets == resets && booked != other.booked) return booked ? this : other;
+        if (other.resets == resets && bookedFor != other.bookedFor) return bookedFor > other.bookedFor ? this : other;
         boolean blank = apples == 0 && slots.isEmpty();
         return other.resets == resets && blank ? other : this;
     }

@@ -107,6 +107,20 @@ public final class TributeRoomStore {
         return uuid.toString().replace("-", "");
     }
 
+    /**
+     * Whether {@code owner} has a room saved under {@code key}: its keyed file is there, or the un-keyed one
+     * from before is and was last saved under that difficulty. The keyed file is not read.
+     */
+    public static boolean hasRoom(UUID owner, String key) {
+        String id = dashless(owner);
+        return hasRoom(fileFor(id, key), legacyFileFor(id), key);
+    }
+
+    static boolean hasRoom(Path file, Path legacy, String key) {
+        if (Files.isRegularFile(file)) return true;
+        return Files.isRegularFile(legacy) && read(legacy).filter(b -> key.equals(b.difficulty())).isPresent();
+    }
+
     /** The saved room of {@code owner} under {@code key}, when there is one that reads. */
     public static Optional<TributeRoomBlob> load(UUID owner, String key) {
         return loadByOwner(dashless(owner), key);

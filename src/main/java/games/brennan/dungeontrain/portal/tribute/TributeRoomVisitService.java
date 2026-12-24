@@ -96,8 +96,11 @@ public final class TributeRoomVisitService {
     /** Players whose visit was cut short, waiting alive for their room to stand again ({@link #resume}). */
     private static final Map<UUID, Resuming> RESUMING = new ConcurrentHashMap<>();
 
-    /** @param spot where they are held meanwhile: inside where the room is going to stand. */
-    private record Resuming(TributeVisitRecord record, Vec3 spot) {}
+    /**
+     * @param record the visit that was cut short; null for one that began at the main menu ({@link #beginFromMenu})
+     * @param spot   where they are held meanwhile: inside where the room is going to stand.
+     */
+    private record Resuming(@Nullable TributeVisitRecord record, Vec3 spot) {}
 
     private static final List<Sweep> SWEEPS = java.util.Collections.synchronizedList(new ArrayList<>());
     /**
@@ -307,7 +310,8 @@ public final class TributeRoomVisitService {
                 }
                 // Stood from that file, this visit's save would take the waiting room's place. Someone going
                 // back to a visit that was cut short has their items at stake, so they are stood all the same.
-                if (job.waitingRoomUnsaved && !RESUMING.containsKey(job.player)) {
+                Resuming back = RESUMING.get(job.player);
+                if (job.waitingRoomUnsaved && (back == null || back.record() == null)) {
                     if (job.beginRequested) TributeVisitRestore.tellNotSaved(player);
                     fail(server, job, "the room from an earlier visit still does not save");
                     return;
@@ -439,6 +443,31 @@ public final class TributeRoomVisitService {
             endUnstood(player, record);
             return;
         }
+        holdUntilStood(server, player, job, record);
+    }
+
+    /**
+     * Stand {@code player}'s room and put them in it, alive, with no death before it: the main menu's
+     * tribute room button, in the world it made ({@link TributeMenuVisit}). They wait where the room is going
+     * to be, as {@link #resume} has them wait, and leave it as after any death. False when no room can stand
+     * in this world, or one already does for them; they are left where they are.
+     */
+    static boolean beginFromMenu(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        UUID id = player.getUUID();
+        if (server == null || server.isHardcore() || player.isDeadOrDying()) return false;
+        if (TributeRoomVisitSessions.isVisiting(id) || JOBS.containsKey(id) || PREPARED.containsKey(id)) return false;
+        TributeRoomStandJob job = startJob(server, player, TributeRoomKeys.keyFor(server.overworld(), player), player.level().dimension(), player.position());
+        if (job == null) return false;
+        holdUntilStood(server, player, job, null);
+        LOGGER.info("[DungeonTrain] tribute room: {} came from the main menu — standing their room, slot {}",
+            player.getName().getString(), job.slot);
+        return true;
+    }
+
+    /** Hold the living {@code player} where {@code job}'s room is going to stand, and move them in when it does. */
+    private static void holdUntilStood(MinecraftServer server, ServerPlayer player, TributeRoomStandJob job,
+                                       @Nullable TributeVisitRecord record) {
         Vec3 spot = new Vec3(job.roomOrigin.getX() + job.roomSize.getX() / 2.0, job.roomOrigin.getY() + 1.0,
             job.roomOrigin.getZ() + job.roomSize.getZ() / 2.0);
         RESUMING.put(player.getUUID(), new Resuming(record, spot));
@@ -452,8 +481,17 @@ public final class TributeRoomVisitService {
         return TributeVisitRoom.key(record.room(), record.key());
     }
 
-    /** No room can stand for a visit to go back to: it ends as Board anew would have ended it. */
-    private static void endUnstood(ServerPlayer player, TributeVisitRecord record) {
+    /**
+     * No room can stand for a visit to go back to: it ends as Board anew would have ended it. One that began
+     * at the main menu (no {@code record}) took nothing and gave nothing, so its run simply starts on the train.
+     */
+    private static void endUnstood(ServerPlayer player, @Nullable TributeVisitRecord record) {
+        if (record == null) {
+            LOGGER.warn("[DungeonTrain] tribute room: {}'s room cannot stand for a visit from the main menu; their run starts on the train",
+                player.getName().getString());
+            placeOnTrain(player);
+            return;
+        }
         LOGGER.warn("[DungeonTrain] tribute room: {}'s room cannot stand again; their visit ends here", player.getName().getString());
         takeBack(player, !record.kit().isEmpty());
         TributeVisitRecordStore.DEFAULT.delete(record.player(), record.key());
@@ -594,6 +632,16 @@ public final class TributeRoomVisitService {
             fresh.getName().getString(), p.blob().revision(), p.structure().origin(), p.slot(),
             String.format("%.1f", pose.x()), String.format("%.1f", pose.y()), String.format("%.1f", pose.z()),
             kit.size(), trainId);
+        if (resuming != null && resumed == null) {
+            // From the main menu: no run came before it, so nothing should be in hand. Logged so a join
+            // that starts handing something out shows up here.
+            int carried = 0;
+            for (int i = 0; i < fresh.getInventory().getContainerSize(); i++) {
+                if (!fresh.getInventory().getItem(i).isEmpty()) carried++;
+            }
+            LOGGER.info("[DungeonTrain] tribute room: {} arrived from the main menu carrying {} stack(s)",
+                fresh.getName().getString(), carried);
+        }
         TributeVisitCheckpoints.entered(fresh, kitTag);
     }
 

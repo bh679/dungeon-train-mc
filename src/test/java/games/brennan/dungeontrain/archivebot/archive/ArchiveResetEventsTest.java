@@ -58,10 +58,97 @@ class ArchiveResetEventsTest {
 
     @Test
     void onlyADeathOnTheRecordCarriesOutABookedReset() {
-        assertTrue(ArchiveResetEvents.resetsOnDeath(true, false));
-        assertFalse(ArchiveResetEvents.resetsOnDeath(true, true), "Free Play keeps its own perks: the booking waits");
-        assertFalse(ArchiveResetEvents.resetsOnDeath(false, false));
-        assertFalse(ArchiveResetEvents.resetsOnDeath(false, true));
+        assertTrue(ArchiveResetEvents.resetsOnDeath(true, false, true));
+        assertFalse(ArchiveResetEvents.resetsOnDeath(true, true, true), "Free Play keeps its own perks: the booking waits");
+        assertFalse(ArchiveResetEvents.resetsOnDeath(false, false, true));
+        assertFalse(ArchiveResetEvents.resetsOnDeath(false, true, true));
+    }
+
+    @Test
+    void aDeathWithPerksOffLeavesTheResetBooked() {
+        assertFalse(ArchiveResetEvents.resetsOnDeath(true, false, false), "nothing can be cleared: the booking waits");
+        assertFalse(ArchiveResetEvents.resetsOnDeath(true, true, false));
+    }
+
+    @Test
+    void onlyALivingPlayerInPlayBooksAReset() {
+        assertTrue(ArchiveResetEvents.canBook(true, false));
+        assertFalse(ArchiveResetEvents.canBook(false, false), "dead");
+        assertFalse(ArchiveResetEvents.canBook(true, true), "in the room the death screen carries on in");
+        assertFalse(ArchiveResetEvents.canBook(false, true));
+    }
+
+    /** The whole price for {@link #USED} points: 4 apples and one book, all handed in. */
+    private static ArchiveResetPrice paidInFull() {
+        return new ArchiveResetPrice(0, 4, List.of(new ArchiveResetPrice.Slot(ArchiveResetItem.ANY, 1, 1)));
+    }
+
+    @Test
+    void aPaidPriceBooksTheResetAndIsSpent() {
+        ArchiveRecord before = with(paidInFull(), ArchiveProgram.RESET_PERKS);
+        ArchiveRecord booked = ArchiveResetEvents.bookedRecord(before, false, USED).orElseThrow();
+        assertTrue(booked.reset().booked());
+        assertEquals(0, booked.reset().apples(), "the apples are spent");
+        assertTrue(booked.reset().slots().isEmpty(), "the list is spent");
+        assertEquals(before.programs(), booked.programs());
+    }
+
+    @Test
+    void applesOverThePriceAreKeptWhenBooking() {
+        ArchiveResetPrice over = new ArchiveResetPrice(0, 9, paidInFull().slots());
+        ArchiveRecord booked =
+            ArchiveResetEvents.bookedRecord(with(over, ArchiveProgram.RESET_PERKS), false, USED).orElseThrow();
+        assertEquals(5, booked.reset().apples());
+    }
+
+    @Test
+    void nothingIsBookedUntilTheWholePriceIsPaid() {
+        ArchiveResetPrice noBook = new ArchiveResetPrice(0, 4, List.of(new ArchiveResetPrice.Slot(ArchiveResetItem.ANY, 1, 0)));
+        assertTrue(ArchiveResetEvents.bookedRecord(with(noBook, ArchiveProgram.RESET_PERKS), false, USED).isEmpty());
+        ArchiveResetPrice shortApples = new ArchiveResetPrice(0, 3, paidInFull().slots());
+        assertTrue(ArchiveResetEvents.bookedRecord(with(shortApples, ArchiveProgram.RESET_PERKS), false, USED).isEmpty());
+        assertTrue(ArchiveResetEvents.bookedRecord(with(paidInFull(), ArchiveProgram.RESET_PERKS), false, 0).isEmpty(),
+            "no points used: nothing to reset");
+    }
+
+    @Test
+    void aLockedProgramOrFreePlayBooksNothing() {
+        assertTrue(ArchiveResetEvents.bookedRecord(with(paidInFull()), false, USED).isEmpty(), "locked");
+        assertTrue(ArchiveResetEvents.bookedRecord(with(paidInFull(), ArchiveProgram.RESET_PERKS), true, USED).isEmpty(),
+            "Free Play never books");
+    }
+
+    @Test
+    void aBookedResetCannotBeBookedTwice() {
+        ArchiveRecord booked = ArchiveResetEvents
+            .bookedRecord(with(paidInFull(), ArchiveProgram.RESET_PERKS), false, USED).orElseThrow();
+        assertTrue(ArchiveResetEvents.bookedRecord(booked, false, USED).isEmpty());
+    }
+
+    @Test
+    void theResetClearsTheBookingOnceNoPointsAreUsed() {
+        ArchiveRecord booked = ArchiveResetEvents
+            .bookedRecord(with(new ArchiveResetPrice(0, 9, paidInFull().slots()), ArchiveProgram.RESET_PERKS), false, USED)
+            .orElseThrow();
+        ArchiveRecord after = ArchiveResetEvents.afterReset(booked, 0).orElseThrow();
+        assertFalse(after.reset().booked());
+        assertEquals(5, after.reset().apples(), "kept apples carry to the next price");
+        assertTrue(after.reset().resets() > booked.reset().resets(), "newer than the booked copy");
+        assertTrue(ArchiveResetEvents.bookedRecord(after, false, USED).isEmpty(), "the next reset has its own price");
+    }
+
+    @Test
+    void theBookingStaysWhilePointsAreStillUsed() {
+        ArchiveRecord booked = ArchiveResetEvents
+            .bookedRecord(with(paidInFull(), ArchiveProgram.RESET_PERKS), false, USED).orElseThrow();
+        assertTrue(ArchiveResetEvents.afterReset(booked, 1).isEmpty());
+        assertTrue(booked.reset().booked());
+    }
+
+    @Test
+    void aRecordWithNothingBookedIsLeftAlone() {
+        ArchiveRecord plain = open(2);
+        assertEquals(plain.reset(), ArchiveResetEvents.afterReset(plain, 0).orElseThrow().reset());
     }
 
     @Test

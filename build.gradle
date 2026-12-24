@@ -317,6 +317,14 @@ neoForge {
 
             // -Ppermissions=save_list = act as if the relay allows this player those extras (comma list), without
             // asking it; client/PlayerPermissions. Dev builds only.
+            // Dedicated-server mod check seams (client/modcheck/ClientModReporter), dev builds only:
+            // -PmodReport=false sends the server no mod list; -PmodReportExtra=xray claims extra mod ids.
+            if (project.hasProperty('modReport')) {
+                systemProperty 'dungeontrain.modReport', project.property('modReport').toString()
+            }
+            if (project.hasProperty('modReportExtra')) {
+                systemProperty 'dungeontrain.modReport.extra', project.property('modReportExtra').toString()
+            }
             def permissions = project.findProperty('permissions')
             if (permissions != null) {
                 systemProperty 'dungeontrain.permissions', permissions.toString()
@@ -991,6 +999,13 @@ dependencies {
     // "Could not start Gradle Test Executor" instead of naming the cause. Test-scoped, so nothing
     // about the shipped jar or either run classpath changes.
     testImplementation 'org.joml:joml-primitives:1.10.0'
+
+    // Sable's companion math types (Pose3d, BoundingBox3d) for tests that drive Sable's own box
+    // maths, such as SubLevelPoseFitTest. `compileOnly` above keeps them off the test classpath for
+    // the same reason joml-primitives was. Test-scoped: nothing about the shipped jar changes.
+    testImplementation fileTree(dir: layout.buildDirectory.dir('extracted/sable-companion'),
+                                include: '*.jar',
+                                builtBy: ['extractSableCompanion'])
 }
 
 tasks.named('test', Test).configure {
