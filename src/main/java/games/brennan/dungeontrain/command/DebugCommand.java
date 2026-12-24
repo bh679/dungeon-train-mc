@@ -668,7 +668,7 @@ public final class DebugCommand {
     private static int setDeferContents(CommandSourceStack source, boolean on) {
         games.brennan.dungeontrain.train.PendingContentsFill.setEnabled(on);
         source.sendSuccess(() -> Component.literal(
-            "[DungeonTrain] Contents on the next tick " + (on ? "ON" : "OFF — every group is filled on the tick it is built")
+            "[DungeonTrain] Contents on the next tick " + (on ? "ON" : "OFF, every group is filled on the tick it is built")
         ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
         return 1;
     }
