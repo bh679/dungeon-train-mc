@@ -28,8 +28,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -53,7 +55,8 @@ import java.util.UUID;
  * become the streamer; the previous streamer on this server is told, and their Live Eye becomes a TV.</p>
  *
  * <p>The camcorder stays on while the stream runs and burns away the moment it comes off — taken
- * off, swapped for a helmet, death ({@link #burnsOn(Exit)}). Losing the channel to another streamer
+ * off, thrown out of the inventory, swapped for a helmet, death ({@link #burnsOn(Exit)}); {@link WornLiveEye}
+ * finds it wherever it went. Losing the channel to another streamer
  * ({@link Exit#REPLACED}, {@link Exit#CUT_OFF}), losing a takeover vote or choosing to stay a viewer
  * turns it into a TV instead, so its wearer keeps watching. Only a stream that never started hands it
  * back, and a logout leaves it on so logging back in resumes.</p>
@@ -107,6 +110,32 @@ public final class LiveFeedEvents {
             // was already cleared and this is a no-op.
             endStream(player, Exit.REMOVED);
         }
+    }
+
+    /**
+     * Thrown straight off the head (the drop key on the slot, or picked up and dropped outside the screen
+     * before the slot change is seen): it burns before it reaches the ground, where a hopper could take it.
+     * An eye handed back by us is thrown only when the inventory is full, and by then they are not streaming.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onToss(ItemTossEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !isStreamingOrPending(player)) return;
+        if (isCamcorder(player.getItemBySlot(EquipmentSlot.HEAD))) return;
+        ItemStack tossed = event.getEntity().getItem();
+        ItemStack left = WornLiveEye.takeFrom(tossed);
+        if (left == tossed) return;
+        if (left.isEmpty()) {
+            event.setCanceled(true);
+        } else {
+            event.getEntity().setItem(left); // it was in a bundle: only the eye burns
+        }
+        endStream(player, Exit.REMOVED, true, true);
+    }
+
+    private static boolean isStreamingOrPending(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        return server != null
+            && (LiveStreamers.isStreamer(server, player.getUUID()) || LiveStreamers.isPending(server, player.getUUID()));
     }
 
     /** A player who logs back in still wearing the camcorder picks the stream up again. */
@@ -348,6 +377,11 @@ public final class LiveFeedEvents {
 
     /** {@link #endStream(ServerPlayer, Exit)}; {@code say} false leaves the burn's chat line to the caller. */
     private static boolean endStream(ServerPlayer player, Exit exit, boolean say) {
+        return endStream(player, exit, say, false);
+    }
+
+    /** As above; {@code gone}: the caller already took the Live Eye away, so a burn only has to show. */
+    private static boolean endStream(ServerPlayer player, Exit exit, boolean say, boolean gone) {
         MinecraftServer server = player.getServer();
         if (server == null) return false;
         // A pending wearer (still claiming, or watching while deciding on a takeover) ends the same way:
@@ -358,7 +392,8 @@ public final class LiveFeedEvents {
         if (becomesTv(exit)) {
             toTv(player, burnLineKey(exit));
         } else if (burnsOn(exit)) {
-            burn(player, exit, say);
+            if (gone) showBurn(player, exit, say);
+            else burn(player, exit, say);
         } else if (exit == Exit.FAILED) {
             handBack(player);
         }
@@ -375,7 +410,7 @@ public final class LiveFeedEvents {
 
     /**
      * The camcorder flares and is gone: flame, smoke, a hiss. It is taken from the head slot, or —
-     * when the player has just pulled it off — from the cursor or the inventory slot it landed in.
+     * when the player has just pulled it off — from wherever it landed ({@link WornLiveEye}).
      * The chat line says why ({@link #burnLineKey}); the streamer's client raises the "Livestream
      * ended" pop-up itself, so it shows on every end — save &amp; quit included.
      */
@@ -384,13 +419,11 @@ public final class LiveFeedEvents {
     }
 
     private static void burn(ServerPlayer player, Exit why, boolean say) {
-        if (isCamcorder(player.getItemBySlot(EquipmentSlot.HEAD))) {
-            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-        } else if (isCamcorder(player.containerMenu.getCarried())) {
-            player.containerMenu.setCarried(ItemStack.EMPTY);
-        } else if (player.getInventory().clearOrCountMatchingItems(LiveFeedEvents::isCamcorder, 1, player.inventoryMenu.getCraftSlots()) == 0) {
-            return;
-        }
+        if (WornLiveEye.replace(player, ItemStack.EMPTY)) showBurn(player, why, say);
+    }
+
+    /** The flare and its chat line, once the Live Eye itself is gone. */
+    private static void showBurn(ServerPlayer player, Exit why, boolean say) {
         ServerLevel level = player.serverLevel();
         level.sendParticles(ParticleTypes.FLAME, player.getX(), player.getEyeY() + 0.3, player.getZ(), 24, 0.3, 0.2, 0.3, 0.02);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getEyeY() + 0.4, player.getZ(), 8, 0.2, 0.1, 0.2, 0.01);
@@ -399,9 +432,8 @@ public final class LiveFeedEvents {
     }
 
     /**
-     * The Live Eye becomes a switched-on Vista TV where it is — the head slot, or the cursor or inventory
-     * slot it was just pulled to — so its wearer keeps watching. A puff of smoke, no flame; {@code lineKey}
-     * says why. Without Vista's TV it burns instead. Callers clear the player from {@link LiveStreamers}
+     * The Live Eye becomes a switched-on Vista TV where it is ({@link WornLiveEye}), so its wearer keeps
+     * watching. A puff of smoke, no flame; {@code lineKey} says why. Without Vista's TV it burns instead. Callers clear the player from {@link LiveStreamers}
      * first, so the slot change this causes is ignored.
      */
     private static void toTv(ServerPlayer player, String lineKey) {
@@ -410,28 +442,11 @@ public final class LiveFeedEvents {
             burn(player, Exit.REPLACED);
             return;
         }
-        tv = TvItems.withOn(tv, true);
-        if (isCamcorder(player.getItemBySlot(EquipmentSlot.HEAD))) {
-            player.setItemSlot(EquipmentSlot.HEAD, tv);
-        } else if (isCamcorder(player.containerMenu.getCarried())) {
-            player.containerMenu.setCarried(tv);
-        } else {
-            int slot = findCamcorder(player);
-            if (slot < 0) return;
-            player.getInventory().setItem(slot, tv);
-        }
+        if (!WornLiveEye.replace(player, TvItems.withOn(tv, true))) return;
         ServerLevel level = player.serverLevel();
         level.sendParticles(ParticleTypes.SMOKE, player.getX(), player.getEyeY() + 0.4, player.getZ(), 8, 0.2, 0.1, 0.2, 0.01);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.5f, 1.4f);
         player.sendSystemMessage(Component.translatable(lineKey));
-    }
-
-    private static int findCamcorder(ServerPlayer player) {
-        var inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (isCamcorder(inv.getItem(i))) return i;
-        }
-        return -1;
     }
 
     /** Taken off, handed to the next streamer, or anything else (death, Free Play, Livestreaming off). */
