@@ -62,8 +62,15 @@ public final class NapRideSnapshots {
         }
     }
 
+    /**
+     * The run found crashed at the title screen, until a world is joined or it is forgotten. Held here
+     * because opening a world fires a logout first, which clears the crash record before the join.
+     */
+    private static String crashedRun;
+
     /** The last session crashed in {@code levelId}: set its photos aside before the next world join wipes them. */
     public static void keepCrashed(String levelId) {
+        crashedRun = levelId;
         Path root = root();
         Path runDir = RideSnapshotDisk.runDir();
         if (root == null || runDir == null) return;
@@ -94,8 +101,21 @@ public final class NapRideSnapshots {
         }
     }
 
+    /** A world was joined ({@code levelId}, null on a server): the crashed run's photos return if this is that run. */
+    public static void adoptCrashed(String levelId) {
+        if (takeCrashed(levelId)) adopt(levelId);
+    }
+
+    /** Whether {@code levelId} is the crashed run. Asked once: after any join, it no longer is. */
+    static boolean takeCrashed(String levelId) {
+        boolean same = levelId != null && levelId.equals(crashedRun);
+        crashedRun = null;
+        return same;
+    }
+
     /** Forget the photos kept for {@code levelId}: its run will not be reopened. */
     public static void forget(String levelId) {
+        crashedRun = null;
         Path root = root();
         if (root != null && NapRideIndex.isSafeFolder(levelId)) deleteTree(root.resolve(levelId));
     }

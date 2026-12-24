@@ -31,7 +31,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -455,8 +454,7 @@ public final class RideSnapshotDirector {
             || games.brennan.dungeontrain.editor.ContainerContentsRoller.isGloomslatePot(broken)) potPending = true;
     }
 
-    /** First, so the crash record is read before {@link CrashRunTracker} writes this run's own. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    @SubscribeEvent
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         // Fresh run: clear any stale in-memory shots and wipe an orphan disk dir left behind by a
         // prior run that didn't log out cleanly (a hard crash). clear() also deletes the run dir.
@@ -466,7 +464,7 @@ public final class RideSnapshotDirector {
         // The same run reopened after a crash gets its photos back; the title screen set them aside.
         String levelId = CrashRunTracker.currentLevelId();
         RideSnapshotGallery.beginRun(levelId);
-        if (CrashRunTracker.isCrashedRun(levelId)) NapRideSnapshots.adopt(levelId);
+        NapRideSnapshots.adoptCrashed(levelId);
     }
 
     @SubscribeEvent

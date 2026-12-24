@@ -127,18 +127,6 @@ public final class CrashRunTracker {
         return server == null ? null : levelIdOf(server);
     }
 
-    /**
-     * Whether {@code levelId} is the run the last session crashed in. Only true until
-     * {@link #onLoggingIn} records the new session, so ask before it.
-     */
-    public static boolean isCrashedRun(@Nullable String levelId) {
-        return levelId != null && isCrashedRun(CrashRunState.read(PlayerDataPaths.root()), levelId);
-    }
-
-    static boolean isCrashedRun(Optional<CrashRunState.RunState> record, String levelId) {
-        return record.isPresent() && record.get().levelId().equals(levelId);
-    }
-
     /** Whether an exit clears the run record: every clean one does, a crash never does. */
     static boolean shouldClearOnExit(boolean crashing) {
         return !crashing;

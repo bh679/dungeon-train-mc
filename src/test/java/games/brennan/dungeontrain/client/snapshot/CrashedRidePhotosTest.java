@@ -78,4 +78,18 @@ class CrashedRidePhotosTest {
         assertFalse(Files.exists(kept().resolve(WORLD).resolve("ride-1.png")));
         assertTrue(Files.isRegularFile(kept().resolve(WORLD).resolve("ride-2.png")));
     }
+
+    @Test
+    @DisplayName("only the crashed run gets them back, and joining another world first ends the offer")
+    void onlyTheCrashedRun() {
+        NapRideSnapshots.keepCrashed(WORLD);
+        assertTrue(NapRideSnapshots.takeCrashed(WORLD));
+        assertFalse(NapRideSnapshots.takeCrashed(WORLD));
+        NapRideSnapshots.keepCrashed(WORLD);
+        assertFalse(NapRideSnapshots.takeCrashed("World 2"));
+        assertFalse(NapRideSnapshots.takeCrashed(WORLD));
+        NapRideSnapshots.keepCrashed(WORLD);
+        assertFalse(NapRideSnapshots.takeCrashed(null));
+        assertFalse(NapRideSnapshots.takeCrashed(WORLD));
+    }
 }
