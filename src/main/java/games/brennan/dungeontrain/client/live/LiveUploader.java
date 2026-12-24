@@ -110,6 +110,8 @@ public final class LiveUploader implements AutoCloseable {
     private volatile long notBeforeMs;
     private volatile int segmentsUploaded;
     private volatile int viewers = -1;
+    /** The newest answered presign said this stream is on TikTok ({@link LiveFeedClient#parseTikTokLive}). */
+    private volatile boolean tiktokLive;
     /** The newest segment index a published playlist names; −1 before the first. */
     private volatile long publishedThrough = -1;
 
@@ -177,6 +179,11 @@ public final class LiveUploader implements AutoCloseable {
     /** Viewers as of the last heartbeat; −1 until the relay has said. */
     public int viewers() {
         return viewers;
+    }
+
+    /** Whether the relay's newest heartbeat reply said this stream is on TikTok right now. */
+    public boolean tiktokLive() {
+        return tiktokLive;
     }
 
     long notBeforeMs() {
@@ -266,6 +273,7 @@ public final class LiveUploader implements AutoCloseable {
         Map<String, SignedPut> urls = LiveFeedClient.parsePresign(r);
         int count = LiveFeedClient.parseViewerCount(r);
         if (count >= 0) viewers = count;
+        if (r.ok()) tiktokLive = LiveFeedClient.parseTikTokLive(r);
         if (r.ok()) {
             LiveLifeEvents.heartbeat(count);
             LiveLifeEvents.crowd(LiveFeedClient.parseCrowd(r));

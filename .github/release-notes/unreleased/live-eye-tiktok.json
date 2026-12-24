@@ -1,0 +1,16 @@
+{
+  "id": "live-eye-tiktok",
+  "version": "0.2757.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Live Eye streams reach TikTok",
+  "summary": "While your Live Eye stream is showing on the Dungeon Train TikTok, the game tells you in chat, and TikTok viewers now count towards your viewer total.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
