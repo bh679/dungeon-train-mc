@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.photo.album.KeptPictures;
+import games.brennan.dungeontrain.net.relay.RoomRestoreClient;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -25,7 +26,8 @@ import java.util.UUID;
  * admin chose to ({@code net.relay.RoomRestoreClient}). {@link TributeRestoreEvents} says when.
  *
  * <p>The room it replaces is kept beside it ({@link TributeRoomStore#putAside}), and what its owner already has is
- * left out ({@link TributeRestoreItems}). A last-death recap newer than the copy's stays with the room.
+ * left out ({@link TributeRestoreItems}). An <em>edit</em> is another thing: the player's own room with something in it
+ * changed by an admin. It replaces only the very save it was made from, and nothing is left out. A last-death recap newer than the copy's stays with the room.
  * Everything here runs on the room files' IO thread and touches no level.</p>
  */
 final class TributeRoomRestore {
@@ -36,7 +38,9 @@ final class TributeRoomRestore {
 
     /** Why a restore was refused; {@link #code()} is what the relay records. */
     enum Refusal {
-        SHA_MISMATCH, BAD_FILE, WRONG_PLAYER, WRONG_KEY, WRONG_SIZE, PICTURES_FAILED, NOT_KEPT, WRITE_FAILED;
+        SHA_MISMATCH, BAD_FILE, WRONG_PLAYER, WRONG_KEY, WRONG_SIZE, PICTURES_FAILED, NOT_KEPT, WRITE_FAILED,
+        /** An edit of a save that is not the one here: they changed the room since. */
+        CHANGED;
 
         String code() {
             return name().toLowerCase(Locale.ROOT);
@@ -106,17 +110,26 @@ final class TributeRoomRestore {
     /**
      * Put {@code room} in place of the one saved now. Nothing is changed unless the one there is kept first.
      *
-     * @param holdings everything {@code owner} has, as saved tags: what of it is in the room is left out
+     * @param base     the save {@code room} is an edit of, or null for a lost room
+     * @param holdings everything {@code owner} has, as saved tags: what of it is in a lost room is left out
      */
-    static Outcome apply(Disk disk, Files files, TributeRoomBlob room, String key, List<? extends Tag> holdings, long nowMs) {
+    static Outcome apply(Disk disk, Files files, TributeRoomBlob room, String key, @Nullable RoomRestoreClient.Base base,
+                         List<? extends Tag> holdings, long nowMs) {
+        TributeRoomBlob there = disk.load(room.owner(), key);
+        if (base != null && !isSave(there, base)) return new Outcome(Refusal.CHANGED, 0);
         for (String hash : files.pictureShas().keySet()) {
             if (!disk.keepPicture(hash, files.pictures().get(hash))) return new Outcome(Refusal.PICTURES_FAILED, 0);
         }
-        TributeRestoreItems.Result items = TributeRestoreItems.leaveOut(room.snapshot(), holdings);
-        TributeRoomBlob there = disk.load(room.owner(), key);
+        TributeRestoreItems.Result items = base != null ? new TributeRestoreItems.Result(room.snapshot(), 0)
+            : TributeRestoreItems.leaveOut(room.snapshot(), holdings);
         if (!disk.putAside(room.owner(), key, nowMs)) return new Outcome(Refusal.NOT_KEPT, 0);
         if (!disk.save(restored(room, there, items.snapshot(), key, nowMs))) return new Outcome(Refusal.WRITE_FAILED, 0);
         return new Outcome(null, items.leftOut());
+    }
+
+    /** Whether {@code there} is the save {@code base} names. */
+    private static boolean isSave(@Nullable TributeRoomBlob there, RoomRestoreClient.Base base) {
+        return there != null && there.revision() == base.revision() && there.savedAtMs() == base.savedAtMs();
     }
 
     /** {@code room} as a save newer than {@code there}, carrying the later of their two last-death recaps. Pure. */
