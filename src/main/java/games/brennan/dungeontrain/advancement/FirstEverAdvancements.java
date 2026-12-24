@@ -40,7 +40,7 @@ public final class FirstEverAdvancements {
     private FirstEverAdvancements() {}
 
     /** Does this id take part? Every {@code dungeontrain:*} advancement, the Secrete Menu included, but not the editor tab. */
-    static boolean eligible(ResourceLocation id) {
+    public static boolean eligible(ResourceLocation id) {
         return DungeonTrain.MOD_ID.equals(id.getNamespace()) && !id.getPath().startsWith("editor/");
     }
 
