@@ -106,10 +106,22 @@ public final class TributeVisitCheckpoints {
             session.previousMode().getId());
         return TributeVisitRecord.of(player.getUUID(), key, EnderChestLockBridge.effectiveSlotKey(player), visit,
             TributeVisitCarried.capture(player), KITS.getOrDefault(player.getUUID(), new ListTag()), chest,
-            last != null ? last.chest() : chest, TributeChestStore.DEFAULT.items(player.getUUID(), key), room)
+            last != null ? last.chest() : chest, new ListTag(), room)
+            // Null when its file can't be read right now: the record must not call that an empty chest.
+            .withTributeChest(TributeChestStore.DEFAULT.tryItems(player.getUUID(), key))
             .withDungeonChest(profile, DungeonChestStore.DEFAULT.tag(player.getUUID(), profile, false),
                 DungeonChestStore.DEFAULT.tag(player.getUUID(), profile, true))
             .withLoseAll(LoseAllOnDeath.applies(player));
+    }
+
+    /**
+     * {@code player}'s Tribute Chest was just read, and nothing in it has been moved yet. A record that could not
+     * read the chest earlier is written anew, so no change to the chest reaches disk ahead of a record that knows
+     * what the chest held.
+     */
+    public static void tributeChestRead(ServerPlayer player) {
+        TributeVisitRecord last = LAST.get(player.getUUID());
+        if (last != null && last.tributeUnknown()) write(player, "tribute chest read");
     }
 
     /** The save folder that ends with this run: a singleplayer owner's. Empty on a server, whose world goes on. */

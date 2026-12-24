@@ -94,6 +94,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_CUSTOM_CONTENT_PLAYED = "customContentPlayed";
     private static final String TAG_SERVER_COMMAND_FREE_PLAY = "serverCommandFreePlay";
     private static final String TAG_WORLD_SETTING_FREE_PLAY = "worldSettingFreePlay";
+    private static final String TAG_FAIR_PLAY_EVENTS = "fairPlayEvents";
+    private static final String TAG_FAIR_PLAY_EVENT_CAUSE = "fairPlayEventCause";
     private static final String TAG_JOURNEYMAP_RADAR_ON = "journeyMapRadarOn";
     private static final String TAG_PLAYER_FREE_PLAY = "playerFreePlay";
     private static final String TAG_PERKS_TEST = "perksTest";
@@ -387,6 +389,16 @@ public final class DungeonTrainWorldData extends SavedData {
      * own language. Empty when unknown (a world backfilled from saves made before this existed).
      */
     private String playerFreePlayCauseJson = "";
+
+    /**
+     * Dedicated servers only: how many times a cheat command has put every living run on this world
+     * into Free Play. A player whose own seen count is lower was alive for one of them, so their
+     * run is Free Play; a run that starts later is not. Read through {@code SharedWorldFairPlay}.
+     */
+    private int fairPlayEvents = 0;
+
+    /** Why the latest of those happened, as component JSON; empty when there has been none. */
+    private String fairPlayEventCauseJson = "";
 
     /** True once the one-time scan of saved players for an existing Free Play taint has run. */
     private boolean freePlayBackfillDone = false;
@@ -689,6 +701,8 @@ public final class DungeonTrainWorldData extends SavedData {
         data.playerFreePlayName = tag.getString(TAG_PLAYER_FREE_PLAY_NAME);
         data.playerFreePlayCauseJson = tag.getString(TAG_PLAYER_FREE_PLAY_CAUSE);
         data.freePlayBackfillDone = tag.getBoolean(TAG_FREE_PLAY_BACKFILL_DONE);
+        data.fairPlayEvents = tag.getInt(TAG_FAIR_PLAY_EVENTS);
+        data.fairPlayEventCauseJson = tag.getString(TAG_FAIR_PLAY_EVENT_CAUSE);
         // getIntArray returns an empty array for an absent key, so worlds saved before shared carriages
         // simply start having placed nothing.
         data.usedCarriageIds.loadFrom(tag.getIntArray(TAG_USED_CARRIAGE_IDS));
@@ -858,6 +872,10 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putString(TAG_PLAYER_FREE_PLAY_NAME, playerFreePlayName);
         tag.putString(TAG_PLAYER_FREE_PLAY_CAUSE, playerFreePlayCauseJson);
         tag.putBoolean(TAG_FREE_PLAY_BACKFILL_DONE, freePlayBackfillDone);
+        if (fairPlayEvents > 0) {
+            tag.putInt(TAG_FAIR_PLAY_EVENTS, fairPlayEvents);
+            tag.putString(TAG_FAIR_PLAY_EVENT_CAUSE, fairPlayEventCauseJson);
+        }
         tag.putIntArray(TAG_USED_CARRIAGE_IDS, usedCarriageIds.toIntArray());
         if (!ownShelfPairs.isEmpty()) {
             tag.putIntArray(TAG_OWN_SHELF_PAIRS,
@@ -1465,6 +1483,24 @@ public final class DungeonTrainWorldData extends SavedData {
         playerFreePlayName = name == null ? "" : name;
         playerFreePlayCauseJson = causeJson == null ? "" : causeJson;
         setDirty();
+    }
+
+    /** See {@link #fairPlayEvents}. */
+    public int fairPlayEvents() {
+        return fairPlayEvents;
+    }
+
+    /** See {@link #fairPlayEventCauseJson}. */
+    public String fairPlayEventCauseJson() {
+        return fairPlayEventCauseJson;
+    }
+
+    /** Count one more such event and keep its cause; returns the new count. */
+    public int addFairPlayEvent(String causeJson) {
+        fairPlayEvents++;
+        fairPlayEventCauseJson = causeJson == null ? "" : causeJson;
+        setDirty();
+        return fairPlayEvents;
     }
 
     /** True once the saved players have been scanned for an earlier Free Play taint. */

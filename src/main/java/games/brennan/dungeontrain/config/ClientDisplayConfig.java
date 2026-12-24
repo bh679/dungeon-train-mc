@@ -5,6 +5,7 @@ import games.brennan.dungeonperks.perks.PerkEffectsView;
 import games.brennan.dungeontrain.client.BookAuthorChatSyncClient;
 import games.brennan.dungeontrain.client.moty.ModOfTheYear;
 import games.brennan.dungeontrain.client.PetProtectionSyncClient;
+import games.brennan.dungeontrain.client.TrainCrawlSyncClient;
 import games.brennan.dungeontrain.client.FramerateThrottle;
 import net.minecraft.world.Difficulty;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -351,6 +352,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue BOOK_COPY_BUTTON;
     /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
     public static final ModConfigSpec.BooleanValue PROTECT_OWN_PETS;
+    /** Low blocks on the train may drop this player into a crawl. See {@code SubLevelPoseFit}. */
+    public static final ModConfigSpec.BooleanValue TRAIN_CRAWL;
     /** Whether other players may meet this player's tribute rooms, and what the relay was last told ({@code TributeRoomShareClient}). */
     public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARED;
     public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARE_TOLD;
@@ -560,6 +563,7 @@ public final class ClientDisplayConfig {
         BOOK_AUTHOR_BURN_CHAT = pair.getLeft().bookAuthorBurnChat;
         BOOK_COPY_BUTTON = pair.getLeft().bookCopyButton;
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
+        TRAIN_CRAWL = pair.getLeft().trainCrawl;
         TRIBUTE_ROOM_SHARED = pair.getLeft().tributeRoomShared;
         TRIBUTE_ROOM_SHARE_TOLD = pair.getLeft().tributeRoomShareTold;
         TRIBUTE_ROOM_SHARE_TOLD_BY = pair.getLeft().tributeRoomShareToldBy;
@@ -1085,6 +1089,10 @@ public final class ClientDisplayConfig {
                          "punches, sweeps and arrows pass them by. Explosions (TNT you lit) still hurt them, and",
                          "other players and mobs can still hurt them. Toggle in-game via Options > Dungeon Train > General. On by default.")
                 .define("protectOwnPets", true);
+        ModConfigSpec.BooleanValue trainCrawl = b
+                .comment("On the train, jumping under a low ceiling or running at a low block can drop you into a crawl.",
+                         "Turn it off to stay standing whenever you fit. Toggle in-game via Options > Dungeon Train > General. On by default.")
+                .define("trainCrawl", true);
         b.pop();
 
         b.push("tributeRoom");
@@ -1251,7 +1259,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1799,6 +1807,22 @@ public final class ClientDisplayConfig {
         PROTECT_OWN_PETS.set(value);
         PROTECT_OWN_PETS.save();
         PetProtectionSyncClient.syncNow();
+    }
+
+    /**
+     * May low blocks on the train drop this player into a crawl? On by default; off keeps them
+     * standing whenever they fit. Mirrored to the server by {@link TrainCrawlSyncClient}. Unloaded
+     * reads as on, matching the server's default.
+     */
+    public static boolean isTrainCrawlEnabled() {
+        return !isLoaded() || TRAIN_CRAWL.get();
+    }
+
+    public static void setTrainCrawl(boolean value) {
+        if (!isLoaded()) return;
+        TRAIN_CRAWL.set(value);
+        TRAIN_CRAWL.save();
+        TrainCrawlSyncClient.syncNow();
     }
 
     /**
@@ -2961,6 +2985,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue bookAuthorBurnChat,
             ModConfigSpec.BooleanValue bookCopyButton,
             ModConfigSpec.BooleanValue protectOwnPets,
+            ModConfigSpec.BooleanValue trainCrawl,
             ModConfigSpec.BooleanValue tributeRoomShared,
             ModConfigSpec.BooleanValue tributeRoomShareTold,
             ModConfigSpec.ConfigValue<List<? extends String>> tributeRoomShareToldBy,
