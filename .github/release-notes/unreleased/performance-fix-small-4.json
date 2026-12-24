@@ -1,0 +1,15 @@
+{
+  "id": "performance-fix-small-4",
+  "version": "0.2755.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Small performance fix",
+  "summary": "A small performance improvement.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
