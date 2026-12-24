@@ -125,6 +125,7 @@ public class PhotographFrameBlockEntity extends BlockEntity {
         this.photo = ItemStack.EMPTY;
         this.itemRotation = 0;
         changed();
+        if (level instanceof ServerLevel serverLevel) TributeRoomLiveEdits.recordCameOut(serverLevel, worldPosition);
         return out;
     }
 
