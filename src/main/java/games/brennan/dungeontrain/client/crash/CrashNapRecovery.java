@@ -25,8 +25,7 @@ import java.util.UUID;
  * world at the same band and depth with what the player had on them. The crashed world is then a
  * napped world, which the title-screen sweep deletes.
  *
- * <p>Only for a real crash ({@link CrashEvidence}), only for a run that was live (not an old-style
- * salvage session), and never over another nap waiting in the same slot. Anything else, and every
+ * <p>Only for a real crash ({@link CrashEvidence}), a salvage session's included, and never over another nap waiting in the same slot. Anything else, and every
  * failure, leaves the run for the Salvage card, so nobody is worse off than before. Client-only.</p>
  */
 final class CrashNapRecovery {
@@ -47,7 +46,6 @@ final class CrashNapRecovery {
     }
 
     private static Optional<String> recover(Minecraft mc, CrashRunState.RunState run) {
-        if (run.status() != CrashRunState.Status.ACTIVE) return Optional.empty();
         Path gameDir = mc.gameDirectory.toPath().toAbsolutePath().normalize();
         Path workingDir = Path.of("").toAbsolutePath().normalize();
         Optional<Path> evidence = CrashEvidence.find(gameDir, List.of(gameDir, workingDir), run.startedAtEpochMs());

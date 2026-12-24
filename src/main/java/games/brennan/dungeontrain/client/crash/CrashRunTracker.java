@@ -67,43 +67,50 @@ public final class CrashRunTracker {
         String levelId = levelIdOf(server);
         if (levelId == null) return;
 
-        // A world reopened through the offer keeps its SALVAGING record rather than being
-        // re-marked ACTIVE — a second crash during salvage should offer the same one-shot again,
-        // not pretend this was a fresh run.
+        // A world reopened through the offer stays SALVAGING rather than being re-marked ACTIVE, so
+        // a second crash still knows it was one. Its clock restarts either way: only a crash of this
+        // session is evidence about this session (CrashEvidence).
         crashing = false;
         Optional<CrashRunState.RunState> existing = CrashRunState.read(PlayerDataPaths.root());
-        boolean salvage = existing.isPresent()
-                && existing.get().status() == CrashRunState.Status.SALVAGING
-                && existing.get().levelId().equals(levelId);
+        boolean salvage = isSalvageJoin(existing, levelId);
         salvagingLevelId = salvage ? levelId : null;
         if (salvage) {
             LOGGER.info("[DungeonTrain] Crash recovery: salvage session open in '{}'.", levelId);
-            return;
         }
 
         String worldName = server.getWorldData().getLevelName();
         CrashRunState.write(PlayerDataPaths.root(),
                 new CrashRunState.RunState(levelId, worldName, System.currentTimeMillis(),
-                        CrashRunState.Status.ACTIVE));
+                        salvage ? CrashRunState.Status.SALVAGING : CrashRunState.Status.ACTIVE));
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        runEnded();
+        exited(event.getPlayer() != null);
     }
 
     @SubscribeEvent
     public static void onGameShuttingDown(GameShuttingDownEvent event) {
-        runEnded();
+        exited(Minecraft.getInstance().level != null);
     }
 
     /**
-     * The run is over by a route we own — a clean exit, a death, or a fresh world started from the
-     * salvage session. Forget it, so nothing is offered next launch.
+     * The run is over by a route we own: a clean exit from its world, or a death. Forget it, so
+     * nothing is offered next launch.
      */
     public static void runEnded() {
+        exited(true);
+    }
+
+    /**
+     * @param worldOpen whether there was a world to leave. Vanilla disconnects before it opens any
+     *                  world, title screen included, and the game can be closed from there: neither
+     *                  is the end of the run on record, which may be the one about to be salvaged.
+     */
+    private static void exited(boolean worldOpen) {
+        if (!worldOpen) return;
         salvagingLevelId = null;
-        if (!shouldClearOnExit(crashing)) {
+        if (!shouldClearOnExit(worldOpen, crashing)) {
             LOGGER.info("[DungeonTrain] Crash recovery: the game is crashing; keeping the run record for the next launch.");
             return;
         }
@@ -127,9 +134,16 @@ public final class CrashRunTracker {
         return server == null ? null : levelIdOf(server);
     }
 
-    /** Whether an exit clears the run record: every clean one does, a crash never does. */
-    static boolean shouldClearOnExit(boolean crashing) {
-        return !crashing;
+    /** Whether an exit clears the run record: every clean one out of a world does, a crash never does. */
+    static boolean shouldClearOnExit(boolean worldOpen, boolean crashing) {
+        return worldOpen && !crashing;
+    }
+
+    /** Whether joining {@code levelId} is the salvage the record says was asked for. */
+    static boolean isSalvageJoin(Optional<CrashRunState.RunState> record, String levelId) {
+        return record.isPresent()
+                && record.get().status() == CrashRunState.Status.SALVAGING
+                && record.get().levelId().equals(levelId);
     }
 
     /** True while the open world is one the player came back to through the crash offer. */

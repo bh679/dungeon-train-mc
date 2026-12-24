@@ -868,6 +868,9 @@
  "gui.dungeontrain.crash_recovery.body": [
   "screen"
  ],
+ "gui.dungeontrain.crash_recovery.body_perks": [
+  "screen"
+ ],
  "gui.dungeontrain.crash_recovery.warning": [
   "screen"
  ],
@@ -875,6 +878,9 @@
   "button"
  ],
  "gui.dungeontrain.crash_recovery.salvage.tooltip": [
+  "tooltip"
+ ],
+ "gui.dungeontrain.crash_recovery.salvage.tooltip_perks": [
   "tooltip"
  ],
  "gui.dungeontrain.crash_recovery.later": [
@@ -893,6 +899,9 @@
   "screen"
  ],
  "gui.dungeontrain.crash_recovery.hud.hint": [
+  "screen"
+ ],
+ "gui.dungeontrain.crash_recovery.hud.hint_perks": [
   "screen"
  ],
  "gui.dungeontrain.crash_recovery.fresh_run": [
