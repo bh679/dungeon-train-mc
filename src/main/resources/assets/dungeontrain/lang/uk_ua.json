@@ -417,6 +417,8 @@
   "gui.dungeontrain.live.badge": "В ЕФІРІ",
   "gui.dungeontrain.live.name_tag": "%s в ефірі",
   "gui.dungeontrain.live.name_tag.chat_off": "%s в ефірі, чат вимкнено",
+  "gui.dungeontrain.live.typing": "%s друкує",
+  "gui.dungeontrain.live.typing.unnamed": "Друкує",
   "gui.dungeontrain.live.countdown": "Ефір через",
   "gui.dungeontrain.live.downloading": "Завантаження відеоінструментів",
   "gui.dungeontrain.live.stream_settings": "Налаштування трансляції",

@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "TRỰC TIẾP",
   "gui.dungeontrain.live.name_tag": "%s đang phát trực tiếp",
   "gui.dungeontrain.live.name_tag.chat_off": "%s đang phát trực tiếp, đã tắt trò chuyện",
+  "gui.dungeontrain.live.typing": "%s đang nhập",
+  "gui.dungeontrain.live.typing.unnamed": "Đang nhập",
   "gui.dungeontrain.live.countdown": "Phát trực tiếp sau",
   "gui.dungeontrain.live.downloading": "Đang tải công cụ video",
   "gui.dungeontrain.live.stream_settings": "Cài đặt phát trực tiếp",

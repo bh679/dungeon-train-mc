@@ -306,6 +306,8 @@
   "gui.dungeontrain.live.badge": "EN VIVO",
   "gui.dungeontrain.live.name_tag": "%s está en vivo",
   "gui.dungeontrain.live.name_tag.chat_off": "%s está en vivo con el chat desactivado",
+  "gui.dungeontrain.live.typing": "%s está escribiendo",
+  "gui.dungeontrain.live.typing.unnamed": "Escribiendo",
   "gui.dungeontrain.live.countdown": "En vivo en",
   "gui.dungeontrain.live.downloading": "Obteniendo herramientas de video",
   "gui.dungeontrain.live.stream_settings": "Ajustes de transmisión",
