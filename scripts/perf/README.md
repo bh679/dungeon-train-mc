@@ -132,6 +132,7 @@ Every value is mean ms per tick over the window, and together they add up to `ti
 | `spTries` / `spLookups` | natural spawning over the **whole window** (totals, not per tick): categories tried at a position; spawn lists looked up |
 | `spTriesSealed` / `spLookupsSealed` | the share of those whose start is in the empty basement under the bedrock (`PortalTwinSpace`), where every natural spawn is refused. `SealedSpawnStarts` ends those tries at once, so `spLookupsSealed` reads 0 unless `/dungeontrain debug sealedspawns off` |
 | `spTriesMonster` / `spLookupsMonster` | the share of those for monsters, the category `ambientMonsterCap` limits |
+| `spVetoed` | spawn-list lookups a band emptied or trimmed before any mob was picked (`BandSpawnListGate`). In a band this should be high and `spBuilt` near `spAdded`; `/dungeontrain debug band-spawn-gate off` puts the refusals back at the late guards (`spRefBand`) to compare |
 | `spBuilt` / `spAdded` / `spRefused` | mobs built; those that joined the level; those built and then refused by a guard |
 | `spRefDensity` / `spRefTrain` / `spRefBasement` / `spRefPortal` / `spRefBand` | refusals by guard. Two guards can refuse one mob, so these can exceed `spRefused` |
 | `spMonsters` / `spChunks` | non-persistent monsters counted against vanilla's cap on the last tick, and the chunks that size it (the cap is 70 x `spChunks` / 289) |
