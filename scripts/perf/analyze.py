@@ -72,6 +72,27 @@ def parse_phases(line):
     return out
 
 
+def parse_dims(value):
+    """The ``dims=`` field of an [mspt.phases] line as ``{dimension: (tickMs, physMs)}``.
+
+    ``minecraft:the_nether:9.6/8.4,minecraft:the_end:7.5/6.1`` gives each other dimension's whole
+    tick and the Sable step inside it. ``none``, a missing field or a malformed entry give nothing.
+    """
+    out = {}
+    if not isinstance(value, str) or value == "none":
+        return out
+    for entry in value.split(","):
+        name, sep, nums = entry.rpartition(":")
+        tick, slash, phys = nums.partition("/")
+        if not sep or not slash:
+            continue
+        try:
+            out[name] = (float(tick), float(phys))
+        except ValueError:
+            continue
+    return out
+
+
 MIN_SAMPLES = 40      # a 120s window logs ~60; far fewer means the train left and [mspt] stopped
 MAX_DRIFT = 40.0      # blocks; a player riding the train drifts ~240 over the window
 
