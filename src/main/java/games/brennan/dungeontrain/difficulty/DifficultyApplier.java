@@ -161,12 +161,7 @@ public final class DifficultyApplier {
         // The tier feeding the per-tier AIS stat bonus: 0 = none (baseline), full tier
         // (PlayerMobs), or the post-material-cap tier (regular hostiles keep scaling
         // past the netherite plateau — 0 at/below level 58, then climbing).
-        int statScalingTier = switch (statScaling) {
-            case NONE -> 0;
-            case FULL -> tierIndex;
-            case PAST_MATERIAL_CAP ->
-                    ItemStatLevelScaling.pastCapTier(tierIndex, ProceduralTiers.MATERIAL_CAP_LEVEL);
-        };
+        int statScalingTier = statScalingTier(statScaling, tierIndex);
 
         int heldBowStatTier = ItemStatLevelScaling.heldBowTier(statScaling != StatScaling.NONE, tierIndex);
 
@@ -193,16 +188,39 @@ public final class DifficultyApplier {
         HolderLookup.Provider registries = serverLevel != null ? serverLevel.registryAccess() : null;
 
         if (armorOk) {
-            applyArmorSlot(mob, EquipmentSlot.HEAD,  tier.armor().helmet(),     tier.armor().slotChance(), tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
-            applyArmorSlot(mob, EquipmentSlot.CHEST, tier.armor().chestplate(), tier.armor().slotChance(), tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
-            applyArmorSlot(mob, EquipmentSlot.LEGS,  tier.armor().leggings(),   tier.armor().slotChance(), tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
-            applyArmorSlot(mob, EquipmentSlot.FEET,  tier.armor().boots(),      tier.armor().slotChance(), tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
+            applyArmor(mob, armorLevel(tierIndex, mob.isBaby()), statScaling, registries, rng, lucky);
             applyWeaponSlot(mob, SpearUsers.weaponsFor(mob, tier.weapon().mainhand(), tierIndex), tier.weapon().chance(), tier.enchant(), registries, rng, statScalingTier, heldBowStatTier, tierIndex, lucky);
             applyToolSlot(mob, tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
         }
 
         mob.addTag(APPLIED_TAG);
         return true;
+    }
+
+    private static int statScalingTier(StatScaling statScaling, int level) {
+        return switch (statScaling) {
+            case NONE -> 0;
+            case FULL -> level;
+            case PAST_MATERIAL_CAP -> ItemStatLevelScaling.pastCapTier(level, ProceduralTiers.MATERIAL_CAP_LEVEL);
+        };
+    }
+
+    /** Level a mob's armor is rolled at: a baby's runs {@link MobEffectOffsets#BABY_OFFSET} levels behind. */
+    static int armorLevel(int level, boolean baby) {
+        return baby ? level - MobEffectOffsets.BABY_OFFSET : level;
+    }
+
+    /** The four armor slots, rolled at {@code armorLevel}; nothing at or below level 0. */
+    private static void applyArmor(Mob mob, int armorLevel, StatScaling statScaling, HolderLookup.Provider registries,
+                                   RandomSource rng, boolean lucky) {
+        DifficultyTier tier = ProceduralTiers.tierFor(armorLevel);
+        if (tier == null) return;
+        int statTier = statScalingTier(statScaling, armorLevel);
+        DifficultyTier.ArmorSet armor = tier.armor();
+        applyArmorSlot(mob, EquipmentSlot.HEAD, armor.helmet(), armor.slotChance(), tier.enchant(), registries, rng, statTier, armorLevel, lucky);
+        applyArmorSlot(mob, EquipmentSlot.CHEST, armor.chestplate(), armor.slotChance(), tier.enchant(), registries, rng, statTier, armorLevel, lucky);
+        applyArmorSlot(mob, EquipmentSlot.LEGS, armor.leggings(), armor.slotChance(), tier.enchant(), registries, rng, statTier, armorLevel, lucky);
+        applyArmorSlot(mob, EquipmentSlot.FEET, armor.boots(), armor.slotChance(), tier.enchant(), registries, rng, statTier, armorLevel, lucky);
     }
 
     /**

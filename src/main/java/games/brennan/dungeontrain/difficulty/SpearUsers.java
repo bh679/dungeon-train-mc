@@ -28,21 +28,21 @@ public final class SpearUsers {
     private static final String SPEAR_SUFFIX = "_spear";
 
     /** First difficulty level a baby zombie may hold a spear. */
-    static final int BABY_ZOMBIE_SPEAR_START_LEVEL = 10;
+    static final int BABY_ZOMBIE_SPEAR_START_LEVEL = 20;
 
     /** Part of armed baby zombies holding a spear at the start level. */
     private static final double BABY_ZOMBIE_SPEARS_AT_START = 0.02;
 
     /** Difficulty level where that part reaches {@link #BABY_ZOMBIE_SPEARS_AT_MID}. */
-    static final int BABY_ZOMBIE_SPEAR_MID_LEVEL = 30;
+    static final int BABY_ZOMBIE_SPEAR_MID_LEVEL = 40;
 
     private static final double BABY_ZOMBIE_SPEARS_AT_MID = 0.13;
 
     /**
-     * Levels over which the logarithmic climb bends: lower flattens it sooner. At 9.1 baby zombies match
+     * Levels over which the logarithmic climb bends: lower flattens it sooner. At 9.5 baby zombies match
      * adults (a third) at level 250.
      */
-    private static final double BABY_ZOMBIE_SPEAR_BEND_LEVELS = 9.1;
+    private static final double BABY_ZOMBIE_SPEAR_BEND_LEVELS = 9.5;
 
     /** Combined sword and axe weight against the full spear weight in {@link ProceduralTiers}' weapon pool. */
     private static final double OTHERS_PER_SPEAR = 150.0 / ProceduralTiers.SPEAR_PERCENT_OF_SWORD;

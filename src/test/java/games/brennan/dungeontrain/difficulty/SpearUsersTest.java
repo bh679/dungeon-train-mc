@@ -74,11 +74,11 @@ class SpearUsersTest {
 
     @Test
     void babyZombieSpearFractionsMatchTheIntendedCurve() {
-        assertEquals(0.02, spearFraction(babyPool(10)), 0.005);
-        assertEquals(0.09, spearFraction(babyPool(20)), 0.01);
-        assertEquals(0.13, spearFraction(babyPool(30)), 0.01);
-        assertEquals(0.18, spearFraction(babyPool(50)), 0.01);
-        assertEquals(0.25, spearFraction(babyPool(100)), 0.01);
+        assertEquals(0.02, spearFraction(babyPool(20)), 0.005);
+        assertEquals(0.09, spearFraction(babyPool(30)), 0.01);
+        assertEquals(0.13, spearFraction(babyPool(40)), 0.01);
+        assertEquals(0.16, spearFraction(babyPool(50)), 0.01);
+        assertEquals(0.24, spearFraction(babyPool(100)), 0.01);
         assertEquals(0.31, spearFraction(babyPool(200)), 0.01);
         assertEquals(0.33, spearFraction(babyPool(250)), 0.01);
     }

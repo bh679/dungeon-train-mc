@@ -10,6 +10,8 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.MultiBlockVariants;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.debug.DebugFlags;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
+import games.brennan.dungeontrain.difficulty.BabyZombies;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.difficulty.SpearUsers;
 import games.brennan.dungeontrain.editor.CarriageContentsGroupStore;
@@ -45,6 +47,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -1736,10 +1739,7 @@ public final class CarriageContentsPlacer {
             // finalizeSpawn would clobber it) and Slimes (DT rolled their size above).
             if (shouldPopulateDefaultEquipment(picked.blockEntityNbt() != null, entity instanceof Slime)) {
                 try {
-                    mob.finalizeSpawn(level, level.getCurrentDifficultyAt(worldPos),
-                        MobSpawnType.SPAWN_EGG, null);
-                    SpearUsers.thinDefaultSpear(mob, DifficultyProgression.tierForTravelled(
-                        DifficultyProgression.maxTravelledCarriageIndex(level)), level.getRandom());
+                    finalizeForDifficulty(level, mob, worldPos);
                 } catch (Throwable t) {
                     LOGGER.warn("[DungeonTrain] Mob-variant: finalizeSpawn threw for {} at {} pIdx={}: {}",
                         picked.entityId(), worldPos, carriagePIdx, t.toString());
@@ -1815,6 +1815,22 @@ public final class CarriageContentsPlacer {
         // turned farmer, green particles). Rebuild it for the new profession, as vanilla does
         // whenever a profession changes.
         villager.refreshBrain(level);
+    }
+
+    /**
+     * Vanilla's {@code finalizeSpawn(SPAWN_EGG)}, with baby zombies and their spears held back to the
+     * live difficulty level ({@link BabyZombies}, {@link SpearUsers}). Plain vanilla when difficulty is off.
+     */
+    private static void finalizeForDifficulty(ServerLevel level, Mob mob, BlockPos worldPos) {
+        DifficultyInstance difficulty = level.getCurrentDifficultyAt(worldPos);
+        if (!DungeonTrainConfig.getDifficultyEnabled()) {
+            mob.finalizeSpawn(level, difficulty, MobSpawnType.SPAWN_EGG, null);
+            return;
+        }
+        int diffLevel = DifficultyProgression.tierForTravelled(DifficultyProgression.maxTravelledCarriageIndex(level));
+        mob.finalizeSpawn(level, difficulty, MobSpawnType.SPAWN_EGG,
+            BabyZombies.groupDataFor(mob, diffLevel, level.getRandom()));
+        SpearUsers.thinDefaultSpear(mob, diffLevel, level.getRandom());
     }
 
     /**
