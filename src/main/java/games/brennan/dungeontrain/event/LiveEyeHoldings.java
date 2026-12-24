@@ -12,7 +12,9 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Real Live Eyes a player holds, looking inside carried containers too: a Live Eye packed in a
@@ -84,26 +86,42 @@ public final class LiveEyeHoldings {
 
     /** The stack with extras turned to TVs: {@code stack} itself when nothing changed, else a new copy. */
     private static ItemStack cap(ItemStack stack, int[] allowance, Supplier<ItemStack> tv, int[] converted, int depth) {
-        if (stack.isEmpty() || depth > MAX_DEPTH || count(stack, depth) == 0) return stack;
-        if (isRealEye(stack)) {
+        return mapNested(stack, item -> {
+            if (!isRealEye(item)) return item;
             if (allowance[0] > 0) {
                 allowance[0]--;
-                return stack;
+                return item;
             }
             converted[0]++;
             return tv.get();
-        }
-        ItemStack out = stack;
+        }, depth);
+    }
+
+    /**
+     * {@code stack} with the first item {@code which} picks, itself or packed inside it, swapped for
+     * {@code with} (empty takes it out). The same instance when nothing matched, else a new copy.
+     */
+    static ItemStack replaceFirst(ItemStack stack, Predicate<ItemStack> which, ItemStack with) {
+        boolean[] done = {false};
+        return mapNested(stack, item -> {
+            if (done[0] || !which.test(item)) return item;
+            done[0] = true;
+            return with;
+        }, 0);
+    }
+
+    /**
+     * {@code change} applied to {@code stack}, or, when it leaves that alone, to everything packed inside.
+     * {@code stack} itself when nothing changed, else a new copy.
+     */
+    private static ItemStack mapNested(ItemStack stack, UnaryOperator<ItemStack> change, int depth) {
+        if (stack.isEmpty() || depth > MAX_DEPTH) return stack;
+        ItemStack out = change.apply(stack);
+        if (out != stack) return out;
         ItemContainerContents box = stack.get(DataComponents.CONTAINER);
         if (box != null) {
             List<ItemStack> items = new ArrayList<>();
-            boolean changed = false;
-            for (ItemStack inner : box.stream().toList()) {
-                ItemStack next = cap(inner, allowance, tv, converted, depth + 1);
-                changed |= next != inner;
-                items.add(next == inner ? inner.copy() : next);
-            }
-            if (changed) {
+            if (mapAll(box.stream().toList(), items, change, depth)) {
                 out = out.copy();
                 out.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
             }
@@ -111,17 +129,23 @@ public final class LiveEyeHoldings {
         BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle != null) {
             List<ItemStack> items = new ArrayList<>();
-            boolean changed = false;
-            for (ItemStack inner : bundle.items()) {
-                ItemStack next = cap(inner, allowance, tv, converted, depth + 1);
-                changed |= next != inner;
-                items.add(next == inner ? inner.copy() : next);
-            }
-            if (changed) {
+            if (mapAll(bundle.items(), items, change, depth)) {
+                items.removeIf(ItemStack::isEmpty); // a bundle has no empty slots
                 if (out == stack) out = out.copy();
                 out.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(items));
             }
         }
         return out;
+    }
+
+    /** {@link #mapNested} over a container's items into {@code to}. True when any changed. */
+    private static boolean mapAll(Iterable<ItemStack> from, List<ItemStack> to, UnaryOperator<ItemStack> change, int depth) {
+        boolean changed = false;
+        for (ItemStack inner : from) {
+            ItemStack next = mapNested(inner, change, depth + 1);
+            changed |= next != inner;
+            to.add(next == inner ? inner.copy() : next);
+        }
+        return changed;
     }
 }
