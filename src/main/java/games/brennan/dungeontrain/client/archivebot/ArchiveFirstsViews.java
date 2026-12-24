@@ -86,9 +86,12 @@ final class ArchiveFirstsViews {
         int colour = paint(c, x, y, w, rh, row, none);
         String right = none ? ArchiveCanvas.tr(K + "nobody") : row.score();
         int rw = c.width(right, scale);
-        c.fitted(name(b, row), x + 1, y, scale, w - 6 - rw, colour);
+        c.fitted(clipped(c, name(b, row), scale, w - 6 - rw), x + 1, y, scale, w - 6 - rw, colour);
         c.text(right, x + w - 1 - rw, y, scale, colour);
     }
+
+    private static final int RIGHT_SHARE = 58;
+    private static final String CUT_MARK = "..";
 
     /** A row of an opened board. */
     static void listRow(ArchiveCanvas c, int x, int y, int w, int rh, float scale, ArchiveState.Board b, ArchiveState.Row row) {
@@ -102,9 +105,21 @@ final class ArchiveFirstsViews {
         String when = date(row.extra());
         String right = none ? ArchiveCanvas.tr(K + "nobody")
             : when.isEmpty() ? row.score() : row.score().isEmpty() ? when : row.score() + "  " + when;
-        int rw = c.width(right, scale);
-        c.fitted(name(b, row), x + 1, y, scale, w - 8 - rw, colour);
-        c.text(right, x + w - 1 - rw, y, scale, colour);
+        // The right side never takes more than 58% of the row, so a long title keeps room to be read.
+        float rs = c.fitScale(right, scale, w * RIGHT_SHARE / 100);
+        int rw = c.width(right, rs);
+        String left = clipped(c, name(b, row), scale, w - 6 - rw);
+        c.fitted(left, x + 1, y, scale, w - 6 - rw, colour);
+        c.text(right, x + w - 1 - rw, y, rs, colour);
+    }
+
+    /** {@code s} as it fits {@code maxW} at the smallest scale: cut short with two dots when it cannot. */
+    static String clipped(ArchiveCanvas c, String s, float scale, int maxW) {
+        float smallest = c.fitScale(s, scale, maxW);
+        if (c.width(s, smallest) <= maxW) return s;
+        String cut = s;
+        while (cut.length() > 1 && c.width(cut + CUT_MARK, smallest) > maxW) cut = cut.substring(0, cut.length() - 1);
+        return cut.stripTrailing() + CUT_MARK;
     }
 
     /** Amber behind the reader's own row; returns the text colour for it. */
