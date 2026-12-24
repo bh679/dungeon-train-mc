@@ -170,7 +170,7 @@ public final class CommandAllowlist {
         "track-stage-placeholders #", "editor-locate", "editor-layer",
         "physicsfreeze status", "physicsfreeze rooms status", "colliderbatch status", "trackside status",
         "substep-tuner status", "contentsdespawn status", "gen-timing status", "mirror-drain status",
-        "band-earlyout status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
+        "band-earlyout status", "band-spawn-gate status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
         "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
         "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump",
         "mixin-guards", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
