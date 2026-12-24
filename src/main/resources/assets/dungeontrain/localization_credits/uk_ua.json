@@ -2,8 +2,8 @@
   "locale": "uk_ua",
   "name": "ШІ без перевірки людиною",
   "human_reviewed": false,
-  "total_keys": 7731,
-  "ai_authored": 7585,
-  "ai_unreviewed": 7585,
-  "counted_keys": 5640
+  "total_keys": 7708,
+  "ai_authored": 7562,
+  "ai_unreviewed": 7562,
+  "counted_keys": 5617
 }
