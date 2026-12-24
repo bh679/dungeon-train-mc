@@ -1750,6 +1750,7 @@
   "gui.dungeontrain.death.board_anew": "Wsiądź na nowo",
   "gui.dungeontrain.abandon_run": "Porzuć tę rozgrywkę",
   "gui.dungeontrain.tribute_room.main_menu": "Menu główne",
+  "gui.dungeontrain.tribute_room.menu_button": "Pokój hołdu",
   "gui.dungeontrain.tribute_room.no_signing": "Umarli nie podpisują",
   "gui.dungeontrain.abandon_confirm.title": "Wysiąść z pociągu?",
   "gui.dungeontrain.abandon_confirm.line1": "Wysiadka jest śmiertelna — giniesz tutaj, a pociąg jedzie dalej.",

@@ -1705,6 +1705,7 @@
   "gui.dungeontrain.death.board_anew": "Remonter à bord",
   "gui.dungeontrain.abandon_run": "Abandonner cette partie",
   "gui.dungeontrain.tribute_room.main_menu": "Menu principal",
+  "gui.dungeontrain.tribute_room.menu_button": "Salle d'hommage",
   "gui.dungeontrain.tribute_room.no_signing": "Les morts ne signent pas",
   "gui.dungeontrain.abandon_confirm.title": "Descendre du train ?",
   "gui.dungeontrain.abandon_confirm.line1": "Descendre est fatal : tu meurs ici, et le train poursuit sa route.",

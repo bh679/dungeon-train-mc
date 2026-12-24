@@ -1705,6 +1705,7 @@
   "gui.dungeontrain.death.board_anew": "Subir de nuevo",
   "gui.dungeontrain.abandon_run": "Abandonar esta partida",
   "gui.dungeontrain.tribute_room.main_menu": "Menú principal",
+  "gui.dungeontrain.tribute_room.menu_button": "Sala de tributo",
   "gui.dungeontrain.tribute_room.no_signing": "Los muertos no firman",
   "gui.dungeontrain.abandon_confirm.title": "¿Bajarte del tren?",
   "gui.dungeontrain.abandon_confirm.line1": "Bajarte es mortal: mueres aquí y el tren sigue su camino.",

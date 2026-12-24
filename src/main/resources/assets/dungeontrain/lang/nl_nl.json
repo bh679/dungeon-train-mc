@@ -1705,6 +1705,7 @@
   "gui.dungeontrain.death.board_anew": "Opnieuw instappen",
   "gui.dungeontrain.abandon_run": "Deze run opgeven",
   "gui.dungeontrain.tribute_room.main_menu": "Hoofdmenu",
+  "gui.dungeontrain.tribute_room.menu_button": "Eerbetoonkamer",
   "gui.dungeontrain.tribute_room.no_signing": "De doden signeren niet",
   "gui.dungeontrain.abandon_confirm.title": "Van de trein stappen?",
   "gui.dungeontrain.abandon_confirm.line1": "Afstappen is dodelijk — je sterft hier, en de trein rijdt door.",

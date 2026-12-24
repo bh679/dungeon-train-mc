@@ -1660,6 +1660,7 @@
   "gui.dungeontrain.death.board_anew": "ขึ้นรถใหม่",
   "gui.dungeontrain.abandon_run": "ละทิ้งการเดินทางนี้",
   "gui.dungeontrain.tribute_room.main_menu": "เมนูหลัก",
+  "gui.dungeontrain.tribute_room.menu_button": "ห้องบรรณาการ",
   "gui.dungeontrain.tribute_room.no_signing": "คนตายไม่ลงชื่อ",
   "gui.dungeontrain.abandon_confirm.title": "ลงจากรถไฟ?",
   "gui.dungeontrain.abandon_confirm.line1": "การลงจากรถไฟถึงตาย — คุณจะตายตรงนี้ และรถไฟจะแล่นต่อไป",

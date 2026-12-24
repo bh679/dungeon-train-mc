@@ -1960,6 +1960,7 @@
   "gui.dungeontrain.death.board_anew": "Сісти знову",
   "gui.dungeontrain.abandon_run": "Покинути цю гру",
   "gui.dungeontrain.tribute_room.main_menu": "Головне меню",
+  "gui.dungeontrain.tribute_room.menu_button": "Кімната пам'яті",
   "gui.dungeontrain.tribute_room.no_signing": "Мертві не підписують",
   "gui.dungeontrain.abandon_confirm.title": "Зійти з потяга?",
   "gui.dungeontrain.abandon_confirm.line1": "Зійти — смертельно: ти загинеш тут, а потяг рушить далі.",

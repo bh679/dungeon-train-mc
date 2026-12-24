@@ -1960,6 +1960,7 @@
   "gui.dungeontrain.death.board_anew": "Urcă din nou",
   "gui.dungeontrain.abandon_run": "Abandonează cursa",
   "gui.dungeontrain.tribute_room.main_menu": "Meniu principal",
+  "gui.dungeontrain.tribute_room.menu_button": "Camera de tribut",
   "gui.dungeontrain.tribute_room.no_signing": "Morții nu semnează",
   "gui.dungeontrain.abandon_confirm.title": "Cobori din tren?",
   "gui.dungeontrain.abandon_confirm.line1": "Coborârea e fatală — mori aici, iar trenul merge mai departe.",
