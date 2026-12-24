@@ -1026,8 +1026,6 @@
   "chat.dungeontrain.live.viewers.many": "У тебе %s глядачів",
   "chat.dungeontrain.live.one_eye": "Можна мати лише одне Око наживо. Зайве перетворилося на телевізор.",
   "chat.dungeontrain.live.eye_swapped": "Ви підібрали нове Око наживо. Старе перетворилося на телевізор.",
-  "chat.dungeontrain.live.tv_worn": "Око наживо перетворилося на телевізор. Можна мати лише одне, і твоє зараз на тобі.",
-  "chat.dungeontrain.live.tv_not_now": "Око наживо перетворилося на телевізор. Зараз не можна отримати нове.",
   "chat.dungeontrain.live.free_play": "У Вільній грі не можна вийти в прямий ефір.",
   "chat.dungeontrain.live.took_over": "Трансляцію %s перервано.",
   "chat.dungeontrain.live.second_stream": "Дві трансляції увімкнено: ти в ефірі на другій трансляції, поруч із першою.",

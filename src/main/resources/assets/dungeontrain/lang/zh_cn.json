@@ -864,8 +864,6 @@
   "chat.dungeontrain.live.viewers.other": "你有 %s 名观众",
   "chat.dungeontrain.live.one_eye": "你只能携带一台直播摄像机。多出的那台变成了电视。",
   "chat.dungeontrain.live.eye_swapped": "你捡起了一台新的直播摄像机。原来那台变成了电视。",
-  "chat.dungeontrain.live.tv_worn": "直播摄像机变成了电视。你只能拥有一台，而你正戴着自己的那台。",
-  "chat.dungeontrain.live.tv_not_now": "直播摄像机变成了电视。你现在还不能拥有新的。",
   "chat.dungeontrain.live.free_play": "自由模式的游戏无法直播。",
   "chat.dungeontrain.live.took_over": "%s 的直播被切断了。",
   "chat.dungeontrain.live.second_stream": "双路直播已开启：你正在第二路直播中，与第一路同时进行。",

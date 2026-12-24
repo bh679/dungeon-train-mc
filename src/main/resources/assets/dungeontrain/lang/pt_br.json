@@ -898,8 +898,6 @@
   "chat.dungeontrain.live.viewers.other": "Você tem %s espectadores",
   "chat.dungeontrain.live.one_eye": "Você só pode carregar um Olho ao Vivo. O extra virou uma TV.",
   "chat.dungeontrain.live.eye_swapped": "Você pegou um Olho ao Vivo novo. O antigo virou uma TV.",
-  "chat.dungeontrain.live.tv_worn": "O Olho ao Vivo virou uma TV. Você só pode ter um, e está usando o seu.",
-  "chat.dungeontrain.live.tv_not_now": "O Olho ao Vivo virou uma TV. Você não pode ter um novo agora.",
   "chat.dungeontrain.live.free_play": "Jornadas em Jogo Livre não podem transmitir ao vivo.",
   "chat.dungeontrain.live.took_over": "%s foi cortado.",
   "chat.dungeontrain.live.second_stream": "Duas transmissões está ativo: você está ao vivo na segunda transmissão, junto com a primeira.",

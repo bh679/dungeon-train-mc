@@ -1026,8 +1026,6 @@
   "chat.dungeontrain.live.viewers.other": "Ai %s de spectatori",
   "chat.dungeontrain.live.one_eye": "Poți avea la tine un singur Ochi Live. Cel în plus a devenit un televizor.",
   "chat.dungeontrain.live.eye_swapped": "Ai luat un Ochi Live nou. Cel vechi a devenit un televizor.",
-  "chat.dungeontrain.live.tv_worn": "Ochiul Live a devenit un televizor. Poți avea doar unul, iar pe al tău îl porți.",
-  "chat.dungeontrain.live.tv_not_now": "Ochiul Live a devenit un televizor. Nu poți avea unul nou acum.",
   "chat.dungeontrain.live.free_play": "Rundele de Joc Liber nu pot transmite live.",
   "chat.dungeontrain.live.took_over": "%s a fost întrerupt.",
   "chat.dungeontrain.live.second_stream": "Două streamuri este activ: ești în direct pe al doilea stream, alături de primul.",

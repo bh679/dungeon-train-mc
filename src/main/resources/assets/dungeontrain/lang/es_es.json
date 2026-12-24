@@ -898,8 +898,6 @@
   "chat.dungeontrain.live.viewers.other": "Tienes %s espectadores",
   "chat.dungeontrain.live.one_eye": "Solo puedes llevar un Ojo en directo. El de sobra se convirtió en una tele.",
   "chat.dungeontrain.live.eye_swapped": "Has cogido un Ojo en directo nuevo. El que tenías se convirtió en una tele.",
-  "chat.dungeontrain.live.tv_worn": "El Ojo en directo se convirtió en una tele. Solo puedes tener uno, y el tuyo lo llevas puesto.",
-  "chat.dungeontrain.live.tv_not_now": "El Ojo en directo se convirtió en una tele. Ahora mismo no puedes tener uno nuevo.",
   "chat.dungeontrain.live.free_play": "Las partidas de Juego Libre no pueden emitir en directo.",
   "chat.dungeontrain.live.took_over": "%s ha sido cortado.",
   "chat.dungeontrain.live.second_stream": "Dos streams está activo: estás en directo en el segundo stream, junto al primero.",

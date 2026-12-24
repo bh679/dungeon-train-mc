@@ -864,8 +864,6 @@
   "chat.dungeontrain.live.viewers.other": "Anda ada %s penonton",
   "chat.dungeontrain.live.one_eye": "Anda hanya boleh membawa satu Live Eye. Yang lebih telah menjadi TV.",
   "chat.dungeontrain.live.eye_swapped": "Anda telah mengutip Camcorder Siaran baharu. Yang lama telah menjadi TV.",
-  "chat.dungeontrain.live.tv_worn": "Live Eye itu telah menjadi TV. Anda hanya boleh ada satu, dan anda sedang memakainya.",
-  "chat.dungeontrain.live.tv_not_now": "Live Eye itu telah menjadi TV. Anda tidak boleh mendapat yang baharu buat masa ini.",
   "chat.dungeontrain.live.free_play": "Larian Main Bebas tidak boleh bersiaran langsung.",
   "chat.dungeontrain.live.took_over": "%s telah diputuskan.",
   "chat.dungeontrain.live.second_stream": "Dua Strim sedang aktif: anda bersiaran langsung di strim kedua, bersama yang pertama.",

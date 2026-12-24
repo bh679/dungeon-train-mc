@@ -864,8 +864,6 @@
   "chat.dungeontrain.live.viewers.other": "視聴者は%s人",
   "chat.dungeontrain.live.one_eye": "ライブアイは1つしか持てません。余分なものはテレビになりました。",
   "chat.dungeontrain.live.eye_swapped": "新しい放送カムコーダーを拾いました。前のものはテレビになりました。",
-  "chat.dungeontrain.live.tv_worn": "ライブアイはテレビになりました。持てるのは1つだけで、あなたのものは今身につけています。",
-  "chat.dungeontrain.live.tv_not_now": "ライブアイはテレビになりました。今は新しいものを持てません。",
   "chat.dungeontrain.live.free_play": "フリープレイのランではライブ配信できません。",
   "chat.dungeontrain.live.took_over": "%s の放送は打ち切られた。",
   "chat.dungeontrain.live.second_stream": "2人同時配信が有効です。あなたは1つ目と並んで、2つ目の配信で放送中です。",
