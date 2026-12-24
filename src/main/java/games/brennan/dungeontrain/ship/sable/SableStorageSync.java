@@ -43,6 +43,7 @@ public final class SableStorageSync {
     private static final AtomicInteger SKIPPED = new AtomicInteger();
     private static final AtomicInteger DEFERRED = new AtomicInteger();
     private static final AtomicInteger BACKGROUND_CLOSES = new AtomicInteger();
+    private static final AtomicInteger QUEUED_WRITES = new AtomicInteger();
     private static final AtomicLong SERIALISE_NANOS = new AtomicLong();
     private static final AtomicLong WRITE_NANOS = new AtomicLong();
     private static final AtomicLong SYNC_NANOS = new AtomicLong();
@@ -149,6 +150,15 @@ public final class SableStorageSync {
         BACKGROUND_CLOSES.incrementAndGet();
     }
 
+    /** A file write was copied and handed to {@link SableFileCloser} instead of made in place. */
+    public static void recordQueuedWrite() {
+        QUEUED_WRITES.incrementAndGet();
+    }
+
+    public static int queuedWritesSinceBegin() {
+        return QUEUED_WRITES.get();
+    }
+
     /** Time spent in Sable's {@code SubLevelSerializer.toData} (live sub-level to NBT). */
     public static void addSerialiseNanos(long nanos) {
         SERIALISE_NANOS.addAndGet(nanos);
@@ -215,6 +225,7 @@ public final class SableStorageSync {
         SKIPPED.set(0);
         DEFERRED.set(0);
         BACKGROUND_CLOSES.set(0);
+        QUEUED_WRITES.set(0);
         SERIALISE_NANOS.set(0);
         WRITE_NANOS.set(0);
         SYNC_NANOS.set(0);

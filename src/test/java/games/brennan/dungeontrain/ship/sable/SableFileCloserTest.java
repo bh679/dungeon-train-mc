@@ -184,6 +184,62 @@ final class SableFileCloserTest {
         return FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE);
     }
 
+    @Test
+    void writesAndClosesRunInTheOrderTheyWereQueued() {
+        SableFileCloser closer = closer(128);
+        CountDownLatch disk = new CountDownLatch(1);
+        List<String> done = Collections.synchronizedList(new ArrayList<>());
+
+        assertTrue(closer.submitWrite("a", 10, () -> { await(disk); done.add("write a"); }));
+        assertTrue(closer.submit("a", () -> done.add("sync a"), () -> done.add("close a")));
+        assertTrue(closer.submitWrite("b", 10, () -> done.add("write b")));
+
+        assertTrue(done.isEmpty(), "submitWrite waited for the disk");
+        disk.countDown();
+        assertTrue(closer.drain());
+        assertEquals(List.of("write a", "sync a", "close a", "write b"), done);
+    }
+
+    @Test
+    void writesPastTheByteCapAreRefusedUntilTheQueueEmpties() {
+        SableFileCloser closer = new SableFileCloser("test-sable-close-io", 1, 100L);
+        CountDownLatch disk = new CountDownLatch(1);
+
+        assertTrue(closer.submitWrite("a", 60, () -> await(disk)));
+        assertTrue(closer.submitWrite("b", 40, () -> { }));
+        assertFalse(closer.submitWrite("c", 1, () -> { }), "101 bytes would be waiting");
+        assertTrue(closer.submit("d", () -> { }, () -> { }), "waiting writes don't use up the closes");
+
+        disk.countDown();
+        assertTrue(closer.drain());
+        assertTrue(closer.submitWrite("c", 100, () -> { }));
+        assertTrue(closer.drain());
+    }
+
+    @Test
+    void aFailedWriteIsSkippedAndTheNextOneRuns() {
+        SableFileCloser closer = closer(128);
+        AtomicBoolean second = new AtomicBoolean();
+
+        assertTrue(closer.submitWrite("bad", 1, () -> { throw new IOException("disk full"); }));
+        assertTrue(closer.submitWrite("good", 1, () -> second.set(true)));
+
+        assertTrue(closer.drain());
+        assertTrue(second.get());
+    }
+
+    @Test
+    void drainOnTheQueuesOwnThreadReturnsAtOnce() {
+        SableFileCloser closer = closer(128);
+        AtomicBoolean drained = new AtomicBoolean();
+
+        assertTrue(closer.submitWrite("pad", 0, () -> drained.set(closer.drain())));
+        assertTrue(closer.submitWrite("after", 0, () -> { }));
+
+        assertTrue(closer.drain());
+        assertTrue(drained.get(), "a step that drains would otherwise wait for itself forever");
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             assertTrue(latch.await(5, TimeUnit.SECONDS));

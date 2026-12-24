@@ -8,7 +8,8 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Finishes closing Sable's empty storage files off the server thread during an autosave.
+ * Sable's storage file work that an autosave does not wait for: closing empty files (#3391) and the
+ * file writes themselves.
  *
  * <h2>Why</h2>
  * <p>Every Sable save ends in {@code SubLevelStorage.pruneCache()}, which closes each empty storage file,
@@ -19,6 +20,14 @@ import java.util.Deque;
  * <p>The server thread still does everything that changes the file. Only the sync and the channel close,
  * which write nothing new, come here. So a file opened again while its old channel waits here is
  * safe: the new channel already sees every byte, and the old one never touches them.</p>
+ *
+ * <h2>Writes</h2>
+ * <p>On a slow disk a plain write into the OS cache can itself block for seconds
+ * ({@code FileDispatcherImpl.pwrite0} in player stall dumps of 16 to 24 Dec 2026). {@link #submitWrite}
+ * takes a copy of the bytes and writes them here, in the order Sable made them. Everything else that
+ * touches a storage file (a read, an open, a close, a delete, a flush save) calls {@link #drain} first,
+ * so nothing ever sees a file with writes still waiting. See
+ * {@code mixin/SubLevelStorageFileAsyncWriteMixin}.</p>
  *
  * <h2>Rules</h2>
  * <ul>
@@ -41,34 +50,57 @@ public final class SableFileCloser {
         void run() throws IOException;
     }
 
-    private record PendingClose(String name, IoStep sync, IoStep close) {}
+    /** {@code close} is null for a write; {@code bytes} is 0 for a close. */
+    private record PendingClose(String name, IoStep sync, IoStep close, int bytes) {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("DungeonTrain/SableSave");
 
     /** {@code -Ddungeontrain.sable.asyncPrune=false} closes every file on the server thread again. */
     public static final String ASYNC_PROPERTY = "dungeontrain.sable.asyncPrune";
 
+    /** {@code -Ddungeontrain.sable.asyncWrite=false} writes every file on the server thread again. */
+    public static final String ASYNC_WRITE_PROPERTY = "dungeontrain.sable.asyncWrite";
+
     /** Sable's own cache cap ({@code SubLevelStorage.MAX_CACHE_SIZE}). */
     static final int MAX_PENDING = 128;
+
+    /** Most bytes of copied writes that may wait; past it the caller drains and writes in place. */
+    static final long MAX_PENDING_BYTES = 64L * 1024 * 1024;
 
     /** A wait in {@link #drain} at least this long logs at WARN. */
     private static final long SLOW_DRAIN_LOG_MS = 1_000L;
 
-    private static final SableFileCloser SHARED = new SableFileCloser("DT-SableClose-IO", MAX_PENDING);
+    private static final SableFileCloser SHARED =
+        new SableFileCloser("DT-SableClose-IO", MAX_PENDING, MAX_PENDING_BYTES);
 
     private static final boolean ENABLED = !"false".equalsIgnoreCase(System.getProperty(ASYNC_PROPERTY));
+
+    private static final boolean WRITES_ENABLED =
+        !"false".equalsIgnoreCase(System.getProperty(ASYNC_WRITE_PROPERTY));
 
     private final Object lock = new Object();
     private final String threadName;
     private final int capacity;
-    /** Closes waiting their turn. Guarded by {@link #lock}. */
+    private final long byteCapacity;
+    /** Closes and writes waiting their turn. Guarded by {@link #lock}. */
     private final Deque<PendingClose> queue = new ArrayDeque<>();
+    /** Closes in {@link #queue}. Guarded by {@link #lock}. */
+    private int queuedCloses;
+    /** Bytes of the writes in {@link #queue} and of the one being written. Guarded by {@link #lock}. */
+    private long queuedBytes;
     /** A worker thread exists and has not yet decided to exit. Guarded by {@link #lock}. */
     private boolean working;
+    /** The worker thread, while there is one. Guarded by {@link #lock}. */
+    private Thread worker;
 
     SableFileCloser(String threadName, int capacity) {
+        this(threadName, capacity, MAX_PENDING_BYTES);
+    }
+
+    SableFileCloser(String threadName, int capacity, long byteCapacity) {
         this.threadName = threadName;
         this.capacity = capacity;
+        this.byteCapacity = byteCapacity;
     }
 
     /** The one closer the game uses, for every dimension. */
@@ -78,6 +110,11 @@ public final class SableFileCloser {
 
     public static boolean isEnabled() {
         return ENABLED;
+    }
+
+    /** Whether autosave writes may be queued ({@link #ASYNC_WRITE_PROPERTY}). */
+    public static boolean writesEnabled() {
+        return WRITES_ENABLED;
     }
 
     /**
@@ -90,25 +127,52 @@ public final class SableFileCloser {
     public boolean submit(String name, IoStep sync, IoStep close) {
         if (sync == null || close == null) throw new IllegalArgumentException("sync and close are required");
         synchronized (lock) {
-            if (queue.size() >= capacity) return false;
-            if (!working) {
-                try {
-                    Thread thread = new Thread(this::work, threadName);
-                    thread.setDaemon(false);
-                    thread.start();
-                } catch (OutOfMemoryError e) { // "unable to create native thread"
-                    LOGGER.error("[DT-SableSave] no background thread; {} closes on the calling thread", name, e);
-                    return false;
-                }
-                working = true;
-            }
-            queue.add(new PendingClose(name, sync, close));
+            if (queuedCloses >= capacity) return false;
+            if (!startWorker(name)) return false;
+            queue.add(new PendingClose(name, sync, close, 0));
+            queuedCloses++;
             return true;
         }
     }
 
     /**
-     * Blocks until every queued file is synced and closed.
+     * Queues one file write of {@code bytes} bytes behind everything already queued and returns at once.
+     * A failure is logged with {@code name}; the steps after it still run.
+     *
+     * @return false, having queued nothing, when the waiting writes would pass the byte cap or no
+     *         thread could be started; the caller then {@link #drain}s and writes in place
+     */
+    public boolean submitWrite(String name, int bytes, IoStep write) {
+        if (write == null) throw new IllegalArgumentException("write is required");
+        if (bytes < 0) throw new IllegalArgumentException("bytes < 0");
+        synchronized (lock) {
+            if (queuedBytes + bytes > byteCapacity) return false;
+            if (!startWorker(name)) return false;
+            queue.add(new PendingClose(name, write, null, bytes));
+            queuedBytes += bytes;
+            return true;
+        }
+    }
+
+    /** Caller holds {@link #lock}. */
+    private boolean startWorker(String name) {
+        if (working) return true;
+        try {
+            Thread thread = new Thread(this::work, threadName);
+            thread.setDaemon(false);
+            thread.start();
+            worker = thread;
+        } catch (OutOfMemoryError e) { // "unable to create native thread"
+            LOGGER.error("[DT-SableSave] no background thread; {} runs on the calling thread", name, e);
+            return false;
+        }
+        working = true;
+        return true;
+    }
+
+    /**
+     * Blocks until every queued write and close is done. Returns at once on the worker thread itself,
+     * whose own steps are by definition behind everything queued before them.
      *
      * @return false if the wait was interrupted (the interrupt flag is set again)
      */
@@ -116,7 +180,7 @@ public final class SableFileCloser {
         long start = System.nanoTime();
         int waitedFor;
         synchronized (lock) {
-            if (!working) return true;
+            if (!working || Thread.currentThread() == worker) return true;
             waitedFor = queue.size();
             while (working) {
                 try {
@@ -128,7 +192,7 @@ public final class SableFileCloser {
             }
         }
         long ms = (System.nanoTime() - start) / 1_000_000L;
-        String message = "[DT-SableSave] waited {} ms for background closes ({} were still queued)";
+        String message = "[DT-SableSave] waited {} ms for background writes and closes ({} were still queued)";
         if (ms >= SLOW_DRAIN_LOG_MS) LOGGER.warn(message, ms, waitedFor);
         else LOGGER.debug(message, ms, waitedFor);
         return true;
@@ -144,29 +208,44 @@ public final class SableFileCloser {
     private void work() {
         long start = System.nanoTime();
         int closed = 0;
+        int written = 0;
+        long bytes = 0;
         while (true) {
             PendingClose next;
             synchronized (lock) {
                 next = queue.poll();
                 if (next == null) {
                     working = false;
+                    worker = null;
                     lock.notifyAll();
                     break;
                 }
+                if (next.close() != null) queuedCloses--;
             }
             finish(next);
-            closed++;
+            if (next.close() == null) {
+                // Its copy is held until it is on its way to the disk, so it counts until then.
+                synchronized (lock) {
+                    queuedBytes -= next.bytes();
+                }
+                written++;
+                bytes += next.bytes();
+            } else {
+                closed++;
+            }
         }
-        LOGGER.debug("[DT-SableSave] {} empty files closed off the server thread in {} ms",
-            closed, (System.nanoTime() - start) / 1_000_000L);
+        LOGGER.debug("[DT-SableSave] off the server thread in {} ms: {} writes ({} bytes), {} empty files closed",
+            (System.nanoTime() - start) / 1_000_000L, written, bytes, closed);
     }
 
     private static void finish(PendingClose pending) {
         try {
             pending.sync().run();
         } catch (Throwable t) {
-            LOGGER.error("[DT-SableSave] background sync failed for {}", pending.name(), t);
+            LOGGER.error("[DT-SableSave] background {} failed for {}",
+                pending.close() == null ? "write" : "sync", pending.name(), t);
         }
+        if (pending.close() == null) return;
         try {
             pending.close().run();
         } catch (Throwable t) {
