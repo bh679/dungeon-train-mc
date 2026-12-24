@@ -1,0 +1,17 @@
+{
+  "id": "tidier-editor-loot-list",
+  "version": "0.2777.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor"
+  ],
+  "title": "Tidier loot list in the editor",
+  "summary": "The editor's loot list no longer shows a few loot tables made for specific rooms. Those rooms still give the same loot.",
+  "highlights": [],
+  "pr": 3704,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
