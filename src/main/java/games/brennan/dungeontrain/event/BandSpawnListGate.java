@@ -93,7 +93,8 @@ public final class BandSpawnListGate {
      * <p>Zombified piglins and striders stay, because some of them have always joined the band. Piglin
      * Proliferation turns about half the zombified piglins into its own variants, and seats a traveler on
      * the odd strider, and cancels {@code FinalizeSpawnEvent} as it does, so the late refusal in
-     * {@link NetherMobSpawner} never sees those. Measured on 24 Dec 2026: 56 of the 59 zombified piglins
+     * {@link NetherMobSpawner} never sees those (the place guards do: they receive cancelled events, the
+     * Nether rule and the monster cap on purpose do not; {@code SpawnGuardCancelledEventsTest}). Measured on 24 Dec 2026: 56 of the 59 zombified piglins
      * around a train there had come in that way. Taking them off the list would empty the band of them.
      * Left on it, they fill the monster cap as before and the spawner then stops trying for monsters.</p>
      */
