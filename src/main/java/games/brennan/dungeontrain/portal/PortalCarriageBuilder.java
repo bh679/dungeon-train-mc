@@ -2367,13 +2367,15 @@ public final class PortalCarriageBuilder {
                 final int rollIndex = cellIndex;
                 if (picked.isMob()) {
                     // The cell itself still has to go: a mob entry carries an empty-placeholder sentinel as
-                    // its state so every block applier blanks it without a special case.
+                    // its state so every block applier blanks it without a special case. A fish in a
+                    // pond is the exception: its cell stays water (WaterMobCell).
                     //
-                    // No-cascade: this cell really does become air, and an UPDATE_ALL air write breaks
+                    // No-cascade: this cell usually does become air, and an UPDATE_ALL air write breaks
                     // whatever was standing on it with drops — see the eviction note further down. An
                     // authored block left unsupported here simply stays put, which is the right trade for
                     // a room the author built.
-                    SilentBlockOps.setBlockSilentNoCascade(level, world, Blocks.AIR.defaultBlockState(), null);
+                    SilentBlockOps.setBlockSilentNoCascade(level, world,
+                        games.brennan.dungeontrain.editor.WaterMobCell.stateFor(level, world, picked), null);
                     if (PortalRoomMobs.spawn(level, world, picked, pairKey, tile, worldSeed, live)) {
                         live++;
                     }
