@@ -1,0 +1,21 @@
+{
+  "id": "playermob-row-edit",
+  "version": "0.2781.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor",
+    "mobs"
+  ],
+  "title": "Edit player mobs in block variants",
+  "summary": "Builders can now set up each player mob in a block variant: its name, skin, gear and traits. The same spot can hold several different player mobs.",
+  "highlights": [
+    "Edit button on player mob rows opens that mob's screen",
+    "Add as many player mobs to one block variant as you like"
+  ],
+  "pr": 3707,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
