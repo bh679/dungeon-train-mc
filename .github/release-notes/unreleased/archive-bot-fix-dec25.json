@@ -1,12 +1,12 @@
 {
-  "id": "crafted-item-prices",
-  "version": "0.2793.0",
+  "id": "archive-bot-fix-dec25",
+  "version": "0.2800.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Villager price update",
-  "summary": "More villager prices adjusted.",
+  "title": "Archive Bot fix",
+  "summary": "A small Archive Bot improvement.",
   "highlights": [],
   "date": "2026-12-24",
   "released": false,
