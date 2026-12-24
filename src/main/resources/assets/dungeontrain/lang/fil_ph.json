@@ -7568,9 +7568,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Panimulang aklat",
   "gui.dungeontrain.archive.reset.confirm": "I-reset ang mga perk?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Mala-lock ang lahat ng perk. Babalik sa iyo ang lahat ng %s Advancement Point.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Naka-lock ang lahat ng perk hanggang mamatay ka. Babalik sa iyo ang lahat ng %s Advancement Point at doon mo ito magagastos. Mawawala ang mga point mula sa mga Cosmic Apple na kinain mo sa buhay na ito.",
   "gui.dungeontrain.archive.reset.confirm.yes": "I-reset",
   "gui.dungeontrain.archive.reset.done": "Na-reset ang mga perk",
-  "gui.dungeontrain.archive.reset.done.body": "Puwede mo na ulit gastusin ang %s Advancement Point.",
+  "gui.dungeontrain.archive.reset.done.body": "Magagastos mo ang %s Advancement Point kapag namatay ka.",
   "gui.dungeontrain.archive.reads.untitled": "Aklat ng komunidad"
 }

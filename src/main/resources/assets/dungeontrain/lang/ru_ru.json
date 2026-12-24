@@ -7720,9 +7720,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Начальная книга",
   "gui.dungeontrain.archive.reset.confirm": "Сбросить перки?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Все перки закроются. Вы вернёте все очки достижений: %s.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Все перки будут закрыты до вашей смерти. Вы вернёте все очки достижений (%s) и сможете потратить их тогда. Очки от космических яблок, съеденных в этой жизни, пропадут.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Сбросить",
   "gui.dungeontrain.archive.reset.done": "Перки сброшены",
-  "gui.dungeontrain.archive.reset.done.body": "Снова можно потратить очков достижений: %s.",
+  "gui.dungeontrain.archive.reset.done.body": "Очков достижений, которые можно потратить после смерти: %s.",
   "gui.dungeontrain.archive.reads.untitled": "Книга сообщества"
 }

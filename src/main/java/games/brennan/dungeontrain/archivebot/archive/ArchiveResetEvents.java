@@ -103,6 +103,10 @@ public final class ArchiveResetEvents {
      * Lock every perk and give the points back, if the whole price is paid. Active points spent this life go
      * back to the balance first, since clearing the perks would lose them.
      *
+     * <p>On a carriage this costs the rest of the life: Dungeon Perks unlocks only after death, and a new life
+     * empties the active balance, so the perks stay locked until then and those active points are never spent.
+     * Intended (Brennan, 2026-12-24); the confirm text says so.
+     *
      * @return true when the perks were reset
      */
     static boolean reset(ServerPlayer player) {

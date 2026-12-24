@@ -7720,9 +7720,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Carte de început",
   "gui.dungeontrain.archive.reset.confirm": "Resetezi avantajele?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Toate avantajele se blochează. Primești înapoi toate cele %s puncte de progres.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Toate avantajele rămân blocate până mori. Primești înapoi toate cele %s puncte de progres, de cheltuit atunci. Punctele din merele cosmice mâncate în această viață se pierd.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Resetează",
   "gui.dungeontrain.archive.reset.done": "Avantaje resetate",
-  "gui.dungeontrain.archive.reset.done.body": "Poți cheltui din nou %s puncte de progres.",
+  "gui.dungeontrain.archive.reset.done.body": "Vei putea cheltui %s puncte de progres când mori.",
   "gui.dungeontrain.archive.reads.untitled": "Carte a comunității"
 }

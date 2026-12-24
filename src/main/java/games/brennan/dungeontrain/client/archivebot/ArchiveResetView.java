@@ -18,6 +18,11 @@ final class ArchiveResetView {
     /** Space above the list (title, apples, the books heading) and below it (the hint and the button). */
     private static final int LIST_TOP = 45;
     private static final int FOOT = 25;
+    /** The "are you sure?" and result pages: the title's height, the gap above the buttons, a button, the body's scale. */
+    static final int TITLE = 22;
+    static final int GAP = 6;
+    static final int BUTTON = 12;
+    private static final float BODY = 0.85f;
 
     private ArchiveResetView() {}
 
@@ -135,26 +140,46 @@ final class ArchiveResetView {
 
     // ---- are you sure? --------------------------------------------------------------------------
 
+    /** Top of a centred title, body and button block {@code bodyH} tall in its body; never above the page. */
+    static int blockTop(int y, int h, int bodyH) {
+        return y + Math.max(0, (h - TITLE - bodyH - GAP - BUTTON) / 2);
+    }
+
+    /** Body lines a page {@code h} tall has room for between the title and the buttons; at least one. */
+    static int bodyLinesThatFit(int h, int lineStep) {
+        return Math.max(1, (h - TITLE - GAP - BUTTON) / Math.max(1, lineStep));
+    }
+
+    /**
+     * A title and its wrapped body, centred as one block with the buttons that follow, so a long line (or a
+     * long language) pushes the buttons down instead of being cut off.
+     *
+     * @return the y of the buttons
+     */
+    private static int titled(ArchiveCanvas c, int x, int y, int w, int h, String title, String body) {
+        int step = c.lineHeight(BODY) + 1;
+        int lines = Math.min(c.lines(body, BODY, w * 4 / 5), bodyLinesThatFit(h, step));
+        int top = blockTop(y, h, lines * step);
+        c.centredFit(title, x + w / 2, top, 2f, w - 4, ArchiveCanvas.AMBER);
+        c.wrapped(body, x + w / 10, top + TITLE, BODY, w * 4 / 5, lines, ArchiveCanvas.MID);
+        return top + TITLE + lines * step + GAP;
+    }
+
     static void confirm(ArchiveCanvas c, int x, int y, int w, int h, int points, Runnable back, Runnable reset) {
         int cx = x + w / 2;
-        int top = y + Math.max(0, h / 2 - 40);
-        c.centredFit(ArchiveCanvas.tr(K + "confirm"), cx, top, 2f, w - 4, ArchiveCanvas.AMBER);
-        c.wrapped(ArchiveCanvas.tr(K + "confirm.body", points), x + w / 10, top + 22, 0.85f, w * 4 / 5, 4, ArchiveCanvas.MID);
+        int by = titled(c, x, y, w, h, ArchiveCanvas.tr(K + "confirm"), ArchiveCanvas.tr(K + "confirm.body", points));
         String no = "< " + ArchiveCanvas.tr("gui.back");
         String yes = ArchiveCanvas.tr(K + "confirm.yes");
-        int bx = cx - (c.width(no, 0.85f) + c.width(yes, 0.85f) + 26) / 2;
-        bx += c.button(no, bx, top + 66, 0.85f, back) + 10;
-        c.button(yes, bx, top + 66, 0.85f, reset);
+        int bx = cx - (c.width(no, BODY) + c.width(yes, BODY) + 26) / 2;
+        bx += c.button(no, bx, by, BODY, back) + 10;
+        c.button(yes, bx, by, BODY, reset);
     }
 
     // ---- done -----------------------------------------------------------------------------------
 
     static void done(ArchiveCanvas c, int x, int y, int w, int h, int points, Runnable home) {
-        int cx = x + w / 2;
-        int top = y + Math.max(0, h / 2 - 36);
-        c.centredFit(ArchiveCanvas.tr(K + "done"), cx, top, 2f, w - 4, ArchiveCanvas.AMBER);
-        c.wrapped(ArchiveCanvas.tr(K + "done.body", points), x + w / 10, top + 24, 0.85f, w * 4 / 5, 3, ArchiveCanvas.MID);
+        int by = titled(c, x, y, w, h, ArchiveCanvas.tr(K + "done"), ArchiveCanvas.tr(K + "done.body", points));
         String back = "< " + ArchiveCanvas.tr("gui.dungeontrain.archive.home");
-        c.button(back, cx - (c.width(back, 0.85f) + 8) / 2, top + 54, 0.85f, home);
+        c.button(back, x + w / 2 - (c.width(back, BODY) + 8) / 2, by, BODY, home);
     }
 }

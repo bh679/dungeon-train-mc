@@ -7568,9 +7568,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Buku awal",
   "gui.dungeontrain.archive.reset.confirm": "Atur ulang perk?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Semua perk terkunci. Kamu mendapat kembali semua %s Poin Kemajuan.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Semua perk terkunci sampai kamu mati. Kamu mendapat kembali semua %s Poin Kemajuan untuk digunakan saat itu. Poin dari Apel Kosmik yang kamu makan di hidup ini hilang.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Atur ulang",
   "gui.dungeontrain.archive.reset.done": "Perk diatur ulang",
-  "gui.dungeontrain.archive.reset.done.body": "%s Poin Kemajuan bisa kamu gunakan lagi.",
+  "gui.dungeontrain.archive.reset.done.body": "%s Poin Kemajuan bisa kamu gunakan saat kamu mati.",
   "gui.dungeontrain.archive.reads.untitled": "Buku komunitas"
 }

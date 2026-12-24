@@ -7717,9 +7717,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Початкова книга",
   "gui.dungeontrain.archive.reset.confirm": "Скинути перки?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Усі перки закриються. Ви повернете всі очки досягнень: %s.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Усі перки будуть закриті до вашої смерті. Ви повернете всі очки досягнень (%s) і зможете витратити їх тоді. Очки від космічних яблук, з'їдених у цьому житті, зникнуть.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Скинути",
   "gui.dungeontrain.archive.reset.done": "Перки скинуто",
-  "gui.dungeontrain.archive.reset.done.body": "Знову можна витратити очок досягнень: %s.",
+  "gui.dungeontrain.archive.reset.done.body": "Очок досягнень, які можна витратити після смерті: %s.",
   "gui.dungeontrain.archive.reads.untitled": "Книжка спільноти"
 }

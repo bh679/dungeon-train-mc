@@ -7644,9 +7644,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Livro inicial",
   "gui.dungeontrain.archive.reset.confirm": "Redefinir vantagens?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Todas as vantagens são bloqueadas. Você recupera todos os %s pontos de progresso.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Todas as vantagens ficam bloqueadas até você morrer. Você recupera todos os %s pontos de progresso para gastar nesse momento. Os pontos das maçãs cósmicas que você comeu nesta vida são perdidos.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Redefinir",
   "gui.dungeontrain.archive.reset.done": "Vantagens redefinidas",
-  "gui.dungeontrain.archive.reset.done.body": "Você pode gastar %s pontos de progresso de novo.",
+  "gui.dungeontrain.archive.reset.done.body": "Você poderá gastar %s pontos de progresso quando morrer.",
   "gui.dungeontrain.archive.reads.untitled": "Livro da comunidade"
 }

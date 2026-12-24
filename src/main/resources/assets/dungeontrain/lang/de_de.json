@@ -7644,9 +7644,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Startbuch",
   "gui.dungeontrain.archive.reset.confirm": "Perks zurücksetzen?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Alle Perks werden gesperrt. Du erhältst alle %s Fortschrittspunkte zurück.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Alle Perks bleiben bis zu deinem Tod gesperrt. Du erhältst alle %s Fortschrittspunkte zurück und kannst sie dann ausgeben. Punkte aus Kosmischen Äpfeln, die du in diesem Leben gegessen hast, gehen verloren.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Zurücksetzen",
   "gui.dungeontrain.archive.reset.done": "Perks zurückgesetzt",
-  "gui.dungeontrain.archive.reset.done.body": "Du kannst wieder %s Fortschrittspunkte ausgeben.",
+  "gui.dungeontrain.archive.reset.done.body": "Du kannst %s Fortschrittspunkte ausgeben, wenn du stirbst.",
   "gui.dungeontrain.archive.reads.untitled": "Community-Buch"
 }

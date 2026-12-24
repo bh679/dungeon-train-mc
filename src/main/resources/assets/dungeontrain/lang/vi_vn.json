@@ -7568,9 +7568,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Sách khởi đầu",
   "gui.dungeontrain.archive.reset.confirm": "Đặt lại đặc quyền?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Mọi đặc quyền sẽ bị khóa. Bạn nhận lại toàn bộ %s điểm tiến trình.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Mọi đặc quyền sẽ bị khóa cho đến khi bạn chết. Bạn nhận lại toàn bộ %s điểm tiến trình để dùng vào lúc đó. Điểm từ Táo vũ trụ bạn đã ăn trong mạng này sẽ mất.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Đặt lại",
   "gui.dungeontrain.archive.reset.done": "Đã đặt lại đặc quyền",
-  "gui.dungeontrain.archive.reset.done.body": "Bạn có thể dùng lại %s điểm tiến trình.",
+  "gui.dungeontrain.archive.reset.done.body": "Bạn có thể dùng %s điểm tiến trình khi bạn chết.",
   "gui.dungeontrain.archive.reads.untitled": "Sách cộng đồng"
 }

@@ -7644,9 +7644,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Livre de départ",
   "gui.dungeontrain.archive.reset.confirm": "Réinitialiser les atouts ?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Tous les atouts se verrouillent. Tu récupères tes %s points de progrès.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Tous les atouts restent verrouillés jusqu'à ta mort. Tu récupères tes %s points de progrès, à dépenser à ce moment-là. Les points des pommes cosmiques mangées dans cette vie sont perdus.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Réinitialiser",
   "gui.dungeontrain.archive.reset.done": "Atouts réinitialisés",
-  "gui.dungeontrain.archive.reset.done.body": "Tu peux dépenser à nouveau %s points de progrès.",
+  "gui.dungeontrain.archive.reset.done.body": "Tu pourras dépenser %s points de progrès à ta mort.",
   "gui.dungeontrain.archive.reads.untitled": "Livre de la communauté"
 }

@@ -7644,9 +7644,9 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Startboek",
   "gui.dungeontrain.archive.reset.confirm": "Perks resetten?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Alle perks worden vergrendeld. Je krijgt alle %s vooruitgangspunten terug.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Alle perks blijven vergrendeld tot je sterft. Je krijgt alle %s vooruitgangspunten terug om dan uit te geven. Punten van kosmische appels die je dit leven hebt gegeten, gaan verloren.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Resetten",
   "gui.dungeontrain.archive.reset.done": "Perks gereset",
-  "gui.dungeontrain.archive.reset.done.body": "Je kunt weer %s vooruitgangspunten uitgeven.",
+  "gui.dungeontrain.archive.reset.done.body": "Je kunt %s vooruitgangspunten uitgeven wanneer je sterft.",
   "gui.dungeontrain.archive.reads.untitled": "Communityboek"
 }
