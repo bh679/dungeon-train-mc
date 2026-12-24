@@ -1,12 +1,12 @@
 {
-  "id": "tribute-room-fix-owner",
-  "version": "0.2756.0",
+  "id": "save-fix-3",
+  "version": "0.2760.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Tribute room fix",
-  "summary": "A small tribute room fix.",
+  "title": "Save fix",
+  "summary": "A small save improvement.",
   "highlights": [],
   "date": "2026-12-24",
   "released": false,
