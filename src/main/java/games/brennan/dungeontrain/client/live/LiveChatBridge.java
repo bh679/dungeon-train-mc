@@ -104,6 +104,13 @@ public final class LiveChatBridge {
     private static volatile boolean tvChatReported;
     /** Joined through a TV: the relay's join list is memory only, so a relay restart needs the join again. */
     private static volatile boolean joinedViaTv;
+    /** Joined by looking at a placed TV ({@link LiveTvLook}) this session: the connected line and the relay join go out once, not every glance. */
+    private static boolean lookGreeted;
+    /** The room last named to a looker, so a glance back at the same stream's TV says nothing. */
+    @org.jetbrains.annotations.Nullable private static String lookRoomSaid;
+    /** When the "wear a TV" tip is due, after the line that earned it has had time to print; 0 for none. */
+    private static long wearTvTipAtMs;
+    private static final long WEAR_TV_TIP_DELAY_MS = 500;
     /** The room this client reads and posts in ({@link LiveChatRoom}); null with one stream up. */
     @org.jetbrains.annotations.Nullable private static volatile String room;
     private static final AtomicBoolean inFlight = new AtomicBoolean();
@@ -162,16 +169,20 @@ public final class LiveChatBridge {
             return;
         }
         flagHover.tick(mc);
+        printWearTvTip(mc);
         boolean streaming = LiveStreamController.get().streaming();
+        boolean tvOnHead = TvItems.isTv(mc.player.getItemBySlot(EquipmentSlot.HEAD));
+        if (tvOnHead) LiveFeedClientConfig.markWornTv(); // the "wear a TV" tip is never needed again
         // A Live Eye waiting on a takeover works as a TV: its wearer reads the room, and sees the vote.
-        boolean wearingTv = !streaming && (TvItems.isTv(mc.player.getItemBySlot(EquipmentSlot.HEAD))
-            || LiveStreamController.get().watchingWithEye());
+        boolean wearingTv = !streaming && (tvOnHead || LiveStreamController.get().watchingWithEye());
         boolean setting = LiveFeedClientConfig.liveChat();
         boolean kid = ClientDisplayConfig.isKidMode();
-        boolean granted = LiveChatRules.granted(setting, kid, streaming, wearingTv);
+        // No TV on the head, but the crosshair is on a placed one showing the stream: in the room too.
+        LiveTvLook.Look look = LiveTvLook.tick(mc, setting && !kid && !streaming && !wearingTv);
+        boolean granted = LiveChatRules.granted(setting, kid, streaming, wearingTv, look != null);
         // A worn TV keeps the status fresh even with the pinned viewer hidden (it picks the Two Streams
         // room); the poll also counts the wearer as a viewer, which they are — they are reading the chat.
-        if (granted && wearingTv) LiveStatusPoller.wanted();
+        if (granted && (wearingTv || look != null)) LiveStatusPoller.wanted();
         if (!granted) {
             if (connected) disconnect();
             return;
@@ -180,13 +191,18 @@ public final class LiveChatBridge {
         if (status.second() == null) LiveChatRoom.reset();
         LiveChatRoom.Role role = role();
         LiveChatRoom.Pick pick = LiveChatRoom.pick(status, role, LiveStreamController.get().onSecondChannel(),
-            HeadViewerPanes.choice(), LiveChatRoom.chosen());
+            panes(look), LiveChatRoom.chosen());
         if (!connected) {
-            connect(mc, wearingTv, pick);
+            connect(mc, wearingTv, look != null, pick);
         } else if (!LiveChatRoom.sameRoom(room, LiveChatRoom.roomOf(pick), role)) {
             switchRoom(mc, pick);
         } else {
             room = LiveChatRoom.roomOf(pick); // the same room, maybe named now: the cursor and any vote carry on
+        }
+        if (wearingTv && !joinedViaTv) {
+            // Came in by looking at a TV, then put one on: a TV wearer to the relay from here on.
+            joinedViaTv = true;
+            join(mc);
         }
         long now = System.currentTimeMillis();
         LiveChatSources.refresh(base(streaming), now); // the relay's look for sources this build doesn't know
@@ -248,6 +264,8 @@ public final class LiveChatBridge {
         String name = mc.getUser().getName();
         boolean streaming = LiveStreamController.get().streaming();
         boolean fromTv = !streaming && mc.player != null && TvItems.isTv(mc.player.getItemBySlot(EquipmentSlot.HEAD));
+        LiveTvLook.Look look = LiveTvLook.current();
+        if (look != null && LiveTvLook.claimTip(look, LiveFeedClientConfig.wornTv())) wearTvTipAtMs = now + WEAR_TV_TIP_DELAY_MS;
         LiveFeedClient.chatSend(base(streaming), me, name, content, room).thenAccept(r -> {
             if (r.ok()) {
                 if (fromTv) mc.execute(LiveChatBridge::reportTvChat);
@@ -273,7 +291,8 @@ public final class LiveChatBridge {
         }
     }
 
-    private static void connect(Minecraft mc, boolean viaTv, @org.jetbrains.annotations.Nullable LiveChatRoom.Pick pick) {
+    /** {@code viaLook}: in by looking at a placed TV ({@link LiveTvLook}), which happens at every glance. */
+    private static void connect(Minecraft mc, boolean viaTv, boolean viaLook, @org.jetbrains.annotations.Nullable LiveChatRoom.Pick pick) {
         connected = true;
         joinedViaTv = viaTv;
         cursor = -1;
@@ -281,6 +300,15 @@ public final class LiveChatBridge {
         room = LiveChatRoom.roomOf(pick);
         signatures.clear();
         LiveBotReport.onJoined(); // Discord-linked readers get a report flag on Kick and Twitch lines
+        if (viaLook && lookGreeted) {
+            // A glance back: only a change of stream is worth a line.
+            if (LiveChatRoom.announces(pick, role()) && !Objects.equals(room, lookRoomSaid)) {
+                mc.gui.getChat().addMessage(withReport(roomLine(pick), pick));
+            }
+            lookRoomSaid = room;
+            channelLink.reset();
+            return;
+        }
         Component connectedLine = Component.translatable(LiveChatRules.CONNECTED_KEY,
             LiveOptionsCommand.pathLink(LiveChatRules.PATH_KEY, ClientOptionsTab.STREAM, ClientOptionsTab.Row.LIVE_CHAT)).withStyle(ChatFormatting.GRAY);
         // [Report streamer] rides on the last line: the room line when there is one.
@@ -288,10 +316,28 @@ public final class LiveChatBridge {
         mc.gui.getChat().addMessage(roomLine ? connectedLine : withReport(connectedLine, pick));
         if (roomLine) mc.gui.getChat().addMessage(withReport(roomLine(pick), pick));
         channelLink.reset();
-        if (viaTv) {
+        if (viaLook) {
+            lookGreeted = true;
+            lookRoomSaid = room;
+        }
+        if (viaTv || viaLook) {
             join(mc);
             channelLink.onJoined(System.currentTimeMillis());
         }
+    }
+
+    /** What a TV reader's screen shows, for the room pick: a looked-at TV shows the one stream it is tuned to. */
+    private static HeadViewerPanes.Choice panes(@Nullable LiveTvLook.Look look) {
+        if (look == null) return HeadViewerPanes.choice();
+        return look.stream() == 2 ? HeadViewerPanes.Choice.SECOND_ONLY : HeadViewerPanes.Choice.MAIN_ONLY;
+    }
+
+    /** The tip a line sent by looking at a TV earned ({@link LiveTvLook#claimTip}), once that line has printed. */
+    private static void printWearTvTip(Minecraft mc) {
+        if (wearTvTipAtMs == 0 || System.currentTimeMillis() < wearTvTipAtMs) return;
+        wearTvTipAtMs = 0;
+        mc.gui.getChat().addMessage(LiveChatRules.systemLine(
+            Component.translatable(LiveChatRules.WEAR_TV_TIP_KEY).withStyle(ChatFormatting.GRAY)));
     }
 
     /**
@@ -383,6 +429,10 @@ public final class LiveChatBridge {
         sendFailureLogged = false;
         tvChatReported = false;
         joinedViaTv = false;
+        lookGreeted = false;
+        lookRoomSaid = null;
+        wearTvTipAtMs = 0;
+        LiveTvLook.reset();
         translationNoticeShown = false;
         LiveChatRoom.reset();
         lastRestartTs = 0L;

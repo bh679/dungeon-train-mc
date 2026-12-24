@@ -15,10 +15,11 @@ import java.util.Map;
  * fortieth in books, both rounded up. The list only grows while points are used, so nothing already
  * handed in is lost. Paying in full books the reset ({@link #withBooked}): the price is spent then, and the
  * perks are reset when the player next dies ({@link #afterDeath}). While one is booked nothing more is asked
- * for. Immutable.
+ * for. Apples counted beyond the price (a Celestial Bite or Violet Core counts for several) are kept and
+ * count towards the next one. Immutable.
  *
  * @param resets perk resets this player has made; the copy with more is the newer one ({@link #newerOf})
- * @param apples Cosmic Apples handed in
+ * @param apples Cosmic Apples handed in, by value; may be more than the price asks
  * @param slots  the books asked for, in the order they were rolled; one slot is one book of the price
  * @param booked a reset is paid for and waits for the player's next death
  */
@@ -167,14 +168,17 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
         return new ArchiveResetPrice(resets, apples, next, booked);
     }
 
-    /** The price is spent and a reset is booked: nothing handed in, no list, nothing asked for until it happens. */
-    public ArchiveResetPrice withBooked() {
-        return new ArchiveResetPrice(resets + 1, 0, List.of(), true);
+    /**
+     * The price for {@code pointsUsed} is spent and a reset is booked: no list, nothing asked for until it
+     * happens. Apples counted beyond that price are kept for the next one.
+     */
+    public ArchiveResetPrice withBooked(int pointsUsed) {
+        return new ArchiveResetPrice(resets + 1, Math.max(0, apples - applesFor(pointsUsed)), List.of(), true);
     }
 
-    /** The booked reset happened: a new price starts once points are used again. */
+    /** The booked reset happened: a new price starts once points are used again, with any kept apples on it. */
     public ArchiveResetPrice afterDeath() {
-        return booked ? new ArchiveResetPrice(resets + 1, 0, List.of(), false) : this;
+        return booked ? new ArchiveResetPrice(resets + 1, apples, List.of(), false) : this;
     }
 
     /**
