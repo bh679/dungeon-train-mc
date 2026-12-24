@@ -34,8 +34,8 @@ import java.util.Set;
  *
  * <p><b>Coverage:</b> in single-player the integrated server shares the JVM with the client, so
  * {@link ModList} sees <em>all</em> mods including client-only cheat mods — the primary case. On a
- * dedicated server, {@link ModList} sees only server-side mods, so a purely client-side cheat mod
- * there is not caught (that would need a client→server report, tracked as a follow-up).</p>
+ * dedicated server, {@link ModList} sees only server-side mods; a guest's client-side mods are
+ * reported by their game and judged for that guest alone by {@link ClientModIntegrity}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class CheatModIntegrity {

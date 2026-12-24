@@ -116,6 +116,8 @@ public final class RunIntegrity {
             || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
             || ProfileIntegrity.isPlayerFreePlay(player)
+            || OperatorIntegrity.isOperatorFreePlay(player)
+            || ClientModIntegrity.isPlayerFreePlay(player)
             || isPermanentlyCheated(player);
     }
 
@@ -186,6 +188,8 @@ public final class RunIntegrity {
             || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
             || ProfileIntegrity.isPlayerFreePlay(player)
+            || OperatorIntegrity.isOperatorFreePlay(player)
+            || ClientModIntegrity.isPlayerFreePlay(player)
             || isPermanentlyCheated(player);
     }
 
@@ -217,6 +221,19 @@ public final class RunIntegrity {
     }
 
     public static void markCheated(ServerPlayer player, Component cause) {
+        mark(player, cause, true);
+    }
+
+    /**
+     * {@link #markCheated} for a player who merely <em>has</em> cheats. On a dedicated server that
+     * costs the operator alone, so nothing spreads; everywhere else it is {@link #markCheated}.
+     */
+    static void markOperator(ServerPlayer player, Component cause) {
+        mark(player, cause, !SharedWorldFairPlay.isActive());
+    }
+
+    /** @param spreads whether this reaches everyone else on the world too */
+    private static void mark(ServerPlayer player, Component cause, boolean spreads) {
         // Idempotence keys off the permanent attachment, NOT isCheated(): during
         // a session-only config taint a tainting action must still be recorded
         // permanently, or restoring the config would forget it.
@@ -231,7 +248,15 @@ public final class RunIntegrity {
         player.setData(ModDataAttachments.FREE_PLAY_CAUSE.get(), cause);
         // One player in Free Play puts everyone on the world in Free Play: mark the world and bring
         // everyone else online into line (badge, Ender Chest, a chat line naming who and why).
-        PlayerFreePlayIntegrity.markWorld(player, cause, wasVisible);
+        if (!spreads) {
+            // An operator on a dedicated server: theirs alone.
+        } else if (SharedWorldFairPlay.isActive()) {
+            // A dedicated server: the runs alive now, not the world for good.
+            SharedWorldFairPlay.onCheatCommand(player.getServer(),
+                PlayerFreePlayIntegrity.thirdPersonForRun(player.getGameProfile().getName(), cause), player);
+        } else {
+            PlayerFreePlayIntegrity.markWorld(player, cause, wasVisible);
+        }
         applyFreePlayEffect(player);
         LOGGER.info("[DungeonTrain] Run is now Free Play for {} — {}",
             player.getName().getString(), cause.getString());
@@ -254,6 +279,7 @@ public final class RunIntegrity {
      * world now, so everyone else follows. No-op otherwise. Called at login.
      */
     public static void spreadToWorld(ServerPlayer player) {
+        if (SharedWorldFairPlay.isActive()) return; // a dedicated server's world is never marked
         if (!isPermanentlyCheated(player) || PlayerFreePlayIntegrity.isWorldFreePlay()) return;
         PlayerFreePlayIntegrity.markWorld(player, recordedCause(player), isVisiblySessionFreePlay());
     }
@@ -428,6 +454,11 @@ public final class RunIntegrity {
         }
         if (ProfileIntegrity.isPlayerFreePlay(player)) {
             causes.add(new FreePlayCause(ProfileIntegrity.cause(), null));
+        }
+        causes.addAll(ClientModIntegrity.causes(player));
+        if (OperatorIntegrity.isOperatorFreePlay(player) && !isPermanentlyCheated(player)) {
+            // The moment between a respawn and the next sweep; after it the stamp below says the same.
+            causes.add(sessionCause("operator_self", List.of()));
         }
         if (isPermanentlyCheated(player)) {
             Component recorded = recordedCause(player);

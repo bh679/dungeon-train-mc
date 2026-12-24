@@ -138,6 +138,16 @@ launching a client for Brennan to see those cards. Jars launched outside Gradle:
 `-Ddungeontrain.bot=deny|grant` or env `DUNGEONTRAIN_BOT`. Dev builds only (any branch but main):
 release jars ignore it. No player-facing trace.
 
+### Joining across versions
+
+Two builds can play together only when their packet code is identical (`DungeonTrainNet.PROTOCOL_VERSION`,
+a build-computed hash). Dungeon Train checks it itself at login (`net/handshake/VersionHandshake`) on a fixed
+NeoForge channel version, so a refused player sees both mod versions, who should update and a link to the
+host's version (`client/version/VersionMismatchScreen`); the host gets a chat line and the server log names
+the packet files that differ (`[DungeonTrain] Refused …`). The two hello packets are frozen for good
+(`HelloPacketTest` pins their bytes; new data goes in the spare block). Two-build join test:
+`scripts/net/README.md`.
+
 ### Player bug reports by id
 
 Every bug-question answer that uploads logs carries an 8-character id (e.g. `7K3QX9MD`): at the end of the

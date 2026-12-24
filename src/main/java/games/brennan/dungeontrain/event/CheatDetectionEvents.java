@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.AisDataIntegrity;
 import games.brennan.dungeontrain.cheat.CheatModIntegrity;
+import games.brennan.dungeontrain.cheat.ClientModIntegrity;
+import games.brennan.dungeontrain.cheat.SharedWorldFairPlay;
 import games.brennan.dungeontrain.cheat.CommandAllowlist;
 import games.brennan.dungeontrain.cheat.DtConfigIntegrity;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
@@ -108,6 +110,9 @@ public final class CheatDetectionEvents {
 
     private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
 
+    /** True while a confirmed, held command is being run again. Server thread only. */
+    private static final ThreadLocal<Boolean> REDISPATCHING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     private CheatDetectionEvents() {}
 
     @SubscribeEvent
@@ -126,7 +131,20 @@ public final class CheatDetectionEvents {
         }
         ServerPlayer player = source.getPlayer();
         if (player == null) return;                 // another mod's internal dispatch
-        if (RunIntegrity.isPermanentlyCheated(player)) return; // already recorded — let it run (incl. re-dispatch)
+        if (RunIntegrity.isPermanentlyCheated(player)) {
+            // Already recorded — let it run (incl. re-dispatch). On a dedicated server the player's
+            // own stamp says nothing about anyone else, and an opped admin is always stamped: each
+            // cheat command they run still reaches every run alive now.
+            if (SharedWorldFairPlay.isActive() && REDISPATCHING.get() == Boolean.FALSE
+                    && net.minecraft.commands.Commands.getParseException(event.getParseResults()) == null
+                    && CommandAllowlist.taints(event.getParseResults())) {
+                SharedWorldFairPlay.onCheatCommand(source.getServer(),
+                    Component.translatable("chat.dungeontrain.free_play.cause.player_used_run",
+                        player.getGameProfile().getName(), CommandAllowlist.label(event.getParseResults())),
+                    player);
+            }
+            return;
+        }
         if (!CommandAllowlist.taints(event.getParseResults())) return;
 
         if (RunIntegrity.isVisiblySessionFreePlay()) {
@@ -244,7 +262,13 @@ public final class CheatDetectionEvents {
         // Re-run the held command. isCheated is now true, so onCommand won't re-gate it.
         MinecraftServer server = player.getServer();
         if (server != null) {
-            server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), pending.rawCommand());
+            // markCheated above already reached everyone else; the replay must not count twice.
+            REDISPATCHING.set(Boolean.TRUE);
+            try {
+                server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), pending.rawCommand());
+            } finally {
+                REDISPATCHING.set(Boolean.FALSE);
+            }
         }
     }
 
@@ -441,6 +465,10 @@ public final class CheatDetectionEvents {
             RunIntegrity.applyFreePlayEffect(player);
             RunIntegrity.sendFreePlayNotice(player, ProfileIntegrity.cause());
         }
+        // Dedicated servers: a cheat command that ran while this player's run was alive and they
+        // were away reaches them now, and their own mods are judged once their game reports them.
+        SharedWorldFairPlay.onLogin(player);
+        ClientModIntegrity.onLogin(player);
         // A player already Free Play on a world that doesn't know it yet marks the world first, so
         // the block below and everyone already online follow.
         RunIntegrity.spreadToWorld(player);
