@@ -1,0 +1,15 @@
+{
+  "id": "cascade-reset-push-retry",
+  "version": "0.2751.0",
+  "type": "ci",
+  "tags": [
+    "internal"
+  ],
+  "title": "Release tooling fix",
+  "summary": "Behind-the-scenes fix to the release tooling. Nothing changes in game.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
