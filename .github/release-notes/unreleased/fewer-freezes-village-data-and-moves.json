@@ -1,0 +1,18 @@
+{
+  "id": "fewer-freezes-village-data-and-moves",
+  "version": "0.2775.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Performance improvement",
+  "summary": "Fewer short freezes while the train builds and while villagers look for work, and no long freeze when the game and your position disagree.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
