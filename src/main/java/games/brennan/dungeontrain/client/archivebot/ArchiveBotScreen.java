@@ -93,7 +93,7 @@ public final class ArchiveBotScreen extends Screen {
     void accept(ArchiveState next) {
         state = next;
         if (resetAsked > 0) {
-            if (next.reset().used() == 0) resetDone = resetAsked;
+            if (next.reset().booked()) resetDone = resetAsked;
             resetAsked = 0;
         }
         ArchiveProgram.byId(next.justUnlocked()).ifPresent(p -> {

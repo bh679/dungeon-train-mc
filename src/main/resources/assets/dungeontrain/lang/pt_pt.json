@@ -306,6 +306,8 @@
   "gui.dungeontrain.live.badge": "EM DIRETO",
   "gui.dungeontrain.live.name_tag": "%s está em direto",
   "gui.dungeontrain.live.name_tag.chat_off": "%s está em direto com o chat desativado",
+  "gui.dungeontrain.live.typing": "%s está a escrever",
+  "gui.dungeontrain.live.typing.unnamed": "A escrever",
   "gui.dungeontrain.live.countdown": "Em direto em",
   "gui.dungeontrain.live.downloading": "A obter ferramentas de vídeo",
   "gui.dungeontrain.live.stream_settings": "Definições da transmissão",
@@ -7649,9 +7651,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Livro inicial",
   "gui.dungeontrain.archive.reset.confirm": "Repor vantagens?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Todas as vantagens ficam bloqueadas. Recuperas todos os %s pontos de progresso.",
+  "gui.dungeontrain.archive.reset.confirm.body": "As tuas vantagens são repostas quando morreres. Nessa altura ficam todas bloqueadas e recuperas todos os %s pontos de progresso.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Repor",
-  "gui.dungeontrain.archive.reset.done": "Vantagens repostas",
-  "gui.dungeontrain.archive.reset.done.body": "Podes voltar a gastar %s pontos de progresso.",
+  "gui.dungeontrain.archive.reset.done": "Reposição reservada",
+  "gui.dungeontrain.archive.reset.done.body": "As tuas vantagens são repostas quando morreres.",
+  "gui.dungeontrain.archive.reset.booked": "Há uma reposição reservada. Acontece quando morreres.",
   "gui.dungeontrain.archive.reads.untitled": "Livro da comunidade"
 }

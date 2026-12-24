@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "TRỰC TIẾP",
   "gui.dungeontrain.live.name_tag": "%s đang phát trực tiếp",
   "gui.dungeontrain.live.name_tag.chat_off": "%s đang phát trực tiếp, đã tắt trò chuyện",
+  "gui.dungeontrain.live.typing": "%s đang nhập",
+  "gui.dungeontrain.live.typing.unnamed": "Đang nhập",
   "gui.dungeontrain.live.countdown": "Phát trực tiếp sau",
   "gui.dungeontrain.live.downloading": "Đang tải công cụ video",
   "gui.dungeontrain.live.stream_settings": "Cài đặt phát trực tiếp",
@@ -7573,9 +7575,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Sách khởi đầu",
   "gui.dungeontrain.archive.reset.confirm": "Đặt lại đặc quyền?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Mọi đặc quyền sẽ bị khóa. Bạn nhận lại toàn bộ %s điểm tiến trình.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Đặc quyền của bạn sẽ được đặt lại khi bạn chết. Khi đó mọi đặc quyền bị khóa và bạn nhận lại toàn bộ %s điểm tiến trình.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Đặt lại",
-  "gui.dungeontrain.archive.reset.done": "Đã đặt lại đặc quyền",
-  "gui.dungeontrain.archive.reset.done.body": "Bạn có thể dùng lại %s điểm tiến trình.",
+  "gui.dungeontrain.archive.reset.done": "Đã đặt trước việc đặt lại",
+  "gui.dungeontrain.archive.reset.done.body": "Đặc quyền của bạn sẽ được đặt lại khi bạn chết.",
+  "gui.dungeontrain.archive.reset.booked": "Đã đặt trước một lần đặt lại. Nó diễn ra khi bạn chết.",
   "gui.dungeontrain.archive.reads.untitled": "Sách cộng đồng"
 }

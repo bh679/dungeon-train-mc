@@ -306,6 +306,8 @@
   "gui.dungeontrain.live.badge": "LIVE",
   "gui.dungeontrain.live.name_tag": "%s ist live",
   "gui.dungeontrain.live.name_tag.chat_off": "%s ist live, Chat deaktiviert",
+  "gui.dungeontrain.live.typing": "%s schreibt",
+  "gui.dungeontrain.live.typing.unnamed": "Schreibt",
   "gui.dungeontrain.live.countdown": "Live in",
   "gui.dungeontrain.live.downloading": "Videowerkzeuge werden geladen",
   "gui.dungeontrain.live.stream_settings": "Stream-Einstellungen",
@@ -7649,9 +7651,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Startbuch",
   "gui.dungeontrain.archive.reset.confirm": "Perks zurücksetzen?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Alle Perks werden gesperrt. Du erhältst alle %s Fortschrittspunkte zurück.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Deine Perks werden zurückgesetzt, wenn du stirbst. Dann werden alle Perks gesperrt und du erhältst alle %s Fortschrittspunkte zurück.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Zurücksetzen",
-  "gui.dungeontrain.archive.reset.done": "Perks zurückgesetzt",
-  "gui.dungeontrain.archive.reset.done.body": "Du kannst wieder %s Fortschrittspunkte ausgeben.",
+  "gui.dungeontrain.archive.reset.done": "Zurücksetzen vorgemerkt",
+  "gui.dungeontrain.archive.reset.done.body": "Deine Perks werden zurückgesetzt, wenn du stirbst.",
+  "gui.dungeontrain.archive.reset.booked": "Ein Zurücksetzen ist vorgemerkt. Es passiert, wenn du stirbst.",
   "gui.dungeontrain.archive.reads.untitled": "Community-Buch"
 }

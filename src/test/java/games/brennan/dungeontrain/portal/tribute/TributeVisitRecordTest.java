@@ -316,6 +316,28 @@ class TributeVisitRecordTest {
         assertTrue(store.read(PLAYER, "hard").orElseThrow().roomOnly());
     }
 
+    // ---- the room keeps the key the visit began with ----
+
+    @Test
+    void aVisitSavesUnderTheKeyItsRoomWasLoadedUnder() {
+        TributeRoomBlob base = new TributeRoomBlob("aa", "Sam", snapshot(cell(0, 0, 0, "minecraft:stone")), 3, 1L, "hard");
+        assertEquals("hard", TributeVisitRoom.keyOf(base, () -> TributeRoomKeys.FREE_PLAY),
+            "a run that turned Free Play mid-visit still saves the room it loaded");
+        assertEquals("easy", TributeVisitRoom.keyOf(base.withKey(""), () -> "easy"), "a room naming no key takes the fallback");
+    }
+
+    @Test
+    void aRecordedRoomNamesItsOwnKey() {
+        TributeRoomBlob base = new TributeRoomBlob("aa", "Sam", snapshot(cell(0, 0, 0, "minecraft:stone")), 3, 1L, "hard");
+        TributeRoomBlob now = base.saved(snapshot(cell(0, 0, 0, "minecraft:gold_block")), "Sam", 2L, "hard");
+        CompoundTag room = TributeVisitRoom.encode(base, now);
+        assertEquals("hard", TributeVisitRoom.key(room, TributeRoomKeys.FREE_PLAY), "not the record's key");
+        TributeRoomBlob back = TributeVisitRoom.restored(room, java.util.Optional.of(base), 9L).orElseThrow();
+        assertEquals("hard", back.difficulty());
+        assertEquals("minecraft:gold_block", blocks(back.snapshot()).get("[0, 0, 0]"));
+        assertEquals("easy", TributeVisitRoom.key(new CompoundTag(), "easy"), "an older record falls back to its own key");
+    }
+
     // ---- the store ----
 
     @Test

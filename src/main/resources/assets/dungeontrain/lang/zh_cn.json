@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "直播中",
   "gui.dungeontrain.live.name_tag": "%s 正在直播",
   "gui.dungeontrain.live.name_tag.chat_off": "%s 正在直播（聊天已关闭）",
+  "gui.dungeontrain.live.typing": "%s 正在输入",
+  "gui.dungeontrain.live.typing.unnamed": "正在输入",
   "gui.dungeontrain.live.countdown": "即将开播",
   "gui.dungeontrain.live.downloading": "正在获取视频工具",
   "gui.dungeontrain.live.stream_settings": "直播设置",
@@ -7587,9 +7589,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "初始之书",
   "gui.dungeontrain.archive.reset.confirm": "重置特权？",
-  "gui.dungeontrain.archive.reset.confirm.body": "所有特权都会锁定。你将取回全部 %s 进度点数。",
+  "gui.dungeontrain.archive.reset.confirm.body": "你的特权会在你死亡时重置。届时所有特权都会锁定，你将取回全部 %s 进度点数。",
   "gui.dungeontrain.archive.reset.confirm.yes": "重置",
-  "gui.dungeontrain.archive.reset.done": "特权已重置",
-  "gui.dungeontrain.archive.reset.done.body": "%s 进度点数可以重新使用了。",
+  "gui.dungeontrain.archive.reset.done": "已预约重置",
+  "gui.dungeontrain.archive.reset.done.body": "你的特权会在你死亡时重置。",
+  "gui.dungeontrain.archive.reset.booked": "已预约一次重置，将在你死亡时进行。",
   "gui.dungeontrain.archive.reads.untitled": "社区书籍"
 }

@@ -334,6 +334,8 @@
   "gui.dungeontrain.live.badge": "В ЭФИРЕ",
   "gui.dungeontrain.live.name_tag": "%s в эфире",
   "gui.dungeontrain.live.name_tag.chat_off": "%s в эфире, чат отключён",
+  "gui.dungeontrain.live.typing": "%s печатает",
+  "gui.dungeontrain.live.typing.unnamed": "Печатает",
   "gui.dungeontrain.live.countdown": "Эфир через",
   "gui.dungeontrain.live.downloading": "Загрузка видеоинструментов",
   "gui.dungeontrain.live.stream_settings": "Настройки трансляции",
@@ -7725,9 +7727,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Начальная книга",
   "gui.dungeontrain.archive.reset.confirm": "Сбросить перки?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Все перки закроются. Вы вернёте все очки достижений: %s.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Ваши перки сбросятся, когда вы умрёте. Тогда все перки закроются, и вы вернёте все очки достижений (%s).",
   "gui.dungeontrain.archive.reset.confirm.yes": "Сбросить",
-  "gui.dungeontrain.archive.reset.done": "Перки сброшены",
-  "gui.dungeontrain.archive.reset.done.body": "Снова можно потратить очков достижений: %s.",
+  "gui.dungeontrain.archive.reset.done": "Сброс заказан",
+  "gui.dungeontrain.archive.reset.done.body": "Ваши перки сбросятся, когда вы умрёте.",
+  "gui.dungeontrain.archive.reset.booked": "Сброс заказан. Он произойдёт, когда вы умрёте.",
   "gui.dungeontrain.archive.reads.untitled": "Книга сообщества"
 }

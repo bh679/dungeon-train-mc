@@ -306,6 +306,8 @@
   "gui.dungeontrain.live.badge": "AO VIVO",
   "gui.dungeontrain.live.name_tag": "%s está ao vivo",
   "gui.dungeontrain.live.name_tag.chat_off": "%s está ao vivo com o chat desativado",
+  "gui.dungeontrain.live.typing": "%s está digitando",
+  "gui.dungeontrain.live.typing.unnamed": "Digitando",
   "gui.dungeontrain.live.countdown": "Ao vivo em",
   "gui.dungeontrain.live.downloading": "Obtendo ferramentas de vídeo",
   "gui.dungeontrain.live.stream_settings": "Configurações da transmissão",
@@ -7649,9 +7651,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Livro inicial",
   "gui.dungeontrain.archive.reset.confirm": "Redefinir vantagens?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Todas as vantagens são bloqueadas. Você recupera todos os %s pontos de progresso.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Suas vantagens são redefinidas quando você morrer. Nesse momento todas são bloqueadas e você recupera todos os %s pontos de progresso.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Redefinir",
-  "gui.dungeontrain.archive.reset.done": "Vantagens redefinidas",
-  "gui.dungeontrain.archive.reset.done.body": "Você pode gastar %s pontos de progresso de novo.",
+  "gui.dungeontrain.archive.reset.done": "Redefinição reservada",
+  "gui.dungeontrain.archive.reset.done.body": "Suas vantagens são redefinidas quando você morrer.",
+  "gui.dungeontrain.archive.reset.booked": "Há uma redefinição reservada. Ela acontece quando você morrer.",
   "gui.dungeontrain.archive.reads.untitled": "Livro da comunidade"
 }

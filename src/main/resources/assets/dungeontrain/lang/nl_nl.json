@@ -306,6 +306,8 @@
   "gui.dungeontrain.live.badge": "LIVE",
   "gui.dungeontrain.live.name_tag": "%s is live",
   "gui.dungeontrain.live.name_tag.chat_off": "%s is live met chat uitgeschakeld",
+  "gui.dungeontrain.live.typing": "%s typt",
+  "gui.dungeontrain.live.typing.unnamed": "Typt",
   "gui.dungeontrain.live.countdown": "Live over",
   "gui.dungeontrain.live.downloading": "Videotools ophalen",
   "gui.dungeontrain.live.stream_settings": "Streaminstellingen",
@@ -7649,9 +7651,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Startboek",
   "gui.dungeontrain.archive.reset.confirm": "Perks resetten?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Alle perks worden vergrendeld. Je krijgt alle %s vooruitgangspunten terug.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Je perks worden gereset wanneer je sterft. Dan worden alle perks vergrendeld en krijg je alle %s vooruitgangspunten terug.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Resetten",
-  "gui.dungeontrain.archive.reset.done": "Perks gereset",
-  "gui.dungeontrain.archive.reset.done.body": "Je kunt weer %s vooruitgangspunten uitgeven.",
+  "gui.dungeontrain.archive.reset.done": "Reset geboekt",
+  "gui.dungeontrain.archive.reset.done.body": "Je perks worden gereset wanneer je sterft.",
+  "gui.dungeontrain.archive.reset.booked": "Er is een reset geboekt. Die gebeurt wanneer je sterft.",
   "gui.dungeontrain.archive.reads.untitled": "Communityboek"
 }
