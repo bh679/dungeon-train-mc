@@ -1660,6 +1660,11 @@ public final class CarriageContentsPlacer {
             // An unpatterned tropical fish takes a common pattern from the seed (finalizeSpawn is skipped).
             CompoundTag mobNbt = games.brennan.dungeontrain.editor.VariantFish.withPattern(
                 picked.entityId(), withEndSlimeType(picked, level), seed ^ worldPos.asLong());
+            // A cushion row: its colour, rolled for a white one (a stage colour reads the stage in scope).
+            if (games.brennan.dungeontrain.editor.VariantCushions.isCushion(picked.entityId())) {
+                mobNbt = games.brennan.dungeontrain.editor.VariantCushions.spawnNbt(picked, worldPos.asLong(),
+                    seed, carriagePIdx, StagePlacementScope.current());
+            }
             if (mobNbt != null) {
                 CompoundTag spawnNbt = games.brennan.dungeontrain.editor.FrozenMobs.thaw(mobNbt.copy());
                 spawnNbt.putString("id", picked.entityId().toString());

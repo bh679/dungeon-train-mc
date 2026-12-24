@@ -28,12 +28,28 @@ import java.util.List;
  * looks one block along its {@code facing} ({@link #apply(BlockState, BlockPos, int, long, int)}).
  * A cell in a lock group rolls with its group, like every other option.</p>
  *
- * <p>Sidecar: {@code "colours": ["white", "red"]}; NBT / wire: the int mask.</p>
+ * <p>A white cushion row ({@link VariantCushions}) uses the same record, and may also carry the two
+ * <b>stage</b> bits ({@link #STAGE_PRIMARY}, {@link #STAGE_SECONDARY}): the stage's accent and
+ * second accent, read at spawn. A bed never rolls a stage bit.</p>
+ *
+ * <p>Sidecar: {@code "colours": ["white", "red", "stage_primary"]}; NBT / wire: the int mask.</p>
  */
 public record VariantBedColours(int mask) {
 
-    /** Every colour bit. */
+    /** Every dye colour bit. */
     public static final int ALL_MASK = 0xFFFF;
+
+    /** Cushion rows only: the stage's accent colour. */
+    public static final int STAGE_PRIMARY = 1 << 16;
+
+    /** Cushion rows only: the stage's second accent colour. */
+    public static final int STAGE_SECONDARY = 1 << 17;
+
+    /** Both stage bits. */
+    public static final int STAGE_MASK = STAGE_PRIMARY | STAGE_SECONDARY;
+
+    /** Sidecar names of the stage bits, by stage index (0 accent, 1 second accent). */
+    static final List<String> STAGE_NAMES = List.of("stage_primary", "stage_secondary");
 
     /** Default: the captured white bed. */
     public static final VariantBedColours WHITE_ONLY = new VariantBedColours(bit(DyeColor.WHITE));
@@ -42,7 +58,7 @@ public record VariantBedColours(int mask) {
     private static final long BED_SEED_SALT = 0x7C1B5E3A94D2F086L;
 
     public VariantBedColours {
-        mask &= ALL_MASK;
+        mask &= ALL_MASK | STAGE_MASK;
         // At least one colour always stays on; an empty mask means the default.
         if (mask == 0) mask = 1 << DyeColor.WHITE.getId();
     }
@@ -66,7 +82,22 @@ public record VariantBedColours(int mask) {
         return (mask & bit(colour)) != 0;
     }
 
-    /** How many colours are enabled. */
+    /** The mask bit for stage colour {@code index} (0 accent, 1 second accent). */
+    public static int stageBit(int index) {
+        return index == 0 ? STAGE_PRIMARY : STAGE_SECONDARY;
+    }
+
+    /** True when stage colour {@code index} (0 accent, 1 second accent) is enabled. */
+    public boolean hasStage(int index) {
+        return (mask & stageBit(index)) != 0;
+    }
+
+    /** This with the stage bits dropped: what a bed row keeps. */
+    public VariantBedColours dyesOnly() {
+        return (mask & STAGE_MASK) == 0 ? this : new VariantBedColours(mask & ALL_MASK);
+    }
+
+    /** How many colours are enabled, stage colours included. */
     public int count() {
         return Integer.bitCount(mask);
     }
@@ -80,9 +111,15 @@ public record VariantBedColours(int mask) {
         return next == 0 ? this : new VariantBedColours(next);
     }
 
-    /** The enabled colours, in {@link DyeColor} id order. */
+    /** A copy with stage colour {@code index} switched; the last enabled colour stays on. */
+    public VariantBedColours toggledStage(int index) {
+        int next = mask ^ stageBit(index);
+        return next == 0 ? this : new VariantBedColours(next);
+    }
+
+    /** The enabled dye colours, in {@link DyeColor} id order (stage colours are not dyes). */
     public List<DyeColor> colours() {
-        List<DyeColor> out = new ArrayList<>(count());
+        List<DyeColor> out = new ArrayList<>();
         for (DyeColor c : DyeColor.values()) {
             if (has(c)) out.add(c);
         }
@@ -103,6 +140,7 @@ public record VariantBedColours(int mask) {
     public BlockState apply(BlockState state, long headKey, long worldSeed, int carriageIndex) {
         if (isDefault() || !isWhiteBed(state)) return state;
         List<DyeColor> pool = colours();
+        if (pool.isEmpty()) return state;
         DyeColor picked = pool.get(roll(headKey, worldSeed, carriageIndex, pool.size()));
         if (picked == DyeColor.WHITE) return state;
         return bedFor(picked).defaultBlockState()
@@ -152,6 +190,9 @@ public record VariantBedColours(int mask) {
     public List<String> names() {
         List<String> out = new ArrayList<>(count());
         for (DyeColor c : colours()) out.add(c.getSerializedName());
+        for (int i = 0; i < STAGE_NAMES.size(); i++) {
+            if (hasStage(i)) out.add(STAGE_NAMES.get(i));
+        }
         return out;
     }
 
@@ -161,7 +202,13 @@ public record VariantBedColours(int mask) {
         if (names == null || names.isEmpty()) return null;
         int m = 0;
         for (String n : names) {
-            DyeColor c = n == null ? null : DyeColor.byName(n.trim(), null);
+            String name = n == null ? "" : n.trim();
+            int stage = STAGE_NAMES.indexOf(name);
+            if (stage >= 0) {
+                m |= stageBit(stage);
+                continue;
+            }
+            DyeColor c = DyeColor.byName(name, null);
             if (c == null) return null;
             m |= bit(c);
         }
