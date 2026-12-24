@@ -76,6 +76,8 @@ public final class BlockVariantMenu {
         ENTRY_ACTIVE_MODE,
         /** Villager row's J / R / N job-mode pill, in the Grow slot. */
         ENTRY_VILLAGER_MODE,
+        /** Player mob row's Edit pill, in the Grow slot: opens the player mob screen for the row. */
+        ENTRY_PLAYER_MOB_EDIT,
         /** The four fence / wall / pane connect-mode segments, in {@code VariantConnect.Mode} order. */
         ENTRY_CONNECT_DEFAULT,
         ENTRY_CONNECT_AUTO,
@@ -361,6 +363,38 @@ public final class BlockVariantMenu {
      */
     public static boolean isSlimeRow(BlockVariantSyncPacket.Entry entry) {
         return entry.groupRef() <= 0 && games.brennan.dungeontrain.editor.VariantSlime.isSlime(entry.entityId());
+    }
+
+    /** True when {@code entry} is a player mob row: it shows the Edit pill in the Grow slot. */
+    public static boolean isPlayerMobRow(BlockVariantSyncPacket.Entry entry) {
+        return entry.groupRef() <= 0 && games.brennan.dungeontrain.editor.VariantPlayerMob.isPlayerMob(entry.entityId());
+    }
+
+    /** Names already read out of row data, by that data's text: the label is drawn every frame. */
+    private static final java.util.Map<String, java.util.Optional<String>> PLAYER_MOB_NAMES =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The name an edited player mob row carries, or {@code null} for an unnamed or unedited one. */
+    @org.jetbrains.annotations.Nullable
+    public static String playerMobName(BlockVariantSyncPacket.Entry entry) {
+        if (!isPlayerMobRow(entry) || entry.beNbt() == null) return null;
+        if (PLAYER_MOB_NAMES.size() > 256) PLAYER_MOB_NAMES.clear();
+        return PLAYER_MOB_NAMES.computeIfAbsent(entry.beNbt(), BlockVariantMenu::readPlayerMobName).orElse(null);
+    }
+
+    private static java.util.Optional<String> readPlayerMobName(String rowData) {
+        try {
+            String json = games.brennan.dungeontrain.editor.VariantPlayerMob.customNameJson(
+                net.minecraft.nbt.TagParser.parseTag(rowData));
+            net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+            if (json == null || level == null) return java.util.Optional.empty();
+            net.minecraft.network.chat.Component name =
+                net.minecraft.network.chat.Component.Serializer.fromJson(json, level.registryAccess());
+            String text = name == null ? "" : name.getString();
+            return text.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(text);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException | RuntimeException e) {
+            return java.util.Optional.empty();
+        }
     }
 
     /** True when {@code entry} is a villager mob row — it shows the J / R / N pill in the Grow slot. */

@@ -480,6 +480,10 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
             openLinkedContainer(player, level, plot, localPos, packet.entryIndex());
             return;
         }
+        if (packet.op() == BlockVariantEditPacket.Op.OPEN_PLAYER_MOB) {
+            openPlayerMob(player, level, plot, localPos, packet.entryIndex());
+            return;
+        }
 
         List<VariantState> current = plot.statesAt(localPos);
         boolean wasEmpty = (current == null);
@@ -590,8 +594,10 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                         actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.variant_cell_full", MAX_ENTRIES), ChatFormatting.YELLOW);
                         return;
                     }
+                    // Player mobs may repeat: each row is edited into its own mob afterwards.
+                    boolean mayRepeat = VariantPlayerMob.isPlayerMob(eid);
                     for (VariantState existing : mutated) {
-                        if (existing.isMob() && existing.entityId().equals(eid)
+                        if (!mayRepeat && existing.isMob() && existing.entityId().equals(eid)
                             && Objects.equals(existing.blockEntityNbt(), mobNbt)) {
                             actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.mob_variant_already_in_cell"), ChatFormatting.YELLOW);
                             return;
@@ -1011,6 +1017,18 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 if (next == entry.villager()) return;
                 mutated.set(idx, entry.withVillager(next));
                 VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
+                dirty = true;
+            }
+            case SAVE_PLAYER_MOB -> {
+                // The data comes from the server's own edit session, never from the packet.
+                CompoundTag data = PlayerMobRowEditSession.takePending(player);
+                if (data == null || wasEmpty) return;
+                int idx = packet.entryIndex();
+                if (idx < 0 || idx >= mutated.size()) return;
+                VariantState entry = mutated.get(idx);
+                if (!entry.isMob() || entry.isGroupRef() || !VariantPlayerMob.isPlayerMob(entry.entityId())) return;
+                if (Objects.equals(entry.blockEntityNbt(), data)) return;
+                mutated.set(idx, entry.withState(entry.state(), data));
                 dirty = true;
             }
             case BUMP_TRAPPED, SET_TRAPPED -> {
@@ -1648,6 +1666,24 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         CHILD_CELL.remove(player.getUUID());
         DungeonTrainNet.sendTo(player, BlockVariantSyncPacket.empty());
         ContainerContentsMenuController.openAt(player, plot, localPos, face, up);
+    }
+
+    /**
+     * OPEN_PLAYER_MOB: open the PlayerMob mod's screen on a stand-in of the row's mob. The block
+     * variant menu stays open underneath, so the save that follows the screen closing is
+     * authorised like any other edit of this cell.
+     */
+    private static void openPlayerMob(ServerPlayer player, ServerLevel level,
+                                      BlockVariantPlot plot, BlockPos localPos, int entryIndex) {
+        List<VariantState> current = plot.statesAt(localPos);
+        if (current == null || entryIndex < 0 || entryIndex >= current.size()) return;
+        VariantState row = current.get(entryIndex);
+        if (!row.isMob() || row.isGroupRef() || !VariantPlayerMob.isPlayerMob(row.entityId())) return;
+        BlockPos worldPos = plot.origin().offset(localPos);
+        if (!PlayerMobRowEditSession.open(player, level, plot.key(), localPos, entryIndex, worldPos, row)) {
+            actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.player_mob_edit_failed"),
+                ChatFormatting.YELLOW);
+        }
     }
 
     /**

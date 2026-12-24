@@ -176,7 +176,6 @@ class DungeonChestStoreTest {
             store.stage(player, "hard", holding(4, new ItemStack(Items.STICK), 0), registries);
             assertFalse(store.flush(player));
             assertFalse(store.flushRemovals(player, registries));
-            assertFalse(store.clearTest(player, registries));
             assertTrue(store.hasStaged(player));
         } finally {
             unlock(file);
@@ -315,22 +314,5 @@ class DungeonChestStoreTest {
         DungeonChestStore.Chest between = new DungeonChestStore(dir).load(player, "normal", registries);
         assertEquals(50, between.emeralds());
         assertEquals(2, between.sets());
-    }
-
-    @Test
-    void clearTestEmptiesOnlyTheTestChests(@TempDir Path dir) {
-        DungeonChestStore store = new DungeonChestStore(dir);
-        UUID player = UUID.randomUUID();
-        for (String profile : List.of("normal", "hard", "hard_freeplay", "perktest", "perktest_freeplay")) {
-            store.save(player, profile, chest(), registries);
-        }
-        store.stage(player, "perktest", chest(), registries);
-        assertTrue(store.clearTest(player, registries));
-        for (String profile : List.of("normal", "hard", "hard_freeplay")) {
-            assertChest(store.load(player, profile, registries));
-        }
-        assertTrue(isEmpty(store.load(player, "perktest", registries)));
-        assertTrue(isEmpty(store.load(player, "perktest_freeplay", registries)));
-        assertFalse(store.hasStaged(player));
     }
 }

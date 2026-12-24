@@ -1,7 +1,4 @@
 {
-  "gui.dungeontrain.live_copy.advancements": { "1": { "label": "how many advancements live play has", "examples": ["212"] }, "2": { "label": "how many the Test profile has", "examples": ["87"] } },
-  "gui.dungeontrain.live_copy.advancements_after": { "1": { "label": "how many the Test profile has now", "examples": ["87"] }, "2": { "label": "how many it has after copying", "examples": ["224"] } },
-  "gui.dungeontrain.live_copy.rehearse.advancements": { "1": { "label": "how many advancements live play has", "examples": ["212"] } },
   "gui.dungeontrain.dungeon_chest.set": { "1": { "label": "the set number, from 1 up", "examples": ["1", "2"] } },
   "gui.dungeontrain.dungeon_chest.unlock": { "1": { "label": "the number of the next set", "examples": ["2", "3"] } },
   "gui.dungeontrain.dungeon_chest.take_now": { "1": { "label": "how many emeralds taking the item now costs", "examples": ["20", "124"] } },

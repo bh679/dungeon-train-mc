@@ -107,6 +107,7 @@
     "LevelChunkLoadedAccessor",
     "LevelChunkPostProcessFluidMixin",
     "LevelChunkPostProcessTimingMixin",
+    "LightEngineStateRetryMixin",
     "EntityStorageUntouchedSkipMixin",
     "PortalForcerTouchMixin",
     "MinecraftServerSaveMixin",

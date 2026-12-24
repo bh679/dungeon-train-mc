@@ -170,12 +170,6 @@ neoForge {
             if (project.hasProperty('eventsUrl')) {
                 systemProperty 'dungeontrain.eventsUrl', project.property('eventsUrl').toString()
             }
-            // Launch-switch seam (trainperks/PerksLiveAnswer): answer for the relay, in a dev build only, e.g.
-            //   ./gradlew runClient -PperksLive=true
-            // No effect on perks since PerksLaunch.LAUNCHED is true: they are on either way.
-            if (project.hasProperty('perksLive')) {
-                systemProperty 'dungeontrain.perkslive', project.property('perksLive').toString()
-            }
             // Local-relay testing seam: point the dev client at a locally-run dp-relay instead of the
             // branch-routed dev/live cap, e.g.
             //   ./gradlew runClient -PrelayBaseUrl=http://127.0.0.1:3005/<CAP>

@@ -294,7 +294,7 @@ public final class BlockVariantMenuRaycast {
             && GrowthShapes.canGrow(parsed))
             || (concrete && BlockVariantMenu.growthSupported() && BlockVariantMenu.usesGrowSlot(entry, parsed))
             || BlockVariantMenu.isSlimeRow(entry) || BlockVariantMenu.isVillagerRow(entry)
-            || BlockVariantMenu.isWhiteCushionRow(entry);
+            || BlockVariantMenu.isPlayerMobRow(entry) || BlockVariantMenu.isWhiteCushionRow(entry);
         double growthCellR = armsCellL;
         double growthCellL = !growable ? growthCellR
             : growthCellR - (BlockVariantMenu.isVillagerRow(entry)
@@ -341,6 +341,9 @@ public final class BlockVariantMenuRaycast {
         if (growable && hitX >= growthCellL && hitX <= growthCellR) {
             if (BlockVariantMenu.isVillagerRow(entry)) {
                 return new BlockVariantMenu.Hit(BlockVariantMenu.CellKind.ENTRY_VILLAGER_MODE, idx);
+            }
+            if (BlockVariantMenu.isPlayerMobRow(entry)) {
+                return new BlockVariantMenu.Hit(BlockVariantMenu.CellKind.ENTRY_PLAYER_MOB_EDIT, idx);
             }
             return new BlockVariantMenu.Hit(BlockVariantMenu.CellKind.ENTRY_GROWTH, idx);
         }
