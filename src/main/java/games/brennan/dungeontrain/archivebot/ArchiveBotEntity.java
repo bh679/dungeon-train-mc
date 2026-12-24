@@ -377,7 +377,7 @@ public class ArchiveBotEntity extends PathfinderMob {
             giver = player.getUUID();
             faceTicks = FACE_TICKS;
         }
-        // Any perk apple is an offer, never eaten here: plain Cosmic Apples pay towards a perk reset, the rest are refused.
+        // Any perk apple is an offer, never eaten here: each pays towards a perk reset as the Cosmic Apples it is worth.
         if (isPerkApple(held)) {
             if (level().isClientSide) return InteractionResult.SUCCESS;
             if (player instanceof ServerPlayer sp) takeApples(sp, held);
@@ -471,7 +471,7 @@ public class ArchiveBotEntity extends PathfinderMob {
 
     private void takeApples(ServerPlayer player, ItemStack held) {
         if (!startHandover(player)) return;
-        if (held.is(PerkItems.COSMIC_APPLE.get()) && ArchiveBotBookEvents.onApples(player, this, held) > 0) received(player);
+        if (ArchiveBotBookEvents.onApples(player, this, held) > 0) received(player);
         else refuse();
     }
 

@@ -122,18 +122,18 @@ class ArchiveResetPriceTest {
     @Test
     void applesUnlockThenCountAndExtrasAreRefused() {
         ArchiveRecord fresh = ArchiveRecord.EMPTY;
-        assertEquals(0, ArchiveResetEvents.applesTaken(fresh, false, 120, 8), "nothing unlocked yet");
-        assertEquals(0, ArchiveResetEvents.applesTaken(fresh.withUnlock(ArchiveProgram.LIFE_STATS), false, 120, 8),
+        assertEquals(0, ArchiveResetEvents.applesTaken(fresh, false, 120, 8, 1), "nothing unlocked yet");
+        assertEquals(0, ArchiveResetEvents.applesTaken(fresh.withUnlock(ArchiveProgram.LIFE_STATS), false, 120, 8, 1),
             "My books comes first");
         ArchiveRecord life = fresh.withUnlock(ArchiveProgram.LIFE_STATS).withUnlock(ArchiveProgram.MY_STATS)
             .withUnlock(ArchiveProgram.LEADERBOARDS).withUnlock(ArchiveProgram.MY_BOOKS);
-        assertEquals(8, ArchiveResetEvents.applesTaken(life, false, 120, 8));
-        assertEquals(1, ArchiveResetEvents.applesTaken(life, false, 0, 8), "one apple unlocks it");
-        assertEquals(0, ArchiveResetEvents.applesTaken(life, true, 120, 8), "Free Play never pays");
+        assertEquals(8, ArchiveResetEvents.applesTaken(life, false, 120, 8, 1));
+        assertEquals(1, ArchiveResetEvents.applesTaken(life, false, 0, 8, 1), "one apple unlocks it");
+        assertEquals(0, ArchiveResetEvents.applesTaken(life, true, 120, 8, 1), "Free Play never pays");
         ArchiveRecord open = life.withUnlock(ArchiveProgram.RESET_PERKS)
             .withResetPrice(ArchiveResetPrice.NONE.withApples(8));
-        assertEquals(4, ArchiveResetEvents.applesTaken(open, false, 120, 8));
-        assertEquals(0, ArchiveResetEvents.applesTaken(open.withResetPrice(open.reset().withApples(4)), false, 120, 8));
+        assertEquals(4, ArchiveResetEvents.applesTaken(open, false, 120, 8, 1));
+        assertEquals(0, ArchiveResetEvents.applesTaken(open.withResetPrice(open.reset().withApples(4)), false, 120, 8, 1));
     }
 
     @Test
@@ -162,7 +162,7 @@ class ArchiveResetPriceTest {
         UUID id = UUID.randomUUID();
         ArchiveRecord paid = ArchiveStore.save(id,
             ArchiveRecord.EMPTY.withResetPrice(of(new Slot(TALLY, 1, 1)).withApples(4)));
-        ArchiveStore.save(id, paid.withResetPrice(paid.reset().withBooked()));
+        ArchiveStore.save(id, paid.withResetPrice(paid.reset().withBooked(40)));
         ArchiveResetPrice booked = new ArchiveResetPrice(1, 0, List.of(), true);
         assertEquals(booked, ArchiveStore.read(id).reset());
         ArchiveStore.save(id, paid);
@@ -178,7 +178,7 @@ class ArchiveResetPriceTest {
     void aBookedResetAsksForNothingUntilTheDeath() {
         ArchiveResetPrice paid = of(new Slot(TALLY, 1, 1)).withApples(4);
         assertTrue(paid.paid(40));
-        ArchiveResetPrice booked = paid.withBooked();
+        ArchiveResetPrice booked = paid.withBooked(40);
         assertTrue(booked.booked());
         assertFalse(booked.paid(40));
         assertEquals(0, booked.applesWanted(40));
@@ -205,5 +205,40 @@ class ArchiveResetPriceTest {
         ArchiveResetPrice plain = new ArchiveResetPrice(3, 0, List.of());
         assertSame(booked, booked.newerOf(plain));
         assertSame(booked, plain.newerOf(booked));
+    }
+
+    @Test
+    void applesOverThePriceAreKeptForTheNextReset() {
+        ArchiveResetPrice over = of(new Slot(TALLY, 1, 1)).withApples(3).withApples(5);
+        assertEquals(0, over.applesWanted(40));
+        assertTrue(over.paid(40));
+        assertEquals(1, over.applesWanted(90), "the extra covers a bigger price first");
+
+        ArchiveResetPrice booked = over.withBooked(40);
+        assertEquals(4, booked.apples(), "8 counted, 4 spent");
+        assertEquals(0, booked.applesWanted(40), "booked: nothing asked for");
+
+        ArchiveResetPrice after = booked.afterDeath();
+        assertEquals(4, after.apples());
+        assertEquals(0, after.applesWanted(40));
+        assertEquals(2, after.applesWanted(60));
+        assertFalse(after.paid(40), "the books are still owed");
+    }
+
+    @Test
+    void keptApplesSurviveAnOlderCopy() {
+        ArchiveResetPrice over = of(new Slot(TALLY, 1, 1)).withApples(8);
+        ArchiveResetPrice after = over.withBooked(40).afterDeath();
+        assertSame(after, after.newerOf(over));
+        assertSame(after, over.newerOf(after));
+        assertSame(after, after.newerOf(new ArchiveResetPrice(after.resets(), 0, List.of())), "a blank copy on a tie");
+    }
+
+    @Test
+    void anExactPaymentKeepsNothing() {
+        ArchiveResetPrice exact = of(new Slot(TALLY, 1, 1)).withApples(4);
+        assertEquals(0, exact.withBooked(40).apples());
+        assertEquals(0, exact.withBooked(40).afterDeath().apples());
+        assertEquals(0, exact.withBooked(400).apples(), "never below zero");
     }
 }
