@@ -939,11 +939,12 @@ public final class PortalCarriageBuilder {
     public static RoomRoll rollRoom(ServerLevel level, int pairKey,
                                     games.brennan.dungeontrain.template.GateContext gateCtx,
                                     boolean ownShelfBoost,
-                                    net.minecraft.server.level.ServerPlayer rider) {
+                                    PortalRoomParty party) {
         long seed = level.getSeed();
         // A group with visit rules (ordered steps, seen again, weight after the Xth visit) draws for
-        // the rider; every other group ignores the view and draws by weight as it always has.
-        java.util.function.ToIntFunction<String> visits = PortalRoomVisits.viewFor(rider, pairKey);
+        // everyone the room is rolled for; every other group ignores the view and draws by weight
+        // as it always has.
+        java.util.function.ToIntFunction<String> visits = PortalRoomVisits.viewFor(party, pairKey);
         // A visit-ruled roll does not survive a restart (it read the rider's visits), so a pair that
         // already stood one reads its room back rather than rolling again.
         String recalled = games.brennan.dungeontrain.world.DungeonTrainWorldData.get(level).visitRuledPick(pairKey);
@@ -987,14 +988,15 @@ public final class PortalCarriageBuilder {
                                                 PortalTwinRegion region,
                                                 games.brennan.dungeontrain.template.GateContext gateCtx,
                                                 boolean ownShelfBoost,
-                                                net.minecraft.server.level.ServerPlayer rider) {
-        RoomRoll roll = rollRoom(level, pairKey, gateCtx, ownShelfBoost, rider);
+                                                PortalRoomParty party) {
+        RoomRoll roll = rollRoom(level, pairKey, gateCtx, ownShelfBoost, party);
         PortalOwnShelves.Outcome picked = roll.picked();
         java.util.function.LongFunction<String> pickAt = roll.pickAt();
         // Landing on an author room is one outcome; which of them stands is decided by the parent's
         // split and what fits it. See PortalAuthorRooms.
         PortalAuthorRooms.Planned authorRoom = PortalAuthorRooms.plan(
-            level, pairKey, picked.roomName(), picked.pinnedToSelf(), gateCtx, rider, pickAt);
+            level, pairKey, picked.roomName(), picked.pinnedToSelf(), gateCtx,
+            party.lead(), party.kidSafe(), pickAt);
         String roomName = authorRoom != null ? authorRoom.roomName() : picked.roomName();
         PortalRoomSettings settings = authorRoom != null ? authorRoom.settings() : PortalRoomSettings.of(roomName);
         if (authorRoom == null && picked.pinnedToSelf()) {

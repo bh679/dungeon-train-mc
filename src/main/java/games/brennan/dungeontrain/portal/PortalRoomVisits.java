@@ -74,19 +74,31 @@ public final class PortalRoomVisits {
         return view(counts(rider), marks(rider), pairKey);
     }
 
+    /**
+     * {@link #viewFor(ServerPlayer, int)} for everyone a room is rolled for: each room's lowest
+     * count among them, so a group lands on the step its newest member is due. {@code null} for an
+     * empty party.
+     */
+    public static ToIntFunction<String> viewFor(PortalRoomParty party, int pairKey) {
+        java.util.List<ToIntFunction<String>> views = new java.util.ArrayList<>(party.riders().size());
+        for (ServerPlayer rider : party.riders()) views.add(viewFor(rider, pairKey));
+        return PortalRoomParty.lowestVisits(views);
+    }
+
     /** {@link #viewFor} over plain inputs. */
     static ToIntFunction<String> view(Map<String, Integer> stored, PortalRoomPairMarks marks, int pairKey) {
         Map<String, Integer> reserved = marks.reservedCountsExcept(pairKey);
         return room -> stored.getOrDefault(room, 0) + reserved.getOrDefault(room, 0);
     }
 
-    /** A pair's room is standing: remember a visit-ruled roll and reserve it for its rider. */
-    public static void onStamped(ServerLevel level, int pairKey, String room, ServerPlayer rider) {
+    /** A pair's room is standing: remember a visit-ruled roll and reserve it for everyone it was rolled for. */
+    public static void onStamped(ServerLevel level, int pairKey, String room, PortalRoomParty party) {
         if (!isRuled(room)) return;
         DungeonTrainWorldData.get(level).rememberVisitRuledPick(pairKey, room);
-        if (rider == null) return;
-        PortalRoomPairMarks current = marks(rider);
-        setMarks(rider, current.reserveUnlessCounted(pairKey, room), current);
+        for (ServerPlayer rider : party.riders()) {
+            PortalRoomPairMarks current = marks(rider);
+            setMarks(rider, current.reserveUnlessCounted(pairKey, room), current);
+        }
     }
 
     /** {@code player} was swapped into {@code pairKey}'s twin, which stands {@code room}. */

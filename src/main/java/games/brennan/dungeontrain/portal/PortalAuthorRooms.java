@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.portal;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.TrackVariantGroupStore;
-import games.brennan.dungeontrain.event.ContentModeMirror;
 import games.brennan.dungeontrain.net.relay.BookAuthorsClient;
 import games.brennan.dungeontrain.template.GateContext;
 import games.brennan.dungeontrain.track.variant.TrackKind;
@@ -75,11 +74,14 @@ public final class PortalAuthorRooms {
      * @param pinnedToSelf the own-books boost chose this pair as a library of the rider's own books
      * @param rider        the player the room is rolled for — whose self page and locale are read;
      *                     null fits without authors
+     * @param kidSafe      offer only authors with Kid safe books: somebody the room is rolled for
+     *                     is in Kid mode
      * @param pickAt       the seeded top-level pick at another index, for a pair whose author rooms
      *                     are every one gated out
      */
     public static Planned plan(ServerLevel level, int pairKey, String picked, boolean pinnedToSelf,
-                               GateContext gateCtx, ServerPlayer rider, LongFunction<String> pickAt) {
+                               GateContext gateCtx, ServerPlayer rider, boolean kidSafe,
+                               LongFunction<String> pickAt) {
         Optional<String> parentOpt = parentOf(picked);
         if (parentOpt.isEmpty()) return null;
         String parent = parentOpt.get();
@@ -91,7 +93,7 @@ public final class PortalAuthorRooms {
         if (TrackVariantRegistry.eligibleMembers(TrackKind.PORTAL_ROOM, parent, gateCtx).isEmpty()) {
             return redrawn(pairKey, parent, pickAt);
         }
-        PortalAuthorRoomPick.Choice choice = decide(level, pairKey, parent, pinnedToSelf, gateCtx, rider);
+        PortalAuthorRoomPick.Choice choice = decide(level, pairKey, parent, pinnedToSelf, gateCtx, rider, kidSafe);
         if (choice == null) return null;
 
         PortalRoomAuthorLocks.preLock(pairKey, rider, choice.share(), choice.author());
@@ -109,7 +111,7 @@ public final class PortalAuthorRooms {
      */
     public static PortalAuthorRoomPick.Choice decide(ServerLevel level, int pairKey, String parent,
                                                      boolean pinnedToSelf, GateContext gateCtx,
-                                                     ServerPlayer rider) {
+                                                     ServerPlayer rider, boolean kidSafe) {
         List<TrackVariantGroup.Member> members =
             TrackVariantRegistry.eligibleMembers(TrackKind.PORTAL_ROOM, parent, gateCtx);
         if (members.isEmpty()) return null;
@@ -121,12 +123,11 @@ public final class PortalAuthorRooms {
         PortalRoomBooks.Share share = PortalAuthorRoomPick.share(
             PortalRoomSettings.of(parent).books(), pairKey, pinnedToSelf);
         return PortalAuthorRoomPick.choose(
-            level.getSeed(), pairKey, share, candidates, authorsFor(rider), PortalRoomStatShelves.FULL_SET);
+            level.getSeed(), pairKey, share, candidates, authorsFor(rider, kidSafe), PortalRoomStatShelves.FULL_SET);
     }
 
     /** The cached author pages {@code rider} can offer — both empty with no rider. */
-    private static PortalAuthorRoomPick.Authors authorsFor(ServerPlayer rider) {
-        boolean kidSafe = rider != null && ContentModeMirror.isKid(rider);
+    private static PortalAuthorRoomPick.Authors authorsFor(ServerPlayer rider, boolean kidSafe) {
         return new PortalAuthorRoomPick.Authors() {
             @Override
             public List<BookAuthorsClient.Author> self() {
