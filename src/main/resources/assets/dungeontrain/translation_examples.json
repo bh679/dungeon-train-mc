@@ -437,6 +437,15 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.player_run": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.player_used": {
     "1": {
       "label": "the name of the player who went into Free Play",
@@ -453,7 +462,39 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.player_used_run": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    },
+    "2": {
+      "label": "the command or mod they used",
+      "examples": [
+        "/give",
+        "Effortless Building"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.player_switched": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    },
+    "2": {
+      "label": "the game mode they switched to",
+      "examples": [
+        "Creative Mode",
+        "Spectator Mode"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.player_switched_run": {
     "1": {
       "label": "the name of the player who went into Free Play",
       "examples": [
@@ -2527,6 +2568,15 @@
     }
   },
   "chat.dungeontrain.free_play.cause.server_command": {
+    "1": {
+      "label": "the command the server ran",
+      "examples": [
+        "/give",
+        "/effect"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.server_command_run": {
     "1": {
       "label": "the command the server ran",
       "examples": [
