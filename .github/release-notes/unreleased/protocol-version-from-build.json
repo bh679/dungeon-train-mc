@@ -1,6 +1,6 @@
 {
   "id": "protocol-version-from-build",
-  "version": "0.2771.0",
+  "version": "0.2772.0",
   "type": "ci",
   "tags": [
     "internal"
