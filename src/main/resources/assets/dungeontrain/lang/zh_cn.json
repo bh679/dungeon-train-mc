@@ -925,6 +925,7 @@
   "chat.dungeontrain.live_chat.prefix": "[直播]",
   "chat.dungeontrain.live_chat.connected": "直播聊天已连接。可在 %s 中关闭",
   "chat.dungeontrain.live_chat.path": "选项 / 地牢列车 / 直播 / 直播聊天",
+  "chat.dungeontrain.live_chat.wear_tv_tip": "把电视戴在头上，无论走到哪里都能留在直播聊天中。",
   "chat.dungeontrain.live_chat.restart.notice": "服务器正在重启。聊天和直播将在大约 %s 分钟后恢复",
   "chat.dungeontrain.live_chat.restart.local": "你的游戏基本不受影响。数据将保存在本地。",
   "chat.dungeontrain.live_chat.restart.countdown": "%s 秒后重启",

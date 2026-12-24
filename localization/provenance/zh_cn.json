@@ -925,6 +925,7 @@
   "chat.dungeontrain.live_chat.prefix": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "d69cd53abab2f407"},
   "chat.dungeontrain.live_chat.connected": {"author": "老本願", "reviewer": "老本願", "source_hash": "da0dad8483171090"},
   "chat.dungeontrain.live_chat.path": {"author": "老本願", "reviewer": "老本願", "source_hash": "256e58b8ac8d5eb4"},
+  "chat.dungeontrain.live_chat.wear_tv_tip": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "e208d5870840a4bd"},
   "chat.dungeontrain.live_chat.restart.notice": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "324abcae6ba09889"},
   "chat.dungeontrain.live_chat.restart.local": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6af3e596693b893b"},
   "chat.dungeontrain.live_chat.restart.countdown": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "e209d397653da00f"},
