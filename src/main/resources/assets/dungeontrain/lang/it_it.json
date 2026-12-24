@@ -7649,9 +7649,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Libro iniziale",
   "gui.dungeontrain.archive.reset.confirm": "Azzerare i vantaggi?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Tutti i vantaggi si bloccano. Riottieni tutti i %s punti progresso.",
+  "gui.dungeontrain.archive.reset.confirm.body": "I tuoi vantaggi si azzerano quando muori. In quel momento si bloccano tutti e riottieni tutti i %s punti progresso.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Azzera",
-  "gui.dungeontrain.archive.reset.done": "Vantaggi azzerati",
-  "gui.dungeontrain.archive.reset.done.body": "Puoi spendere di nuovo %s punti progresso.",
+  "gui.dungeontrain.archive.reset.done": "Azzeramento prenotato",
+  "gui.dungeontrain.archive.reset.done.body": "I tuoi vantaggi si azzerano quando muori.",
+  "gui.dungeontrain.archive.reset.booked": "Un azzeramento è prenotato. Avviene quando muori.",
   "gui.dungeontrain.archive.reads.untitled": "Libro della community"
 }

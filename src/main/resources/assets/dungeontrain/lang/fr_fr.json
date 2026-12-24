@@ -7649,9 +7649,10 @@
   "gui.dungeontrain.archive.reset.item.note": "A Note From Faulthurst",
   "gui.dungeontrain.archive.reset.item.start": "Livre de départ",
   "gui.dungeontrain.archive.reset.confirm": "Réinitialiser les atouts ?",
-  "gui.dungeontrain.archive.reset.confirm.body": "Tous les atouts se verrouillent. Tu récupères tes %s points de progrès.",
+  "gui.dungeontrain.archive.reset.confirm.body": "Tes atouts seront réinitialisés à ta mort. Ils se verrouillent tous à ce moment-là et tu récupères tes %s points de progrès.",
   "gui.dungeontrain.archive.reset.confirm.yes": "Réinitialiser",
-  "gui.dungeontrain.archive.reset.done": "Atouts réinitialisés",
-  "gui.dungeontrain.archive.reset.done.body": "Tu peux dépenser à nouveau %s points de progrès.",
+  "gui.dungeontrain.archive.reset.done": "Réinitialisation réservée",
+  "gui.dungeontrain.archive.reset.done.body": "Tes atouts seront réinitialisés à ta mort.",
+  "gui.dungeontrain.archive.reset.booked": "Une réinitialisation est réservée. Elle aura lieu à ta mort.",
   "gui.dungeontrain.archive.reads.untitled": "Livre de la communauté"
 }
