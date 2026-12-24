@@ -172,7 +172,13 @@ public record BlockVariantEditPacket(Op op, String variantId, BlockPos localPos,
                      // Right-click a row name holding a water bucket: the row's block holds water, or stops.
                      TOGGLE_WATERLOGGED,
                      // Villager row: delta = VariantVillager.Mode ordinal (Job / Random / Nitwit).
-                     SET_VILLAGER_MODE }
+                     SET_VILLAGER_MODE,
+                     // Player mob row (entryIndex): open the PlayerMob mod's screen on a stand-in of
+                     // the row's mob. Not an edit; the save follows when the screen closes.
+                     OPEN_PLAYER_MOB,
+                     // Player mob row (entryIndex): store what the just-closed screen left. The data
+                     // stays on the server (PlayerMobRowEditSession); a client sending this is a no-op.
+                     SAVE_PLAYER_MOB }
 
     /** Cap on {@link #stateString} over the wire — a {@code SET_SIGN_TEXT} token is the longest. */
     public static final int STRING_MAX = games.brennan.dungeontrain.editor.SignVariants.WIRE_MAX;

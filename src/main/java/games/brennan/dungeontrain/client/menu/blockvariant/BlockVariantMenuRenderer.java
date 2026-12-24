@@ -437,8 +437,9 @@ public final class BlockVariantMenuRenderer {
                 && BlockVariantMenu.usesGrowSlot(entry, parsed))
                 || BlockVariantMenu.isSlimeRow(entry);
             boolean villagerRow = BlockVariantMenu.isVillagerRow(entry);
+            boolean playerMobRow = BlockVariantMenu.isPlayerMobRow(entry);
             boolean growable = (parsed != null && concrete && BlockVariantMenu.growthSupported()
-                && GrowthShapes.canGrow(parsed)) || slotRow || villagerRow;
+                && GrowthShapes.canGrow(parsed)) || slotRow || villagerRow || playerMobRow;
             double growthCellR = armsCellL;
             double growthCellL = !growable ? growthCellR
                 : growthCellR - (villagerRow ? VILLAGER_MODE_CELL_WIDTH : GROWTH_CELL_WIDTH);
@@ -517,7 +518,9 @@ public final class BlockVariantMenuRenderer {
                         ? (nameHover ? 0xFF660000 : 0xFFFF5555)
                         : (nameHover ? 0xFF000000 : 0xFFE39DFF);
                 } else {
-                    label = base;
+                    // An edited player mob row reads by the name the author gave it.
+                    String mobName = BlockVariantMenu.playerMobName(entry);
+                    label = mobName == null ? base : MenuLang.t("common.name_value", base, mobName);
                     labelColour = nameHover ? 0xFF000000 : 0xFFE39DFF;
                 }
             } else if (linkedId != null) {
@@ -591,6 +594,9 @@ public final class BlockVariantMenuRenderer {
             // Grow pill (vines / ladders / bamboo / dripstone …)
             if (villagerRow) {
                 drawVillagerModeCell(ps, buffer, font, i, entry,
+                    growthCellL, growthCellR, rowBottom, rowTop, rowCY, hovered);
+            } else if (playerMobRow) {
+                drawPlayerMobEditCell(ps, buffer, font, i,
                     growthCellL, growthCellR, rowBottom, rowTop, rowCY, hovered);
             } else if (slotRow) {
                 drawSlotCell(ps, buffer, font, i, entry, parsed,
@@ -1192,6 +1198,17 @@ public final class BlockVariantMenuRenderer {
             case NITWIT -> MenuLang.t("block_variant.villager_nitwit");
         };
         drawCenteredText(ps, buffer, font, label, (cellL + cellR) / 2.0, rowCY, 0xFFFFFFFF);
+    }
+
+    /** Draw a player mob row's Edit pill in the Grow slot; a click opens the player mob screen. */
+    private static void drawPlayerMobEditCell(PoseStack ps, MultiBufferSource buffer, Font font,
+                                              int rowIndex, double cellL, double cellR,
+                                              double rowBottom, double rowTop, double rowCY,
+                                              BlockVariantMenu.Hit hovered) {
+        boolean hover = hovered.kind() == BlockVariantMenu.CellKind.ENTRY_PLAYER_MOB_EDIT && hovered.index() == rowIndex;
+        drawQuad(ps, buffer, cellL, rowBottom, cellR, rowTop, hover ? 0xC066AAFF : 0x8033679B);
+        drawCenteredText(ps, buffer, font, MenuLang.t("block_variant.player_mob_edit"),
+            (cellL + cellR) / 2.0, rowCY, 0xFFFFFFFF);
     }
 
     /**
