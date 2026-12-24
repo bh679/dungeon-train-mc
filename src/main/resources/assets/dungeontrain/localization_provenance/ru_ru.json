@@ -6762,6 +6762,7 @@
       "gui.dungeontrain.archive.reset.confirm.yes",
       "gui.dungeontrain.archive.reset.done",
       "gui.dungeontrain.archive.reset.done.body",
+      "gui.dungeontrain.archive.reset.booked",
       "gui.dungeontrain.archive.reads.untitled"
     ],
     "adventureitemnames": [
