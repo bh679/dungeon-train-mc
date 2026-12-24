@@ -133,7 +133,9 @@ So WATUT has to match on both sides: a server for modpack players must carry WAT
 Before any release that changes dependency declarations: a new or removed sibling mod, a raised
 `<mod>_min_version` floor, a Sable bump, or a NeoForge bump.
 
-Not wired into CI — it downloads a server install and takes minutes, whereas `build.yml`'s
+One boot is in CI: `build.yml`'s `server-boot` job installs the server pack and boots it on every PR
+(`scripts/serverpack/boot-check.sh`, see `docs/guides/server.md`). That is the positive case only,
+on the modpack's server-side set. The cases here are not wired into CI — they download a server install and take minutes, whereas `build.yml`'s
 `modpack-checks` job is deliberately fast and stdlib-only. The fast structural guards
 (`scripts/modpack/check-pins.py`, `check-relations.py`) run there instead; this is the slow,
 on-demand confirmation that the structure is actually true at runtime.
