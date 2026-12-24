@@ -2,9 +2,11 @@ package games.brennan.dungeontrain.world;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
 import games.brennan.dungeontrain.mixin.ChunkMapSaveInvoker;
 import games.brennan.dungeontrain.ship.Shipyard;
 import games.brennan.dungeontrain.ship.Shipyards;
+import games.brennan.dungeontrain.tribute.TributeChestMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -12,6 +14,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -26,13 +30,13 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
-import java.util.HashMap;
+import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Puts the blocks players have used on disk together with the player.
@@ -46,6 +50,10 @@ import java.util.stream.Collectors;
  * <p>Tracked: every block a player clicked that can hold something, and <b>every block of any kind they broke
  * or placed</b>, since it was last written, saved with its chunk. Nothing used means nothing is done. Items
  * lying on the ground and on mobs are not covered.</p>
+ *
+ * <p>A screen can go on changing its block with no click to mark it, so the block of a screen that is still
+ * open is looked at again by every save, and written when its chunk has something new
+ * ({@link OpenBlockScreens}).</p>
  *
  * <p><b>Plain blocks are tracked on purpose: do not narrow break and place to storage blocks to save work.</b>
  * A plain block and the item it is broken into or placed from are the same thing, once in the world and once
@@ -67,8 +75,8 @@ public final class WorldStorageSave {
 
     /** The blocks changed since they were last written, any player's. */
     private static final Set<GlobalPos> USED = new HashSet<>();
-    /** The storage block each player clicked last: its screen can still change it after a save. */
-    private static final Map<UUID, GlobalPos> LAST_CLICKED = new HashMap<>();
+    /** The block each open screen belongs to: the screen can still change it after a save. */
+    static final OpenBlockScreens SCREENS = new OpenBlockScreens();
 
     private WorldStorageSave() {}
 
@@ -76,37 +84,58 @@ public final class WorldStorageSave {
 
     /** Write every block used since it was last written. False when one did not reach disk. */
     public static boolean now(MinecraftServer server) {
-        if (USED.isEmpty()) return true;
+        if (USED.isEmpty() && SCREENS.isEmpty()) return true;
+        Set<GlobalPos> due = due(uuid -> menuOf(server, uuid), pos -> changed(server, pos));
+        if (due.isEmpty()) return true;
         long start = System.nanoTime();
-        Set<GlobalPos> due = Set.copyOf(USED);
         boolean ok = true;
         for (ServerLevel level : server.getAllLevels()) {
             List<BlockPos> here = due.stream().filter(p -> p.dimension() == level.dimension()).map(GlobalPos::pos).toList();
             if (!here.isEmpty()) ok &= write(level, here);
         }
-        if (ok) written(due, screensOpen(server));
+        if (ok) written(due);
         long ms = (System.nanoTime() - start) / 1_000_000L;
         if (ms >= SLOW_MS) LOGGER.info("[DungeonTrain] Storage save: {} used block(s) written in {} ms", due.size(), ms);
         return ok;
     }
 
     /**
-     * {@code due} reached disk: forget them, except the block of a player whose screen is still open. That
-     * screen can change the block again with no click to mark it, so it stays due until the screen closes.
+     * What a save running now writes: every used block, and the block of each open screen whose chunk
+     * {@code changed} since it was written. {@code showing} answers the screen a player has open.
      */
-    static void written(Set<GlobalPos> due, Set<UUID> screensOpen) {
-        USED.removeAll(due);
-        for (UUID player : screensOpen) {
-            GlobalPos open = LAST_CLICKED.get(player);
-            if (open != null) USED.add(open);
-        }
+    static Set<GlobalPos> due(Function<UUID, AbstractContainerMenu> showing, Predicate<GlobalPos> changed) {
+        Set<GlobalPos> due = new HashSet<>(USED);
+        due.addAll(SCREENS.due(showing, changed));
+        return Set.copyOf(due);
     }
 
-    private static Set<UUID> screensOpen(MinecraftServer server) {
-        return server.getPlayerList().getPlayers().stream()
-            .filter(player -> player.containerMenu != player.inventoryMenu)
-            .map(ServerPlayer::getUUID)
-            .collect(Collectors.toUnmodifiableSet());
+    /** {@code due} reached disk. The block of an open screen is looked at again by the next save. */
+    static void written(Set<GlobalPos> due) {
+        USED.removeAll(due);
+        SCREENS.waited(due);
+    }
+
+    @Nullable
+    private static AbstractContainerMenu menuOf(MinecraftServer server, UUID id) {
+        ServerPlayer player = server.getPlayerList().getPlayer(id);
+        return player == null ? null : player.containerMenu;
+    }
+
+    /** Whether a chunk {@code pos} is saved with holds something that is not written yet. */
+    private static boolean changed(MinecraftServer server, GlobalPos pos) {
+        ServerLevel level = server.getLevel(pos.dimension());
+        if (level == null) return false;
+        for (ChunkPos at : chunksOf(List.of(pos.pos()))) {
+            // One no longer loaded was written as it left.
+            LevelChunk chunk = level.getChunkSource().getChunkNow(at.x, at.z);
+            if (chunk != null && chunk.isUnsaved()) return true;
+        }
+        return false;
+    }
+
+    /** A chunk write was queued, by this class or by the game's own saves ({@code mixin.ChunkMapSaveQueuedMixin}). */
+    public static void chunkQueued(ServerLevel level, ChunkPos chunk) {
+        if (!SCREENS.isEmpty()) SCREENS.chunkQueued(level.dimension(), chunk);
     }
 
     private static boolean write(ServerLevel level, List<BlockPos> used) {
@@ -156,9 +185,15 @@ public final class WorldStorageSave {
         return out;
     }
 
-    /** The blocks the next save writes. */
+    /** The blocks the next save writes whatever their chunk looks like. */
     static Set<GlobalPos> tracked() {
         return Set.copyOf(USED);
+    }
+
+    /** The block {@code player}'s open screen belongs to, or null. */
+    @Nullable
+    static GlobalPos watched(UUID player) {
+        return SCREENS.tiedTo(player);
     }
 
     // ---- what players do ---------------------------------------------------------------------------
@@ -168,19 +203,45 @@ public final class WorldStorageSave {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (event.getLevel().getBlockEntity(event.getPos()) == null) return;
         GlobalPos pos = GlobalPos.of(event.getLevel().dimension(), event.getPos().immutable());
-        clicked(player.getUUID(), pos);
+        clicked(player.getUUID(), pos, player.server.getTickCount());
     }
 
-    static void clicked(UUID player, GlobalPos pos) {
-        LAST_CLICKED.put(player, pos);
+    static void clicked(UUID player, GlobalPos pos, int tick) {
+        SCREENS.clicked(player, pos, tick);
         USED.add(pos);
+    }
+
+    @SubscribeEvent
+    public static void onMenuOpened(PlayerContainerEvent.Open event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        AbstractContainerMenu menu = event.getContainer();
+        opened(player.getUUID(), menu, player.server.getTickCount(), keepsItemsElsewhere(menu, player.getEnderChestInventory()));
+    }
+
+    static void opened(UUID player, AbstractContainerMenu menu, int tick, boolean keepsItemsElsewhere) {
+        SCREENS.opened(player, menu, tick, keepsItemsElsewhere);
+    }
+
+    /**
+     * Whether {@code menu} shows a chest kept outside the world (a Dungeon Chest or its stash, a Tribute
+     * Chest, the Ender Chest): the block clicked to open it holds nothing, so it need not be watched. Any
+     * other screen is taken to change its block; wrongly watched costs a look, wrongly left out an item.
+     */
+    static boolean keepsItemsElsewhere(AbstractContainerMenu menu, Container enderChest) {
+        if (menu instanceof DungeonChestMenu || menu instanceof TributeChestMenu) return true;
+        // Not "every slot": other mods add slots of their own to a chest screen (a backpack's).
+        return menu.slots.stream().anyMatch(slot -> slot.container == enderChest);
     }
 
     /** What was moved since the screen opened, or since a save while it was open. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onMenuClosed(PlayerContainerEvent.Close event) {
-        GlobalPos pos = LAST_CLICKED.get(event.getEntity().getUUID());
-        if (pos != null) USED.add(pos);
+        closed(event.getEntity().getUUID());
+    }
+
+    /** The screen closed or the player left: its block is written once more, then no longer watched. */
+    static void closed(UUID player) {
+        USED.addAll(SCREENS.closed(player));
     }
 
     /** Any block, not only storage: see the class comment. */
@@ -199,14 +260,15 @@ public final class WorldStorageSave {
         if (level instanceof ServerLevel server) USED.add(GlobalPos.of(server.dimension(), pos.immutable()));
     }
 
-    @SubscribeEvent
+    /** Ahead of the saves a logout runs, so they take the block along. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_CLICKED.remove(event.getEntity().getUUID());
+        closed(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         USED.clear();
-        LAST_CLICKED.clear();
+        SCREENS.clear();
     }
 }
