@@ -160,6 +160,7 @@
     "ServerGamePacketListenerImplSignBookMixin",
     "ContainerClickGuardMixin",
     "ServerGamePacketListenerImplDifficultyMixin",
+    "ServerGamePacketListenerImplMoveGuardMixin",
     "DedicatedServerSettingsAccessor",
     "DifficultyCommandMixin",
     "SettingsInvoker",
