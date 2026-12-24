@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.archivebot.archive;
 
+import games.brennan.dungeonperks.perks.item.CosmicAppleItem;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.PerkBalances;
 import games.brennan.dungeonperks.perks.PerkPoints;
@@ -77,21 +78,29 @@ public final class ArchiveResetEvents {
     }
 
     /**
-     * How many of {@code held}, a stack of plain Cosmic Apples, a bot takes from {@code player}: what the price
-     * still wants, or one when it unlocks the program. 0 when the bot has no use for them.
+     * How many of {@code held}, a stack of perk apples each counting as {@code value} Cosmic Apples, a bot
+     * takes from {@code player}: just enough to cover what the price still wants, or one when it unlocks the
+     * program. The last one may count for more than is owed; the extra stays on the price. 0 when the bot has
+     * no use for them.
      */
-    static int applesTaken(ArchiveRecord record, boolean offRecord, int used, int held) {
-        if (offRecord || held <= 0) return 0;
+    static int applesTaken(ArchiveRecord record, boolean offRecord, int used, int held, int value) {
+        if (offRecord || held <= 0 || value <= 0) return 0;
         boolean open = record.programs().contains(ArchiveProgram.RESET_PERKS);
         boolean ready = ArchiveLadder.state(ArchiveProgram.RESET_PERKS, record.programs()) == ArchiveLadder.State.READY;
         if (!open && !ready) return 0;
         int wanted = record.reset().applesWanted(used);
-        return Math.min(held, open ? wanted : Math.max(1, wanted));
+        int owed = open ? wanted : Math.max(1, wanted);
+        return Math.min(held, (owed + value - 1) / value);
     }
 
     /** {@link #applesTaken} for {@code player} now. */
     static int applesTaken(ServerPlayer player, ArchiveRecord record, ItemStack held) {
-        return applesTaken(record, RunIntegrity.isOffRecord(player), used(player), held.getCount());
+        return applesTaken(record, RunIntegrity.isOffRecord(player), used(player), held.getCount(), appleValue(held));
+    }
+
+    /** How many Cosmic Apples one of {@code held} counts as: the points it gives. 0 for anything else. */
+    static int appleValue(ItemStack held) {
+        return held.getItem() instanceof CosmicAppleItem apple ? Math.max(0, apple.points()) : 0;
     }
 
     /** Cosmic Apples {@code player} still owes for a reset they can pay for; 0 when there is no such reset. */
@@ -112,7 +121,7 @@ public final class ArchiveResetEvents {
         ArchiveRecord record = ArchiveStore.read(player.getUUID());
         int used = used(player);
         if (!counts(player, record) || !record.reset().paid(used)) return false;
-        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().withBooked()));
+        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().withBooked(used)));
         PlayerBackupEvents.progressChanged(player);
         LOGGER.info("[DungeonTrain] Archive: {} booked a perk reset for {} Advancement Point(s)",
             player.getScoreboardName(), used);

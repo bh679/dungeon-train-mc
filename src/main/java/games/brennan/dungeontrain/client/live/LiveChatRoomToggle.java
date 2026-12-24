@@ -86,7 +86,8 @@ public final class LiveChatRoomToggle {
     }
 
     static boolean visible() {
-        return LiveChatRoom.showToggle(LiveChatBridge.connected(), LiveStatusPoller.current(),
+        // In by looking at a placed TV: that TV's stream is the room, there is nothing to pick.
+        return LiveTvLook.current() == null && LiveChatRoom.showToggle(LiveChatBridge.connected(), LiveStatusPoller.current(),
             LiveChatBridge.role(), HeadViewerPanes.choice());
     }
 
