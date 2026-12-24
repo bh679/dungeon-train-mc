@@ -199,7 +199,8 @@ public final class TributeRestoreEvents {
     private static void write(MinecraftServer server, ServerPlayer player, Task task) {
         List<Tag> holdings = holdings(player, task.who.key());
         TASKS.remove(player.getUUID());
-        TributeRoomStore.supplyIo(() -> TributeRoomRestore.apply(TributeRoomRestore.Disk.LIVE, task.files(), task.room, task.who.key(), holdings, System.currentTimeMillis()))
+        TributeRoomStore.supplyIo(() -> TributeRoomRestore.apply(TributeRoomRestore.Disk.LIVE, task.files(), task.room, task.who.key(),
+                task.offer.base(), holdings, System.currentTimeMillis()))
             .whenComplete((outcome, error) -> finish(task, outcome != null ? outcome : failed(error)));
     }
 
@@ -226,6 +227,11 @@ public final class TributeRestoreEvents {
             return;
         }
         RoomRestoreClient.applied(id, task.offer.id(), outcome.leftOut());
+        if (task.offer.base() != null) {
+            LOGGER.info("[DungeonTrain] tribute room restore {}: the {} room has the edit of save {}, nothing left out",
+                task.offer.id(), task.who.key(), task.offer.base().revision());
+            return;
+        }
         LOGGER.info("[DungeonTrain] tribute room restore {}: the {} room is back, {} item(s) they already had left out",
             task.offer.id(), task.who.key(), outcome.leftOut());
     }
