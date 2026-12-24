@@ -1,0 +1,15 @@
+{
+  "id": "live-eye-fix",
+  "version": "0.2787.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Live Eye fix",
+  "summary": "A small Live Eye fix.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
