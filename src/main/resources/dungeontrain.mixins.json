@@ -405,6 +405,7 @@
     "client.SubLevelSealCullMixin",
     "client.LivingEntityPlotLerpGuardMixin",
     "client.ClientPacketListenerFarTeleportMixin",
+    "client.ClientPacketListenerUnseenAttackerMixin",
     "client.SectionOcclusionGraphPortalSwapMixin",
     "client.SectionOcclusionGraphUnbuiltGuardMixin",
     "client.LevelRendererPortalSwapCompileMixin",
