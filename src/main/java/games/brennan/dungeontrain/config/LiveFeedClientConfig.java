@@ -37,6 +37,7 @@ public final class LiveFeedClientConfig {
     public static final ModConfigSpec.BooleanValue LIVE_MOMENT_BOOKS;
     public static final ModConfigSpec.BooleanValue TWITCH_SHOUTOUT_HINT;
     public static final ModConfigSpec.BooleanValue MIC_HINT;
+    public static final ModConfigSpec.BooleanValue WORN_TV_ONCE;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> STREAM_MUTED_NOTICE_SEEN;
     public static final ModConfigSpec.IntValue CAPTURE_WIDTH;
     public static final ModConfigSpec.IntValue CAPTURE_FPS;
@@ -146,6 +147,9 @@ public final class LiveFeedClientConfig {
         MIC_HINT = b
             .comment("When you go live with your microphone off (on a stream with sound), say in chat where to turn it on. Turned on mid-stream, the voice joins that stream.")
             .define("micHint", true);
+        WORN_TV_ONCE = b
+            .comment("Set once you have worn a TV on your head. Until then, a Live chat line sent while looking at a TV is followed by a tip to wear one. Managed automatically.")
+            .define("wornTvOnce", false);
         STREAM_MUTED_NOTICE_SEEN = b
             .comment("Music mods you asked not to be told about again: the title-screen notice that their music and lyrics stay off your Live Eye stream. It shows again when a new one is installed. Managed automatically; empty it to see the notice again.")
             .defineListAllowEmpty("streamMutedNoticeSeen", () -> java.util.List.<String>of(), () -> "", o -> o instanceof String);
@@ -431,6 +435,16 @@ public final class LiveFeedClientConfig {
         if (!loaded() || MIC_HINT.get() == value) return;
         MIC_HINT.set(value);
         MIC_HINT.save();
+    }
+
+    /** Whether this player has ever worn a TV on their head: the "wear a TV" tip ({@code LiveTvLook}) is then never shown. */
+    public static boolean wornTv() { return loaded() && WORN_TV_ONCE.get(); }
+
+    /** A TV is on the head: remembered for good. */
+    public static void markWornTv() {
+        if (!loaded() || WORN_TV_ONCE.get()) return;
+        WORN_TV_ONCE.set(true);
+        WORN_TV_ONCE.save();
     }
 
     /** The Discord live chat switch as set; {@code LiveChatBridge} still forces it off in Kid mode. */
