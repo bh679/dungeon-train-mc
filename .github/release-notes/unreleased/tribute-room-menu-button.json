@@ -1,0 +1,20 @@
+{
+  "id": "tribute-room-menu-button",
+  "version": "0.2799.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Tribute room button on the main menu",
+  "summary": "A chest button beside New World takes you straight to your tribute room, with no run to play first. It shows once you have a room and no run waiting to reboard.",
+  "highlights": [
+    "The room's TV shows your perks menu when you arrive this way",
+    "Walk out a tube to start a new run, or go back to the main menu"
+  ],
+  "pr": 3723,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
