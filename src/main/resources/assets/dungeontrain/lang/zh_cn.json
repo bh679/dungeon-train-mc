@@ -2723,6 +2723,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "在这里只能取回你本局放入的物品",
   "chat.dungeontrain.tribute_chest.deposit_only": "在这里只能放入物品",
   "chat.dungeontrain.tribute_chest.look_only": "在这里只能查看",
+  "chat.dungeontrain.kept_chest.unreadable": "无法读取这个箱子。请稍后再试。",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "持圆盾猪灵蛮兵刷怪蛋",
   "item.dungeontrain.knockback_slime.tooltip": "命中后消耗",
   "item.dungeontrain.random_book": "随机书",

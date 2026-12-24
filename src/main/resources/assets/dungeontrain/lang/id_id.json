@@ -2723,6 +2723,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "Dari sini kamu hanya bisa mengambil kembali barang yang kamu masukkan di permainan ini",
   "chat.dungeontrain.tribute_chest.deposit_only": "Dari sini kamu hanya bisa memasukkan barang",
   "chat.dungeontrain.tribute_chest.look_only": "Dari sini kamu hanya bisa melihat",
+  "chat.dungeontrain.kept_chest.unreadable": "Peti ini tidak bisa dibaca. Coba lagi sebentar lagi.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Telur Pemunculan Piglin Brute dengan Buckler",
   "item.dungeontrain.knockback_slime.tooltip": "Habis saat mengenai",
   "item.dungeontrain.random_book": "Buku Acak",

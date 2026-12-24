@@ -2825,6 +2825,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "Stąd możesz zabrać tylko to, co włożono podczas tego podejścia",
   "chat.dungeontrain.tribute_chest.deposit_only": "Stąd możesz tylko wkładać przedmioty",
   "chat.dungeontrain.tribute_chest.look_only": "Stąd możesz tylko patrzeć",
+  "chat.dungeontrain.kept_chest.unreadable": "Nie udało się odczytać tej skrzyni. Spróbuj ponownie za chwilę.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Jajo spawnujące brutalnego piglina z puklerzem",
   "item.dungeontrain.knockback_slime.tooltip": "Zużywa się przy trafieniu",
   "item.dungeontrain.random_book": "Losowa książka",

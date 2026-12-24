@@ -3337,6 +3337,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "From here you can only take back what you put in this run",
   "chat.dungeontrain.tribute_chest.deposit_only": "From here you can only put items in",
   "chat.dungeontrain.tribute_chest.look_only": "From here you can only look",
+  "chat.dungeontrain.kept_chest.unreadable": "Couldn't read this chest. Try again in a moment.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Piglin Brute with Buckler Spawn Egg",
   "item.dungeontrain.knockback_slime.tooltip": "Used up on hit",
   "item.dungeontrain.random_book": "Random Book",

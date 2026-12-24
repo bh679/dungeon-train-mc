@@ -2723,6 +2723,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "여기서는 이번 런에 넣은 아이템만 다시 꺼낼 수 있습니다",
   "chat.dungeontrain.tribute_chest.deposit_only": "여기서는 아이템을 넣기만 할 수 있습니다",
   "chat.dungeontrain.tribute_chest.look_only": "여기서는 보기만 할 수 있습니다",
+  "chat.dungeontrain.kept_chest.unreadable": "이 상자를 읽지 못했습니다. 잠시 후 다시 시도하세요.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "버클러를 든 피글린 야수 생성 알",
   "item.dungeontrain.knockback_slime.tooltip": "적중 시 소모됨",
   "item.dungeontrain.random_book": "무작위 책",

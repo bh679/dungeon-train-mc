@@ -50,6 +50,8 @@ public final class DungeonTrainClient {
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
+        // Off-thread, so the first Vista TV on screen does not pay for java.awt's start-up.
+        JavaImageWarmup.start();
         // Chat buttons that run a client action instead of a command (chat.ChatClick): nothing to
         // type, nothing for the server to see.
         LiveTakeoverOffer.registerClicks();

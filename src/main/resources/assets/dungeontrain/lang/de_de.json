@@ -2774,6 +2774,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "Von hier aus kannst du nur zurücknehmen, was du in diesem Durchlauf hineingelegt hast",
   "chat.dungeontrain.tribute_chest.deposit_only": "Von hier aus kannst du nur Gegenstände hineinlegen",
   "chat.dungeontrain.tribute_chest.look_only": "Von hier aus kannst du nur hineinsehen",
+  "chat.dungeontrain.kept_chest.unreadable": "Diese Truhe konnte nicht gelesen werden. Versuch es gleich noch einmal.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Spawn-Ei für Piglin-Barbar mit Buckler",
   "item.dungeontrain.knockback_slime.tooltip": "Wird beim Treffer verbraucht",
   "item.dungeontrain.random_book": "Zufälliges Buch",

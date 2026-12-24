@@ -3393,6 +3393,7 @@
   "chat.dungeontrain.tribute_chest.run_only": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "e8bf800742df8a15"},
   "chat.dungeontrain.tribute_chest.deposit_only": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "37937b65c9db8d0d"},
   "chat.dungeontrain.tribute_chest.look_only": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "47911725da0d7081"},
+  "chat.dungeontrain.kept_chest.unreadable": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "d5d503b20e085d1d"},
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "9e341f70d2d8ccc0"},
   "item.dungeontrain.knockback_slime.tooltip": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "8e452b714e8d74d1"},
   "item.dungeontrain.random_book": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "1cdd72cd89155c37"},

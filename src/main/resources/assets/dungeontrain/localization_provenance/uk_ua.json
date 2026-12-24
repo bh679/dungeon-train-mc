@@ -3283,6 +3283,7 @@
       "chat.dungeontrain.tribute_chest.run_only",
       "chat.dungeontrain.tribute_chest.deposit_only",
       "chat.dungeontrain.tribute_chest.look_only",
+      "chat.dungeontrain.kept_chest.unreadable",
       "item.dungeontrain.buckler_piglin_brute_spawn_egg",
       "item.dungeontrain.knockback_slime.tooltip",
       "item.dungeontrain.random_book",

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import games.brennan.dungeontrain.net.relay.RoomRestoreClient;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRestore.Refusal;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
@@ -121,7 +122,7 @@ final class TributeRoomRestoreTest {
         Disk disk = new Disk();
         disk.there = blob(ID, "hard", 1, 9);
         TributeRoomBlob room = blob(ID, "hard", 64, 3);
-        TributeRoomRestore.Outcome got = TributeRoomRestore.apply(disk, files(file(room)), room, "hard",
+        TributeRoomRestore.Outcome got = TributeRoomRestore.apply(disk, files(file(room)), room, "hard", null,
             List.of(TagParser.parseTag("{Items:[{id:\"minecraft:diamond\",count:60}]}")), NOW);
         assertNull(got.refusal());
         assertEquals(60, got.leftOut());
@@ -140,15 +141,48 @@ final class TributeRoomRestoreTest {
         Disk disk = new Disk();
         disk.there = before;
         disk.pictures = false;
-        assertEquals(Refusal.PICTURES_FAILED, TributeRoomRestore.apply(disk, files(file(room)), room, "hard", List.of(), NOW).refusal());
+        assertEquals(Refusal.PICTURES_FAILED, TributeRoomRestore.apply(disk, files(file(room)), room, "hard", null, List.of(), NOW).refusal());
         disk.pictures = true;
         disk.keeps = false;
-        assertEquals(Refusal.NOT_KEPT, TributeRoomRestore.apply(disk, files(file(room)), room, "hard", List.of(), NOW).refusal());
+        assertEquals(Refusal.NOT_KEPT, TributeRoomRestore.apply(disk, files(file(room)), room, "hard", null, List.of(), NOW).refusal());
         assertFalse(disk.done.contains("save"));
         disk.keeps = true;
         disk.writes = false;
-        assertEquals(Refusal.WRITE_FAILED, TributeRoomRestore.apply(disk, files(file(room)), room, "hard", List.of(), NOW).refusal());
+        assertEquals(Refusal.WRITE_FAILED, TributeRoomRestore.apply(disk, files(file(room)), room, "hard", null, List.of(), NOW).refusal());
         assertEquals(before, disk.there);
+    }
+
+    @Test
+    @DisplayName("an edit takes nothing out of the room, whatever they hold")
+    void edits() throws Exception {
+        Disk disk = new Disk();
+        disk.there = blob(ID, "hard", 64, 9);
+        TributeRoomBlob edit = blob(ID, "hard", 63, 9);
+        TributeRoomRestore.Outcome got = TributeRoomRestore.apply(disk, files(file(edit)), edit, "hard", new RoomRestoreClient.Base(9, 5L),
+            List.of(TagParser.parseTag("{Items:[{id:\"minecraft:diamond\",count:60}]}")), NOW);
+        assertNull(got.refusal());
+        assertEquals(0, got.leftOut());
+        assertEquals(List.of("picture", "aside", "save"), disk.done);
+        assertEquals(snapshot(9, 63), disk.there.snapshot());
+        assertEquals(10, disk.there.revision());
+    }
+
+    @Test
+    @DisplayName("an edit of any save but the one here changes nothing")
+    void editOfAnotherSave() throws Exception {
+        TributeRoomBlob edit = blob(ID, "hard", 63, 9);
+        for (RoomRestoreClient.Base base : List.of(new RoomRestoreClient.Base(8, 5L), new RoomRestoreClient.Base(10, 5L), new RoomRestoreClient.Base(9, 6L))) {
+            Disk disk = new Disk();
+            TributeRoomBlob before = blob(ID, "hard", 64, 9);
+            disk.there = before;
+            assertEquals(Refusal.CHANGED, TributeRoomRestore.apply(disk, files(file(edit)), edit, "hard", base, List.of(), NOW).refusal());
+            assertEquals(List.of(), disk.done);
+            assertEquals(before, disk.there);
+        }
+        Disk none = new Disk();
+        assertEquals(Refusal.CHANGED, TributeRoomRestore.apply(none, files(file(edit)), edit, "hard", new RoomRestoreClient.Base(9, 5L), List.of(), NOW).refusal(), "no room here");
+        assertEquals(List.of(), none.done);
+        assertEquals("changed", Refusal.CHANGED.code());
     }
 
     @Test

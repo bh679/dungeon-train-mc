@@ -2774,6 +2774,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "Desde aquí solo puedes recuperar lo que hayas metido en esta partida",
   "chat.dungeontrain.tribute_chest.deposit_only": "Desde aquí solo puedes meter objetos",
   "chat.dungeontrain.tribute_chest.look_only": "Desde aquí solo puedes mirar",
+  "chat.dungeontrain.kept_chest.unreadable": "No se ha podido leer este cofre. Inténtalo de nuevo en un momento.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Huevo generador de piglin bruto con rodela",
   "item.dungeontrain.knockback_slime.tooltip": "Se gasta al golpear",
   "item.dungeontrain.random_book": "Libro aleatorio",

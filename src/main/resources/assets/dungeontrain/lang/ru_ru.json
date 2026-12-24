@@ -2830,6 +2830,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "Отсюда можно забрать только то, что вы положили в этом забеге",
   "chat.dungeontrain.tribute_chest.deposit_only": "Отсюда можно только класть предметы",
   "chat.dungeontrain.tribute_chest.look_only": "Отсюда можно только смотреть",
+  "chat.dungeontrain.kept_chest.unreadable": "Не удалось прочитать этот сундук. Попробуйте ещё раз через минуту.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Яйцо призыва пиглина-громилы с баклером",
   "item.dungeontrain.knockback_slime.tooltip": "Расходуется при ударе",
   "item.dungeontrain.random_book": "Случайная книга",

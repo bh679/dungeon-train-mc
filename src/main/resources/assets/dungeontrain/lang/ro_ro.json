@@ -3393,6 +3393,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "De aici poți lua înapoi doar ce ai pus în tura aceasta",
   "chat.dungeontrain.tribute_chest.deposit_only": "De aici poți doar să pui obiecte",
   "chat.dungeontrain.tribute_chest.look_only": "De aici poți doar să privești",
+  "chat.dungeontrain.kept_chest.unreadable": "Acest cufăr nu a putut fi citit. Încearcă din nou peste o clipă.",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "Ou de generare piglin brut cu scut mic",
   "item.dungeontrain.knockback_slime.tooltip": "Se consumă la lovire",
   "item.dungeontrain.random_book": "Carte aleatorie",
