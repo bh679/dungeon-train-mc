@@ -83,7 +83,7 @@ public final class DeathDetailReporter {
     public static void report(ServerPlayer player, DeathStatsPacket packet, Feats feats,
                               boolean freePlay) {
         try {
-            if (!DungeonTrainConfig.isWorldInfoToRelay()) {
+            if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) {
                 return;
             }
             String uuid = player.getUUID().toString().replace("-", "");

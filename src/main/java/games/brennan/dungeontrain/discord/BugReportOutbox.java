@@ -407,7 +407,7 @@ public final class BugReportOutbox {
             HANDED.remove(e.id());
         }
         ServerPlayer player = server.getPlayerList().getPlayer(e.playerUuid());
-        if (player == null || !BugReportSink.networkAllowed(server)) {
+        if (player == null || !games.brennan.dungeontrain.event.UploadConsent.allowed(player)) {
             synchronized (BugReportOutbox.class) {
                 IN_FLIGHT.remove(e.id());
             }

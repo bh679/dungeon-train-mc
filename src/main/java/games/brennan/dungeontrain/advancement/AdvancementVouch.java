@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.advancement;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.ProfileIntegrity;
-import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.relay.AdvancementVouchClient;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import net.minecraft.resources.ResourceLocation;
@@ -35,7 +34,8 @@ public final class AdvancementVouch {
 
     /** Server thread, at login once the profile is loaded. Cheap when nothing is held on trust. */
     public static void onLogin(ServerPlayer player) {
-        if (!DungeonTrainConfig.isWorldInfoToRelay()) return;
+        // Login comes before the client's internet answer: the consent sync calls this again then.
+        if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) return;
         UUID uuid = player.getUUID();
         if (ProfileIntegrity.isTainted(uuid)) return;
         String partition = AdvancementProfiles.currentKey(player);

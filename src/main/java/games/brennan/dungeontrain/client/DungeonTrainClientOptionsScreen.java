@@ -944,16 +944,22 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // confirming the card turns the internet connection on, which every online feature also
             // needs. The card's answer writes the mode and syncs it to the server (DungeonTrain's
             // ConsentChoice); coming back rebuilds this screen (openChild), so this row redraws.
-            case CONTENT_MODE -> Setting.of(
-                    Button.builder(contentModeLabel(ClientDisplayConfig.getContentMode()), b -> {
-                                // The card can turn the connection and Developer chat on or off, so the
-                                // Account tab's last answer (e.g. "needs the internet connection") is
-                                // stale once it closes: forget it then, and the tab asks again.
-                                DungeonTrain.markConsentCardReopened();
-                                openChild(new NetworkConsentScreen(this), this::forgetAccount);
-                            })
-                            .bounds(0, 0, CONTROL_W, ROW_H).build(),
-                    key + ".tip");
+            //
+            // While other players are in this player's own world the row is locked: they joined a world
+            // in this mode with this internet answer (the join handshake), and the card changes both.
+            case CONTENT_MODE -> {
+                Button mode = Button.builder(contentModeLabel(ClientDisplayConfig.getContentMode()), b -> {
+                            // The card can turn the connection and Developer chat on or off, so the
+                            // Account tab's last answer (e.g. "needs the internet connection") is
+                            // stale once it closes: forget it then, and the tab asks again.
+                            DungeonTrain.markConsentCardReopened();
+                            openChild(new NetworkConsentScreen(this), this::forgetAccount);
+                        })
+                        .bounds(0, 0, CONTROL_W, ROW_H).build();
+                boolean guests = hostingGuests();
+                mode.active = !guests;
+                yield Setting.of(mode, guests ? key + ".locked" : key + ".tip");
+            }
 
             // The consent card's Livestreaming switch, findable again — the card's footnote promises
             // "change anytime in options".
@@ -1858,6 +1864,12 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private static Component customContentLabel(CustomContentPreference preference) {
         return Component.translatable("gui.dungeontrain.options.custom_content."
                 + preference.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** True while this player hosts a world that other players are in. */
+    private static boolean hostingGuests() {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        return server != null && server.getPlayerCount() > 1;
     }
 
     /** Localized name for a content mode — same keys the first-launch consent card's question uses. */

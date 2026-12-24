@@ -284,6 +284,7 @@
     "client.AlbumScreenCreditMixin",
     "client.StashScreenWhileDeadMixin",
     "client.AlbumScreenPageAccessor",
+    "client.ClientCommonListenerServerDataAccessor",
     "client.LevelChunkModelDataMixin",
     "client.MinecraftEmergencyCrashMixin",
     "client.ExposureClientInitOnceMixin",
