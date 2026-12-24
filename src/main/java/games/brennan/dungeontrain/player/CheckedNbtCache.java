@@ -5,6 +5,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -54,7 +55,19 @@ public final class CheckedNbtCache {
 
     private final Map<Path, Held> held = new ConcurrentHashMap<>();
 
-    /** What {@code file} holds now, not to be edited; an empty tag when there is no file. */
+    /** {@code file} was read, and what it holds is not a tag: the file is damaged, not merely out of reach. */
+    public static final class DamagedNbtException extends IOException {
+        DamagedNbtException(Path file, Throwable cause) {
+            super("damaged NBT file " + file + ": " + cause, cause);
+        }
+    }
+
+    /**
+     * What {@code file} holds now, not to be edited; an empty tag when there is no file.
+     *
+     * @throws DamagedNbtException when the file was read whole and does not parse
+     * @throws IOException         when it could not be read at all (locked, no permission): it may be fine
+     */
     public CompoundTag read(Path file) throws IOException {
         Stamp stamp = Stamp.of(file);
         if (stamp == null) {
@@ -65,9 +78,18 @@ public final class CheckedNbtCache {
         if (known != null && known.stamp().equals(stamp)) return known.root();
         held.remove(file);
         long now = System.currentTimeMillis();
-        CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+        CompoundTag root = parse(file, Files.readAllBytes(file));
         if (stamp.settled(now) && Objects.equals(stamp, Stamp.of(file))) held.put(file, new Held(stamp, root));
         return root;
+    }
+
+    /** The bytes are in hand, so whatever goes wrong from here is the file's contents. */
+    private static CompoundTag parse(Path file, byte[] bytes) throws DamagedNbtException {
+        try {
+            return NbtIo.readCompressed(new ByteArrayInputStream(bytes), NbtAccounter.unlimitedHeap());
+        } catch (IOException | RuntimeException e) {
+            throw new DamagedNbtException(file, e);
+        }
     }
 
     /**

@@ -176,4 +176,41 @@ final class TickPhaseClockTest {
         clock.end();
         assertEquals(0.0, clock.drainWindow(level).totalMs(), 1e-9);
     }
+
+    /** One tick with a second level: 6 ms of it, 4 ms inside a nested physics step. */
+    private void tickWithOther(Object other) {
+        clock.start();
+        clock.enter(level);
+        ms(2);
+        clock.exit();
+        clock.enter(other);
+        ms(1);
+        Phase outer = clock.pushPhase(Phase.PHYS);
+        ms(4);
+        clock.popPhase(outer);
+        ms(1);
+        clock.exit();
+        clock.end();
+    }
+
+    @Test
+    @DisplayName("other levels: whole tick and physics, without touching their own window")
+    void drainOthers() {
+        Object other = new Object();
+        tickWithOther(other);
+        tickWithOther(other);
+
+        java.util.List<TickPhaseClock.OtherLevel> others = clock.drainOtherLevels(level);
+        assertEquals(1, others.size(), "the asking level is left out");
+        assertEquals(other, others.get(0).level());
+        assertEquals(12_000_000L, others.get(0).totalNanos());
+        assertEquals(8_000_000L, others.get(0).physNanos());
+
+        assertEquals(4.0, clock.drainWindow(other).levelMs(Phase.PHYS), 1e-9, "its own window is still whole");
+
+        tickWithOther(other);
+        others = clock.drainOtherLevels(level);
+        assertEquals(6_000_000L, others.get(0).totalNanos(), "second call covers only the ticks since the first");
+        assertEquals(4_000_000L, others.get(0).physNanos());
+    }
 }
