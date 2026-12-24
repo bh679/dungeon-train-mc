@@ -113,6 +113,19 @@ public final class LiveFeedClient {
         return new Outputs(paused(o, "twitch"), paused(o, "youtube"), paused(o, "kick"), paused(o, "restream"));
     }
 
+    /**
+     * Whether a presign reply says this stream is on TikTok right now ({@code outputs.tiktok == "live"}, relay
+     * tiktok-live.js). TikTok is not fed by the relay: the relay says "live" only while TikTok itself reports the
+     * broadcast and the page that feeds it reports this very stream. Anything else, an older relay included, is
+     * false, so a player is never told they are on TikTok on a guess.
+     */
+    public static boolean parseTikTokLive(Result r) {
+        if (!r.ok() || !r.body().has("outputs") || !r.body().get("outputs").isJsonObject()) return false;
+        JsonObject o = r.body().getAsJsonObject("outputs");
+        return o.has("tiktok") && o.get("tiktok").isJsonPrimitive() && o.getAsJsonPrimitive("tiktok").isString()
+            && "live".equals(o.get("tiktok").getAsString());
+    }
+
     private static boolean paused(JsonObject o, String key) {
         return o.has(key) && o.get(key).isJsonPrimitive() && o.getAsJsonPrimitive(key).isString()
             && "paused".equals(o.get(key).getAsString());

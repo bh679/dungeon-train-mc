@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Puts the blocks players have used on disk together with the player.
@@ -83,33 +84,66 @@ public final class WorldStorageSave {
             List<BlockPos> here = due.stream().filter(p -> p.dimension() == level.dimension()).map(GlobalPos::pos).toList();
             if (!here.isEmpty()) ok &= write(level, here);
         }
-        if (ok) USED.removeAll(due);
+        if (ok) written(due, screensOpen(server));
         long ms = (System.nanoTime() - start) / 1_000_000L;
         if (ms >= SLOW_MS) LOGGER.info("[DungeonTrain] Storage save: {} used block(s) written in {} ms", due.size(), ms);
         return ok;
+    }
+
+    /**
+     * {@code due} reached disk: forget them, except the block of a player whose screen is still open. That
+     * screen can change the block again with no click to mark it, so it stays due until the screen closes.
+     */
+    static void written(Set<GlobalPos> due, Set<UUID> screensOpen) {
+        USED.removeAll(due);
+        for (UUID player : screensOpen) {
+            GlobalPos open = LAST_CLICKED.get(player);
+            if (open != null) USED.add(open);
+        }
+    }
+
+    private static Set<UUID> screensOpen(MinecraftServer server) {
+        return server.getPlayerList().getPlayers().stream()
+            .filter(player -> player.containerMenu != player.inventoryMenu)
+            .map(ServerPlayer::getUUID)
+            .collect(Collectors.toUnmodifiableSet());
     }
 
     private static boolean write(ServerLevel level, List<BlockPos> used) {
         try {
             Shipyard ships = Shipyards.of(level);
             List<BlockPos> ground = used.stream().filter(pos -> !ships.isInShip(pos)).toList();
-            if (!ground.isEmpty()) writeChunks(level, ground);
-            return true;
+            return ground.isEmpty() || writeChunks(level, ground);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Couldn't write used blocks in {}", level.dimension().location(), e);
             return false;
         }
     }
 
-    private static void writeChunks(ServerLevel level, List<BlockPos> blocks) {
+    private static boolean writeChunks(ServerLevel level, List<BlockPos> blocks) {
         ChunkMap map = level.getChunkSource().chunkMap;
+        boolean ok = true;
         // One no longer loaded was written as it left.
         for (ChunkPos pos : chunksOf(blocks)) {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
-            if (chunk != null) ((ChunkMapSaveInvoker) map).dungeontrain$save(chunk);
+            if (chunk == null) continue;
+            boolean unsaved = chunk.isUnsaved();
+            boolean queued = ((ChunkMapSaveInvoker) map).dungeontrain$save(chunk);
+            if (failed(unsaved, queued)) {
+                // Vanilla took the mark off before it failed: put it back, or nothing tries again.
+                chunk.setUnsaved(true);
+                LOGGER.warn("[DungeonTrain] Couldn't save chunk {} in {}", pos, level.dimension().location());
+                ok = false;
+            }
         }
         // The save only queues: wait until the bytes have left the game.
         if (map.chunkScanner() instanceof IOWorker worker) worker.synchronize(false).join();
+        return ok;
+    }
+
+    /** Vanilla's save answers false for a chunk with nothing to write and for one it could not write. Pure. */
+    static boolean failed(boolean wasUnsaved, boolean queued) {
+        return wasUnsaved && !queued;
     }
 
     /** The chunks {@code blocks} are in, and those a double chest's other half may be in. Pure. */
@@ -134,7 +168,11 @@ public final class WorldStorageSave {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (event.getLevel().getBlockEntity(event.getPos()) == null) return;
         GlobalPos pos = GlobalPos.of(event.getLevel().dimension(), event.getPos().immutable());
-        LAST_CLICKED.put(player.getUUID(), pos);
+        clicked(player.getUUID(), pos);
+    }
+
+    static void clicked(UUID player, GlobalPos pos) {
+        LAST_CLICKED.put(player, pos);
         USED.add(pos);
     }
 

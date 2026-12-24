@@ -80,7 +80,7 @@ previous line.
 | `dim` | dimension |
 | `avgTickMs` | server's mean tick time (vanilla's 100-tick average, all dimensions) |
 | `carriages` / `near` / `trains` | resident carriages, carriages near a player, trains |
-| `physMs` | mean native Rapier step per tick over the window (`PhysicsStepTimer`) |
+| `physMs` | mean native Rapier step per tick over the window (`PhysicsStepTimer`), **every dimension together**: Sable steps each level every tick, empty or not. The train level's own step is `physMs` minus `otherDimsPhysMs`, or `phys` on `[mspt.phases]` |
 | `substeps` | Sable substeps this window ran with (`PhysicsSubstepTuner`). Up to v0.2470 it was the setting for the *next* window, so in older logs the window a switch landed in is mislabelled |
 | `blockChanges` | carriage-block edits that hit the voxel collider in the window |
 | `activeTracked` / `activeEntity` / `activeSettling` / `frozen` | why resident carriages are stepped, and how many are parked (`PhysicsFreezeController`, 0.1003.1+) |
@@ -101,6 +101,10 @@ previous line.
 | `evMs` | every mod's `LevelTickEvent` Pre + Post handlers for this level, DT's included (`[stuck.timing]` splits DT's own) |
 | `otherDimsMs` | every other level's tick, events included (NeoForge's per-level ring) |
 | `restMs` | `tickMs` minus every phase and `otherDimsMs`. The phases partition the tick, so this is near 0; a large value means a timing probe did not apply (another mod displaced it) or the timers are off (`/dungeontrain debug ticktimers off`) |
+| `physCpuMs` | CPU the server thread itself used inside all native steps, mean ms per tick. Sable's step hands its work to a rayon worker pool (one thread per logical core) and waits, so `physMs` far above this means the step was **waiting for CPU**, not doing more work. On Windows the thread CPU clock moves in 15.6 ms steps: read it over the window, never per step. 0 where the JVM cannot read it |
+| `physSteps` / `physMaxMs` | native steps in the window, all dimensions (280 = overworld at 1 substep plus three other dimensions at 2), and the longest single one |
+| `otherDimsPhysMs` | the part of `otherDimsMs` that is the other dimensions' Sable step. Their scenes are empty, so this is a gauge of how long a step waits: under 1 ms healthy, 2 ms or more means the machine is short of CPU |
+| `procCores` / `sysLoad` / `cores` | CPU seconds the game used per second, the whole machine's load from 0 to 1, and logical cores (`CpuLoadSampler`). `sysLoad` near 1 with a low `procCores` = another program holds the cores; both high = the game's own threads do. -1 where the JVM cannot read them |
 
 ### `[mspt.phases]`
 
@@ -132,10 +136,12 @@ Every value is mean ms per tick over the window, and together they add up to `ti
 | `spTries` / `spLookups` | natural spawning over the **whole window** (totals, not per tick): categories tried at a position; spawn lists looked up |
 | `spTriesSealed` / `spLookupsSealed` | the share of those whose start is in the empty basement under the bedrock (`PortalTwinSpace`), where every natural spawn is refused. `SealedSpawnStarts` ends those tries at once, so `spLookupsSealed` reads 0 unless `/dungeontrain debug sealedspawns off` |
 | `spTriesMonster` / `spLookupsMonster` | the share of those for monsters, the category `ambientMonsterCap` limits |
+| `spVetoed` | spawn-list lookups a band emptied or trimmed before any mob was picked (`BandSpawnListGate`). In a band this should be high and `spBuilt` near `spAdded`; `/dungeontrain debug band-spawn-gate off` puts the refusals back at the late guards (`spRefBand`) to compare |
 | `spBuilt` / `spAdded` / `spRefused` | mobs built; those that joined the level; those built and then refused by a guard |
 | `spRefDensity` / `spRefTrain` / `spRefBasement` / `spRefPortal` / `spRefBand` | refusals by guard. Two guards can refuse one mob, so these can exceed `spRefused` |
 | `spMonsters` / `spChunks` | non-persistent monsters counted against vanilla's cap on the last tick, and the chunks that size it (the cap is 70 x `spChunks` / 289) |
 | `spNear` | most ambient monsters within 96 blocks of any one player (`AmbientDensity`), the number `ambientMonsterCap` limits; 0 when that cap is off |
+| `dims` | every other dimension as `name:tickMs/physMs`, comma separated: its whole tick and the Sable step inside it (`analyze.parse_dims`). `none` with a single level |
 
 The `ct*` parts add up to `chunkTick` and, like `entPlayers`, are **not** added to `tickMs` again.
 `/dungeontrain debug ticktimers all` writes this line every window, slow or not, for measuring a
