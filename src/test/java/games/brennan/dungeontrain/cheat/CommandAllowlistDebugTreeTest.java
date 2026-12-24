@@ -34,12 +34,12 @@ class CommandAllowlistDebugTreeTest {
      * belongs in the allowlist instead.
      */
     private static final Set<String> SERVER_DT_DEBUG_TAINTING = Set.of(
-        "apples seed", "archive-bots interact", "archive-bots spawn", "band-earlyout off", "band-earlyout on", "biome-memo off", "biome-memo on", "brokers lineup",
+        "apples seed", "archive-bots interact", "archive-bots spawn", "band-earlyout off", "band-earlyout on", "band-spawn-gate off", "band-spawn-gate on", "biome-memo off", "biome-memo on", "brokers lineup",
         "brokers pack close", "brokers pack open", "carriage-id back", "carriage-id rebuild #",
         "carriage-id verify", "chatlogs all off", "chatlogs all on", "chatlogs collision off",
         "chatlogs collision on", "chatlogs stall off", "chatlogs stall on", "chatlogs train-spawn off",
         "chatlogs train-spawn on", "chunk-saves leveldata off", "chunk-saves leveldata on",
-        "chunk-saves pacer off", "chunk-saves pacer on", "chunk-saves touch", "colliderbatch off", "trackside off", "trackside on",
+        "chunk-saves pacer off", "chunk-saves pacer on", "chunk-saves touch", "colliderbatch off", "trackside off", "trackside on", "defer-contents off", "defer-contents on",
         "colliderbatch on", "comet ahead", "comet aimed", "comet miss", "comet shower",
         "contentsdespawn disk fail", "contentsdespawn disk normal", "contentsdespawn disk slow #",
         "contentsdespawn off", "contentsdespawn on", "date #", "date clear", "disk-memo off",

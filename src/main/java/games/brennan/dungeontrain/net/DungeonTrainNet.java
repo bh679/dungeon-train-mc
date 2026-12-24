@@ -12,23 +12,21 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Central network registrar for Dungeon Train's client/server payloads.
  *
- * <p>Versioning: protocol version is a literal string. NeoForge's payload
- * handshake uses this to reject mismatched clients — bump
- * {@link #PROTOCOL_VERSION} any time packet layouts change. Missing the bump admits an
- * older client at login and then kicks it mid-session when a widened payload is decoded
- * past its end (PR #1449 shipped that way) — so CI
- * ({@code scripts/net/check-protocol-version.py}) fails a PR that changes a packet's
- * encode/decode body without touching this constant.</p>
+ * <p>Versioning: NeoForge's payload handshake compares {@link #PROTOCOL_VERSION} for equality and
+ * refuses a client whose string differs. Nobody writes it: the build works it out from the packet
+ * code ({@code scripts/net/protocol-version.py}, Gradle task {@code generateProtocolVersion}), a
+ * hash of this file and every main Java file that mentions a stream codec, comments and whitespace
+ * removed. Change a packet and the version changes with it, so an older client is turned away at
+ * login where it would otherwise be kicked mid-session when a widened payload is decoded past its
+ * end (PR #1449 shipped that way, on a hand-bumped number).</p>
  *
- * <p>Bump it for a new <em>meaning</em> too, not only a new field: an ordinal-encoded enum
- * that gains a constant decodes on an older peer as that decoder's fallback — a new client's
- * {@code EditorPlotActionPacket.Action.GO_HERE} would read as {@code SAVE} on a v73 server.
- * The layout check cannot see that, so the author has to.</p>
+ * <p>The hash cannot see a layout that lives in a file with no stream codec, or in another mod. When
+ * one of those changes what a packet writes, change that packet's file too.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "274"; // 274: the client says when the X menu is open (building time). 273: an advancement reset starts a new photo set, and the client reports which advancements have older ones. 272: the Ender Chest hints where its old contents went, with the Tribute Chest's items. 271: the band sync carries the carriage width (upside-down exit flip). 270: an AFK pause rolls the train back first (AfkRewindPacket + ack). 269: the Tribute Chest says what carriage items come out without a key. 268: the Archive Bot resets perks. 267: bug reports name the items they are about. 266: the Dungeon Chest menu says what carriage items are free from. 265: the stash screen's menu type. 264: death stats carry what past lives' advancements earned. 263: the Dungeon Chest menu has more slots and data. 262: nap prompt says whether the player is backed up. 261: life-disqualified carries the minion's kill. 260: perk packets moved to the Dungeon Perks mod's registrar. 259: quick toggles carry Place by Weight. 258: 258: JourneyMap radar consent + state
+    public static final String PROTOCOL_VERSION = GeneratedProtocolVersion.VALUE;
 
     private DungeonTrainNet() {}
 

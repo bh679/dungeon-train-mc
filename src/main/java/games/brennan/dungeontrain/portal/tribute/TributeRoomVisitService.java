@@ -290,7 +290,10 @@ public final class TributeRoomVisitService {
                     fail(server, job, "they left");
                     return;
                 }
-                TributeRoomBlob blob = TributeRoomStore.orDefault(overworld, player, dims, job.loaded).orElse(null);
+                // Filed under the key the visit began with, whatever the player's key is by now: the
+                // visit saves back to the room it loaded (TributeVisitRoom.keyOf).
+                TributeRoomBlob blob = TributeRoomStore.orDefault(overworld, player, dims, job.loaded)
+                    .map(b -> b.withKey(job.key)).orElse(null);
                 if (blob == null) {
                     fail(server, job, "no room and no template");
                     return;
@@ -774,7 +777,7 @@ public final class TributeRoomVisitService {
         // The room outlives this world, whose pictures do not: its photos are saved pointing at kept ones.
         snapshot = TributePhotos.settle(overworld.getServer(), snapshot);
         TributeRoomBlob next = session.blob().saved(snapshot, player.getGameProfile().getName(), System.currentTimeMillis(),
-            TributeRoomKeys.keyFor(overworld, player));
+            TributeVisitRoom.keyOf(session.blob(), () -> TributeRoomKeys.keyFor(overworld, player)));
         // The death this visit followed rides with the room, so a tribute TV on the train can replay it.
         LastDeathReports.Report report = LastDeathReports.peek(player.getUUID());
         if (report != null) next = next.withReport(report.bytes(), report.deathMessage(), report.atMs());
