@@ -1710,6 +1710,7 @@
   "gui.dungeontrain.death.board_anew": "Sali di nuovo",
   "gui.dungeontrain.abandon_run": "Abbandona questa partita",
   "gui.dungeontrain.tribute_room.main_menu": "Menu principale",
+  "gui.dungeontrain.tribute_room.menu_button": "Stanza tributo",
   "gui.dungeontrain.tribute_room.no_signing": "I morti non firmano",
   "gui.dungeontrain.abandon_confirm.title": "Scendere dal treno?",
   "gui.dungeontrain.abandon_confirm.line1": "Scendere è fatale: muori qui, e il treno prosegue.",

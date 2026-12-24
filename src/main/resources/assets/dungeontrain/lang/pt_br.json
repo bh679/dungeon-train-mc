@@ -1710,6 +1710,7 @@
   "gui.dungeontrain.death.board_anew": "Embarcar de novo",
   "gui.dungeontrain.abandon_run": "Abandonar Esta Jornada",
   "gui.dungeontrain.tribute_room.main_menu": "Menu principal",
+  "gui.dungeontrain.tribute_room.menu_button": "Sala de tributo",
   "gui.dungeontrain.tribute_room.no_signing": "Os mortos não assinam",
   "gui.dungeontrain.abandon_confirm.title": "Descer do trem?",
   "gui.dungeontrain.abandon_confirm.line1": "Descer é fatal — você morre aqui, e o trem segue em frente.",

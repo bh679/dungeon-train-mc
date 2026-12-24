@@ -1665,6 +1665,7 @@
   "gui.dungeontrain.death.board_anew": "重新登車",
   "gui.dungeontrain.abandon_run": "放棄本趟旅程",
   "gui.dungeontrain.tribute_room.main_menu": "主選單",
+  "gui.dungeontrain.tribute_room.menu_button": "致敬房間",
   "gui.dungeontrain.tribute_room.no_signing": "死者不署名",
   "gui.dungeontrain.abandon_confirm.title": "下車？",
   "gui.dungeontrain.abandon_confirm.line1": "下車即是死亡：你會死在這裡，而列車繼續前行。",

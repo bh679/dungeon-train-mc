@@ -1760,6 +1760,7 @@
   "gui.dungeontrain.death.board_anew": "Сесть заново",
   "gui.dungeontrain.abandon_run": "Бросить забег",
   "gui.dungeontrain.tribute_room.main_menu": "Главное меню",
+  "gui.dungeontrain.tribute_room.menu_button": "Комната памяти",
   "gui.dungeontrain.tribute_room.no_signing": "Мёртвые не подписывают",
   "gui.dungeontrain.abandon_confirm.title": "Бросить забег?",
   "gui.dungeontrain.abandon_confirm.line1": "Ваш персонаж умрёт. Бросить забег — значит умереть, не приостановиться.",

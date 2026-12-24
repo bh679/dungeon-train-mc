@@ -253,6 +253,8 @@ public final class StartingBookEvents {
         if (overworld == null) return;
         NarrativeProgressData data = NarrativeProgressData.get(overworld);
         if (data.hasReceivedStartingBook(player.getUUID())) return;
+        // Straight to the tribute room from the main menu: the strike waits for the train, if they ever board it.
+        if (games.brennan.dungeontrain.portal.tribute.TributeMenuVisit.awaits(player)) return;
         // Defer — see class javadoc for the timing rationale. Context resolved
         // at fire time (null here) so we see the freshest world state.
         PENDING_STRIKE.put(player.getUUID(), new PendingStrike(STRIKE_DELAY_TICKS, null));

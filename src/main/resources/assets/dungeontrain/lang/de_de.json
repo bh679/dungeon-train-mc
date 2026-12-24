@@ -1710,6 +1710,7 @@
   "gui.dungeontrain.death.board_anew": "Neu einsteigen",
   "gui.dungeontrain.abandon_run": "Diese Partie aufgeben",
   "gui.dungeontrain.tribute_room.main_menu": "Hauptmenü",
+  "gui.dungeontrain.tribute_room.menu_button": "Tributzimmer",
   "gui.dungeontrain.tribute_room.no_signing": "Die Toten signieren nicht",
   "gui.dungeontrain.abandon_confirm.title": "Vom Zug absteigen?",
   "gui.dungeontrain.abandon_confirm.line1": "Absteigen ist tödlich — du stirbst hier, und der Zug fährt weiter.",

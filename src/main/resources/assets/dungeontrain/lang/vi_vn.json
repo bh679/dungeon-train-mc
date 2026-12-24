@@ -1665,6 +1665,7 @@
   "gui.dungeontrain.death.board_anew": "Lên tàu lại từ đầu",
   "gui.dungeontrain.abandon_run": "Từ Bỏ Hành Trình Này",
   "gui.dungeontrain.tribute_room.main_menu": "Menu chính",
+  "gui.dungeontrain.tribute_room.menu_button": "Phòng tưởng niệm",
   "gui.dungeontrain.tribute_room.no_signing": "Người chết không ký tên",
   "gui.dungeontrain.abandon_confirm.title": "Xuống tàu?",
   "gui.dungeontrain.abandon_confirm.line1": "Xuống tàu là chết — bạn chết ngay tại đây, còn đoàn tàu vẫn lăn bánh.",
