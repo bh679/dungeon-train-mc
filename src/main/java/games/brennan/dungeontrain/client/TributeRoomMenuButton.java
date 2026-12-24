@@ -1,15 +1,15 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.registry.ModBlocks;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
- * The title screen's way straight into the tribute room: a square button wearing a chest, in the square
+ * The title screen's way straight into the tribute room: a square button wearing the Dungeon Chest, in the square
  * the world-list cog takes while Shift is held. Shown only when {@link TributeRoomMenuAccess} says so.
  */
 final class TributeRoomMenuButton extends Button {
@@ -18,7 +18,7 @@ final class TributeRoomMenuButton extends Button {
     /** An item draws 16 pixels square. */
     private static final int ICON_SIZE = 16;
 
-    private final ItemStack icon = new ItemStack(Items.CHEST);
+    private final ItemStack icon = new ItemStack(ModBlocks.DUNGEON_CHEST_ITEM.get());
 
     TributeRoomMenuButton(int x, int y, int size, OnPress onPress) {
         super(x, y, size, size, LABEL, onPress, DEFAULT_NARRATION);
