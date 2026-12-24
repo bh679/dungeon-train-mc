@@ -118,19 +118,40 @@ public final class ArchiveResetEvents {
      * @return true when the reset was booked
      */
     static boolean book(ServerPlayer player) {
-        ArchiveRecord record = ArchiveStore.read(player.getUUID());
         int used = used(player);
-        if (!counts(player, record) || !record.reset().paid(used)) return false;
-        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().withBooked(used)));
+        Optional<ArchiveRecord> booked =
+            bookedRecord(ArchiveStore.read(player.getUUID()), RunIntegrity.isOffRecord(player), used);
+        if (booked.isEmpty()) return false;
+        ArchiveStore.save(player.getUUID(), booked.get());
         PlayerBackupEvents.progressChanged(player);
         LOGGER.info("[DungeonTrain] Archive: {} booked a perk reset for {} Advancement Point(s)",
             player.getScoreboardName(), used);
         return true;
     }
 
+    /**
+     * {@code record} with its reset booked and the price for {@code used} points spent. Empty when it may
+     * not be booked: the program is locked, the run is off the record, the price is not paid in full, or
+     * one is booked already.
+     */
+    static Optional<ArchiveRecord> bookedRecord(ArchiveRecord record, boolean offRecord, int used) {
+        boolean counts = record.programs().contains(ArchiveProgram.RESET_PERKS) && !offRecord;
+        if (!counts || !record.reset().paid(used)) return Optional.empty();
+        return Optional.of(record.withResetPrice(record.reset().withBooked(used)));
+    }
+
     /** Whether a death carries out a booked reset: only on the record, where the perks it paid for live. */
     static boolean resetsOnDeath(boolean booked, boolean offRecord) {
         return booked && !offRecord;
+    }
+
+    /**
+     * {@code record} once its booked reset has been carried out. Empty while points are still used: the
+     * perks did not all lock, so the booking has to stay for the next death.
+     */
+    static Optional<ArchiveRecord> afterReset(ArchiveRecord record, int stillUsed) {
+        if (stillUsed > 0) return Optional.empty();
+        return Optional.of(record.withResetPrice(record.reset().afterDeath()));
     }
 
     /**
@@ -146,12 +167,13 @@ public final class ArchiveResetEvents {
         int used = used(player);
         PerkPoints.refundAll(player);
         Perks.clearAll(player);
-        if (used(player) > 0) {
+        Optional<ArchiveRecord> done = afterReset(record, used(player));
+        if (done.isEmpty()) {
             LOGGER.warn("[DungeonTrain] Archive: perk reset for {} left {} point(s) used; it stays booked",
                 player.getScoreboardName(), used(player));
             return false;
         }
-        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().afterDeath()));
+        ArchiveStore.save(player.getUUID(), done.get());
         PerkBalances.sync(player);
         PlayerBackupEvents.progressChanged(player);
         LOGGER.info("[DungeonTrain] Archive: {} died with a reset booked, {} Advancement Point(s) back",
