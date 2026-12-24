@@ -52170,6 +52170,108 @@
       "released": true,
       "released_in": "v0.2779.0",
       "released_at": "2026-12-24T10:01:19Z"
+    },
+    {
+      "id": "built-wither-follows-mobs-setting",
+      "version": "0.2780.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Built withers stand still in the editor",
+      "summary": "A wither you build in the Train Editor now follows the Mobs setting: on Blocks it stands frozen like any other placed mob, and one hit removes it.",
+      "highlights": [],
+      "pr": 3706,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2785.0",
+      "released_at": "2026-12-24T11:26:44Z"
+    },
+    {
+      "id": "light-read-crash-fix",
+      "version": "0.2784.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "world"
+      ],
+      "title": "Crash fix",
+      "summary": "Fixed a rare crash while new terrain loads.",
+      "highlights": [],
+      "pr": 3710,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2785.0",
+      "released_at": "2026-12-24T11:26:44Z"
+    },
+    {
+      "id": "playermob-row-edit",
+      "version": "0.2785.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "mobs"
+      ],
+      "title": "Edit player mobs in block variants",
+      "summary": "Builders can now set up each player mob in a block variant: its name, skin, gear and traits. The same spot can hold several different player mobs.",
+      "highlights": [
+        "Edit button on player mob rows opens that mob's screen",
+        "Add as many player mobs to one block variant as you like"
+      ],
+      "pr": 3707,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2785.0",
+      "released_at": "2026-12-24T11:26:44Z"
+    },
+    {
+      "id": "remove-perks-launch-code",
+      "version": "0.2782.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Internal cleanup",
+      "summary": "Removed code that was only needed before perks launched.",
+      "highlights": [],
+      "pr": 3711,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2785.0",
+      "released_at": "2026-12-24T11:26:44Z"
+    },
+    {
+      "id": "salvage-reminder",
+      "version": "0.2783.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Clearer salvage after a crash",
+      "summary": "When you go back to a crashed run to save your things, the game now reminds you where to put them and gives you a button to start a fresh run.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2785.0",
+      "released_at": "2026-12-24T11:26:44Z"
+    },
+    {
+      "id": "spawn-fix-carriage-floor",
+      "version": "0.2781.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Spawn fix",
+      "summary": "Mobs no longer appear inside a carriage floor.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2785.0",
+      "released_at": "2026-12-24T11:26:44Z"
     }
   ]
 }
