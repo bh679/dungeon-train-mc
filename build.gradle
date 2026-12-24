@@ -211,6 +211,12 @@ neoForge {
                 programArgument '--username'
                 programArgument clientUsername.toString()
             }
+            // Second-client seam: ./gradlew runClient -PclientDir=run-guest runs this client out of its own
+            // game directory, so two clients on one machine (a LAN host and its guest) do not share
+            // run/logs/latest.log, options or saves. Mute run-guest/options.txt before the first launch.
+            if (project.hasProperty('clientDir')) {
+                gameDirectory = file(project.property('clientDir').toString())
+            }
             // Perf-test mode: ./gradlew runClient -PperfTest [-PperfSeed=<long>]. The dev quick-world
             // is then created flat (dungeontrain:dungeon_train_flat) with a PINNED seed, and the quiet
             // game rules are applied on server start. See perf/PerfTestMode. Property rather than env

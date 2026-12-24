@@ -552,7 +552,9 @@ public final class DeathScreenLayoutHandler {
                 ? randomDiscardMessage() : Component.translatable("menu.savingLevel");
         // A finished run (dead, or in its tribute room) is left for good: what comes next is a new run,
         // so the Ender Chest goes now, as it does on Board anew. A live run being saved and quit keeps it.
-        boolean finished = runOver || (mc.player != null && mc.player.isDeadOrDying());
+        // Not with other players on: there the host's death ended no run (they respawn, as a guest does),
+        // so quitting while dead costs them what it costs a guest who disconnects dead: nothing.
+        boolean finished = ownsWorld() && (runOver || (mc.player != null && mc.player.isDeadOrDying()));
         LeavingRunScreen.open(message, serverWork(server, deadLevelId != null, finished),
                 () -> finishLeave(deadLevelId, message, quitGame),
                 mc.screen instanceof TributeArrivalScreen);

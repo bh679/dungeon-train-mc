@@ -64,7 +64,7 @@ public final class NapGuests {
     }
 
     /** Any {@code <uuid>.dat} for a uuid other than {@code owner}. Unreadable folder counts as yes. */
-    static boolean othersSaved(Path playerdata, UUID owner) {
+    public static boolean othersSaved(Path playerdata, UUID owner) {
         if (!Files.isDirectory(playerdata)) return false;
         try (DirectoryStream<Path> files = Files.newDirectoryStream(playerdata, "*" + DAT)) {
             for (Path file : files) {
