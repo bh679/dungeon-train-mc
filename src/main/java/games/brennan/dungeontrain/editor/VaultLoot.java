@@ -100,6 +100,9 @@ public final class VaultLoot {
 
     private static final String NBT_CONFIG = "config";
     private static final String NBT_KEY_ITEM = "key_item";
+    private static final String NBT_SERVER_DATA = "server_data";
+    /** Game time before which a vault does not look for players: the clock of the world it was saved in. */
+    private static final String NBT_RESUMES_AT = "state_updating_resumes_at";
     private static final String NBT_LOOT_TABLE = "loot_table";
     private static final String REWARD_TABLE = "minecraft:chests/trial_chambers/reward";
     private static final String REWARD_TABLE_OMINOUS = "minecraft:chests/trial_chambers/reward_ominous";
@@ -245,7 +248,9 @@ public final class VaultLoot {
     /**
      * The vault's block entity NBT with {@code pool} installed: vanilla's config takes the pool's
      * key (and the matching vanilla table, which only shows if the pool goes missing), and the
-     * pool plus its roll frame go under {@link #TAG_VAULT} for {@link #rollForPlayer}.
+     * pool plus its roll frame go under {@link #TAG_VAULT} for {@link #rollForPlayer}. The saved
+     * clock is dropped: it is the editor world's, and would keep the vault dark until this world
+     * had run as long.
      */
     public static CompoundTag writeVault(ContainerContentsPool pool, BlockPos localPos, long worldSeed,
                                          int carriageIndex, int diffIndex, @Nullable CompoundTag baseNbt,
@@ -257,6 +262,11 @@ public final class VaultLoot {
         boolean ominousTable = isOminousKey(pool.vaultKey()) || isGreenKey(pool.vaultKey());
         config.putString(NBT_LOOT_TABLE, ominousTable ? REWARD_TABLE_OMINOUS : REWARD_TABLE);
         out.put(NBT_CONFIG, config);
+        if (out.contains(NBT_SERVER_DATA, Tag.TAG_COMPOUND)) {
+            CompoundTag serverData = out.getCompound(NBT_SERVER_DATA).copy();
+            serverData.remove(NBT_RESUMES_AT);
+            out.put(NBT_SERVER_DATA, serverData);
+        }
 
         CompoundTag vault = new CompoundTag();
         vault.putString(TAG_POOL, LootPrefabStore.poolText(pool, BuiltInRegistries.BLOCK.getKey(Blocks.VAULT)));
