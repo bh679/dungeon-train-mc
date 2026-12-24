@@ -40,10 +40,11 @@ import java.util.function.Function;
  * <p>With the option off this judges the pose where the client last put the player, and refuses it
  * only when a block overlaps at both the train's last and current pose with {@link #SIDE_MARGIN}
  * shaved off each side. Height is never shaved: a gap too low to stand in still refuses standing.
- * With the option on (the default) it has no opinion and Sable decides as before, except while a
- * crawl entry is on ({@link TrainCrawlEntry}): then the upright poses are refused so the player
- * drops into a crawl, and the server follows what the client reports until the player is upright
- * again.</p>
+ * With the option on (the default) Sable decides as before in the air, so a jump under a low
+ * block still drops the player into a crawl. On the ground the same rule applies as with the
+ * option off, plus the crawl entry ({@link TrainCrawlEntry}): while one is on, the upright poses
+ * are refused so the player drops into a crawl. The server follows the crawl its client reports
+ * until the player is upright again.</p>
  */
 public final class SubLevelPoseFit {
 
@@ -79,8 +80,20 @@ public final class SubLevelPoseFit {
     public static Boolean fits(Player player, Pose pose) {
         if (!crawlEnabled(player)) return judge(player, pose);
         if (player instanceof ServerPlayer) return serverEntryFits(player, pose);
-        if (!player.isLocalPlayer() || !localCrawlEntry) return null;
-        return isUpright(pose) ? Boolean.FALSE : null;
+        if (!player.isLocalPlayer()) return null;
+        if (localCrawlEntry) return isUpright(pose) ? Boolean.FALSE : null;
+        return groundedFits(player, pose);
+    }
+
+    /**
+     * An upright player walking or running on the train is judged by DT's rule, so brushing the
+     * block over a hole at a run does not drop them prone by chance: only a crawl entry does.
+     * In the air (the jump under a low ceiling) and once crawling, Sable decides as before.
+     */
+    @Nullable
+    private static Boolean groundedFits(Player player, Pose pose) {
+        if (!isUpright(pose) || !player.onGround() || player.getPose() == Pose.SWIMMING) return null;
+        return judge(player, pose);
     }
 
     private static boolean isUpright(Pose pose) {
@@ -95,10 +108,10 @@ public final class SubLevelPoseFit {
     @Nullable
     private static Boolean serverEntryFits(Player player, Pose pose) {
         TrainCrawlMirror.Entry entry = TrainCrawlMirror.entry(player);
-        if (entry == TrainCrawlMirror.Entry.OFF) return null;
+        if (entry == TrainCrawlMirror.Entry.OFF) return groundedFits(player, pose);
         if (entry == TrainCrawlMirror.Entry.RECOVERING && player.getPose() != Pose.SWIMMING) {
             TrainCrawlMirror.entryRecovered(player);
-            return null;
+            return groundedFits(player, pose);
         }
         if (pose != Pose.SWIMMING && !isUpright(pose)) return null;
         if (!trainNear(player, pose)) return null;

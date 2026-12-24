@@ -39,7 +39,7 @@ public final class TrainCrawlEntryClient {
     private static Vec3 sprintBeganOffset = null;
     private static boolean active = false;
     private static int ticksActive = 0;
-    /** What the server was last told: crawling from an entry, until the player is upright again. */
+    /** What the server was last told: crawling on a train, until the player is upright again. */
     private static boolean reported = false;
 
     private TrainCrawlEntryClient() {}
@@ -60,7 +60,10 @@ public final class TrainCrawlEntryClient {
             LOGGER.debug("[DungeonTrain] train crawl entry check failed: {}", e.toString());
             setActive(false);
         }
-        report(active || (reported && player.getPose() == Pose.SWIMMING));
+        // Any crawl on a train is reported, the jump kind too: the server cannot judge it itself.
+        boolean crawling = player.getPose() == Pose.SWIMMING && !player.isSwimming();
+        boolean onTrain = Sable.HELPER.getTrackingSubLevel(player) != null;
+        report(active || (crawling && (onTrain || reported)));
     }
 
     private static void step(LocalPlayer player) {
@@ -80,12 +83,21 @@ public final class TrainCrawlEntryClient {
     }
 
     private static void noteSprint(LocalPlayer player, SubLevel train) {
-        if (!player.isSprinting()) return;
+        if (!player.isSprinting() && !wantsToSprint(player)) return;
         if (TrainCrawlEntry.isNewSprint(tick, lastSprintTick)) {
             sprintBeganTick = train == null ? -1 : tick;
             sprintBeganOffset = train == null ? null : offsetFrom(train, player);
         }
         lastSprintTick = tick;
+    }
+
+    /**
+     * Holding sprint and forward. A player touching the block never gets to sprint, the game
+     * stops a sprint the tick it runs into something, so the keys count as well as the sprint.
+     */
+    private static boolean wantsToSprint(LocalPlayer player) {
+        boolean fed = player.getFoodData().getFoodLevel() > 6 || player.getAbilities().mayfly;
+        return fed && player.input.hasForwardImpulse() && Minecraft.getInstance().options.keySprint.isDown();
     }
 
     private static Vec3 offsetFrom(SubLevel train, LocalPlayer player) {

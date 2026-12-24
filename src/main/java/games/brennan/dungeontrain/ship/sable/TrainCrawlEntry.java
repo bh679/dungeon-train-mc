@@ -37,7 +37,7 @@ public final class TrainCrawlEntry {
      * @param able                  on the ground and not flying, riding, swimming, gliding or sleeping
      * @param forward               pressing forward
      * @param blockedSideways       stopped by a block this tick
-     * @param ticksSinceSprintBegan ticks since a new sprint began, or a negative number if none
+     * @param ticksSinceSprintBegan ticks since a new sprint (or holding sprint and forward) began, or a negative number if none
      * @param movedSinceSprintBegan how far the player has moved along the train since then
      * @param standingBlockedAhead  a standing body {@link #STANDING_PROBE} ahead is inside a train block
      * @param crawlFitsAhead        a crawling body {@link #CRAWL_PROBE} ahead is inside nothing

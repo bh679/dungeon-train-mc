@@ -10,8 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Client → server: this player started crawling under a low train block ({@code TrainCrawlEntry}),
- * or is upright again.
+ * Client → server: this player is crawling on a train, or is upright again.
  *
  * <p>The client picks the moment a player drops into a crawl under a low train block; the server
  * picks each player's pose too ({@code SubLevelPoseFit}), and other players see the server's pick,
