@@ -10,6 +10,10 @@ The short version:
 3. Run `run.sh` or `run.bat`, accept the EULA in `eula.txt`, run it again.
 4. **Make nobody an operator** if you want runs to count as Ranked. Run the server from its console.
 
+> **Servers are in Server Test for now.** Until server play has been tested enough, every world a
+> dedicated server runs is a Server Test world and nothing on it counts as Ranked. See
+> [Server Test](#server-test-every-server-for-now).
+
 ## What you need
 
 | | |
@@ -97,7 +101,33 @@ these never affects Ranked play.
 
 An existing world never changes type. To start over, stop the server and move the `world` folder away.
 
+## Server Test (every server, for now)
+
+Server play is new and still being tested, so for now **every world a dedicated server runs is a
+Server Test world**. Players see a blue **Server Test** badge and one chat line when they join.
+
+In a Server Test world:
+
+- Nothing counts as Ranked: no leaderboards, no run or death records, no lifetime stats.
+- Advancements, Ender Chest, Dungeon Chest, tribute rooms and perks are saved to a separate Server
+  Test profile. They never mix with a player's Ranked or Free Play saves, in either direction.
+- Nothing is shared out: no books, photos or notes leave the server, and nothing goes to Discord.
+- Cheat commands and restricted items stay locked, exactly as in Ranked. Free Play still applies on
+  top if an operator is online or a cheat command runs.
+- Bug reports (`/bug`) still work. Please send them; that is what the testing is for.
+
+You cannot turn it off, and there is no setting for it. The mark is saved in the world and is
+permanent: a world a server has run stays Server Test for good, also in later versions and when
+copied into singleplayer. Worlds started before this version are marked the first time a server on
+this version loads them. Open to LAN and singleplayer are not affected.
+
+When testing is done, a release will end it. Worlds created on servers from that release on are
+ordinary worlds, and the Ranked rules below apply to them. Worlds made during testing stay Server
+Test, so plan to start a new world then.
+
 ## Operators and Ranked play
+
+*These rules apply to server worlds once Server Test has ended. Free Play works the same way today.*
 
 Dungeon Train runs are **Ranked** (they count on leaderboards and keep their rewards) or **Free
 Play** (they do not). On a server the rule is strict and it is easy to trip by accident:
@@ -197,6 +227,7 @@ pick the version your players are on.
 | The server crashes at start after you added a mod | It is probably client-only. Remove it |
 | Players are kicked for flying on the train | Set `allow-flight=true` and restart |
 | A player cannot join: `Incompatible client`, a mod or channel mismatch, or "registries with unknown keys" | They are on a different version, or missing a modpack mod. Several of the pack's mods must be on both sides (What Are They Up To, YDM's Weapon Master, Bookshelf, CreativeCore among them), so Dungeon Train and its required mods alone are not enough. They should install the modpack at the server's version |
+| Players see a Server Test badge | Every server world is in [Server Test](#server-test-every-server-for-now) for now. Nothing to fix |
 | The world says Free Play | An operator was online, a cheat command ran, or a setting above changed. If the cause was permanent, only a new world is Ranked again |
 | The server is not in the server list right after `Done` | Wait a few seconds; the first tick is long |
 

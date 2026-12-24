@@ -75,7 +75,7 @@ public final class ChestGuard {
 
     private static boolean guards(ServerPlayer player, String slot) {
         return EnderChestLockBridge.isActive() && !(player instanceof FakePlayer)
-            && !EnderChestLockBridge.usesFreePlayChest(player) && !PerksGate.isTestWorld()
+            && !EnderChestLockBridge.usesFreePlayChest(player) && !games.brennan.dungeontrain.cheat.OffRecordWorld.isApart()
             && isRanked(slot);
     }
 

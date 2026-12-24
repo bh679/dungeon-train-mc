@@ -112,7 +112,7 @@ public final class DifficultyChangeConfirmEvents {
         }
         // A test world keeps one profile whatever the difficulty, so there is no swap to warn about.
         boolean isolated = DungeonTrainConfig.getDifficultyIsolatedStash()
-            && !games.brennan.dungeonperks.perks.PerksGate.isTestWorld();
+            && !games.brennan.dungeontrain.cheat.OffRecordWorld.isApart();
         boolean targetEmpty = isolated && !LoadoutStore.has(player.getUUID(), DifficultyPartition.keyFor(to));
         PENDING.put(player.getUUID(), new Pending(to, force, announce));
         DungeonTrainNet.sendTo(player, new ShowDifficultyConfirmPacket(from, to, targetEmpty, isolated));

@@ -250,6 +250,9 @@ Step-by-step guides, read these when doing the job:
   Every release attaches `dungeontrain-server-pack.zip` (installer + list of the modpack's server-side files, no jars;
   `scripts/modpack/build-serverpack.py`, in `release-modpack-modrinth.yml`). `build.yml`'s `server-boot` job boots it on
   every PR (`scripts/serverpack/boot-check.sh`). Keep the guide's operator and Ranked sections true when those rules change.
+  **Servers are in Server Test for now:** `cheat/ServerTest.ACTIVE` makes a dedicated server mark every world it loads, for good
+  (own badge, own `servertest` profile, nothing reaches Ranked, the relay or Discord; gates ask `cheat/OffRecordWorld`, never
+  `PerksGate.isTestWorld()`). Ending testing is one release: set `ACTIVE` false, drop the boot check's Server Test line, update the guide.
 - Adding or changing an advancement: [docs/guides/newadvancement.md](docs/guides/newadvancement.md) (every new one outside The Secrete Menu counts towards the Everything Burrito)
 - Editing a live store page: [docs/guides/editmod.md](docs/guides/editmod.md). DT's own description
   (`listing/`) is 8 image cards hotlinked from `bh679.github.io/dungeon-train-cards/`, re-recorded daily

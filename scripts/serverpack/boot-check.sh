@@ -121,6 +121,11 @@ if grep -qaE "Mixin apply (for mod [a-z_]+ )?failed|MixinApplyError|InvalidMixin
   fail "a mixin or a client-only class failed on the dedicated server"
   grep -aE "Mixin apply|MixinApplyError|InvalidMixinException|invalid dist DEDICATED_SERVER" "$LOG" | head -10 | cut -c1-300 | sed 's/^/    /'
 fi
+# Servers are still being tested: every world a dedicated server loads must be marked Server Test
+# (cheat/ServerTest.ACTIVE). The release that ends testing flips that switch and removes this check.
+if ! grep -qaF "[DungeonTrain] Server Test world" "$LOG"; then
+  fail "the world was not marked Server Test (cheat/ServerTest.ACTIVE; see docs/guides/server.md)"
+fi
 if ls "$SERVER"/crash-reports/*.txt >/dev/null 2>&1; then
   fail "the server wrote a crash report"
   head -30 "$(ls "$SERVER"/crash-reports/*.txt | head -1)" | sed 's/^/    /'

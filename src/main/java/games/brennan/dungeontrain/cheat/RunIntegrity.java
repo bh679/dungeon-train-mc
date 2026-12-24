@@ -120,8 +120,9 @@ public final class RunIntegrity {
     }
 
     /**
-     * Is this run kept off the live record? True in Free Play ({@link #isCheated}) and in Test mode
-     * (a perks test world, {@link games.brennan.dungeonperks.perks.PerksGate#isTestWorld}).
+     * Is this run kept off the live record? True in Free Play ({@link #isCheated}), in Test mode
+     * (a perks test world, {@link games.brennan.dungeonperks.perks.PerksGate#isTestWorld}) and in a
+     * Server Test world ({@link ServerTest}).
      *
      * <p>Test mode is live play plus perks: none of Free Play's behaviour (commands, prompts, the
      * Free Play badge or chest), but like Free Play nothing it does may reach the live record. So
@@ -135,7 +136,7 @@ public final class RunIntegrity {
 
     /** The world-only half of {@link #isOffRecord}, for callers with no player (relay queue, config gates). */
     public static boolean isOffRecordWorld() {
-        return games.brennan.dungeonperks.perks.PerksGate.isTestWorld();
+        return OffRecordWorld.isApart();
     }
 
     /**
@@ -343,10 +344,26 @@ public final class RunIntegrity {
 
     /** The {@code Test} badge on exactly while the world is a perks test world. */
     public static void reconcileTestModeEffect(ServerPlayer player) {
-        if (isOffRecordWorld()) {
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             applyTestModeEffect(player);
         } else {
             player.removeEffect(ModMobEffects.TEST_MODE);
+        }
+    }
+
+    /** Apply the permanent {@code Server Test} marker effect, as {@link #applyTestModeEffect} does Test mode's. */
+    public static void applyServerTestEffect(ServerPlayer player) {
+        player.addEffect(new MobEffectInstance(
+            ModMobEffects.SERVER_TEST, -1, 0,
+            /* ambient */ true, /* visible particles */ false, /* showIcon */ true));
+    }
+
+    /** The {@code Server Test} badge on exactly while the world is a Server Test world. */
+    public static void reconcileServerTestEffect(ServerPlayer player) {
+        if (ServerTest.isWorld()) {
+            applyServerTestEffect(player);
+        } else {
+            player.removeEffect(ModMobEffects.SERVER_TEST);
         }
     }
 

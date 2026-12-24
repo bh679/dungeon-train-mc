@@ -97,6 +97,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_JOURNEYMAP_RADAR_ON = "journeyMapRadarOn";
     private static final String TAG_PLAYER_FREE_PLAY = "playerFreePlay";
     private static final String TAG_PERKS_TEST = "perksTest";
+    private static final String TAG_SERVER_TEST = "serverTest";
     private static final String TAG_PLAYER_FREE_PLAY_NAME = "playerFreePlayName";
     private static final String TAG_PLAYER_FREE_PLAY_CAUSE = "playerFreePlayCause";
     private static final String TAG_FREE_PLAY_BACKFILL_DONE = "freePlayBackfillDone";
@@ -378,6 +379,13 @@ public final class DungeonTrainWorldData extends SavedData {
      * cleared. Read through {@code PerksGate}, which mirrors it into a static.
      */
     private boolean perksTest = false;
+
+    /**
+     * True once a dedicated server has run this world while servers were still being tested
+     * ({@code cheat/ServerTest}). Never cleared, so the world stays Server Test wherever it is opened
+     * later. Read through {@code ServerTest}, which mirrors it into a static.
+     */
+    private boolean serverTest = false;
 
     /** Who first put this world into Free Play ({@link #playerFreePlay}); empty when unknown. */
     private String playerFreePlayName = "";
@@ -686,6 +694,7 @@ public final class DungeonTrainWorldData extends SavedData {
         // flag false too, so PlayerFreePlayIntegrity scans that world's players once on load.
         data.playerFreePlay = tag.getBoolean(TAG_PLAYER_FREE_PLAY);
         data.perksTest = tag.getBoolean(TAG_PERKS_TEST);
+        data.serverTest = tag.getBoolean(TAG_SERVER_TEST);
         data.playerFreePlayName = tag.getString(TAG_PLAYER_FREE_PLAY_NAME);
         data.playerFreePlayCauseJson = tag.getString(TAG_PLAYER_FREE_PLAY_CAUSE);
         data.freePlayBackfillDone = tag.getBoolean(TAG_FREE_PLAY_BACKFILL_DONE);
@@ -855,6 +864,7 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putBoolean(TAG_JOURNEYMAP_RADAR_ON, journeyMapRadarOn);
         tag.putBoolean(TAG_PLAYER_FREE_PLAY, playerFreePlay);
         tag.putBoolean(TAG_PERKS_TEST, perksTest);
+        tag.putBoolean(TAG_SERVER_TEST, serverTest);
         tag.putString(TAG_PLAYER_FREE_PLAY_NAME, playerFreePlayName);
         tag.putString(TAG_PLAYER_FREE_PLAY_CAUSE, playerFreePlayCauseJson);
         tag.putBoolean(TAG_FREE_PLAY_BACKFILL_DONE, freePlayBackfillDone);
@@ -1437,6 +1447,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markPerksTest() {
         if (perksTest) return;
         perksTest = true;
+        setDirty();
+    }
+
+    /** True for a Server Test world: see {@link #serverTest}. */
+    public boolean isServerTest() {
+        return serverTest;
+    }
+
+    /** Make this world a Server Test world. One-way. */
+    public void markServerTest() {
+        if (serverTest) return;
+        serverTest = true;
         setDirty();
     }
 
