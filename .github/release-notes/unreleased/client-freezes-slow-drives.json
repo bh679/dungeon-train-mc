@@ -1,0 +1,20 @@
+{
+  "id": "client-freezes-slow-drives",
+  "version": "0.2757.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "compatibility"
+  ],
+  "title": "Fewer freezes on slow drives",
+  "summary": "The game no longer stops for a moment on slow drives while you play, and the first TV you see on the train no longer causes a hitch. Smoother with JourneyMap installed too.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3683,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
