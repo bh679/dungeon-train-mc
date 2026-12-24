@@ -1,0 +1,15 @@
+{
+  "id": "multiplayer-fair-play-improvements",
+  "version": "0.2796.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Multiplayer fair play improvements",
+  "summary": "Fair play works better on multiplayer servers.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

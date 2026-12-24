@@ -261,6 +261,21 @@ public final class ModDataAttachments {
         );
 
     /**
+     * Dedicated servers only: the world's fair-play event count
+     * ({@code DungeonTrainWorldData#fairPlayEvents}) as of the start of this player's current run,
+     * or the last time they were brought up to date. Lower than the world's means a cheat command
+     * ran while this run was alive and the player was offline. <b>Presence matters</b>: a player
+     * with none is new to the world (or older than this) and starts level. Not {@code copyOnDeath};
+     * {@code SharedWorldFairPlay} sets it for each new run.
+     */
+    public static final Supplier<AttachmentType<Integer>> FAIR_PLAY_SEEN =
+        TYPES.register("fair_play_seen",
+            () -> AttachmentType.<Integer>builder(() -> 0)
+                .serialize(Codec.INT)
+                .build()
+        );
+
+    /**
      * Why this player's run went Free Play — the same soft cause phrase the chat notice showed at
      * the moment it tripped (e.g. "You switched to Creative Mode.", "You used /give."). Recorded by
      * {@link games.brennan.dungeontrain.cheat.RunIntegrity#markCheated} next to {@link #RUN_CHEATED},
