@@ -49,6 +49,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(CloseArchivePacket.TYPE, CloseArchivePacket.STREAM_CODEC, CloseArchivePacket::handle);
         registrar.playToServer(ArchiveClosedPacket.TYPE, ArchiveClosedPacket.STREAM_CODEC, ArchiveClosedPacket::handle);
         registrar.playToServer(ArchiveStateRequestPacket.TYPE, ArchiveStateRequestPacket.STREAM_CODEC, ArchiveStateRequestPacket::handle);
+        registrar.playToServer(ClientModReportPacket.TYPE, ClientModReportPacket.STREAM_CODEC, ClientModReportPacket::handle);
         registrar.playToServer(ArchiveSortPacket.TYPE, ArchiveSortPacket.STREAM_CODEC, ArchiveSortPacket::handle);
         registrar.playToServer(ArchivePrintPacket.TYPE, ArchivePrintPacket.STREAM_CODEC, ArchivePrintPacket::handle);
         registrar.playToServer(ArchiveResetPacket.TYPE, ArchiveResetPacket.STREAM_CODEC, ArchiveResetPacket::handle);
