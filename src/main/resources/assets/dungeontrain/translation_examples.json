@@ -20906,6 +20906,22 @@
     "1": { "label": "your rank on this leaderboard", "examples": ["4", "27"] },
     "2": { "label": "your score, already formatted (a time, a count or a distance)", "examples": ["2:08:23", "18044m"] }
   },
+  "gui.dungeontrain.archive.firsts.unclaimed.short": {
+    "1": { "label": "how many world firsts nobody has claimed yet", "examples": ["156", "12"] }
+  },
+  "gui.dungeontrain.archive.firsts.of": {
+    "1": { "label": "how many world firsts nobody has claimed yet", "examples": ["156", "12"] },
+    "2": { "label": "how many world firsts there are in total", "examples": ["298", "310"] }
+  },
+  "gui.dungeontrain.archive.firsts.items_found.short": {
+    "1": { "label": "how many number 1 items have been found", "examples": ["3", "9"] }
+  },
+  "gui.dungeontrain.archive.firsts.you_hold": {
+    "1": { "label": "how many of the listed firsts the player holds", "examples": ["2", "14"] }
+  },
+  "gui.dungeontrain.archive.firsts.number_one": {
+    "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
+  },
   "gui.dungeontrain.archive.reads.points": {
     "1": { "label": "how many books the player can print", "examples": ["0", "3"] }
   },

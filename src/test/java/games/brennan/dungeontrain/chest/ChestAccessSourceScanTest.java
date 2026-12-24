@@ -34,6 +34,7 @@ final class ChestAccessSourceScanTest {
         // Writers, every one inside ChestWrites.write.
         Map.entry("compat/photo/album/StashPhotos.java", 2), Map.entry("event/LiveHeadpieceLootGate.java", 1),
         Map.entry("hack/HackReach.java", 2), Map.entry("loot/VaultFindStamper.java", 1),
+        Map.entry("loot/VaultFindHolders.java", 1),   // read only: looks for a number 1 item, changes nothing
         Map.entry("player/EnderChestExpansion.java", 4), Map.entry("player/EnderChestRestore.java", 1),
         Map.entry("player/LoseAllOnDeath.java", 3), Map.entry("portal/tribute/TributeVisitRestore.java", 2),
         Map.entry("provenance/HackSweep.java", 1), Map.entry("provenance/HackedFlagSweep.java", 1),
