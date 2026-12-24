@@ -112,7 +112,8 @@ public final class StreamableScreens {
         return names;
     }
 
-    private static boolean typing(Screen screen) {
+    /** The player is typing into {@code screen}, or it shows what they typed. */
+    static boolean typing(Screen screen) {
         GuiEventListener focused = screen.getFocused();
         if (screen instanceof AnvilScreen) {
             EditBox name = ((AnvilScreenNameAccessor) screen).dungeontrain$getName();

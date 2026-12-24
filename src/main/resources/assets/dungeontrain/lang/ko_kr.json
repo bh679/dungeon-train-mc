@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "LIVE",
   "gui.dungeontrain.live.name_tag": "%s 님 방송 중",
   "gui.dungeontrain.live.name_tag.chat_off": "%s 님 방송 중 (채팅 꺼짐)",
+  "gui.dungeontrain.live.typing": "%s 님이 입력 중",
+  "gui.dungeontrain.live.typing.unnamed": "입력 중",
   "gui.dungeontrain.live.countdown": "라이브까지",
   "gui.dungeontrain.live.downloading": "영상 도구 가져오는 중",
   "gui.dungeontrain.live.stream_settings": "방송 설정",

@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "LANGSUNG",
   "gui.dungeontrain.live.name_tag": "%s sedang bersiaran langsung",
   "gui.dungeontrain.live.name_tag.chat_off": "%s sedang bersiaran langsung, sembang dimatikan",
+  "gui.dungeontrain.live.typing": "%s sedang menaip",
+  "gui.dungeontrain.live.typing.unnamed": "Sedang menaip",
   "gui.dungeontrain.live.countdown": "Siaran dalam",
   "gui.dungeontrain.live.downloading": "Mendapatkan alat video",
   "gui.dungeontrain.live.stream_settings": "Tetapan strim",
