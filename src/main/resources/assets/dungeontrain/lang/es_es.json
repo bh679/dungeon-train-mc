@@ -7448,6 +7448,7 @@
   "chat.dungeontrain.tribute_room.tv_stays": "La tele se queda. Construye alrededor.",
   "chat.dungeontrain.tribute_room.view_only": "La sala de tributo de alguien. Mira, pero déjala como la encontraste.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Tu sala. Añade bloques, pero solo puedes quitar los que hayas colocado tú.",
+  "chat.dungeontrain.tribute_room.not_saved": "No se pudo guardar tu sala de tributo. El juego lo intentará de nuevo la próxima vez que te unas.",
   "chat.dungeontrain.tribute_room.banner": "Esta sala es un tributo a y de %s",
   "gui.dungeontrain.broker.take_all": "Coger todo",
   "gui.dungeontrain.broker.reason.sold": "Pago por tu venta",

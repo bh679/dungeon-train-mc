@@ -7372,6 +7372,7 @@
   "chat.dungeontrain.tribute_room.tv_stays": "TV-nya tetap di sini. Bangunlah di sekitarnya.",
   "chat.dungeontrain.tribute_room.view_only": "Ruang tribut milik orang lain. Lihat saja, tapi tinggalkan seperti saat kamu menemukannya.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Ruanganmu. Tambahkan balok, tapi hanya balok yang kamu pasang yang bisa diambil lagi.",
+  "chat.dungeontrain.tribute_room.not_saved": "Ruang tributmu tidak dapat disimpan. Game akan mencoba lagi saat kamu bergabung berikutnya.",
   "chat.dungeontrain.tribute_room.banner": "Ruangan ini adalah tribut untuk dan oleh %s",
   "gui.dungeontrain.broker.take_all": "Ambil semua",
   "gui.dungeontrain.broker.reason.sold": "Bayaran penjualanmu",
