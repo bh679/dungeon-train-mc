@@ -163,7 +163,7 @@ class ArchiveResetPriceTest {
         ArchiveRecord paid = ArchiveStore.save(id,
             ArchiveRecord.EMPTY.withResetPrice(of(new Slot(TALLY, 1, 1)).withApples(4)));
         ArchiveStore.save(id, paid.withResetPrice(paid.reset().withBooked(40)));
-        ArchiveResetPrice booked = new ArchiveResetPrice(1, 0, List.of(), true);
+        ArchiveResetPrice booked = new ArchiveResetPrice(1, 0, List.of(), true, 40);
         assertEquals(booked, ArchiveStore.read(id).reset());
         ArchiveStore.save(id, paid);
         assertEquals(booked, ArchiveStore.read(id).reset());
@@ -240,5 +240,38 @@ class ArchiveResetPriceTest {
         assertEquals(0, exact.withBooked(40).apples());
         assertEquals(0, exact.withBooked(40).afterDeath().apples());
         assertEquals(0, exact.withBooked(400).apples(), "never below zero");
+    }
+
+    @Test
+    void aBookingRemembersThePointsItPaidFor() {
+        ArchiveResetPrice booked = of(new Slot(TALLY, 1, 1)).withApples(4).withBooked(40);
+        assertEquals(40, booked.bookedFor());
+        assertFalse(booked.coversMoreThanPaid(40));
+        assertFalse(booked.coversMoreThanPaid(12), "fewer points used than paid for is fine");
+        assertTrue(booked.coversMoreThanPaid(41));
+        assertEquals(0, booked.afterDeath().bookedFor(), "the next price starts clean");
+        assertFalse(booked.afterDeath().coversMoreThanPaid(500));
+    }
+
+    @Test
+    void aBookingThatDoesNotSayWhatItPaidForNeverCoversMore() {
+        ArchiveResetPrice old = new ArchiveResetPrice(1, 0, List.of(), true);
+        assertEquals(0, old.bookedFor());
+        assertFalse(old.coversMoreThanPaid(500));
+        assertEquals(0, new ArchiveResetPrice(1, 0, List.of(), false, 40).bookedFor(), "nothing booked, nothing paid for");
+    }
+
+    @Test
+    void whatABookingPaidForIsSavedAndNeverDropped() {
+        ArchiveStore.useDirectoryForTests(dir);
+        UUID id = UUID.randomUUID();
+        ArchiveResetPrice booked = new ArchiveResetPrice(3, 0, List.of(), true, 40);
+        ArchiveStore.save(id, ArchiveRecord.EMPTY.withResetPrice(booked));
+        ArchiveStore.useDirectoryForTests(dir);
+        assertEquals(40, ArchiveStore.read(id).reset().bookedFor());
+
+        ArchiveResetPrice unsaid = new ArchiveResetPrice(3, 0, List.of(), true);
+        assertSame(booked, booked.newerOf(unsaid));
+        assertSame(booked, unsaid.newerOf(booked));
     }
 }
