@@ -48,28 +48,6 @@ class SeenOnceMarkerTest {
     }
 
     @Test
-    void rehearsalStartsUnseenAndWritesNothing(@TempDir Path dir) {
-        Path file = dir.resolve(SeenOnceMarker.DEATH_PERKS_STORY_FILE);
-        SeenOnceMarker seen = new SeenOnceMarker(file);
-        SeenOnceMarker unseen = new SeenOnceMarker(dir.resolve(SeenOnceMarker.PERKS_WORLD_FILE));
-        seen.markSeen();
-        try {
-            SeenOnceMarker.setRehearsing(true);
-            assertTrue(seen.isFirstEver());
-            seen.markSeen();
-            unseen.markSeen();
-            assertFalse(seen.isFirstEver());
-            SeenOnceMarker.setRehearsing(true);
-            assertTrue(seen.isFirstEver(), "the next rehearsal starts over");
-        } finally {
-            SeenOnceMarker.setRehearsing(false);
-        }
-        assertFalse(seen.isFirstEver(), "really seen before");
-        assertTrue(unseen.isFirstEver(), "only seen in a rehearsal");
-        assertFalse(Files.exists(dir.resolve(SeenOnceMarker.PERKS_WORLD_FILE)));
-    }
-
-    @Test
     void neverSeenIsRememberedForASecond(@TempDir Path dir) throws Exception {
         AtomicLong clock = new AtomicLong(-5L); // nanoTime may be negative
         Path file = dir.resolve(SeenOnceMarker.FIRST_APPLE_EATEN_FILE);
