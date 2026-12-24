@@ -4,7 +4,7 @@
 # Runs the same four jobs CI runs on a pull request, on this machine, before you push:
 #   build                 ./gradlew build (in the background, with the daemon)
 #   modpack-checks        stdlib Python guards for the modpack configs + generated data
-#   net-checks            PROTOCOL_VERSION guard, diffed against origin/main
+#   net-checks            computed PROTOCOL_VERSION guard; generated translation counts, diffed against origin/main
 #   localization-checks   lang parity / duplicates / provenance / placeholders + tests
 #
 #   scripts/ci/run-local.sh                 # everything (Gradle + Python)
@@ -151,8 +151,8 @@ fi
 # --- net-checks -----------------------------------------------------------------------------
 if want_job net-checks; then
   job net-checks
-  step "Packet layout change bumps PROTOCOL_VERSION"      python3 scripts/net/check-protocol-version.py --base "$BASE_REF"
-  step "Protocol-version check tests"                     python3 scripts/net/test_check_protocol_version.py
+  step "Protocol version covers every registered packet"  python3 scripts/net/protocol-version.py --check
+  step "Protocol-version tests"                           python3 scripts/net/test_protocol_version.py
   step "Generated translation counts untouched (tests)"   python3 scripts/localization/test_check_generated_untouched.py
   step "PR leaves the generated translation counts alone" python3 scripts/localization/check-generated-untouched.py --base "$BASE_REF"
 fi

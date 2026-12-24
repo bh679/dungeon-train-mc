@@ -52,6 +52,22 @@ class NapRideIndexTest {
     }
 
     @Test
+    @DisplayName("a run's list is only for the world it names, and only with a photo in it")
+    void isForItsOwnWorld() {
+        RideSnapshot shot = new RideSnapshot(ResourceLocation.parse("test:a"), SnapshotTag.SCENIC, 640, 360, 1L);
+        List<NapRideIndex.Entry> one = List.of(NapRideIndex.Entry.of("ride-1.png", shot));
+        String json = NapRideIndex.toJson("World 1", one);
+        assertTrue(NapRideIndex.isFor(json, "World 1"));
+        assertEquals(one, NapRideIndex.fromJson(json));
+        assertFalse(NapRideIndex.isFor(json, "World 2"));
+        assertFalse(NapRideIndex.isFor(json, null));
+        assertFalse(NapRideIndex.isFor(NapRideIndex.toJson(one), "World 1"));
+        assertFalse(NapRideIndex.isFor(NapRideIndex.toJson("World 1", List.of()), "World 1"));
+        assertFalse(NapRideIndex.isFor("{broken", "World 1"));
+        assertFalse(NapRideIndex.isFor("", "World 1"));
+    }
+
+    @Test
     @DisplayName("only plain save-folder names are used as a folder")
     void safeFolders() {
         assertTrue(NapRideIndex.isSafeFolder("Dungeon Train Run 12"));

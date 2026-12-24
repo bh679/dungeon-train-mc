@@ -1,8 +1,10 @@
 package games.brennan.dungeontrain.client.loadingnews;
 
+import games.brennan.dungeontrain.client.CachedRelayAnswer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -31,5 +33,14 @@ class RegularPlayerTest {
         assertTrue(RegularPlayer.due(5L, 0L));
         assertFalse(RegularPlayer.due(1_000L + RegularPlayer.TTL_MS - 1, 1_000L));
         assertTrue(RegularPlayer.due(1_000L + RegularPlayer.TTL_MS, 1_000L));
+    }
+
+    @Test
+    @DisplayName("Without internet consent nobody is a regular and the relay is never asked")
+    void noConsent_asksNothing() {
+        assertFalse(CachedRelayAnswer.consented());
+        // Asking needs the running game's player, which a unit test hasn't got, so asking here would throw.
+        assertDoesNotThrow(RegularPlayer::refresh);
+        assertFalse(RegularPlayer.isRegular());
     }
 }

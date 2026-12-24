@@ -83,17 +83,16 @@ final class EarlyPerksTest {
     }
 
     @Test
-    @DisplayName("perks are on in the world, whatever the relay says, but that is not the launch")
+    @DisplayName("perks are on in the world, whatever the relay says, early or not")
     void perksOn() {
         PerksLaunch.latch(true);
         PerksLiveAnswer.resetForTests(false);
         assertTrue(PerksLaunch.live());
         assertTrue(PerksGate.isOn());
         assertFalse(PerksGate.isTestWorld(), "a live run");
-        assertFalse(PerksLaunch.released());
         PerksLaunch.unlatch();
         PerksLaunch.latch(false);
-        assertFalse(PerksGate.isOn());
+        assertTrue(PerksGate.isOn(), "since the launch nobody needs them early");
     }
 
     @Test
@@ -101,12 +100,11 @@ final class EarlyPerksTest {
     void menusAndServers() {
         EarlyPerks.arm("w");
         EarlyPerks.onWorldStart("w", TESTER, file);
-        assertFalse(PerksLaunch.live());
         EarlyPerks.setLocalPlayer(TESTER);
         assertTrue(PerksLaunch.live());
         assertTrue(PerksGate.isOnClient());
         PerksLaunch.setInRemoteWorld(true);
-        assertFalse(PerksLaunch.live());
+        assertFalse(PerksLaunch.launchedHere());
         assertFalse(PerksGate.isOnClient());
     }
 

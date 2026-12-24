@@ -9,6 +9,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.VariantOverlayRenderer;
+import games.brennan.dungeontrain.perf.CpuLoadSampler;
 import games.brennan.dungeontrain.perf.EntityTickSplit;
 import games.brennan.dungeontrain.perf.ServerLoadSampler;
 import games.brennan.dungeontrain.perf.SpawnCounters;
@@ -335,7 +336,8 @@ public final class TrainTickEvents {
      * window (totals, not per tick). See scripts/perf/README.md.
      */
     private static void logPhases(ServerLevel level, TickPhaseClock.Window w, double tickMs,
-                                  double otherDimsMs, double restMs, String topTypes, long[] spawns) {
+                                  double otherDimsMs, double restMs, String topTypes, long[] spawns,
+                                  List<TickPhaseClock.OtherLevel> otherLevels) {
         StringBuilder sb = new StringBuilder(640);
         sb.append("[mspt.phases] dim=").append(level.dimension().location())
             .append(" tickMs=").append(ms1(tickMs));
@@ -359,7 +361,24 @@ public final class TrainTickEvents {
         sb.append(" spMonsters=").append(caps == null ? 0 : caps.getMobCategoryCounts().getInt(MobCategory.MONSTER))
             .append(" spChunks=").append(caps == null ? 0 : caps.getSpawnableChunkCount())
             .append(" spNear=").append(AmbientDensity.highestCount());
+        sb.append(" dims=").append(otherDims(otherLevels, w.ticks()));
         AsyncPerfLog.debug(PERF_LOGGER, "{}", sb.toString());
+    }
+
+    /**
+     * Every other level as {@code name:tickMs/physMs} (mean ms per tick: its whole tick, and the
+     * Sable step inside it), comma separated, or {@code none}. Last on the phases line.
+     */
+    static String otherDims(List<TickPhaseClock.OtherLevel> otherLevels, long ticks) {
+        StringBuilder sb = new StringBuilder();
+        for (TickPhaseClock.OtherLevel o : otherLevels) {
+            if (!(o.level() instanceof ServerLevel other)) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(other.dimension().location()).append(':')
+                .append(ms1(ticks <= 0 ? 0.0 : o.totalNanos() / 1_000_000.0 / ticks)).append('/')
+                .append(ms1(ticks <= 0 ? 0.0 : o.physNanos() / 1_000_000.0 / ticks));
+        }
+        return sb.length() == 0 ? "none" : sb.toString();
     }
 
     @SubscribeEvent
@@ -495,6 +514,13 @@ public final class TrainTickEvents {
             double chunkMs = phases.levelMs(Phase.CHUNK_TICKETS) + phases.levelMs(Phase.CHUNK_TICK)
                 + phases.levelMs(Phase.CHUNK_UNLOAD);
             double restMs = tickMs - phases.totalMs() - load.otherDimsMs();
+            // Was the step waiting or working: the stepping thread's own CPU inside the native
+            // step, the other levels' Sable part, and how busy the machine was (CpuLoadSampler).
+            CpuLoadSampler.Window cpu = CpuLoadSampler.drain();
+            List<TickPhaseClock.OtherLevel> otherLevels = TickPhaseClock.drainOthers(level);
+            long otherPhysNanos = 0;
+            for (TickPhaseClock.OtherLevel o : otherLevels) otherPhysNanos += o.physNanos();
+            double otherDimsPhysMs = phases.ticks() <= 0 ? 0.0 : otherPhysNanos / 1_000_000.0 / phases.ticks();
             // secluded: carriages tracked only by players inside a dimensional carriage, which the
             // freeze counts as untracked (player log of 17 Oct 2026).
             // activeTracked/activeEntity/activeSettling, maxBodyLag and reanchors: why each
@@ -505,7 +531,8 @@ public final class TrainTickEvents {
             AsyncPerfLog.debug(PERF_LOGGER, "[mspt] dim={} avgTickMs={} carriages={} near={} trains={} physMs={} substeps={} blockChanges={} activeTracked={} activeEntity={} activeSettling={} frozen={} maxBodyLag={} reparks={} reanchors={} colliderRebuilds={} batchedBlockChanges={} blockChangeMs={}"
                     + " gcMs={} gcN={} heapUsedMb={} heapMaxMb={} chunkWaitMs={} chunkWaits={} chunksLoaded={} pendingChunkTasks={} entities={} onCarriages={} tickMaxMs={}"
                     + " stepDeferred={} secluded={}"
-                    + " tickMs={} entMs={} beMs={} chunkMs={} evMs={} otherDimsMs={} restMs={}",
+                    + " tickMs={} entMs={} beMs={} chunkMs={} evMs={} otherDimsMs={} restMs={}"
+                    + " physCpuMs={} physSteps={} physMaxMs={} otherDimsPhysMs={} procCores={} sysLoad={} cores={}",
                 level.dimension().location(), String.format("%.2f", avgTickMs), carriages,
                 countNearCarriages(level, trainsById), trainsById.size(),
                 String.format("%.2f", physMs),
@@ -523,9 +550,13 @@ public final class TrainTickEvents {
                 physics.stepDeferredBlockChanges(), PhysicsFreezeController.lastSecluded(),
                 ms1(tickMs), ms1(phases.levelMs(Phase.ENTITIES)), ms1(phases.levelMs(Phase.BLOCK_ENTITIES)),
                 ms1(chunkMs), ms1(phases.levelMs(Phase.EV_PRE) + phases.levelMs(Phase.EV_POST)),
-                ms1(load.otherDimsMs()), ms1(restMs));
+                ms1(load.otherDimsMs()), ms1(restMs),
+                String.format(java.util.Locale.ROOT, "%.2f", physics.avgStepCpuMs(MSPT_LOG_PERIOD_TICKS)),
+                physics.steps(), ms1(physics.stepMaxMs()), ms1(otherDimsPhysMs),
+                String.format(java.util.Locale.ROOT, "%.2f", cpu.processCores()),
+                String.format(java.util.Locale.ROOT, "%.2f", cpu.systemLoad()), cpu.cores());
             if (TickPhaseClock.LOG_EVERY_WINDOW || tickMs >= PHASES_LOG_TICK_MS || load.tickMaxMs() >= PHASES_LOG_TICK_MAX_MS) {
-                logPhases(level, phases, tickMs, load.otherDimsMs(), restMs, topTypes, spawns);
+                logPhases(level, phases, tickMs, load.otherDimsMs(), restMs, topTypes, spawns, otherLevels);
             }
         }
 

@@ -72,6 +72,17 @@ public final class TributeRoomLiveEdits {
             cameOut = true;
         }
 
+        /**
+         * Something came out of the block at {@code offset}, or the block itself went: every cell the owner placed
+         * is saved at once. Only when {@code offset} is one of them; whether it was.
+         */
+        boolean cameOutOf(BlockPos offset) {
+            if (!queueEdit(placed, pending, offset)) return false;
+            pending.addAll(placed);
+            blockCameOut();
+            return true;
+        }
+
         /** Whether what is pending is to be saved on tick {@code now}; {@code check} is whether quiet rooms are looked at on it. */
         boolean isDue(long now, boolean check) {
             return !pending.isEmpty() && (urgent || check && now - lastChangeTick >= SAVE_DELAY_TICKS);
@@ -176,14 +187,39 @@ public final class TributeRoomLiveEdits {
     }
 
     /**
-     * What the block at {@code pos} holds changed, though the block did not: a photo hung in a frame, turned
-     * or taken out. Saved when the owner placed that block; nothing else in the room may be changed at all.
+     * A block that was not the owner's left the room (a visitor's, taken out again): anything the owner stood
+     * on it may have come loose with it, so every cell they placed is read again and saved at once.
+     */
+    public static void onNeighbourGone(ServerLevel level, TributeRoomRegistry.Standing standing) {
+        Edits edits = EDITS.get(standing.pairKey());
+        if (edits == null || edits.placed.isEmpty()) return;
+        edits.pending.addAll(edits.placed);
+        edits.lastChangeTick = level.getServer().getTickCount();
+        edits.blockCameOut();
+    }
+
+    /**
+     * What the block at {@code pos} holds changed, though the block did not: a photo hung in a frame or turned.
+     * Saved when the owner placed that block; nothing else in the room may be changed at all. For one taken out,
+     * {@link #recordCameOut} as well.
      */
     public static void recordEdited(ServerLevel level, BlockPos pos) {
         if (EDITS.isEmpty()) return;
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
         Edits edits = standing == null ? null : EDITS.get(standing.pairKey());
         if (edits == null || !queueEdit(edits.placed, edits.pending, offsetOf(standing, pos))) return;
+        edits.lastChangeTick = level.getServer().getTickCount();
+    }
+
+    /**
+     * An item came out of the block the owner placed at {@code pos}, or that block fell with nobody breaking it:
+     * the room is saved without it before it can be picked up, as for {@link #recordBroken}.
+     */
+    public static void recordCameOut(ServerLevel level, BlockPos pos) {
+        if (EDITS.isEmpty()) return;
+        TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
+        Edits edits = standing == null ? null : EDITS.get(standing.pairKey());
+        if (edits == null || !edits.cameOutOf(offsetOf(standing, pos))) return;
         edits.lastChangeTick = level.getServer().getTickCount();
     }
 

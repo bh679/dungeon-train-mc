@@ -2,9 +2,6 @@ package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perf.SpawnCounters;
-import games.brennan.dungeontrain.worldgen.DisintegrationBand;
-import games.brennan.dungeontrain.worldgen.SpheresBand;
-import games.brennan.dungeontrain.worldgen.UpsideDownBand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobSpawnType;
@@ -33,6 +30,9 @@ import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
  *       on the fade's crumbling ground walks or falls off into the void. Every ambient spawn across
  *       the entry fade and the core is cancelled, as in the upside-down band.</li>
  * </ul>
+ *
+ * <p>{@link BandSpawnListGate} applies the same rules earlier, at the spawn list, so in normal play almost
+ * nothing reaches this handler. It stays for chunk-generation spawns, which never read that list.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class BandMobSpawnEvents {
@@ -49,32 +49,24 @@ public final class BandMobSpawnEvents {
         int x = (int) Math.floor(event.getX());
         int z = (int) Math.floor(event.getZ());
 
+        BandSpawnListGate.Rule rule = BandSpawnListGate.bandRuleAt(level, x, z);
+        if (rule == BandSpawnListGate.Rule.OPEN) return;
+
         // End band: only the End's natives survive: endermen, plus a BetterEnd column's own biome list (a BoP column's lists none).
-        if (DisintegrationBand.middleRampAt(level, x, z) > 0.0) {
+        if (rule == BandSpawnListGate.Rule.END_NATIVES) {
             BlockPos pos = BlockPos.containing(event.getX(), event.getY(), event.getZ());
-            if (!EndBandSpawnRules.admits(event.getEntity() instanceof EnderMan,
+            if (EndBandSpawnRules.admits(event.getEntity() instanceof EnderMan,
                     EndBandSpawnRules.isBetterEndColumn(level, x, z),
                     EndBandSpawnRules.listedByBiome(level, pos, event.getEntity().getType()))) {
-                event.setSpawnCancelled(true);
-                if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BAND);
+                return;
             }
-            return;
         }
 
         // Upside-down band (plus its entry lead-in and exit-fade transition zones): the mirrored /
-        // partial terrain gives ambient mobs nothing to stand on, so they just fall to their death —
-        // cancel every natural spawn (hostile and passive) across all three.
-        if (UpsideDownBand.isInBandEntryLeadOrExit(level, x, z)) {
-            event.setSpawnCancelled(true);
-            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BAND);
-            return;
-        }
-
-        // Spheres band (entry fade + core): floating spheres over open void — nothing ambient can
-        // stay on its feet for long, so cancel every natural spawn here too.
-        if (SpheresBand.voidRamp(level, x, z) > 0.0) {
-            event.setSpawnCancelled(true);
-            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BAND);
-        }
+        // partial terrain gives ambient mobs nothing to stand on, so they just fall to their death.
+        // Spheres band (entry fade + core): floating spheres over open void. Both refuse every
+        // natural spawn, hostile and passive.
+        event.setSpawnCancelled(true);
+        if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_BAND);
     }
 }

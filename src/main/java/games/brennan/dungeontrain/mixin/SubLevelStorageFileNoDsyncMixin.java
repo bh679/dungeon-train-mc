@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.ship.sable.DeferredCloseFile;
 import games.brennan.dungeontrain.ship.sable.SableFileCloser;
 import games.brennan.dungeontrain.ship.sable.SableStorageSync;
+import games.brennan.dungeontrain.ship.sable.SableWrites;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -173,6 +174,7 @@ public abstract class SubLevelStorageFileNoDsyncMixin implements DeferredCloseFi
 
     @Override
     public boolean dungeontrain$closeInBackground(SableFileCloser closer) throws IOException {
+        if (SableWrites.available()) return dungeontrain$closeBehindWrites(closer);
         FileChannel channel = file;
         boolean queued;
         try {
@@ -193,6 +195,38 @@ public abstract class SubLevelStorageFileNoDsyncMixin implements DeferredCloseFi
             }
         }
         return queued;
+    }
+
+    /**
+     * The same close when this save's writes to the file may still be waiting on {@code closer}: the pad
+     * must follow them, so it is queued too. It changes the file, which is safe only because opening a
+     * storage file waits for the queue first ({@link SubLevelStorageFileAsyncWriteMixin}); this object is
+     * out of Sable's cache by then, so nothing else touches its fields.
+     */
+    @Unique
+    private boolean dungeontrain$closeBehindWrites(SableFileCloser closer) throws IOException {
+        FileChannel channel = file;
+        boolean queued = closer.submit(path.toString(), () -> {
+            try {
+                padOrTruncateToFullSector();
+            } finally {
+                dungeontrain$devSyncDelay();
+                channel.force(true);
+            }
+        }, channel::close);
+        if (queued) return true;
+        closer.drain(path.toString());
+        try {
+            padOrTruncateToFullSector();
+        } finally {
+            try {
+                dungeontrain$devSyncDelay();
+                channel.force(true);
+            } finally {
+                channel.close();
+            }
+        }
+        return false;
     }
 
     @Unique

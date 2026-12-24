@@ -2,8 +2,11 @@ package games.brennan.dungeontrain.block.tribute;
 
 import com.mojang.serialization.MapCodec;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock;
 import games.brennan.dungeontrain.tribute.TributeChestAccess;
+import games.brennan.dungeontrain.tribute.TributeChestContents;
 import games.brennan.dungeontrain.tribute.TributeChestMenu;
+import games.brennan.dungeontrain.tribute.TributeChests;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -80,7 +83,13 @@ public class TributeChestBlock extends HorizontalDirectionalBlock {
         }
         String key = TributeRoomKeys.keyFor(server, sp);
         TributeChestMenu.Mode m = mode.get();
-        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> TributeChestMenu.open(id, sp, key, m, pos),
+        TributeChestContents contents = TributeChests.tryLoad(sp.getUUID(), key, sp.registryAccess());
+        if (contents == null) {
+            // Its file can't be read right now. Opened empty, the next change would store the emptiness.
+            sp.displayClientMessage(Component.translatable(DungeonChestBlock.UNREADABLE).withStyle(ChatFormatting.GRAY), true);
+            return InteractionResult.CONSUME;
+        }
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> TributeChestMenu.open(id, sp, key, m, pos, contents),
             Component.translatable(TITLE)));
         if (m == TributeChestMenu.Mode.RUN) {
             sp.displayClientMessage(Component.translatable(RUN_ONLY).withStyle(ChatFormatting.GRAY), true);

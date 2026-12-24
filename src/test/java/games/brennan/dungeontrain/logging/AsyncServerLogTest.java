@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class AsyncServerLogTest {
 
     private static final String SERVER = AsyncRouteAppender.SERVER_THREAD_NAME;
+    private static final String RENDER = AsyncRouteAppender.RENDER_THREAD_NAME;
     private static final String DT = "games.brennan.dungeontrain.train.CarriagePlacer";
     private static final String JITTER = "games.brennan.dungeontrain.jitter";
     private static final long FLUSH_MS = 10_000L;
@@ -259,5 +260,49 @@ final class AsyncServerLogTest {
         runOn(SERVER, () -> ctx.getLogger(DT).info("seen"));
         assertEquals(List.of("seen"), extra.texts());
         assertFalse(file.texts().contains("seen"), "the file output is still behind the queue");
+    }
+
+    @Test
+    @DisplayName("a stuck disk does not hold the render thread once the client is queueing; warnings stay direct")
+    void renderThreadQueuedWhenClientOn() throws InterruptedException {
+        AsyncServerLog log = AsyncServerLog.install(ctx, AsyncServerLog.LOGGER_NAMES, 16);
+        log.setClientQueueing(true);
+        runOn(RENDER, () -> {
+            ctx.getLogger(DT).info("render info");
+            ctx.getLogger(DT).warn("render warn");
+        });
+        runOn(SERVER, () -> ctx.getLogger(DT).info("server, no world running"));
+        assertEquals(List.of("render warn", "server, no world running"), file.texts());
+
+        disk.countDown();
+        log.close(FLUSH_MS);
+        assertTrue(file.texts().contains("render info"));
+        assertEquals(RENDER, file.lines.getLast().thread());
+    }
+
+    @Test
+    @DisplayName("the server's switch alone leaves render-thread lines direct, and the client's can be turned off")
+    void renderThreadDirectWhenClientOff() throws InterruptedException {
+        AsyncServerLog log = installQueueing(16);
+        runOn(RENDER, () -> ctx.getLogger(DT).info("loading"));
+        log.setClientQueueing(true);
+        log.setClientQueueing(false);
+        runOn(RENDER, () -> ctx.getLogger(DT).info("shutting down"));
+        assertEquals(List.of("loading", "shutting down"), file.texts());
+    }
+
+    @Test
+    @DisplayName("installing keeps a level another mod set on its logger in code")
+    void keepsOtherModsLevels() {
+        Logger other = ctx.getLogger("journeymap");
+        other.setLevel(Level.INFO);
+        assertFalse(other.isDebugEnabled());
+        Logger ours = ctx.getLogger(DT);
+        ours.setLevel(Level.ERROR);
+
+        AsyncServerLog.install(ctx, AsyncServerLog.LOGGER_NAMES, 16);
+        assertFalse(other.isDebugEnabled(), "still capped at INFO");
+        assertTrue(other.isInfoEnabled());
+        assertTrue(ours.isDebugEnabled(), "our own loggers take the new configuration");
     }
 }
