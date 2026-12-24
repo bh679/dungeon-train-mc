@@ -1,0 +1,15 @@
+{
+  "id": "villager-price-update",
+  "version": "0.2786.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Villager price update",
+  "summary": "Small villager price adjustments.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
