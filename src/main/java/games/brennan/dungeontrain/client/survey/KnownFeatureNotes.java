@@ -27,7 +27,6 @@ public final class KnownFeatureNotes {
 
     private static final String KEY = "gui.dungeontrain.known_feature.";
     private static final String AI_KEY = "gui.dungeontrain.nps_ai_note.";
-    private static final String ROADMAP_URL = UpdatePage.BASE_URL + "#roadmap";
 
     private static final String MOD_TRASH_SLOT = "trashslot";
     private static final String MOD_SORTING = "nemos_inventory_sorting";
@@ -110,7 +109,7 @@ public final class KnownFeatureNotes {
                 mc.setScreen(new AiPolicyScreen(parent));
             }
             case KEY_BINDS -> mc.setScreen(new KeyBindsScreen(parent, mc.options));
-            case ROADMAP -> ConfirmLinkScreen.confirmLinkNow(parent, ROADMAP_URL);
+            case ROADMAP -> ConfirmLinkScreen.confirmLinkNow(parent, UpdatePage.ROADMAP_URL);
         }
     }
 }

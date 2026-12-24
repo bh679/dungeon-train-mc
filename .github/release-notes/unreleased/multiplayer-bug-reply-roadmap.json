@@ -1,0 +1,20 @@
+{
+  "id": "multiplayer-bug-reply-roadmap",
+  "version": "0.2803.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Multiplayer bug reports point to the roadmap",
+  "summary": "Report a train bug in multiplayer and the reply now says official multiplayer is being worked on right now, with a button to see the roadmap.",
+  "highlights": [
+    "The reply after /bug has the same roadmap link",
+    "The note you get for asking about multiplayer says the same"
+  ],
+  "pr": 3736,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
