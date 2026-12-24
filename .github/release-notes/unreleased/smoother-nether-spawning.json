@@ -1,6 +1,6 @@
 {
   "id": "smoother-nether-spawning",
-  "version": "0.2764.0",
+  "version": "0.2770.0",
   "type": "perf",
   "tags": [
     "performance",
