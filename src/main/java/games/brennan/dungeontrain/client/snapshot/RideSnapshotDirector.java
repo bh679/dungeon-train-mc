@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.snapshot;
 
+import games.brennan.dungeontrain.client.crash.CrashRunTracker;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.CinematicCameraController;
 import games.brennan.dungeontrain.client.FramerateThrottle;
@@ -460,11 +461,17 @@ public final class RideSnapshotDirector {
         RideSnapshotGallery.clear();
         RideSnapshotCapture.disposeTarget();
         reset();
+        // The same run reopened after a crash gets its photos back; the title screen set them aside.
+        String levelId = CrashRunTracker.currentLevelId();
+        RideSnapshotGallery.beginRun(levelId);
+        NapRideSnapshots.adoptCrashed(levelId);
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        RideSnapshotGallery.clear();
+        // A crash disconnects too, and its photos are wanted if the run is reopened.
+        if (CrashRunTracker.isCrashing()) RideSnapshotGallery.releaseKeepingFiles();
+        else RideSnapshotGallery.clear();
         RideSnapshotCapture.disposeTarget();
         reset();
     }

@@ -26,6 +26,8 @@ public final class SpawnCounters {
         /** Tries for the monster category, the one {@code ambientMonsterCap} limits. */
         ATTEMPTS_MONSTER("spTriesMonster"),
         LOOKUPS_MONSTER("spLookupsMonster"),
+        /** A spawn-list lookup a band emptied or trimmed ({@code BandSpawnListGate}), before any mob was built. */
+        VETOED("spVetoed"),
         /** A mob built. */
         BUILT("spBuilt"),
         /** A built mob that joined the level. */

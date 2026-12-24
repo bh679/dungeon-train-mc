@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.nap;
 
 import games.brennan.dungeonperks.perks.effects.tank.TankTotemPerk;
 import games.brennan.dungeontrain.compat.EchoLifeCarry;
+import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.player.PlayerRunState;
@@ -396,6 +397,30 @@ class CrashNapBuilderTest {
         life.credit(OWNER, PlayerLifeRecord.Signal.ATTACK, 30f);
         saved(dir, EchoLifeCarry.DATA_NAME, life.save(new CompoundTag(), null));
         assertEquals(30f, PlayerLifeStore.load(built(build(dir)).echoLife(), null).current(OWNER).damageDealt());
+    }
+
+    @Test
+    void thePotAppleClockComesAlong(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        assertTrue(built(build(dir)).potApple().isEmpty(), "no apple clock saved yet");
+        CompoundTag entry = new CompoundTag();
+        entry.putUUID("Id", OWNER);
+        entry.putLong("Ticks", 22_800L);
+        entry.putInt("Owed", 1);
+        entry.putInt("Given", 2);
+        CompoundTag other = new CompoundTag();
+        other.putUUID("Id", UUID.randomUUID());
+        other.putLong("Ticks", 77L);
+        ListTag players = new ListTag();
+        players.add(other);
+        players.add(entry);
+        CompoundTag state = new CompoundTag();
+        state.put("Players", players);
+        saved(dir, TimedPotAppleState.NAME, state);
+        CompoundTag carried = built(build(dir)).potApple();
+        assertEquals(22_800L, carried.getLong("Ticks"));
+        assertEquals(1, carried.getInt("Owed"));
+        assertEquals(2, carried.getInt("Given"));
     }
 
     @Test

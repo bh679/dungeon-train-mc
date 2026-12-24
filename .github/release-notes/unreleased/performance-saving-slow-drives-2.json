@@ -1,0 +1,18 @@
+{
+  "id": "performance-saving-slow-drives-2",
+  "version": "0.2765.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Small performance fix",
+  "summary": "Closing your Ender Chest holds the game up for less time in singleplayer.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -1,0 +1,20 @@
+{
+  "id": "smoother-nether-spawning",
+  "version": "0.2770.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "mobs"
+  ],
+  "title": "Smoother Nether",
+  "summary": "The game runs more smoothly while the train is in the Nether.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3697,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

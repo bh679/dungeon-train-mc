@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.tribute;
 
+import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.photo.album.TributePhotos;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.net.TributeChestAvailabilityPacket;
@@ -21,7 +22,10 @@ import games.brennan.dungeontrain.item.CosmicAppleEnderChestRefusal;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import org.slf4j.Logger;
+
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +46,8 @@ import java.util.function.Predicate;
  */
 public final class TributeChestMenu extends ChestMenu {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     /** What the owner may do with their chest here. */
     public enum Mode { FULL, RUN, DEPOSIT, LOOK }
 
@@ -58,7 +64,7 @@ public final class TributeChestMenu extends ChestMenu {
     /** What may be taken back; only in {@link Mode#RUN}. */
     @Nullable
     private TributeRunLedger ledger;
-    /** The chest as it was last stored; only in {@link Mode#RUN}. */
+    /** The chest as it was last stored. */
     private List<ItemStack> stored = List.of();
 
     /** Who has the chest open: told what carriage each item comes out of a vault without a key. */
@@ -92,33 +98,46 @@ public final class TributeChestMenu extends ChestMenu {
 
     /**
      * Store the chest now: a hopper put something in. The player's inventory didn't change, so unlike a
-     * click this doesn't save the player too.
+     * click this doesn't save the player too. False when it was not written: it is tried again with the next
+     * change, and as the menu closes.
      */
-    void storeNow() {
-        storeChest.run();
+    boolean storeNow() {
+        boolean written = storeChest.getAsBoolean();
+        if (!written) dirty = true;
+        return written;
+    }
+
+    /** Whether the chest holds something that is not stored yet. */
+    public boolean changed() {
+        return dirty;
     }
 
     /**
      * Another screen shows this chest's slots ({@code tribute.stash.TributeStashMenu}): store what it changed.
-     * Answers whether there was anything to store.
+     * Answers whether something was stored; what could not be written stays {@link #changed}.
      */
     public boolean storeIfChanged() {
         if (!dirty) return false;
-        dirty = false;
-        storeNow();
-        return true;
+        dirty = !storeChest.getAsBoolean();
+        return !dirty;
     }
 
-    /** The menu for {@code player}'s chest under {@code key}, saving to it as it changes. */
-    public static TributeChestMenu open(int id, ServerPlayer player, String key, Mode mode, BlockPos pos) {
-        TributeChestContents contents = TributeChests.load(player.getUUID(), key, player.registryAccess());
+    /**
+     * The menu for {@code player}'s chest under {@code key}, saving to it as it changes. {@code contents} is
+     * the chest as {@link TributeChests#tryLoad} read it: the caller checks that it could be read at all.
+     */
+    public static TributeChestMenu open(int id, ServerPlayer player, String key, Mode mode, BlockPos pos,
+                                        TributeChestContents contents) {
         settlePhotos(player, key, contents);
         SimpleContainer chest = new SimpleContainer(TributeChestStore.SIZE);
         for (int slot = 0; slot < TributeChestStore.SIZE; slot++) chest.setItem(slot, contents.get(slot).copy());
         TributeChestMenu menu = new TributeChestMenu(id, player.getInventory(), chest, mode, pos);
+        menu.stored = TributeRunLedger.contents(chest);
         menu.storeChest = () -> {
-            for (int slot = 0; slot < TributeChestStore.SIZE; slot++) contents.set(slot, chest.getItem(slot).copy());
-            TributeChests.save(player.getUUID(), key, contents, player.registryAccess());
+            List<ItemStack> now = TributeRunLedger.contents(chest);
+            if (!store(player, key, contents, now)) return false;
+            menu.stored = now;
+            return true;
         };
         menu.saver = closing -> save(TributeRoomVisitSessions.isVisiting(player.getUUID()), closing,
             () -> MarketSave.now(player), menu.storeChest);
@@ -162,6 +181,8 @@ public final class TributeChestMenu extends ChestMenu {
             slots.set(i, slot);
         }
         saver = closing -> saveRun(player, key, contents, closing);
+        forgetUnstored = () -> player.setData(ModDataAttachments.TRIBUTE_RUN_DEPOSITS.get(),
+            player.getData(ModDataAttachments.TRIBUTE_RUN_DEPOSITS.get()).with(key, ledger.entries(stored)));
     }
 
     private boolean saveRun(ServerPlayer player, String key, TributeChestContents contents, boolean closing) {
@@ -216,7 +237,10 @@ public final class TributeChestMenu extends ChestMenu {
 
     /** Takes whether the menu is closing; answers whether the chest was stored. */
     private Predicate<Boolean> saver = closing -> true;
-    private Runnable storeChest = () -> {};
+    /** Answers whether the chest reached disk. */
+    private BooleanSupplier storeChest = () -> true;
+    /** In {@link Mode#RUN}: count this run's deposits by the chest as it was last stored. */
+    private Runnable forgetUnstored = () -> {};
     private boolean dirty;
 
     /** Write a click's changes once, when it is done. */
@@ -228,17 +252,17 @@ public final class TributeChestMenu extends ChestMenu {
      * Save the player and store the chest. The player goes first: alive, items only ever go in, so the
      * inventory on disk has to be without them before the chest holds them. If it can't be saved the chest
      * waits for the next click, or is stored anyway as the menu closes. On a visit the record that the player
-     * save writes must find the chest stored, so there it is the other way round. Pure ordering seam.
+     * save writes must find the chest stored, so there it is the other way round. False when the chest was not
+     * written: nothing may count as kept that is not on disk. Pure ordering seam.
      */
-    static boolean save(boolean visiting, boolean closing, BooleanSupplier player, Runnable chest) {
+    static boolean save(boolean visiting, boolean closing, BooleanSupplier player, BooleanSupplier chest) {
         if (visiting) {
-            chest.run();
+            if (!chest.getAsBoolean()) return false;
             player.getAsBoolean();
             return true;
         }
         if (!player.getAsBoolean() && !closing) return false;
-        chest.run();
-        return true;
+        return chest.getAsBoolean();
     }
 
     @Override
@@ -246,7 +270,35 @@ public final class TributeChestMenu extends ChestMenu {
         if (ledger != null && player instanceof ServerPlayer sp && sp.hasDisconnected()) putBackHeld();
         super.removed(player);
         flush(true);
+        if (dirty && player instanceof ServerPlayer sp) handBackUnstored(sp);
         OPEN.remove(openKey, this);
+    }
+
+    /**
+     * Closed, and the chest could not be written: what went in since it was last stored is in no file. Back to
+     * the player while they are here to take it; the stored chest never had it, so it can't end up in both.
+     */
+    private void handBackUnstored(ServerPlayer player) {
+        List<ItemStack> unstored = added(stored, TributeRunLedger.contents(chest));
+        if (unstored.isEmpty()) return;
+        boolean here = player.isAlive() && !player.hasDisconnected();
+        LOGGER.error("[DungeonTrain] Tribute Chest of {} could not be written as it closed: {} stack(s) put in were {}",
+            player.getName().getString(), unstored.size(), here ? "handed back" : "not kept");
+        if (!here) return;
+        for (ItemStack stack : unstored) player.getInventory().placeItemBackInInventory(stack);
+        // Handed back, so not something this run put in and may take out again.
+        forgetUnstored.run();
+    }
+
+    /** What {@code now} holds beyond {@code stored}, one stack per kind of item. */
+    static List<ItemStack> added(List<ItemStack> stored, List<ItemStack> now) {
+        List<ItemStack> out = new ArrayList<>();
+        for (ItemStack stack : now) {
+            if (stack.isEmpty() || out.stream().anyMatch(o -> ItemStack.isSameItemSameComponents(o, stack))) continue;
+            int more = TributeRunLedger.taken(stack, now, stored);
+            if (more > 0) out.add(stack.copyWithCount(more));
+        }
+        return out;
     }
 
     /** Disconnected with something just taken still on the cursor: back in the chest, not dropped on the floor. */

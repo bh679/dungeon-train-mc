@@ -16,10 +16,38 @@ final class TributeChestMenuSaveTest {
     private final List<String> order = new ArrayList<>();
 
     private boolean save(boolean visiting, boolean closing, boolean playerSaves) {
+        return save(visiting, closing, playerSaves, true);
+    }
+
+    private boolean save(boolean visiting, boolean closing, boolean playerSaves, boolean chestSaves) {
         return TributeChestMenu.save(visiting, closing, () -> {
             order.add("player");
             return playerSaves;
-        }, () -> order.add("chest"));
+        }, () -> {
+            order.add("chest");
+            return chestSaves;
+        });
+    }
+
+    @Test
+    @DisplayName("the chest could not be written: it does not count as stored")
+    void chestWriteFails() {
+        assertFalse(save(false, false, true, false));
+        assertEquals(List.of("player", "chest"), order);
+    }
+
+    @Test
+    @DisplayName("the chest could not be written as the menu closes: still not stored")
+    void chestWriteFailsClosing() {
+        assertFalse(save(false, true, true, false));
+        assertFalse(save(false, true, false, false));
+    }
+
+    @Test
+    @DisplayName("on a death visit the chest could not be written: not stored, and the player's record waits")
+    void chestWriteFailsVisiting() {
+        assertFalse(save(true, false, true, false));
+        assertEquals(List.of("chest"), order);
     }
 
     @Test

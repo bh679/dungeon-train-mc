@@ -24,12 +24,16 @@ import java.util.stream.Stream;
  * of the new photos and deletes the folder. Folders no wake asked for are dropped after
  * {@link NapRideIndex#MAX_AGE_MS}, or beyond the newest {@link NapRideIndex#MAX_FOLDERS}.</p>
  *
+ * <p>A crashed run uses the same folders. Its photos are still in the run folder at the next title
+ * screen, where {@link #keepCrashed} sets them aside. They come back through {@link #adopt}: on the
+ * nap's wake when the crash became a nap, or on joining the same world again when it was reopened.</p>
+ *
  * <p>Client main thread. Every failure only logs: the worst case is the photos staying behind.</p>
  */
 public final class NapRideSnapshots {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String INDEX = "index.json";
+    private static final String INDEX = NapRideIndex.FILE;
 
     private NapRideSnapshots() {}
 
@@ -58,7 +62,65 @@ public final class NapRideSnapshots {
         }
     }
 
-    /** The woken life: its ride photos from before the nap of {@code levelId}, back in the gallery. */
+    /**
+     * The run found crashed at the title screen, until a world is joined or it is forgotten. Held here
+     * because opening a world fires a logout first, which clears the crash record before the join.
+     */
+    private static String crashedRun;
+
+    /** The last session crashed in {@code levelId}: set its photos aside before the next world join wipes them. */
+    public static void keepCrashed(String levelId) {
+        crashedRun = levelId;
+        Path root = root();
+        Path runDir = RideSnapshotDisk.runDir();
+        if (root == null || runDir == null) return;
+        prune(root);
+        if (setAside(runDir, root, levelId)) {
+            LOGGER.info("[DungeonTrain] Crash recovery: ride photos of '{}' kept.", levelId);
+        }
+    }
+
+    /**
+     * Move {@code runDir} to {@code root/levelId} when its list names that world; whether it did. A
+     * folder already there is only replaced by a run folder that has photos: a crash before they were
+     * restored leaves them there, and the run folder without a list.
+     */
+    static boolean setAside(Path runDir, Path root, String levelId) {
+        Path index = runDir.resolve(INDEX);
+        if (!NapRideIndex.isSafeFolder(levelId) || !Files.isRegularFile(index)) return false;
+        try {
+            if (!NapRideIndex.isFor(Files.readString(index, StandardCharsets.UTF_8), levelId)) return false;
+            Path dir = root.resolve(levelId);
+            Files.createDirectories(root);
+            deleteTree(dir);
+            Files.move(runDir, dir);
+            return true;
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Crash recovery: ride photos of '{}' not kept", levelId, e);
+            return false;
+        }
+    }
+
+    /** A world was joined ({@code levelId}, null on a server): the crashed run's photos return if this is that run. */
+    public static void adoptCrashed(String levelId) {
+        if (takeCrashed(levelId)) adopt(levelId);
+    }
+
+    /** Whether {@code levelId} is the crashed run. Asked once: after any join, it no longer is. */
+    static boolean takeCrashed(String levelId) {
+        boolean same = levelId != null && levelId.equals(crashedRun);
+        crashedRun = null;
+        return same;
+    }
+
+    /** Forget the photos kept for {@code levelId}: its run will not be reopened. */
+    public static void forget(String levelId) {
+        crashedRun = null;
+        Path root = root();
+        if (root != null && NapRideIndex.isSafeFolder(levelId)) deleteTree(root.resolve(levelId));
+    }
+
+    /** The ride photos kept for {@code levelId} (before its nap, or before a crash), back in the gallery. */
     public static void adopt(String levelId) {
         Path root = root();
         if (root == null || !NapRideIndex.isSafeFolder(levelId)) return;
@@ -74,12 +136,11 @@ public final class NapRideSnapshots {
                 if (adopted == null) continue;
                 carried.add(RideSnapshot.onDisk(adopted, e.snapshotTag(), e.meta(), e.width(), e.height(), 0L));
             }
-            RideSnapshotGallery.addCarried(carried);
-            LOGGER.info("[DungeonTrain] Nap: {} ride photo(s) carried into this life", carried.size());
+            // Only once the run's own list names them: a crash in between must still find them somewhere.
+            if (RideSnapshotGallery.addCarried(carried)) deleteTree(dir);
+            LOGGER.info("[DungeonTrain] {} ride photo(s) carried into this life", carried.size());
         } catch (Exception e) {
-            LOGGER.warn("[DungeonTrain] Nap: ride photos not carried", e);
-        } finally {
-            deleteTree(dir);
+            LOGGER.warn("[DungeonTrain] Ride photos not carried", e);
         }
     }
 

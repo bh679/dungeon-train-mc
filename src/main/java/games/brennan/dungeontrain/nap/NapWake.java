@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 import games.brennan.dungeontrain.difficulty.DifficultyOffset;
 import games.brennan.dungeontrain.market.MarketHandOver;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
+import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.player.RunRestore;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -450,7 +451,7 @@ public final class NapWake {
     }
 
     /**
-     * The previous life's advancements, stats, narrative progress and echo record, written into this fresh world
+     * The previous life's advancements, stats, narrative progress, echo record and pot apple progress, written into this fresh world
      * before anyone logs in, so vanilla loads them at login as already earned (no toasts) and the
      * stories carry on where they were.
      */
@@ -458,6 +459,11 @@ public final class NapWake {
         writePlayerFile(server, LevelResource.PLAYER_ADVANCEMENTS_DIR, owner, nap.advancementsJson());
         writePlayerFile(server, LevelResource.PLAYER_STATS_DIR, owner, nap.statsJson());
         PlayerMobLifeBridge.restoreLife(server.overworld(), owner, nap.echoLife());
+        try {
+            TimedPotAppleState.get(server).restore(owner, nap.potApple());
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap {}: pot apple progress not carried", nap.napId(), e);
+        }
         if (nap.narrative().isEmpty()) return;
         try {
             NarrativeProgressData.get(server.overworld()).importFor(owner, nap.narrative());

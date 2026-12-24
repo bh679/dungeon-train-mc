@@ -173,13 +173,13 @@ public final class SaveBeforeUpload {
         return ok;
     }
 
-    static boolean written(FileState before, FileState after) {
+    public static boolean written(FileState before, FileState after) {
         return after != null && !after.equals(before);
     }
 
     /** What tells one write of a file from the next. The time alone is too coarse on some disks. */
-    record FileState(FileTime modified, Object key, long size) {
-        static FileState of(Path file) {
+    public record FileState(FileTime modified, Object key, long size) {
+        public static FileState of(Path file) {
             try {
                 BasicFileAttributes a = Files.readAttributes(file, BasicFileAttributes.class);
                 return new FileState(a.lastModifiedTime(), a.fileKey(), a.size());

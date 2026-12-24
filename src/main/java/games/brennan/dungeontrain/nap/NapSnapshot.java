@@ -41,13 +41,16 @@ import java.util.UUID;
  *                   that world never ran the market, and for naps saved before it existed
  * @param echoLife   PlayerMob's record of this life, which its echo is made from ({@code compat.EchoLifeCarry});
  *                   empty when none, and for naps saved before it existed
+ * @param potApple   the time on the train towards the next pot apple and the apples waiting for a pot
+ *                   ({@code trainperks.TimedPotAppleCarry}); empty when none, and for naps saved before it existed
  */
 public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, String levelId,
                           CompoundTag player, double x, int carriage, String band, int direction,
                           int worldDepth, boolean cheated, String difficulty,
                           String advancementsJson, String statsJson, CompoundTag narrative,
                           CompoundTag runExtras, int difficultyOffset, String wakeLevelId,
-                          Place place, Integer pIdx, MarketHandOver market, CompoundTag echoLife) {
+                          Place place, Integer pIdx, MarketHandOver market, CompoundTag echoLife,
+                          CompoundTag potApple) {
 
     /**
      * The train's place in the band layout when the nap was taken ({@link WorldGenCycle#bandPosition}),
@@ -78,6 +81,7 @@ public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, St
     private static final String TAG_PIDX = "pIdx";
     private static final String TAG_MARKET = "market";
     private static final String TAG_ECHO_LIFE = "echoLife";
+    private static final String TAG_POT_APPLE = "potApple";
 
     public NapSnapshot {
         direction = direction < 0 ? -1 : 1;
@@ -89,6 +93,7 @@ public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, St
         runExtras = runExtras == null ? new CompoundTag() : runExtras;
         wakeLevelId = wakeLevelId == null ? "" : wakeLevelId;
         echoLife = echoLife == null ? new CompoundTag() : echoLife;
+        potApple = potApple == null ? new CompoundTag() : potApple;
     }
 
     /** A nap with no carriage number (the form naps had before {@link #pIdx}). */
@@ -99,7 +104,7 @@ public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, St
                        CompoundTag runExtras, int difficultyOffset, String wakeLevelId, Place place) {
         this(napId, savedAtEpochMs, modVersion, levelId, player, x, carriage, band, direction, worldDepth,
             cheated, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset, wakeLevelId,
-            place, null, null, null);
+            place, null, null, null, null);
     }
 
     /** A nap with no band place (the form naps had before {@link Place}). */
@@ -131,7 +136,7 @@ public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, St
     public NapSnapshot boundTo(String levelId) {
         return new NapSnapshot(napId, savedAtEpochMs, modVersion, this.levelId, player, x, carriage, band, direction,
             worldDepth, cheated, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            levelId, place, pIdx, market, echoLife);
+            levelId, place, pIdx, market, echoLife, potApple);
     }
 
     /**
@@ -142,49 +147,56 @@ public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, St
         UUID id = UUID.randomUUID();
         return new NapSnapshot(id, savedAtEpochMs, modVersion, "rehearsal-" + id, player, x, carriage, band, direction,
             worldDepth, cheated, games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            "", place, pIdx, null, echoLife);
+            "", place, pIdx, null, echoLife, potApple);
     }
 
     /** This nap with its X replaced (the X it wakes at, once resolved from {@link #place}). */
     public NapSnapshot withX(double newX) {
         return new NapSnapshot(napId, savedAtEpochMs, modVersion, levelId, player, newX, carriage, band, direction,
             worldDepth, cheated, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            wakeLevelId, place, pIdx, market, echoLife);
+            wakeLevelId, place, pIdx, market, echoLife, potApple);
     }
 
     /** This nap as a Free Play run (its file couldn't be vouched for: {@link NapStore.Loaded#tampered}). */
     public NapSnapshot asFreePlay() {
         return new NapSnapshot(napId, savedAtEpochMs, modVersion, levelId, player, x, carriage, band, direction,
             worldDepth, true, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            wakeLevelId, place, pIdx, market, echoLife);
+            wakeLevelId, place, pIdx, market, echoLife, potApple);
     }
 
     /** This nap with the train's band place {@code place}. */
     public NapSnapshot withPlace(Place place) {
         return new NapSnapshot(napId, savedAtEpochMs, modVersion, levelId, player, x, carriage, band, direction,
             worldDepth, cheated, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            wakeLevelId, place, pIdx, market, echoLife);
+            wakeLevelId, place, pIdx, market, echoLife, potApple);
     }
 
     /** This nap with the bed carriage's real number {@code pIdx} (null: unknown). */
     public NapSnapshot withPIdx(Integer pIdx) {
         return new NapSnapshot(napId, savedAtEpochMs, modVersion, levelId, player, x, carriage, band, direction,
             worldDepth, cheated, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            wakeLevelId, place, pIdx, market, echoLife);
+            wakeLevelId, place, pIdx, market, echoLife, potApple);
     }
 
     /** This nap carrying the napped world's market record {@code market} (null: it had none). */
     public NapSnapshot withMarket(MarketHandOver market) {
         return new NapSnapshot(napId, savedAtEpochMs, modVersion, levelId, player, x, carriage, band, direction,
             worldDepth, cheated, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            wakeLevelId, place, pIdx, market, echoLife);
+            wakeLevelId, place, pIdx, market, echoLife, potApple);
     }
 
     /** This nap carrying PlayerMob's record of the life {@code echoLife} (empty: none). */
     public NapSnapshot withEchoLife(CompoundTag echoLife) {
         return new NapSnapshot(napId, savedAtEpochMs, modVersion, levelId, player, x, carriage, band, direction,
             worldDepth, cheated, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
-            wakeLevelId, place, pIdx, market, echoLife);
+            wakeLevelId, place, pIdx, market, echoLife, potApple);
+    }
+
+    /** This nap carrying the pot apple clock and apples owed {@code potApple} (empty: none). */
+    public NapSnapshot withPotApple(CompoundTag potApple) {
+        return new NapSnapshot(napId, savedAtEpochMs, modVersion, levelId, player, x, carriage, band, direction,
+            worldDepth, cheated, difficulty, advancementsJson, statsJson, narrative, runExtras, difficultyOffset,
+            wakeLevelId, place, pIdx, market, echoLife, potApple);
     }
 
     /** A nap without the run-state extras or a difficulty offset. */
@@ -229,6 +241,7 @@ public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, St
         if (pIdx != null) tag.putInt(TAG_PIDX, pIdx);
         if (market != null) tag.put(TAG_MARKET, market.toTag());
         if (!echoLife.isEmpty()) tag.put(TAG_ECHO_LIFE, echoLife.copy());
+        if (!potApple.isEmpty()) tag.put(TAG_POT_APPLE, potApple.copy());
         return tag;
     }
 
@@ -243,7 +256,7 @@ public record NapSnapshot(UUID napId, long savedAtEpochMs, String modVersion, St
             tag.getString(TAG_WAKE_LEVEL), tag.contains(TAG_PLACE) ? placeOf(tag.getCompound(TAG_PLACE)) : null,
             tag.contains(TAG_PIDX, net.minecraft.nbt.Tag.TAG_INT) ? tag.getInt(TAG_PIDX) : null,
             tag.contains(TAG_MARKET) ? MarketHandOver.fromTag(tag.getCompound(TAG_MARKET)) : null,
-            tag.getCompound(TAG_ECHO_LIFE));
+            tag.getCompound(TAG_ECHO_LIFE), tag.getCompound(TAG_POT_APPLE));
     }
 
     private static CompoundTag placeTag(Place p) {
