@@ -28,6 +28,7 @@ import games.brennan.dungeontrain.editor.EntityVariantApplicator;
 import games.brennan.dungeontrain.editor.LootPrefabStore;
 import games.brennan.dungeontrain.editor.VariantConditions;
 import games.brennan.dungeontrain.editor.VariantState;
+import games.brennan.dungeontrain.editor.WaterMobCell;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
 import games.brennan.dungeontrain.template.FlipOptions;
 import games.brennan.dungeontrain.compat.PaintingTransformProcessor;
@@ -703,6 +704,15 @@ public final class CarriageContentsPlacer {
                         SilentBlockOps.setBlockSilent(level, world, Blocks.AIR.defaultBlockState());
                     }
                     continue;
+                }
+                // A fish authored into water keeps its cell's water; the mob pass spawns it later. The
+                // editor's own stamps are left alone: water written there is saved with the template.
+                if (picked.isMob() && carriageIndex != EDITOR_SENTINEL_PIDX) {
+                    net.minecraft.world.level.block.state.BlockState cell = WaterMobCell.stateFor(level, world, picked);
+                    if (!cell.isAir()) {
+                        SilentBlockOps.setBlockSilent(level, world, cell);
+                        continue;
+                    }
                 }
                 int lockId = sidecar.lockIdAt(entry.localPos());
                 // A two-space cell (door / bed / tall plant) expands to both spaces in the authored
