@@ -25,8 +25,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -87,8 +89,11 @@ public final class MultiplayerAfk {
     /** What this scan does for one player. */
     public enum Step { NONE, WARN, ACT }
 
-    /** Players warned in their current idle spell. Server thread only. */
-    private static final Set<UUID> WARNED = new HashSet<>();
+    /** The least time between the warning and being taken out (1 min). */
+    public static final long WARNING_LEAD_TICKS = ACT_TICKS - WARN_TICKS;
+
+    /** Players warned in their current idle spell, and the server tick it went out. Server thread only. */
+    private static final Map<UUID, Integer> WARNED_AT = new HashMap<>();
 
     /** Hosts already told to leave, until they have. Server thread only. */
     private static final Set<UUID> LEAVING = new HashSet<>();
@@ -107,11 +112,17 @@ public final class MultiplayerAfk {
         return playersOnline <= 1 ? Rule.BED_SAVE : Rule.WORLD_PAUSE;
     }
 
-    /** Warn once at {@link #WARN_TICKS}, act at {@link #ACT_TICKS}; an unknown idle time does nothing. */
-    public static Step step(long idleTicks, boolean warned) {
-        if (idleTicks >= ACT_TICKS) return Step.ACT;
-        if (idleTicks >= WARN_TICKS && !warned) return Step.WARN;
-        return Step.NONE;
+    /**
+     * Warn once at {@link #WARN_TICKS}; act at {@link #ACT_TICKS}, but never sooner than
+     * {@link #WARNING_LEAD_TICKS} after the warning. A host whose last guest leaves while they are
+     * already long idle comes under a new rule on the spot, and still gets the whole minute.
+     *
+     * @param ticksSinceWarned server ticks since this spell's warning, or -1 with none sent yet
+     */
+    public static Step step(long idleTicks, long ticksSinceWarned) {
+        if (idleTicks < WARN_TICKS) return Step.NONE;
+        if (ticksSinceWarned < 0L) return Step.WARN;
+        return idleTicks >= ACT_TICKS && ticksSinceWarned >= WARNING_LEAD_TICKS ? Step.ACT : Step.NONE;
     }
 
     /** Is this player left alone whatever their idle time? */
@@ -145,23 +156,24 @@ public final class MultiplayerAfk {
         if (rule == Rule.NONE || rule == Rule.WORLD_PAUSE
                 || exempt(player.isAlive(), player.isSpectator(), player.hasEffect(ModMobEffects.FREE_PLAY),
                     runWorld, TributeRoomVisitSessions.isVisiting(uuid))) {
-            WARNED.remove(uuid);
+            WARNED_AT.remove(uuid);
             return;
         }
         long idle = idleTicks(player.level().getGameTime(), PlayerActivityTracker.lastPresenceTick(uuid));
         if (idle < WARN_TICKS) {
-            WARNED.remove(uuid);
+            WARNED_AT.remove(uuid);
             return;
         }
-        switch (step(idle, WARNED.contains(uuid))) {
-            case WARN -> warn(player, rule);
+        Integer warnedAt = WARNED_AT.get(uuid);
+        switch (step(idle, warnedAt == null ? -1L : server.getTickCount() - warnedAt)) {
+            case WARN -> warn(server, player, rule);
             case ACT -> act(player, rule, idle);
             default -> { }
         }
     }
 
-    private static void warn(ServerPlayer player, Rule rule) {
-        WARNED.add(player.getUUID());
+    private static void warn(MinecraftServer server, ServerPlayer player, Rule rule) {
+        WARNED_AT.put(player.getUUID(), server.getTickCount());
         Component line = Component.translatable(rule == Rule.BED_SAVE
             ? "chat.dungeontrain.afk.warning.host" : "chat.dungeontrain.afk.warning").withStyle(ChatFormatting.YELLOW);
         player.sendSystemMessage(line);
@@ -175,7 +187,7 @@ public final class MultiplayerAfk {
     }
 
     private static void act(ServerPlayer player, Rule rule, long idleTicks) {
-        WARNED.remove(player.getUUID());
+        WARNED_AT.remove(player.getUUID());
         LOGGER.info("[DungeonTrain] AFK: {} idle {} s, {}", player.getGameProfile().getName(), idleTicks / 20L, rule);
         if (rule == Rule.DISCONNECT) {
             SafeLeave.afk(player);
@@ -204,13 +216,13 @@ public final class MultiplayerAfk {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        WARNED.remove(event.getEntity().getUUID());
+        WARNED_AT.remove(event.getEntity().getUUID());
         LEAVING.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        WARNED.clear();
+        WARNED_AT.clear();
         LEAVING.clear();
     }
 }

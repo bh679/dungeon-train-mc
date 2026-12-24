@@ -33,13 +33,17 @@ class MultiplayerAfkTest {
     void steps() {
         assertEquals(20L * 240L, WARN_TICKS);
         assertEquals(20L * 300L, ACT_TICKS);
-        assertEquals(Step.NONE, step(WARN_TICKS - 1, false));
-        assertEquals(Step.WARN, step(WARN_TICKS, false));
-        assertEquals(Step.NONE, step(WARN_TICKS + 200, true), "only one warning per idle spell");
-        assertEquals(Step.NONE, step(ACT_TICKS - 1, true));
-        assertEquals(Step.ACT, step(ACT_TICKS, true));
-        assertEquals(Step.ACT, step(ACT_TICKS, false), "acts even if the warning was somehow missed");
-        assertEquals(Step.NONE, step(-1, false), "a player the tracker has not seen is never idle");
+        long lead = MultiplayerAfk.WARNING_LEAD_TICKS;
+        assertEquals(20L * 60L, lead);
+        assertEquals(Step.NONE, step(WARN_TICKS - 1, -1));
+        assertEquals(Step.WARN, step(WARN_TICKS, -1));
+        assertEquals(Step.NONE, step(WARN_TICKS + 200, 200), "only one warning per idle spell");
+        assertEquals(Step.NONE, step(ACT_TICKS - 1, lead - 1));
+        assertEquals(Step.ACT, step(ACT_TICKS, lead));
+        assertEquals(Step.WARN, step(ACT_TICKS + 5000, -1), "long idle but never warned: the warning comes first");
+        assertEquals(Step.NONE, step(ACT_TICKS + 5000, lead - 1), "and the whole minute follows it");
+        assertEquals(Step.ACT, step(ACT_TICKS + 5000, lead));
+        assertEquals(Step.NONE, step(-1, -1), "a player the tracker has not seen is never idle");
     }
 
     @Test
