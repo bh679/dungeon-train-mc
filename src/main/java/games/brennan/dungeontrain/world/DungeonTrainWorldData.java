@@ -72,6 +72,7 @@ public final class DungeonTrainWorldData extends SavedData {
     /** A pair that drew no stranger's tribute room: one of this computer's stands there, or the bare one. */
     public static final int OWN_TRIBUTE_ROOM = 0;
     private static final int MAX_TRIBUTE_ROOM_PICKS = 256;
+    private static final String TAG_TRIBUTE_ROOM_OWNERS = "tributeRoomOwners";
     private static final String TAG_AUTHOR_ROOM_PICKS = "authorRoomPicks";
     private static final String TAG_VISIT_RULED_PICKS = "visitRuledRoomPicks";
     private static final String TAG_BUILDER_MODE = "builderMode";
@@ -464,6 +465,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private final java.util.Set<Integer> ownShelfPairs = new java.util.LinkedHashSet<>();
     /** Whose tribute room each pair drew: the relay's id of a stranger's, or {@link #OWN_TRIBUTE_ROOM}. */
     private final java.util.Map<Integer, Integer> tributeRoomPicks = new java.util.LinkedHashMap<>();
+    /** Whose own tribute room (dashless uuid) each pair last stood, so a room recalled after a restart is still theirs. */
+    private final java.util.Map<Integer, String> tributeRoomOwners = new java.util.LinkedHashMap<>();
 
     /** Most author-room picks remembered; well past the pairs that can stand at once. */
     private static final int MAX_AUTHOR_ROOM_PICKS = 512;
@@ -693,6 +696,7 @@ public final class DungeonTrainWorldData extends SavedData {
         for (int pairKey : tag.getIntArray(TAG_OWN_SHELF_PAIRS)) data.ownShelfPairs.add(pairKey);
         int[] tributePicks = tag.getIntArray(TAG_TRIBUTE_ROOM_PICKS);
         for (int i = 0; i + 1 < tributePicks.length; i += 2) data.tributeRoomPicks.put(tributePicks[i], tributePicks[i + 1]);
+        data.tributeRoomOwners.putAll(decodeTributeRoomOwners(tag.getCompound(TAG_TRIBUTE_ROOM_OWNERS)));
         // Absent on every world saved before author rooms were rolled together → nothing remembered.
         net.minecraft.nbt.CompoundTag picks = tag.getCompound(TAG_AUTHOR_ROOM_PICKS);
         for (String key : picks.getAllKeys()) {
@@ -863,6 +867,7 @@ public final class DungeonTrainWorldData extends SavedData {
             tag.putIntArray(TAG_TRIBUTE_ROOM_PICKS, tributeRoomPicks.entrySet().stream()
                 .flatMapToInt(e -> java.util.stream.IntStream.of(e.getKey(), e.getValue())).toArray());
         }
+        if (!tributeRoomOwners.isEmpty()) tag.put(TAG_TRIBUTE_ROOM_OWNERS, encodeTributeRoomOwners(tributeRoomOwners));
         if (!authorRoomPicks.isEmpty()) {
             net.minecraft.nbt.CompoundTag picks = new net.minecraft.nbt.CompoundTag();
             authorRoomPicks.forEach((pairKey, pick) -> picks.putString(Integer.toString(pairKey), pick));
@@ -1694,6 +1699,43 @@ public final class DungeonTrainWorldData extends SavedData {
             tributeRoomPicks.remove(tributeRoomPicks.keySet().iterator().next());
         }
         setDirty();
+    }
+
+    /** Whose own tribute room {@code pairKey} last stood (dashless uuid), or null when none was recorded. */
+    @org.jetbrains.annotations.Nullable
+    public String tributeRoomOwner(int pairKey) {
+        return tributeRoomOwners.get(pairKey);
+    }
+
+    /** Remember whose own tribute room {@code pairKey} stands. The oldest are forgotten first: the train is long past them. */
+    public void rememberTributeRoomOwner(int pairKey, String owner) {
+        if (owner == null || owner.isEmpty() || owner.equals(tributeRoomOwners.put(pairKey, owner))) return;
+        while (tributeRoomOwners.size() > MAX_TRIBUTE_ROOM_PICKS) {
+            tributeRoomOwners.remove(tributeRoomOwners.keySet().iterator().next());
+        }
+        setDirty();
+    }
+
+    /** Pure: the owners map as saved, pair key to dashless uuid. */
+    static net.minecraft.nbt.CompoundTag encodeTributeRoomOwners(java.util.Map<Integer, String> owners) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        owners.forEach((pairKey, owner) -> tag.putString(Integer.toString(pairKey), owner));
+        return tag;
+    }
+
+    /** Pure: the reverse of {@link #encodeTributeRoomOwners}; entries that are not a pair key and an owner are skipped. */
+    static java.util.Map<Integer, String> decodeTributeRoomOwners(net.minecraft.nbt.CompoundTag tag) {
+        java.util.Map<Integer, String> owners = new java.util.LinkedHashMap<>();
+        for (String name : tag.getAllKeys()) {
+            String owner = tag.getString(name);
+            if (owner.isEmpty()) continue;
+            try {
+                owners.put(Integer.parseInt(name), owner);
+            } catch (NumberFormatException e) {
+                // Not one of ours: a hand-edited or damaged entry is dropped, the rest still load.
+            }
+        }
+        return owners;
     }
 
     /** {@code pairKey} draws its tribute room afresh next time. */

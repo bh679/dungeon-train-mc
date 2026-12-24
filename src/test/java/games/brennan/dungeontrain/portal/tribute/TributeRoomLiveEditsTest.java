@@ -181,6 +181,27 @@ class TributeRoomLiveEditsTest {
     }
 
     @Test
+    void aPhotoTakenOutIsSavedAtOnceWithTheLongWaitAlongWithAllTheOwnerPlaced() {
+        var edits = new TributeRoomLiveEdits.Edits("x");
+        BlockPos frame = new BlockPos(1, 2, 3), wall = new BlockPos(1, 2, 4);
+        edits.placed.add(frame);
+        edits.placed.add(wall);
+        assertTrue(edits.cameOutOf(frame));
+        assertTrue(edits.isDue(1, false), "the next tick, before the photo can be picked up");
+        assertEquals(TributeRoomStore.LAST_WAIT, edits.playWait());
+        assertEquals(Set.of(frame, wall), edits.pending);
+    }
+
+    @Test
+    void nothingIsSavedForWhatCameOutOfABlockTheOwnerDidNotPlace() {
+        var edits = new TributeRoomLiveEdits.Edits("x");
+        edits.placed.add(new BlockPos(1, 2, 4));
+        assertFalse(edits.cameOutOf(new BlockPos(1, 2, 3)));
+        assertTrue(edits.pending.isEmpty());
+        assertEquals(TributeRoomStore.PLAY_WAIT, edits.playWait());
+    }
+
+    @Test
     void aBrokenBlockKeepsTheLongWaitUntilASaveLands() {
         TributeRoomLiveEdits.Edits edits = editing();
         edits.blockCameOut();
