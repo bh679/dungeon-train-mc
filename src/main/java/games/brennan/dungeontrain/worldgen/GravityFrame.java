@@ -102,6 +102,11 @@ public final class GravityFrame {
         return new double[] {nx, ny, nz};
     }
 
+    /** True when input {@code in} along a surface's axis walks away from that surface (which lies on {@code side}). */
+    public static boolean leaves(double in, double side) {
+        return in * side < -1e-9;
+    }
+
     /**
      * Walking input moved onto the surfaces stood on, at full speed. {@code onY}/{@code onZ} say which surfaces
      * are stood on (floor or ceiling, a wall) and {@code ySide}/{@code zSide} which way each lies (−1 / +1).

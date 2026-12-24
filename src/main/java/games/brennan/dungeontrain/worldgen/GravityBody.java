@@ -103,9 +103,39 @@ public final class GravityBody {
      * wall, which neither side could check for (the train's blocks are Sable's).</p>
      */
     public static AABB box(Vec3 pos, double w, double h, double theta) {
-        double c = Math.abs(Math.cos(theta)), s = Math.abs(Math.sin(theta));
-        double ys = h * c + w * s, zs = h * s + w * c, r = w / 2.0;
+        double[] size = size(w, h, theta);
+        double ys = size[0], zs = size[1], r = w / 2.0;
         return new AABB(pos.x - r, pos.y, pos.z - zs / 2.0, pos.x + r, pos.y + ys, pos.z + zs / 2.0);
+    }
+
+    /** Most the box spans across the body: just under a block, so a leaning body still fits a carriage doorway. */
+    public static final double ACROSS_CAP = 0.8;
+    /** Lean (degrees from upright or from lying) up to which the cap holds in full; it eases off from there to 45. */
+    private static final double CAP_FULL_DEGREES = 40.0;
+
+    /**
+     * The box's {height, width across the track} at body roll {@code theta}. The box around the turned body is
+     * {@code h|cos θ| + w|sin θ|} by {@code h|sin θ| + w|cos θ|}, which at a lean is far wider than the body is
+     * and wider than a one-block doorway from about 14° on. So the span <b>across</b> the body (the width while
+     * it is nearer upright, the height while it is nearer lying) is held to {@link #ACROSS_CAP}; the span along
+     * the body is never cut, so the eyes stay inside. The cap eases off between {@link #CAP_FULL_DEGREES} and
+     * 45°, where the two spans are equal and swap roles, so the box still never jumps.
+     */
+    static double[] size(double w, double h, double theta) {
+        double c = Math.abs(Math.cos(theta)), s = Math.abs(Math.sin(theta));
+        double ys = h * c + w * s, zs = h * s + w * c;
+        double lean = Math.toDegrees(Math.atan2(s, c));                    // 0 upright .. 90 lying
+        double ease = 45.0 - CAP_FULL_DEGREES;
+        if (lean < 45.0) zs = capped(zs, (lean - CAP_FULL_DEGREES) / ease);
+        else if (lean > 45.0) ys = capped(ys, (90.0 - lean - CAP_FULL_DEGREES) / ease);
+        return new double[] {ys, zs};
+    }
+
+    /** {@code span} held to the cap; {@code t} from 0 (cap in full) to 1 (no cap) eases it off. */
+    private static double capped(double span, double t) {
+        if (span <= ACROSS_CAP) return span;
+        double k = Math.max(0.0, Math.min(1.0, t));
+        return ACROSS_CAP + (span - ACROSS_CAP) * k;
     }
 
     /**
@@ -115,17 +145,43 @@ public final class GravityBody {
     public static Vec3 feetOffset(double w, double h, double theta) {
         double c = Math.cos(theta), s = Math.sin(theta), r = w / 2.0;
         // body corners relative to its feet: a·(c, s) + b·(−s, c), a ∈ {0, h}, b ∈ {−r, r}
-        double minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE, minZ = Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
         for (double a : new double[] {0.0, h}) {
             for (double b : new double[] {-r, r}) {
-                minY = Math.min(minY, a * c - b * s);
+                double y = a * c - b * s;
+                minY = Math.min(minY, y);
+                maxY = Math.max(maxY, y);
                 double z = a * s + b * c;
                 minZ = Math.min(minZ, z);
                 maxZ = Math.max(maxZ, z);
             }
         }
-        return new Vec3(0.0, -minY, -(minZ + maxZ) / 2.0);
+        // Where the box is held narrower than the body (size), the body sticks out of it: evenly on both sides,
+        // then slid toward its feet until the eyes are well inside the box. The game hurts a player whose eyes
+        // are in a block (it tests a square EYE_CLEARANCE around them), so against a wall it is the legs that
+        // may sink into it, never the head.
+        double[] size = size(w, h, theta);
+        double fy = -minY, fz = -(minZ + maxZ) / 2.0;
+        double eyeUp = h * EYE_FRACTION;
+        double overY = (maxY - minY) - size[0];
+        if (overY > 1e-9) {
+            fy -= overY / 2.0;
+            double ey = fy + eyeUp * c;
+            fy += Math.max(0.0, EYE_INSET - ey) - Math.max(0.0, ey - (size[0] - EYE_INSET));
+        }
+        if ((maxZ - minZ) - size[1] > 1e-9) {
+            double ez = fz + eyeUp * s, room = Math.max(0.0, size[1] / 2.0 - EYE_CLEARANCE);
+            fz -= Math.signum(ez) * Math.max(0.0, Math.abs(ez) - room);
+        }
+        return new Vec3(0.0, fy, fz);
     }
+
+    /** A player's eyes as a share of their height (1.62 of 1.8). */
+    private static final double EYE_FRACTION = 0.9;
+    /** Room kept between the eyes and the box's sides where the box is narrower than the body. */
+    private static final double EYE_CLEARANCE = 0.26;
+    /** Room kept between the eyes and the box's top and bottom where the box is shorter than the body. */
+    private static final double EYE_INSET = 0.05;
 
     /** Eye position for a player at {@code pos}: {@code eyeHeight} from the feet along "up" at body roll {@code theta}. */
     public static Vec3 eye(Vec3 pos, double w, double h, double eyeHeight, double theta) {

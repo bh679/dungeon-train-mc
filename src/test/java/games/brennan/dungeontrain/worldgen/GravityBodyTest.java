@@ -59,8 +59,45 @@ final class GravityBodyTest {
         for (int i = 1; i <= 3600 * 4; i++) {
             AABB b = GravityBody.box(POS, 0.6, 1.8, Math.toRadians(i * 0.1));
             double step = Math.max(Math.abs(b.maxY - prev.maxY), Math.abs(b.maxZ - prev.maxZ));
-            assertTrue(step < 0.005, "jump of " + step + " at " + (i * 0.1) + " degrees");
+            // steepest where the doorway cap eases off (40 to 45 degrees): 0.75 of a block over 5 degrees
+            assertTrue(step < 0.02, "jump of " + step + " at " + (i * 0.1) + " degrees");
             prev = b;
+        }
+    }
+
+    @Test
+    @DisplayName("a leaning body's box stays narrower than a one-block doorway, and is never cut along the body")
+    void fitsADoorway() {
+        for (int deg = 0; deg <= 40; deg++) {
+            for (int turn : new int[] {deg, 360 - deg, 180 - deg, 180 + deg}) {
+                AABB b = GravityBody.box(POS, 0.6, 1.8, Math.toRadians(turn));
+                assertTrue(b.getZsize() <= GravityBody.ACROSS_CAP + 1e-9, "width at " + turn);
+                assertTrue(b.getYsize() <= 2.0, "height at " + turn);
+            }
+            for (int turn : new int[] {90 - deg, 90 + deg, 270 - deg, 270 + deg}) {
+                AABB b = GravityBody.box(POS, 0.6, 1.8, Math.toRadians(turn));
+                assertTrue(b.getYsize() <= GravityBody.ACROSS_CAP + 1e-9, "height on a wall at " + turn);
+            }
+        }
+        assertEquals(1.8 * Math.cos(Math.toRadians(30)) + 0.6 * Math.sin(Math.toRadians(30)),
+                GravityBody.box(POS, 0.6, 1.8, Math.toRadians(30)).getYsize(), 1e-9, "the span along the body is whole");
+    }
+
+    @Test
+    @DisplayName("where the box is narrower than the body the eyes keep clear of its sides, and never jump")
+    void eyesClearOfWalls() {
+        Vec3 prev = GravityBody.eye(POS, 0.6, 1.8, 1.62, 0.0);
+        for (int i = 1; i <= 3600; i++) {
+            double t = Math.toRadians(i * 0.1);
+            AABB b = GravityBody.box(POS, 0.6, 1.8, t);
+            Vec3 e = GravityBody.eye(POS, 0.6, 1.8, 1.62, t);
+            double lean = Math.toDegrees(Math.atan2(Math.abs(Math.sin(t)), Math.abs(Math.cos(t))));
+            if (lean > 14 && lean < 40) {
+                assertTrue(e.z - b.minZ >= 0.24 && b.maxZ - e.z >= 0.24, "eye side room at " + (i * 0.1));
+            }
+            assertTrue(b.inflate(1e-9).contains(e), "eye inside at " + (i * 0.1));
+            assertTrue(e.distanceTo(prev) < 0.05, "eye jump at " + (i * 0.1));
+            prev = e;
         }
     }
 

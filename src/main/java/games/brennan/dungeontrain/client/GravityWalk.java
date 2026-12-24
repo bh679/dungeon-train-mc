@@ -141,6 +141,21 @@ public final class GravityWalk {
         player.zOld += dz;
     }
 
+    /**
+     * The move just made changed the player's X, and with it the roll and the size of their hitbox. Re-rest the
+     * hitbox on its surfaces now, before the position goes to the server: the server sizes the hitbox by the new
+     * X, so a position still rested for the old X put its hitbox a hair inside the wall or ceiling the player
+     * walked along, and the server sent them back every step. (On the train this never showed: train blocks are
+     * not world blocks.) Left to {@link #update} while the body is easing after a sudden change.
+     */
+    private static void followRoll(LocalPlayer player) {
+        double raw = GravityBody.theta(player);
+        if (raw == bodyTheta || Math.abs(Math.IEEEremainder(raw - bodyTheta, 2.0 * Math.PI)) > BODY_TURN_PER_TICK) return;
+        double from = bodyTheta;
+        bodyTheta = raw;
+        restOnGravitySide(player, from, raw);
+    }
+
     private static boolean externallyTurned(LocalPlayer player) {
         return Math.abs(Mth.wrapDegrees(player.getYRot() - setYaw)) > 0.5f || Math.abs(player.getXRot() - setPitch) > 0.5f;
     }
@@ -185,7 +200,10 @@ public final class GravityWalk {
         if (grounded) in = GravityFrame.alongSurface(in[0], in[1], in[2], onY, ySide, onZ, zSide);
 
         Vec3 v = player.getDeltaMovement().add(in[0], in[1], in[2]);
-        if (grounded && player.isShiftKeyDown()) v = sneakGuard(player, v);
+        leftY = false;
+        leftZ = false;
+        if (grounded && onY && onZ) v = leaveCorner(v, in);
+        v = guardSneak(player, v);
         player.setDeltaMovement(v);
         Vec3 before = player.position();
         movingInFrame = true;
@@ -194,8 +212,10 @@ public final class GravityWalk {
         } finally {
             movingInFrame = false;
         }
+        holdAfterMove(player, before);
         Vec3 moved = player.position().subtract(before);
         contacts(v, moved, dir);
+        followRoll(player);
 
         Vec3 after = player.getDeltaMovement();
         double[] d = grounded
@@ -213,6 +233,69 @@ public final class GravityWalk {
         player.setOnGround(grounded);
         if (grounded) player.resetFallDistance();
         pendingVelocity = null;
+    }
+
+    /**
+     * In a corner gravity presses the player into both surfaces every tick, harder than a slow (sneaking) step
+     * pushes back, so a step away from one of them never left it. When the keys walk away from one surface and
+     * the other still holds the player, that surface's press is dropped for this move.
+     */
+    private static Vec3 leaveCorner(Vec3 v, double[] in) {
+        boolean leaveY = GravityFrame.leaves(in[1], ySide), leaveZ = GravityFrame.leaves(in[2], zSide);
+        if (leaveY == leaveZ) return v;
+        leftY = leaveY;
+        leftZ = leaveZ;
+        return leaveY ? new Vec3(v.x, in[1], v.z) : new Vec3(v.x, v.y, in[2]);
+    }
+
+    /** The corner surface this move walks away from ({@link #leaveCorner}); the sneak guard lets go of it. */
+    private static boolean leftY, leftZ;
+
+    /** Ticks a sneaking player stays guarded after the last tick they counted as standing. */
+    private static final int SNEAK_HOLD_TICKS = 6;
+    private static int sneakAirTicks = SNEAK_HOLD_TICKS + 1;
+    /** The surfaces the sneak guard holds the player to this move (none when it is not guarding). */
+    private static boolean heldOnY, heldOnZ;
+    private static double heldYSide, heldZSide;
+    private static boolean guarding;
+
+    /**
+     * The sneak guard for this move. Standing flickers off for a tick now and then on a moving train (the move
+     * was not stopped by the surface that tick); the guard used to be skipped on those ticks. The surfaces last
+     * stood on are kept for {@link #SNEAK_HOLD_TICKS} ticks while they are still right against the player, and
+     * guarded the same way.
+     */
+    private static Vec3 guardSneak(LocalPlayer player, Vec3 v) {
+        guarding = false;
+        if (!player.isShiftKeyDown()) {
+            sneakAirTicks = SNEAK_HOLD_TICKS + 1;
+            return v;
+        }
+        if (grounded) {
+            sneakAirTicks = 0;
+            heldOnY = onY && !leftY;
+            heldOnZ = onZ && !leftZ;
+            heldYSide = ySide;
+            heldZSide = zSide;
+        } else if (++sneakAirTicks > SNEAK_HOLD_TICKS || !(heldOnY || heldOnZ)) {
+            return v;
+        }
+        if (!supported(player, 0.0, 0.0, 0.0)) return v;
+        guarding = true;
+        return sneakGuard(player, v);
+    }
+
+    /**
+     * After a guarded sneaking move: if the move itself carried the player off the surfaces they were held to,
+     * put them back where it started along those surfaces. The guard only cuts back the move that was asked
+     * for; on a train the move also slides the player by what they kept of the train's speed whenever the
+     * train's own motion stutters, a little each time and always forward, so a player holding still at an edge
+     * crept off it.
+     */
+    private static void holdAfterMove(LocalPlayer player, Vec3 before) {
+        if (!guarding || supported(player, 0.0, 0.0, 0.0)) return;
+        Vec3 now = player.position();
+        player.setPos(before.x, heldOnY ? now.y : before.y, heldOnZ ? now.z : before.z);
     }
 
     /** True only during {@link #move}'s own {@code player.move}, so vanilla's edge guard stands aside for it. */
@@ -239,7 +322,7 @@ public final class GravityWalk {
      * ({@code PlayerSneakGravityMixin}).
      */
     private static Vec3 sneakGuard(LocalPlayer player, Vec3 v) {
-        boolean freeY = !onY, freeZ = !onZ;
+        boolean freeY = !heldOnY, freeZ = !heldOnZ;
         double x = v.x, y = freeY ? v.y : 0.0, z = freeZ ? v.z : 0.0;
         double ny = freeY ? 0.0 : v.y, nz = freeZ ? 0.0 : v.z;
         x = backOff(player, x, 0);
@@ -267,15 +350,19 @@ public final class GravityWalk {
         return a - Math.signum(a) * SNEAK_STEP;
     }
 
-    /** True when, moved by {@code (dx, dy, dz)}, every surface the player stands on is still right against them. */
+    /** How much of the player's box must still be over a surface for the sneak guard to count it as under them. */
+    private static final double SNEAK_MARGIN = 0.05;
+
+    /** True when, moved by {@code (dx, dy, dz)}, every surface the guard holds the player to is still right against them. */
     private static boolean supported(LocalPlayer player, double dx, double dy, double dz) {
         AABB b = player.getBoundingBox().move(dx, dy, dz);
-        if (onY && !touches(player, ySide < 0
-                ? new AABB(b.minX, b.minY - SNEAK_PROBE, b.minZ, b.maxX, b.minY, b.maxZ)
-                : new AABB(b.minX, b.maxY, b.minZ, b.maxX, b.maxY + SNEAK_PROBE, b.maxZ))) return false;
-        if (onZ && !touches(player, zSide < 0
-                ? new AABB(b.minX, b.minY, b.minZ - SNEAK_PROBE, b.maxX, b.maxY, b.minZ)
-                : new AABB(b.minX, b.minY, b.maxZ, b.maxX, b.maxY, b.maxZ + SNEAK_PROBE))) return false;
+        double m = SNEAK_MARGIN;
+        if (heldOnY && !touches(player, heldYSide < 0
+                ? new AABB(b.minX + m, b.minY - SNEAK_PROBE, b.minZ + m, b.maxX - m, b.minY, b.maxZ - m)
+                : new AABB(b.minX + m, b.maxY, b.minZ + m, b.maxX - m, b.maxY + SNEAK_PROBE, b.maxZ - m))) return false;
+        if (heldOnZ && !touches(player, heldZSide < 0
+                ? new AABB(b.minX + m, b.minY + m, b.minZ - SNEAK_PROBE, b.maxX - m, b.maxY - m, b.minZ)
+                : new AABB(b.minX + m, b.minY + m, b.maxZ, b.maxX - m, b.maxY - m, b.maxZ + SNEAK_PROBE))) return false;
         return true;
     }
 
@@ -344,5 +431,9 @@ public final class GravityWalk {
         pendingVelocity = null;
         bodyTheta = 0.0;
         bodyStarted = false;
+        sneakAirTicks = SNEAK_HOLD_TICKS + 1;
+        heldOnY = false;
+        heldOnZ = false;
+        guarding = false;
     }
 }

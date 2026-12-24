@@ -139,6 +139,10 @@ final class GravityFrameTest {
         double[] away = GravityFrame.alongSurface(0.0, -0.0707, 0.0707, true, -1, true, -1);
         assertEquals(0.0, away[1], EPS);
         assertEquals(0.1, away[2], 1e-4);
+        // which surface a step walks away from: the wall on the -Z side, not the floor it walks along
+        assertTrue(GravityFrame.leaves(away[2], -1), "a step toward +Z leaves a wall on the -Z side");
+        assertFalse(GravityFrame.leaves(away[1], -1), "it does not leave the floor");
+        assertFalse(GravityFrame.leaves(up[2], -1), "walking up the wall does not leave it");
         double[] straight = GravityFrame.alongSurface(0.0, -0.1, 0.0, true, -1, false, 0);
         assertEquals(-0.1, straight[1], EPS, "walking straight at the surface is left alone");
     }
