@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "LIVE",
   "gui.dungeontrain.live.name_tag": "Live si %s",
   "gui.dungeontrain.live.name_tag.chat_off": "Live si %s, naka-off ang chat",
+  "gui.dungeontrain.live.typing": "Nagta-type si %s",
+  "gui.dungeontrain.live.typing.unnamed": "Nagta-type",
   "gui.dungeontrain.live.countdown": "Live sa loob ng",
   "gui.dungeontrain.live.downloading": "Kinukuha ang mga video tool",
   "gui.dungeontrain.live.stream_settings": "Mga setting ng stream",

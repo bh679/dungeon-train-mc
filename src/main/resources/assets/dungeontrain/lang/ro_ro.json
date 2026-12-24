@@ -417,6 +417,8 @@
   "gui.dungeontrain.live.badge": "LIVE",
   "gui.dungeontrain.live.name_tag": "%s este live",
   "gui.dungeontrain.live.name_tag.chat_off": "%s este live, chat dezactivat",
+  "gui.dungeontrain.live.typing": "%s scrie",
+  "gui.dungeontrain.live.typing.unnamed": "Scrie",
   "gui.dungeontrain.live.countdown": "Live în",
   "gui.dungeontrain.live.downloading": "Se obțin uneltele video",
   "gui.dungeontrain.live.stream_settings": "Setări transmisiune",

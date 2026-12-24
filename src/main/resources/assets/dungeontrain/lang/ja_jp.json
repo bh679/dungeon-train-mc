@@ -283,6 +283,8 @@
   "gui.dungeontrain.live.badge": "LIVE",
   "gui.dungeontrain.live.name_tag": "%s が配信中",
   "gui.dungeontrain.live.name_tag.chat_off": "%s が配信中（チャット無効）",
+  "gui.dungeontrain.live.typing": "%s が入力中",
+  "gui.dungeontrain.live.typing.unnamed": "入力中",
   "gui.dungeontrain.live.countdown": "ライブまで",
   "gui.dungeontrain.live.downloading": "動画ツールを取得中",
   "gui.dungeontrain.live.stream_settings": "配信設定",

@@ -306,6 +306,8 @@
   "gui.dungeontrain.live.badge": "EM DIRETO",
   "gui.dungeontrain.live.name_tag": "%s está em direto",
   "gui.dungeontrain.live.name_tag.chat_off": "%s está em direto com o chat desativado",
+  "gui.dungeontrain.live.typing": "%s está a escrever",
+  "gui.dungeontrain.live.typing.unnamed": "A escrever",
   "gui.dungeontrain.live.countdown": "Em direto em",
   "gui.dungeontrain.live.downloading": "A obter ferramentas de vídeo",
   "gui.dungeontrain.live.stream_settings": "Definições da transmissão",

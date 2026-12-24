@@ -306,6 +306,8 @@
   "gui.dungeontrain.live.badge": "LIVE",
   "gui.dungeontrain.live.name_tag": "%s is live",
   "gui.dungeontrain.live.name_tag.chat_off": "%s is live met chat uitgeschakeld",
+  "gui.dungeontrain.live.typing": "%s typt",
+  "gui.dungeontrain.live.typing.unnamed": "Typt",
   "gui.dungeontrain.live.countdown": "Live over",
   "gui.dungeontrain.live.downloading": "Videotools ophalen",
   "gui.dungeontrain.live.stream_settings": "Streaminstellingen",
