@@ -172,6 +172,7 @@ neoForge {
             }
             // Launch-switch seam (trainperks/PerksLiveAnswer): answer for the relay, in a dev build only, e.g.
             //   ./gradlew runClient -PperksLive=true
+            // No effect on perks since PerksLaunch.LAUNCHED is true: they are on either way.
             if (project.hasProperty('perksLive')) {
                 systemProperty 'dungeontrain.perkslive', project.property('perksLive').toString()
             }

@@ -80,13 +80,14 @@ public abstract class SubLevelHoldingChunkMapSaveTimingMixin {
         long elapsedMs = (System.nanoTime() - dungeontrain$saveStartNanos) / 1_000_000L;
         long gcMs = Math.max(0, SableStorageSync.gcMillisTotal() - dungeontrain$saveStartGcMs);
         String message = "[DT-SableSave] saveAll {} took {} ms (flush={}; {} files synced, {} deferred, "
-            + "{} unchanged skipped; serialise {} ms, write {} ms, sync {} ms; {}; {} closed in background; gc {} ms)";
+            + "{} unchanged skipped; serialise {} ms, write {} ms, sync {} ms; {}; {} closed in background; gc {} ms; {} writes queued, waited {} ms for them)";
         Object[] args = {level.dimension().location(), elapsedMs, SableStorageSync.shouldForce(),
             SableStorageSync.forcedSinceBegin(), SableStorageSync.deferredSinceBegin(),
             SableStorageSync.skippedSinceBegin(), SableStorageSync.serialiseMsSinceBegin(),
             SableStorageSync.writeMsSinceBegin(), SableStorageSync.syncMsSinceBegin(),
             SableStorageSync.formatPhases(elapsedMs, SableStorageSync.phaseMsSinceBegin()),
-            SableStorageSync.backgroundClosesSinceBegin(), gcMs};
+            SableStorageSync.backgroundClosesSinceBegin(), gcMs, SableStorageSync.queuedWritesSinceBegin(),
+            SableStorageSync.queueWaitMsSinceBegin()};
         if (elapsedMs >= SableStorageSync.SLOW_SAVE_LOG_MS) {
             DUNGEONTRAIN$LOGGER.warn(message, args);
         } else {

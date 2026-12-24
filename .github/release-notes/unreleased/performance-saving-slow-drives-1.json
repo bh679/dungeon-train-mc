@@ -1,0 +1,18 @@
+{
+  "id": "performance-saving-slow-drives-1",
+  "version": "0.2764.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Small performance fix",
+  "summary": "Saving is a little quicker on slow drives.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

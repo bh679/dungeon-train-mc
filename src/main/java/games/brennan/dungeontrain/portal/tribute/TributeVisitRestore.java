@@ -61,6 +61,7 @@ public final class TributeVisitRestore {
 
     /** On the player, in their own save: the last record whose overflow they were handed. */
     private static final String HANDED = "dungeontrain:tribute_visit_restored";
+    static final String ROOM_NOT_SAVED = "chat.dungeontrain.tribute_room.not_saved";
 
     /** Each player as they logged in, before any login handler moved them or wrote to their chest. */
     private static final Map<UUID, Arrival> WAITING = new ConcurrentHashMap<>();
@@ -118,6 +119,10 @@ public final class TributeVisitRestore {
         String key = TributeRoomKeys.keyFor(server.overworld(), player);
         TributeVisitRecord record = TributeVisitRecordStore.DEFAULT.read(player.getUUID(), key).orElse(null);
         if (record == null) return false;
+        if (record.roomOnly()) {
+            restoreRoomOnly(player, record);
+            return false;
+        }
         String slot = EnderChestLockBridge.effectiveSlotKey(player);
         if (!record.slot().equals(slot)) {
             LOGGER.info("[DungeonTrain] tribute visit: {}'s record waits for Ender Chest slot '{}', this is '{}'", who, record.slot(), slot);
@@ -151,6 +156,19 @@ public final class TributeVisitRestore {
         Optional<TributeRoomBlob> room = TributeVisitRoom.restored(record.room(),
             TributeRoomStore.load(player.getUUID(), record.key()), System.currentTimeMillis());
         return room.isEmpty() || TributeRoomStore.saveAsync(room.get()).join();
+    }
+
+    /** A visit that ended as it should, but whose room did not reach disk: written now, or tried again next login. */
+    private static void restoreRoomOnly(ServerPlayer player, TributeVisitRecord record) {
+        String who = player.getName().getString();
+        if (restoreRoom(player, record)) {
+            TributeVisitRecordStore.DEFAULT.delete(record.player(), record.key());
+            LOGGER.info("[DungeonTrain] tribute visit: {}'s room, which did not save as their last visit ended, is settled", who);
+            return;
+        }
+        LOGGER.warn("[DungeonTrain] tribute visit: {}'s room from their last visit still does not save; the record is kept", who);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(ROOM_NOT_SAVED)
+            .withStyle(net.minecraft.ChatFormatting.RED));
     }
 
     private static void restoreTributeChest(ServerPlayer player, TributeVisitRecord record) {

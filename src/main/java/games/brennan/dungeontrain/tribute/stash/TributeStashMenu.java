@@ -7,7 +7,9 @@ import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.player.DungeonChestStore;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModMenuTypes;
+import games.brennan.dungeontrain.tribute.TributeChestMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +26,7 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * The stash screen's container, shown on the way out of a finished run: the player's Dungeon Chest, with its own
@@ -81,7 +84,8 @@ public final class TributeStashMenu extends DungeonChestMenu {
     public static boolean offer(ServerPlayer player, StashOffer.Room room) {
         if (!PerksGate.isOn(player) || player.isSpectator()) return false;
         String profile = DungeonChestStore.profileKey(player);
-        DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.load(player.getUUID(), profile, player.registryAccess());
+        DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.tryLoad(player.getUUID(), profile, player.registryAccess());
+        if (kept == null) return false; // its file can't be read right now: shown empty, it would be stored empty
         if (!kept.spill().isEmpty()) return false; // handed over as the chest itself is opened
         StashSources found = StashSources.find(player);
         StashSources shown = found.shownIn(room, kept.items());
@@ -158,16 +162,40 @@ public final class TributeStashMenu extends DungeonChestMenu {
 
     @Override
     protected void stageChanges(ServerPlayer player, boolean keepHeld) {
-        if (sources.tribute() != null) sources.tribute().storeIfChanged();
         super.stageChanges(player, keepHeld);
+        storeTribute(player);
+    }
+
+    /**
+     * Store the Tribute Chest if this screen changed it. Things move both ways between it and the Dungeon
+     * Chest, and the Dungeon Chest is only staged here, so what left the Dungeon Chest leaves its file first:
+     * whichever chest gives is on disk before the one that takes, and a crash between the two can't leave an
+     * item in both. On a visit its record does that job ({@code DungeonChestCommit}). Answers whether the
+     * Tribute Chest was stored.
+     */
+    private boolean storeTribute(ServerPlayer player) {
+        TributeChestMenu tribute = sources.tribute();
+        if (tribute == null || !tribute.changed()) return false;
+        boolean visiting = TributeRoomVisitSessions.isVisiting(player.getUUID());
+        return givingFirst(visiting,
+            () -> DungeonChestStore.DEFAULT.flushRemovals(player.getUUID(), player.registryAccess()),
+            tribute::storeIfChanged);
+    }
+
+    /** The Tribute Chest waits while the Dungeon Chest's file still holds what left it. Pure ordering seam. */
+    static boolean givingFirst(boolean visiting, BooleanSupplier dungeonRemovals, BooleanSupplier tribute) {
+        if (!visiting && !dungeonRemovals.getAsBoolean()) return false;
+        return tribute.getAsBoolean();
     }
 
     @Override
     public void removed(Player player) {
         if (player instanceof ServerPlayer serverPlayer && sources != null) {
             putBackHeld();
-            // Whatever moved between the other chests alone is saved too.
-            boolean tributeChanged = sources.tribute() != null && sources.tribute().storeIfChanged();
+            // Whatever moved between the other chests alone is saved too. Staged first, so the Dungeon Chest's
+            // removals are known before the Tribute Chest is written.
+            super.stageChanges(serverPlayer, false);
+            boolean tributeChanged = storeTribute(serverPlayer);
             super.removed(player);
             if (tributeChanged && !serverPlayer.hasDisconnected()) MarketSave.now(serverPlayer);
             sources.close(serverPlayer);

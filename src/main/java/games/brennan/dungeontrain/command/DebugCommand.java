@@ -146,6 +146,14 @@ public final class DebugCommand {
             .then(Commands.literal("sealedspawns")
                 .then(Commands.literal("on").executes(ctx -> setSealedSpawns(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setSealedSpawns(ctx.getSource(), false))))
+            // /dungeontrain debug band-spawn-gate <on|off|status> — off leaves band spawn refusals to the late
+            // FinalizeSpawn handlers again (BandSpawnListGate). Same-ride A/B: compare [mspt.phases]
+            // spBuilt= and ctSpawn= inside a band.
+            .then(Commands.literal("band-spawn-gate")
+                .then(Commands.literal("on").executes(ctx -> setBandSpawnGate(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setBandSpawnGate(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> setBandSpawnGate(ctx.getSource(),
+                    games.brennan.dungeontrain.event.BandSpawnListGate.ENABLED))))
             // /dungeontrain debug ticktimers <on|off|status> — toggles TickPhaseClock, the per-phase
             // tick timing behind [mspt] entMs=/beMs=/chunkMs=/evMs= and [mspt.phases]. Drives the
             // Gate 2 overhead A/B: same ride, compare [mspt] tickMs= with it on vs off.
@@ -707,6 +715,13 @@ public final class DebugCommand {
         games.brennan.dungeontrain.spawn.SealedSpawnStarts.ENABLED = on;
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Skipping spawn tries under the bedrock " + (on ? "ON" : "OFF")), true);
+        return 1;
+    }
+
+    private static int setBandSpawnGate(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.event.BandSpawnListGate.ENABLED = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Refusing band spawns at the spawn list " + (on ? "ON" : "OFF")), true);
         return 1;
     }
 

@@ -1,0 +1,16 @@
+{
+  "id": "perks-start-offline",
+  "version": "0.2767.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Perks on a first start without internet",
+  "summary": "A new install or new server now has perks from its very first world, even when it starts offline.",
+  "highlights": [],
+  "pr": 3691,
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
