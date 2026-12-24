@@ -2723,6 +2723,7 @@
   "chat.dungeontrain.tribute_chest.run_only": "จากตรงนี้คุณหยิบคืนได้เฉพาะของที่ใส่ไว้ในรอบนี้เท่านั้น",
   "chat.dungeontrain.tribute_chest.deposit_only": "จากตรงนี้คุณใส่ไอเทมได้อย่างเดียว",
   "chat.dungeontrain.tribute_chest.look_only": "จากตรงนี้คุณดูได้อย่างเดียว",
+  "chat.dungeontrain.kept_chest.unreadable": "อ่านหีบนี้ไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่",
   "item.dungeontrain.buckler_piglin_brute_spawn_egg": "ไข่เกิดพิกลินบรูทถือบักเลอร์",
   "item.dungeontrain.knockback_slime.tooltip": "หมดไปเมื่อโจมตีโดน",
   "item.dungeontrain.random_book": "หนังสือสุ่ม",

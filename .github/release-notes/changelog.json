@@ -51635,6 +51635,114 @@
       "released": true,
       "released_in": "v0.2746.0",
       "released_at": "2026-12-23T18:11:22Z"
+    },
+    {
+      "id": "regular-players-stories-read",
+      "version": "0.2750.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Loading stories you already know",
+      "summary": "If you have been playing Dungeon Train a lot, the older loading screen stories now count as read. You get the newest stories first, then the loading screen moves on to what's new in the game.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "save-fix-small",
+      "version": "0.2747.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Save fix",
+      "summary": "A small fix to saving.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "server-memory-departed-players",
+      "version": "0.2748.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "multiplayer"
+      ],
+      "title": "Servers use less memory",
+      "summary": "Servers now hold on to less memory as players come and go.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-fix-2",
+      "version": "0.2749.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room improvement.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-repairs",
+      "version": "0.2752.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Tribute room repairs",
+      "summary": "If something in your tribute room goes wrong, we can now fix just that and leave the rest of the room as it is.",
+      "highlights": [],
+      "date": "2026-12-23",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "cascade-reset-push-retry",
+      "version": "0.2751.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Release tooling fix",
+      "summary": "Behind-the-scenes fix to the release tooling. Nothing changes in game.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
+    },
+    {
+      "id": "tribute-room-fix-3",
+      "version": "0.2753.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room fix",
+      "summary": "A small tribute room improvement.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2753.0",
+      "released_at": "2026-12-24T04:12:00Z"
     }
   ]
 }
