@@ -188,7 +188,7 @@ final class ArchiveResetView {
     // ---- done -----------------------------------------------------------------------------------
 
     static void done(ArchiveCanvas c, int x, int y, int w, int h, int points, Runnable home) {
-        int by = titled(c, x, y, w, h, ArchiveCanvas.tr(K + "done"), ArchiveCanvas.tr(K + "done.body", points));
+        int by = titled(c, x, y, w, h, ArchiveCanvas.tr(K + "done"), ArchiveCanvas.tr(K + "done.body"));
         String back = "< " + ArchiveCanvas.tr("gui.dungeontrain.archive.home");
         c.button(back, x + w / 2 - (c.width(back, BODY) + 8) / 2, by, BODY, home);
     }
