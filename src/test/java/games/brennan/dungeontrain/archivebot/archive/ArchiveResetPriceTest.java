@@ -162,11 +162,48 @@ class ArchiveResetPriceTest {
         UUID id = UUID.randomUUID();
         ArchiveRecord paid = ArchiveStore.save(id,
             ArchiveRecord.EMPTY.withResetPrice(of(new Slot(TALLY, 1, 1)).withApples(4)));
-        ArchiveStore.save(id, paid.withResetPrice(paid.reset().withReset()));
-        assertEquals(new ArchiveResetPrice(1, 0, List.of()), ArchiveStore.read(id).reset());
+        ArchiveStore.save(id, paid.withResetPrice(paid.reset().withBooked()));
+        ArchiveResetPrice booked = new ArchiveResetPrice(1, 0, List.of(), true);
+        assertEquals(booked, ArchiveStore.read(id).reset());
         ArchiveStore.save(id, paid);
-        assertEquals(new ArchiveResetPrice(1, 0, List.of()), ArchiveStore.read(id).reset());
+        assertEquals(booked, ArchiveStore.read(id).reset());
         ArchiveStore.save(id, ArchiveStore.read(id).union(new ArchiveRecord(java.util.Set.of("my_stats"), java.util.Map.of())));
-        assertEquals(1, ArchiveStore.read(id).reset().resets());
+        assertEquals(booked, ArchiveStore.read(id).reset());
+        ArchiveStore.save(id, ArchiveStore.read(id).withResetPrice(booked.afterDeath()));
+        ArchiveStore.save(id, paid.withResetPrice(booked));
+        assertEquals(new ArchiveResetPrice(2, 0, List.of()), ArchiveStore.read(id).reset());
+    }
+
+    @Test
+    void aBookedResetAsksForNothingUntilTheDeath() {
+        ArchiveResetPrice paid = of(new Slot(TALLY, 1, 1)).withApples(4);
+        assertTrue(paid.paid(40));
+        ArchiveResetPrice booked = paid.withBooked();
+        assertTrue(booked.booked());
+        assertFalse(booked.paid(40));
+        assertEquals(0, booked.applesWanted(40));
+        assertEquals(0, booked.wanted(TALLY, 40));
+        assertSame(booked, booked.withSlotsFor(40, RandomSource.create(1)));
+        assertTrue(booked.lines(40).isEmpty());
+
+        ArchiveResetPrice after = booked.afterDeath();
+        assertFalse(after.booked());
+        assertEquals(booked.resets() + 1, after.resets());
+        assertEquals(4, after.applesWanted(40));
+        assertSame(paid, paid.afterDeath());
+    }
+
+    @Test
+    void aBookedResetIsSavedAndWinsATie() {
+        ArchiveStore.useDirectoryForTests(dir);
+        UUID id = UUID.randomUUID();
+        ArchiveResetPrice booked = new ArchiveResetPrice(3, 0, List.of(), true);
+        ArchiveStore.save(id, ArchiveRecord.EMPTY.withResetPrice(booked));
+        ArchiveStore.useDirectoryForTests(dir);
+        assertEquals(booked, ArchiveStore.read(id).reset());
+
+        ArchiveResetPrice plain = new ArchiveResetPrice(3, 0, List.of());
+        assertSame(booked, booked.newerOf(plain));
+        assertSame(booked, plain.newerOf(booked));
     }
 }

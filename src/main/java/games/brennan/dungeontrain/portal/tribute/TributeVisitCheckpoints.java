@@ -97,7 +97,8 @@ public final class TributeVisitCheckpoints {
         // With its TV gone the room is not saved (TributeRoomVisitService), so the last one recorded stands.
         CompoundTag room = TributeRoomVisitService.captureRoom(overworld, player, session)
             .map(now -> TributeVisitRoom.encode(session.blob(), now))
-            .orElseGet(() -> last != null ? last.room() : TributeVisitRoom.encode(session.blob(), session.blob().withKey(key)));
+            .orElseGet(() -> last != null ? last.room() : TributeVisitRoom.encode(session.blob(),
+                session.blob().withKey(TributeVisitRoom.keyOf(session.blob(), () -> key))));
         ListTag chest = TributeVisitChest.live(player);
         String profile = DungeonChestStore.profileKey(player);
         TributeVisitRecord.Visit visit = new TributeVisitRecord.Visit(WorldIds.of(server), throwawayLevel(server, player),

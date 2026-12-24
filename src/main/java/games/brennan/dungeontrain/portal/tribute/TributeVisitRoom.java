@@ -39,6 +39,21 @@ final class TributeVisitRoom {
         return out;
     }
 
+    /**
+     * The key a visit's room is saved under: the one it was loaded under, so a run that turns Free Play
+     * (or a difficulty changed) mid-visit never lands this room on another key's file, which the visit
+     * never read. {@code fallback} only when the loaded room names no key.
+     */
+    static String keyOf(TributeRoomBlob base, java.util.function.Supplier<String> fallback) {
+        return TributeRoomKeys.isKey(base.difficulty()) ? base.difficulty() : fallback.get();
+    }
+
+    /** The key a recorded {@code room} saves under ({@link #keyOf}); {@code fallback} for a record that names none. */
+    static String key(CompoundTag room, String fallback) {
+        String key = room.getCompound(BLOB).getString(TributeRoomBlob.TAG_DIFFICULTY);
+        return TributeRoomKeys.isKey(key) ? key : fallback;
+    }
+
     private static CompoundTag withoutTimers(CompoundTag snapshot) {
         CompoundTag out = snapshot.copy();
         for (Tag cell : out.getList("cells", Tag.TAG_COMPOUND)) {

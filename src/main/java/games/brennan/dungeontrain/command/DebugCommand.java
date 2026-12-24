@@ -123,6 +123,13 @@ public final class DebugCommand {
                 .then(Commands.literal("on").executes(ctx -> setColliderBatch(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setColliderBatch(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> colliderBatchStatus(ctx.getSource()))))
+            // /dungeontrain debug defer-contents <on|off|status> — toggles PendingContentsFill: a group
+            // built far from every player gets its contents on the next tick. `off` fills every group on
+            // the tick it is built, as before. A/B inside one ride: compare [stuck.appender] per tick.
+            .then(Commands.literal("defer-contents")
+                .then(Commands.literal("on").executes(ctx -> setDeferContents(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setDeferContents(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> deferContentsStatus(ctx.getSource()))))
             // /dungeontrain debug trackside <on|off|status> — toggles TracksideColliderFilter, which keeps
             // the world blocks touching the train's sides out of Sable's physics. Switching re-uploads the
             // sections beside the track. A/B: park the train in a forest and compare [mspt] physMs=.
@@ -663,6 +670,21 @@ public final class DebugCommand {
     private static int colliderBatchStatus(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Collider-batch " + (ColliderBatch.ENABLED ? "ON" : "OFF")), false);
+        return 1;
+    }
+
+    private static int setDeferContents(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.train.PendingContentsFill.setEnabled(on);
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Contents on the next tick " + (on ? "ON" : "OFF, every group is filled on the tick it is built")
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int deferContentsStatus(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Contents on the next tick "
+                + (games.brennan.dungeontrain.train.PendingContentsFill.enabled() ? "ON" : "OFF")), false);
         return 1;
     }
 
