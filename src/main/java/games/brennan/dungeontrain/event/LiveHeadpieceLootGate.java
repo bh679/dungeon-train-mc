@@ -44,9 +44,9 @@ public final class LiveHeadpieceLootGate {
 
     /** Sweep cadence for headpieces that arrived without passing through a hand. */
     private static final int SWEEP_INTERVAL_TICKS = 20;
-    /** Told when an extra Live Eye turns into a TV. */
+    /** Told when an extra Live Eye they carry turns into a TV. */
     static final String KEY_ONE_EYE = "chat.dungeontrain.live.one_eye";
-    /** Told when picking up a Live Eye turns the one they had into a TV. */
+    /** Told when picking up a Live Eye turns the one they carried into a TV. */
     static final String KEY_EYE_SWAPPED = "chat.dungeontrain.live.eye_swapped";
     /** {@link Inventory} slot of the worn helmet: armour starts at 36, head is the last of the four. */
     private static final int HEAD_SLOT = Inventory.INVENTORY_SIZE + 3;
@@ -113,7 +113,8 @@ public final class LiveHeadpieceLootGate {
 
     /**
      * Turn every Live Eye {@code player} has into a TV, except in the one inventory or backpack slot given
-     * ({@link #NO_SLOT} for the other). Returns how many turned.
+     * ({@link #NO_SLOT} for the other). Returns how many of the ones they carry
+     * turned: one in the ender chest turns without a word.
      */
     private static int keepOnly(ServerPlayer player, int inventorySlot, int backpackSlot) {
         int[] allowance = {0};
@@ -122,7 +123,7 @@ public final class LiveHeadpieceLootGate {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             if (i != inventorySlot) converted += LiveEyeHoldings.cap(inv, i, allowance, LiveEyeLootResolver::tv);
         }
-        converted += capEnderChest(player, allowance);
+        capEnderChest(player, allowance);
         ItemStackHandler backpack = LiveEyeLootResolver.backpack(player);
         for (int i = 0; i < backpack.getSlots(); i++) {
             if (i != backpackSlot) converted += LiveEyeHoldings.cap(backpack, i, allowance, LiveEyeLootResolver::tv);
@@ -130,14 +131,13 @@ public final class LiveHeadpieceLootGate {
         return converted;
     }
 
-    private static int capEnderChest(ServerPlayer player, int[] allowance) {
-        return ChestWrites.write(player, "one live eye", () -> {
+    /** The ender chest's share of a cap. Not counted, so chat never mentions it. */
+    private static void capEnderChest(ServerPlayer player, int[] allowance) {
+        ChestWrites.write(player, "one live eye", () -> {
             Container ender = player.getEnderChestInventory();
-            int converted = 0;
             for (int i = 0; i < ender.getContainerSize(); i++) {
-                converted += LiveEyeHoldings.cap(ender, i, allowance, LiveEyeLootResolver::tv);
+                LiveEyeHoldings.cap(ender, i, allowance, LiveEyeLootResolver::tv);
             }
-            return converted;
         });
     }
 
@@ -201,7 +201,7 @@ public final class LiveHeadpieceLootGate {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             if (i != HEAD_SLOT) converted += LiveEyeHoldings.cap(inv, i, allowance, LiveEyeLootResolver::tv);
         }
-        converted += capEnderChest(player, allowance);
+        capEnderChest(player, allowance);
         ItemStackHandler backpack = LiveEyeLootResolver.backpack(player);
         for (int i = 0; i < backpack.getSlots(); i++) {
             converted += LiveEyeHoldings.cap(backpack, i, allowance, LiveEyeLootResolver::tv);

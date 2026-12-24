@@ -15,7 +15,7 @@ import java.util.Comparator;
  */
 enum LiveEyeTvNotice {
 
-    /** The new one stayed and the one they had became a TV. */
+    /** The new one stayed and the one they carried became a TV (one in the ender chest goes unsaid). */
     SWAPPED(LiveHeadpieceLootGate.KEY_EYE_SWAPPED),
     /** It became a TV: they are wearing theirs, or streaming. */
     WORN("chat.dungeontrain.live.tv_worn"),
