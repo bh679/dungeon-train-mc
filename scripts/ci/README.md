@@ -14,7 +14,7 @@ scripts/ci/run-local.sh --no-fetch      # skip refreshing origin/main before net
 |---|---|
 | `build` | `./gradlew build` in the background (with the daemon; CI uses `--no-daemon`) |
 | `modpack-checks` | the same `scripts/modpack`, `lost-city`, `advancements`, `difficulty`, `credits`, `assets` scripts. `check-mod-ids.py --verify` downloads the pinned jars once into `~/.cache/dungeontrain-modpack-jars`, the path CI caches |
-| `net-checks` | `check-protocol-version.py --base origin/main` (CI uses the PR's base branch) |
+| `net-checks` | `protocol-version.py --check` and its tests; `check-generated-untouched.py --base origin/main` (CI uses the PR's base branch) |
 | `localization-checks` | parity, duplicates, validate-locale, provenance, placeholders and the test files |
 
 Each step writes its output to `build/local-ci/<job>/<nn>-<slug>.log`; the terminal shows one

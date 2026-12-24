@@ -90,6 +90,7 @@ public final class LiveFrameGrabber implements AutoCloseable {
                 GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_LINEAR);
             if (broadcast) {
                 StreamNameTag.drawInto(target); // viewers' copy only — the main target is untouched
+                StreamTypingBar.drawInto(target); // likewise: the streamer never sees it
                 LiveToastRects.copyOver(main, target, crop); // popups back over the name tag
             }
             int slot = ring.issue();

@@ -48,5 +48,7 @@ public abstract class MinecraftServerSaveMixin {
         PauseSaveThrottle.noteSave(System.nanoTime()); // any save restarts the pause-save cooldown
         TrainCarriageAppender.holdAllLoadedTrains(
             (MinecraftServer) (Object) this, DUNGEONTRAIN$SAVE_HOLD_GRACE_TICKS);
+        // A group built this tick may still be waiting for its contents: fill it before it is written.
+        games.brennan.dungeontrain.train.PendingContentsFill.fillAllNow((MinecraftServer) (Object) this);
     }
 }

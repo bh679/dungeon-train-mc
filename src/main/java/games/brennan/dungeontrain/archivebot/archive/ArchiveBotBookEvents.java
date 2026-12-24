@@ -201,9 +201,9 @@ public final class ArchiveBotBookEvents {
         return take;
     }
 
-    /** The player confirmed a perk reset. The screen is told the result either way: no points used once it worked. */
+    /** The player confirmed a perk reset. The screen is told the result either way: booked once it worked. */
     public static void onReset(ServerPlayer player, ArchiveBotEntity bot) {
-        ArchiveResetEvents.reset(player);
+        ArchiveResetEvents.book(player);
         send(player, bot, "", PENDING_SORT.get(player.getUUID()));
     }
 

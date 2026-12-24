@@ -39,7 +39,7 @@ class CommandAllowlistDebugTreeTest {
         "carriage-id verify", "chatlogs all off", "chatlogs all on", "chatlogs collision off",
         "chatlogs collision on", "chatlogs stall off", "chatlogs stall on", "chatlogs train-spawn off",
         "chatlogs train-spawn on", "chunk-saves leveldata off", "chunk-saves leveldata on",
-        "chunk-saves pacer off", "chunk-saves pacer on", "chunk-saves touch", "colliderbatch off", "trackside off", "trackside on",
+        "chunk-saves pacer off", "chunk-saves pacer on", "chunk-saves touch", "colliderbatch off", "trackside off", "trackside on", "defer-contents off", "defer-contents on",
         "colliderbatch on", "comet ahead", "comet aimed", "comet miss", "comet shower",
         "contentsdespawn disk fail", "contentsdespawn disk normal", "contentsdespawn disk slow #",
         "contentsdespawn off", "contentsdespawn on", "date #", "date clear", "disk-memo off",

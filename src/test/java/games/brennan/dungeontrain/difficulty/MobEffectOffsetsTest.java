@@ -34,8 +34,11 @@ final class MobEffectOffsetsTest {
     }
 
     @Test
-    @DisplayName("a baby waits five more levels than an adult")
-    void babyAddsFive() {
+    @DisplayName("a baby waits ten more levels than an adult, for armor too")
+    void babyAddsTen() {
+        assertEquals(10, MobEffectOffsets.BABY_OFFSET);
+        assertEquals(25, DifficultyApplier.armorLevel(25, false));
+        assertEquals(15, DifficultyApplier.armorLevel(25, true));
         assertEquals(MobEffectOffsets.BABY_OFFSET, MobEffectOffsets.offsetFor("minecraft:zombie", true));
         assertEquals(20 + MobEffectOffsets.BABY_OFFSET, MobEffectOffsets.offsetFor("minecraft:shulker", true));
     }
