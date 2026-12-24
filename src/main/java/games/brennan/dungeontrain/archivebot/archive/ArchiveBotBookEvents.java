@@ -182,19 +182,21 @@ public final class ArchiveBotBookEvents {
     }
 
     /**
-     * The player handed a stack of Cosmic Apples to the bot: the first unlocks Reset perks, and all count
-     * towards its price. Returns how many were taken (0 when the bot has no use for them).
+     * The player handed a stack of perk apples to the bot: the first unlocks Reset perks, and all count
+     * towards its price, each as the Cosmic Apples it is worth. Returns how many were taken (0 when the bot
+     * has no use for them).
      */
     public static int onApples(ServerPlayer player, ArchiveBotEntity bot, ItemStack held) {
         UUID id = player.getUUID();
         ArchiveRecord record = ArchiveStore.read(id);
         int take = ArchiveResetEvents.applesTaken(player, record, held);
         if (take <= 0) return 0;
+        int worth = take * ArchiveResetEvents.appleValue(held);
         held.shrink(take);
         boolean unlocks = !record.programs().contains(ArchiveProgram.RESET_PERKS);
         if (unlocks) unlock(player, ArchiveProgram.RESET_PERKS);
         ArchiveRecord now = ArchiveResetEvents.ready(player, ArchiveStore.read(id));
-        ArchiveStore.save(id, now.withResetPrice(now.reset().withApples(take)));
+        ArchiveStore.save(id, now.withResetPrice(now.reset().withApples(worth)));
         String unlocked = unlocks ? ArchiveProgram.RESET_PERKS.id() : "";
         if (bot.isReader(player)) send(player, bot, unlocked, PENDING_SORT.get(id));
         else CELEBRATIONS.remember(id, unlocked);
