@@ -217,8 +217,8 @@ public final class ContainerContentsPlacement {
             return ContainerContentsRoller.stampArchaeologyLoot(state, baseBeNbt, localPos, worldSeed, carriageIndex);
         }
         // A vault with no loot of its own takes vanilla's trial reward, always: an empty vault
-        // would just refuse the key. So does a tribute vault in a world with no tribute to pay.
-        if ((pool.isEmpty() || !tributeAllowed(pool)) && VaultLoot.isVault(state)) {
+        // would just refuse the key. So does a tribute vault that tributeAllowed turns down.
+        if ((pool.isEmpty() || !tributeAllowed(pool, variantLinkedLootPrefabId == null)) && VaultLoot.isVault(state)) {
             pool = VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
         }
         if (pool.isEmpty()) {
@@ -231,13 +231,32 @@ public final class ContainerContentsPlacement {
     }
 
     /**
-     * False for a tribute vault's pool while perks are off, or while no Tribute Chest under this world's key holds anything
-     * ({@link games.brennan.dungeontrain.tribute.TributeWorldFlag}): it is never placed, and the cell
-     * stamps as a plain trial vault. True for every other pool.
+     * Whether {@code pool} may be placed: always true unless it is a tribute vault's, then
+     * {@link #placesTribute} for this world. A tribute vault that may not be placed stamps as a plain
+     * trial vault.
      */
-    private static boolean tributeAllowed(ContainerContentsPool pool) {
+    private static boolean tributeAllowed(ContainerContentsPool pool, boolean cellsOwnPool) {
         if (!VaultLoot.isTributeKey(pool.vaultKey())) return true;
-        if (!games.brennan.dungeonperks.perks.PerksGate.isOn()) return false;
+        return placesTribute(games.brennan.dungeonperks.perks.PerksGate.isOn(), cellsOwnPool,
+            ContainerContentsPlacement::worldHasTribute);
+    }
+
+    /**
+     * Whether a tribute vault is placed. Never while perks are off. A cell whose own pool is the tribute
+     * vault's ({@code cellsOwnPool}) is in a room built around one, so it always is: with nothing to pay it
+     * stands dark until something is stored. One that is only an option among a cell's vaults (its variant
+     * entry carries the link) needs the world to have tribute to pay.
+     */
+    static boolean placesTribute(boolean perksOn, boolean cellsOwnPool,
+                                 java.util.function.BooleanSupplier worldHasTribute) {
+        return perksOn && (cellsOwnPool || worldHasTribute.getAsBoolean());
+    }
+
+    /**
+     * Whether any Tribute Chest under this world's key holds anything
+     * ({@link games.brennan.dungeontrain.tribute.TributeWorldFlag}).
+     */
+    private static boolean worldHasTribute() {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return false;
         String key = games.brennan.dungeontrain.portal.tribute.TributeRoomKeys.keyFor(server.overworld(), null);
