@@ -35,9 +35,10 @@ import java.nio.file.Path;
  * <ul>
  *   <li><b>Queued on an autosave:</b> the header write, the two data writes, and the delete of a
  *       sub-level's old external file.</li>
- *   <li><b>Wait for the queue, then run in place:</b> reading a sub-level, opening a storage file, the
- *       pad/truncate, {@code close()}, {@code delete()}, a real {@code flush()}, and moving an external
- *       file into place (an external file is written to a temp file of its own first).</li>
+ *   <li><b>Wait for the whole queue, then run in place:</b> those same writes on any other save, and
+ *       moving an external file into place (it is written to a temp file of its own first).</li>
+ *   <li><b>Wait for that file's queued work, then run in place:</b> reading a sub-level, opening a
+ *       storage file, the pad/truncate, {@code close()}, {@code delete()} and a real {@code flush()}.</li>
  * </ul>
  *
  * <p>Every handler is {@code require = 0} and none is trusted on its own:
@@ -63,7 +64,7 @@ public abstract class SubLevelStorageFileAsyncWriteMixin {
         if (SableWrites.queueing()) {
             return SableWrites.queue(SableFileCloser.shared(), path.toString(), channel, source, position);
         }
-        SableWrites.settle();
+        SableWrites.settleAll();
         SableWrites.devDelay();
         return original.call(channel, source, position);
     }
@@ -75,11 +76,12 @@ public abstract class SubLevelStorageFileAsyncWriteMixin {
         at = @At(value = "INVOKE", target = "Ljava/nio/file/Files;deleteIfExists(Ljava/nio/file/Path;)Z")
     )
     private boolean dungeontrain$queueDelete(Path external, Operation<Boolean> original) {
+        // Queued under the storage file's own path, so waiting for that file waits for this too.
         if (SableWrites.queueing()
-            && SableFileCloser.shared().submitWrite(external.toString(), 0, () -> Files.deleteIfExists(external))) {
+            && SableFileCloser.shared().submitWrite(path.toString(), 0, () -> Files.deleteIfExists(external))) {
             return false;
         }
-        SableWrites.settle();
+        SableWrites.settleAll();
         return original.call(external);
     }
 
@@ -90,7 +92,7 @@ public abstract class SubLevelStorageFileAsyncWriteMixin {
             target = "Ljava/nio/file/Files;move(Ljava/nio/file/Path;Ljava/nio/file/Path;[Ljava/nio/file/CopyOption;)Ljava/nio/file/Path;")
     )
     private Path dungeontrain$settleBeforeMove(Path from, Path to, CopyOption[] options, Operation<Path> original) {
-        SableWrites.settle();
+        SableWrites.settleAll();
         return original.call(from, to, options);
     }
 
@@ -102,34 +104,35 @@ public abstract class SubLevelStorageFileAsyncWriteMixin {
         index = 0
     )
     private Path dungeontrain$settleBeforeOpen(Path opening) {
-        SableWrites.settle();
+        // "path" is not set yet; this is the same path.
+        SableWrites.settle(opening.toString());
         return opening;
     }
 
     @Inject(method = "getSubLevelDataInputStream", require = 0, at = @At("HEAD"))
     private void dungeontrain$settleBeforeRead(int index, CallbackInfoReturnable<DataInputStream> cir) {
-        SableWrites.settle();
+        SableWrites.settle(path.toString());
     }
 
     /** On the queue's own thread (a background close) this returns at once. */
     @Inject(method = "padOrTruncateToFullSector", require = 0, at = @At("HEAD"))
     private void dungeontrain$settleBeforePad(CallbackInfo ci) {
-        SableWrites.settle();
+        SableWrites.settle(path.toString());
     }
 
     @Inject(method = "close", require = 0, at = @At("HEAD"))
     private void dungeontrain$settleBeforeClose(CallbackInfo ci) {
-        SableWrites.settle();
+        SableWrites.settle(path.toString());
     }
 
     @Inject(method = "delete", require = 0, at = @At("HEAD"))
     private void dungeontrain$settleBeforeDelete(CallbackInfo ci) {
-        SableWrites.settle();
+        SableWrites.settle(path.toString());
     }
 
     /** An autosave's {@code flush()} syncs nothing, so it has nothing to wait for. */
     @Inject(method = "flush", require = 0, at = @At("HEAD"))
     private void dungeontrain$settleBeforeSync(CallbackInfo ci) {
-        if (SableStorageSync.shouldForce()) SableWrites.settle();
+        if (SableStorageSync.shouldForce()) SableWrites.settle(path.toString());
     }
 }

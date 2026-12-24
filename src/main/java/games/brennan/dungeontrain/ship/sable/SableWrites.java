@@ -11,10 +11,14 @@ import java.nio.channels.FileChannel;
  * written by {@link SableFileCloser}'s thread.
  *
  * <h2>The one rule</h2>
- * <p>Everything that touches a storage file either runs on the queue, in the order Sable made it, or
- * runs where Sable makes it <b>after the queue is empty</b> ({@link #settle}). So a file never has two
- * things happening to it at once and never out of order, and what is on disk at any moment is what the
- * same save would have written up to some earlier point.</p>
+ * <p><b>Writes</b> reach the disk in exactly the order Sable made them, across all files: a write is
+ * either queued behind the earlier ones, or made in place <b>after the whole queue is empty</b>
+ * ({@link #settleAll}). So what is on disk at any moment is what the same saves would have written up to
+ * some earlier point, and a kill can never leave one file ahead of another.</p>
+ * <p><b>Everything else</b> that touches a storage file (a read, an open, a close, the pad at close)
+ * writes no data and only needs that file's own queued work done first ({@link #settle}). Waiting for
+ * more there would put the queue back on the server thread: Sable reopens a file or two in most saves
+ * of a moving train.</p>
  *
  * <h2>When writes are queued</h2>
  * <p>Only on a save that is not a flush save (the autosave, the singleplayer pause save, plain
@@ -28,6 +32,17 @@ import java.nio.channels.FileChannel;
  * not recognise ({@link SableWriteShape}).</p>
  */
 public final class SableWrites {
+
+    /**
+     * Waits for the whole queue. Call before writing to a storage file, or moving or deleting one of its
+     * external files, in place.
+     */
+    public static void settleAll() {
+        if (!available()) return;
+        long start = System.nanoTime();
+        SableFileCloser.shared().drain();
+        SableStorageSync.addQueueWaitNanos(System.nanoTime() - start);
+    }
 
     /** Dev builds only: every storage file write sleeps this long first, to stand in for a slow disk. */
     public static final String DEV_DELAY_PROPERTY = "dungeontrain.debug.sableWriteDelayMs";
@@ -51,11 +66,15 @@ public final class SableWrites {
     }
 
     /**
-     * Waits for everything queued. Call before touching a storage file in place. Does nothing where
-     * writes are never queued: the background closes alone need no waiting for (see {@link SableFileCloser}).
+     * Waits for everything queued under {@code file}, the storage file's path. Call before reading,
+     * opening, padding or closing that file in place. Does nothing where writes are never queued: the background
+     * closes alone need no waiting for (see {@link SableFileCloser}).
      */
-    public static void settle() {
-        if (available()) SableFileCloser.shared().drain();
+    public static void settle(String file) {
+        if (!available()) return;
+        long start = System.nanoTime();
+        SableFileCloser.shared().drain(file);
+        SableStorageSync.addQueueWaitNanos(System.nanoTime() - start);
     }
 
     /**

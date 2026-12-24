@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Sable's storage file work that an autosave does not wait for: closing empty files (#3391) and the
@@ -25,9 +27,11 @@ import java.util.Deque;
  * <p>On a slow disk a plain write into the OS cache can itself block for seconds
  * ({@code FileDispatcherImpl.pwrite0} in player stall dumps of 16 to 24 Dec 2026). {@link #submitWrite}
  * takes a copy of the bytes and writes them here, in the order Sable made them. Everything else that
- * touches a storage file (a read, an open, a close, a delete, a flush save) calls {@link #drain} first,
- * so nothing ever sees a file with writes still waiting. See
- * {@code mixin/SubLevelStorageFileAsyncWriteMixin}.</p>
+ * touches a storage file (a read, an open, a close, a delete) first waits for that file's own queued
+ * work ({@link #drain(String)}), and a flush save waits for all of it ({@link #drain()}), so nothing
+ * ever sees a file with writes still waiting. Waiting per file matters: Sable reopens a file or two
+ * in most saves of a moving train, and waiting for every file there would put the whole queue back on
+ * the server thread. See {@code mixin/SubLevelStorageFileAsyncWriteMixin}.</p>
  *
  * <h2>Rules</h2>
  * <ul>
@@ -88,6 +92,8 @@ public final class SableFileCloser {
     private int queuedCloses;
     /** Bytes of the writes in {@link #queue} and of the one being written. Guarded by {@link #lock}. */
     private long queuedBytes;
+    /** How many queued or running steps each name has; no entry at zero. Guarded by {@link #lock}. */
+    private final Map<String, Integer> pendingByName = new HashMap<>();
     /** A worker thread exists and has not yet decided to exit. Guarded by {@link #lock}. */
     private boolean working;
     /** The worker thread, while there is one. Guarded by {@link #lock}. */
@@ -130,6 +136,7 @@ public final class SableFileCloser {
             if (queuedCloses >= capacity) return false;
             if (!startWorker(name)) return false;
             queue.add(new PendingClose(name, sync, close, 0));
+            pendingByName.merge(name, 1, Integer::sum);
             queuedCloses++;
             return true;
         }
@@ -149,6 +156,7 @@ public final class SableFileCloser {
             if (queuedBytes + bytes > byteCapacity) return false;
             if (!startWorker(name)) return false;
             queue.add(new PendingClose(name, write, null, bytes));
+            pendingByName.merge(name, 1, Integer::sum);
             queuedBytes += bytes;
             return true;
         }
@@ -198,6 +206,27 @@ public final class SableFileCloser {
         return true;
     }
 
+    /**
+     * Blocks until nothing queued under {@code name} is left, whatever else still waits. Returns at once
+     * on the worker thread itself.
+     *
+     * @return false if the wait was interrupted (the interrupt flag is set again)
+     */
+    public boolean drain(String name) {
+        synchronized (lock) {
+            if (Thread.currentThread() == worker) return true;
+            while (pendingByName.containsKey(name)) {
+                try {
+                    lock.wait();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /** True while a close is queued or in progress. */
     public boolean isBusy() {
         synchronized (lock) {
@@ -223,11 +252,15 @@ public final class SableFileCloser {
                 if (next.close() != null) queuedCloses--;
             }
             finish(next);
-            if (next.close() == null) {
-                // Its copy is held until it is on its way to the disk, so it counts until then.
-                synchronized (lock) {
-                    queuedBytes -= next.bytes();
+            synchronized (lock) {
+                // A write's copy is held until it is on its way to the disk, so it counts until then.
+                queuedBytes -= next.bytes();
+                if (pendingByName.merge(next.name(), -1, Integer::sum) == 0) {
+                    pendingByName.remove(next.name());
+                    lock.notifyAll();
                 }
+            }
+            if (next.close() == null) {
                 written++;
                 bytes += next.bytes();
             } else {

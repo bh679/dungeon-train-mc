@@ -215,7 +215,7 @@ public abstract class SubLevelStorageFileNoDsyncMixin implements DeferredCloseFi
             }
         }, channel::close);
         if (queued) return true;
-        closer.drain();
+        closer.drain(path.toString());
         try {
             padOrTruncateToFullSector();
         } finally {

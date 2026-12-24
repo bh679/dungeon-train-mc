@@ -240,6 +240,30 @@ final class SableFileCloserTest {
         assertTrue(drained.get(), "a step that drains would otherwise wait for itself forever");
     }
 
+    @Test
+    void waitingForOneFileDoesNotWaitForTheOthersQueuedBehindIt() {
+        SableFileCloser closer = closer(128);
+        CountDownLatch diskA = new CountDownLatch(1);
+        CountDownLatch diskB = new CountDownLatch(1);
+        List<String> done = Collections.synchronizedList(new ArrayList<>());
+
+        assertTrue(closer.drain("a"), "nothing queued for it");
+        assertTrue(closer.submitWrite("a", 1, () -> { await(diskA); done.add("write a"); }));
+        assertTrue(closer.submit("a", () -> done.add("sync a"), () -> done.add("close a")));
+        assertTrue(closer.submitWrite("b", 1, () -> { await(diskB); done.add("write b"); }));
+
+        assertTrue(closer.drain("never queued"));
+        diskA.countDown();
+        assertTrue(closer.drain("a"));
+
+        assertEquals(List.of("write a", "sync a", "close a"), done, "a is done, b still waits");
+        assertTrue(closer.isBusy());
+        diskB.countDown();
+        assertTrue(closer.drain("b"));
+        assertTrue(closer.drain());
+        assertEquals(4, done.size());
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             assertTrue(latch.await(5, TimeUnit.SECONDS));
