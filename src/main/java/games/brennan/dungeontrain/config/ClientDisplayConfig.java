@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.client.moty.ModOfTheYear;
 import games.brennan.dungeontrain.client.PetProtectionSyncClient;
 import games.brennan.dungeontrain.client.TrainCrawlSyncClient;
 import games.brennan.dungeontrain.client.FramerateThrottle;
+import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import net.minecraft.world.Difficulty;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
@@ -354,6 +355,7 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue PROTECT_OWN_PETS;
     /** Low blocks on the train may drop this player into a crawl. See {@code SubLevelPoseFit}. */
     public static final ModConfigSpec.BooleanValue TRAIN_CRAWL;
+    public static final ModConfigSpec.BooleanValue TRAIN_CRAWL_FIXED;
     /** Whether other players may meet this player's tribute rooms, and what the relay was last told ({@code TributeRoomShareClient}). */
     public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARED;
     public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARE_TOLD;
@@ -368,6 +370,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<LoadingChangelogMode> LOADING_CHANGELOG;
     /** Set once an old saved OFF has become DEFAULT, so an OFF chosen later stays: {@link #moveLoadingChangelogToDefault}. */
     public static final ModConfigSpec.BooleanValue LOADING_CHANGELOG_MOVED;
+    /** How fast the loading screen's stories and updates play, in percent. See {@link #getLoadingTextSpeedPercent()}. */
+    public static final ModConfigSpec.IntValue LOADING_TEXT_SPEED;
     public static final ModConfigSpec.BooleanValue EVENT_REMINDERS;
     /** Once-a-session boot card + chat line when the game has too little memory — see {@code LowMemoryNotice}. */
     public static final ModConfigSpec.BooleanValue LOW_MEMORY_NOTICE_CHAT;
@@ -566,6 +570,7 @@ public final class ClientDisplayConfig {
         BOOK_COPY_BUTTON = pair.getLeft().bookCopyButton;
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
         TRAIN_CRAWL = pair.getLeft().trainCrawl;
+        TRAIN_CRAWL_FIXED = pair.getLeft().trainCrawlFixed;
         TRIBUTE_ROOM_SHARED = pair.getLeft().tributeRoomShared;
         TRIBUTE_ROOM_SHARE_TOLD = pair.getLeft().tributeRoomShareTold;
         TRIBUTE_ROOM_SHARE_TOLD_BY = pair.getLeft().tributeRoomShareToldBy;
@@ -574,6 +579,7 @@ public final class ClientDisplayConfig {
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
         LOADING_CHANGELOG = pair.getLeft().loadingChangelog;
         LOADING_CHANGELOG_MOVED = pair.getLeft().loadingChangelogMoved;
+        LOADING_TEXT_SPEED = pair.getLeft().loadingTextSpeed;
         EVENT_REMINDERS = pair.getLeft().eventReminders;
         LOW_MEMORY_NOTICE_CHAT = pair.getLeft().lowMemoryNoticeChat;
         LOW_DISK_WARNING = pair.getLeft().lowDiskWarning;
@@ -1096,6 +1102,11 @@ public final class ClientDisplayConfig {
                 .comment("On the train, jumping under a low ceiling or running at a low block can drop you into a crawl.",
                          "Turn it off to stay standing whenever you fit. Toggle in-game via Options > Dungeon Train > General. On by default.")
                 .define("trainCrawl", true);
+        ModConfigSpec.BooleanValue trainCrawlFixed = b
+                .comment("The Train Crawl setting's third choice, FIXED, on trial: with trainCrawl on, starting a sprint",
+                         "right beside a low gap in the train also crawls under it, from any side. Pick it in-game by clicking the",
+                         "Train Crawl setting until it reads FIXED. Off by default.")
+                .define("trainCrawlFixed", false);
         b.pop();
 
         b.push("tributeRoom");
@@ -1143,6 +1154,11 @@ public final class ClientDisplayConfig {
         ModConfigSpec.BooleanValue loadingChangelogMoved = b
                 .comment("Set by the game: loadingChangelog's old default, OFF, has been changed to DEFAULT once.")
                 .define("loadingChangelogMoved", false);
+        ModConfigSpec.IntValue loadingTextSpeed = b
+                .comment("How fast stories and updates play on the loading screen, in percent of the normal speed.",
+                         "The screen waits for the text to finish once the world is ready, so slower text can mean a",
+                         "longer wait (Space skips it).")
+                .defineInRange("loadingTextSpeedPercent", DEFAULT_LOADING_TEXT_SPEED, MIN_LOADING_TEXT_SPEED, MAX_LOADING_TEXT_SPEED);
         ModConfigSpec.BooleanValue eventReminders = b
                 .comment("Event reminders: chat lines 24 hours, 12 hours, 1 hour and 10 minutes before a community event on",
                          "dungeon.training/update, and when it starts. Synced to the server, which skips you when",
@@ -1267,7 +1283,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, trainCrawlFixed, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, loadingTextSpeed, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1818,17 +1834,27 @@ public final class ClientDisplayConfig {
     }
 
     /**
-     * May low blocks on the train drop this player into a crawl? On by default; off keeps them
-     * standing whenever they fit. Mirrored to the server by {@link TrainCrawlSyncClient}. Unloaded
-     * reads as on, matching the server's default.
+     * May low blocks on the train drop this player into a crawl? True for {@link TrainCrawlMode#ON}
+     * and {@link TrainCrawlMode#FIXED}; off keeps them standing whenever they fit.
      */
     public static boolean isTrainCrawlEnabled() {
-        return !isLoaded() || TRAIN_CRAWL.get();
+        return getTrainCrawlMode().crawls();
     }
 
-    public static void setTrainCrawl(boolean value) {
-        if (!isLoaded()) return;
-        TRAIN_CRAWL.set(value);
+    /**
+     * This player's Train Crawl choice. ON by default. Saved as two switches so a choice made
+     * before FIXED existed still reads as it was. Mirrored to the server by
+     * {@link TrainCrawlSyncClient}. Unloaded reads as ON, matching the server's default.
+     */
+    public static TrainCrawlMode getTrainCrawlMode() {
+        if (!isLoaded()) return TrainCrawlMode.ON;
+        return TrainCrawlMode.of(TRAIN_CRAWL.get(), TRAIN_CRAWL_FIXED.get());
+    }
+
+    public static void setTrainCrawlMode(TrainCrawlMode mode) {
+        if (!isLoaded() || mode == null) return;
+        TRAIN_CRAWL.set(mode.crawls());
+        TRAIN_CRAWL_FIXED.set(mode == TrainCrawlMode.FIXED);
         TRAIN_CRAWL.save();
         TrainCrawlSyncClient.syncNow();
     }
@@ -1866,6 +1892,29 @@ public final class ClientDisplayConfig {
         if (!isLoaded() || value == null || LOADING_CHANGELOG.get() == value) return;
         LOADING_CHANGELOG.set(value);
         LOADING_CHANGELOG.save();
+    }
+
+    /** Range and default of {@link #getLoadingTextSpeedPercent()}. */
+    public static final int MIN_LOADING_TEXT_SPEED = 50;
+    public static final int MAX_LOADING_TEXT_SPEED = 300;
+    public static final int DEFAULT_LOADING_TEXT_SPEED = 100;
+
+    /** {@code percent} held to the range the loading text speed can have. */
+    public static int clampLoadingTextSpeed(int percent) {
+        return Math.max(MIN_LOADING_TEXT_SPEED, Math.min(MAX_LOADING_TEXT_SPEED, percent));
+    }
+
+    /** How fast the loading screen's stories and updates play, in percent; the default before the config loads. */
+    public static int getLoadingTextSpeedPercent() {
+        return isLoaded() ? clampLoadingTextSpeed(LOADING_TEXT_SPEED.get()) : DEFAULT_LOADING_TEXT_SPEED;
+    }
+
+    public static void setLoadingTextSpeedPercent(int percent) {
+        if (!isLoaded()) return;
+        int clamped = clampLoadingTextSpeed(percent);
+        if (LOADING_TEXT_SPEED.get() == clamped) return;
+        LOADING_TEXT_SPEED.set(clamped);
+        LOADING_TEXT_SPEED.save();
     }
 
     /** Once per install: an OFF saved while OFF was the default becomes DEFAULT. No-op pre-load and after the first time. */
@@ -3012,6 +3061,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue bookCopyButton,
             ModConfigSpec.BooleanValue protectOwnPets,
             ModConfigSpec.BooleanValue trainCrawl,
+            ModConfigSpec.BooleanValue trainCrawlFixed,
             ModConfigSpec.BooleanValue tributeRoomShared,
             ModConfigSpec.BooleanValue tributeRoomShareTold,
             ModConfigSpec.ConfigValue<List<? extends String>> tributeRoomShareToldBy,
@@ -3020,6 +3070,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue updateNoticeChat,
             ModConfigSpec.EnumValue<LoadingChangelogMode> loadingChangelog,
             ModConfigSpec.BooleanValue loadingChangelogMoved,
+            ModConfigSpec.IntValue loadingTextSpeed,
             ModConfigSpec.BooleanValue eventReminders,
             ModConfigSpec.BooleanValue lowMemoryNoticeChat,
             ModConfigSpec.EnumValue<LowDiskWarningMode> lowDiskWarning,

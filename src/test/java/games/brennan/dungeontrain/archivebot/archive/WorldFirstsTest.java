@@ -81,13 +81,44 @@ class WorldFirstsTest {
             new WorldFirsts.ItemFirst("minecraft:mace", ADA, "Ada", BOB, "Bob"),
             new WorldFirsts.ItemFirst("minecraft:trident", BOB, "Bob", BOB, "Bob"),
             new WorldFirsts.ItemFirst("minecraft:heavy_core", CY, "Cy", CY, "Cy"));
-        ArchiveState.Board b = WorldFirsts.items(items, id -> "item." + id, BOB, 2);
+        ArchiveState.Board b = WorldFirsts.items(items, List.of(), id -> "item." + id, BOB, 2);
         assertEquals(2, b.top().size());
         ArchiveState.Row mace = b.top().get(0);
         assertEquals(List.of("item.minecraft:mace", "Ada", "Bob"), List.of(mace.name(), mace.score(), mace.extra()));
         assertTrue(mace.you());
         assertEquals(2, b.yourRank());
         assertEquals(3, b.count());
+    }
+
+    @Test
+    void aRareItemNobodyFoundIsARowWithNoNameAfterTheFoundOnes() {
+        List<WorldFirsts.ItemFirst> items = List.of(new WorldFirsts.ItemFirst("minecraft:mace", ADA, "Ada", BOB, "Bob"));
+        List<String> rare = List.of("minecraft:fox_spawn_egg", "minecraft:mace", "minecraft:trident");
+        ArchiveState.Board b = WorldFirsts.items(items, rare, id -> "item." + id, "", 100);
+        assertEquals(List.of("item.minecraft:mace", "", ""), b.top().stream().map(ArchiveState.Row::name).toList());
+        assertEquals(1, b.count());
+        assertEquals(3, b.total());
+        // Nothing about an unfound item is sent: no name, finder or holder.
+        assertTrue(b.top().subList(1, 3).stream().allMatch(r -> r.score().isEmpty() && r.extra().isEmpty() && !r.you()));
+        assertFalse(b.toString().contains("fox") || b.toString().contains("trident"));
+    }
+
+    @Test
+    void anItemsListRunsFromNumberOneAndMarksTheReadersFinds() {
+        List<WorldFirsts.ItemFind> finds = WorldFirsts.parseFinds(
+            "{\"ok\":true,\"finds\":[{\"serial\":2,\"uuid\":\"" + BOB + "\",\"name\":\"Bob\",\"vault\":\"green\",\"ts\":9},"
+                + "{\"serial\":1,\"uuid\":\"" + ADA + "\",\"name\":\"Ada\",\"vault\":\"ominous\",\"ts\":5},{\"serial\":0}]}").orElseThrow();
+        String id = WorldFirsts.ITEM_PREFIX + "item.minecraft.mace";
+        ArchiveState.Board b = WorldFirsts.itemFinds(id, "item.minecraft.mace", finds, BOB, 100);
+        assertTrue(WorldFirsts.isItemBoard(b.id()) && WorldFirsts.isFirstsBoard(b.id()));
+        assertFalse(WorldFirsts.isItemBoard(WorldFirsts.ITEM_PREFIX));
+        assertEquals(List.of(1, 2), b.top().stream().map(ArchiveState.Row::place).toList());
+        ArchiveState.Row second = b.top().get(1);
+        assertEquals(List.of("Bob", "green", "9"), List.of(second.name(), second.score(), second.extra()));
+        assertTrue(second.you());
+        assertFalse(b.top().get(0).you());
+        assertEquals(2, b.count());
+        assertTrue(WorldFirsts.parseFinds("{\"ok\":false}").isEmpty());
     }
 
     @Test
