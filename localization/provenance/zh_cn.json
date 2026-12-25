@@ -2327,7 +2327,7 @@
   "gui.dungeontrain.new_world.reason.server": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "6c20e74a9fdb6b2f"},
   "gui.dungeontrain.new_world.reason.internet_off": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "03a3aad8ab91e7af"},
   "gui.dungeontrain.new_world.reason.no_network": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "f6932f0dfbe4be57"},
-  "gui.dungeontrain.new_world.reason.no_internet": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "c4184bd7daacadec"},
+  "gui.dungeontrain.new_world.reason.no_internet": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "2a3abd22c2ba13ef"},
   "gui.dungeontrain.localization_credits.prefix": {"author": "老本願", "reviewer": "老本願", "source_hash": "5eecc6d0a157bf49"},
   "gui.dungeontrain.editor_help.title": {"author": "老本願", "reviewer": "老本願", "source_hash": "a89c3895ef0bc843"},
   "gui.dungeontrain.editor_help.welcome_1": {"author": "老本願", "reviewer": "老本願", "source_hash": "214b27e1714756c8"},

@@ -2327,7 +2327,7 @@
   "gui.dungeontrain.new_world.reason.server": "Hindi makakonekta sa server ng Dungeon Train",
   "gui.dungeontrain.new_world.reason.internet_off": "Naka-off ang pahintulot sa internet",
   "gui.dungeontrain.new_world.reason.no_network": "Naka-off ang Wi-Fi o network",
-  "gui.dungeontrain.new_world.reason.no_internet": "Walang koneksyon sa internet",
+  "gui.dungeontrain.new_world.reason.no_internet": "Walang internet",
   "gui.dungeontrain.localization_credits.prefix": "Isinalin ni",
   "gui.dungeontrain.editor_help.title": "Dungeon Train Editor",
   "gui.dungeontrain.editor_help.welcome_1": "Dungeon Train Editor.",

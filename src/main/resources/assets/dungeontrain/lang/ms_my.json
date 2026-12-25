@@ -2327,7 +2327,7 @@
   "gui.dungeontrain.new_world.reason.server": "Tidak dapat menyambung ke pelayan Dungeon Train",
   "gui.dungeontrain.new_world.reason.internet_off": "Kebenaran internet dimatikan",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi atau rangkaian dimatikan",
-  "gui.dungeontrain.new_world.reason.no_internet": "Tiada sambungan internet",
+  "gui.dungeontrain.new_world.reason.no_internet": "Tiada internet",
   "gui.dungeontrain.localization_credits.prefix": "Disetempatkan oleh",
   "gui.dungeontrain.editor_help.title": "Penyunting Dungeon Train",
   "gui.dungeontrain.editor_help.welcome_1": "Editor Dungeon Train.",

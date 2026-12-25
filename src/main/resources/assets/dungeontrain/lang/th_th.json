@@ -2327,7 +2327,7 @@
   "gui.dungeontrain.new_world.reason.server": "เชื่อมต่อเซิร์ฟเวอร์ Dungeon Train ไม่ได้",
   "gui.dungeontrain.new_world.reason.internet_off": "การอนุญาตใช้อินเทอร์เน็ตปิดอยู่",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi หรือเครือข่ายปิดอยู่",
-  "gui.dungeontrain.new_world.reason.no_internet": "ไม่มีการเชื่อมต่ออินเทอร์เน็ต",
+  "gui.dungeontrain.new_world.reason.no_internet": "ไม่มีอินเทอร์เน็ต",
   "gui.dungeontrain.localization_credits.prefix": "แปลโดย",
   "gui.dungeontrain.editor_help.title": "โปรแกรมแก้ไข Dungeon Train",
   "gui.dungeontrain.editor_help.welcome_1": "ตัวแก้ไข Dungeon Train",

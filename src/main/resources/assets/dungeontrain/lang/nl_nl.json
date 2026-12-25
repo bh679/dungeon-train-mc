@@ -2379,7 +2379,7 @@
   "gui.dungeontrain.new_world.reason.server": "Kan geen verbinding maken met de Dungeon Train-server",
   "gui.dungeontrain.new_world.reason.internet_off": "Internetmachtigingen staan uit",
   "gui.dungeontrain.new_world.reason.no_network": "Wifi of netwerk staat uit",
-  "gui.dungeontrain.new_world.reason.no_internet": "Geen internetverbinding",
+  "gui.dungeontrain.new_world.reason.no_internet": "Geen internet",
   "gui.dungeontrain.localization_credits.prefix": "Vertaald door",
   "gui.dungeontrain.editor_help.title": "Dungeon Train-editor",
   "gui.dungeontrain.editor_help.welcome_1": "Dungeon Train Editor.",

@@ -2379,7 +2379,7 @@
   "gui.dungeontrain.new_world.reason.server": "Não foi possível ligar ao servidor do Dungeon Train",
   "gui.dungeontrain.new_world.reason.internet_off": "As permissões de internet estão desativadas",
   "gui.dungeontrain.new_world.reason.no_network": "O Wi-Fi ou a rede está desligado",
-  "gui.dungeontrain.new_world.reason.no_internet": "Sem ligação à internet",
+  "gui.dungeontrain.new_world.reason.no_internet": "Sem internet",
   "gui.dungeontrain.localization_credits.prefix": "Traduzido por",
   "gui.dungeontrain.editor_help.title": "Editor do Dungeon Train",
   "gui.dungeontrain.editor_help.welcome_1": "Editor do Dungeon Train.",
