@@ -226,6 +226,9 @@ public final class AfkAutoPause {
             markInput();
             return;
         }
+        // The world is already held for an away host and its own screen is up: nothing to pause, and
+        // closing that screen to open the menu would look like the host coming back.
+        if (WorldPauseClient.isPaused()) return;
         boolean screenOpen = mc.screen != null;
         long now = System.currentTimeMillis();
         long idleMs = now - lastInputMs;
