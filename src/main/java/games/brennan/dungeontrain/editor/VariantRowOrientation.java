@@ -65,7 +65,8 @@ public final class VariantRowOrientation {
      * </ol>
      * No donor, or a block with nothing to rotate or flip: {@code row} unchanged. The row's block
      * state is left alone, like every other row this class touches; spawn and preview roll from the
-     * rotation.
+     * rotation. {@link AttachFacing} blocks are the exception: which way one lies on a floor or roof
+     * is only in its state, so that is carried too.
      */
     public static VariantState orientToCell(VariantState row, List<VariantState> cellRows) {
         if (row == null || cellRows == null || row.isMob() || row.isGroupRef()) return row;
@@ -88,7 +89,14 @@ public final class VariantRowOrientation {
         for (int i = cellRows.size() - 1; i >= 0; i--) {
             VariantState prev = cellRows.get(i);
             if (!isDonor(prev) || RotationApplier.isCompass(prev.state()) != compass) continue;
-            int slot = facingSlot(prev);
+            int slot = RotationApplier.slotFor(state, prev.state(), facingSlot(prev));
+            if (AttachFacing.isAttach(state) && !AttachFacing.isAttach(prev.state())) {
+                // Stairs or a log say which way to lie, never which surface to sit on.
+                if (!AttachFacing.isHorizontal(slot)) continue;
+                BlockState turned = RotationApplier.turnKeepingSurface(state, slot);
+                return row.withState(turned, row.blockEntityNbt())
+                    .withRotation(RotationApplier.lockToCurrent(turned));
+            }
             if (slot < 0 || (validMask & (1 << slot)) == 0) continue;
             VariantState out = row.withRotation(new VariantRotation(VariantRotation.Mode.LOCK, 1 << slot));
             return RotationApplier.canFlip(prev.state()) && RotationApplier.canFlip(state)
@@ -132,11 +140,21 @@ public final class VariantRowOrientation {
     }
 
     private static VariantState withOrientationOf(VariantState row, VariantState source) {
-        return row.withRotation(source.rotation()).withHalf(source.half());
+        VariantState out = row.withRotation(source.rotation()).withHalf(source.half());
+        if (!isAttachRow(row) || !isAttachRow(source)) return out;
+        return out.withState(AttachFacing.withPoseOf(row.state(), source.state()), row.blockEntityNbt());
+    }
+
+    private static boolean isAttachRow(VariantState row) {
+        return !row.isMob() && !row.isGroupRef() && AttachFacing.isAttach(row.state());
     }
 
     /** What a row is, apart from the per-cell orientation and the weight an edit may have changed. */
     private static VariantState contentKey(VariantState row) {
-        return row.withRotation(VariantRotation.NONE).withHalf(VariantHalf.NONE).withWeight(1);
+        VariantState key = row.withRotation(VariantRotation.NONE).withHalf(VariantHalf.NONE).withWeight(1);
+        return isAttachRow(row)
+            ? key.withState(AttachFacing.withPoseOf(row.state(), row.state().getBlock().defaultBlockState()),
+                row.blockEntityNbt())
+            : key;
     }
 }
