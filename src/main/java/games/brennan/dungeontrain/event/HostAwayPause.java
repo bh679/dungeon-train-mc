@@ -34,7 +34,7 @@ import java.util.UUID;
  * pause lasts the server also refuses attacks, block changes, item use and damage, and each
  * client holds a screen over the game ({@code client/WorldPauseClient}).</p>
  *
- * <p>It ends when the host is back (any input their client reports), when the last guest has
+ * <p>It ends when the host is back (a key or click on their pause screen), when the last guest has
  * gone (the lone-host rule then takes over), or when an operator unfreezes the world by hand.</p>
  *
  * <p>The freeze waits a few ticks for a game time no periodic job is keyed on: handlers that run
@@ -96,8 +96,12 @@ public final class HostAwayPause {
         LOGGER.info("[DungeonTrain] World pause: asked for, host {} is away", hostName);
     }
 
-    /** The host's client reported input: they are back. */
-    public static void onInput(ServerPlayer player) {
+    /**
+     * The host pressed a key or clicked on their pause screen ({@code net/WorldPauseBackPacket}).
+     * Only that counts: the game's routine activity reports also fire when a screen is opened or
+     * closed for the player, which says nothing about anyone being at the keyboard.
+     */
+    public static void onHostBack(ServerPlayer player) {
         if (host == null || !player.getUUID().equals(host)) return;
         end(player.server, "the host is back", true);
     }

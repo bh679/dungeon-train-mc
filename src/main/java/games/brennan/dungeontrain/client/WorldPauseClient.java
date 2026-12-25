@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.net.ClientInputPacket;
+import games.brennan.dungeontrain.net.WorldPauseBackPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -39,15 +39,21 @@ public final class WorldPauseClient {
             if (isPauseScreen(mc.screen)) mc.setScreen(null);
             return;
         }
+        AfkWarningNotice.clear();
         // An open chest or inventory would otherwise sit under the heading with a held item.
         if (mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer();
         show(mc);
     }
 
+    /** True while the server holds the world for an away host. */
+    public static boolean isPaused() {
+        return paused;
+    }
+
     /** The host says they are back; the server ends the pause and tells everyone. */
     static void hostIsBack() {
         paused = false;
-        DungeonTrainNet.sendToServer(ClientInputPacket.unpaused(true));
+        DungeonTrainNet.sendToServer(new WorldPauseBackPacket());
         Minecraft mc = Minecraft.getInstance();
         if (isPauseScreen(mc.screen)) mc.setScreen(null);
     }
