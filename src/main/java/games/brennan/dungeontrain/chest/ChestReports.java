@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.backup.PlayerBackupSnapshot;
 import games.brennan.dungeontrain.client.VersionInfo;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
 import games.brennan.dungeontrain.net.relay.SignedRelayDoc;
 import net.minecraft.nbt.ListTag;
@@ -116,7 +115,7 @@ public final class ChestReports {
     }
 
     private static boolean allowed(ServerPlayer player) {
-        return player.server.isDedicatedServer() || NetworkConsentMirror.isGranted(player);
+        return games.brennan.dungeontrain.event.UploadConsent.allowed(player);
     }
 
     static void forget(UUID player) {

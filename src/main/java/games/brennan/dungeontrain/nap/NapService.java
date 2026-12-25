@@ -173,30 +173,79 @@ public final class NapService {
             refuse(player, "another player is connecting");
             return;
         }
-        // The nap carries the player off in a file of its own, so their Dungeon Chest is written first.
-        if (!DungeonChestCommit.now(player)) {
-            refuse(player, "the player could not be saved");
+        String failure = save(player, levelId, offer.bedPos());
+        if (failure != null) {
+            refuse(player, failure);
             return;
         }
-        NapSnapshot captured = capture(player, levelId, offer.bedPos());
+        sendSurveyQuestions(player);
+        sendLifetimeStats(player);
+        DungeonTrainNet.sendTo(player, new NapSavedPacket(levelId));
+    }
+
+    /**
+     * Write {@code player}'s nap for the world {@code levelId}, taken at {@code spot}. Returns null once
+     * it is saved, or why it could not be. The caller has already checked the nap is allowed.
+     */
+    private static String save(ServerPlayer player, String levelId, BlockPos spot) {
+        // The nap carries the player off in a file of its own, so their Dungeon Chest is written first.
+        if (!DungeonChestCommit.now(player)) return "the player could not be saved";
+        NapSnapshot captured = capture(player, levelId, spot);
         NapSnapshot nap = captured.withMarket(MarketService.handOver(player));
         try {
-            String slot = NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeonperks.perks.PerksGate.isTestWorld());
+            String slot = NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeontrain.cheat.OffRecordWorld.profile());
             NapStore.local().save(player.getUUID(), slot, nap, NapBackupUpload.onSaved(
                 NetworkConsentMirror.isGranted(player), player.getUUID(), player.getGameProfile().getName(), slot, nap,
                 NapBackupUpload.TRIGGER_NAP));
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] Nap for {} could not be saved", player.getName().getString(), e);
             MarketService.takeBack();
-            refuse(player, "save failed");
-            return;
+            return "save failed";
         }
         LOGGER.info("[DungeonTrain] Nap {} saved for {}: save=#{} x={} carriage={} band={} direction={} cheated={}",
             nap.napId(), player.getName().getString(), PlayerRunState.napSavesIn(nap.runExtras()),
             Math.round(nap.x()), nap.carriage(), nap.band(), nap.direction(), nap.cheated());
-        sendSurveyQuestions(player);
-        sendLifetimeStats(player);
-        DungeonTrainNet.sendTo(player, new NapSavedPacket(levelId));
+        return null;
+    }
+
+    /**
+     * A bed save without the bed, for the host alone on a shared world who has been idle too long
+     * ({@code event/MultiplayerAfk}). Every rule a bed has still applies: a run that allows a nap, the
+     * player on the train, no hostile mob nearby (the stricter anchor test, since no band is ruled
+     * out by a bed that would explode), and nobody else saved in or joining this world. Returns the
+     * world's id once the nap is saved, or null when a bed would have refused; the caller then only
+     * saves and closes the world.
+     */
+    public static String afkSave(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        String levelId = levelIdOf(server);
+        BlockPos spot = player.blockPosition();
+        String refusal = afkRefusal(levelId != null, NapEligibility.runAllowsNap(player),
+            () -> NapEligibility.playerOnTrain(player),
+            () -> NapEligibility.hostilesNearby(player, spot),
+            () -> NapGuests.othersSaved(server, player.getUUID()),
+            () -> NapGuests.othersConnected(server));
+        if (refusal == null) refusal = save(player, levelId, spot);
+        if (refusal != null) {
+            LOGGER.info("[DungeonTrain] AFK bed save for {} not taken: {}", player.getName().getString(), refusal);
+            return null;
+        }
+        OFFERS.remove(player.getUUID());
+        return levelId;
+    }
+
+    /** Why an AFK bed save is refused, or null when it may go ahead. Checked in a bed's own order. */
+    static String afkRefusal(boolean generatedWorld, boolean runAllows, java.util.function.BooleanSupplier onTrain,
+                             java.util.function.BooleanSupplier hostilesNearby,
+                             java.util.function.BooleanSupplier othersSaved,
+                             java.util.function.BooleanSupplier othersConnected) {
+        if (!generatedWorld) return "not a generated run world";
+        if (!runAllows) return "the run does not allow a nap";
+        if (!onTrain.getAsBoolean()) return "not on the train";
+        if (hostilesNearby.getAsBoolean()) return "hostile mobs nearby";
+        if (othersSaved.getAsBoolean()) return "another player is saved in this world";
+        if (othersConnected.getAsBoolean()) return "another player is connecting";
+        return null;
     }
 
     /** Lifetime totals for the farewell's "a life ongoing" page, sent ahead of {@link NapSavedPacket}. */
@@ -273,9 +322,9 @@ public final class NapService {
         return new NapSnapshot(UUID.randomUUID(), System.currentTimeMillis(), modVersion(),
             levelId, playerTag, x, (int) Math.floor(x / BLOCKS_PER_CARRIAGE), band, facingAlongX(player),
             BoardingProgressData.get(server.overworld()).travelledCarriageIndex(), RunIntegrity.isCheated(player),
-            // Test mode records its own profile in place of the difficulty, so NapSlot can never match
-            // a test nap to a live slot.
-            games.brennan.dungeonperks.perks.PerksGate.isTestWorld() ? games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE : server.getWorldData().getDifficulty().getKey(),
+            // Test mode and Server Test record their own profile in place of the difficulty, so NapSlot
+            // can never match such a nap to a live slot.
+            games.brennan.dungeontrain.cheat.OffRecordWorld.profileOr(server.getWorldData().getDifficulty().getKey()),
             advancements, stats, narrative,
             runExtras, difficultyOffset).withPlace(placeAt(server, x))
             // The bed's carriage number, so the woken train numbers on from here instead of from 0.

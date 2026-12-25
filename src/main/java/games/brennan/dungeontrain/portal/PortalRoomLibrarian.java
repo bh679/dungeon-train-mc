@@ -121,6 +121,24 @@ public final class PortalRoomLibrarian {
      */
     private static final Set<Integer> REPORTED_NONE = ConcurrentHashMap.newKeySet();
 
+    /**
+     * A room stocked while nobody with its train was in Kid mode: where it stands and which of the
+     * books on its shelves are not Kid safe. {@code seq} orders eviction, as on {@link Pending}.
+     */
+    record Stocked(BlockPos origin, Vec3i size, Set<Integer> notKidSafe, long seq) {}
+
+    /**
+     * pair key → a room whose shelves hold books that are not Kid safe.
+     *
+     * <p>Shelves are stocked once, as real blocks, for whoever was with the train at the time. This
+     * is what lets a Kid mode player who turns up later be covered too: {@link #sweepForKidMode}
+     * takes those books off again. In memory only, so a room stocked before a restart is not known.</p>
+     */
+    private static final Map<Integer, Stocked> STOCKED_FOR_ADULTS = new ConcurrentHashMap<>();
+
+    /** Ticks between two checks of {@link #STOCKED_FOR_ADULTS}: a player takes longer to walk in. */
+    private static final int KID_SWEEP_PERIOD_TICKS = 20;
+
     private PortalRoomLibrarian() {}
 
     /**
@@ -133,6 +151,8 @@ public final class PortalRoomLibrarian {
         REPORTED_NONE.remove(pairKey);
         PLACED.remove(pairKey);
         NEXT_STAT_PASS_TICK.remove(pairKey);
+        // Stamped afresh: its shelves are empty again, so the old record describes nothing.
+        STOCKED_FOR_ADULTS.remove(pairKey);
         if (books == null || !books.locks() || origin == null || size == null) {
             // A room re-stamped with the setting turned off must not keep an old pending record, or
             // it would be stocked from a decision its author has since taken back.
@@ -183,6 +203,7 @@ public final class PortalRoomLibrarian {
 
     /** Forget a pair — its structure has gone, and the box in the record no longer means anything. */
     public static void forget(int pairKey) {
+        STOCKED_FOR_ADULTS.remove(pairKey);
         PENDING.remove(pairKey);
         REPORTED_NONE.remove(pairKey);
         PLACED.remove(pairKey);
@@ -218,9 +239,13 @@ public final class PortalRoomLibrarian {
      * tick, and an empty pending set costs one map check.
      *
      * @param players the riders currently on this level — the Self share resolves against one of them
+     * @param roomOf  the pair key of the room a player stands in, or null outside every room
      */
-    public static void tick(ServerLevel level, List<ServerPlayer> players) {
-        if (PENDING.isEmpty() || level == null || players == null || players.isEmpty()) return;
+    public static void tick(ServerLevel level, List<ServerPlayer> players,
+                            java.util.function.Function<ServerPlayer, Integer> roomOf) {
+        if (level == null || players == null || players.isEmpty()) return;
+        sweepForKidMode(level, players, roomOf);
+        if (PENDING.isEmpty()) return;
 
         for (Map.Entry<Integer, Pending> entry : new ArrayList<>(PENDING.entrySet())) {
             int pairKey = entry.getKey();
@@ -232,8 +257,9 @@ public final class PortalRoomLibrarian {
             // the pair key alone, and the tally needs no community-book discovery — so gating on
             // discovery before the roll is read would leave a stat room bare on a server that has
             // simply turned sharing off.
+            boolean kidSafe = kidSafeFor(level, players, pairKey, pending.origin(), reader, roomOf);
             PortalRoomAuthorLocks.Resolution resolved = PortalRoomAuthorLocks.resolve(
-                reader, pairKey, pending.books(), ContentModeMirror.isKid(reader));
+                reader, pairKey, pending.books(), kidSafe);
             if (resolved.outcome() == PortalRoomAuthorLocks.Outcome.STATS) {
                 stockStatRoom(level, pairKey, pending, reader);
                 continue;
@@ -266,9 +292,11 @@ public final class PortalRoomLibrarian {
 
             BookAuthorsClient.Author author = resolved.author();
             UUID owner = PortalRoomAuthorLocks.ownerFor(reader, author);
+            List<SharedBookPool.PoolBook> shelved =
+                shelvable(AuthorBookPool.booksFor(author.token(), owner != null, kidSafe), players.size());
             int placed = PortalRoomLibrary.stock(level, pending.origin(), pending.size(),
-                shelvable(AuthorBookPool.booksFor(author.token(), owner != null), players.size()),
-                pairKey, author.name(), author.mine());
+                shelved, pairKey, author.name(), author.mine());
+            if (!kidSafe && placed > 0) rememberStocked(pairKey, pending.origin(), pending.size(), shelved);
             // The room's player heads wear the face of the author whose shelves these are.
             PortalRoomAuthorHeads.dress(level, pending.origin(), pending.size(), author, reader);
             if (placed <= 0 && !PortalRoomLibrary.hasShelves(level, pending.origin(), pending.size())) {
@@ -278,6 +306,68 @@ public final class PortalRoomLibrarian {
                     pairKey);
             }
             PENDING.remove(pairKey);
+        }
+    }
+
+    /** The ids of the books in {@code catalogue} that a Kid mode player must not be handed. */
+    static Set<Integer> notKidSafeIds(List<SharedBookPool.PoolBook> catalogue) {
+        Set<Integer> out = new java.util.HashSet<>();
+        for (SharedBookPool.PoolBook book : catalogue) {
+            if (!book.kidSafe()) out.add(book.id());
+        }
+        return Set.copyOf(out);
+    }
+
+    /**
+     * Note that {@code pairKey} was stocked from {@code shelved} with nobody in Kid mode about. A
+     * room whose books are all Kid safe is not recorded: there is nothing to take off its shelves.
+     */
+    static void rememberStocked(int pairKey, BlockPos origin, Vec3i size,
+                                List<SharedBookPool.PoolBook> shelved) {
+        Set<Integer> notKidSafe = notKidSafeIds(shelved);
+        if (notKidSafe.isEmpty()) {
+            STOCKED_FOR_ADULTS.remove(pairKey);
+            return;
+        }
+        STOCKED_FOR_ADULTS.put(pairKey,
+            new Stocked(origin.immutable(), size, notKidSafe, REGISTRATIONS.incrementAndGet()));
+        while (STOCKED_FOR_ADULTS.size() > MAX_PENDING_ROOMS) {
+            Integer oldest = null;
+            long oldestSeq = Long.MAX_VALUE;
+            for (Map.Entry<Integer, Stocked> entry : STOCKED_FOR_ADULTS.entrySet()) {
+                if (entry.getValue().seq() < oldestSeq) {
+                    oldestSeq = entry.getValue().seq();
+                    oldest = entry.getKey();
+                }
+            }
+            if (oldest == null) return;
+            STOCKED_FOR_ADULTS.remove(oldest);
+        }
+    }
+
+    /**
+     * Take the books that are not Kid safe off the shelves of every stocked room whose train now has
+     * a Kid mode player with it. Once a second, and nothing at all on a level with nobody in Kid mode.
+     *
+     * <p>A room whose chunks are not loaded is left for a later pass rather than loaded here: nobody
+     * can reach its shelves before they load, and this runs again before anyone could.</p>
+     */
+    private static void sweepForKidMode(ServerLevel level, List<ServerPlayer> players,
+                                        java.util.function.Function<ServerPlayer, Integer> roomOf) {
+        if (STOCKED_FOR_ADULTS.isEmpty() || level.getGameTime() % KID_SWEEP_PERIOD_TICKS != 0) return;
+        if (!PortalRoomParty.any(players, ContentModeMirror::isKid)) return;
+        for (Map.Entry<Integer, Stocked> entry : new ArrayList<>(STOCKED_FOR_ADULTS.entrySet())) {
+            int pairKey = entry.getKey();
+            Stocked room = entry.getValue();
+            BlockPos origin = room.origin();
+            if (!PortalRoomParty.gather(level, players, pairKey, origin.getX(), origin.getZ(), roomOf).kidSafe()) {
+                continue;
+            }
+            if (!level.hasChunksAt(origin, origin.offset(room.size()))) continue;
+            int removed = PortalRoomLibrary.removeBooks(level, origin, room.size(), room.notKidSafe());
+            STOCKED_FOR_ADULTS.remove(pairKey);
+            LOGGER.info("[DungeonTrain] Portal room {} had {} book(s) that are not Kid safe taken off "
+                + "its shelves: a Kid mode player is with its train", pairKey, removed);
         }
     }
 
@@ -334,6 +424,18 @@ public final class PortalRoomLibrarian {
      * these are the same player; on a shared one, nearest is the honest reading of whose room this
      * turned out to be.</p>
      */
+    /**
+     * Whether {@code pairKey}'s shelves must be stocked Kid safe. Shelves are stocked once and are
+     * there for whoever walks in, so one Kid mode player with the train is enough, not only the
+     * reader the author is resolved against.
+     */
+    private static boolean kidSafeFor(ServerLevel level, List<ServerPlayer> players, int pairKey,
+                                      BlockPos origin, ServerPlayer reader,
+                                      java.util.function.Function<ServerPlayer, Integer> roomOf) {
+        if (ContentModeMirror.isKid(reader)) return true;
+        return PortalRoomParty.gather(level, players, pairKey, origin.getX(), origin.getZ(), roomOf).kidSafe();
+    }
+
     private static ServerPlayer readerFor(List<ServerPlayer> players, BlockPos origin) {
         ServerPlayer best = null;
         double bestSq = Double.MAX_VALUE;
@@ -349,10 +451,17 @@ public final class PortalRoomLibrarian {
 
     /** Drop every pending room — server stop, and unit tests. */
     public static void clear() {
+        STOCKED_FOR_ADULTS.clear();
         PENDING.clear();
         REPORTED_NONE.clear();
         PLACED.clear();
         NEXT_STAT_PASS_TICK.clear();
+    }
+
+    /** Test hook: the books a pair's shelves hold that are not Kid safe; empty when none are recorded. */
+    static Set<Integer> stockedNotKidSafe(int pairKey) {
+        Stocked room = STOCKED_FOR_ADULTS.get(pairKey);
+        return room == null ? Set.of() : room.notKidSafe();
     }
 
     /** Test hook: whether a pair is still waiting for its books. */

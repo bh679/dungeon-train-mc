@@ -401,6 +401,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue FASTER_SKY_OFFER;
     /** How perks show among the effects, by {@link PerkEffectsView} id — see {@link #getPerkEffects()}. */
     public static final ModConfigSpec.ConfigValue<String> PERK_EFFECTS;
+    /** The player's editor Settings choices, as {@code EditorPrefs} text — see {@link #getEditorSettings()}. */
+    public static final ModConfigSpec.ConfigValue<String> EDITOR_SETTINGS;
     /** The old on/off for one effect per perk, read only so a player who turned it on keeps it. */
     public static final ModConfigSpec.BooleanValue PERK_EFFECTS_EACH;
     /** One Perks effect unless the player picks one per perk. */
@@ -588,6 +590,7 @@ public final class ClientDisplayConfig {
         FASTER_SKY = pair.getLeft().fasterSky;
         FASTER_SKY_OFFER = pair.getLeft().fasterSkyOffer;
         PERK_EFFECTS = pair.getLeft().perkEffects;
+        EDITOR_SETTINGS = pair.getLeft().editorSettings;
         PERK_EFFECTS_EACH = pair.getLeft().perkEffectsEach;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
         TEMPLATE_BLOCKS_MENU_SPACE = pair.getLeft().templateBlocksMenuSpace;
@@ -735,7 +738,7 @@ public final class ClientDisplayConfig {
 
         b.push("afkPause");
         ModConfigSpec.BooleanValue afkPauseEnabled = b
-                .comment("Open the pause menu when you go AFK: no key, click or mouse movement for 2 minutes, or 5 minutes with a screen open (a book, a chest, the inventory). Your time on the train stops sooner, after 30 seconds of a still mouse, whether or not the menu opens. Never in Free Play. In singleplayer outside Free Play the pause always happens, whatever this says, and the train first goes back to where you stepped away; losing window focus pauses too. In multiplayer it only opens the menu. Set false to never pause automatically in multiplayer.")
+                .comment("Open the pause menu when you go AFK: no key, click or mouse movement for 2 minutes, or 5 minutes with a screen open (a book, a chest, the inventory). Your time on the train stops sooner, after 30 seconds of a still mouse, whether or not the menu opens. Never in Free Play. In singleplayer outside Free Play the pause always happens, whatever this says, and the train first goes back to where you stepped away; losing window focus pauses too. In multiplayer, a world you opened to LAN included, it only opens the menu, and being away for 5 minutes takes you out of the game whatever this says. Set false to never open the menu automatically in multiplayer.")
                 .define("enabled", true);
         b.pop();
 
@@ -1226,6 +1229,11 @@ public final class ClientDisplayConfig {
                          "where perks are on). Default few.")
                 .define("perkEffects", PerkEffectsView.DEFAULT,
                         v -> v instanceof String str && PerkEffectsView.IDS.contains(str));
+        ModConfigSpec.ConfigValue<String> editorSettings = b
+                .comment("Your editor Settings choices (Editor Menus, Welcome Panel, Frame, Redstone and the rest), kept",
+                         "here so they follow you into every world. Written by the game as you change them in the",
+                         "editor's Settings; empty until you have opened an editor world. Leave it to the game.")
+                .define("editorSettings", "", v -> v instanceof String);
         ModConfigSpec.BooleanValue perkEffectsEach = b
                 .comment("Replaced by perkEffects. True here still means each while perkEffects is the default;",
                          "changing perkEffects in game clears it.")
@@ -1269,7 +1277,7 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, trainCrawlFixed, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, perkEffectsEach,
+                starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
@@ -1958,6 +1966,24 @@ public final class ClientDisplayConfig {
         if (!PerkEffectsView.IDS.contains(id)) id = PerkEffectsView.DEFAULT;
         if (PerkEffectsView.DEFAULT.equals(id) && PERK_EFFECTS_EACH.get()) return PerkEffectsView.EACH;
         return id;
+    }
+
+    /**
+     * The player's saved editor Settings choices as {@code EditorPrefs} text; empty until the config
+     * loads or before anything was saved, which means "change nothing".
+     */
+    public static String getEditorSettings() {
+        if (!isLoaded()) return "";
+        String text = EDITOR_SETTINGS.get();
+        return text == null ? "" : text;
+    }
+
+    /** Persist the editor Settings choices. Skips the TOML write when unchanged. */
+    public static void setEditorSettings(String text) {
+        if (!isLoaded() || text == null) return;
+        if (text.equals(EDITOR_SETTINGS.get())) return;
+        EDITOR_SETTINGS.set(text);
+        EDITOR_SETTINGS.save();
     }
 
     /** Persist the perk-effects choice and retire the old switch. Skips the TOML write when unchanged. */
@@ -3026,6 +3052,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue fasterSky,
             ModConfigSpec.BooleanValue fasterSkyOffer,
             ModConfigSpec.ConfigValue<String> perkEffects,
+            ModConfigSpec.ConfigValue<String> editorSettings,
             ModConfigSpec.BooleanValue perkEffectsEach,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> templateBlocksMenuSpace,

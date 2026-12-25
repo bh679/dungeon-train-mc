@@ -87,6 +87,6 @@ public final class CleanHud {
             public boolean isVisibleInGui(MobEffectInstance instance) {
                 return !on;
             }
-        }, ModMobEffects.FREE_PLAY.get(), ModMobEffects.TEST_MODE.get());
+        }, ModMobEffects.FREE_PLAY.get(), ModMobEffects.TEST_MODE.get(), ModMobEffects.SERVER_TEST.get());
     }
 }

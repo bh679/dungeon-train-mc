@@ -177,6 +177,8 @@ public final class GlobalAchievementStore {
     public static final String KEPT = "kept";
     /** {@link #KEPT} for perks test worlds, which no real count ever reads. */
     public static final String TEST_KEPT = PerksGate.TEST_PROFILE + "_kept";
+    /** {@link #KEPT} for Server Test worlds, which no real count ever reads either. */
+    public static final String SERVER_TEST_KEPT = games.brennan.dungeontrain.cheat.ServerTest.PROFILE + "_kept";
 
     /**
      * Every partition a player can have a file for — the four difficulties, {@link #SHARED}, the kept
@@ -185,7 +187,7 @@ public final class GlobalAchievementStore {
      */
     private static final List<String> ALL_PARTITIONS = Stream.concat(
         Arrays.stream(Difficulty.values()).map(DifficultyPartition::keyFor),
-        Stream.of(SHARED, KEPT, TEST_KEPT, PerksGate.TEST_PROFILE)).toList();
+        Stream.of(SHARED, KEPT, TEST_KEPT, PerksGate.TEST_PROFILE, SERVER_TEST_KEPT, games.brennan.dungeontrain.cheat.ServerTest.PROFILE)).toList();
 
     private GlobalAchievementStore() {}
 

@@ -20,7 +20,22 @@ public final class EditorMenusModeState {
     /** Mutated on the main client thread from the packet handler; read from the render thread. */
     private static volatile EditorMenusMode mode = EditorMenusMode.DEFAULT;
 
+    /**
+     * Where the X menu's Menus quick toggle goes back to when switched on again: Auto unless it was
+     * On before Off. Kept across sessions by {@link EditorPrefsSyncClient}.
+     */
+    private static volatile EditorMenusMode lastVisible = EditorMenusMode.AUTO;
+
     private EditorMenusModeState() {}
+
+    public static EditorMenusMode lastVisible() {
+        return lastVisible;
+    }
+
+    /** Note a visible mode as the one to return to; {@code OFF} and null are ignored. */
+    public static void rememberVisible(EditorMenusMode visible) {
+        if (visible != null && visible != EditorMenusMode.OFF) lastVisible = visible;
+    }
 
     public static EditorMenusMode mode() {
         return mode;
@@ -28,6 +43,7 @@ public final class EditorMenusModeState {
 
     public static void set(EditorMenusMode next) {
         mode = next == null ? EditorMenusMode.DEFAULT : next;
+        rememberVisible(mode);
     }
 
     /** Back to the default — called when the client disconnects so a fresh session starts clean. */

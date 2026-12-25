@@ -68,12 +68,13 @@ class AfkRewindTest {
     @Test
     @DisplayName("only a lone, living, ranked player on an integrated server")
     void eligibility() {
-        assertTrue(eligible(false, 1, true, false, false));
-        assertFalse(eligible(true, 1, true, false, false), "dedicated server");
-        assertFalse(eligible(false, 2, true, false, false), "LAN with a friend");
-        assertFalse(eligible(false, 1, false, false, false), "dead");
-        assertFalse(eligible(false, 1, true, true, false), "spectator");
-        assertFalse(eligible(false, 1, true, false, true), "Free Play");
+        assertTrue(eligible(false, false, 1, true, false, false));
+        assertFalse(eligible(true, false, 1, true, false, false), "dedicated server");
+        assertFalse(eligible(false, true, 2, true, false, false), "LAN with a friend");
+        assertFalse(eligible(false, true, 1, true, false, false), "open to LAN, nobody joined: it never pauses");
+        assertFalse(eligible(false, false, 1, false, false, false), "dead");
+        assertFalse(eligible(false, false, 1, true, true, false), "spectator");
+        assertFalse(eligible(false, false, 1, true, false, true), "Free Play");
     }
 
     @Test

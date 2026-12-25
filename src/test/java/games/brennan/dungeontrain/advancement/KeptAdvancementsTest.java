@@ -49,7 +49,7 @@ class KeptAdvancementsTest {
     }
 
     private static PerksHost.Credited credited(UUID player, boolean testWorld) {
-        return AdvancementCredit.credited(AdvancementCredit.countedFor(testWorld),
+        return AdvancementCredit.credited(AdvancementCredit.countedFor(testWorld ? games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE : null),
             key -> GlobalAchievementStore.read(player, key), key -> GlobalAchievementStore.isUnreadable(player, key));
     }
 

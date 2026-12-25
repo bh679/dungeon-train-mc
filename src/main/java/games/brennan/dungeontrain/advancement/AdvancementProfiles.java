@@ -99,7 +99,8 @@ public final class AdvancementProfiles {
      * profile in a perks test world (its own, whatever the difficulty, like its perk unlocks).
      */
     public static String currentKey(ServerPlayer player) {
-        if (PerksGate.isTestWorld()) return PerksGate.TEST_PROFILE;
+        String held = games.brennan.dungeontrain.cheat.OffRecordWorld.profile();
+        if (held != null) return held;
         return DungeonTrainConfig.getDifficultyIsolatedStash()
             ? DifficultyPartition.keyFor(player.level())
             : DifficultyPartition.LEGACY_KEY;
@@ -113,13 +114,13 @@ public final class AdvancementProfiles {
      * the profile it used to mirror on login. Test and Free Play together bank nothing, as Free Play.
      */
     static boolean persists(ServerPlayer player, AdvancementHolder holder, String partition) {
-        return persists(RunIntegrity.persistsAdvancement(player, holder), PerksGate.isTestWorld(), partition);
+        return persists(RunIntegrity.persistsAdvancement(player, holder), games.brennan.dungeontrain.cheat.OffRecordWorld.profile(), partition);
     }
 
     /** {@link #persists(ServerPlayer, AdvancementHolder, String)} without the player, for tests. */
-    static boolean persists(boolean integrityAllows, boolean testWorld, String partition) {
+    static boolean persists(boolean integrityAllows, String heldProfile, String partition) {
         if (!integrityAllows) return false;
-        return !testWorld || PerksGate.TEST_PROFILE.equals(partition) || GlobalAchievementStore.SHARED.equals(partition);
+        return heldProfile == null || heldProfile.equals(partition) || GlobalAchievementStore.SHARED.equals(partition);
     }
 
     /** The partition {@code id} is banked in for {@code player}: shared for the editor tab, else their profile. */

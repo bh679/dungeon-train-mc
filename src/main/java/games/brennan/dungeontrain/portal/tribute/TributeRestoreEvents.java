@@ -49,6 +49,8 @@ public final class TributeRestoreEvents {
     private static final int SETTLE_TICKS = 200;
     /** Between tries at a relay that couldn't be reached. */
     private static final int RETRY_TICKS = 5 * 60 * 20;
+    /** Between looks at a kept chest whose file can't be read. */
+    private static final int CHEST_RETRY_TICKS = 30 * 20;
     /** The relay's answer is good for 10 minutes; one older than this is asked for again. */
     private static final long OFFER_GOOD_MS = 8 * 60_000L;
 
@@ -123,6 +125,11 @@ public final class TributeRestoreEvents {
         // Their run changed difficulty or turned Free Play, so its chests are not this room's.
         if (!sameRun) task.step = Step.ASK;
         if (key.equals(PerksGate.TEST_PROFILE) || !isClear(player, key)) return;
+        // A lost room is put back without what they still have: not while a chest of theirs can't be looked into.
+        if (!task.claimed() && (task.offer == null || task.offer.base() == null) && holdings(player, key) == null) {
+            task.dueTick = server.getTickCount() + CHEST_RETRY_TICKS;
+            return;
+        }
         switch (task.step) {
             case ASK -> ask(server, player, task, key);
             case CLAIM -> {
@@ -197,8 +204,17 @@ public final class TributeRestoreEvents {
     }
 
     private static void write(MinecraftServer server, ServerPlayer player, Task task) {
-        List<Tag> holdings = holdings(player, task.who.key());
+        List<Tag> known = holdings(player, task.who.key());
         TASKS.remove(player.getUUID());
+        if (known == null && task.offer.base() == null) {
+            // Claimed, so never held on to: the relay hears it could not be done now.
+            LOGGER.warn("[DungeonTrain] tribute room restore {}: a kept chest of {} can't be read right now; not put back",
+                task.offer.id(), player.getName().getString());
+            RoomRestoreClient.refused(player.getUUID(), task.offer.id(), "busy");
+            return;
+        }
+        // An edit of a saved room compares nothing.
+        List<Tag> holdings = known != null ? known : List.of();
         TributeRoomStore.supplyIo(() -> TributeRoomRestore.apply(TributeRoomRestore.Disk.LIVE, task.files(), task.room, task.who.key(),
                 task.offer.base(), holdings, System.currentTimeMillis()))
             .whenComplete((outcome, error) -> finish(task, outcome != null ? outcome : failed(error)));
@@ -209,13 +225,23 @@ public final class TributeRestoreEvents {
         return new TributeRoomRestore.Outcome(TributeRoomRestore.Refusal.WRITE_FAILED, 0);
     }
 
-    /** Everything {@code player} has under {@code key}: carried, and in their Ender, Tribute and Dungeon Chests. */
+    /**
+     * Everything {@code player} has under {@code key}: carried, and in their Ender, Tribute and Dungeon Chests.
+     * Null when a chest's file can't be read right now: what it holds is not known, so nothing may be judged by it.
+     */
+    @Nullable
     private static List<Tag> holdings(ServerPlayer player, String key) {
         // So a photo they carry names its picture as the room's copy of it does.
         TributePhotos.settleInventory(player);
-        return List.of(TributeVisitCarried.capture(player), TributeVisitChest.live(player),
-            TributeChestStore.DEFAULT.items(player.getUUID(), key),
-            DungeonChestStore.DEFAULT.tag(player.getUUID(), DungeonChestStore.profileKey(player), false));
+        return holdings(TributeVisitCarried.capture(player), TributeVisitChest.live(player),
+            TributeChestStore.DEFAULT.tryItems(player.getUUID(), key),
+            DungeonChestStore.DEFAULT.tryTag(player.getUUID(), DungeonChestStore.profileKey(player)));
+    }
+
+    /** The four as one list, or null when either kept chest is not known. Pure. */
+    @Nullable
+    static List<Tag> holdings(Tag carried, Tag ender, @Nullable Tag tribute, @Nullable Tag dungeon) {
+        return tribute == null || dungeon == null ? null : List.of(carried, ender, tribute, dungeon);
     }
 
     /** Tell the relay, and the log. Any thread. */

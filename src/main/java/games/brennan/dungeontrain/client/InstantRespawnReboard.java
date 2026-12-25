@@ -132,7 +132,7 @@ public final class InstantRespawnReboard {
                 clientThread,
                 localPlayerDied,
                 player != null && player.shouldShowDeathScreen(),
-                mc.getSingleplayerServer() != null,
+                DeathScreenLayoutHandler.ownsWorld(),
                 launchScheduled,
                 abandonArmed() || losesAll(mc));
 

@@ -22,25 +22,25 @@ final class PerksTestProfileTest {
     @Test
     @DisplayName("Test mode banks into the test profile and the shared editor tab, never a real profile")
     void testModeBanksOnlyIntoTestProfile() {
-        assertTrue(AdvancementProfiles.persists(true, true, PerksGate.TEST_PROFILE));
-        assertTrue(AdvancementProfiles.persists(true, true, GlobalAchievementStore.SHARED));
-        assertFalse(AdvancementProfiles.persists(true, true, NORMAL), "test earns must never reach Normal");
-        assertFalse(AdvancementProfiles.persists(true, true, "hard"));
+        assertTrue(AdvancementProfiles.persists(true, PerksGate.TEST_PROFILE, PerksGate.TEST_PROFILE));
+        assertTrue(AdvancementProfiles.persists(true, PerksGate.TEST_PROFILE, GlobalAchievementStore.SHARED));
+        assertFalse(AdvancementProfiles.persists(true, PerksGate.TEST_PROFILE, NORMAL), "test earns must never reach Normal");
+        assertFalse(AdvancementProfiles.persists(true, PerksGate.TEST_PROFILE, "hard"));
     }
 
     @Test
     @DisplayName("Test plus Free Play banks nothing, as Free Play")
     void testPlusFreePlayBanksNothing() {
-        assertFalse(AdvancementProfiles.persists(false, true, PerksGate.TEST_PROFILE));
-        assertFalse(AdvancementProfiles.persists(false, true, NORMAL));
+        assertFalse(AdvancementProfiles.persists(false, PerksGate.TEST_PROFILE, PerksGate.TEST_PROFILE));
+        assertFalse(AdvancementProfiles.persists(false, PerksGate.TEST_PROFILE, NORMAL));
     }
 
     @Test
     @DisplayName("live play and ordinary Free Play are unchanged")
     void liveAndFreePlayUnchanged() {
-        assertTrue(AdvancementProfiles.persists(true, false, NORMAL));
-        assertTrue(AdvancementProfiles.persists(true, false, GlobalAchievementStore.SHARED));
-        assertFalse(AdvancementProfiles.persists(false, false, NORMAL));
+        assertTrue(AdvancementProfiles.persists(true, null, NORMAL));
+        assertTrue(AdvancementProfiles.persists(true, null, GlobalAchievementStore.SHARED));
+        assertFalse(AdvancementProfiles.persists(false, null, NORMAL));
     }
 
     @Test

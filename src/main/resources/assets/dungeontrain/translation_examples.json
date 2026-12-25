@@ -1,4 +1,6 @@
 {
+  "chat.dungeontrain.progress_follow.added.one": { "1": { "label": "how many advancements were added (always 1)", "examples": ["1"] } },
+  "chat.dungeontrain.progress_follow.added.other": { "1": { "label": "how many advancements were added", "examples": ["12", "140"] } },
   "gui.dungeontrain.version_mismatch.versions": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] }, "2": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
   "gui.dungeontrain.version_mismatch.behind": { "1": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
   "gui.dungeontrain.version_mismatch.ahead": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] } },
@@ -20966,6 +20968,22 @@
   "gui.dungeontrain.archive.boards.you": {
     "1": { "label": "your rank on this leaderboard", "examples": ["4", "27"] },
     "2": { "label": "your score, already formatted (a time, a count or a distance)", "examples": ["2:08:23", "18044m"] }
+  },
+  "gui.dungeontrain.archive.firsts.unclaimed.short": {
+    "1": { "label": "how many world firsts nobody has claimed yet", "examples": ["156", "12"] }
+  },
+  "gui.dungeontrain.archive.firsts.of": {
+    "1": { "label": "how many world firsts nobody has claimed yet", "examples": ["156", "12"] },
+    "2": { "label": "how many world firsts there are in total", "examples": ["298", "310"] }
+  },
+  "gui.dungeontrain.archive.firsts.items_found.short": {
+    "1": { "label": "how many number 1 items have been found", "examples": ["3", "9"] }
+  },
+  "gui.dungeontrain.archive.firsts.you_hold": {
+    "1": { "label": "how many of the listed firsts the player holds", "examples": ["2", "14"] }
+  },
+  "gui.dungeontrain.archive.firsts.number_one": {
+    "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
   },
   "gui.dungeontrain.archive.reads.points": {
     "1": { "label": "how many books the player can print", "examples": ["0", "3"] }

@@ -104,11 +104,17 @@ public final class DungeonChestStore {
     /** Chests closed since the player's data was last saved: uuid to profile to the chest's tag. Server thread. */
     private final Map<UUID, Map<String, CompoundTag>> staged = new HashMap<>();
     /** What the files hold, so an unchanged one is not read again. */
-    private final CheckedNbtCache files = new CheckedNbtCache();
+    private final CheckedNbtCache files;
 
     /** @param dir the folder holding the per-player files, or null to use {@link PlayerDataPaths}. */
     public DungeonChestStore(Path dir) {
+        this(dir, new CheckedNbtCache());
+    }
+
+    /** {@link #DungeonChestStore(Path)} reaching its files through {@code files}: for a test that refuses some. */
+    public DungeonChestStore(Path dir, CheckedNbtCache files) {
         this.fixedDir = dir;
+        this.files = files;
     }
 
     /** The profile {@code player}'s Dungeon Chest opens on right now. */
@@ -204,6 +210,18 @@ public final class DungeonChestStore {
     public CompoundTag tag(UUID uuid, String profile, boolean onDisk) {
         CompoundTag chest = onDisk ? null : staged.getOrDefault(uuid, Map.of()).get(profile);
         return (chest != null ? chest : readOrEmpty(uuid).getCompound(profile)).copy();
+    }
+
+    /**
+     * {@link #tag} as it stands now (the staged chest, else the file) for someone who must not take an unreadable
+     * file for an empty chest: null when the file can't be read right now.
+     */
+    @Nullable
+    public CompoundTag tryTag(UUID uuid, String profile) {
+        CompoundTag chest = staged.getOrDefault(uuid, Map.of()).get(profile);
+        if (chest != null) return chest.copy();
+        CompoundTag root = read(uuid);
+        return root == null ? null : root.getCompound(profile).copy();
     }
 
     /**
