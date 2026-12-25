@@ -1,0 +1,16 @@
+{
+  "id": "mobs-stay-in-the-room",
+  "version": "0.2839.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Mobs stay in the room",
+  "summary": "Mobs on the train now stay inside when you knock them into a wall, or when they run into one at high speed.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
