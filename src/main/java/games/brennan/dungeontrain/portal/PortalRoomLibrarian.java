@@ -218,8 +218,10 @@ public final class PortalRoomLibrarian {
      * tick, and an empty pending set costs one map check.
      *
      * @param players the riders currently on this level — the Self share resolves against one of them
+     * @param roomOf  the pair key of the room a player stands in, or null outside every room
      */
-    public static void tick(ServerLevel level, List<ServerPlayer> players) {
+    public static void tick(ServerLevel level, List<ServerPlayer> players,
+                            java.util.function.Function<ServerPlayer, Integer> roomOf) {
         if (PENDING.isEmpty() || level == null || players == null || players.isEmpty()) return;
 
         for (Map.Entry<Integer, Pending> entry : new ArrayList<>(PENDING.entrySet())) {
@@ -233,7 +235,7 @@ public final class PortalRoomLibrarian {
             // discovery before the roll is read would leave a stat room bare on a server that has
             // simply turned sharing off.
             PortalRoomAuthorLocks.Resolution resolved = PortalRoomAuthorLocks.resolve(
-                reader, pairKey, pending.books(), ContentModeMirror.isKid(reader));
+                reader, pairKey, pending.books(), kidSafeFor(level, players, pairKey, pending.origin(), reader, roomOf));
             if (resolved.outcome() == PortalRoomAuthorLocks.Outcome.STATS) {
                 stockStatRoom(level, pairKey, pending, reader);
                 continue;
@@ -334,6 +336,18 @@ public final class PortalRoomLibrarian {
      * these are the same player; on a shared one, nearest is the honest reading of whose room this
      * turned out to be.</p>
      */
+    /**
+     * Whether {@code pairKey}'s shelves must be stocked Kid safe. Shelves are stocked once and are
+     * there for whoever walks in, so one Kid mode player with the train is enough, not only the
+     * reader the author is resolved against.
+     */
+    private static boolean kidSafeFor(ServerLevel level, List<ServerPlayer> players, int pairKey,
+                                      BlockPos origin, ServerPlayer reader,
+                                      java.util.function.Function<ServerPlayer, Integer> roomOf) {
+        if (ContentModeMirror.isKid(reader)) return true;
+        return PortalRoomParty.gather(level, players, pairKey, origin.getX(), origin.getZ(), roomOf).kidSafe();
+    }
+
     private static ServerPlayer readerFor(List<ServerPlayer> players, BlockPos origin) {
         ServerPlayer best = null;
         double bestSq = Double.MAX_VALUE;

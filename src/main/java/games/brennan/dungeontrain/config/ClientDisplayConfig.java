@@ -732,7 +732,7 @@ public final class ClientDisplayConfig {
 
         b.push("afkPause");
         ModConfigSpec.BooleanValue afkPauseEnabled = b
-                .comment("Open the pause menu when you go AFK: no key, click or mouse movement for 2 minutes, or 5 minutes with a screen open (a book, a chest, the inventory). Your time on the train stops sooner, after 30 seconds of a still mouse, whether or not the menu opens. Never in Free Play. In singleplayer outside Free Play the pause always happens, whatever this says, and the train first goes back to where you stepped away; losing window focus pauses too. In multiplayer it only opens the menu. Set false to never pause automatically in multiplayer.")
+                .comment("Open the pause menu when you go AFK: no key, click or mouse movement for 2 minutes, or 5 minutes with a screen open (a book, a chest, the inventory). Your time on the train stops sooner, after 30 seconds of a still mouse, whether or not the menu opens. Never in Free Play. In singleplayer outside Free Play the pause always happens, whatever this says, and the train first goes back to where you stepped away; losing window focus pauses too. In multiplayer, a world you opened to LAN included, it only opens the menu, and being away for 5 minutes takes you out of the game whatever this says. Set false to never open the menu automatically in multiplayer.")
                 .define("enabled", true);
         b.pop();
 

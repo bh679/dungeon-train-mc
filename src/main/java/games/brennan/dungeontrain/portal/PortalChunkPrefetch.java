@@ -40,11 +40,11 @@ public final class PortalChunkPrefetch {
      * @param riderDistance how far the nearest player is, for the log only
      */
     public static void ask(ServerLevel level, int pairKey, GateContext gateCtx, boolean ownShelfBoost,
-                           ServerPlayer rider, double riderDistance) {
+                           PortalRoomParty party, double riderDistance) {
         if (!ASKED.add(pairKey)) return;
         try {
             PortalCarriageBuilder.RoomRoll roll =
-                PortalCarriageBuilder.rollRoom(level, pairKey, gateCtx, ownShelfBoost, rider);
+                PortalCarriageBuilder.rollRoom(level, pairKey, gateCtx, ownShelfBoost, party);
             String room = roomToPrefetch(roll.picked(),
                 name -> PortalAuthorRooms.parentOf(name).isPresent(),
                 name -> PortalRoomSettings.of(name).mode().generatesTerrain());

@@ -40,7 +40,9 @@ import org.slf4j.Logger;
  * leaves the menu open is not hit again.</p>
  *
  * <p>In singleplayer the integrated server stops ticking behind the pause menu, so the train does not
- * carry an absent player into danger. In multiplayer it only opens the menu. Never on the pause menu
+ * carry an absent player into danger. In multiplayer, a world shared to LAN included (it never
+ * pauses), it only opens the menu, and the server's own rule deals with the idle player
+ * ({@code event/MultiplayerAfk}). Never on the pause menu
  * itself or its settings screens, never in Free Play (read from the client-visible Free Play badge, as
  * {@link AdvancementTabGate} does), and never in VR, where a menu dropping into the headset
  * unannounced is jarring.</p>
@@ -117,9 +119,20 @@ public final class AfkAutoPause {
         return idleMs >= thresholdMs(screenOpen);
     }
 
-    /** Is the AFK pause compulsory here: single player, and not Free Play? */
-    public static boolean isForced(boolean singleplayer, boolean freePlay) {
-        return singleplayer && !freePlay;
+    /**
+     * Is the AFK pause compulsory here: a world the pause menu really stops ({@link #worldPauses}),
+     * and not Free Play?
+     */
+    public static boolean isForced(boolean worldPauses, boolean freePlay) {
+        return worldPauses && !freePlay;
+    }
+
+    /**
+     * Does the pause menu stop this world? Only the player's own singleplayer world, and only while
+     * it is not shared: once opened to LAN (or a hosting mod) it keeps running behind every menu.
+     */
+    public static boolean worldPauses(boolean singleplayerServer, boolean published) {
+        return singleplayerServer && !published;
     }
 
     /**
@@ -226,9 +239,11 @@ public final class AfkAutoPause {
         }
         // A screen that pauses the game by itself (a book, the photo viewer) has already stopped the
         // world in single player: nothing is moving, so nothing to pause or roll back.
-        if (screenOpen && mc.screen.isPauseScreen() && mc.hasSingleplayerServer()) return;
+        boolean worldPauses = worldPauses(mc.hasSingleplayerServer(),
+            mc.getSingleplayerServer() != null && mc.getSingleplayerServer().isPublished());
+        if (screenOpen && mc.screen.isPauseScreen() && worldPauses) return;
         boolean freePlay = mc.player.hasEffect(ModMobEffects.FREE_PLAY);
-        boolean forced = isForced(mc.hasSingleplayerServer(), freePlay);
+        boolean forced = isForced(worldPauses, freePlay);
         boolean onPauseMenu = ClientActivityReporter.onGameMenu();
         boolean vr = VrCompat.isVivecraftPresent();
         if (mc.isWindowActive()) firedThisFocusLoss = false;

@@ -1352,7 +1352,8 @@ public final class PortalCarriageEvents {
         // Stock any library room still waiting on its author. Costs one map check on a world where
         // every library has been filled, which is every world after the first few seconds: a room
         // leaves the pending set the moment its shelves are dealt.
-        games.brennan.dungeontrain.portal.PortalRoomLibrarian.tick(level, players);
+        games.brennan.dungeontrain.portal.PortalRoomLibrarian.tick(level, players,
+            player -> portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ()));
     }
 
     /**
@@ -2758,6 +2759,8 @@ public final class PortalCarriageEvents {
         if (!anyPlayerWithin(players, anchorX, originY, originZ, CONFIRM_RANGE)) return;
         ServerPlayer rider = nearestRider(players, anchorX, originZ);
         double distance = rider == null ? -1 : Math.sqrt(rider.distanceToSqr(anchorX, originY, originZ));
+        games.brennan.dungeontrain.portal.PortalRoomParty party =
+            partyFor(level, players, dims, pairKey, anchorX, originZ);
         PortalStructure evicted = EVICTED.get(pairKey);
         if (evicted != null) {
             if (evicted.settings().mode().generatesTerrain()) {
@@ -2768,26 +2771,35 @@ public final class PortalCarriageEvents {
         }
         games.brennan.dungeontrain.portal.PortalChunkPrefetch.ask(level, pairKey,
             GateContext.forCarriageAtWorldX(level, Mth.floor(anchorX), pairKey, dims.length()),
-            ownShelfBoostFor(level, players, pairKey, anchorX, originZ), rider, distance);
+            ownShelfBoostFor(level, party, pairKey), party, distance);
     }
 
     /**
      * Whether {@code pairKey} rolls its room with the own-books library weighted up — see
      * {@link games.brennan.dungeontrain.portal.PortalOwnShelves}.
      *
-     * <p>True when the rider nearest the carriage has written a book this run and not yet walked
+     * <p>True when a rider with the train has written a book this run and not yet walked
      * into a library of their own since, and — because that
      * flag is in memory only and {@link #STRUCTURES} does not outlive the session — for any pair
      * that was stamped that way before. Without the second half a restart would re-roll a standing
      * library as whatever the un-boosted lottery says, under a player who logged out inside it.</p>
      */
-    private static boolean ownShelfBoostFor(ServerLevel level, List<ServerPlayer> players,
-                                            int pairKey, double originX, double originZ) {
+    private static boolean ownShelfBoostFor(ServerLevel level,
+                                            games.brennan.dungeontrain.portal.PortalRoomParty party,
+                                            int pairKey) {
         if (DungeonTrainWorldData.get(level).isOwnShelfPair(pairKey)) return true;
-        ServerPlayer nearest = nearestRider(players, originX, originZ);
-        return nearest != null && nearest.getData(
-            games.brennan.dungeontrain.registry.ModDataAttachments.PLAYER_RUN_STATE.get())
-            .ownShelfBoostPending();
+        return party.ownShelfBoostPending();
+    }
+
+    /**
+     * Everyone {@code pairKey}'s room is rolled for: the players with its train. See
+     * {@link games.brennan.dungeontrain.portal.PortalRoomParty}.
+     */
+    private static games.brennan.dungeontrain.portal.PortalRoomParty partyFor(
+            ServerLevel level, List<ServerPlayer> players, CarriageDims dims, int pairKey,
+            double originX, double originZ) {
+        return games.brennan.dungeontrain.portal.PortalRoomParty.gather(level, players, pairKey, originX, originZ,
+            player -> portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ()));
     }
 
     /**
@@ -2824,16 +2836,19 @@ public final class PortalCarriageEvents {
         // keeps the room and the mode it was built with and only moves them.
         // A pair evicted by another one's stamp keeps the room it rolled, the same as a relocation.
         PortalStructure evicted = existing == null ? EVICTED.get(pairKey) : null;
-        // The one input to the roll that is not the seed, the key or the gate: whether the rider it
-        // is being rolled for has written a book this run, which makes a library of their own books
-        // a likelier answer. Asked only for a pair that is actually rolling.
-        boolean ownShelfBoost = existing == null && evicted == null
-            && ownShelfBoostFor(level, players, pairKey, originX, originZ);
+        // The one input to the roll that is not the seed, the key or the gate: who it is rolled for,
+        // which is everyone with the train. Whether one of them has written a book this run makes a
+        // library of their own books a likelier answer. Asked only for a pair that is actually rolling.
+        boolean rolling = existing == null && evicted == null;
+        games.brennan.dungeontrain.portal.PortalRoomParty party = rolling
+            ? partyFor(level, players, dims, pairKey, originX, originZ)
+            : games.brennan.dungeontrain.portal.PortalRoomParty.NONE;
+        boolean ownShelfBoost = rolling && ownShelfBoostFor(level, party, pairKey);
         PortalStructure planned = existing != null ? existing.movedTo(wanted)
             : evicted != null ? evicted.movedTo(wanted)
             : PortalCarriageBuilder.planStructure(level, dims, wanted, pairKey, region,
                 GateContext.forCarriageAtWorldX(level, Mth.floor(originX), pairKey, dims.length()),
-                ownShelfBoost, nearestRider(players, originX, originZ));
+                ownShelfBoost, party);
 
         // A pair whose room could not be planned yet — a chunk dimension still sampling its terrain
         // is the only thing that answers null. It keeps whatever it had (nothing, the first time
@@ -3084,10 +3099,9 @@ public final class PortalCarriageEvents {
         EVICTED.remove(pairKey);
         // Only once the room is standing: a plan abandoned above must not leave a pair marked.
         if (ownShelfBoost) DungeonTrainWorldData.get(level).markOwnShelfPair(pairKey);
-        // Same rule for a room rolled through visit rules: remembered, and held for its rider.
-        if (existing == null && evicted == null) {
-            games.brennan.dungeontrain.portal.PortalRoomVisits.onStamped(level, pairKey, planned.roomName(),
-                nearestRider(players, originX, originZ));
+        // Same rule for a room rolled through visit rules: remembered, and held for its riders.
+        if (rolling) {
+            games.brennan.dungeontrain.portal.PortalRoomVisits.onStamped(level, pairKey, planned.roomName(), party);
         }
         OVERLAP_WARNED_AT.remove(pairKey);
         STAMPED_AT.put(pairKey, level.getGameTime());
