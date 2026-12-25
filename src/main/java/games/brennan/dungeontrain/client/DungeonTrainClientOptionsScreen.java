@@ -1276,6 +1276,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                                     (btn, m) -> ClientDisplayConfig.setLoadingChangelogMode(m)),
                     key + ".tip");
 
+            // How fast that story line plays.
+            case LOADING_TEXT_SPEED -> Setting.of(
+                    slider(games.brennan.dungeontrain.client.loadingnews.LoadingTextSpeed.slider()), key + ".tip");
+
             // Community-event countdown lines. The server sends them, so a flip re-syncs it.
             case EVENT_REMINDERS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isEventReminders(), on -> {
                     ClientDisplayConfig.setEventReminders(on);
