@@ -40,7 +40,12 @@ import java.util.function.Function;
  * <p>With the option off this judges the pose where the client last put the player, and refuses it
  * only when a block overlaps at both the train's last and current pose with {@link #SIDE_MARGIN}
  * shaved off each side. Height is never shaved: a gap too low to stand in still refuses standing.
- * With the option on (the default) it has no opinion and Sable decides as before.</p>
+ * With the option on (the default) this has no say: Sable decides, as it always has.</p>
+ *
+ * <p>FIXED ({@link TrainCrawlMode#FIXED}, on trial) only ever adds to ON: Sable still decides
+ * every case it does there, and on top of that a crawl entry ({@link TrainCrawlEntry}) refuses the
+ * upright poses while it is on, so the player drops into a crawl. The server follows the crawl its
+ * client reports until the player is upright again.</p>
  */
 public final class SubLevelPoseFit {
 
@@ -52,22 +57,89 @@ public final class SubLevelPoseFit {
     private static final double DEFLATE = 1.0E-7;
 
     /** The local player's own choice; client code keeps it current. Unset reads as on. */
-    private static volatile boolean localCrawlEnabled = true;
+    private static volatile TrainCrawlMode localCrawlMode = TrainCrawlMode.ON;
+    /** Whether the local player's crawl entry is on; the client keeps it current. */
+    private static volatile boolean localCrawlEntry = false;
 
     private SubLevelPoseFit() {}
 
     /** Called by the client whenever the local player's option is read or changed. */
-    public static void setLocalCrawlEnabled(boolean enabled) {
-        localCrawlEnabled = enabled;
+    public static void setLocalCrawlMode(TrainCrawlMode mode) {
+        localCrawlMode = mode == null ? TrainCrawlMode.ON : mode;
+    }
+
+    /** Called by the client each time the local player's crawl entry turns on or off. */
+    public static void setLocalCrawlEntry(boolean active) {
+        localCrawlEntry = active;
     }
 
     /**
-     * Whether {@code pose} fits, or null to leave the answer to vanilla and Sable: the option is
-     * on for this player, or no train is within reach.
+     * Whether {@code pose} fits, or null to leave the answer to vanilla and Sable: the player's
+     * choice is ON, or no train is within reach, or (FIXED) Sable still decides this case.
      */
     @Nullable
     public static Boolean fits(Player player, Pose pose) {
-        if (crawlEnabled(player)) return null;
+        TrainCrawlMode mode = modeOf(player);
+        if (mode == null || mode == TrainCrawlMode.ON) return null;
+        if (mode == TrainCrawlMode.OFF) return judge(player, pose);
+        if (player instanceof ServerPlayer) return serverEntryFits(player, pose);
+        if (localCrawlEntry) return isUpright(pose) ? Boolean.FALSE : null;
+        return null;
+    }
+
+    private static boolean isUpright(Pose pose) {
+        return pose == Pose.STANDING || pose == Pose.CROUCHING;
+    }
+
+    /**
+     * The server's side of a crawl its client reported. The client is believed: it is the side
+     * that collides with train blocks, while the server's own view of a rider (moved through those
+     * blocks, resting a little into the floor) can refuse every pose and leave them as they were.
+     */
+    @Nullable
+    private static Boolean serverEntryFits(Player player, Pose pose) {
+        TrainCrawlMirror.Entry entry = TrainCrawlMirror.entry(player);
+        if (entry == TrainCrawlMirror.Entry.OFF) return null;
+        if (entry == TrainCrawlMirror.Entry.RECOVERING && player.getPose() != Pose.SWIMMING) {
+            TrainCrawlMirror.entryRecovered(player);
+            return null;
+        }
+        if (pose != Pose.SWIMMING && !isUpright(pose)) return null;
+        if (!trainNear(player, pose)) return null;
+        // ON: crawl, never upright. RECOVERING: the client is upright again, so follow it.
+        return entry == TrainCrawlMirror.Entry.RECOVERING || pose == Pose.SWIMMING;
+    }
+
+    /** Whether any train is within reach of {@code player} in {@code pose}, standing on it or not. */
+    public static boolean trainNear(Player player, Pose pose) {
+        BoundingBox3d reach = new BoundingBox3d(player.getDimensions(pose).makeBoundingBox(player.position()));
+        reach.expand(REACH);
+        return Sable.HELPER.getAllIntersecting(player.level(), reach).iterator().hasNext();
+    }
+
+    /** Whether a body in {@code box} is inside a block of any train near it, where the train is now. */
+    public static boolean overlapsTrain(Level level, AABB box, double margin) {
+        BoundingBox3d reach = new BoundingBox3d(box);
+        reach.expand(REACH);
+        LevelReusedVectors sink = ((LevelExtension) level).sable$getJOMLSink();
+        Function<BlockPos, Iterator<BoundingBox3dc>> shapes = shapesOf(level);
+        for (SubLevel subLevel : Sable.HELPER.getAllIntersecting(level, reach)) {
+            if (overlaps(box, subLevel.logicalPose(), shapes, sink, margin)) return true;
+        }
+        return false;
+    }
+
+    private static Function<BlockPos, Iterator<BoundingBox3dc>> shapesOf(Level level) {
+        return pos -> {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir()) return Collections.emptyIterator();
+            return ((FastVoxelShapeIterable) state.getCollisionShape(level, pos)).sable$allBoxes();
+        };
+    }
+
+    /** DT's own answer: the pose judged where the client last put the player. Null with no train near. */
+    @Nullable
+    private static Boolean judge(Player player, Pose pose) {
         Vec3 at = player.position();
         if (player instanceof PoseAnchor anchor && anchor.dungeontrain$confirmedPosition() != null) {
             at = anchor.dungeontrain$confirmedPosition();
@@ -81,11 +153,7 @@ public final class SubLevelPoseFit {
         if (!level.noCollision(player, box)) return false;
 
         LevelReusedVectors sink = ((LevelExtension) level).sable$getJOMLSink();
-        Function<BlockPos, Iterator<BoundingBox3dc>> shapes = pos -> {
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir()) return Collections.emptyIterator();
-            return ((FastVoxelShapeIterable) state.getCollisionShape(level, pos)).sable$allBoxes();
-        };
+        Function<BlockPos, Iterator<BoundingBox3dc>> shapes = shapesOf(level);
         while (near.hasNext()) {
             SubLevel subLevel = near.next();
             if (blockedAtBoth(box, subLevel.lastPose(), subLevel.logicalPose(), shapes, sink)) return false;
@@ -93,10 +161,12 @@ public final class SubLevelPoseFit {
         return true;
     }
 
-    private static boolean crawlEnabled(Player player) {
-        if (player instanceof ServerPlayer) return TrainCrawlMirror.isEnabled(player);
+    /** The choice that applies to {@code player} on this side, or null where this side does not pick their pose. */
+    @Nullable
+    private static TrainCrawlMode modeOf(Player player) {
+        if (player instanceof ServerPlayer) return TrainCrawlMirror.mode(player);
         // Other players on a client take their pose from the server.
-        return !player.isLocalPlayer() || localCrawlEnabled;
+        return player.isLocalPlayer() ? localCrawlMode : null;
     }
 
     /** Refused only when a block is in the way wherever the train was during the tick. */
@@ -108,10 +178,16 @@ public final class SubLevelPoseFit {
     /** Sable's fit walk (CanFallAtleastHelper) for one sub-level pose, with {@link #SIDE_MARGIN}. */
     static boolean overlaps(AABB box, Pose3dc pose, Function<BlockPos, Iterator<BoundingBox3dc>> shapes,
                             LevelReusedVectors sink) {
+        return overlaps(box, pose, shapes, sink, SIDE_MARGIN);
+    }
+
+    /** The same walk with {@code margin} shaved off each horizontal side of the box. */
+    static boolean overlaps(AABB box, Pose3dc pose, Function<BlockPos, Iterator<BoundingBox3dc>> shapes,
+                            LevelReusedVectors sink, double margin) {
         sink.entityBoxOrientation.identity().rotateY(SubLevelEntityCollision.getHitBoxYaw(pose));
         OrientedBoundingBox3d playerBox = new OrientedBoundingBox3d(
                 (box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0, (box.minZ + box.maxZ) / 2.0,
-                box.getXsize() - 2.0 * SIDE_MARGIN, box.getYsize(), box.getZsize() - 2.0 * SIDE_MARGIN,
+                box.getXsize() - 2.0 * margin, box.getYsize(), box.getZsize() - 2.0 * margin,
                 sink.entityBoxOrientation, sink);
         OrientedBoundingBox3d blockBox = new OrientedBoundingBox3d(sink);
         blockBox.getOrientation().set(pose.orientation());
