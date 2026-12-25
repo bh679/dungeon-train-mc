@@ -42,11 +42,10 @@ import java.util.function.Function;
  * shaved off each side. Height is never shaved: a gap too low to stand in still refuses standing.
  * With the option on (the default) this has no say: Sable decides, as it always has.</p>
  *
- * <p>With the option on FIXED ({@link TrainCrawlMode#FIXED}, on trial) Sable still decides in the
- * air, so a jump under a low block still drops the player into a crawl. On the ground the same
- * rule applies as with the option off, plus the crawl entry ({@link TrainCrawlEntry}): while one
- * is on, the upright poses are refused so the player drops into a crawl. The server follows the
- * crawl its client reports until the player is upright again.</p>
+ * <p>FIXED ({@link TrainCrawlMode#FIXED}, on trial) only ever adds to ON: Sable still decides
+ * every case it does there, and on top of that a crawl entry ({@link TrainCrawlEntry}) refuses the
+ * upright poses while it is on, so the player drops into a crawl. The server follows the crawl its
+ * client reports until the player is upright again.</p>
  */
 public final class SubLevelPoseFit {
 
@@ -85,18 +84,7 @@ public final class SubLevelPoseFit {
         if (mode == TrainCrawlMode.OFF) return judge(player, pose);
         if (player instanceof ServerPlayer) return serverEntryFits(player, pose);
         if (localCrawlEntry) return isUpright(pose) ? Boolean.FALSE : null;
-        return groundedFits(player, pose);
-    }
-
-    /**
-     * An upright player walking or running on the train is judged by DT's rule, so brushing the
-     * block over a hole at a run does not drop them prone by chance: only a crawl entry does.
-     * In the air (the jump under a low ceiling) and once crawling, Sable decides as before.
-     */
-    @Nullable
-    private static Boolean groundedFits(Player player, Pose pose) {
-        if (!isUpright(pose) || !player.onGround() || player.getPose() == Pose.SWIMMING) return null;
-        return judge(player, pose);
+        return null;
     }
 
     private static boolean isUpright(Pose pose) {
@@ -111,10 +99,10 @@ public final class SubLevelPoseFit {
     @Nullable
     private static Boolean serverEntryFits(Player player, Pose pose) {
         TrainCrawlMirror.Entry entry = TrainCrawlMirror.entry(player);
-        if (entry == TrainCrawlMirror.Entry.OFF) return groundedFits(player, pose);
+        if (entry == TrainCrawlMirror.Entry.OFF) return null;
         if (entry == TrainCrawlMirror.Entry.RECOVERING && player.getPose() != Pose.SWIMMING) {
             TrainCrawlMirror.entryRecovered(player);
-            return groundedFits(player, pose);
+            return null;
         }
         if (pose != Pose.SWIMMING && !isUpright(pose)) return null;
         if (!trainNear(player, pose)) return null;
@@ -122,7 +110,8 @@ public final class SubLevelPoseFit {
         return entry == TrainCrawlMirror.Entry.RECOVERING || pose == Pose.SWIMMING;
     }
 
-    private static boolean trainNear(Player player, Pose pose) {
+    /** Whether any train is within reach of {@code player} in {@code pose}, standing on it or not. */
+    public static boolean trainNear(Player player, Pose pose) {
         BoundingBox3d reach = new BoundingBox3d(player.getDimensions(pose).makeBoundingBox(player.position()));
         reach.expand(REACH);
         return Sable.HELPER.getAllIntersecting(player.level(), reach).iterator().hasNext();

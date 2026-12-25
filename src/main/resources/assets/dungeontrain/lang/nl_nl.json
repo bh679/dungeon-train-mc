@@ -6949,7 +6949,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": "Voorkomt dat je je eigen getemde dieren verwondt. Stoten, zwaaiaanvallen en pijlen sparen ze. Explosies verwonden ze nog steeds, net als andere spelers en mobs.",
   "gui.dungeontrain.options.train_crawl": "Kruipen in de trein",
   "gui.dungeontrain.options.train_crawl.hint": "Lage blokken in de trein laten je kruipen",
-  "gui.dungeontrain.options.train_crawl.tip": "In de trein kun je gaan kruipen als je onder een laag plafond springt of tegen een laag blok aan rent. Zet het uit om te blijven staan wanneer je past. VERBETERD is een proef: je kruipt alleen als je begint te sprinten vlak naast een lage opening, vanaf elke kant.",
+  "gui.dungeontrain.options.train_crawl.tip": "In de trein kun je gaan kruipen als je onder een laag plafond springt of tegen een laag blok aan rent. Zet het uit om te blijven staan wanneer je past. VERBETERD is een proef met meer plekken om te kruipen: begin te sprinten vlak naast een lage opening, in of naast de trein, en je kruipt er vanaf elke kant onderdoor.",
   "gui.dungeontrain.options.train_crawl.fixed": "VERBETERD",
   "gui.dungeontrain.options.share_tribute_room": "Mijn eerbetoonkamer delen",
   "gui.dungeontrain.options.share_tribute_room.hint": "Anderen kunnen hem in hun trein vinden",

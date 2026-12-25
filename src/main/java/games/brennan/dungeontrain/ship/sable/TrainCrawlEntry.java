@@ -1,12 +1,13 @@
 package games.brennan.dungeontrain.ship.sable;
 
 /**
- * When a rider drops into a crawl to go under a low block on the train, and when they get up.
+ * When a player drops into a crawl to go under a low block of the train, and when they get up.
  *
- * <p>Sable stops a standing player flush against the block above a one-block hole, from every
- * side, so walking or sprinting at the hole never gets anyone under it. This is the rule that
- * does: a player who starts a sprint right beside such a hole is put into a crawl. A sprint that
- * was already running when it reached the hole does nothing.</p>
+ * <p>Left to Sable, a player at a one-block hole drops into a crawl only when the train's own
+ * motion carries the block into them: riding and moving with the train, or off it and moving
+ * against it. This rule adds the other sides, on the train or off it: a player who starts a sprint
+ * right beside such a hole is put into a crawl. It starts nothing for a sprint that was already
+ * running when it reached the hole, and never stops a crawl Sable allows.</p>
  *
  * <p>Pure: the client gathers the facts each tick ({@code TrainCrawlEntryClient}) and
  * {@link SubLevelPoseFit} refuses the upright poses while the entry is on.</p>
@@ -38,7 +39,7 @@ public final class TrainCrawlEntry {
      * @param forward               pressing forward
      * @param blockedSideways       stopped by a block this tick
      * @param ticksSinceSprintBegan ticks since a new sprint (or holding sprint and forward) began, or a negative number if none
-     * @param movedSinceSprintBegan how far the player has moved along the train since then
+     * @param movedSinceSprintBegan how far the player has moved since then, along the train when riding it, else over the ground
      * @param standingBlockedAhead  a standing body {@link #STANDING_PROBE} ahead is inside a train block
      * @param crawlFitsAhead        a crawling body {@link #CRAWL_PROBE} ahead is inside nothing
      * @param standingInside        a standing body here is inside a train block

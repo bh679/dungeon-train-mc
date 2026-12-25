@@ -4954,7 +4954,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "bd2a226a191207de"},
   "gui.dungeontrain.options.train_crawl": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "03eba64268c5fb5e"},
   "gui.dungeontrain.options.train_crawl.hint": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "323afbca976c4642"},
-  "gui.dungeontrain.options.train_crawl.tip": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "d4c886d56e2d7e10"},
+  "gui.dungeontrain.options.train_crawl.tip": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "81f73a311b20621f"},
   "gui.dungeontrain.options.train_crawl.fixed": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "f28b69013846df29"},
   "gui.dungeontrain.options.share_tribute_room": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6f4e825f36bf2069"},
   "gui.dungeontrain.options.share_tribute_room.hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6f8c236ac7656dfc"},

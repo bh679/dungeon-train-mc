@@ -1100,8 +1100,8 @@ public final class ClientDisplayConfig {
                          "Turn it off to stay standing whenever you fit. Toggle in-game via Options > Dungeon Train > General. On by default.")
                 .define("trainCrawl", true);
         ModConfigSpec.BooleanValue trainCrawlFixed = b
-                .comment("The Train Crawl setting's third choice, FIXED, on trial: with trainCrawl on, you only crawl",
-                         "when you start sprinting right beside a low gap, from any side. Pick it in-game by clicking the",
+                .comment("The Train Crawl setting's third choice, FIXED, on trial: with trainCrawl on, starting a sprint",
+                         "right beside a low gap in the train also crawls under it, from any side. Pick it in-game by clicking the",
                          "Train Crawl setting until it reads FIXED. Off by default.")
                 .define("trainCrawlFixed", false);
         b.pop();

@@ -19,12 +19,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3dc;
 import org.slf4j.Logger;
 
 /**
  * Watches the local player for the moment {@link TrainCrawlEntry} describes: a sprint begun right
- * beside a one-block hole on the train. Keeps {@link SubLevelPoseFit} and the server told.
+ * beside a one-block hole in the train, whether the player rides it or stands off it. Keeps
+ * {@link SubLevelPoseFit} and the server told.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class TrainCrawlEntryClient {
@@ -36,8 +38,10 @@ public final class TrainCrawlEntryClient {
     private static long tick = 0;
     private static long lastSprintTick = Long.MIN_VALUE / 2;
     private static long sprintBeganTick = -1;
-    /** Where the player stood, measured from the train, when the sprint began. */
+    /** Where the player stood when the sprint began. */
     private static Vec3 sprintBeganOffset = null;
+    /** Whether that place was measured from a train (riding) or over the ground. */
+    private static boolean sprintBeganRiding = false;
     private static boolean active = false;
     private static int ticksActive = 0;
     /** What the server was last told: crawling on a train, until the player is upright again. */
@@ -67,16 +71,15 @@ public final class TrainCrawlEntryClient {
             LOGGER.debug("[DungeonTrain] train crawl entry check failed: {}", e.toString());
             setActive(false);
         }
-        // Any crawl on a train is reported, the jump kind too: the server cannot judge it itself.
+        // Any crawl by a train is reported, Sable's own kinds too: the server cannot judge it itself.
         boolean crawling = player.getPose() == Pose.SWIMMING && !player.isSwimming();
-        boolean onTrain = Sable.HELPER.getTrackingSubLevel(player) != null;
-        report(active || (crawling && (onTrain || reported)));
+        report(active || (crawling && (reported || SubLevelPoseFit.trainNear(player, Pose.SWIMMING))));
     }
 
     private static void step(LocalPlayer player) {
         SubLevel train = Sable.HELPER.getTrackingSubLevel(player);
         noteSprint(player, train);
-        if (!active && (train == null || !player.horizontalCollision)) return;
+        if (!active && !player.horizontalCollision) return;
 
         TrainCrawlEntry.Facts facts = facts(player, train);
         if (active) {
@@ -92,8 +95,9 @@ public final class TrainCrawlEntryClient {
     private static void noteSprint(LocalPlayer player, SubLevel train) {
         if (!player.isSprinting() && !wantsToSprint(player)) return;
         if (TrainCrawlEntry.isNewSprint(tick, lastSprintTick)) {
-            sprintBeganTick = train == null ? -1 : tick;
-            sprintBeganOffset = train == null ? null : offsetFrom(train, player);
+            sprintBeganTick = tick;
+            sprintBeganOffset = offsetFrom(train, player);
+            sprintBeganRiding = train != null;
         }
         lastSprintTick = tick;
     }
@@ -107,7 +111,9 @@ public final class TrainCrawlEntryClient {
         return fed && player.input.hasForwardImpulse() && Minecraft.getInstance().options.keySprint.isDown();
     }
 
-    private static Vec3 offsetFrom(SubLevel train, LocalPlayer player) {
+    /** Where the player is, measured from the train they ride, or over the ground when off it. */
+    private static Vec3 offsetFrom(@Nullable SubLevel train, LocalPlayer player) {
+        if (train == null) return new Vec3(player.getX(), 0.0, player.getZ());
         Vector3dc at = train.logicalPose().position();
         return new Vec3(player.getX() - at.x(), 0.0, player.getZ() - at.z());
     }
@@ -117,7 +123,7 @@ public final class TrainCrawlEntryClient {
                 && !player.isInWater() && !player.isFallFlying() && !player.isSleeping() && !player.isSpectator();
         int sinceSprint = sprintBeganTick < 0 ? -1 : (int) Math.min(Integer.MAX_VALUE, tick - sprintBeganTick);
         double moved = Double.MAX_VALUE;
-        if (train != null && sprintBeganOffset != null && sinceSprint >= 0) {
+        if (sprintBeganOffset != null && sinceSprint >= 0 && sprintBeganRiding == (train != null)) {
             moved = offsetFrom(train, player).distanceTo(sprintBeganOffset);
         }
         Vec3 ahead = Vec3.directionFromRotation(0f, player.getYRot());

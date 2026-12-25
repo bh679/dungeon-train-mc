@@ -6878,7 +6878,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": "Ngăn bạn làm hại những con vật đã thuần hóa của chính mình. Cú đấm, đòn quét và mũi tên sẽ không trúng chúng. Vụ nổ vẫn làm hại chúng, người chơi khác và mob cũng vậy.",
   "gui.dungeontrain.options.train_crawl": "Bò trên tàu",
   "gui.dungeontrain.options.train_crawl.hint": "Khối thấp trên tàu khiến bạn phải bò",
-  "gui.dungeontrain.options.train_crawl.tip": "Trên tàu, nhảy dưới trần thấp hoặc chạy vào một khối thấp có thể khiến bạn phải bò. Tắt đi để luôn đứng khi còn đủ chỗ. ĐÃ SỬA là bản thử nghiệm: bạn chỉ bò khi bắt đầu chạy nước rút ngay cạnh một khe thấp, từ bất kỳ phía nào.",
+  "gui.dungeontrain.options.train_crawl.tip": "Trên tàu, nhảy dưới trần thấp hoặc chạy vào một khối thấp có thể khiến bạn phải bò. Tắt đi để luôn đứng khi còn đủ chỗ. ĐÃ SỬA là bản thử nghiệm với nhiều chỗ để bò hơn: bắt đầu chạy nước rút ngay cạnh một khe thấp, trên tàu hay ngoài tàu, và bạn sẽ bò qua bên dưới từ bất kỳ phía nào.",
   "gui.dungeontrain.options.train_crawl.fixed": "ĐÃ SỬA",
   "gui.dungeontrain.options.share_tribute_room": "Chia sẻ phòng tưởng niệm của tôi",
   "gui.dungeontrain.options.share_tribute_room.hint": "Người khác có thể gặp nó trên tàu của họ",

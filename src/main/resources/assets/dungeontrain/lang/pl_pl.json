@@ -7020,7 +7020,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": "Nie pozwala ci zranić własnych oswojonych zwierząt. Ciosy, zamachy i strzały je omijają. Wybuchy nadal je ranią, podobnie jak inni gracze i moby.",
   "gui.dungeontrain.options.train_crawl": "Czołganie w pociągu",
   "gui.dungeontrain.options.train_crawl.hint": "Niskie bloki w pociągu zmuszają do czołgania",
-  "gui.dungeontrain.options.train_crawl.tip": "W pociągu skok pod niskim sufitem albo wbiegnięcie w niski blok może sprawić, że zaczniesz się czołgać. Wyłącz, aby stać zawsze, gdy się mieścisz. POPRAWIONE to wersja próbna: czołgasz się tylko wtedy, gdy zaczynasz sprint tuż przy niskiej szczelinie, z dowolnej strony.",
+  "gui.dungeontrain.options.train_crawl.tip": "W pociągu skok pod niskim sufitem albo wbiegnięcie w niski blok może sprawić, że zaczniesz się czołgać. Wyłącz, aby stać zawsze, gdy się mieścisz. POPRAWIONE to wersja próbna z większą liczbą miejsc do czołgania: zacznij sprint tuż przy niskiej szczelinie, w pociągu lub poza nim, a przeczołgasz się pod nią z dowolnej strony.",
   "gui.dungeontrain.options.train_crawl.fixed": "POPRAWIONE",
   "gui.dungeontrain.options.share_tribute_room": "Udostępniaj mój pokój hołdu",
   "gui.dungeontrain.options.share_tribute_room.hint": "Inni mogą go znaleźć w swoim pociągu",

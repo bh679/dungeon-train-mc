@@ -6878,7 +6878,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": "Mencegahmu melukai hewan jinakmu sendiri. Pukulan, sapuan, dan panah tidak mengenai mereka. Ledakan tetap melukai mereka, begitu juga pemain lain dan mob.",
   "gui.dungeontrain.options.train_crawl": "Merangkak di Kereta",
   "gui.dungeontrain.options.train_crawl.hint": "Blok rendah di kereta membuatmu merangkak",
-  "gui.dungeontrain.options.train_crawl.tip": "Di kereta, melompat di bawah langit-langit rendah atau berlari ke blok rendah bisa membuatmu merangkak. Matikan agar tetap berdiri selama kamu muat. DIPERBAIKI adalah uji coba: kamu hanya merangkak saat mulai berlari cepat tepat di samping celah rendah, dari sisi mana pun.",
+  "gui.dungeontrain.options.train_crawl.tip": "Di kereta, melompat di bawah langit-langit rendah atau berlari ke blok rendah bisa membuatmu merangkak. Matikan agar tetap berdiri selama kamu muat. DIPERBAIKI adalah uji coba dengan lebih banyak tempat untuk merangkak: mulai berlari cepat tepat di samping celah rendah, di dalam atau di luar kereta, dan kamu merangkak di bawahnya dari sisi mana pun.",
   "gui.dungeontrain.options.train_crawl.fixed": "DIPERBAIKI",
   "gui.dungeontrain.options.share_tribute_room": "Bagikan Ruang Tributku",
   "gui.dungeontrain.options.share_tribute_room.hint": "Pemain lain bisa menemukannya di kereta mereka",

@@ -6949,7 +6949,7 @@
   "gui.dungeontrain.options.protect_own_pets.tip": "Evita que lastimes a tus propios animales domesticados. Los golpes, barridos y flechas no les afectan. Las explosiones sí los lastiman, igual que otros jugadores y criaturas.",
   "gui.dungeontrain.options.train_crawl": "Gatear en el tren",
   "gui.dungeontrain.options.train_crawl.hint": "Los bloques bajos del tren te hacen gatear",
-  "gui.dungeontrain.options.train_crawl.tip": "En el tren, saltar bajo un techo bajo o correr contra un bloque bajo puede hacerte gatear. Desactívalo para seguir de pie siempre que quepas. CORREGIDO es una prueba: solo gateas cuando empiezas a correr rápido justo al lado de un hueco bajo, desde cualquier lado.",
+  "gui.dungeontrain.options.train_crawl.tip": "En el tren, saltar bajo un techo bajo o correr contra un bloque bajo puede hacerte gatear. Desactívalo para seguir de pie siempre que quepas. CORREGIDO es una prueba con más lugares donde gatear: empieza a correr rápido justo al lado de un hueco bajo, dentro o fuera del tren, y gatearás por debajo desde cualquier lado.",
   "gui.dungeontrain.options.train_crawl.fixed": "CORREGIDO",
   "gui.dungeontrain.options.share_tribute_room": "Compartir mi sala de tributo",
   "gui.dungeontrain.options.share_tribute_room.hint": "Otros pueden encontrarla en su tren",

@@ -8,11 +8,11 @@
     "ui"
   ],
   "title": "Train Crawl: try Fixed",
-  "summary": "Train Crawl has a third choice to try, Fixed. Start sprinting right beside a low gap on the train and you crawl under it, from any side.",
+  "summary": "Train Crawl has a third choice to try, Fixed. It does everything On does, and lets you crawl under low gaps in the train in more places.",
   "highlights": [
-    "Running or walking up to a gap keeps you on your feet",
-    "On and Off work as before, and On is still the default",
-    "Find it in the Dungeon Train options, under General"
+    "Start sprinting right beside a low gap to crawl under it from any side",
+    "Works on the train and off it",
+    "On is still the default. Find it in the Dungeon Train options, under General"
   ],
   "pr": 3754,
   "date": "2026-12-25",
