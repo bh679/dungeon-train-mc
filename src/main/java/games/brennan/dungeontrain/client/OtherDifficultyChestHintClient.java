@@ -36,8 +36,11 @@ public final class OtherDifficultyChestHintClient {
     public static final String SEPARATE = "gui.dungeontrain.other_difficulty_chest.separate";
     public static final String ITEMS_ON = "gui.dungeontrain.other_difficulty_chest.items_on";
 
-    /** The text's widest line: the window's width less the note's own frame. */
-    private static final int TEXT_WIDTH = 168;
+    /**
+     * The text's widest line. Wider than the chest's window, which is all English needs, so the longest language
+     * keeps to three lines: a fourth would cover the title in the smallest window (320 by 240).
+     */
+    private static final int TEXT_WIDTH = 280;
     private static final int LINE_HEIGHT = 10;
     /** Vanilla's tooltip frame reaches this far out from its text. */
     private static final int FRAME = 4;
