@@ -192,6 +192,8 @@
       "container.dungeontrain.enderchest.test_mode",
       "container.dungeontrain.enderchest.server_test",
       "container.dungeontrain.enderchest.tribute_hint",
+      "gui.dungeontrain.other_difficulty_chest.separate",
+      "gui.dungeontrain.other_difficulty_chest.items_on",
       "gui.dungeontrain.enderchest.expand",
       "gui.dungeontrain.enderchest.expand.tooltip",
       "gui.dungeontrain.enderchest.shrink",
