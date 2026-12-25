@@ -81,6 +81,20 @@ public final class TributeVisitRecordStore {
         return Files.isRegularFile(file(player, key));
     }
 
+    /**
+     * Every key {@code player} has a record of a room alone under ({@link TributeVisitRecord#roomOnly()}):
+     * not only their current one, since a room is filed under the key its visit began with.
+     */
+    List<String> roomOnlyKeys(UUID player) {
+        String prefix = player + ".";
+        return list().stream().map(TributeVisitRecordStore::name)
+            .filter(n -> n.startsWith(prefix) && n.endsWith(SUFFIX))
+            .map(n -> n.substring(prefix.length(), n.length() - SUFFIX.length()))
+            .filter(TributeRoomKeys::isKey)
+            .filter(key -> readFile(file(player, key)).filter(r -> r.player().equals(player) && r.roomOnly()).isPresent())
+            .sorted().toList();
+    }
+
     /** Whether a record, waiting or already put back, holds what {@code player} carried in {@code world}. */
     boolean holdsItemsFrom(UUID player, String world) {
         return list().stream().filter(f -> name(f).endsWith(SUFFIX) || name(f).endsWith(RESTORED))

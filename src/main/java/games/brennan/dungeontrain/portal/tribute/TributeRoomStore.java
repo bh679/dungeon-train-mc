@@ -290,36 +290,55 @@ public final class TributeRoomStore {
     static CompletableFuture<Boolean> saveAsync(Path file, TributeRoomBlob blob, long[] pauses,
                                                 java.util.function.BiPredicate<Path, TributeRoomBlob> writer) {
         PENDING.put(file, blob);
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                // A newer save of this file is queued behind this one; that one decides what it holds.
-                if (PENDING.get(file) != blob) return true;
-                if (!keptBeforeFirstSave(file, blob, System.currentTimeMillis())) {
-                    LOGGER.warn("[DungeonTrain] tribute room: {}'s room is not saved: the file already there could not be kept first", blob.ownerName());
+        return CompletableFuture.supplyAsync(() -> saveQueued(file, blob, pauses, writer), IO);
+    }
+
+    /**
+     * {@link #saveAsync} for a caller already on the IO thread, which waiting on that would never see land:
+     * kept first, tried again, and on disk (or not) before this returns.
+     */
+    static boolean saveOnIo(TributeRoomBlob blob) {
+        if (!TributeRoomKeys.isKey(blob.difficulty())) return false;
+        return saveOnIo(fileFor(blob.owner(), blob.difficulty()), blob, SAVE_RETRY_PAUSES_MS, TributeRoomStore::write);
+    }
+
+    static boolean saveOnIo(Path file, TributeRoomBlob blob, long[] pauses,
+                            java.util.function.BiPredicate<Path, TributeRoomBlob> writer) {
+        PENDING.put(file, blob);
+        return saveQueued(file, blob, pauses, writer);
+    }
+
+    /** One queued save's turn on the IO thread. True when it landed, or a newer save of the file is to decide. */
+    private static boolean saveQueued(Path file, TributeRoomBlob blob, long[] pauses,
+                                      java.util.function.BiPredicate<Path, TributeRoomBlob> writer) {
+        try {
+            // A newer save of this file is queued behind this one; that one decides what it holds.
+            if (PENDING.get(file) != blob) return true;
+            if (!keptBeforeFirstSave(file, blob, System.currentTimeMillis())) {
+                LOGGER.warn("[DungeonTrain] tribute room: {}'s room is not saved: the file already there could not be kept first", blob.ownerName());
+                return false;
+            }
+            long started = System.nanoTime();
+            for (int tries = 1; ; tries++) {
+                if (writer.test(file, blob)) {
+                    LOGGER.debug("[DungeonTrain] tribute room: wrote {} in {} ms, try {}", file.getFileName(), (System.nanoTime() - started) / 1_000_000L, tries);
+                    tellBackups(file);
+                    return true;
+                }
+                if (tries > pauses.length) {
+                    LOGGER.warn("[DungeonTrain] tribute room: {}'s room did not save in {} tries", blob.ownerName(), tries);
                     return false;
                 }
-                long started = System.nanoTime();
-                for (int tries = 1; ; tries++) {
-                    if (writer.test(file, blob)) {
-                        LOGGER.debug("[DungeonTrain] tribute room: wrote {} in {} ms, try {}", file.getFileName(), (System.nanoTime() - started) / 1_000_000L, tries);
-                        tellBackups(file);
-                        return true;
-                    }
-                    if (tries > pauses.length) {
-                        LOGGER.warn("[DungeonTrain] tribute room: {}'s room did not save in {} tries", blob.ownerName(), tries);
-                        return false;
-                    }
-                    if (!pause(pauses[tries - 1])) return false;
-                    if (PENDING.get(file) != blob) return true;
-                }
-            } catch (Throwable t) {
-                // Never let one bad room take the IO thread, or everything queued behind it, down.
-                LOGGER.warn("[DungeonTrain] tribute room: could not save {}'s room: {}", blob.ownerName(), t.toString());
-                return false;
-            } finally {
-                PENDING.remove(file, blob);
+                if (!pause(pauses[tries - 1])) return false;
+                if (PENDING.get(file) != blob) return true;
             }
-        }, IO);
+        } catch (Throwable t) {
+            // Never let one bad room take the IO thread, or everything queued behind it, down.
+            LOGGER.warn("[DungeonTrain] tribute room: could not save {}'s room: {}", blob.ownerName(), t.toString());
+            return false;
+        } finally {
+            PENDING.remove(file, blob);
+        }
     }
 
     /** Run {@code task} on the room files' IO thread, in order with every read and write queued so far. */

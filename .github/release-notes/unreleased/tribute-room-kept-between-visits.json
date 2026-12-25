@@ -1,0 +1,16 @@
+{
+  "id": "tribute-room-kept-between-visits",
+  "version": "0.2815.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "multiplayer"
+  ],
+  "title": "Tribute room save fix",
+  "summary": "A tribute room that could not be saved right away is now kept safe until it can be, also when you stay on a server.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
