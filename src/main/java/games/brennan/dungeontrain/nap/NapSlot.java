@@ -37,17 +37,21 @@ public final class NapSlot {
         return (freePlay ? FREE_PLAY : SURVIVAL) + profile;
     }
 
-    /** The slot {@code player}'s run naps into right now: Test mode's own, or their difficulty's. */
-    public static String keyFor(boolean freePlay, Difficulty difficulty, boolean testWorld) {
-        return testWorld ? key(freePlay, games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE) : key(freePlay, difficulty);
+    /**
+     * The slot a run naps into right now: its world's own profile when it is held to one
+     * ({@code OffRecordWorld#profile}: Test mode, Server Test), else the difficulty's.
+     */
+    public static String keyFor(boolean freePlay, Difficulty difficulty, String heldProfile) {
+        return heldProfile != null ? key(freePlay, heldProfile) : key(freePlay, difficulty);
     }
 
-    /** Every slot Test mode naps into. */
+    /** Every slot Test mode or Server Test naps into. */
     static List<String> testSlots() {
-        return List.of(key(false, PerksGate.TEST_PROFILE), key(true, PerksGate.TEST_PROFILE));
+        return List.of(key(false, PerksGate.TEST_PROFILE), key(true, PerksGate.TEST_PROFILE),
+            key(false, games.brennan.dungeontrain.cheat.ServerTest.PROFILE), key(true, games.brennan.dungeontrain.cheat.ServerTest.PROFILE));
     }
 
-    /** Is {@code slot} one of Test mode's? Nothing about a nap in one may leave this computer. */
+    /** Is {@code slot} one of Test mode's or Server Test's? Nothing about a nap in one may leave this computer. */
     public static boolean isTest(String slot) {
         return testSlots().contains(slot);
     }
@@ -60,7 +64,7 @@ public final class NapSlot {
         GameType mode = server.getWorldData().getGameType();
         boolean freePlay = mode == GameType.CREATIVE || mode == GameType.SPECTATOR
             || RunIntegrity.isVisiblySessionFreePlay();
-        return keyFor(freePlay, server.getWorldData().getDifficulty(), games.brennan.dungeonperks.perks.PerksGate.isTestWorld());
+        return keyFor(freePlay, server.getWorldData().getDifficulty(), games.brennan.dungeontrain.cheat.OffRecordWorld.profile());
     }
 
     /**

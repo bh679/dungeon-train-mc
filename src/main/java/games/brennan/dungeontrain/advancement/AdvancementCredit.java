@@ -40,7 +40,7 @@ public final class AdvancementCredit {
     /** {@link PerksHost#creditedAdvancements} for Dungeon Train. */
     public static PerksHost.Credited of(ServerPlayer player) {
         UUID uuid = player.getUUID();
-        return credited(countedFor(PerksGate.isTestWorld()),
+        return credited(countedFor(games.brennan.dungeontrain.cheat.OffRecordWorld.profile()),
             key -> GlobalAchievementStore.read(uuid, key),
             key -> GlobalAchievementStore.isUnreadable(uuid, key) || KeptAdvancements.isAwaitingRelay(uuid));
     }
@@ -52,15 +52,15 @@ public final class AdvancementCredit {
         return past;
     }
 
-    /** The profiles that pay: the test profile in a perks test world, otherwise every difficulty's. */
-    static List<String> profilesFor(boolean testWorld) {
-        return testWorld ? List.of(PerksGate.TEST_PROFILE) : DIFFICULTY_PROFILES;
+    /** The profiles that pay: the world's own in a perks test or Server Test world, otherwise every difficulty's. */
+    static List<String> profilesFor(String heldProfile) {
+        return heldProfile != null ? List.of(heldProfile) : DIFFICULTY_PROFILES;
     }
 
     /** Everything the count reads: the profiles that pay plus their kept list. */
-    static List<String> countedFor(boolean testWorld) {
-        return Stream.concat(profilesFor(testWorld).stream(),
-            Stream.of(testWorld ? GlobalAchievementStore.TEST_KEPT : GlobalAchievementStore.KEPT)).toList();
+    static List<String> countedFor(String heldProfile) {
+        return Stream.concat(profilesFor(heldProfile).stream(),
+            Stream.of(KeptAdvancements.keyFor(heldProfile))).toList();
     }
 
     /**

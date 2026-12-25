@@ -445,6 +445,16 @@ public final class CheatDetectionEvents {
                     .withStyle(ChatFormatting.DARK_RED));
             }
         }
+        if (games.brennan.dungeontrain.cheat.ServerTest.isWorld()) {
+            // Server Test, not Free Play: every dedicated-server world while servers are being tested.
+            // Its own badge and one line saying so, at every join.
+            RunIntegrity.applyServerTestEffect(player);
+            player.sendSystemMessage(Component.translatable("chat.dungeontrain.server_test.title")
+                .withStyle(ChatFormatting.BLUE, ChatFormatting.BOLD)
+                .append(Component.literal(" ").withStyle(s -> s.withBold(false)))
+                .append(Component.translatable("chat.dungeontrain.server_test.notice")
+                    .withStyle(s -> s.withBold(false).withColor(ChatFormatting.WHITE))));
+        }
         // Load the player's sealed progress files now, ahead of the login replay that reads them,
         // so an edit caught in one of them is explained here with the other causes.
         ProfileIntegrity.refreshOnJoin(player);
@@ -486,6 +496,7 @@ public final class CheatDetectionEvents {
         // Reconciling here means those saves heal themselves on the next login.
         RunIntegrity.reconcileFreePlayEffect(player);
         RunIntegrity.reconcileTestModeEffect(player);
+        RunIntegrity.reconcileServerTestEffect(player);
     }
 
     /**
@@ -507,6 +518,9 @@ public final class CheatDetectionEvents {
         if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             RunIntegrity.applyTestModeEffect(player);
         }
+        if (games.brennan.dungeontrain.cheat.ServerTest.isWorld()) {
+            RunIntegrity.applyServerTestEffect(player);
+        }
     }
 
     /**
@@ -516,6 +530,13 @@ public final class CheatDetectionEvents {
      */
     @SubscribeEvent
     public static void onEffectRemove(MobEffectEvent.Remove event) {
+        if (event.getEffect().is(ModMobEffects.SERVER_TEST.getId())) {
+            // Server Test lasts as long as the world is a Server Test world: for good.
+            if (event.getEntity() instanceof ServerPlayer && games.brennan.dungeontrain.cheat.ServerTest.isWorld()) {
+                event.setCanceled(true);
+            }
+            return;
+        }
         if (event.getEffect().is(ModMobEffects.TEST_MODE.getId())) {
             // Test mode lasts as long as the world is a perks test world.
             if (event.getEntity() instanceof ServerPlayer && games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {

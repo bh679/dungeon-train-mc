@@ -61,7 +61,8 @@ public final class LiveStatusPoller {
         Minecraft mc = Minecraft.getInstance();
         // Off the record: Free Play or Test mode (the relay treats both as not a live run).
         boolean fp = mc.player != null
-            && (mc.player.hasEffect(ModMobEffects.FREE_PLAY) || mc.player.hasEffect(ModMobEffects.TEST_MODE));
+            && (mc.player.hasEffect(ModMobEffects.FREE_PLAY) || mc.player.hasEffect(ModMobEffects.TEST_MODE)
+                || mc.player.hasEffect(ModMobEffects.SERVER_TEST));
         if (fp != freePlay) {
             freePlay = fp;
             reset();

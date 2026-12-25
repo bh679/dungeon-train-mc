@@ -41,8 +41,8 @@ while [ $# -gt 0 ]; do
     --only)
       shift
       case "${1:-}" in
-        build|modpack-checks|net-checks|localization-checks) ONLY="$1" ;;
-        *) echo "run-local.sh: --only needs one of build|modpack-checks|net-checks|localization-checks" >&2; usage ;;
+        build|modpack-checks|net-checks|localization-checks|server-boot) ONLY="$1" ;;
+        *) echo "run-local.sh: --only needs one of build|modpack-checks|net-checks|localization-checks|server-boot" >&2; usage ;;
       esac ;;
     -h|--help) usage ;;
     *) echo "run-local.sh: unknown flag '$1'" >&2; usage ;;
@@ -124,6 +124,7 @@ if want_job modpack-checks; then
     scripts/modpack/test_pin_modrinth_deps.py \
     scripts/modpack/test_check_overrides.py \
     scripts/modpack/test_build_mrpack.py \
+    scripts/modpack/test_build_serverpack.py \
     scripts/modpack/test_check_pins.py \
     scripts/modpack/test_check_cf_game_versions.py \
     scripts/modpack/test_upload_retry.py \
@@ -217,6 +218,13 @@ if [ -n "$BUILD_PID" ]; then
     printf '  FAIL  %-58s %4ds  -> %s\n' "./gradlew build" "$((SECONDS - BUILD_START))" "$BUILD_LOG"
     FAILED+=("build: ./gradlew build -> $BUILD_LOG")
   fi
+fi
+
+# --- server-boot (needs the jar, so it runs after the build) ---------------------------------
+# With --only server-boot or --skip-build it boots the jar already in build/libs.
+if want_job server-boot; then
+  job server-boot
+  step "Server pack installs and the dedicated server boots" scripts/serverpack/boot-check.sh
 fi
 
 # --- drift guard: does this script still name every script build.yml runs? ------------------

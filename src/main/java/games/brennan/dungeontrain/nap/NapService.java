@@ -193,7 +193,7 @@ public final class NapService {
         NapSnapshot captured = capture(player, levelId, spot);
         NapSnapshot nap = captured.withMarket(MarketService.handOver(player));
         try {
-            String slot = NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeonperks.perks.PerksGate.isTestWorld());
+            String slot = NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeontrain.cheat.OffRecordWorld.profile());
             NapStore.local().save(player.getUUID(), slot, nap, NapBackupUpload.onSaved(
                 NetworkConsentMirror.isGranted(player), player.getUUID(), player.getGameProfile().getName(), slot, nap,
                 NapBackupUpload.TRIGGER_NAP));
@@ -322,9 +322,9 @@ public final class NapService {
         return new NapSnapshot(UUID.randomUUID(), System.currentTimeMillis(), modVersion(),
             levelId, playerTag, x, (int) Math.floor(x / BLOCKS_PER_CARRIAGE), band, facingAlongX(player),
             BoardingProgressData.get(server.overworld()).travelledCarriageIndex(), RunIntegrity.isCheated(player),
-            // Test mode records its own profile in place of the difficulty, so NapSlot can never match
-            // a test nap to a live slot.
-            games.brennan.dungeonperks.perks.PerksGate.isTestWorld() ? games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE : server.getWorldData().getDifficulty().getKey(),
+            // Test mode and Server Test record their own profile in place of the difficulty, so NapSlot
+            // can never match such a nap to a live slot.
+            games.brennan.dungeontrain.cheat.OffRecordWorld.profileOr(server.getWorldData().getDifficulty().getKey()),
             advancements, stats, narrative,
             runExtras, difficultyOffset).withPlace(placeAt(server, x))
             // The bed's carriage number, so the woken train numbers on from here instead of from 0.

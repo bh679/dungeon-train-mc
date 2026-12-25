@@ -22,8 +22,8 @@ final class ProfileKeyTest {
     @Test
     @DisplayName("a test world's profile is the test profile, whatever the difficulty")
     void testWorldProfile() {
-        assertEquals(PerksGate.TEST_PROFILE, ProfileKey.of(true, "hard"));
-        assertEquals("hard", ProfileKey.of(false, "hard"));
+        assertEquals(PerksGate.TEST_PROFILE, ProfileKey.of(PerksGate.TEST_PROFILE, "hard"));
+        assertEquals("hard", ProfileKey.of(null, "hard"));
     }
 
     @Test

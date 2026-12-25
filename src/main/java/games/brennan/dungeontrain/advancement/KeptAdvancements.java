@@ -46,6 +46,7 @@ public final class KeptAdvancements {
 
     /** The kept list {@code profileKey}'s advancements go to: one for all difficulties, one for perks test worlds. */
     static String keyFor(String profileKey) {
+        if (games.brennan.dungeontrain.cheat.ServerTest.PROFILE.equals(profileKey)) return GlobalAchievementStore.SERVER_TEST_KEPT;
         return PerksGate.TEST_PROFILE.equals(profileKey) ? GlobalAchievementStore.TEST_KEPT : GlobalAchievementStore.KEPT;
     }
 
@@ -73,7 +74,7 @@ public final class KeptAdvancements {
      */
     public static void recoverOnLogin(ServerPlayer player) {
         MinecraftServer server = player.getServer();
-        if (server == null || PerksGate.isTestWorld()) return;
+        if (server == null || games.brennan.dungeontrain.cheat.OffRecordWorld.isApart()) return;
         UUID uuid = player.getUUID();
         AWAITING_RELAY.remove(uuid);
         if (!GlobalAchievementStore.read(uuid, AdvancementProfiles.currentKey(player)).contains(StartAgainAdvancement.ID)) return;
