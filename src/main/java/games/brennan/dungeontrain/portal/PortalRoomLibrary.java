@@ -119,6 +119,34 @@ public final class PortalRoomLibrary {
     }
 
     /**
+     * Empty every shelf slot in the box that holds one of the community books in {@code ids}, and
+     * return how many were taken.
+     *
+     * <p>Matched on the book id this class stamps when it shelves a book, so anything the template's
+     * author put on a shelf, and anything a player put back, is left where it is.</p>
+     */
+    static int removeBooks(ServerLevel level, BlockPos origin, Vec3i size, java.util.Set<Integer> ids) {
+        if (level == null || origin == null || size == null || ids == null || ids.isEmpty()) return 0;
+        int removed = 0;
+        for (BlockPos shelf : shelvesIn(level, origin, size)) {
+            if (!(level.getBlockEntity(shelf) instanceof ChiseledBookShelfBlockEntity be)) continue;
+            boolean touched = false;
+            for (int slot = 0; slot < be.getContainerSize(); slot++) {
+                java.util.OptionalInt id = SharedBookReadTag.readId(be.getItem(slot));
+                if (id.isEmpty() || !ids.contains(id.getAsInt())) continue;
+                be.setItem(slot, ItemStack.EMPTY);
+                touched = true;
+                removed++;
+            }
+            if (touched) {
+                be.setChanged();
+                ChiseledBookshelfSync.syncIfNeeded(level, shelf);
+            }
+        }
+        return removed;
+    }
+
+    /**
      * Put the tribute note on every lectern in the room.
      *
      * <p>A lectern is where a library keeps its explanation, and the shelves cannot give one: a
