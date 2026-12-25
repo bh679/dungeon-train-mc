@@ -1,0 +1,17 @@
+{
+  "id": "piglin-brute-charge",
+  "version": "0.2841.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Piglin brute charge",
+  "summary": "Charging piglin brutes are shown closer to where they really are.",
+  "highlights": [],
+  "pr": 3775,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
