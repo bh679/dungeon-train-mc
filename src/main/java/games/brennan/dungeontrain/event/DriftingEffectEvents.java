@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * fed and off when the coal is gone. Polled on the same coarse cadence as {@link SharedCarriageEnterEvents}.
  *
  * <p>The effect is indefinite while inside — no countdown, and no end-of-effect blinking on the HUD
- * icon — and is removed once the player has been outside, or the fuel gone, for {@link #OFF_GRACE_POLLS} polls in a
+ * icon — and stays while they are inside the carriage's box, even over a hole in its floor. It is removed once the player has been outside, or the fuel gone, for {@link #OFF_GRACE_POLLS} polls in a
  * row.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -84,6 +84,10 @@ public final class DriftingEffectEvents {
 
     private static boolean isDrifting(ServerLevel level, ServerPlayer player) {
         SharedCarriageRegistry.Instance carriage = SharedCarriageLookup.byEntity(level, player);
+        if (carriage == null && player.hasEffect(ModMobEffects.DRIFTING)) {
+            // Already aboard with no floor under them: a hole in the floor is not a way out.
+            carriage = SharedCarriageLookup.aroundEntity(level, player);
+        }
         if (carriage != null && travels(level, carriage)) return true;
         SharedRoomRegistry.Instance room = SharedRoomRegistry.byWorldPos(level, player.blockPosition());
         return room != null && travels(level, room);

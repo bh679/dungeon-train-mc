@@ -125,6 +125,8 @@ public final class VariantClipboardItem extends Item {
     private static final String NBT_WEIGHT = "w";
     private static final String NBT_ROT_MODE = "rm";
     private static final String NBT_ROT_DIRS = "rd";
+    /** Set when a button, lever or grindstone's directions name surfaces ({@code AttachFacing}). */
+    private static final String NBT_ROT_SURFACES = "rs";
     /** Per-entry loot-prefab link id (v6 schema). Absent when the entry has no link. */
     private static final String NBT_LOOT_PREFAB = "lp";
     /** Per-entry entity id (v7 schema, mob entries). Absent for block entries. */
@@ -523,6 +525,9 @@ public final class VariantClipboardItem extends Item {
             if (!rot.isDefault()) {
                 entry.putByte(NBT_ROT_MODE, (byte) rot.mode().ordinal());
                 entry.putByte(NBT_ROT_DIRS, (byte) rot.dirMask());
+                if (games.brennan.dungeontrain.editor.AttachFacing.isAttach(s.state())) {
+                    entry.putBoolean(NBT_ROT_SURFACES, true);
+                }
             }
             if (s.linkedLootPrefabId() != null) {
                 entry.putString(NBT_LOOT_PREFAB, s.linkedLootPrefabId());
@@ -767,6 +772,12 @@ public final class VariantClipboardItem extends Item {
                 LOGGER.warn("[DungeonTrain] VariantClipboard: skipping bad state '{}' ({})",
                     stateStr, e.getMessage());
                 continue;
+            }
+            // A clipboard made before surfaces were offered: its directions only turned the block.
+            if (!entry.getBoolean(NBT_ROT_SURFACES) && !entry.contains(NBT_GROUP_REF, Tag.TAG_INT)) {
+                BlockState captured = state;
+                state = games.brennan.dungeontrain.editor.AttachFacing.legacyState(captured, rotation);
+                rotation = games.brennan.dungeontrain.editor.AttachFacing.legacyRotation(captured, rotation);
             }
             String lootPrefab = null;
             if (entry.contains(NBT_LOOT_PREFAB, Tag.TAG_STRING)) {

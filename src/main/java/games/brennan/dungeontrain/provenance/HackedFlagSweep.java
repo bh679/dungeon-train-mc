@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.chest.ChestWrites;
+import games.brennan.dungeontrain.compat.BackpackContents;
 import games.brennan.dungeontrain.hack.HackContainerCheck;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,8 +24,8 @@ import java.util.UUID;
 
 /**
  * Keeps held items in line with the relay's hacked-item registry ({@link HackedItem#recognise}): once a
- * second over every fair-play player's inventory, cursor and ender chest, and over a container's slots
- * when it is opened; inside shulker boxes, bundles and backpacks too. Fetches the registry at server
+ * second over every fair-play player's inventory, Edible Backpacks slots, cursor and ender chest, and
+ * over a container's slots when it is opened; inside shulker boxes, bundles and backpacks too. Fetches the registry at server
  * start and every ten minutes. No-throw.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -51,6 +52,7 @@ public final class HackedFlagSweep {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (!fairPlay(player)) continue;
                 recogniseAll(player.getInventory(), player.getUUID());
+                BackpackContents.edit(player, stack -> recogniseDeep(stack, player.getUUID()));
                 ChestWrites.write(player, "flag sweep", () -> recogniseAll(player.getEnderChestInventory(), player.getUUID()));
                 recogniseDeep(player.containerMenu.getCarried(), player.getUUID());
             }
