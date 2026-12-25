@@ -48,7 +48,7 @@ public final class ServerLiveStatus {
     private static volatile boolean relaySecondLive;
     /** The relay's last answer said Two Streams is on ({@code twoStreams}): a second channel can be claimed. */
     private static volatile boolean relayTwoStreams;
-    /** The platforms no stream in the relay's last answer may go to ({@link #platformsOffIn}). */
+    /** The connected platforms no stream in the relay's last answer may go to ({@link #platformsOffIn}). */
     private static volatile Set<String> relayPlatformsOff = Set.of();
     private static volatile long relayAtMs;
     /** When the poll behind the last answer was sent: an answer only knows of claims made before that. */
@@ -135,8 +135,8 @@ public final class ServerLiveStatus {
     }
 
     /**
-     * The platforms the stream on air keeps off, by the relay's ids; with two streams, only those both keep
-     * off. Empty while nobody is live, and for a stale or failed answer. Read by
+     * The platforms the stream on air keeps off while we are connected there, by the relay's ids; with two streams,
+     * only those both keep off. Empty while nobody is live, and for a stale or failed answer. Read by
      * {@code event/LiveEyeLootResolver}: the emptier our channels, the more Live Eyes turn up.
      */
     public static Set<String> platformsOff() {
@@ -262,25 +262,29 @@ public final class ServerLiveStatus {
         }
     }
 
-    /** The known platforms every stream in a status body keeps off ({@code second} is read only when {@code secondLive}). */
+    /**
+     * The known platforms we are connected to ({@code connected}) that every stream in a status body keeps off
+     * ({@code second} is read only when {@code secondLive}). One we cannot stream to anyway is not kept free by anybody.
+     */
     static Set<String> platformsOffIn(@Nullable JsonObject body, boolean secondLive) {
-        Set<String> off = streamOffIn(body);
-        if (!secondLive || off.isEmpty()) return off;
-        JsonElement second = body.get("second");
-        Set<String> both = new LinkedHashSet<>(off);
-        both.retainAll(streamOffIn(second != null && second.isJsonObject() ? second.getAsJsonObject() : null));
-        return Set.copyOf(both);
-    }
-
-    /** One stream's {@code streamOff} list; absent (nothing off, or an older relay) or malformed reads as none. */
-    private static Set<String> streamOffIn(@Nullable JsonObject stream) {
-        JsonElement list = stream == null ? null : stream.get("streamOff");
-        if (list == null || !list.isJsonArray()) return Set.of();
-        Set<String> off = new LinkedHashSet<>();
-        for (JsonElement e : list.getAsJsonArray()) {
-            if (e.isJsonPrimitive() && STREAM_PLATFORMS.contains(e.getAsString())) off.add(e.getAsString());
+        Set<String> off = new LinkedHashSet<>(platformsIn(body, "streamOff"));
+        off.retainAll(platformsIn(body, "connected"));
+        if (secondLive && !off.isEmpty()) {
+            JsonElement second = body.get("second");
+            off.retainAll(platformsIn(second != null && second.isJsonObject() ? second.getAsJsonObject() : null, "streamOff"));
         }
         return Set.copyOf(off);
+    }
+
+    /** The known platforms in the list {@code key}; absent (none, or an older relay) or malformed reads as none. */
+    private static Set<String> platformsIn(@Nullable JsonObject from, String key) {
+        JsonElement list = from == null ? null : from.get(key);
+        if (list == null || !list.isJsonArray()) return Set.of();
+        Set<String> found = new LinkedHashSet<>();
+        for (JsonElement e : list.getAsJsonArray()) {
+            if (e.isJsonPrimitive() && STREAM_PLATFORMS.contains(e.getAsString())) found.add(e.getAsString());
+        }
+        return Set.copyOf(found);
     }
 
     @SubscribeEvent
