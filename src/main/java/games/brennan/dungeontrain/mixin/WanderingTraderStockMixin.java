@@ -3,8 +3,12 @@ package games.brennan.dungeontrain.mixin;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.trader.WanderingTraderBandGate;
 import games.brennan.dungeontrain.trader.WanderingTraderStock;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.entity.npc.WanderingTrader;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.trading.MerchantOffer;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.function.Predicate;
 
@@ -24,6 +29,8 @@ import java.util.function.Predicate;
  *
  * <p>It also hands {@code updateTrades} its generic and rare pools gated by {@link WanderingTraderBandGate},
  * so a trader only sells blocks from bands the train has reached where it stands.</p>
+ *
+ * <p>Each time the trades are opened, a Live Eye on sale is settled for that buyer.</p>
  */
 @Mixin(WanderingTrader.class)
 public abstract class WanderingTraderStockMixin {
@@ -63,6 +70,16 @@ public abstract class WanderingTraderStockMixin {
         } catch (RuntimeException e) {
             // Vanilla stock only — never propagate into getOffers, which opens the trade screen.
             dungeontrain$LOGGER.warn("[DungeonTrain] wandering trader stock failed; vanilla trades only", e);
+        }
+    }
+
+    @Inject(method = "mobInteract",
+            at = @At(value = "INVOKE",
+                     target = "Lnet/minecraft/world/entity/npc/WanderingTrader;openTradingScreen(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/network/chat/Component;I)V"))
+    private void dungeontrain$settleLiveEye(Player player, InteractionHand hand,
+                                            CallbackInfoReturnable<InteractionResult> cir) {
+        if (player instanceof ServerPlayer buyer) {
+            WanderingTraderStock.settleLiveEye((WanderingTrader) (Object) this, buyer);
         }
     }
 }

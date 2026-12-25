@@ -233,6 +233,7 @@ public final class SharedRoomEvents {
                     CarriageBlockSnapshot.Captured cap = CarriageBlockSnapshot.captureLevelCells(
                             inst.level, inst.roomOrigin(), inst.size, drained,
                             DungeonTrainConfig.getSharedCarriageMaxEntities());
+                    games.brennan.dungeontrain.train.LiveEyeUploads.restorePending(cap.tag());
                     net.minecraft.nbt.ListTag ents = cap.tag().getList("ents", net.minecraft.nbt.Tag.TAG_COMPOUND);
                     long sig = CarriageEntitySnapshot.decorFingerprint(ents);
                     return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), cap.text(), sig,
@@ -248,6 +249,7 @@ public final class SharedRoomEvents {
     private static SharedUploadFlow.CapturedBlob captureFull(SharedRoomRegistry.Instance inst) {
         try {
             CarriageBlockSnapshot.Captured cap = captureRoom(inst.level, inst.roomOrigin(), inst.size);
+            games.brennan.dungeontrain.train.LiveEyeUploads.restorePending(cap.tag());
             net.minecraft.nbt.ListTag ents = cap.tag().getList("ents", net.minecraft.nbt.Tag.TAG_COMPOUND);
             long sig = CarriageEntitySnapshot.decorFingerprint(ents);
             return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), cap.text(), sig,
