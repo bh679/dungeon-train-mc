@@ -50,10 +50,11 @@ import java.util.UUID;
  * few ticks later, if the player is no longer on the train, they are put where the jump should have
  * left them, as a fallback.</p>
  *
- * <p><b>Only where it is safe.</b> An integrated server with one player (a pause there stops the
- * world; on a server one AFK player must never move a train others ride), a living ranked player
+ * <p><b>Only where it is safe.</b> An integrated server with one player that is not shared to LAN (a
+ * pause there stops the world; a shared world never pauses, so a rolled-back train would only set off
+ * again, and on a server one AFK player must never move a train others ride), a living ranked player
  * (not Free Play) standing on a train. Anything else is acked with no rewind, so the client pauses as
- * it always did.</p>
+ * it always did. Shared worlds have their own rule: {@code event/MultiplayerAfk}.</p>
  *
  * <p><b>Measured on the server.</b> The window starts at the later of the player's last sign of
  * presence ({@link PlayerActivityTracker#lastPresenceTick}) and their last rewind, and is never longer
@@ -125,9 +126,9 @@ public final class AfkRewind {
     }
 
     /** May this player be rewound at all? See the class note. */
-    static boolean eligible(boolean dedicated, int playersOnline, boolean alive, boolean spectator,
-                            boolean freePlay) {
-        return !dedicated && playersOnline == 1 && alive && !spectator && !freePlay;
+    static boolean eligible(boolean dedicated, boolean published, int playersOnline, boolean alive,
+                            boolean spectator, boolean freePlay) {
+        return !dedicated && !published && playersOnline == 1 && alive && !spectator && !freePlay;
     }
 
     // --------------------------------------------------------------- request
@@ -139,7 +140,7 @@ public final class AfkRewind {
         long now = level.getGameTime();
         UUID uuid = player.getUUID();
         if (server == null || PENDING.containsKey(uuid)) return;
-        boolean ok = eligible(server.isDedicatedServer(), server.getPlayerCount(), player.isAlive(),
+        boolean ok = eligible(server.isDedicatedServer(), server.isPublished(), server.getPlayerCount(), player.isAlive(),
             player.isSpectator(), player.hasEffect(ModMobEffects.FREE_PLAY));
         Map.Entry<UUID, List<Trains.Carriage>> train = ok ? trainUnder(level, player) : null;
         if (train == null) {
