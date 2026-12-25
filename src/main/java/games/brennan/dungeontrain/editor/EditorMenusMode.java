@@ -17,9 +17,9 @@ import java.util.Locale;
  *       {@code false}.</li>
  * </ul>
  *
- * <p>Per-player and per-session — held in {@link PartPositionMenuController} on the server,
- * mirrored to the client by {@code EditorMenusModePacket}. Nothing about it is written to disk,
- * exactly like the boolean flag it replaces.</p>
+ * <p>Per-player — held in {@link PartPositionMenuController} on the server for the session and
+ * mirrored to the client by {@code EditorMenusModePacket}. The client keeps the player's choice in
+ * its config and sends it back at each login ({@link EditorPrefs}), so it follows them everywhere.</p>
  */
 public enum EditorMenusMode {
     ON,
