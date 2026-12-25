@@ -1,0 +1,17 @@
+{
+  "id": "sweep-spares-friends",
+  "version": "0.2835.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Sweeps miss your friends",
+  "summary": "Sword sweeps no longer hit PlayerMobs who are your friends. Only hitting them directly hurts them.",
+  "highlights": [],
+  "pr": 3762,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

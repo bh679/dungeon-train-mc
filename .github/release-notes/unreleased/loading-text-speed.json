@@ -1,0 +1,17 @@
+{
+  "id": "loading-text-speed",
+  "version": "0.2832.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Loading Text Speed",
+  "summary": "Choose how fast stories and updates play on the loading screen, from half speed to three times as fast. Find Loading Text Speed in the Dungeon Train options, under General.",
+  "highlights": [],
+  "pr": 3760,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

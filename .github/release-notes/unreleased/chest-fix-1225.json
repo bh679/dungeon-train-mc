@@ -1,0 +1,15 @@
+{
+  "id": "chest-fix-1225",
+  "version": "0.2834.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Chest fix",
+  "summary": "A small fix for chests.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
