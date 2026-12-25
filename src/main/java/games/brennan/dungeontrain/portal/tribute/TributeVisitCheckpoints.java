@@ -76,10 +76,8 @@ public final class TributeVisitCheckpoints {
             TributeVisitRecord next = capture(player, session, last);
             if (next.sameState(last)) return true;
             long t1 = System.nanoTime();
-            if (!TributeVisitRecordStore.DEFAULT.write(next)) return false;
+            if (!record(TributeVisitRecordStore.DEFAULT, last, next)) return false;
             LAST.put(player.getUUID(), next);
-            // Turned Free Play mid-visit: their chest was swapped with it, so the old record is of another life.
-            if (last != null && !last.key().equals(next.key())) TributeVisitRecordStore.DEFAULT.delete(player.getUUID(), last.key());
             LOGGER.debug("[DungeonTrain] tribute visit: wrote {}'s record ({}) — captured in {} us, written in {} us",
                 player.getName().getString(), why, (t1 - t0) / 1000L, (System.nanoTime() - t1) / 1000L);
             return true;
@@ -87,6 +85,21 @@ public final class TributeVisitCheckpoints {
             LOGGER.warn("[DungeonTrain] tribute visit: could not record {}'s visit ({})", player.getName().getString(), why, e);
             return false;
         }
+    }
+
+    /**
+     * Put {@code next} on disk in place of {@code last}, the visit's record before it (null for its first). Under
+     * a key this visit was not recorded under yet, an earlier visit's room may be waiting to be saved: it is moved
+     * out of the way, never written over. False when {@code next} could not be written.
+     */
+    static boolean record(TributeVisitRecordStore store, @org.jetbrains.annotations.Nullable TributeVisitRecord last,
+                          TributeVisitRecord next) {
+        boolean sameKey = last != null && last.key().equals(next.key());
+        if (!sameKey) store.makeWay(next.player(), next.key());
+        if (!store.write(next)) return false;
+        // Turned Free Play mid-visit: their chest was swapped with it, so the old record is of another life.
+        if (last != null && !sameKey) store.delete(last.player(), last.key());
+        return true;
     }
 
     private static TributeVisitRecord capture(ServerPlayer player, TributeRoomVisitSessions.Session session,
@@ -144,10 +157,17 @@ public final class TributeVisitCheckpoints {
 
     /**
      * What is left on disk of a visit that ended: nothing, or (the room's save failed) a record of the room alone.
-     * Never the visit's own record: it holds what they carried, which they have gone on with.
+     * Never the visit's own record: it holds what they carried, which they have gone on with. A room its record
+     * was in the way of waits in its place again.
      */
     static void settle(TributeVisitRecordStore store, UUID player, @org.jetbrains.annotations.Nullable TributeVisitRecord last,
                        @org.jetbrains.annotations.Nullable TributeVisitSave save) {
+        leaveOnlyRoom(store, player, last, save);
+        store.bringBack(player);
+    }
+
+    private static void leaveOnlyRoom(TributeVisitRecordStore store, UUID player, @org.jetbrains.annotations.Nullable TributeVisitRecord last,
+                                      @org.jetbrains.annotations.Nullable TributeVisitSave save) {
         try {
             if (save != null && save.failed()) {
                 String key = save.room().difficulty();
