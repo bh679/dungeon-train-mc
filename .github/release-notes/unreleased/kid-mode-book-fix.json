@@ -1,12 +1,12 @@
 {
-  "id": "room-safety-improvement",
-  "version": "0.2821.0",
+  "id": "kid-mode-book-fix",
+  "version": "0.2825.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Room safety improvement",
-  "summary": "Items in your rooms are safer.",
+  "title": "Kid mode book fix",
+  "summary": "Kid mode keeps to Kid safe books in more places.",
   "highlights": [],
   "date": "2026-12-25",
   "released": false,
