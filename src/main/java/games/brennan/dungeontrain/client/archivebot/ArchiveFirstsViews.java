@@ -8,7 +8,9 @@ import net.minecraft.client.resources.language.I18n;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * The world firsts boards inside LEADERBOARDS ({@link WorldFirsts}): how their rows read in a grid box
@@ -32,7 +34,34 @@ final class ArchiveFirstsViews {
     /** Room an opened board needs between its title and its first row. */
     static int listHead(ArchiveState.Board b) {
         if (!is(b)) return 0;
-        return TOP_BOX + (WorldFirsts.ITEMS.equals(b.id()) ? COLUMN_HEAD : 0);
+        return TOP_BOX + (WorldFirsts.ITEMS.equals(b.id()) || isItem(b) ? COLUMN_HEAD : 0);
+    }
+
+    /** The list of every find of one item. */
+    static boolean isItem(ArchiveState.Board b) {
+        return WorldFirsts.isItemBoard(b.id());
+    }
+
+    /** A rare item nobody has found: its row carries no name. */
+    static boolean unfound(ArchiveState.Board b, ArchiveState.Row row) {
+        return WorldFirsts.ITEMS.equals(b.id()) && row.name().isEmpty();
+    }
+
+    /** The board a found item's row opens: empty until the server answers with its rows. */
+    static ArchiveState.Board itemBoard(ArchiveState.Row row) {
+        return new ArchiveState.Board(WorldFirsts.ITEM_PREFIX + row.name(), row.name(), K + "item_list", List.of(),
+            0, "", 0, 0);
+    }
+
+    /** The heading of an item's list: "Every Mace found". */
+    static String itemTitle(ArchiveState.Board b) {
+        return ArchiveCanvas.tr(b.scopeKey(), label(b.headerKey()));
+    }
+
+    /** A vault kind as the relay names it, in this player's language; an unknown one as sent. */
+    static String vault(String wire) {
+        String key = K + "vault." + wire;
+        return I18n.exists(key) ? ArchiveCanvas.tr(key) : wire;
     }
 
     // ---- words ----------------------------------------------------------------------------------
@@ -45,6 +74,7 @@ final class ArchiveFirstsViews {
 
     /** The line beside Back on an opened board, or "" for the ranking, which keeps the usual "You: #3". */
     static String you(ArchiveState.Board b) {
+        if (isItem(b)) return "";
         return ArchiveCanvas.tr(K + "you_hold", b.yourRank());
     }
 
@@ -55,6 +85,7 @@ final class ArchiveFirstsViews {
 
     /** The left of an advancement or item row: "???" for a masked advancement. */
     static String name(ArchiveState.Board b, ArchiveState.Row row) {
+        if (unfound(b, row)) return ArchiveCanvas.tr(K + "hidden_item");
         if (WorldFirsts.ITEMS.equals(b.id())) return ArchiveCanvas.tr(K + "number_one", label(row.name()));
         return row.name().isEmpty() ? ArchiveCanvas.tr(K + "hidden") : label(row.name());
     }
@@ -83,8 +114,9 @@ final class ArchiveFirstsViews {
     /** A row in a grid box: the name on the left, the earner or finder on the right. */
     static void tileRow(ArchiveCanvas c, int x, int y, int w, int rh, float scale, ArchiveState.Board b, ArchiveState.Row row) {
         boolean none = unclaimed(b, row);
-        int colour = paint(c, x, y, w, rh, row, none);
-        String right = none ? ArchiveCanvas.tr(K + "nobody") : row.score();
+        boolean lost = unfound(b, row);
+        int colour = paint(c, x, y, w, rh, row, none || lost);
+        String right = lost ? NONE : none ? ArchiveCanvas.tr(K + "nobody") : row.score();
         int rw = c.width(right, scale);
         c.fitted(clipped(c, name(b, row), scale, w - 6 - rw), x + 1, y, scale, w - 6 - rw, colour);
         c.text(right, x + w - 1 - rw, y, scale, colour);
@@ -92,11 +124,26 @@ final class ArchiveFirstsViews {
 
     private static final int RIGHT_SHARE = 58;
     private static final String CUT_MARK = "..";
+    /** Stands in a column of a rare item nobody has found. */
+    private static final String NONE = "-";
 
     /** A row of an opened board. */
-    static void listRow(ArchiveCanvas c, int x, int y, int w, int rh, float scale, ArchiveState.Board b, ArchiveState.Row row) {
-        if (WorldFirsts.ITEMS.equals(b.id())) {
+    static void listRow(ArchiveCanvas c, int x, int y, int w, int rh, float scale, ArchiveState.Board b,
+                        ArchiveState.Row row, Consumer<ArchiveState.Board> open) {
+        if (isItem(b)) {
             int colour = paint(c, x, y, w, rh, row, false);
+            finds(c, x, y, w, scale, colour, "#" + row.place(), row.name(), vault(row.score()), date(row.extra()));
+            return;
+        }
+        if (unfound(b, row)) {
+            columns(c, x, y, w, scale, ArchiveCanvas.DIM, name(b, row), NONE, NONE);
+            return;
+        }
+        if (WorldFirsts.ITEMS.equals(b.id())) {
+            // A found item opens the list of every one of it found.
+            if (!row.you() && c.hovered(x, y - 1, w, rh)) c.fill(x, y - 1, w, rh, ArchiveCanvas.SHADOW);
+            int colour = paint(c, x, y, w, rh, row, false);
+            c.click(x, y - 1, w, rh, () -> open.accept(itemBoard(row)));
             columns(c, x, y, w, scale, colour, name(b, row), row.score(), row.extra());
             return;
         }
@@ -139,17 +186,35 @@ final class ArchiveFirstsViews {
         c.text(held, x + w - 1 - c.width(held, s), y, s, colour);
     }
 
+    /** Number, finder, vault kind, date: the date is set against the right edge. */
+    private static void finds(ArchiveCanvas c, int x, int y, int w, float scale, int colour,
+                              String number, String found, String vault, String when) {
+        int numW = w * 14 / 100;
+        int nameW = w * 34 / 100;
+        int vaultW = w * 22 / 100;
+        c.fitted(number, x + 1, y, scale, numW - 3, colour);
+        c.fitted(clipped(c, found, scale, nameW - 4), x + numW, y, scale, nameW - 4, colour);
+        c.fitted(vault, x + numW + nameW, y, scale, vaultW - 4, colour);
+        float s = c.fitScale(when, scale, w - numW - nameW - vaultW - 2);
+        c.text(when, x + w - 1 - c.width(when, s), y, s, colour);
+    }
+
     // ---- the top of an opened board ---------------------------------------------------------------
 
     /** The counting box, and under it the column names of the items board. */
     static void head(ArchiveCanvas c, int x, int y, int w, ArchiveState.Board b) {
         boolean items = WorldFirsts.ITEMS.equals(b.id());
         c.box(x, y, w, TOP_BOX - 3, ArchiveCanvas.SHADOW);
-        String left = ArchiveCanvas.tr(K + (items ? "items_found" : "unclaimed"));
-        String right = items ? Integer.toString(b.count()) : ArchiveCanvas.tr(K + "of", b.count(), b.total());
+        boolean item = isItem(b);
+        String left = ArchiveCanvas.tr(K + (item ? "found_so_far" : items ? "items_found" : "unclaimed"));
+        String right = item ? Integer.toString(b.count()) : ArchiveCanvas.tr(K + "of", b.count(), b.total());
         int rw = c.width(right, 0.75f);
         c.fitted(left, x + 4, y + 3, 0.75f, w - 12 - rw, ArchiveCanvas.MID);
         c.text(right, x + w - 4 - rw, y + 3, 0.75f, ArchiveCanvas.AMBER);
+        if (item) {
+            finds(c, x, y + TOP_BOX, w, 0.7f, ArchiveCanvas.DIM, ArchiveCanvas.tr(K + "number"),
+                ArchiveCanvas.tr(K + "found_by"), ArchiveCanvas.tr(K + "vault"), ArchiveCanvas.tr(K + "date"));
+        }
         if (items) {
             columns(c, x, y + TOP_BOX, w, 0.7f, ArchiveCanvas.DIM, ArchiveCanvas.tr(K + "item"),
                 ArchiveCanvas.tr(K + "found_by"), ArchiveCanvas.tr(K + "held_by"));
