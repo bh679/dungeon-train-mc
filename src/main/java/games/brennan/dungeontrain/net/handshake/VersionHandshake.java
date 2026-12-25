@@ -15,6 +15,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ConfigurationTask;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -37,7 +38,9 @@ import java.util.function.Consumer;
  * that names no version and no fix. So every Dungeon Train payload is registered on a fixed
  * channel version ({@link DungeonTrainNet#WIRE_VERSION}) and the real one, the hash of the packet
  * code ({@link DungeonTrainNet#PROTOCOL_VERSION}), is compared here, where both mod versions are
- * known and the refusal can say which side should update.</p>
+ * known and the refusal can say which side should update. NeoForge also refuses a payload type only
+ * one side has, so every payload but the two hello ones is registered optional: a build with a new
+ * packet still gets as far as this check.</p>
  *
  * <p>Order, all in the configuration phase and on the server thread:</p>
  * <ol>
@@ -92,7 +95,8 @@ public final class VersionHandshake {
         return new HelloPacket(localModVersion(), DungeonTrainNet.PROTOCOL_VERSION, localFingerprints(), new byte[0]);
     }
 
-    @SubscribeEvent
+    /** Ahead of every other Dungeon Train login task: those may use packets the other build lacks. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRegisterTasks(RegisterConfigurationTasksEvent event) {
         ServerConfigurationPacketListener listener = event.getListener();
         if (!listener.hasChannel(HelloPacket.TYPE) || !listener.hasChannel(HelloReplyPacket.TYPE)) {

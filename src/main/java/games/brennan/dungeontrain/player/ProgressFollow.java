@@ -3,7 +3,9 @@ package games.brennan.dungeontrain.player;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AdvancementVouch;
+import games.brennan.dungeontrain.advancement.BurritoClock;
 import games.brennan.dungeontrain.advancement.ProgressBackup;
+import games.brennan.dungeontrain.advancement.StartAgainAdvancement;
 import games.brennan.dungeontrain.backup.PlayerProgressSnapshot;
 import games.brennan.dungeontrain.cheat.ProfileIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
@@ -12,6 +14,7 @@ import games.brennan.dungeontrain.narrative.PluralRules;
 import games.brennan.dungeontrain.net.relay.ProgressHeadClient;
 import games.brennan.dungeontrain.discord.WorldInfoReporter;
 import net.minecraft.ChatFormatting;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,6 +30,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Progress follows the player: once per login, whatever advancements the relay holds for them from
@@ -35,7 +40,8 @@ import java.util.UUID;
  *
  * <p>It only adds, through the same merge an admin restore uses ({@link ProgressBackup#restore}): what
  * arrives is held on trust until the relay vouches for it ({@link AdvancementVouch}), which is asked
- * again straight after. Perk unlocks are not part of it: they are spent, not earned.</p>
+ * again straight after. Perk unlocks are not part of it: they are spent, not earned. Nor is anything an
+ * advancement reset cleared here ({@link #withoutReset}): the player chose to earn that again.</p>
  *
  * <p>Asked {@value #SETTLE_TICKS} ticks into the session, not at login: by then the player's internet
  * consent has synced ({@link NetworkConsentMirror}) and the login handlers have finished with their
@@ -111,7 +117,14 @@ public final class ProgressFollow {
 
     /** Add {@code list} to {@code player}'s own advancements and say so if anything was new. Server thread. */
     static void apply(ServerPlayer player, Map<String, PlayerProgressSnapshot.Advancements> list) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        UUID uuid = player.getUUID();
         Map<String, PlayerProgressSnapshot.Advancements> usable = usable(list);
+        if (usable.keySet().stream().anyMatch(profile -> hasReset(uuid, profile))) {
+            usable = withoutReset(usable, profile -> hasReset(uuid, profile),
+                StartAgainAdvancement.resetIds(server.getAdvancements()));
+        }
         if (usable.isEmpty() || ProfileIntegrity.isTainted(player.getUUID())) return;
         try {
             int added = ProgressBackup.restore(player, usable);
@@ -126,6 +139,38 @@ public final class ProgressFollow {
             LOGGER.error("[DungeonTrain] Adding {}'s advancements from their other games failed",
                 player.getGameProfile().getName(), e);
         }
+    }
+
+    /** Whether the player has reset {@code profile}'s advancements here, this session or any earlier one. */
+    private static boolean hasReset(UUID uuid, String profile) {
+        return BurritoClock.attempt(uuid, profile) > 1;
+    }
+
+    /**
+     * {@code list} without what a reset cleared, in the profiles the player has reset. The relay's list
+     * only grows, so it still holds everything from before the reset, and adding that back would undo it.
+     * It cannot say which of those were earned again since, so none come; what a reset leaves alone still
+     * does. Pure; a new map.
+     */
+    static Map<String, PlayerProgressSnapshot.Advancements> withoutReset(
+            Map<String, PlayerProgressSnapshot.Advancements> list, Predicate<String> reset, Set<ResourceLocation> cleared) {
+        Map<String, PlayerProgressSnapshot.Advancements> out = new LinkedHashMap<>();
+        list.forEach((profile, held) -> {
+            if (!reset.test(profile)) {
+                out.put(profile, held);
+                return;
+            }
+            Map<ResourceLocation, Set<String>> criteria = new LinkedHashMap<>(held.criteria());
+            criteria.keySet().removeAll(cleared);
+            PlayerProgressSnapshot.Advancements left = new PlayerProgressSnapshot.Advancements(
+                without(held.granted(), cleared), without(held.absorbed(), cleared), criteria, held.tainted());
+            if (!left.isEmpty()) out.put(profile, left);
+        });
+        return out;
+    }
+
+    private static Set<ResourceLocation> without(Set<ResourceLocation> ids, Set<ResourceLocation> cleared) {
+        return ids.stream().filter(id -> !cleared.contains(id)).collect(Collectors.toSet());
     }
 
     /** {@code list} without the profiles that must not travel: ones marked edited, and empty ones. Pure; a new map. */
