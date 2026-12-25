@@ -43,4 +43,22 @@ class ProgressFollowTest {
         assertEquals(3, list.size());
         assertTrue(ProgressFollow.usable(null).isEmpty());
     }
+
+    @Test
+    @DisplayName("what a reset cleared stays cleared, only in the profiles that were reset")
+    void withoutResetDropsClearedOnes() {
+        ResourceLocation secret = ResourceLocation.parse("dungeontrain:secret/kept");
+        ResourceLocation half = ResourceLocation.parse("dungeontrain:dungeon_train/half");
+        Map<String, PlayerProgressSnapshot.Advancements> list = new LinkedHashMap<>();
+        list.put("normal", new PlayerProgressSnapshot.Advancements(Set.of(A, secret), Set.of(), Map.of(half, Set.of("x")), false));
+        list.put("hard", profile(false, A));
+        list.put("easy", profile(false, A));
+        Map<String, PlayerProgressSnapshot.Advancements> left =
+            ProgressFollow.withoutReset(list, p -> !p.equals("hard"), Set.of(A, half));
+        assertEquals(Set.of("normal", "hard"), left.keySet(), "a profile with nothing left goes");
+        assertEquals(Set.of(secret), left.get("normal").granted());
+        assertTrue(left.get("normal").criteria().isEmpty());
+        assertEquals(Set.of(A), left.get("hard").granted());
+        assertEquals(Set.of(A, secret), list.get("normal").granted(), "the list given is not changed");
+    }
 }
