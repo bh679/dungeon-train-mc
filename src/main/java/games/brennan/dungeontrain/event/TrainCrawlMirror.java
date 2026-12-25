@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -18,15 +19,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>Read by {@link games.brennan.dungeontrain.ship.sable.SubLevelPoseFit} each time the server picks a
  * player's pose.</p>
  *
- * <p>Unknown = {@code true}, the opposite of {@link BookAuthorChatMirror}: this option is on by
- * default, so a player whose sync hasn't landed (or whose client is too old to send it) keeps the
- * crawl as it always was.</p>
+ * <p>Unknown = {@link TrainCrawlMode#ON}, the opposite of {@link BookAuthorChatMirror}: this option
+ * is on by default, so a player whose sync hasn't landed (or whose client is too old to send it)
+ * keeps the crawl as it always was.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class TrainCrawlMirror {
 
-    /** Per-player preference, seeded from the client sync. Absent = on. */
-    private static final Map<UUID, Boolean> ENABLED = new ConcurrentHashMap<>();
+    /** Per-player choice, seeded from the client sync. Absent = {@link TrainCrawlMode#ON}. */
+    private static final Map<UUID, TrainCrawlMode> MODE = new ConcurrentHashMap<>();
 
     /** Where a player's crawl entry stands on the server. */
     public enum Entry {
@@ -46,6 +47,7 @@ public final class TrainCrawlMirror {
     /** The client's crawl entry turned on or off ({@code TrainCrawlEntryPacket}). Server thread. */
     public static void setEntry(Player player, boolean active) {
         if (player == null) return;
+        if (mode(player) != TrainCrawlMode.FIXED) return;
         if (active) {
             ENTRY.put(player.getUUID(), Entry.ON);
         } else {
@@ -65,21 +67,23 @@ public final class TrainCrawlMirror {
     }
 
     /** Seed / update the mirror from the client's sync packet. Server thread. */
-    public static void set(Player player, boolean enabled) {
-        if (player == null) return;
-        ENABLED.put(player.getUUID(), enabled);
+    public static void set(Player player, TrainCrawlMode mode) {
+        if (player == null || mode == null) return;
+        MODE.put(player.getUUID(), mode);
+        // A crawl entry belongs to FIXED alone: leaving it mid-crawl must not strand one here.
+        if (mode != TrainCrawlMode.FIXED) ENTRY.remove(player.getUUID());
     }
 
-    /** Whether low blocks on the train may drop {@code player} into a crawl. Unsynced players: yes. */
-    public static boolean isEnabled(Player player) {
-        if (player == null) return true;
-        return !Boolean.FALSE.equals(ENABLED.get(player.getUUID()));
+    /** {@code player}'s Train Crawl choice. Unsynced players: {@link TrainCrawlMode#ON}. */
+    public static TrainCrawlMode mode(Player player) {
+        if (player == null) return TrainCrawlMode.ON;
+        return MODE.getOrDefault(player.getUUID(), TrainCrawlMode.ON);
     }
 
     /** Drop a player's mirrored preference when they leave; called from {@link PlayerJoinEvents} logout. */
     public static void forget(UUID playerId) {
         if (playerId != null) {
-            ENABLED.remove(playerId);
+            MODE.remove(playerId);
             ENTRY.remove(playerId);
         }
     }
@@ -87,7 +91,7 @@ public final class TrainCrawlMirror {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         // Nothing leaks into the next world: every client re-seeds its state on the next login.
-        ENABLED.clear();
+        MODE.clear();
         ENTRY.clear();
     }
 }

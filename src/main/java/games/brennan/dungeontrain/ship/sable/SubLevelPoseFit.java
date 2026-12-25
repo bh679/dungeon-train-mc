@@ -40,11 +40,13 @@ import java.util.function.Function;
  * <p>With the option off this judges the pose where the client last put the player, and refuses it
  * only when a block overlaps at both the train's last and current pose with {@link #SIDE_MARGIN}
  * shaved off each side. Height is never shaved: a gap too low to stand in still refuses standing.
- * With the option on (the default) Sable decides as before in the air, so a jump under a low
- * block still drops the player into a crawl. On the ground the same rule applies as with the
- * option off, plus the crawl entry ({@link TrainCrawlEntry}): while one is on, the upright poses
- * are refused so the player drops into a crawl. The server follows the crawl its client reports
- * until the player is upright again.</p>
+ * With the option on (the default) this has no say: Sable decides, as it always has.</p>
+ *
+ * <p>With the option on FIXED ({@link TrainCrawlMode#FIXED}, on trial) Sable still decides in the
+ * air, so a jump under a low block still drops the player into a crawl. On the ground the same
+ * rule applies as with the option off, plus the crawl entry ({@link TrainCrawlEntry}): while one
+ * is on, the upright poses are refused so the player drops into a crawl. The server follows the
+ * crawl its client reports until the player is upright again.</p>
  */
 public final class SubLevelPoseFit {
 
@@ -56,15 +58,15 @@ public final class SubLevelPoseFit {
     private static final double DEFLATE = 1.0E-7;
 
     /** The local player's own choice; client code keeps it current. Unset reads as on. */
-    private static volatile boolean localCrawlEnabled = true;
+    private static volatile TrainCrawlMode localCrawlMode = TrainCrawlMode.ON;
     /** Whether the local player's crawl entry is on; the client keeps it current. */
     private static volatile boolean localCrawlEntry = false;
 
     private SubLevelPoseFit() {}
 
     /** Called by the client whenever the local player's option is read or changed. */
-    public static void setLocalCrawlEnabled(boolean enabled) {
-        localCrawlEnabled = enabled;
+    public static void setLocalCrawlMode(TrainCrawlMode mode) {
+        localCrawlMode = mode == null ? TrainCrawlMode.ON : mode;
     }
 
     /** Called by the client each time the local player's crawl entry turns on or off. */
@@ -73,14 +75,15 @@ public final class SubLevelPoseFit {
     }
 
     /**
-     * Whether {@code pose} fits, or null to leave the answer to vanilla and Sable: the option is
-     * on for this player with no crawl entry running, or no train is within reach.
+     * Whether {@code pose} fits, or null to leave the answer to vanilla and Sable: the player's
+     * choice is ON, or no train is within reach, or (FIXED) Sable still decides this case.
      */
     @Nullable
     public static Boolean fits(Player player, Pose pose) {
-        if (!crawlEnabled(player)) return judge(player, pose);
+        TrainCrawlMode mode = modeOf(player);
+        if (mode == null || mode == TrainCrawlMode.ON) return null;
+        if (mode == TrainCrawlMode.OFF) return judge(player, pose);
         if (player instanceof ServerPlayer) return serverEntryFits(player, pose);
-        if (!player.isLocalPlayer()) return null;
         if (localCrawlEntry) return isUpright(pose) ? Boolean.FALSE : null;
         return groundedFits(player, pose);
     }
@@ -169,10 +172,12 @@ public final class SubLevelPoseFit {
         return true;
     }
 
-    private static boolean crawlEnabled(Player player) {
-        if (player instanceof ServerPlayer) return TrainCrawlMirror.isEnabled(player);
+    /** The choice that applies to {@code player} on this side, or null where this side does not pick their pose. */
+    @Nullable
+    private static TrainCrawlMode modeOf(Player player) {
+        if (player instanceof ServerPlayer) return TrainCrawlMirror.mode(player);
         // Other players on a client take their pose from the server.
-        return !player.isLocalPlayer() || localCrawlEnabled;
+        return player.isLocalPlayer() ? localCrawlMode : null;
     }
 
     /** Refused only when a block is in the way wherever the train was during the tick. */

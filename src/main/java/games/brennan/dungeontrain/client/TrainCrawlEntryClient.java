@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.TrainCrawlEntryPacket;
 import games.brennan.dungeontrain.ship.sable.SubLevelPoseFit;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlEntry;
+import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Pose;
@@ -53,6 +54,12 @@ public final class TrainCrawlEntryClient {
             return;
         }
         if (mc.isPaused()) return;
+        if (ClientDisplayConfig.getTrainCrawlMode() != TrainCrawlMode.FIXED) {
+            // ON and OFF behave as they always did: no entry, nothing reported.
+            report(false);
+            reset();
+            return;
+        }
         tick++;
         try {
             step(player);
@@ -122,7 +129,7 @@ public final class TrainCrawlEntryClient {
         boolean crawlFitsAhead = player.level().noCollision(player, crawlAhead)
                 && !SubLevelPoseFit.overlapsTrain(player.level(), crawlAhead, margin);
         boolean standingInside = SubLevelPoseFit.overlapsTrain(player.level(), standing, margin);
-        return new TrainCrawlEntry.Facts(ClientDisplayConfig.isTrainCrawlEnabled(), able,
+        return new TrainCrawlEntry.Facts(ClientDisplayConfig.getTrainCrawlMode() == TrainCrawlMode.FIXED, able,
                 player.input.hasForwardImpulse(), player.horizontalCollision, sinceSprint, moved,
                 standingBlockedAhead, crawlFitsAhead, standingInside);
     }
