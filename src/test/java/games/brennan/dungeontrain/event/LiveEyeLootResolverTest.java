@@ -4,6 +4,8 @@ import games.brennan.dungeontrain.event.LiveEyeLootResolver.Outcome;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,5 +77,29 @@ final class LiveEyeLootResolverTest {
         assertEquals(Outcome.LIVE_EYE, LiveEyeLootResolver.decide(true, false, false, false, false, false, 0.5f));
         assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, true, false, false, false, true, LOW),
             "one at a time still applies");
+    }
+
+    @Test
+    @DisplayName("someone live: +10% while TikTok is off, +5% for each other platform that is off")
+    void platformsOffRaiseTheChance() {
+        assertEquals(0.10f, LiveEyeLootResolver.liveKeepChance(Set.of()), 1e-5f);
+        assertEquals(0.20f, LiveEyeLootResolver.liveKeepChance(Set.of("tiktok")), 1e-5f);
+        assertEquals(0.15f, LiveEyeLootResolver.liveKeepChance(Set.of("twitch")), 1e-5f);
+        assertEquals(0.25f, LiveEyeLootResolver.liveKeepChance(Set.of("tiktok", "twitch")), 1e-5f);
+        assertEquals(0.45f, LiveEyeLootResolver.liveKeepChance(
+            Set.of("tiktok", "twitch", "youtube", "kick", "facebook", "instagram")), 1e-5f);
+    }
+
+    @Test
+    @DisplayName("the raised chance decides only while someone is live, and never beats a block")
+    void raisedChanceDecides() {
+        assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, false, false, true, false, false, 0.10f, 0.15f));
+        assertEquals(Outcome.LIVE_EYE, LiveEyeLootResolver.decide(true, false, false, true, false, false, 0.20f, 0.15f));
+        assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, false, false, true, false, false, 0.20f, 0.25f));
+        assertEquals(Outcome.LIVE_EYE, LiveEyeLootResolver.decide(true, false, false, false, false, false, 0.20f, HIGH));
+        assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, true, false, true, false, false, 0.45f, LOW), "holds one");
+        assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, false, true, true, false, false, 0.45f, LOW), "cooldown");
+        assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, false, false, true, true, false, 0.45f, LOW), "banned");
+        assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, false, false, true, false, true, 0.45f, 0.15f), "boosted spare");
     }
 }
