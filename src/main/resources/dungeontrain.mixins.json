@@ -52,6 +52,7 @@
     "VaultSharedDataMixin",
     "RecipeManagerDisableMixin",
     "PlayerFudgeSpawnMixin",
+    "PlayerSweepFriendMixin",
     "SignalGetterMuteMixin",
     "LivingEntitySprintFlyMixin",
     "TamableAnimalTameMixin",
