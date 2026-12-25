@@ -20982,6 +20982,9 @@
   "gui.dungeontrain.archive.firsts.you_hold": {
     "1": { "label": "how many of the listed firsts the player holds", "examples": ["2", "14"] }
   },
+  "gui.dungeontrain.archive.firsts.item_list": {
+    "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
+  },
   "gui.dungeontrain.archive.firsts.number_one": {
     "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
   },

@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.archivebot.archive.ArchiveNote;
 import games.brennan.dungeontrain.archivebot.archive.ArchiveProgram;
 import games.brennan.dungeontrain.archivebot.archive.ArchivePurpose;
 import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
+import games.brennan.dungeontrain.archivebot.archive.WorldFirsts;
 import games.brennan.dungeontrain.net.ArchiveBoardRequestPacket;
 import games.brennan.dungeontrain.net.ArchiveClosedPacket;
 import games.brennan.dungeontrain.net.ArchivePrintPacket;
@@ -46,6 +47,8 @@ public final class ArchiveBotScreen extends Screen {
     private int boardPage;
     /** The leaderboard opened from the grid (its first rows until the rest arrive); null on the grid. */
     private ArchiveState.Board openBoard;
+    private ArchiveState.Board parentBoard;
+    private int parentPage;
     private int rowPage;
     private int readsPage;
     private int resetPage;
@@ -106,12 +109,22 @@ public final class ArchiveBotScreen extends Screen {
     /** Every row of the opened board; ignored if the player has left it. */
     void acceptBoard(ArchiveState.Board board) {
         if (openBoard != null && openBoard.id().equals(board.id())) openBoard = board;
+        if (parentBoard != null && parentBoard.id().equals(board.id())) parentBoard = board;
     }
 
     private void openBoard(ArchiveState.Board board) {
+        // An item's list opens from the items board, and Back returns there.
+        parentBoard = openBoard != null && WorldFirsts.isItemBoard(board.id()) ? openBoard : null;
+        parentPage = parentBoard == null ? 0 : rowPage;
         openBoard = board;
         rowPage = 0;
         PacketDistributor.sendToServer(new ArchiveBoardRequestPacket(entityId, board.id()));
+    }
+
+    private void leaveBoard() {
+        openBoard = parentBoard;
+        rowPage = parentBoard == null ? 0 : parentPage;
+        parentBoard = null;
     }
 
     /** Turn {@code by} pages on the grid or the opened board, wrapping round. */
@@ -137,6 +150,7 @@ public final class ArchiveBotScreen extends Screen {
         program = p;
         boardPage = 0;
         openBoard = null;
+        parentBoard = null;
         readsPage = 0;
         leaveReset();
         page = ArchiveLadder.state(p, unlocked()) == ArchiveLadder.State.OPEN ? Page.PROGRAM : Page.DENIED;
@@ -260,7 +274,7 @@ public final class ArchiveBotScreen extends Screen {
             case MY_STATS -> ArchiveViews.stats(c, x, y, w, h, state.lifetime());
             case LEADERBOARDS -> {
                 if (openBoard == null) ArchiveBoardViews.grid(c, x, y, w, h, state.boards(), boardPage, this::turnBoards, this::openBoard);
-                else ArchiveBoardViews.list(c, x, y, w, h, openBoard, rowPage, this::turnBoards, () -> openBoard = null);
+                else ArchiveBoardViews.list(c, x, y, w, h, openBoard, rowPage, this::turnBoards, this::leaveBoard, this::openBoard);
             }
             case MY_READS -> ArchiveViews.reads(c, x, y, w, h, state, readsPage, this::print);
             case RESET_PERKS -> {
