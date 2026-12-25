@@ -52944,6 +52944,99 @@
       "released": true,
       "released_in": "v0.2824.0",
       "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "kid-mode-book-fix",
+      "version": "0.2825.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Kid mode book fix",
+      "summary": "Kid mode keeps to Kid safe books in more places.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2828.0",
+      "released_at": "2026-12-25T07:16:13Z"
+    },
+    {
+      "id": "multiplayer-host-away-world-pause",
+      "version": "0.2827.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer",
+        "ui"
+      ],
+      "title": "World pause when the host is away",
+      "summary": "When the host of a world opened to LAN is away for 5 minutes with other players online, the world pauses for everyone until the host is back. Chat keeps working while it is paused.",
+      "highlights": [
+        "The host gets a warning at 4 minutes.",
+        "Guests can keep chatting or disconnect."
+      ],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2828.0",
+      "released_at": "2026-12-25T07:16:13Z"
+    },
+    {
+      "id": "new-world-button-online-state",
+      "version": "0.2826.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "The main menu shows if you are online",
+      "summary": "The New World button turns green when the game is connected to Dungeon Train's online services. When it is not, the button reads Play Offline, and hovering it tells you why.",
+      "highlights": [
+        "Green New World button when you are connected",
+        "Play Offline or Reboard Offline when you are not",
+        "Hover to see the reason, such as no internet or internet permissions turned off"
+      ],
+      "pr": 3753,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2828.0",
+      "released_at": "2026-12-25T07:16:13Z"
+    },
+    {
+      "id": "totem-fix",
+      "version": "0.2828.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Totem fix",
+      "summary": "The totem in your hand is now more dependable.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2828.0",
+      "released_at": "2026-12-25T07:16:13Z"
+    },
+    {
+      "id": "train-crawl-fixed-choice",
+      "version": "0.2829.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train",
+        "ui"
+      ],
+      "title": "Train Crawl: try Fixed",
+      "summary": "Train Crawl has a third choice to try, Fixed. It does everything On does, and lets you crawl under low gaps in the train in more places.",
+      "highlights": [
+        "Start sprinting right beside a low gap to crawl under it from any side",
+        "Works on the train and off it",
+        "On is still the default. Find it in the Dungeon Train options, under General"
+      ],
+      "pr": 3754,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2830.0",
+      "released_at": "2026-12-25T09:36:33Z"
     }
   ]
 }
