@@ -1,6 +1,6 @@
 {
   "id": "train-block-sweep-edge-only",
-  "version": "0.2809.0",
+  "version": "0.2812.0",
   "type": "perf",
   "tags": [
     "performance",
