@@ -57,8 +57,10 @@ public final class TributeVisitRecordStore {
      * never get ahead of this one. Atomic, so a crash mid-write leaves the record before it.
      */
     boolean write(TributeVisitRecord record) {
-        if (!TributeRoomKeys.isKey(record.key())) return false;
-        Path file = file(record.player(), record.key());
+        return TributeRoomKeys.isKey(record.key()) && write(file(record.player(), record.key()), record);
+    }
+
+    private static boolean write(Path file, TributeVisitRecord record) {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.createDirectories(file.getParent());
@@ -145,6 +147,17 @@ public final class TributeVisitRecordStore {
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] tribute visit: could not move {} aside: {}", file, e.toString());
         }
+    }
+
+    /**
+     * Keep the room of a whole visit's {@code record} on its own: the rest of it is put back, and the room can't
+     * be. Under the visit's own id, so a restore that is run again keeps it once. False when it could not be kept.
+     */
+    boolean keepRoomAside(TributeVisitRecord record, String why) {
+        Path to = dir().resolve(record.player() + "." + record.key() + "." + record.id() + UNUSED);
+        boolean kept = write(to, TributeVisitRecord.roomOnly(record.player(), record.key(), record.room()));
+        if (kept) LOGGER.warn("[DungeonTrain] tribute visit: the room of {} is not put back ({}); kept as {}", record.id(), why, to.getFileName());
+        return kept;
     }
 
     /**

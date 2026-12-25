@@ -1,0 +1,15 @@
+{
+  "id": "tribute-room-save-fix-sizes",
+  "version": "0.2847.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Tribute room save fix",
+  "summary": "Your tribute room is kept in more worlds.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
