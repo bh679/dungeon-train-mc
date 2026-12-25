@@ -2,6 +2,9 @@ package games.brennan.dungeontrain.block.engine;
 
 import games.brennan.dungeontrain.registry.ModMenuTypes;
 import games.brennan.dungeontrain.train.engine.DriftEngine;
+import games.brennan.ediblebackpacks.menu.BackpackSlotAppender;
+import games.brennan.ediblebackpacks.menu.WorkstationQuickMove;
+import games.brennan.ediblebackpacks.mixin.AbstractContainerMenuAccessor;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -18,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * banked coal and the whole carriage's coal (every engine in it) synced as menu data, so the gauge and
  * the "more worlds" line read them without a packet of their own. The input takes coal or charcoal only, up to what the banked coal leaves of
  * {@link DriftEngine#MAX_COAL}, and gives it back on request. The screen draws the faded coal an empty input shows.
+ * Edible Backpacks' slots come last, as at a furnace; it draws their panels on any menu that has them.
  *
  * <p>The drifting carriage the engine stands in rides the open-screen packet ({@link #writeExtra} /
  * {@link #fromNetwork}): whether there is one, and its name id; then who placed the engine, and whether
@@ -34,6 +38,8 @@ public class EngineMenu extends AbstractContainerMenu {
     public static final int MAX_NAME_LENGTH = 16;
     /** Where the coal slot sits on the screen texture. */
     public static final int COAL_X = 13, COAL_Y = 20 + CARRIAGE_LINE_H;
+    /** Slot numbers: the coal slot, then the player's 27 + 9 ({@code [INV_START, INV_END)}), then the backpack. */
+    static final int COAL = 0, INV_START = 1, INV_END = 37;
 
     private final Container engine;
     private final ContainerData data;
@@ -107,6 +113,7 @@ public class EngineMenu extends AbstractContainerMenu {
             }
         }
         for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 142 + CARRIAGE_LINE_H));
+        BackpackSlotAppender.append((AbstractContainerMenuAccessor) this, inventory.player);
         addDataSlots(data);
     }
 
@@ -159,24 +166,50 @@ public class EngineMenu extends AbstractContainerMenu {
         return Math.max(data.get(1), coal());
     }
 
+    /**
+     * Coal goes into the engine from the inventory or the backpack, and what the engine has no room for stays
+     * where it was. Everything else moves as at a furnace: the backpack into the inventory, and whatever the
+     * inventory can't take into the backpack.
+     */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
+        // Empty ends vanilla's quick-move loop, which would otherwise come back and move the rest elsewhere.
+        if (index != COAL && fuelEngine(slot)) return ItemStack.EMPTY;
+        ItemStack moved = index == COAL
+                ? takeCoal(slot)
+                : WorkstationQuickMove.fromBackpack(slots, this::moveItemStackTo, index, INV_START, INV_END, null);
+        if (moved != null && !moved.isEmpty()) return moved;
+        ItemStack overflow = WorkstationQuickMove.overflowIntoBackpack(slots, this::moveItemStackTo, index, -1, INV_END);
+        return overflow == null ? ItemStack.EMPTY : overflow;
+    }
+
+    /** Puts what fits of {@code slot}'s coal into the engine; whether any went in. */
+    private boolean fuelEngine(Slot slot) {
+        ItemStack stack = slot.getItem();
+        if (!EngineBlockEntity.isFuel(stack)) return false;
+        int before = stack.getCount();
+        moveItemStackTo(stack, COAL, COAL + 1, false);
+        if (stack.getCount() == before) return false;
+        settle(slot, stack);
+        return true;
+    }
+
+    /** Takes the engine's coal back into the inventory; what was there, or empty when nothing moved. */
+    private ItemStack takeCoal(Slot slot) {
         ItemStack stack = slot.getItem();
         ItemStack before = stack.copy();
-        if (index == 0) {
-            if (!moveItemStackTo(stack, 1, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (EngineBlockEntity.isFuel(stack)) {
-            if (!moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
-        } else {
-            return ItemStack.EMPTY;
-        }
+        moveItemStackTo(stack, INV_START, INV_END, true);
         // Nothing actually moved: say so, or vanilla's quick-move loop calls us again forever.
         if (stack.getCount() == before.getCount()) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
-        else slot.setChanged();
+        settle(slot, stack);
         return before;
+    }
+
+    private static void settle(Slot slot, ItemStack left) {
+        if (left.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
     }
 
     @Override
