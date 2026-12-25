@@ -844,15 +844,15 @@
       "mod_ids": [
         "dungeontotems"
       ],
-      "sha1": "0f2d49adee3227dd5e0a47463b3af47c1a87e6e1",
+      "sha1": "da879c4ebd573722f65cf0c24a507c2d799550ac",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1800270,
-      "file_id": 10547235,
+      "file_id": 10592331,
       "required": true,
       "dependency_type": "required",
-      "version": "0.38.0",
+      "version": "0.39.0",
       "gradle_property": "dungeontotems_min_version",
       "curseforge_only": true
     },

@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.client.moty.ModOfTheYear;
 import games.brennan.dungeontrain.client.PetProtectionSyncClient;
 import games.brennan.dungeontrain.client.TrainCrawlSyncClient;
 import games.brennan.dungeontrain.client.FramerateThrottle;
+import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import net.minecraft.world.Difficulty;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
@@ -354,6 +355,7 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue PROTECT_OWN_PETS;
     /** Low blocks on the train may drop this player into a crawl. See {@code SubLevelPoseFit}. */
     public static final ModConfigSpec.BooleanValue TRAIN_CRAWL;
+    public static final ModConfigSpec.BooleanValue TRAIN_CRAWL_FIXED;
     /** Whether other players may meet this player's tribute rooms, and what the relay was last told ({@code TributeRoomShareClient}). */
     public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARED;
     public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARE_TOLD;
@@ -566,6 +568,7 @@ public final class ClientDisplayConfig {
         BOOK_COPY_BUTTON = pair.getLeft().bookCopyButton;
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
         TRAIN_CRAWL = pair.getLeft().trainCrawl;
+        TRAIN_CRAWL_FIXED = pair.getLeft().trainCrawlFixed;
         TRIBUTE_ROOM_SHARED = pair.getLeft().tributeRoomShared;
         TRIBUTE_ROOM_SHARE_TOLD = pair.getLeft().tributeRoomShareTold;
         TRIBUTE_ROOM_SHARE_TOLD_BY = pair.getLeft().tributeRoomShareToldBy;
@@ -1096,6 +1099,11 @@ public final class ClientDisplayConfig {
                 .comment("On the train, jumping under a low ceiling or running at a low block can drop you into a crawl.",
                          "Turn it off to stay standing whenever you fit. Toggle in-game via Options > Dungeon Train > General. On by default.")
                 .define("trainCrawl", true);
+        ModConfigSpec.BooleanValue trainCrawlFixed = b
+                .comment("The Train Crawl setting's third choice, FIXED, on trial: with trainCrawl on, starting a sprint",
+                         "right beside a low gap in the train also crawls under it, from any side. Pick it in-game by clicking the",
+                         "Train Crawl setting until it reads FIXED. Off by default.")
+                .define("trainCrawlFixed", false);
         b.pop();
 
         b.push("tributeRoom");
@@ -1267,7 +1275,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, trainCrawlFixed, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1818,17 +1826,27 @@ public final class ClientDisplayConfig {
     }
 
     /**
-     * May low blocks on the train drop this player into a crawl? On by default; off keeps them
-     * standing whenever they fit. Mirrored to the server by {@link TrainCrawlSyncClient}. Unloaded
-     * reads as on, matching the server's default.
+     * May low blocks on the train drop this player into a crawl? True for {@link TrainCrawlMode#ON}
+     * and {@link TrainCrawlMode#FIXED}; off keeps them standing whenever they fit.
      */
     public static boolean isTrainCrawlEnabled() {
-        return !isLoaded() || TRAIN_CRAWL.get();
+        return getTrainCrawlMode().crawls();
     }
 
-    public static void setTrainCrawl(boolean value) {
-        if (!isLoaded()) return;
-        TRAIN_CRAWL.set(value);
+    /**
+     * This player's Train Crawl choice. ON by default. Saved as two switches so a choice made
+     * before FIXED existed still reads as it was. Mirrored to the server by
+     * {@link TrainCrawlSyncClient}. Unloaded reads as ON, matching the server's default.
+     */
+    public static TrainCrawlMode getTrainCrawlMode() {
+        if (!isLoaded()) return TrainCrawlMode.ON;
+        return TrainCrawlMode.of(TRAIN_CRAWL.get(), TRAIN_CRAWL_FIXED.get());
+    }
+
+    public static void setTrainCrawlMode(TrainCrawlMode mode) {
+        if (!isLoaded() || mode == null) return;
+        TRAIN_CRAWL.set(mode.crawls());
+        TRAIN_CRAWL_FIXED.set(mode == TrainCrawlMode.FIXED);
         TRAIN_CRAWL.save();
         TrainCrawlSyncClient.syncNow();
     }
@@ -3012,6 +3030,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue bookCopyButton,
             ModConfigSpec.BooleanValue protectOwnPets,
             ModConfigSpec.BooleanValue trainCrawl,
+            ModConfigSpec.BooleanValue trainCrawlFixed,
             ModConfigSpec.BooleanValue tributeRoomShared,
             ModConfigSpec.BooleanValue tributeRoomShareTold,
             ModConfigSpec.ConfigValue<List<? extends String>> tributeRoomShareToldBy,
