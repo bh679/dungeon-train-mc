@@ -99,6 +99,9 @@ final class AfkAutoPauseTest {
         assertTrue(AfkAutoPause.isForced(true, false));
         assertFalse(AfkAutoPause.isForced(true, true));
         assertFalse(AfkAutoPause.isForced(false, false));
+        assertTrue(AfkAutoPause.worldPauses(true, false), "the player's own world, not shared");
+        assertFalse(AfkAutoPause.worldPauses(true, true), "open to LAN: it runs behind every menu");
+        assertFalse(AfkAutoPause.worldPauses(false, false), "a remote server");
     }
 
     @Test

@@ -84,6 +84,9 @@ public final class WorldInfoReporter {
      * until it is. No-op when disabled, when the server/player can't be resolved, or on any error.
      * Called on the server thread while Discord Presence assembles the join message.
      */
+    /** Join reports built before the player's internet answer was known, by player. */
+    private static final java.util.Map<UUID, String> AWAITING_CONSENT = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static void report(UUID playerId, String playerName) {
         try {
             if (!DungeonTrainConfig.isWorldInfoToRelay()) {
@@ -115,10 +118,18 @@ public final class WorldInfoReporter {
         if (name != null) send(player.server, player, name);
     }
 
+    /** The client's internet answer arrived as yes: send the join report that was waiting on it. */
+    public static void onConsent(ServerPlayer player) {
+        String name = AWAITING_CONSENT.remove(player.getUUID());
+        if (name != null) send(player.server, player, name);
+    }
+
     /** The player is leaving: send a report still waiting. Call before their content mode is forgotten. */
     public static void onLeave(ServerPlayer player) {
         String name = PENDING.left(player.getUUID());
         if (name != null) send(player.server, player, name);
+        // Whatever still waits on an answer that never came goes with them.
+        AWAITING_CONSENT.remove(player.getUUID());
     }
 
     @SubscribeEvent
@@ -133,11 +144,18 @@ public final class WorldInfoReporter {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         PENDING.clear();
+        AWAITING_CONSENT.clear();
     }
 
     /** Build and queue the record as things stand now. No-throw. */
     private static void send(MinecraftServer server, ServerPlayer player, String playerName) {
         try {
+            // The join comes before the client's internet answer: held until the consent sync says yes.
+            if (!games.brennan.dungeontrain.event.UploadConsent.allowed(player)) {
+                AWAITING_CONSENT.put(player.getUUID(), playerName);
+                return;
+            }
+            AWAITING_CONSENT.remove(player.getUUID());
             var overworld = server.overworld();
             DungeonTrainWorldData data = DungeonTrainWorldData.get(overworld);
             var cfg = data.getGenerationConfig();

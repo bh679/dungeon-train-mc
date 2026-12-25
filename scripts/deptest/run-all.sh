@@ -5,54 +5,155 @@
 #   ./gradlew build               # the jar under test
 #   scripts/deptest/run-all.sh
 #
-# Expected results are tabulated in README.md — a deviation is a regression, not a puzzle.
+# Each case carries its expected result (README.md says why); the summary at the end lists every
+# case that did not match. Exit code: 0 = none failed, 1 = at least one did.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+
+prop() { grep "^$1=" "$REPO/gradle.properties" | head -1 | cut -d= -f2-; }
+
+PASSED=0
+SKIPPED=()
+FAILED=()
+LOG_CHECKS=""
+
+# log_checks <regex> ... — what the next case's log must have (`!` in front: must not have).
+log_checks() { LOG_CHECKS="$(printf '%s\n' "$@")"; }
+
+# run <name> <expected result, see run-case.sh> <mod-key> ...
+run() {
+  local name="$1" expect="$2"; shift 2
+  if EXPECT="$expect" EXPECT_LOG="$LOG_CHECKS" "$HERE/run-case.sh" "$name" "$@"; then
+    PASSED=$((PASSED + 1))
+  else
+    FAILED+=("$name")
+  fi
+  LOG_CHECKS=""
+}
+
+# skip <name> <reason>
+skip() {
+  echo "=== CASE: $1 ==="
+  echo "  SKIPPED: $2"
+  echo
+  SKIPPED+=("$1")
+  LOG_CHECKS=""
+}
+
+# Prints the totals and ends the script.
+summary() {
+  echo "=== SUMMARY: $PASSED passed, ${#SKIPPED[@]} skipped, ${#FAILED[@]} failed ==="
+  local name
+  # The ${x[@]+...} form is for macOS's bash 3.2, where `set -u` rejects an empty array.
+  for name in ${SKIPPED[@]+"${SKIPPED[@]}"}; do echo "  skipped: $name"; done
+  for name in ${FAILED[@]+"${FAILED[@]}"}; do echo "  FAILED:  $name"; done
+  [ "${#FAILED[@]}" -eq 0 ]
+  exit
+}
+
+# Log lines the README promises.
+PATHS_OFF='\[SableMobPaths\] off'
+PATHS_ACTIVE='\[SableMobPaths\] active'
+SAFETY_CHECK='\[MC Java Safety Check\] CVE-2026-114938'
+# Loaded mods are listed as `Stream Detect 0.1.1 (streamdetect)`.
+NO_DETECTORS='![0-9] \((streamdetect|dpibypassdetect)\)'
+# Every jarJar'd mod Case A also has in mods/: its nested copy must step aside.
+NESTED_SKIPPED=()
+for id in keeptrim dungeonbackup sable_fence_trapdoor_fix streamdetect dtmodverify mcjavasafetycheck \
+          dpibypassdetect pigmanvillagers lostcityterrainfit ediblebackpacks discordpresence dungeontotems; do
+  NESTED_SKIPPED+=("passed in as source: $id\\.")
+done
 
 # Positive control first: if A fails, every later "failed" result is meaningless.
-"$HERE/run-case.sh" "A - full set (positive control)"                  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp bt blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "B - missing AIN only"                             dt sable ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "C - missing all five siblings (upgrade path)"      dt sable fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "D - PlayerMob above floor (cascade tolerance)"    dt sable ain ais pmob-new ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "E - PlayerMob below floor"                        dt sable ain ais pmob-old ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "F - missing Sable (exact-pin control)"            dt ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+log_checks "$PATHS_OFF" "$SAFETY_CHECK" "${NESTED_SKIPPED[@]}"
+run "A - full set (positive control)" "start" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp bt blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+if [ "${#FAILED[@]}" -gt 0 ]; then
+  echo "Case A is the positive control: until it passes, no other result means anything. Stopping."
+  summary
+fi
+run "B - missing AIN only" "refuse adventureitemnames" \
+  dt sable ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "C - missing all five siblings (upgrade path)" "refuse adventureitemnames adventureitemstats enderchestpersistence playermob tradeeverything" \
+  dt sable fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+log_checks "$PATHS_OFF"
+if [ "$(prop playermob_version)" = "$(prop playermob_min_version)" ]; then
+  skip "D - PlayerMob above floor (cascade tolerance)" "playermob_version is the minimum itself ($(prop playermob_min_version)), so there is no newer build to try"
+else
+  run "D - PlayerMob above floor (cascade tolerance)" "start" \
+    dt sable ain ais pmob-new ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+fi
+run "E - PlayerMob below floor" "refuse playermob=0.50.0" \
+  dt sable ain ais pmob-old ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "F - missing Sable (exact-pin control)" "refuse sable" \
+  dt ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 # Hybrid siblings (Keep Trim, Dungeon Backup, Sable Fence & Trapdoor Fix) are jarJar'd AND CurseForge
 # Includes. A above = CurseForge-app layout (top-level copies present, nested ones skipped);
 # G = Modrinth / manual layout (nested copies only).
-"$HERE/run-case.sh" "G - hybrid siblings nested only (Modrinth path)"  dt sable ain ais pmob ecp te fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "H - missing Fast Paintings + Moonlight"           dt sable ain ais pmob ecp te kt db sff bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "I - missing BetterNether (libraries present)"      dt sable ain ais pmob ecp te kt db sff fp moon bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "J - missing BetterEnd (libraries present)"        dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "K - missing WWOO + Biomes O' Plenty (libraries present)" dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be cristel tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+log_checks "$PATHS_OFF"
+run "G - hybrid siblings nested only (Modrinth path)" "start" \
+  dt sable ain ais pmob ecp te fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "H - missing Fast Paintings + Moonlight" "refuse fastpaintings moonlight" \
+  dt sable ain ais pmob ecp te kt db sff bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "I - missing BetterNether (libraries present)" "refuse betternether" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "J - missing BetterEnd (libraries present)" "refuse betterend" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "K - missing WWOO + Biomes O' Plenty (libraries present)" "refuse biomesoplenty wwoo" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be cristel tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 # Sable Pathfinder is Modrinth-only: required there, `optional` in mods.toml so the CurseForge
 # layout (no Sable Pathfinder) must still boot. A/D/G carry it, so its mixins apply on a real server.
-"$HERE/run-case.sh" "L - no Sable Pathfinder (CurseForge path)"       dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+log_checks "$PATHS_ACTIVE"
+run "L - no Sable Pathfinder (CurseForge path)" "start" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 # VanillaBackport (+ Platform) is required on both sides for the Nether-exit sulfur caves.
-"$HERE/run-case.sh" "M - missing VanillaBackport (Platform present)"   dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "M - missing VanillaBackport (Platform present)" "refuse vanillabackport" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 # Big Lost City is required with a `[x,)` floor; N is the only case without `blc`.
-"$HERE/run-case.sh" "N - missing Big Lost City"                        dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "N - missing Big Lost City" "refuse big_lost_city" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 # What Are They Up To + CoroUtil are modpack companions (on by default), needed on client AND
 # server. O = a server that runs the pack's set; P = WATUT without its library.
-"$HERE/run-case.sh" "O - modpack companions WATUT + CoroUtil"          dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf sp blc vb pf dd ppro exp expp vista watut coro lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "P - WATUT without CoroUtil"                       dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista watut lm co gl rlib rcfg rag ragp al
+log_checks "$SAFETY_CHECK"
+run "O - modpack companions WATUT + CoroUtil" "start" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf sp blc vb pf dd ppro exp expp vista watut coro lm co gl rlib rcfg rag ragp al
+run "P - WATUT without CoroUtil" "refuse coroutil" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro exp expp vista watut lm co gl rlib rcfg rag ragp al
 # Exposure and its Polaroid add-on are required with `[x,)` floors; Q is the only case without them.
-"$HERE/run-case.sh" "Q - missing Exposure + Polaroid"                  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro vista lm co gl rlib rcfg rag ragp al
+run "Q - missing Exposure + Polaroid" "refuse exposure exposure_polaroid" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf dd ppro vista lm co gl rlib rcfg rag ragp al
 # TerraBlender has a `[x,)` floor of DT's own (DT compiles against it and mixes into it); R is the only case without it.
-"$HERE/run-case.sh" "R - missing TerraBlender"                         dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+run "R - missing TerraBlender" "refuse terrablender" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop glitch blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 # The CurseForge-only jar leaves Stream Detect + DPI Bypass Detect out of jarJar (both stay `optional`).
 # S = the CurseForge-app layout (L's set, top-level sd/dbd); T = a manual CurseForge download without them.
-"$HERE/run-case.sh" "S - CurseForge jar, CurseForge-app layout"        dtcf sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
-"$HERE/run-case.sh" "T - CurseForge jar without Stream/DPI Detect"     dtcf sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch dmv jsc pv lctf eb dp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+log_checks "$SAFETY_CHECK"
+run "S - CurseForge jar, CurseForge-app layout" "start" \
+  dtcf sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+log_checks "$NO_DETECTORS"
+run "T - CurseForge jar without Stream/DPI Detect" "start" \
+  dtcf sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch dmv jsc pv lctf eb dp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 # Deeper Darker is required with a `[x,)` floor (the Deeper Dark pass copies its Otherside); U is the only case without it.
-"$HERE/run-case.sh" "U - missing Deeper Darker"                        dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf exp expp vista lm co gl rlib rcfg rag ragp al
+run "U - missing Deeper Darker" "refuse deeperdarker" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch blc vb pf ppro exp expp vista lm co gl rlib rcfg rag ragp al
 # Luminous Monsters is required with a `[x,)` floor (its mobs are natural spawns); V is the only case without it.
-"$HERE/run-case.sh" "V - missing Luminous Monsters"                    dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista co gl rlib rcfg rag ragp al
+run "V - missing Luminous Monsters" "refuse luminous_monsters" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista co gl rlib rcfg rag ragp al
 # Creeper Overhaul is required with a `[x,)` floor (its creepers stand in carriages); W is the only case without it
 # (its three libraries stay, so the failure names `creeperoverhaul` alone).
-"$HERE/run-case.sh" "W - missing Creeper Overhaul"                      dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista lm gl rlib rcfg rag ragp al
+run "W - missing Creeper Overhaul" "refuse creeperoverhaul" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista lm gl rlib rcfg rag ragp al
 # Sable: Ragdolls is required with a `[x,)` floor (the body a player leaves where they died); its Patch
 # needs it, so both go. X is the only case without them.
-"$HERE/run-case.sh" "X - missing Sable: Ragdolls"                        dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg al
+run "X - missing Sable: Ragdolls" "refuse sable_player_ragdoll" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg al
 # Async Locator Refined is required with a `[x,)` floor (structure searches off the server thread); Y is the only
 # case without it.
-"$HERE/run-case.sh" "Y - missing Async Locator Refined"                  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp bt blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp
+run "Y - missing Async Locator Refined" "refuse asynclocator" \
+  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp bt blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp
+# Trade Everything's floor was raised to 0.19.0; Z proves the build before it is refused.
+run "Z - Trade Everything below floor" "refuse tradeeverything=0.18.0" \
+  dt sable ain ais pmob ecp te-old kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp bt blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
+
+summary

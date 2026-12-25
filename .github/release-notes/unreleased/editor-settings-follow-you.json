@@ -1,0 +1,22 @@
+{
+  "id": "editor-settings-follow-you",
+  "version": "0.2824.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor",
+    "ui"
+  ],
+  "title": "Editor settings follow you",
+  "summary": "The Train Editor now remembers your Settings. Turn Editor Menus off, or change Frame, Redstone and the rest, and every new editor world starts the way you left it.",
+  "highlights": [
+    "Editor Menus stays on the mode you picked, even after restarting the game",
+    "Frame, Mirror, Redstone, TNT, Fluid Flow, Observers, Auto Fly, Mobs and Place by Weight carry into each new editor world you make",
+    "On someone else's server only your own choices come with you; the shared ones stay as that server has them"
+  ],
+  "pr": 3750,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

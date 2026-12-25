@@ -231,8 +231,8 @@ public final class RunStatsEvents {
         RunPosition pos = screenedPosition(player, run);
         // Every death counts as a game played, Free Play included — unlike the lifetime counters
         // below, this one answers "how much has this player played", not "how did they score". A perks
-        // test world is kept apart from all of it.
-        if (!PerksGate.isTestWorld()) GlobalPlayerStats.addGames(id, 1L);
+        // test world or a Server Test world is kept apart from all of it.
+        if (!games.brennan.dungeontrain.cheat.OffRecordWorld.isApart()) GlobalPlayerStats.addGames(id, 1L);
         long lifeDeaths;
         long lifeDisplacement;
         if (cheated) {

@@ -47,7 +47,14 @@ public record NetworkConsentSyncPacket(boolean granted) implements CustomPacketP
     public static void handle(NetworkConsentSyncPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
+            boolean wasGranted = NetworkConsentMirror.isGranted(player);
             NetworkConsentMirror.set(player, packet.granted());
+            // Login ran before this answer was known, so what it held back for it goes now, once.
+            if (packet.granted() && !wasGranted) {
+                games.brennan.dungeontrain.discord.WorldInfoReporter.onConsent(player);
+                games.brennan.dungeontrain.advancement.AdvancementVouch.onLogin(player);
+                games.brennan.dungeontrain.advancement.KeptAdvancements.recoverOnLogin(player);
+            }
             games.brennan.dungeontrain.backup.RoomBackupEvents.onConsent(player, packet.granted());
             // Consent is what lets their own shelf be asked for, so warm it now: the first author
             // room planned near them can then be fitted to their own count rather than guessed.

@@ -15,12 +15,12 @@ public final class ProfileKey {
 
     /** The profile key for {@code player} right now: {@link PerksGate#TEST_PROFILE} in a test world, else the difficulty. */
     public static String current(ServerPlayer player) {
-        return of(PerksGate.isTestWorld(), DifficultyPartition.keyFor(player.level()));
+        return of(games.brennan.dungeontrain.cheat.OffRecordWorld.profile(), DifficultyPartition.keyFor(player.level()));
     }
 
     /** {@link #current} without a player, for tests. */
-    static String of(boolean testWorld, String difficultyKey) {
-        return testWorld ? PerksGate.TEST_PROFILE : difficultyKey;
+    static String of(String heldProfile, String difficultyKey) {
+        return heldProfile != null ? heldProfile : difficultyKey;
     }
 
     /**
@@ -28,6 +28,6 @@ public final class ProfileKey {
      * live one, whatever the config); otherwise per the {@code difficultyIsolatedStash} config.
      */
     public static boolean isolated() {
-        return PerksGate.isTestWorld() || DungeonTrainConfig.getDifficultyIsolatedStash();
+        return games.brennan.dungeontrain.cheat.OffRecordWorld.isApart() || DungeonTrainConfig.getDifficultyIsolatedStash();
     }
 }

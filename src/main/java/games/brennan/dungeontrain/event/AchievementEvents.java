@@ -1062,6 +1062,9 @@ public final class AchievementEvents {
         // list (GlobalBiomeProgress) is kept for good and is not touched here.
         player.getData(ModDataAttachments.PLAYER_BIOME_PROGRESS.get()).clear();
         player.getData(ModDataAttachments.AFK_LIFE_STATS.get()).clear();
+        // A new life is solo until someone else is on the world again (SharedLifeEvents sets it back
+        // within a second where they are, and on a dedicated server).
+        player.removeData(ModDataAttachments.SHARED_LIFE.get());
         // Per-life container markers. Neither attachment is copyOnDeath, so the
         // respawn clone already starts clean — cleared explicitly for the same
         // defensive reason PlayerRunState is.

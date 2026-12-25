@@ -51,8 +51,8 @@ public final class DifficultyIsolationEvents {
         if (!DungeonTrainConfig.getDifficultyIsolatedStash()) {
             return;
         }
-        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
-            // Test mode is one profile whatever the difficulty (ProfileKey): nothing to swap — no
+        if (games.brennan.dungeontrain.cheat.OffRecordWorld.isApart()) {
+            // Test mode (and Server Test) is one profile whatever the difficulty (ProfileKey): nothing to swap — no
             // loadout, chest, advancements or perks, no loot clear, no messages.
             return;
         }

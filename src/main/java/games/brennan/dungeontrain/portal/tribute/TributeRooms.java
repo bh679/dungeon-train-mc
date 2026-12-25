@@ -40,4 +40,13 @@ public final class TributeRooms {
     public static Vec3i size(ServerLevel level, CarriageDims dims) {
         return PortalRoomTemplateStore.sizeOf(level, TEMPLATE, dims);
     }
+
+    /**
+     * Whether a saved room is that size in {@code overworld}'s world. One that is not is never stood: the
+     * visit starts from the default, and counts the file as no room at all.
+     */
+    public static java.util.function.Predicate<TributeRoomBlob> fits(ServerLevel overworld) {
+        Vec3i size = size(overworld, games.brennan.dungeontrain.world.DungeonTrainWorldData.get(overworld).dims());
+        return blob -> blob.matches(size);
+    }
 }

@@ -1,0 +1,16 @@
+{
+  "id": "live-eye-newest-wins",
+  "version": "0.2817.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Your newest Live Eye is the one you keep",
+  "summary": "Pick up another Live Eye and it replaces the one you had stored, unless you're wearing it.",
+  "highlights": [],
+  "date": "2026-12-24",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

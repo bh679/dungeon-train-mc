@@ -52,6 +52,11 @@ Output: `build/libs/dungeontrain-<version>.jar`
 ./gradlew runServer
 ```
 
+## Run a real dedicated server
+
+Server owners: see [docs/guides/server.md](docs/guides/server.md). Every release carries a server
+pack (`dungeontrain-server-pack.zip`) that installs the right mods at the right versions.
+
 ## Project conventions
 
 This repo uses the `bh679/claude-templates` Engineering Product workflow with three approval gates (plan → test → merge). See [`CLAUDE.md`](CLAUDE.md) for the full workflow.

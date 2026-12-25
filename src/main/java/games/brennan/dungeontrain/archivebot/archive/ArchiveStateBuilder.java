@@ -74,7 +74,9 @@ final class ArchiveStateBuilder {
         LeaderboardPool.noteWanted();
         // All of them now, rather than waiting on the one-at-a-time rotation; each is throttled to its TTL.
         for (LeaderboardCategory category : LeaderboardCategory.values()) LeaderboardPool.refresh(category);
-        return LeaderboardPool.populated().stream().map(c -> board(player, c, PREVIEW_ROWS)).toList();
+        List<ArchiveState.Board> out = new java.util.ArrayList<>(WorldFirstsBoards.all(player, PREVIEW_ROWS));
+        LeaderboardPool.populated().forEach(c -> out.add(board(player, c, PREVIEW_ROWS)));
+        return List.copyOf(out);
     }
 
     /**

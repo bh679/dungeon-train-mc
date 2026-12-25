@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.loot;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
-import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.editor.VaultRarity;
 import games.brennan.dungeontrain.net.relay.VaultFindClient;
@@ -86,7 +85,8 @@ public final class VaultFinds {
             // A plain vault's find only counts, its tridents excepted.
             CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put(TAG, claimTag(claim)));
         }
-        if (!DungeonTrainConfig.isWorldInfoToRelay()) return;   // the relay is what counts; no relay, no number
+        // The relay is what counts; no relay, or a player it may not hear about, no number.
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer finder) || !games.brennan.dungeontrain.event.UploadConsent.telemetry(finder)) return;
         if (RunIntegrity.isOffRecord(player)) return;            // Free Play finds are not feats
         MinecraftServer server = player.getServer();
         if (server == null) return;

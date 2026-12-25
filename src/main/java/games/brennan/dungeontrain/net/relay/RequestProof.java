@@ -82,8 +82,25 @@ public final class RequestProof {
     }
 
     /** The relay did not take {@code proof}: the next request proves again. Null does nothing. */
+    /**
+     * As {@link #obtain}, falling back to the server voucher {@code uuid}'s own game handed this server
+     * ({@link PlayerVouchers}) when this process cannot prove them itself: a guest on a LAN world, anyone
+     * on a dedicated server. Only for the routes the relay takes a voucher on ({@link RelayOutbox#VOUCHER_PATHS}
+     * and the hack outcomes).
+     */
+    public static CompletableFuture<OwnerProof> obtainOrVoucher(UUID uuid, String baseUrl) {
+        return obtain(uuid, baseUrl).thenApply(own -> own != null ? own : voucher(uuid, baseUrl));
+    }
+
+    private static OwnerProof voucher(UUID uuid, String baseUrl) {
+        OwnerProof held = PlayerVouchers.proof(uuid, baseUrl, System.currentTimeMillis());
+        return usable(held) ? held : null;
+    }
+
     static void refused(UUID uuid, String baseUrl, OwnerProof proof) {
         if (uuid == null || proof == null) return;
+        // A voucher is not this process's to renew: the player's game sends a fresh one by itself.
+        if (PlayerVouchers.isVoucher(proof.serverId())) return;
         source.refused(baseUrl, uuid, proof.serverId());
     }
 

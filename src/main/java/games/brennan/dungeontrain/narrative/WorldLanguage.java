@@ -127,6 +127,9 @@ public final class WorldLanguage {
      */
     public static ContentMode hostContentMode(MinecraftServer server) {
         if (server == null) return null;
+        // A dedicated server has no host: it is the mode its operator set, whoever is online, and the
+        // join handshake lets in only players in that mode (event/ServerProfiles).
+        if (server.isDedicatedServer()) return games.brennan.dungeontrain.event.ServerProfiles.mode(server);
         try {
             ServerPlayer host = resolveHost(server);
             return host == null ? null : ContentModeMirror.get(host);
