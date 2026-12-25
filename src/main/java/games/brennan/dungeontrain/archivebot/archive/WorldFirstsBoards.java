@@ -1,0 +1,77 @@
+package games.brennan.dungeontrain.archivebot.archive;
+
+import games.brennan.dungeontrain.advancement.FirstEverAdvancements;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** Feeds {@link WorldFirsts} from the server: which advancements can be a first, and which this player has. */
+final class WorldFirstsBoards {
+
+    private WorldFirstsBoards() {}
+
+    /** The three boards cut to {@code limit} rows each; none until the relay's record book has been read. */
+    static List<ArchiveState.Board> all(ServerPlayer player, int limit) {
+        WorldFirstsPool.refresh();
+        Optional<List<WorldFirsts.First>> firsts = WorldFirstsPool.firsts();
+        MinecraftServer server = player.getServer();
+        if (firsts.isEmpty() || server == null) return List.of();
+        List<WorldFirsts.Adv> all = eligible(server);
+        String viewer = WorldFirsts.normUuid(player.getUUID().toString());
+        List<ArchiveState.Board> out = new ArrayList<>(3);
+        out.add(WorldFirsts.players(all, firsts.get(), viewer, limit));
+        out.add(WorldFirsts.advancements(all, firsts.get(), earned(player, server), viewer, limit));
+        List<WorldFirsts.ItemFirst> items = WorldFirstsPool.items();
+        if (!items.isEmpty()) out.add(WorldFirsts.items(items, WorldFirstsBoards::itemLabel, viewer, limit));
+        return List.copyOf(out);
+    }
+
+    /** One of the three boards in full, for the opened list. */
+    static Optional<ArchiveState.Board> one(ServerPlayer player, String boardId) {
+        return all(player, ArchiveState.MAX_WIRE_ROWS).stream().filter(b -> b.id().equals(boardId)).findFirst();
+    }
+
+    /** Every advancement that takes part in "first passenger ever" and has something to show. */
+    static List<WorldFirsts.Adv> eligible(MinecraftServer server) {
+        List<WorldFirsts.Adv> out = new ArrayList<>();
+        for (AdvancementHolder holder : server.getAdvancements().getAllAdvancements()) {
+            DisplayInfo display = holder.value().display().orElse(null);
+            if (display == null || !FirstEverAdvancements.eligible(holder.id())) continue;
+            out.add(new WorldFirsts.Adv(holder.id().toString(), titleKey(display.getTitle()), display.isHidden()));
+        }
+        return List.copyOf(out);
+    }
+
+    private static Set<String> earned(ServerPlayer player, MinecraftServer server) {
+        Set<String> out = new HashSet<>();
+        for (AdvancementHolder holder : server.getAdvancements().getAllAdvancements()) {
+            if (!FirstEverAdvancements.eligible(holder.id())) continue;
+            if (player.getAdvancements().getOrStartProgress(holder).isDone()) out.add(holder.id().toString());
+        }
+        return out;
+    }
+
+    /** The translation key of a translated title, so each reader sees it in their own language; else its text. */
+    static String titleKey(Component title) {
+        return title.getContents() instanceof TranslatableContents t ? t.getKey() : title.getString();
+    }
+
+    /** The item's name key, or the raw id of an item this server does not have. */
+    static String itemLabel(String itemId) {
+        ResourceLocation id = ResourceLocation.tryParse(itemId);
+        return id == null ? itemId
+            : BuiltInRegistries.ITEM.getOptional(id).map(Item::getDescriptionId).orElse(itemId);
+    }
+}

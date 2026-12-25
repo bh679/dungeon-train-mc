@@ -54,7 +54,7 @@ public final class DeathInventoryReporter {
      */
     public static void report(ServerPlayer player) {
         try {
-            if (!DungeonTrainConfig.isWorldInfoToRelay()) {
+            if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) {
                 return;
             }
             String uuid = player.getUUID().toString().replace("-", "");

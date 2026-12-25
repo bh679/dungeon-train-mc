@@ -52625,6 +52625,160 @@
       "released": true,
       "released_in": "v0.2807.0",
       "released_at": "2026-12-24T20:33:26Z"
+    },
+    {
+      "id": "ground-cover-mixed-facing",
+      "version": "0.2809.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor",
+        "train"
+      ],
+      "title": "Ground cover faces mixed ways",
+      "summary": "Leaf litter, pink petals and wildflowers in carriage rooms now face different directions. In the editor, the R rotation setting turns them at random.",
+      "highlights": [],
+      "pr": 3740,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2815.0",
+      "released_at": "2026-12-25T02:35:56Z"
+    },
+    {
+      "id": "multiplayer-away-players",
+      "version": "0.2813.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer"
+      ],
+      "title": "Away players in multiplayer",
+      "summary": "In multiplayer, a player who is away for 5 minutes leaves the game, with a warning at 4 minutes. Your run is saved and you rejoin on the train.",
+      "highlights": [
+        "On a server or as a guest, you are disconnected and can rejoin straight away.",
+        "Alone on a world you opened to LAN, your run is saved as if you slept in a bed."
+      ],
+      "pr": 3742,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2815.0",
+      "released_at": "2026-12-25T02:35:56Z"
+    },
+    {
+      "id": "multiplayer-riding-together-fix",
+      "version": "0.2811.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "multiplayer",
+        "train"
+      ],
+      "title": "Multiplayer fix",
+      "summary": "Riding with friends: the train now takes everyone aboard into account, Kid mode players included, not only whoever is in front.",
+      "highlights": [],
+      "pr": 3738,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2815.0",
+      "released_at": "2026-12-25T02:35:56Z"
+    },
+    {
+      "id": "progress-follows-you",
+      "version": "0.2814.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer",
+        "advancements"
+      ],
+      "title": "Your advancements follow you",
+      "summary": "Advancements you earn in your own worlds now come with you when you join a server, a friend's world or play on another computer.",
+      "highlights": [
+        "They arrive about 30 seconds after you join, with a chat message saying how many were added",
+        "Needs the internet setting turned on"
+      ],
+      "pr": 3741,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2815.0",
+      "released_at": "2026-12-25T02:35:56Z"
+    },
+    {
+      "id": "rare-long-freeze-fix",
+      "version": "0.2810.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance"
+      ],
+      "title": "Lag fix",
+      "summary": "Fixed a rare long freeze.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2815.0",
+      "released_at": "2026-12-25T02:35:56Z"
+    },
+    {
+      "id": "train-block-sweep-edge-only",
+      "version": "0.2812.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "train"
+      ],
+      "title": "Lighter train on servers",
+      "summary": "The train does less work every tick, most of all on servers where players ride far apart.",
+      "highlights": [],
+      "pr": 3739,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2815.0",
+      "released_at": "2026-12-25T02:35:56Z"
+    },
+    {
+      "id": "train-crawl-option",
+      "version": "0.2808.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Train Crawl option",
+      "summary": "Low blocks on the train can drop you into a crawl. If you would rather stay on your feet, turn Train Crawl off in the Dungeon Train options.",
+      "highlights": [
+        "On by default, so nothing changes unless you switch it off",
+        "Tight gaps still make you crawl or crouch",
+        "Report it as a bug and the game points you to the setting"
+      ],
+      "pr": 3724,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2815.0",
+      "released_at": "2026-12-25T02:35:56Z"
+    },
+    {
+      "id": "old-places-look-their-age",
+      "version": "0.2815.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world"
+      ],
+      "title": "Some strange places look their age",
+      "summary": "A few of the stranger stretches of the journey now look the way they did in their own time. The train and its rooms look the same as ever.",
+      "highlights": [
+        "Needs internet access allowed: the game fetches what it needs from Mojang once.",
+        "The new look shows from the next time you start the game."
+      ],
+      "pr": 3743,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2815.0",
+      "released_at": "2026-12-25T02:35:56Z"
     }
   ]
 }

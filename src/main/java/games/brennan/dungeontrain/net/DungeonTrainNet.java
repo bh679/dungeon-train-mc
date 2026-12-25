@@ -56,6 +56,17 @@ public final class DungeonTrainNet {
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket.STREAM_CODEC,
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket::handle);
 
+        // The join handshake, before the world: what this server is, and the client's answer (net/join).
+        registrar.configurationToClient(games.brennan.dungeontrain.net.join.ServerProfilePacket.TYPE,
+                games.brennan.dungeontrain.net.join.ServerProfilePacket.STREAM_CODEC,
+                games.brennan.dungeontrain.net.join.ServerProfilePacket::handle);
+        registrar.configurationToServer(games.brennan.dungeontrain.net.join.JoinAnswerPacket.TYPE,
+                games.brennan.dungeontrain.net.join.JoinAnswerPacket.STREAM_CODEC,
+                games.brennan.dungeontrain.net.join.JoinAnswerPacket::handle);
+
+        // A player's server voucher for the relay, handed to a server that is not their own world.
+        registrar.playToServer(ServerVoucherPacket.TYPE, ServerVoucherPacket.STREAM_CODEC, ServerVoucherPacket::handle);
+
         // The broker's consignment window (trader/consign): market state down, presses up.
         registrar.playToClient(ConsignmentStatePacket.TYPE, ConsignmentStatePacket.STREAM_CODEC, ConsignmentStatePacket::handle);
         registrar.playToServer(ConsignmentActionPacket.TYPE, ConsignmentActionPacket.STREAM_CODEC, ConsignmentActionPacket::handle);

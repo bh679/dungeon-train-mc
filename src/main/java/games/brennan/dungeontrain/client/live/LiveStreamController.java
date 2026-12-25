@@ -563,7 +563,8 @@ public final class LiveStreamController {
             LiveFeedClientConfig.liveChat(), ClientDisplayConfig.isKidMode());
         // Off the record: Free Play or Test mode.
         boolean freePlay = mc.player != null
-            && (mc.player.hasEffect(ModMobEffects.FREE_PLAY) || mc.player.hasEffect(ModMobEffects.TEST_MODE));
+            && (mc.player.hasEffect(ModMobEffects.FREE_PLAY) || mc.player.hasEffect(ModMobEffects.TEST_MODE)
+                || mc.player.hasEffect(ModMobEffects.SERVER_TEST));
         LiveFeedClient.Life life = new LiveFeedClient.Life(LiveLife.current(), freePlay, VersionInfo.VERSION);
         CompletableFuture<Boolean> aac = LiveFeedClientConfig.streamAudio()
             ? FfmpegSupport.aacEncoder() : CompletableFuture.completedFuture(false);

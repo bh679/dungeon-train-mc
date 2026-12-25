@@ -64,6 +64,15 @@ final class TributeVisitRoom {
     }
 
     /**
+     * Whether a save made after {@code room} was recorded is what {@code saved} holds: the visit's own
+     * save landed after all, or a later one did. When {@link #restored} is empty and this is false, the
+     * room the record builds on is gone, and the record is all there is of the visit.
+     */
+    static boolean landed(CompoundTag room, Optional<TributeRoomBlob> saved) {
+        return saved.map(TributeRoomBlob::revision).orElse(0) > room.getInt(BASE);
+    }
+
+    /**
      * The room to save, given the one {@code saved} now; empty when there is nothing to do: the room was
      * saved after this record's base (the visit's own save landed), or the base it builds on is gone.
      */
