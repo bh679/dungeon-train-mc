@@ -1155,6 +1155,8 @@
   "chat.dungeontrain.restore.waiting": "Een paar van je voorwerpen wachten om hersteld te worden. Ze kunnen alleen aankomen in een run zonder cheats.",
   "chat.dungeontrain.restore.applied": "Je voorwerpen zijn hersteld.",
   "chat.dungeontrain.restore.progress": "Je voortgang is hersteld.",
+  "chat.dungeontrain.progress_follow.added.one": "%s vooruitgang toegevoegd uit je andere spellen.",
+  "chat.dungeontrain.progress_follow.added.other": "%s vooruitgangen toegevoegd uit je andere spellen.",
   "chat.dungeontrain.restore.applied_with_chest": "Je voorwerpen zijn hersteld. Wat je bij je had, zit in de kist \"Voor het herstel\".",
   "item.dungeontrain.player_album.name": "Album van %s",
   "item.dungeontrain.player_album.name_numbered": "Album van %1$s %2$s",

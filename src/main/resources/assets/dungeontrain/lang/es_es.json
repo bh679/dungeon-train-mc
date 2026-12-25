@@ -1155,6 +1155,8 @@
   "chat.dungeontrain.restore.waiting": "Algunos de tus objetos están esperando a ser restaurados. Solo pueden llegar en una partida sin trucos.",
   "chat.dungeontrain.restore.applied": "Tus objetos han sido restaurados.",
   "chat.dungeontrain.restore.progress": "Tu progreso ha sido restaurado.",
+  "chat.dungeontrain.progress_follow.added.one": "Se añadió %s progreso de tus otras partidas.",
+  "chat.dungeontrain.progress_follow.added.other": "Se añadieron %s progresos de tus otras partidas.",
   "chat.dungeontrain.restore.applied_with_chest": "Tus objetos han sido restaurados. Lo que llevabas está en el cofre «Antes de restaurar».",
   "item.dungeontrain.player_album.name": "Álbum de %s",
   "item.dungeontrain.player_album.name_numbered": "Álbum de %1$s %2$s",

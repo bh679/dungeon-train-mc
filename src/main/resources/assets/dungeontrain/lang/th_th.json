@@ -1119,6 +1119,7 @@
   "chat.dungeontrain.restore.waiting": "มีไอเท็มบางส่วนของคุณรอการกู้คืนอยู่ ไอเท็มจะมาถึงได้เฉพาะในรอบที่ไม่มีการโกงเท่านั้น",
   "chat.dungeontrain.restore.applied": "กู้คืนไอเท็มของคุณแล้ว",
   "chat.dungeontrain.restore.progress": "กู้คืนความคืบหน้าของคุณแล้ว",
+  "chat.dungeontrain.progress_follow.added.other": "เพิ่มความก้าวหน้า %s รายการจากเกมอื่นของคุณแล้ว",
   "chat.dungeontrain.restore.applied_with_chest": "กู้คืนไอเท็มของคุณแล้ว ของที่คุณถืออยู่ก่อนหน้านี้อยู่ในหีบ \"ก่อนกู้คืน\"",
   "item.dungeontrain.player_album.name": "อัลบั้มของ %s",
   "item.dungeontrain.player_album.name_numbered": "อัลบั้มของ %1$s %2$s",

@@ -1155,6 +1155,8 @@
   "chat.dungeontrain.restore.waiting": "Alguns dos seus itens estão esperando para serem restaurados. Eles só podem chegar em uma jornada sem cheats.",
   "chat.dungeontrain.restore.applied": "Seus itens foram restaurados.",
   "chat.dungeontrain.restore.progress": "Seu progresso foi restaurado.",
+  "chat.dungeontrain.progress_follow.added.one": "%s progresso adicionado dos seus outros jogos.",
+  "chat.dungeontrain.progress_follow.added.other": "%s progressos adicionados dos seus outros jogos.",
   "chat.dungeontrain.restore.applied_with_chest": "Seus itens foram restaurados. O que você carregava está no baú \"Antes da restauração\".",
   "item.dungeontrain.player_album.name": "Álbum de %s",
   "item.dungeontrain.player_album.name_numbered": "Álbum de %1$s %2$s",

@@ -1119,6 +1119,7 @@
   "chat.dungeontrain.restore.waiting": "復元を待っているアイテムがあります。チートなしのランでのみ受け取れます。",
   "chat.dungeontrain.restore.applied": "アイテムが復元されました。",
   "chat.dungeontrain.restore.progress": "進行状況が復元されました。",
+  "chat.dungeontrain.progress_follow.added.other": "ほかのゲームから進捗を%s個追加しました。",
   "chat.dungeontrain.restore.applied_with_chest": "アイテムが復元されました。持っていた物は「復元前」のチェストに入っています。",
   "item.dungeontrain.player_album.name": "%sのアルバム",
   "item.dungeontrain.player_album.name_numbered": "%1$sのアルバム %2$s",
