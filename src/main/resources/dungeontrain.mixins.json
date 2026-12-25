@@ -230,6 +230,7 @@
     "ServerChunkCacheWorldEdgeMixin",
     "SubLevelEntityCollisionNoLoadMixin",
     "SubLevelEntityCollisionFloorHoldMixin",
+    "SubLevelEntityCollisionStepCapMixin",
     "EntityOnPosNoSyncLoadMixin",
     "EvokerFangCarriageFloorMixin",
     "MoveControlCarriageWalkableMixin",
