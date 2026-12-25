@@ -1,0 +1,16 @@
+{
+  "id": "drift-engine-full-length",
+  "version": "0.2843.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Drifting Engine fix",
+  "summary": "A Drifting Engine now works in full-length carriages too. Place one anywhere inside and the whole carriage drifts.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

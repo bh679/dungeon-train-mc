@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.player;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.client.social.SocialPlatform;
@@ -135,6 +136,20 @@ final class ServerLiveStatusTest {
     }
 
     @Test
+    @DisplayName("a platform counts only while we are connected to it")
+    void platformsOffNeedAConnection() {
+        String off = "'streamOff':['facebook','instagram','tiktok','twitch']";
+        assertEquals(Set.of("twitch"), connectedOff("{" + off + ",'connected':['twitch','youtube','kick']}", false));
+        assertEquals(Set.of("twitch", "tiktok"), connectedOff("{" + off + ",'connected':['tiktok','twitch']}", false));
+        assertEquals(Set.of(), connectedOff("{'connected':['twitch']}", false), "connected and not kept off");
+        for (String none : new String[] {"", ",'connected':[]", ",'connected':null", ",'connected':'twitch'", ",'connected':{'twitch':true}"}) {
+            assertEquals(Set.of(), connectedOff("{" + off + none + "}", false), none);
+        }
+        String two = "{" + off + ",'connected':['twitch','tiktok'],'second':{'streamOff':['facebook','twitch'],'connected':['facebook']}}";
+        assertEquals(Set.of("twitch"), connectedOff(two, true), "both keep off Facebook, and we are not there");
+    }
+
+    @Test
     void platformsOffNeedsAFreshLiveAnswer() {
         long at = 1_000_000L;
         Set<String> tiktok = Set.of("tiktok");
@@ -150,7 +165,16 @@ final class ServerLiveStatusTest {
             .map(SocialPlatform::id).collect(Collectors.toSet()), ServerLiveStatus.STREAM_PLATFORMS);
     }
 
+    /** {@link #connectedOff} while we are connected everywhere. */
     private static Set<String> off(String json, boolean secondLive) {
+        JsonObject body = JsonParser.parseString(json.replace('\'', '"')).getAsJsonObject();
+        JsonArray all = new JsonArray();
+        ServerLiveStatus.STREAM_PLATFORMS.forEach(all::add);
+        body.add("connected", all);
+        return ServerLiveStatus.platformsOffIn(body, secondLive);
+    }
+
+    private static Set<String> connectedOff(String json, boolean secondLive) {
         return ServerLiveStatus.platformsOffIn(JsonParser.parseString(json.replace('\'', '"')).getAsJsonObject(), secondLive);
     }
 }

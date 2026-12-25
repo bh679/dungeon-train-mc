@@ -813,7 +813,7 @@ public final class TributeRoomVisitService {
     static java.util.concurrent.CompletableFuture<TributeVisitSave> captureAndSave(ServerLevel overworld, ServerPlayer player, TributeRoomVisitSessions.Session session) {
         TributeRoomBlob saving = captureRoom(overworld, player, session).orElse(null);
         if (saving == null) return java.util.concurrent.CompletableFuture.completedFuture(TributeVisitSave.NOTHING);
-        return TributeRoomStore.saveAsync(saving).thenApply(ok -> TributeVisitSave.of(ok, session.blob(), saving));
+        return TributeRoomWrites.LIVE.visitAsync(session.blob(), saving).thenApply(ok -> TributeVisitSave.of(ok, session.blob(), saving));
     }
 
     /** The room as it stands, as its next save would hold it. Server thread. Empty when its TV is gone or the read fails. */
