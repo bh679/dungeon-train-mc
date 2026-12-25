@@ -241,6 +241,8 @@ public final class DungeonTrainNet {
         registrar.playToClient(AfkRewindAckPacket.TYPE, AfkRewindAckPacket.STREAM_CODEC, AfkRewindAckPacket::handle);
         // The host alone on a shared world, idle too long: leave to the title screen. See event/MultiplayerAfk.
         registrar.playToClient(AfkLeavePacket.TYPE, AfkLeavePacket.STREAM_CODEC, AfkLeavePacket::handle);
+        registrar.playToClient(WorldPausedPacket.TYPE, WorldPausedPacket.STREAM_CODEC, WorldPausedPacket::handle);
+        registrar.playToServer(WorldPauseBackPacket.TYPE, WorldPauseBackPacket.STREAM_CODEC, WorldPauseBackPacket::handle);
 
         // Time spent on a pausing screen other than the pause menu (books, photos), measured on the
         // client and credited to the Everything Burrito's play clock on close — see BurritoClock.
@@ -476,6 +478,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(PetProtectionSyncPacket.TYPE, PetProtectionSyncPacket.STREAM_CODEC, PetProtectionSyncPacket::handle);
         // Whether low train blocks may drop the player into a crawl (TrainCrawlMirror; SubLevelPoseFit).
         registrar.playToServer(TrainCrawlSyncPacket.TYPE, TrainCrawlSyncPacket.STREAM_CODEC, TrainCrawlSyncPacket::handle);
+        // The client's crawl entry under a low train block turned on or off (TrainCrawlEntryClient).
+        registrar.playToServer(TrainCrawlEntryPacket.TYPE, TrainCrawlEntryPacket.STREAM_CODEC, TrainCrawlEntryPacket::handle);
 
         // Community shared-book read history: client → server login sync (+ per-read top-ups) of the
         // player's GLOBAL client-side read set, the fallback source for the loot selector's unread-first

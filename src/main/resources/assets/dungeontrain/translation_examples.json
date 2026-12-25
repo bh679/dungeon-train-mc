@@ -1827,6 +1827,33 @@
       ]
     }
   },
+  "gui.dungeontrain.world_paused.guest.1": {
+    "1": {
+      "label": "the name of the player hosting the world",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.world_paused.begin": {
+    "1": {
+      "label": "the name of the player hosting the world",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.world_paused.end": {
+    "1": {
+      "label": "the name of the player hosting the world",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.dev_message.consent_prompt": {
     "1": {
       "label": "the chat tag to type, in this player's own language",
