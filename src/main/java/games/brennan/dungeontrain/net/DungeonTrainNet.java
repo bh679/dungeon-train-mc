@@ -128,6 +128,9 @@ public final class DungeonTrainNet {
             EditorResidentCategoryPacket::handle);
         registrar.playToClient(EditorModeSettingsPacket.TYPE, EditorModeSettingsPacket.STREAM_CODEC, EditorModeSettingsPacket::handle);
         registrar.playToClient(EditorQuickTogglesPacket.TYPE, EditorQuickTogglesPacket.STREAM_CODEC, EditorQuickTogglesPacket::handle);
+        // Editor Settings that follow the player: their saved choices at login, and the server's answer.
+        registrar.playToServer(EditorPrefsPacket.TYPE, EditorPrefsPacket.STREAM_CODEC, EditorPrefsPacket::handle);
+        registrar.playToClient(EditorPrefsAckPacket.TYPE, EditorPrefsAckPacket.STREAM_CODEC, EditorPrefsAckPacket::handle);
         registrar.playToClient(EditorMobGhostsPacket.TYPE, EditorMobGhostsPacket.STREAM_CODEC, EditorMobGhostsPacket::handle);
         registrar.playToClient(CarriageGroupGapPacket.TYPE, CarriageGroupGapPacket.STREAM_CODEC, CarriageGroupGapPacket::handle);
         registrar.playToClient(PortalTwinBoxesPacket.TYPE, PortalTwinBoxesPacket.STREAM_CODEC, PortalTwinBoxesPacket::handle);
