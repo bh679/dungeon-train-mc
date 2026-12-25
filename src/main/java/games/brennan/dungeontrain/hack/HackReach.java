@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.hack;
 
 import games.brennan.dungeontrain.chest.ChestWrites;
+import games.brennan.dungeontrain.compat.BackpackContents;
+import games.brennan.ediblebackpacks.menu.BackpackSlot;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.ResultContainer;
@@ -10,7 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import java.util.function.Predicate;
 
 /**
- * Every stack a player can reach right now: their inventory, cursor, ender chest and the menu they have open.
+ * Every stack a player can reach right now: their inventory, Edible Backpacks slots, cursor, ender chest and the
+ * menu they have open.
  * Shared by Brennan's verdicts that act on an item in game ({@link HackKeepMarks}, {@link HackRemovals}).
  */
 final class HackReach {
@@ -48,6 +51,13 @@ final class HackReach {
     private static Changed all(ServerPlayer player, Action action) {
         int ender = in(player.getEnderChestInventory(), action);
         int n = ender + in(player.getInventory(), action);
+        int[] backpack = {0};
+        BackpackContents.edit(player, stack -> {
+            int changed = on(stack, action);
+            backpack[0] += changed;
+            return changed > 0;
+        });
+        n += backpack[0];
         ItemStack carried = player.containerMenu.getCarried();
         int cursor = on(carried, action);
         if (cursor > 0) player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
@@ -55,8 +65,9 @@ final class HackReach {
         if (player.containerMenu != player.inventoryMenu) {
             for (Slot slot : player.containerMenu.slots) {
                 // A result slot only previews what the menu would make; it is nobody's item yet.
+                // The backpack's slots ride every menu, and were done above.
                 if (slot.container == player.getInventory() || slot.container == player.getEnderChestInventory()
-                    || slot.container instanceof ResultContainer) continue;
+                    || slot.container instanceof ResultContainer || slot instanceof BackpackSlot) continue;
                 ItemStack stack = slot.getItem();
                 int changed = on(stack, action);
                 if (changed > 0) {
