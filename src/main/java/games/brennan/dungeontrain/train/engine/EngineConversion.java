@@ -26,6 +26,9 @@ import java.util.UUID;
  * (an enclosed slot with a stage, outside a portal). Placing an engine in one of those registers it
  * fresh, exactly as a shared slot is at spawn; it uploads the first time anyone changes it.</p>
  *
+ * <p>A Group carriage (one shell spanning the whole run) is remembered with its whole box on every
+ * slot it covers, so an engine anywhere along it registers the one group-long build.</p>
+ *
  * <p>Bounded like {@code PlacedCarriageFacts}: a long run passes unboundedly many carriages, and
  * anything far behind has been culled anyway.</p>
  */
@@ -34,8 +37,14 @@ public final class EngineConversion {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MAX_ENTRIES = 4096;
 
-    /** What the spawn knew about a carriage that could drift. */
-    record Candidate(String stageId, String variantId) {}
+    /**
+     * What the spawn knew about a carriage that could drift. {@code groupBox} is the whole run's box
+     * when the slot is part of a Group carriage, null when the slot is a carriage of its own.
+     */
+    record Candidate(String stageId, String variantId, CarriageDims groupBox) {}
+
+    /** The build an engine turns into a drifting one: its first carriage, corner, box and relay kind. */
+    record Target(int pIdx, BlockPos origin, CarriageDims box, String kind) {}
 
     private static final Map<Integer, Candidate> BY_PIDX = new LinkedHashMap<>(256, 0.75f, true) {
         @Override
@@ -48,15 +57,38 @@ public final class EngineConversion {
 
     /** Spawn path: the carriage at {@code pIdx} could drift if an engine were set down in it. */
     public static synchronized void remember(int pIdx, String stageId, String variantId) {
-        BY_PIDX.put(pIdx, new Candidate(stageId, variantId));
+        BY_PIDX.put(pIdx, new Candidate(stageId, variantId, null));
+    }
+
+    /**
+     * Spawn path: the Group carriage over the {@code groupSize} carriages from {@code anchorPIdx} could
+     * drift, as one build of {@code groupBox}, if an engine were set down anywhere in it.
+     */
+    public static synchronized void rememberGroup(int anchorPIdx, int groupSize, CarriageDims groupBox,
+                                                  String stageId, String variantId) {
+        Candidate group = new Candidate(stageId, variantId, groupBox);
+        for (int slot = 0; slot < groupSize; slot++) BY_PIDX.put(anchorPIdx + slot, group);
     }
 
     public static synchronized void clear() {
         BY_PIDX.clear();
     }
 
-    private static synchronized Candidate candidate(int pIdx) {
+    static synchronized Candidate candidate(int pIdx) {
         return BY_PIDX.get(pIdx);
+    }
+
+    /**
+     * The build {@code cand} describes, for an engine in {@code slot} of the group anchored at
+     * {@code anchorPIdx} whose first carriage has its corner at {@code runOrigin}.
+     */
+    static Target target(Candidate cand, int anchorPIdx, int slot, BlockPos runOrigin, CarriageDims dims) {
+        if (cand.groupBox() != null) {
+            return new Target(anchorPIdx, runOrigin, cand.groupBox(),
+                    SharedCarriageClient.PoolLease.KIND_CARRIAGE_GROUP);
+        }
+        return new Target(anchorPIdx + slot, runOrigin.offset(slot * dims.length(), 0, 0), dims,
+                SharedCarriageClient.PoolLease.KIND_CARRIAGE);
     }
 
     /**
@@ -81,21 +113,22 @@ public final class EngineConversion {
             if (dx < 0) return null;
             int slot = dx / dims.length();
             if (slot >= groupSize) return null;
-            BlockPos origin = groupOrigin.offset(start + slot * dims.length(), 0, 0);
-            if (!inBox(pos, origin, dims)) return null;
-            int pIdx = provider.getPIdx() + slot;
-            Candidate cand = candidate(pIdx);
+            Candidate cand = candidate(provider.getPIdx() + slot);
             if (cand == null) return null;
+            Target target = target(cand, provider.getPIdx(), slot, groupOrigin.offset(start, 0, 0), dims);
+            if (!inBox(pos, target.origin(), target.box())) return null;
+            int pIdx = target.pIdx();
             SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.register(level, subLevelId,
-                    provider.getTrainId(), pIdx, origin, dims, cand.variantId(), false, false, "", null, null, 0,
-                    cand.stageId(), SharedCarriageClient.Credits.EMPTY, SharedCarriageClient.Deaths.EMPTY);
+                    provider.getTrainId(), pIdx, target.origin(), target.box(), cand.variantId(), false, false, "",
+                    null, null, 0, cand.stageId(), SharedCarriageClient.Credits.EMPTY,
+                    SharedCarriageClient.Deaths.EMPTY, target.kind());
             inst.setFuel(coal);
             inst.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, pIdx));
             // Queue the whole box: the carriage has never been uploaded, and the first flush must carry all of it.
             inst.enqueue(pos);
             inst.markBlockEdited();
-            LOGGER.info("[DungeonTrain] Drifting Engine Block set down in carriage pIdx={} — it drifts now (stage={}).",
-                    pIdx, cand.stageId());
+            LOGGER.info("[DungeonTrain] Drifting Engine Block set down in {} pIdx={} — it drifts now (stage={}).",
+                    target.kind(), pIdx, cand.stageId());
             return inst;
         }
         return null;
