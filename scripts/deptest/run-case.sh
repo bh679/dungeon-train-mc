@@ -23,11 +23,23 @@
 #   sp         Sable Pathfinder (Modrinth-required, `optional` in mods.toml — absent on CurseForge)
 #   pmob-new   PlayerMob ABOVE the declared floor (uses playermob_version)
 #   pmob-old   PlayerMob BELOW the declared floor (downloaded, see README)
+#   te-old     Trade Everything BELOW the declared floor (downloaded, see README)
 #   watut coro What Are They Up To + its CoroUtil library (modpack companions, downloaded by
 #              setup.sh at the modpack's pins — not Gradle deps, so not in the Gradle cache)
 #
 # Everything is resolved from the Gradle cache, so the versions tested are exactly the ones
 # gradle.properties declares — there is no second list to keep in sync.
+#
+# Expected result (optional, environment; run-all.sh sets both):
+#   EXPECT="start"                       the server must start cleanly
+#   EXPECT="refuse <modid>[=<version>] ..."  exactly these mods must be named in the dependency error;
+#                                        `=<version>` also pins the version reported (default [MISSING])
+#   EXPECT_LOG=$'<regex>\n!<regex>'       lines the log must have, or with `!` must not have
+#
+# CASE_TIMEOUT=<seconds> (default 300) is how long a boot may take; raise it on a busy machine.
+#
+# Exit code: 0 = as expected (or nothing was expected), 1 = not as expected, 2 = could not run
+# (no server, no JDK 21, a missing jar).
 #
 # See README.md for why ./gradlew runServer cannot substitute for this.
 set -uo pipefail
@@ -150,6 +162,7 @@ resolve() {
     # values differ, this case is the live proof that cascade bumps don't break players.
     pmob-new) cached "bh679/playermob"               "$(prop playermob_version)" ;;
     pmob-old) echo "$HERE/playermob-old.jar" ;;
+    te-old)   echo "$HERE/tradeeverything-old.jar" ;;
     # Modpack companions (on by default in both packs), at the modpack's pins.
     watut)    echo "$HERE/watut.jar" ;;
     coro)     echo "$HERE/coroutil.jar" ;;
@@ -177,34 +190,107 @@ for key in "$@"; do
   echo "  + $(basename "$src")"
 done
 
+CASE_TIMEOUT="${CASE_TIMEOUT:-300}"
+EXPECT="${EXPECT:-}"
+EXPECT_LOG="${EXPECT_LOG:-}"
+case "$EXPECT" in
+  ""|start|"refuse "?*) ;;
+  *) echo "ERROR: EXPECT must be 'start' or 'refuse <modid> ...', got '$EXPECT'" >&2; exit 2 ;;
+esac
+
 mkdir -p "$HERE/logs"
 LOG="$HERE/logs/$(echo "$CASE_NAME" | tr ' /' '__').log"
 
 # On success the server would run forever, so feed it `stop`: the console handler consumes it
 # once boot completes. On a mod-loading failure the JVM exits before ever reading stdin.
-# macOS ships no coreutils `timeout`, hence the explicit watchdog.
+# macOS ships no coreutils `timeout`, hence the explicit watchdog. `--port 0` takes any free port, so
+# another server on this machine can't fail the boot.
 cd "$SERVER"
-( echo "stop" ) | "$JAVA_HOME/bin/java" -Xmx2G @"$ARGS_FILE" --nogui > "$LOG" 2>&1 &
+( echo "stop" ) | "$JAVA_HOME/bin/java" -Xmx2G @"$ARGS_FILE" --nogui --port 0 > "$LOG" 2>&1 &
 JVM_PID=$!
-( sleep 300; kill -9 "$JVM_PID" 2>/dev/null ) 2>/dev/null &
+( sleep "$CASE_TIMEOUT"; kill -9 "$JVM_PID" ) >/dev/null 2>&1 &
 WATCHDOG=$!
 wait "$JVM_PID"
+JVM_STATUS=$?
 kill "$WATCHDOG" 2>/dev/null
+wait "$WATCHDOG" 2>/dev/null
 
 # Logs carry ANSI colour codes, so grep with -a and match on the stable text.
 if grep -qaE "Missing or unsupported mandatory dependencies|Mod Loading has failed|LoadingFailedException" "$LOG"; then
+  OUTCOME=refuse
   echo "  RESULT: MOD LOADING FAILED (dependency error)"
   grep -aoE "Mod ID: '[^']+', Requested by: '[^']+', Expected range: '[^']+', Actual version: '[^']+'" "$LOG" \
     | sort -u | sed 's/^/    /'
 elif grep -qaE 'Done \([0-9.]+s\)! For help' "$LOG"; then
+  OUTCOME=start
   echo "  RESULT: SERVER STARTED CLEANLY"
   # Hybrid siblings (jarJar'd for Modrinth, separate Includes on CurseForge): when a top-level
   # copy is in mods/ NeoForge's JarSelector must drop the nested one. Surface which ids it did.
   grep -aoE "Attempted to select a dependency jar for JarJar which was passed in as source: [a-z_]+" "$LOG" \
     | sed -E 's/.*source: /    JarJar: nested copy skipped, mods\/ copy wins: /' | sort -u
+elif [ "$JVM_STATUS" -eq 137 ]; then  # 128 + SIGKILL: the watchdog
+  OUTCOME="timed out"
+  echo "  RESULT: TIMED OUT after ${CASE_TIMEOUT}s — raise CASE_TIMEOUT if the machine is busy"
 else
+  OUTCOME=inconclusive
   echo "  RESULT: INCONCLUSIVE — inspect the log"
   tail -5 "$LOG" | cut -c1-160 | sed 's/^/    /'
 fi
 echo "  log: ${LOG#$REPO/}"
+
+# --- Compare with the expected result ---------------------------------------------------------
+if [ -z "$EXPECT" ] && [ -z "$EXPECT_LOG" ]; then
+  echo
+  exit 0
+fi
+
+PROBLEMS=0
+problem() { echo "  !! $1"; PROBLEMS=$((PROBLEMS + 1)); }
+
+# "<modid>=<version the loader saw>" for every mod the dependency error names.
+refused_mods() {
+  grep -aoE "Mod ID: '[^']+', Requested by: '[^']+', Expected range: '[^']+', Actual version: '[^']+'" "$LOG" \
+    | sed -E "s/^Mod ID: '([^']+)'.*Actual version: '([^']+)'$/\1=\2/" | sort -u
+}
+
+# The same form, from EXPECT.
+expected_mods() {
+  local mod
+  for mod in ${EXPECT#refuse }; do
+    if [ "$mod" = "${mod%=*}" ]; then echo "$mod=[MISSING]"; else echo "$mod"; fi
+  done | sort -u
+}
+
+case "$EXPECT" in
+  start)
+    [ "$OUTCOME" = start ] || problem "expected the server to start, got: $OUTCOME" ;;
+  refuse*)
+    if [ "$OUTCOME" != refuse ]; then
+      problem "expected a dependency error, got: $OUTCOME"
+    else
+      wanted="$(expected_mods)"
+      actual="$(refused_mods)"
+      while IFS= read -r mod; do
+        [ -z "$mod" ] || problem "expected in the error but not named: $mod"
+      done < <(comm -23 <(echo "$wanted") <(echo "$actual"))
+      while IFS= read -r mod; do
+        [ -z "$mod" ] || problem "named in the error but not expected: $mod"
+      done < <(comm -13 <(echo "$wanted") <(echo "$actual"))
+    fi ;;
+esac
+
+while IFS= read -r check; do
+  case "$check" in
+    "") ;;
+    !*) if grep -qaE -- "${check#!}" "$LOG"; then problem "log should not have: ${check#!}"; fi ;;
+    *)  grep -qaE -- "$check" "$LOG" || problem "log should have: $check" ;;
+  esac
+done <<< "$EXPECT_LOG"
+
+if [ "$PROBLEMS" -gt 0 ]; then
+  echo "  CHECK: FAIL"
+  echo
+  exit 1
+fi
+echo "  CHECK: PASS"
 echo
