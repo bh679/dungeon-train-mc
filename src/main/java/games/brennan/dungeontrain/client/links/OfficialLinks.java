@@ -148,6 +148,8 @@ public final class OfficialLinks {
      */
     static void accept(Map<String, String> raw, Map<String, String> signedPayment) {
         relay = sanitize(raw, signedPayment);
+        // The relay answered: the first word on whether the game is connected (New World button).
+        games.brennan.dungeontrain.client.menu.RelayReach.answered(true);
     }
 
     /** {@link #accept(Map, Map)} with no signed payment links (test seam). */
@@ -158,6 +160,7 @@ public final class OfficialLinks {
     /** Called by the fetcher when the request errored — the next ensureFetched() will retry. */
     static void markFailed() {
         failed = true;
+        games.brennan.dungeontrain.client.menu.RelayReach.answered(false);
     }
 
     /** The relay's value for {@code key}, else {@code fallback} — which may be null for relay-only keys. */
