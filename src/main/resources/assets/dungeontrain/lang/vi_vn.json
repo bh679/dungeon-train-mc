@@ -189,6 +189,8 @@
   "container.dungeontrain.enderchest.test_mode": "Thử nghiệm",
   "container.dungeontrain.enderchest.server_test": "Thử nghiệm máy chủ",
   "container.dungeontrain.enderchest.tribute_hint": "Đồ cũ trong Rương Ender của bạn giờ được cất trong Rương Cống Phẩm của bạn",
+  "gui.dungeontrain.other_difficulty_chest.separate": "Mỗi độ khó có rương riêng.",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "Bạn có vật phẩm ở độ khó: %s",
   "gui.dungeontrain.enderchest.expand": "Mở rộng",
   "gui.dungeontrain.enderchest.expand.tooltip": "Chỉ trong chơi tự do: mở rộng rương Ender này lên %1$s ô — thêm %2$s hàng phía trên và thêm %3$s cột ở mỗi bên. Rương giữ nguyên kích thước đó trong mọi thế giới chơi tự do.",
   "gui.dungeontrain.enderchest.shrink": "Thu nhỏ",

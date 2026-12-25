@@ -235,6 +235,8 @@
   "container.dungeontrain.enderchest.test_mode": "Тест",
   "container.dungeontrain.enderchest.server_test": "Тест сервера",
   "container.dungeontrain.enderchest.tribute_hint": "Прежнее содержимое твоего Сундука Края теперь хранится в твоём Сундуке дани",
+  "gui.dungeontrain.other_difficulty_chest.separate": "У каждой сложности свой сундук.",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "Твои предметы есть на сложности: %s",
   "gui.dungeontrain.enderchest.expand": "Расширить",
   "gui.dungeontrain.enderchest.expand.tooltip": "Только в Свободной игре: расширяет этот сундук Края до %1$s ячеек — ещё %2$s ряда сверху и по %3$s столбцов с каждой стороны. Он останется таким во всех мирах Свободной игры.",
   "gui.dungeontrain.enderchest.shrink": "Уменьшить",

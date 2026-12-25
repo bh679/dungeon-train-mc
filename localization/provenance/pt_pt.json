@@ -212,6 +212,8 @@
   "container.dungeontrain.enderchest.test_mode": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "532eaabd9574880d"},
   "container.dungeontrain.enderchest.server_test": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "6b4f658e51b1ad26"},
   "container.dungeontrain.enderchest.tribute_hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "769b91130e5b96c1"},
+  "gui.dungeontrain.other_difficulty_chest.separate": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "a2dca10914afd368"},
+  "gui.dungeontrain.other_difficulty_chest.items_on": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "25f666053e1ccd1b"},
   "gui.dungeontrain.enderchest.expand": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "07548c2c6511d4d1"},
   "gui.dungeontrain.enderchest.expand.tooltip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c4744617a43bae2e"},
   "gui.dungeontrain.enderchest.shrink": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "33435b9713584d37"},

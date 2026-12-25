@@ -189,6 +189,8 @@
   "container.dungeontrain.enderchest.test_mode": "テスト",
   "container.dungeontrain.enderchest.server_test": "サーバーテスト",
   "container.dungeontrain.enderchest.tribute_hint": "以前のエンダーチェストの中身は、今は貢ぎ物のチェストに入っています",
+  "gui.dungeontrain.other_difficulty_chest.separate": "チェストは難易度ごとに別々です。",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "アイテムがある難易度: %s",
   "gui.dungeontrain.enderchest.expand": "拡張",
   "gui.dungeontrain.enderchest.expand.tooltip": "フリープレイ限定：このエンダーチェストを%1$sスロットに拡張します（上に%2$s段、左右に%3$s列ずつ追加）。フリープレイのどのワールドでもこの大きさのままです。",
   "gui.dungeontrain.enderchest.shrink": "縮小",

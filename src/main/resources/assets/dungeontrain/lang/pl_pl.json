@@ -235,6 +235,8 @@
   "container.dungeontrain.enderchest.test_mode": "Test",
   "container.dungeontrain.enderchest.server_test": "Test serwera",
   "container.dungeontrain.enderchest.tribute_hint": "Dawna zawartość twojej Skrzyni Kresu jest teraz w twojej Skrzyni daniny",
+  "gui.dungeontrain.other_difficulty_chest.separate": "Każdy poziom trudności ma osobną skrzynię.",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "Masz przedmioty na poziomie: %s",
   "gui.dungeontrain.enderchest.expand": "Rozszerz",
   "gui.dungeontrain.enderchest.expand.tooltip": "Tylko w Swobodnej Grze: powiększa tę skrzynię Kresu do %1$s miejsc — o %2$s rzędów więcej u góry i o %3$s kolumn więcej z każdej strony. Zachowa ten rozmiar w każdym świecie Swobodnej Gry.",
   "gui.dungeontrain.enderchest.shrink": "Zmniejsz",
