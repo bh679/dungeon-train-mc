@@ -227,6 +227,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(AfkRewindAckPacket.TYPE, AfkRewindAckPacket.STREAM_CODEC, AfkRewindAckPacket::handle);
         // The host alone on a shared world, idle too long: leave to the title screen. See event/MultiplayerAfk.
         registrar.playToClient(AfkLeavePacket.TYPE, AfkLeavePacket.STREAM_CODEC, AfkLeavePacket::handle);
+        registrar.playToClient(WorldPausedPacket.TYPE, WorldPausedPacket.STREAM_CODEC, WorldPausedPacket::handle);
 
         // Time spent on a pausing screen other than the pause menu (books, photos), measured on the
         // client and credited to the Everything Burrito's play clock on close — see BurritoClock.

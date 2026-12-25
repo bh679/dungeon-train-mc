@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.event.HostAwayPause;
 import games.brennan.dungeontrain.event.PlayerActivityTracker;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -72,6 +73,8 @@ public record ClientInputPacket(boolean nonLook, byte pauseKind, int pausedForMs
             // Menu activity is mouse activity either way; a click or key press additionally
             // counts as the non-look input the 5-minute clock is waiting for.
             PlayerActivityTracker.markLook(player.getUUID(), now);
+            // An away host whose game reports anything is back: the world they held up runs again.
+            HostAwayPause.onInput(player);
             if (packet.nonLook) {
                 PlayerActivityTracker.markInput(player.getUUID(), now, "menu input");
                 if (PlayerActivityTracker.countsAsMenuPresence(packet.pauseKind, packet.pausedForMs)) {
