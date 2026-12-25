@@ -31,8 +31,8 @@ public final class FavouriteAuthorBooks {
         boolean kidSafe = WorldLanguage.hostFetchesKidSafeBooks(player.getServer());
         List<SharedBookPool.PoolBook> books = new ArrayList<>();
         for (String token : tokens) {
-            if (!AuthorBookPool.isFetched(token, false)) AuthorBookPool.refreshAsync(token, lang, kidSafe, null);
-            books.addAll(AuthorBookPool.booksFor(token, false));
+            if (!AuthorBookPool.isFetched(token, false, kidSafe)) AuthorBookPool.refreshAsync(token, lang, kidSafe, null);
+            books.addAll(AuthorBookPool.booksFor(token, false, kidSafe));
         }
         Optional<SharedBookPool.PoolBook> pick = SharedBookSelector.selectFollowed(books, share, ctx, seed);
         pick.ifPresent(b -> LOGGER.debug("[DungeonTrain] Favourite Author: book {} from a followed author for {} (share {})",

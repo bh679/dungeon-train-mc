@@ -234,8 +234,9 @@ public final class PortalRoomLibrarian {
             // the pair key alone, and the tally needs no community-book discovery — so gating on
             // discovery before the roll is read would leave a stat room bare on a server that has
             // simply turned sharing off.
+            boolean kidSafe = kidSafeFor(level, players, pairKey, pending.origin(), reader, roomOf);
             PortalRoomAuthorLocks.Resolution resolved = PortalRoomAuthorLocks.resolve(
-                reader, pairKey, pending.books(), kidSafeFor(level, players, pairKey, pending.origin(), reader, roomOf));
+                reader, pairKey, pending.books(), kidSafe);
             if (resolved.outcome() == PortalRoomAuthorLocks.Outcome.STATS) {
                 stockStatRoom(level, pairKey, pending, reader);
                 continue;
@@ -269,7 +270,7 @@ public final class PortalRoomLibrarian {
             BookAuthorsClient.Author author = resolved.author();
             UUID owner = PortalRoomAuthorLocks.ownerFor(reader, author);
             int placed = PortalRoomLibrary.stock(level, pending.origin(), pending.size(),
-                shelvable(AuthorBookPool.booksFor(author.token(), owner != null), players.size()),
+                shelvable(AuthorBookPool.booksFor(author.token(), owner != null, kidSafe), players.size()),
                 pairKey, author.name(), author.mine());
             // The room's player heads wear the face of the author whose shelves these are.
             PortalRoomAuthorHeads.dress(level, pending.origin(), pending.size(), author, reader);

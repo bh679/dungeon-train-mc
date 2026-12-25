@@ -213,11 +213,13 @@ public final class PortalRoomAuthorLocks {
             // Settled — unless the catalogue we settled on turned out to be empty, in which case the
             // room has to move on rather than serve nothing for as long as it stands.
             UUID heldOwner = ownerFor(player, held);
-            if (!AuthorBookPool.isFetched(held.token(), heldOwner != null)) {
+            if (!AuthorBookPool.isFetched(held.token(), heldOwner != null, kidSafe)) {
                 AuthorBookPool.refreshAsync(held.token(), hostLocaleOf(player), kidSafe, heldOwner);
                 return Resolution.PENDING;                     // in flight; the next pass has it
             }
-            if (!AuthorBookPool.booksFor(held.token(), heldOwner != null).isEmpty()) return Resolution.of(held);
+            if (!AuthorBookPool.booksFor(held.token(), heldOwner != null, kidSafe).isEmpty()) {
+                return Resolution.of(held);
+            }
             reject(key, held.token());
             LOCKS.remove(key);
         }
@@ -228,15 +230,15 @@ public final class PortalRoomAuthorLocks {
             if (candidate.isEmpty()) {
                 // Nothing to try. Which of the two that is depends on whether the pages it would have
                 // consulted have actually come back yet.
-                return directoriesAnswered(player, share, books) ? Resolution.NONE : Resolution.PENDING;
+                return directoriesAnswered(player, share, books, kidSafe) ? Resolution.NONE : Resolution.PENDING;
             }
             BookAuthorsClient.Author author = candidate.get();
             UUID owner = ownerFor(player, author);
-            if (!AuthorBookPool.isFetched(author.token(), owner != null)) {
+            if (!AuthorBookPool.isFetched(author.token(), owner != null, kidSafe)) {
                 AuthorBookPool.refreshAsync(author.token(), hostLocaleOf(player), kidSafe, owner);
                 return Resolution.PENDING;                      // in flight; the next pass has it
             }
-            if (AuthorBookPool.booksFor(author.token(), owner != null).isEmpty()) {
+            if (AuthorBookPool.booksFor(author.token(), owner != null, kidSafe).isEmpty()) {
                 // Counted in the directory, servable to nobody here. Try somebody else.
                 reject(key, author.token());
                 continue;
@@ -272,7 +274,7 @@ public final class PortalRoomAuthorLocks {
      * things.</p>
      */
     private static boolean directoriesAnswered(ServerPlayer player, PortalRoomBooks.Share share,
-                                               PortalRoomBooks books) {
+                                               PortalRoomBooks books, boolean kidSafe) {
         boolean useSelf = useSelfDirectory(share, consented(player));
         String lang = hostLocaleOf(player);
         long now = System.currentTimeMillis();
@@ -280,10 +282,11 @@ public final class PortalRoomAuthorLocks {
         // must read as "still waiting", or a relay hiccup would answer this question with NONE and
         // the room would give up on a corpus it never actually asked about.
         boolean selfPage = usable(DIRECTORY.get(
-            directoryKey(PortalRoomBooks.Share.SELF.directoryKind(), player.getUUID(), books, lang)), now);
+            directoryKey(PortalRoomBooks.Share.SELF.directoryKind(), player.getUUID(), books, lang, kidSafe)), now);
         String kind = share.isSelf()
             ? PortalRoomBooks.Share.PLAYER.directoryKind() : share.directoryKind();
-        boolean poolPage = usable(DIRECTORY.get(directoryKey(kind, player.getUUID(), books, lang)), now);
+        boolean poolPage = usable(
+            DIRECTORY.get(directoryKey(kind, player.getUUID(), books, lang, kidSafe)), now);
         return answered(useSelf, selfPage, poolPage);
     }
 
@@ -362,7 +365,7 @@ public final class PortalRoomAuthorLocks {
                                                            PortalRoomBooks books, boolean kidSafe,
                                                            boolean applyRange) {
         String lang = hostLocaleOf(player);
-        String cacheKey = directoryKey(kind, player.getUUID(), books, lang);
+        String cacheKey = directoryKey(kind, player.getUUID(), books, lang, kidSafe);
         CachedPage cached = DIRECTORY.get(cacheKey);
         long now = System.currentTimeMillis();
         if (shouldRefetch(cached, now)) fetchDirectory(kind, cacheKey, player, books, kidSafe, lang);
@@ -485,15 +488,24 @@ public final class PortalRoomAuthorLocks {
      * writer's own library is their own writing whatever they wrote it in — and
      * {@link #isSelfAuthor} reads that key literally.</p>
      *
+     * <p>Kid safe is part of it too, self page included: the relay lists only authors with Kid safe
+     * books when asked that way, so it is a different page. Left out, a page fetched for adults was
+     * handed to a later Kid safe room for the rest of the session.</p>
+     *
      * <p>Built in ONE place because {@link #pick} and {@link #directoriesAnswered} both need it: they
      * used to spell it out separately, and a drift between them would leave a room asking about a page
      * that is never coming — {@link Outcome#PENDING} for as long as it stands.</p>
      */
-    static String directoryKey(String kind, UUID holder, PortalRoomBooks books, String lang) {
-        if ("self".equals(kind)) return kind + ':' + holder;
-        return kind + ':' + books.minBooks() + ':' + books.maxBooks()
-            + ':' + (lang == null ? "" : lang);
+    static String directoryKey(String kind, UUID holder, PortalRoomBooks books, String lang,
+                               boolean kidSafe) {
+        String key = "self".equals(kind)
+            ? kind + ':' + holder
+            : kind + ':' + books.minBooks() + ':' + books.maxBooks() + ':' + (lang == null ? "" : lang);
+        return kidSafe ? key + KID_SAFE_SUFFIX : key;
     }
+
+    /** What marks a page asked for Kid safe, on the end of its key. */
+    private static final String KID_SAFE_SUFFIX = ":kid";
 
     /**
      * Pull a directory page for {@code kind}, once at a time.
@@ -582,10 +594,14 @@ public final class PortalRoomAuthorLocks {
 
     public static boolean isSelfAuthor(ServerPlayer player, String token) {
         if (player == null || token == null) return false;
-        CachedPage mine = DIRECTORY.get("self:" + player.getUUID());
-        if (mine == null) return false;
-        for (BookAuthorsClient.Author a : mine.page().authors()) {
-            if (token.equals(a.token())) return true;
+        // Either self page will do: the same person is on both, whichever way it was asked.
+        for (boolean kidSafe : new boolean[] {false, true}) {
+            CachedPage mine = DIRECTORY.get(directoryKey(
+                PortalRoomBooks.Share.SELF.directoryKind(), player.getUUID(), PortalRoomBooks.DEFAULT, null, kidSafe));
+            if (mine == null) continue;
+            for (BookAuthorsClient.Author a : mine.page().authors()) {
+                if (token.equals(a.token())) return true;
+            }
         }
         return false;
     }
@@ -601,7 +617,7 @@ public final class PortalRoomAuthorLocks {
         if (player == null || !consented(player)) return List.of();
         String kind = PortalRoomBooks.Share.SELF.directoryKind();
         PortalRoomBooks any = PortalRoomBooks.DEFAULT;
-        String cacheKey = directoryKey(kind, player.getUUID(), any, null);
+        String cacheKey = directoryKey(kind, player.getUUID(), any, null, kidSafe);
         CachedPage cached = DIRECTORY.get(cacheKey);
         long now = System.currentTimeMillis();
         if (shouldRefetch(cached, now)) fetchDirectory(kind, cacheKey, player, any, kidSafe, null);
@@ -617,7 +633,7 @@ public final class PortalRoomAuthorLocks {
                                                                   PortalRoomBooks band, boolean kidSafe) {
         if (player == null || share == null || share.isStats() || share.isSelf()) return List.of();
         String lang = hostLocaleOf(player);
-        String cacheKey = directoryKey(share.directoryKind(), player.getUUID(), band, lang);
+        String cacheKey = directoryKey(share.directoryKind(), player.getUUID(), band, lang, kidSafe);
         CachedPage cached = DIRECTORY.get(cacheKey);
         long now = System.currentTimeMillis();
         if (shouldRefetch(cached, now)) fetchDirectory(share.directoryKind(), cacheKey, player, band, kidSafe, lang);
@@ -656,8 +672,10 @@ public final class PortalRoomAuthorLocks {
      */
     public static void forgetSelf(ServerPlayer player) {
         if (player == null) return;
-        DIRECTORY.remove(directoryKey(
-            PortalRoomBooks.Share.SELF.directoryKind(), player.getUUID(), PortalRoomBooks.DEFAULT, null));
+        for (boolean kidSafe : new boolean[] {false, true}) {
+            DIRECTORY.remove(directoryKey(
+                PortalRoomBooks.Share.SELF.directoryKind(), player.getUUID(), PortalRoomBooks.DEFAULT, null, kidSafe));
+        }
     }
 
     /** Drop every lock, directory page and catalogue — server stop, and unit tests. */
