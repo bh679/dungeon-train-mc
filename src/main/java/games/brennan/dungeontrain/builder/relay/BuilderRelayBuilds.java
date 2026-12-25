@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.builder.relay;
 
+import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -126,6 +127,25 @@ public final class BuilderRelayBuilds {
         int second = first < 0 ? -1 : key.indexOf(SEPARATOR, first + 1);
         if (second < 0) return null;
         return new String[] {key.substring(0, first), key.substring(first + 1, second), key.substring(second + 1)};
+    }
+
+    /**
+     * The player's own upload of a template this world has no record of: the highest-numbered row of
+     * their relay listing filed under {@code key}, or null when there is none.
+     *
+     * <p>The newest, because saves from later worlds used to leave several rows of one name, and that
+     * is the one the files on disk were last saved to. The same rule the client's Submit follows
+     * ({@code BuilderProfileState.newestFiledUnder}).</p>
+     */
+    static SharedCarriageClient.ProfileBuild newestFiledUnder(List<SharedCarriageClient.ProfileBuild> builds,
+                                                              String key) {
+        if (builds == null || key == null) return null;
+        SharedCarriageClient.ProfileBuild newest = null;
+        for (SharedCarriageClient.ProfileBuild build : builds) {
+            if (build.id() <= 0 || !key.equals(keyOf(build.kind(), build.subKind(), build.buildName()))) continue;
+            if (newest == null || build.id() > newest.id()) newest = build;
+        }
+        return newest;
     }
 
     public Entry get(String key) {

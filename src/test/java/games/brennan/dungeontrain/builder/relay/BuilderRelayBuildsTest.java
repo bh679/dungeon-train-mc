@@ -1,8 +1,11 @@
 package games.brennan.dungeontrain.builder.relay;
 
+import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.nbt.ListTag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -107,5 +110,32 @@ final class BuilderRelayBuildsTest {
         assertFalse(back.published());
         assertEquals("tok2", back.token());
         assertEquals("sec", back.secret(), "the secret outlives every lease");
+    }
+
+    @Test
+    @DisplayName("a world with no record finds the player's newest upload of that name")
+    void newestUploadOfThatName() {
+        String key = BuilderRelayBuilds.keyOf("contents", "", "parkciv");
+        List<SharedCarriageClient.ProfileBuild> mine = List.of(row(40, "contents", "", "parkciv"),
+                row(67952, "contents", "", "parkciv"), row(51, "contents", "", "parkciv"),
+                row(70000, "contents", "", "cozyroom"));
+        assertEquals(67952, BuilderRelayBuilds.newestFiledUnder(mine, key).id());
+    }
+
+    @Test
+    @DisplayName("a row of another kind, sub kind or name, or with no id, is not that template's upload")
+    void onlyTheSameTemplateMatches() {
+        String key = BuilderRelayBuilds.keyOf("part", "floor", "standard");
+        assertNull(BuilderRelayBuilds.newestFiledUnder(List.of(row(1, "part", "door", "standard"),
+                row(2, "carriage", "floor", "standard"), row(3, "part", "floor", "standard2"),
+                row(0, "part", "floor", "standard")), key));
+        assertNull(BuilderRelayBuilds.newestFiledUnder(List.of(), key));
+        assertNull(BuilderRelayBuilds.newestFiledUnder(null, key));
+        assertNull(BuilderRelayBuilds.newestFiledUnder(List.of(row(1, "part", "floor", "standard")), null));
+    }
+
+    private static SharedCarriageClient.ProfileBuild row(int id, String kind, String subKind, String name) {
+        return new SharedCarriageClient.ProfileBuild(id, kind, subKind, name, "profile", "builder",
+                "", "approved", "none", 9, 7, 7, 0, 0L, false, "uuid", "owner", false);
     }
 }
