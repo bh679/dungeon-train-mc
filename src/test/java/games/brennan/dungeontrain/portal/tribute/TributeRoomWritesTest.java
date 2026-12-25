@@ -299,10 +299,10 @@ class TributeRoomWritesTest {
         assertTrue(buildOnTheTrain(5, "lamp"), "a whole visit's record is the login's, and holds nothing up");
         assertTrue(records.has(PLAYER, "hard"));
 
-        assertTrue(writes.putBack(record, b -> b.matches(SIZE)));
+        assertTrue(writes.putBack(record));
         assertEquals(List.of("gold", "lamp", "stone"), blocks(onDisk()));
         assertEquals(1, keptCopies());
-        assertTrue(writes.putBack(record, b -> b.matches(SIZE)), "twice does no more");
+        assertTrue(writes.putBack(record), "twice does no more");
         assertEquals(6, onDisk().revision());
     }
 
@@ -312,8 +312,62 @@ class TributeRoomWritesTest {
         TributeRoomBlob base = room(4, "stone");
         assertTrue(TributeRoomStore.write(file(), base));
         diskFails = true;
-        assertFalse(writes.putBack(wholeVisit(base, after(base, "stone", "gold")), b -> b.matches(SIZE)));
+        assertFalse(writes.putBack(wholeVisit(base, after(base, "stone", "gold"))));
         assertEquals(4, onDisk().revision());
+    }
+
+    @Test
+    @DisplayName("crash: the room goes back at the size it was recorded at; one of another size is not built on")
+    void aCrashedVisitIsMeasuredAgainstItsOwnRecord() throws IOException {
+        Vec3i old = new Vec3i(9, 7, 13);
+        TributeRoomBlob base = new TributeRoomBlob(OWNER, "Sam", snapshot(old, "stone"), 4, 10L, "hard");
+        TributeVisitRecord record = wholeVisit(base, base.saved(snapshot(old, "stone", "gold"), "Sam", 20L, "hard"));
+        assertTrue(TributeRoomStore.write(file(), base));
+        assertTrue(writes.putBack(record));
+        assertEquals(List.of("gold", "stone"), blocks(onDisk()));
+        assertTrue(onDisk().matches(old));
+        assertTrue(recordFiles().isEmpty());
+
+        assertTrue(TributeRoomStore.write(file(), room(4, "clay")));
+        assertTrue(writes.putBack(record), "what they carried does not wait for it");
+        assertEquals(List.of("clay"), blocks(onDisk()));
+        assertEquals(1, recordFiles().size(), "the room is kept aside");
+    }
+
+    @Test
+    @DisplayName("crash: a room with nothing left to go on is kept aside once, without the items; one out of reach is tried again")
+    void aCrashedVisitWhoseRoomIsGone() throws IOException {
+        TributeRoomBlob base = room(4, "stone");
+        TributeVisitRecord record = wholeVisit(base, after(base, "stone", "gold"));
+        assertTrue(records.write(record));
+        assertTrue(TributeRoomStore.write(file(), base));
+        if (file().toFile().setReadable(false) && !Files.isReadable(file())) {
+            assertFalse(writes.putBack(record), "out of reach");
+            assertEquals(1, recordFiles().size());
+        }
+        assertTrue(file().toFile().setReadable(true));
+
+        Files.delete(file());
+        assertTrue(writes.putBack(record));
+        assertTrue(writes.putBack(record), "a restore run again");
+        List<String> files = recordFiles();
+        assertEquals(2, files.size(), files.toString());
+        String aside = files.stream().filter(f -> f.endsWith(".unused")).findFirst().orElseThrow();
+        assertTrue(TributeVisitRecord.decode(net.minecraft.nbt.NbtIo.readCompressed(recordsDir.resolve(aside),
+            net.minecraft.nbt.NbtAccounter.unlimitedHeap())).roomOnly());
+        assertTrue(records.has(PLAYER, "hard"), "the visit's own record is the login's to take away");
+        assertFalse(Files.exists(file()));
+    }
+
+    @Test
+    @DisplayName("a room edited again and again while the disk fails is kept once")
+    void failingTriesKeepOneCopy() throws IOException {
+        TributeRoomBlob base = room(4, "stone");
+        TributeVisitRecord record = wholeVisit(base, after(base, "stone", "gold"));
+        assertTrue(TributeRoomStore.write(file(), room(5, "stone", "", "lamp")));
+        diskFails = true;
+        for (int login = 0; login < 5; login++) assertFalse(writes.putBack(record));
+        assertEquals(1, keptCopies());
     }
 
     @Test

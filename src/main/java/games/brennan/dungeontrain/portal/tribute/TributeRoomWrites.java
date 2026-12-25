@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiPredicate;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -118,17 +117,22 @@ final class TributeRoomWrites {
     }
 
     /**
-     * The room of a visit that was cut short, from its {@code record}. True when it is on disk, or already was.
-     *
-     * @param fits whether a saved room is the size a room is stood at; one that is not counts as none
+     * The room of a visit that was cut short, from its {@code record}, whatever world its player is in now. False
+     * when it has to be tried again: it does not save, or the room it builds on is out of reach. When there is no
+     * longer a room it can go on, it is kept aside and this is true: what the player carried must not wait for it.
      */
-    boolean putBack(TributeVisitRecord record, Predicate<TributeRoomBlob> fits) {
+    boolean putBack(TributeVisitRecord record) {
         String owner = TributeRoomStore.dashless(record.player());
         // Under the room's own key: the record's is the player's at its last checkpoint, which a visit that
         // turned Free Play no longer shares with the room it loaded.
         String key = TributeVisitRoom.key(record.room(), record.key());
         if (!TributeRoomKeys.isKey(key) || land(owner, key).stillWaiting()) return false;
-        Optional<TributeRoomBlob> saved = onDisk(owner, key).filter(fits);
+        Optional<TributeRoomBlob> there = onDisk(owner, key);
+        Optional<TributeRoomBlob> saved = there.filter(b -> TributeVisitRoom.sameBox(record.room(), b));
+        if (saved.isEmpty() && !TributeVisitRoom.isWhole(record.room())) {
+            if (there.isEmpty() && !disk.lost(record.player(), key)) return false;
+            return records.keepRoomAside(record, there.isEmpty() ? "the room it builds on is gone" : "the room saved now is another size");
+        }
         TributeRoomBlob room = TributeVisitRoom.restored(record.room(), saved, System.currentTimeMillis()).orElse(null);
         if (room == null) return true;
         if (TributeVisitRoom.movedOn(record.room(), saved) && !disk.keep(owner, key)) return false;
@@ -146,12 +150,17 @@ final class TributeRoomWrites {
             return onDisk(TributeRoomStore.dashless(owner), key);
         }
 
+        @Override public boolean lost(UUID owner, String key) {
+            String id = TributeRoomStore.dashless(owner);
+            return TributeRoomStore.lost(file(id, key), legacy(id), key);
+        }
+
         @Override public boolean save(TributeRoomBlob blob) {
             return TributeRoomStore.writeFirst(file(blob.owner(), blob.difficulty()), blob, ONE_TRY, writer, () -> false);
         }
 
         @Override public boolean keep(String owner, String key) {
-            return TributeRoomStore.putAside(rooms.get(), owner, key, System.currentTimeMillis());
+            return TributeRoomStore.putAsideOnce(rooms.get(), owner, key, System.currentTimeMillis());
         }
     };
 

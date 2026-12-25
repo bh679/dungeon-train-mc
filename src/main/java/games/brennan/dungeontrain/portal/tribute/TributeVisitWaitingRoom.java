@@ -4,9 +4,10 @@ import com.mojang.logging.LogUtils;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Predicate;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Writes a room that is waiting in a record of the room alone ({@link TributeVisitRecord#roomOnly()}): a visit
@@ -17,6 +18,9 @@ import java.util.function.Predicate;
  * and stand the room from the file the first visit never reached, or build in the room on the train, and that
  * save would take the place of the one waiting. While it still does not save, no visit is stood from that file
  * and nothing is written to it.</p>
+ *
+ * <p>The file is measured against the room in the record, never against the world the player is in: the room is
+ * the same one in a world whose carriages are too wide for it to stand in.</p>
  */
 final class TributeVisitWaitingRoom {
 
@@ -25,43 +29,33 @@ final class TributeVisitWaitingRoom {
     /**
      * What became of the room waiting under a key.
      * {@code NONE}: no room was waiting. {@code WRITTEN}: it is on disk now. {@code LANDED}: the file already
-     * holds what the visit changed. {@code UNUSABLE}: the room it builds on is gone; the record is kept
-     * aside. {@code FAILED}: it still does not save, or its record can't be taken away, and it still waits.
+     * holds what the visit changed. {@code UNUSABLE}: the room it builds on is gone or damaged; the record is
+     * kept aside. {@code OTHER_SIZE}: the room there is not the size of the one it changes, so it is left waiting
+     * for one that is. {@code FAILED}: it still does not save, the room it builds on is out of reach, or its record
+     * can't be taken away, and it still waits.
      */
     enum Outcome {
-        NONE, WRITTEN, LANDED, UNUSABLE, FAILED;
+        NONE, WRITTEN, LANDED, UNUSABLE, OTHER_SIZE, FAILED;
 
-        /** Whether the room file is not what the player last left. */
+        /** Whether the room file is not what the player last left, and may be on the next try. */
         boolean stillWaiting() {
             return this == FAILED;
         }
     }
 
-    /** The room files, as the caller's thread may use them. */
+    /** The room files. */
     interface Rooms {
         Optional<TributeRoomBlob> load(UUID owner, String key);
+
+        /** Of a room that did not {@link #load}: whether it never will ({@link TributeRoomStore#lost}). */
+        boolean lost(UUID owner, String key);
 
         /** True once {@code blob} is on disk. */
         boolean save(TributeRoomBlob blob);
 
-        /** Keep a copy of the room there now ({@link TributeRoomStore#putAside}). False when it could not be kept. */
+        /** Keep a copy of the room there now ({@link TributeRoomStore#putAsideOnce}). False when it could not be kept. */
         boolean keep(String owner, String key);
     }
-
-    /** For the server thread: the save is queued and waited for. */
-    static final Rooms FROM_SERVER = new Rooms() {
-        @Override public Optional<TributeRoomBlob> load(UUID owner, String key) {
-            return TributeRoomStore.load(owner, key);
-        }
-
-        @Override public boolean save(TributeRoomBlob blob) {
-            return TributeRoomStore.supplyIo(() -> ON_IO.save(blob)).join();
-        }
-
-        @Override public boolean keep(String owner, String key) {
-            return TributeRoomStore.supplyIo(() -> ON_IO.keep(owner, key)).join();
-        }
-    };
 
     /** For the room files' own thread, where waiting on a queued save would wait for ever. */
     static final Rooms ON_IO = new Rooms() {
@@ -69,12 +63,17 @@ final class TributeVisitWaitingRoom {
             return TributeRoomStore.load(owner, key);
         }
 
+        @Override public boolean lost(UUID owner, String key) {
+            String id = TributeRoomStore.dashless(owner);
+            return TributeRoomStore.lost(TributeRoomStore.fileFor(id, key), TributeRoomStore.legacyFileFor(id), key);
+        }
+
         @Override public boolean save(TributeRoomBlob blob) {
             return TributeRoomStore.saveOnIo(blob);
         }
 
         @Override public boolean keep(String owner, String key) {
-            return TributeRoomStore.putAside(TributeRoomStore.directory(), owner, key, System.currentTimeMillis());
+            return TributeRoomStore.putAsideOnce(TributeRoomStore.directory(), owner, key, System.currentTimeMillis());
         }
     };
 
@@ -84,23 +83,47 @@ final class TributeVisitWaitingRoom {
      * Write the room {@code player} has waiting in the record filed under {@code key}, if there is one.
      * Never throws: anything that goes wrong leaves the record where it is.
      *
-     * @param fits whether a saved room is the size a room is stood at. One that is not counts as no room, as
-     *             it did to the visit, which was stood from the default
+     * <p>A file of another size than a room recorded whole counts as no room, as it did to the visit, which was
+     * stood from the default; it is kept as it is replaced ({@link TributeRoomStore#keptBeforeFirstSave}).</p>
      */
-    static Outcome write(TributeVisitRecordStore records, UUID player, String key, Predicate<TributeRoomBlob> fits, Rooms rooms) {
+    static Outcome write(TributeVisitRecordStore records, UUID player, String key, Rooms rooms) {
         try {
             TributeVisitRecord record = waiting(records, player, key);
             if (record == null) return Outcome.NONE;
-            return put(records, record, rooms.load(player, TributeVisitRoom.key(record.room(), key)).filter(fits), rooms);
+            String roomKey = TributeVisitRoom.key(record.room(), key);
+            Optional<TributeRoomBlob> there = rooms.load(player, roomKey);
+            Optional<TributeRoomBlob> saved = there.filter(room -> TributeVisitRoom.sameBox(record.room(), room));
+            if (saved.isEmpty() && !TributeVisitRoom.isWhole(record.room())) {
+                if (there.isPresent()) return Outcome.OTHER_SIZE;
+                if (!rooms.lost(player, roomKey)) return Outcome.FAILED;
+            }
+            return put(records, record, saved, rooms);
         } catch (RuntimeException e) {
             return failed(key, e);
         }
     }
 
     /**
-     * {@link #write} for something else about to write the file, in any world: the room is measured against the one
-     * the visit stood in, not this world's. A file of another size is left to be written and the record to wait;
-     * one that can't be read now is not taken for gone.
+     * {@link #write} for each of {@code keys}, in one go on the room files' IO thread: a disk that fails is tried
+     * for over a second a room, which whoever asked is not held up for. Completes there with whether any of the
+     * rooms is still to be saved.
+     */
+    static CompletableFuture<Boolean> writeAll(TributeVisitRecordStore records, UUID player, String who, List<String> keys, Rooms onIo) {
+        if (keys.isEmpty()) return CompletableFuture.completedFuture(false);
+        return TributeRoomStore.supplyIo(() -> {
+            boolean stillWaiting = false;
+            for (String key : keys) {
+                Outcome outcome = write(records, player, key, onIo);
+                LOGGER.info("[DungeonTrain] tribute visit: {}'s room under '{}', which did not save as a visit ended: {}", who, key, outcome);
+                stillWaiting |= outcome.stillWaiting();
+            }
+            return stillWaiting;
+        });
+    }
+
+    /**
+     * {@link #write} for something else about to write the file. A file of another size is left to be written and
+     * the record to wait; one that can't be read, for whatever reason, is not taken for gone.
      */
     static Outcome beforeWrite(TributeVisitRecordStore records, UUID player, String key, Rooms rooms) {
         try {

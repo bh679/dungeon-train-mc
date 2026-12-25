@@ -246,6 +246,25 @@ public final class TributeRoomStore {
         }
     }
 
+    /**
+     * Whether no room is to be had from {@code file}, nor from the un-keyed {@code legacy} one under {@code key}: it
+     * is gone or damaged. False for a file that is only out of reach now, or that reads after all: asked again, it may.
+     */
+    static boolean lost(Path file, Path legacy, String key) {
+        return lost(file, blob -> true) && lost(legacy, blob -> key.equals(blob.difficulty()));
+    }
+
+    private static boolean lost(Path file, java.util.function.Predicate<TributeRoomBlob> counts) {
+        // Not the same as "no regular file there": that is also the answer for a folder that can't be looked into.
+        if (Files.notExists(file)) return true;
+        try {
+            TributeRoomBlob blob = TributeRoomBlob.decode(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()));
+            return blob == null || !counts.test(blob);
+        } catch (IOException | RuntimeException e) {
+            return !worthAnotherRead(e);
+        }
+    }
+
     /** Whether {@code e} is the file being out of reach, not what is in it being wrong. */
     static boolean worthAnotherRead(Exception e) {
         return e instanceof IOException && !(e instanceof java.util.zip.ZipException)
@@ -409,15 +428,28 @@ public final class TributeRoomStore {
      * kept, and then nothing may replace it. The bytes as they are, so one that doesn't read is kept too. IO thread.
      */
     static boolean putAside(Path rooms, String owner, String key, long nowMs) {
-        Path file = rooms.resolve(owner + "." + key + ".nbt");
-        Path legacy = rooms.resolve(owner + ".nbt");
-        if (!Files.exists(file) && read(legacy).filter(b -> key.equals(b.difficulty())).isPresent()) file = legacy;
-        if (!Files.exists(file)) return true;
-        return copyAside(file, rooms.resolve(REPLACED_DIR).resolve(owner + "." + key + "." + nowMs + ".nbt"));
+        Path file = roomFile(rooms, owner, key);
+        return !Files.exists(file) || copyAside(file, rooms.resolve(REPLACED_DIR), owner + "." + key, nowMs);
     }
 
     /**
-     * {@link #putAside} for a first save: {@code blob} was built on the default, so whatever {@code file} holds is
+     * {@link #putAside} ahead of a save that may fail and be tried again, any number of times: a room already kept
+     * exactly as it is now is not kept again.
+     */
+    static boolean putAsideOnce(Path rooms, String owner, String key, long nowMs) {
+        Path file = roomFile(rooms, owner, key);
+        return !Files.exists(file) || copyAsideOnce(file, rooms.resolve(REPLACED_DIR), owner + "." + key, nowMs);
+    }
+
+    /** The file {@code owner}'s room under {@code key} is in: the keyed one, or the un-keyed one from before. */
+    private static Path roomFile(Path rooms, String owner, String key) {
+        Path file = rooms.resolve(owner + "." + key + ".nbt");
+        Path legacy = rooms.resolve(owner + ".nbt");
+        return !Files.exists(file) && read(legacy).filter(b -> key.equals(b.difficulty())).isPresent() ? legacy : file;
+    }
+
+    /**
+     * {@link #putAsideOnce} for a first save: {@code blob} was built on the default, so whatever {@code file} holds is
      * not in it. That is a room that did not read, or one of another size than the template's, and never nothing:
      * with no file there the default is all there was. True when there is nothing to keep. IO thread.
      */
@@ -426,17 +458,41 @@ public final class TributeRoomStore {
         String name = file.getFileName().toString();
         String stem = name.endsWith(".nbt") ? name.substring(0, name.length() - 4) : name;
         LOGGER.warn("[DungeonTrain] tribute room: {}'s first save is about to replace {}, which it was not built on", blob.ownerName(), name);
-        return copyAside(file, file.resolveSibling(REPLACED_DIR).resolve(stem + "." + nowMs + ".nbt"));
+        return copyAsideOnce(file, file.resolveSibling(REPLACED_DIR), stem, nowMs);
     }
 
-    private static boolean copyAside(Path file, Path to) {
+    private static boolean copyAsideOnce(Path file, Path keptDir, String stem, long nowMs) {
+        return isKept(file, keptDir, stem) || copyAside(file, keptDir, stem, nowMs);
+    }
+
+    /** Whether one of the copies kept as {@code stem} is {@code file}, byte for byte. */
+    private static boolean isKept(Path file, Path keptDir, String stem) {
+        if (!Files.isDirectory(keptDir)) return false;
+        try (Stream<Path> kept = Files.list(keptDir)) {
+            for (Path copy : kept.toList()) {
+                String name = copy.getFileName().toString();
+                if (name.startsWith(stem + ".") && name.endsWith(".nbt") && Files.mismatch(file, copy) == -1L) return true;
+            }
+            return false;
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] tribute room: could not tell whether {} is kept already; keeping it again: {}", file, e.toString());
+            return false;
+        }
+    }
+
+    /** Copied under another name first, so a copy cut short never passes for one that is kept. */
+    private static boolean copyAside(Path file, Path keptDir, String stem, long nowMs) {
+        Path to = keptDir.resolve(stem + "." + nowMs + ".nbt");
+        Path tmp = keptDir.resolve(to.getFileName() + ".tmp");
         try {
-            Files.createDirectories(to.getParent());
-            Files.copy(file, to);
+            Files.createDirectories(keptDir);
+            Files.copy(file, tmp, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(tmp, to);
             LOGGER.info("[DungeonTrain] tribute room: {} kept as {}/{}", file.getFileName(), REPLACED_DIR, to.getFileName());
             return true;
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] tribute room: could not put {} aside: {}", file, e.toString());
+            tmp.toFile().delete();
             return false;
         }
     }
