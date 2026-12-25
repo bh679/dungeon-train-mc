@@ -413,6 +413,7 @@
     "client.FrustumPortalSealMixin",
     "client.SubLevelSealCullMixin",
     "client.LivingEntityPlotLerpGuardMixin",
+    "client.ClientPacketListenerBruteChargeMixin",
     "client.ClientPacketListenerFarTeleportMixin",
     "client.ClientPacketListenerUnseenAttackerMixin",
     "client.SectionOcclusionGraphPortalSwapMixin",
