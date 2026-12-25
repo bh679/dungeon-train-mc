@@ -1,0 +1,15 @@
+{
+  "id": "multiplayer-fixes-1225",
+  "version": "0.2846.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Multiplayer fixes",
+  "summary": "Playing together on servers is more reliable.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

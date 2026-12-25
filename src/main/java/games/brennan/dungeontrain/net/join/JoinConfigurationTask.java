@@ -37,6 +37,9 @@ public record JoinConfigurationTask(ServerProfile profile) implements ICustomCon
     @SubscribeEvent
     public static void onRegisterTasks(RegisterConfigurationTasksEvent event) {
         if (event.getListener().getConnection().isMemoryConnection()) return;
+        // Another build may not know these packets; VersionHandshake, which runs first, is refusing it.
+        if (!event.getListener().hasChannel(ServerProfilePacket.TYPE)
+                || !event.getListener().hasChannel(JoinAnswerPacket.TYPE)) return;
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         event.register(new JoinConfigurationTask(ServerProfiles.of(server)));

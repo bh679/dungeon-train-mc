@@ -1,0 +1,15 @@
+{
+  "id": "tribute-room-save-fix",
+  "version": "0.2841.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Tribute room save fix",
+  "summary": "What you build in your tribute room is kept more reliably.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -55,6 +55,9 @@ final class TributeRoomRestore {
 
     /** The room files and pictures of this game folder; a test keeps its own. */
     interface Disk {
+        /** Put a room of theirs that is still waiting to be saved on disk. False while it does not save. */
+        boolean ready(String owner, String key);
+
         @Nullable TributeRoomBlob load(String owner, String key);
 
         boolean putAside(String owner, String key, long nowMs);
@@ -64,6 +67,11 @@ final class TributeRoomRestore {
         boolean keepPicture(String hash, byte[] png);
 
         Disk LIVE = new Disk() {
+            @Override
+            public boolean ready(String owner, String key) {
+                return !TributeRoomWrites.LIVE.land(owner, key).stillWaiting();
+            }
+
             @Override
             public TributeRoomBlob load(String owner, String key) {
                 return TributeRoomStore.loadByOwner(owner, key).orElse(null);
@@ -76,7 +84,7 @@ final class TributeRoomRestore {
 
             @Override
             public boolean save(TributeRoomBlob room) {
-                return TributeRoomStore.saveNow(room);
+                return TributeRoomWrites.LIVE.replace(room);
             }
 
             @Override
@@ -115,6 +123,7 @@ final class TributeRoomRestore {
      */
     static Outcome apply(Disk disk, Files files, TributeRoomBlob room, String key, @Nullable RoomRestoreClient.Base base,
                          List<? extends Tag> holdings, long nowMs) {
+        if (!disk.ready(room.owner(), key)) return new Outcome(Refusal.WRITE_FAILED, 0);
         TributeRoomBlob there = disk.load(room.owner(), key);
         if (base != null && !isSave(there, base)) return new Outcome(Refusal.CHANGED, 0);
         for (String hash : files.pictureShas().keySet()) {

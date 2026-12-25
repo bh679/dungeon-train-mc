@@ -151,6 +151,10 @@ public final class TributeVisitCheckpoints {
         try {
             if (save != null && save.failed()) {
                 String key = save.room().difficulty();
+                // Only when an earlier visit's room still does not save either: its record is never written over.
+                if (store.has(player, key) && store.read(player, key).filter(TributeVisitRecord::roomOnly).isPresent()) {
+                    store.setAside(player, key, "another visit's room is to wait in its place");
+                }
                 boolean kept = store.write(TributeVisitRecord.roomOnly(player, key, TributeVisitRoom.encode(save.base(), save.room())));
                 LOGGER.warn("[DungeonTrain] tribute visit: {}'s room did not save; {}", save.room().ownerName(),
                     kept ? "it is kept in a record for their next login" : "and no record of it could be written either");

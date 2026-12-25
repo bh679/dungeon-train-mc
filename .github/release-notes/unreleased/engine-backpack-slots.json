@@ -1,0 +1,18 @@
+{
+  "id": "engine-backpack-slots",
+  "version": "0.2842.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train",
+    "ui"
+  ],
+  "title": "Backpack at the Drifting Engine",
+  "summary": "Your backpack now shows beside the Drifting Engine, so you can fuel it with coal straight from your backpack.",
+  "highlights": [],
+  "pr": 3768,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

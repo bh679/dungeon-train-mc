@@ -111,12 +111,14 @@ public final class TributeVisitRecordStore {
         return record;
     }
 
-    /** The visit ended cleanly: nothing is left to put back. */
-    void delete(UUID player, String key) {
+    /** The visit ended cleanly: nothing is left to put back. False when the record is still there. */
+    boolean delete(UUID player, String key) {
         try {
             Files.deleteIfExists(file(player, key));
+            return true;
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] tribute visit: could not delete {}: {}", file(player, key), e.toString());
+            return false;
         }
     }
 
