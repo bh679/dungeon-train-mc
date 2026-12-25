@@ -1040,6 +1040,12 @@ public final class TrainAssembler {
                                 SharedCarriageClient.PoolLease.KIND_CARRIAGE_GROUP);
                             fresh.setFuel(coal);
                             fresh.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, carriagePIdx));
+                        } else if (groupBox != null && transitionGroup == null
+                                && games.brennan.dungeontrain.event.SharedCarriageGate.canDiscover()
+                                && fullStage != null && !fullStage.isEmpty()) {
+                            // Not drifting, but could be: an engine set down anywhere in it makes all of it drift.
+                            games.brennan.dungeontrain.train.engine.EngineConversion.rememberGroup(
+                                carriagePIdx, groupSize, groupBox, fullStage, fullPick.shell().id());
                         }
                     }
                     continue;
