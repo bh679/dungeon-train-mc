@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import games.brennan.dungeontrain.client.ClientPortalSeal;
 import games.brennan.dungeontrain.client.UpsideDownRenderFlip;
+import games.brennan.dungeontrain.client.oldtextures.OldVersionTextures;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.resources.model.BakedModel;
@@ -45,7 +46,7 @@ public abstract class ModelBlockRendererUpsideDownMixin {
                                                  Operation<Void> original) {
         // Sealed world in a section the portal seal keeps: no quads at all (see ClientPortalSeal#hidesBlock).
         if (ClientPortalSeal.hidesBlock(pos.getX(), pos.getY(), pos.getZ())) return;
-        original.call(level, UpsideDownRenderFlip.apply(model, pos), state, pos, poseStack, consumer,
+        original.call(level, UpsideDownRenderFlip.apply(OldVersionTextures.apply(model, pos), pos), state, pos, poseStack, consumer,
                 checkSides, random, seed, packedOverlay, modelData, renderType);
     }
 }
