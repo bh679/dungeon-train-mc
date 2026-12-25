@@ -1,0 +1,15 @@
+{
+  "id": "live-eye-tweak",
+  "version": "0.2838.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Live Eye tweak",
+  "summary": "A small behind the scenes tweak to the Live Eye.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

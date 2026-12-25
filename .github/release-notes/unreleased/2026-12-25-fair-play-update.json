@@ -1,12 +1,12 @@
 {
-  "id": "chest-fix-1225",
-  "version": "0.2834.0",
+  "id": "2026-12-25-fair-play-update",
+  "version": "0.2840.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Chest fix",
-  "summary": "A small fix for chests.",
+  "title": "Fair play update",
+  "summary": "A small fair play improvement.",
   "highlights": [],
   "date": "2026-12-25",
   "released": false,

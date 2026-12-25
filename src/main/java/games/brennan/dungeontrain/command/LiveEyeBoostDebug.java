@@ -8,6 +8,7 @@ import games.brennan.dungeontrain.editor.ContainerContentsPool;
 import games.brennan.dungeontrain.editor.ContainerContentsRoller;
 import games.brennan.dungeontrain.editor.LootPrefabStore;
 import games.brennan.dungeontrain.event.LiveEyeBoost;
+import games.brennan.dungeontrain.event.LiveEyeLootResolver;
 import games.brennan.dungeontrain.item.LiveHeadpiecePendingTag;
 import games.brennan.dungeontrain.player.LiveStreamers;
 import games.brennan.dungeontrain.player.ServerLiveStatus;
@@ -61,7 +62,9 @@ final class LiveEyeBoostDebug {
     private static int status(CommandSourceStack source) {
         MinecraftServer server = source.getServer();
         String line = "armed=" + LiveEyeBoost.isArmed() + " active=" + LiveEyeBoost.isActive()
-            + " liveForEyes=" + ServerLiveStatus.isLiveForEyes(server);
+            + " liveForEyes=" + ServerLiveStatus.isLiveForEyes(server)
+            + " platformsOff=" + ServerLiveStatus.platformsOff()
+            + " liveKeepChance=" + LiveEyeLootResolver.liveKeepChance();
         LOGGER.info("[DT-live-eye-boost] status {}", line);
         source.sendSuccess(() -> Component.literal("Live Eye boost: " + line), false);
         return 1;
