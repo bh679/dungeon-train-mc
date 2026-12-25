@@ -120,6 +120,8 @@ public enum ClientOptionsTab {
         BOOK_AUTHOR_CHAT("gui.dungeontrain.options.book_author_chat"),
         /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
         PROTECT_OWN_PETS("gui.dungeontrain.options.protect_own_pets"),
+        /** Low blocks on the train drop you into a crawl. See {@code SubLevelPoseFit}. Synced to the server. */
+        TRAIN_CRAWL("gui.dungeontrain.options.train_crawl"),
         /** Other players may find your tribute room on their trains — see {@code TributeRoomShareClient}. */
         SHARE_TRIBUTE_ROOM("gui.dungeontrain.options.share_tribute_room"),
         /** The wait on the red buttons that end a run or lose items. */
@@ -472,6 +474,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.LOADING_CHANGELOG);
                 rows.add(Row.EVENT_REMINDERS);
                 rows.add(Row.PROTECT_OWN_PETS);
+                rows.add(Row.TRAIN_CRAWL);
                 rows.add(Row.CONFIRM_COUNTDOWNS);
                 rows.add(Row.MENU_BACKDROP);
                 // Beside the other cinematic switch: saving the death cinematic as a video (opt-in).

@@ -35,6 +35,8 @@ class BugIssueClassifierTest {
         List<String> words = BugIssueClassifier.trainKeywords();
         assertTrue(words.contains("derail"));
         assertTrue(words.stream().allMatch(w -> w.equals(w.toLowerCase())));
+        assertEquals(List.of("crawl"), BugIssueClassifier.keywords(BugIssueClassifier.CRAWL));
+        assertEquals(List.of(), BugIssueClassifier.keywords("no_such_list"));
     }
 
     @Test
