@@ -1,0 +1,17 @@
+{
+  "id": "reply-keeps-quill-stack",
+  "version": "0.2831.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "books"
+  ],
+  "title": "Replying with stacked Book and Quills",
+  "summary": "Replying to a book uses one Book and Quill, and the rest of the stack stays where it is.",
+  "highlights": [],
+  "pr": 3758,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

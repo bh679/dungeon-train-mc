@@ -1,4 +1,5 @@
 {
+  "gui.dungeontrain.other_difficulty_chest.items_on": { "1": { "label": "the difficulties whose chest holds items, with commas between them", "examples": ["Normal", "Easy, Normal"] } },
   "chat.dungeontrain.progress_follow.added.one": { "1": { "label": "how many advancements were added (always 1)", "examples": ["1"] } },
   "chat.dungeontrain.progress_follow.added.other": { "1": { "label": "how many advancements were added", "examples": ["12", "140"] } },
   "gui.dungeontrain.version_mismatch.versions": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] }, "2": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
@@ -1820,6 +1821,33 @@
   "chat.dungeontrain.deathnote.taken": {
     "1": {
       "label": "the player named on the Death Note",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "gui.dungeontrain.world_paused.guest.1": {
+    "1": {
+      "label": "the name of the player hosting the world",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.world_paused.begin": {
+    "1": {
+      "label": "the name of the player hosting the world",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.world_paused.end": {
+    "1": {
+      "label": "the name of the player hosting the world",
       "examples": [
         "Steve",
         "Alex"
