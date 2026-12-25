@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
+import java.util.Set;
+
 /**
  * Decides what a loot-rolled Live Eye becomes for the player who first sees it.
  *
@@ -27,7 +29,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  *       it, unless they are wearing theirs or live ({@link LiveHeadpieceLootGate});</li>
  *   <li>after seeing a Live Eye in a container, none for {@link #COOLDOWN_TICKS} (15 min);</li>
  *   <li>while anyone is broadcasting on the Live Feed only {@link #LIVE_KEEP_CHANCE} of slots stay a
- *       Live Eye ({@link ServerLiveStatus#isAnyoneLive}) — unless the Two Streams reward has its second
+ *       Live Eye, more for each platform the stream keeps off ({@link #liveKeepChance})
+ *       ({@link ServerLiveStatus#isAnyoneLive}) — unless the Two Streams reward has its second
  *       channel free, which counts as nobody live ({@link ServerLiveStatus#isLiveForEyes});</li>
  *   <li>a slot baked while the Live Eye boost was on, seen after it ended, stays a Live Eye only
  *       {@link LiveEyeBoost#SPARE_KEEP_CHANCE} of the time ({@link LiveEyeBoost}).</li>
@@ -44,12 +47,32 @@ public final class LiveEyeLootResolver {
     public static final long COOLDOWN_TICKS = 15L * 60L * 20L;
     /** Share of Live Eye slots that stay a Live Eye while someone is live (otherwise always). */
     public static final float LIVE_KEEP_CHANCE = 0.10f;
+    /** Added to {@link #LIVE_KEEP_CHANCE} while the stream on air keeps off TikTok. */
+    static final float TIKTOK_OFF_BONUS = 0.10f;
+    /** Added to {@link #LIVE_KEEP_CHANCE} for each other platform the stream on air keeps off. */
+    static final float PLATFORM_OFF_BONUS = 0.05f;
 
     private static final ResourceLocation TV_ID = ResourceLocation.fromNamespaceAndPath("vista", "television");
 
     public enum Outcome { LIVE_EYE, TV }
 
     private LiveEyeLootResolver() {}
+
+    /**
+     * Share of Live Eye slots that stay a Live Eye while someone is live and keeps their stream off
+     * {@code platformsOff} ({@link ServerLiveStatus#platformsOff}): those channels are empty, so another
+     * player is likelier to get the chance to fill them.
+     */
+    static float liveKeepChance(Set<String> platformsOff) {
+        boolean tiktokOff = platformsOff.contains(ServerLiveStatus.TIKTOK);
+        int others = platformsOff.size() - (tiktokOff ? 1 : 0);
+        return LIVE_KEEP_CHANCE + (tiktokOff ? TIKTOK_OFF_BONUS : 0f) + others * PLATFORM_OFF_BONUS;
+    }
+
+    /** {@link #liveKeepChance(Set)} for whoever is live now. */
+    public static float liveKeepChance() {
+        return liveKeepChance(ServerLiveStatus.platformsOff());
+    }
 
     /** The rule, pure for the tests. {@code roll} is uniform in [0, 1). */
     public static Outcome decide(boolean mayLoot, boolean holdsLiveEye, boolean onCooldown,
@@ -70,10 +93,16 @@ public final class LiveEyeLootResolver {
      */
     public static Outcome decide(boolean mayLoot, boolean holdsLiveEye, boolean onCooldown,
                                  boolean anyoneLive, boolean banned, boolean boostedSpare, float roll) {
+        return decide(mayLoot, holdsLiveEye, onCooldown, anyoneLive, banned, boostedSpare, LIVE_KEEP_CHANCE, roll);
+    }
+
+    /** As above; {@code liveKeepChance}: the share that stays a Live Eye while someone is live. */
+    static Outcome decide(boolean mayLoot, boolean holdsLiveEye, boolean onCooldown, boolean anyoneLive,
+                          boolean banned, boolean boostedSpare, float liveKeepChance, float roll) {
         if (banned) return Outcome.TV;
         if (!mayLoot || holdsLiveEye || onCooldown) return Outcome.TV;
         if (boostedSpare && !LiveEyeBoost.keepBoostedSpare(roll)) return Outcome.TV;
-        if (anyoneLive && roll >= LIVE_KEEP_CHANCE) return Outcome.TV;
+        if (anyoneLive && roll >= liveKeepChance) return Outcome.TV;
         return Outcome.LIVE_EYE;
     }
 
@@ -109,6 +138,7 @@ public final class LiveEyeLootResolver {
             ServerLiveStatus.isLiveForEyes(player.server),
             LiveModeration.isBanned(player.getUUID()),
             boostedSpare,
+            liveKeepChance(),
             player.getRandom().nextFloat());
         if (outcome == Outcome.LIVE_EYE) {
             LiveEyeBoost.disarm("loot");
