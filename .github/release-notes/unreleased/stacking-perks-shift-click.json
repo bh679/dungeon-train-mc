@@ -1,0 +1,15 @@
+{
+  "id": "stacking-perks-shift-click",
+  "version": "0.2840.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Stacking perks fill your stacks first",
+  "summary": "With a stacking perk on, books and quills, potions and soups you shift-click out of a chest go straight onto the stack you already hold. Books you pick up off the ground do too.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
