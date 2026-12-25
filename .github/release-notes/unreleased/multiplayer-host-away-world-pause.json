@@ -1,0 +1,20 @@
+{
+  "id": "multiplayer-host-away-world-pause",
+  "version": "0.2827.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer",
+    "ui"
+  ],
+  "title": "World pause when the host is away",
+  "summary": "When the host of a world opened to LAN is away for 5 minutes with other players online, the world pauses for everyone until the host is back. Chat keeps working while it is paused.",
+  "highlights": [
+    "The host gets a warning at 4 minutes.",
+    "Guests can keep chatting or disconnect."
+  ],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
