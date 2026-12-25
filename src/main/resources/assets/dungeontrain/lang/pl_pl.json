@@ -2431,7 +2431,7 @@
   "gui.dungeontrain.new_world.reason.server": "Nie udało się połączyć z serwerem Dungeon Train",
   "gui.dungeontrain.new_world.reason.internet_off": "Uprawnienia internetowe są wyłączone",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi lub sieć są wyłączone",
-  "gui.dungeontrain.new_world.reason.no_internet": "Brak internetu",
+  "gui.dungeontrain.new_world.reason.no_internet": "Brak połączenia z internetem",
   "gui.dungeontrain.localization_credits.prefix": "Zlokalizował",
   "gui.dungeontrain.editor_help.title": "Edytor Dungeon Train",
   "gui.dungeontrain.editor_help.welcome_1": "Edytor Dungeon Train.",
