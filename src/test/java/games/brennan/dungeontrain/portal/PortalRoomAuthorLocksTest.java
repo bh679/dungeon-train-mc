@@ -36,10 +36,10 @@ class PortalRoomAuthorLocksTest {
     void theLocaleIsPartOfTheDirectoryKey() {
         java.util.UUID holder = java.util.UUID.randomUUID();
         PortalRoomBooks books = new PortalRoomBooks(PortalRoomBooks.Kind.MIX, 1, 1, 1, 10, 50);
-        String zh = PortalRoomAuthorLocks.directoryKey("player", holder, books, "zh_cn");
-        String fr = PortalRoomAuthorLocks.directoryKey("player", holder, books, "fr_fr");
+        String zh = PortalRoomAuthorLocks.directoryKey("player", holder, books, "zh_cn", false);
+        String fr = PortalRoomAuthorLocks.directoryKey("player", holder, books, "fr_fr", false);
         assertFalse(zh.equals(fr), "one page must not stand in for the other language's answer");
-        assertEquals(zh, PortalRoomAuthorLocks.directoryKey("player", holder, books, "zh_cn"));
+        assertEquals(zh, PortalRoomAuthorLocks.directoryKey("player", holder, books, "zh_cn", false));
     }
 
     @Test
@@ -47,9 +47,22 @@ class PortalRoomAuthorLocksTest {
     void theSelfKeyIgnoresTheLocale() {
         java.util.UUID holder = java.util.UUID.randomUUID();
         PortalRoomBooks books = new PortalRoomBooks(PortalRoomBooks.Kind.MIX, 1, 1, 1, 10, 50);
-        assertEquals("self:" + holder, PortalRoomAuthorLocks.directoryKey("self", holder, books, "zh_cn"));
-        assertEquals(PortalRoomAuthorLocks.directoryKey("self", holder, books, null),
-            PortalRoomAuthorLocks.directoryKey("self", holder, books, "fr_fr"));
+        assertEquals("self:" + holder, PortalRoomAuthorLocks.directoryKey("self", holder, books, "zh_cn", false));
+        assertEquals(PortalRoomAuthorLocks.directoryKey("self", holder, books, null, false),
+            PortalRoomAuthorLocks.directoryKey("self", holder, books, "fr_fr", false));
+    }
+
+    @Test
+    @DisplayName("A page asked for Kid safe is its own page, for the pool and for the self page")
+    void kidSafeIsPartOfTheDirectoryKey() {
+        java.util.UUID holder = java.util.UUID.randomUUID();
+        PortalRoomBooks books = new PortalRoomBooks(PortalRoomBooks.Kind.MIX, 1, 1, 1, 10, 50);
+        for (String kind : List.of("player", "signature", "self")) {
+            String full = PortalRoomAuthorLocks.directoryKey(kind, holder, books, "en_us", false);
+            String kid = PortalRoomAuthorLocks.directoryKey(kind, holder, books, "en_us", true);
+            assertFalse(full.equals(kid), kind + ": a page fetched for adults must not serve a Kid safe room");
+            assertEquals(kid, PortalRoomAuthorLocks.directoryKey(kind, holder, books, "en_us", true));
+        }
     }
 
     @Test
