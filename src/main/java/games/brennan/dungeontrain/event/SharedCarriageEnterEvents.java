@@ -125,7 +125,7 @@ public final class SharedCarriageEnterEvents {
         Deaths deaths = Deaths.EMPTY;
         SharedCarriageRegistry.Instance inst = SharedCarriageLookup.byEntity(level, player);
         if (inst != null) {
-            key = inst.subLevelId + ":" + inst.pIdx;
+            key = keyOf(inst);
             leased = inst.leasedFromPool;
             own = inst.authoredHere;
             ownByThisPlayer = inst.isAuthoredBy(player.getUUID());
@@ -135,6 +135,12 @@ public final class SharedCarriageEnterEvents {
 
         UUID id = player.getUUID();
         if (key == null) {
+            // No floor under them, but still inside the carriage they were on: they are editing it (a hole
+            // broken in the floor), not leaving it.
+            if (stillAboard(LAST_KEY.get(id), SharedCarriageLookup.aroundEntity(level, player))) {
+                OFF_POLLS.remove(id);
+                return;
+            }
             // Only forget the carriage after a SUSTAINED absence — a jump inside one carriage drops
             // footing for a poll or two, and treating that as leaving re-sent the message on landing.
             // Walking to a different carriage is unaffected: its key differs, so that still messages
@@ -204,6 +210,18 @@ public final class SharedCarriageEnterEvents {
         // must not trail into this one.
         if (queue.isEmpty()) PENDING.remove(id);
         else PENDING.put(id, List.copyOf(queue));
+    }
+
+    private static String keyOf(SharedCarriageRegistry.Instance inst) {
+        return inst.subLevelId + ":" + inst.pIdx;
+    }
+
+    /**
+     * Whether a player with no footing is still on the carriage {@code lastKey} they were last standing on:
+     * the box their position is in ({@code around}, null when in none) is that same carriage's.
+     */
+    static boolean stillAboard(String lastKey, SharedCarriageRegistry.Instance around) {
+        return lastKey != null && around != null && lastKey.equals(keyOf(around));
     }
 
     /**

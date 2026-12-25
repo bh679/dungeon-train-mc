@@ -53037,6 +53037,112 @@
       "released": true,
       "released_in": "v0.2830.0",
       "released_at": "2026-12-25T09:36:33Z"
+    },
+    {
+      "id": "archive-bot-rare-finds",
+      "version": "0.2836.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Archive Bot lists every rare vault find",
+      "summary": "The Archive Bot's #1 items board now has a row for every rare item in the vaults, found or not. Click a found one to see everyone who has found it.",
+      "highlights": [
+        "Items nobody has found yet show as ????",
+        "Each list shows the find's number, who found it, the vault it came from and the date",
+        "Your own finds are highlighted"
+      ],
+      "pr": 3761,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2836.0",
+      "released_at": "2026-12-25T13:05:27Z"
+    },
+    {
+      "id": "chest-fix-1225",
+      "version": "0.2834.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Chest fix",
+      "summary": "A small fix for chests.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2836.0",
+      "released_at": "2026-12-25T13:05:27Z"
+    },
+    {
+      "id": "loading-text-speed",
+      "version": "0.2832.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Loading Text Speed",
+      "summary": "Choose how fast stories and updates play on the loading screen, from half speed to three times as fast. Find Loading Text Speed in the Dungeon Train options, under General.",
+      "highlights": [],
+      "pr": 3760,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2836.0",
+      "released_at": "2026-12-25T13:05:27Z"
+    },
+    {
+      "id": "other-difficulty-chest-note",
+      "version": "0.2833.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Empty chest? Now it says why",
+      "summary": "Each difficulty has its own Dungeon Chest and Tribute Chest. If yours is empty but you have items on another difficulty, a note above the chest now tells you which one.",
+      "highlights": [],
+      "pr": 3757,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2836.0",
+      "released_at": "2026-12-25T13:05:27Z"
+    },
+    {
+      "id": "reply-keeps-quill-stack",
+      "version": "0.2831.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "books"
+      ],
+      "title": "Replying with stacked Book and Quills",
+      "summary": "Replying to a book uses one Book and Quill, and the rest of the stack stays where it is.",
+      "highlights": [],
+      "pr": 3758,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2836.0",
+      "released_at": "2026-12-25T13:05:27Z"
+    },
+    {
+      "id": "sweep-spares-friends",
+      "version": "0.2835.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Sweeps miss your friends",
+      "summary": "Sword sweeps no longer hit PlayerMobs who are your friends. Only hitting them directly hurts them.",
+      "highlights": [],
+      "pr": 3762,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2836.0",
+      "released_at": "2026-12-25T13:05:27Z"
     }
   ]
 }

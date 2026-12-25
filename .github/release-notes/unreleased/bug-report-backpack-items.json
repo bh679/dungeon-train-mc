@@ -1,0 +1,16 @@
+{
+  "id": "bug-report-backpack-items",
+  "version": "0.2839.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Add backpack items to a bug report",
+  "summary": "When you pick the items a bug report is about, your backpack slots are now there next to your inventory.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

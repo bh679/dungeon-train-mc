@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * "Which items is this about?": the inventory to tick, opened from the chest button at the end of the
+ * "Which items is this about?": the inventory and backpack to tick, opened from the chest button at the end of the
  * {@code /bug} text box. Done hands back the ticked slots (none is fine), Cancel or Esc the ones it opened
  * with; {@code onDone} runs once the parent is showing again, so it can write into the parent's rebuilt fields.
  */
@@ -32,12 +32,12 @@ public final class BugItemPickerScreen extends Screen {
         this.parent = parent;
         this.before = List.copyOf(picked);
         this.onDone = onDone;
-        this.grid = new InventoryPickGrid(picked);
+        this.grid = new InventoryPickGrid(picked, this::rebuildWidgets);
     }
 
     @Override
     protected void init() {
-        grid.centre(width, height, GAP + BUTTON_H);
+        grid.centre(width, height, GAP + BUTTON_H, minecraft == null ? null : minecraft.player);
         int y = grid.bottom() + GAP;
         int w = (grid.width() - GAP) / 2;
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> close(grid.picked()))
@@ -48,7 +48,7 @@ public final class BugItemPickerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (minecraft != null && minecraft.player != null && grid.click(mx, my, minecraft.player.getInventory())) {
+        if (minecraft != null && minecraft.player != null && grid.click(mx, my, minecraft.player)) {
             return true;
         }
         return super.mouseClicked(mx, my, button);
@@ -58,13 +58,13 @@ public final class BugItemPickerScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float partial) {
         renderBackground(g, mx, my, partial);
         if (minecraft == null || minecraft.player == null) return;
-        var inv = minecraft.player.getInventory();
-        grid.render(g, font, title, inv, mx, my);
+        var player = minecraft.player;
+        grid.render(g, font, title, player, mx, my);
         grid.drawSummary(g, font,
             Component.translatable("screen.dungeontrain.hack_report_picker.summary", grid.picked().size()),
             InventoryPickGrid.TEXT);
         for (var w : renderables) w.render(g, mx, my, partial);
-        grid.renderTooltip(g, font, inv, mx, my);
+        grid.renderTooltip(g, font, player, mx, my);
     }
 
     @Override
