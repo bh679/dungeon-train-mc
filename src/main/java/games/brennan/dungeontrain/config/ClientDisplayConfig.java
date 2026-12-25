@@ -370,6 +370,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<LoadingChangelogMode> LOADING_CHANGELOG;
     /** Set once an old saved OFF has become DEFAULT, so an OFF chosen later stays: {@link #moveLoadingChangelogToDefault}. */
     public static final ModConfigSpec.BooleanValue LOADING_CHANGELOG_MOVED;
+    /** How fast the loading screen's stories and updates play, in percent. See {@link #getLoadingTextSpeedPercent()}. */
+    public static final ModConfigSpec.IntValue LOADING_TEXT_SPEED;
     public static final ModConfigSpec.BooleanValue EVENT_REMINDERS;
     /** Once-a-session boot card + chat line when the game has too little memory — see {@code LowMemoryNotice}. */
     public static final ModConfigSpec.BooleanValue LOW_MEMORY_NOTICE_CHAT;
@@ -577,6 +579,7 @@ public final class ClientDisplayConfig {
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
         LOADING_CHANGELOG = pair.getLeft().loadingChangelog;
         LOADING_CHANGELOG_MOVED = pair.getLeft().loadingChangelogMoved;
+        LOADING_TEXT_SPEED = pair.getLeft().loadingTextSpeed;
         EVENT_REMINDERS = pair.getLeft().eventReminders;
         LOW_MEMORY_NOTICE_CHAT = pair.getLeft().lowMemoryNoticeChat;
         LOW_DISK_WARNING = pair.getLeft().lowDiskWarning;
@@ -1151,6 +1154,11 @@ public final class ClientDisplayConfig {
         ModConfigSpec.BooleanValue loadingChangelogMoved = b
                 .comment("Set by the game: loadingChangelog's old default, OFF, has been changed to DEFAULT once.")
                 .define("loadingChangelogMoved", false);
+        ModConfigSpec.IntValue loadingTextSpeed = b
+                .comment("How fast stories and updates play on the loading screen, in percent of the normal speed.",
+                         "The screen waits for the text to finish once the world is ready, so slower text can mean a",
+                         "longer wait (Space skips it).")
+                .defineInRange("loadingTextSpeedPercent", DEFAULT_LOADING_TEXT_SPEED, MIN_LOADING_TEXT_SPEED, MAX_LOADING_TEXT_SPEED);
         ModConfigSpec.BooleanValue eventReminders = b
                 .comment("Event reminders: chat lines 24 hours, 12 hours, 1 hour and 10 minutes before a community event on",
                          "dungeon.training/update, and when it starts. Synced to the server, which skips you when",
@@ -1275,7 +1283,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, trainCrawlFixed, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, trainCrawlFixed, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, loadingTextSpeed, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1884,6 +1892,29 @@ public final class ClientDisplayConfig {
         if (!isLoaded() || value == null || LOADING_CHANGELOG.get() == value) return;
         LOADING_CHANGELOG.set(value);
         LOADING_CHANGELOG.save();
+    }
+
+    /** Range and default of {@link #getLoadingTextSpeedPercent()}. */
+    public static final int MIN_LOADING_TEXT_SPEED = 50;
+    public static final int MAX_LOADING_TEXT_SPEED = 300;
+    public static final int DEFAULT_LOADING_TEXT_SPEED = 100;
+
+    /** {@code percent} held to the range the loading text speed can have. */
+    public static int clampLoadingTextSpeed(int percent) {
+        return Math.max(MIN_LOADING_TEXT_SPEED, Math.min(MAX_LOADING_TEXT_SPEED, percent));
+    }
+
+    /** How fast the loading screen's stories and updates play, in percent; the default before the config loads. */
+    public static int getLoadingTextSpeedPercent() {
+        return isLoaded() ? clampLoadingTextSpeed(LOADING_TEXT_SPEED.get()) : DEFAULT_LOADING_TEXT_SPEED;
+    }
+
+    public static void setLoadingTextSpeedPercent(int percent) {
+        if (!isLoaded()) return;
+        int clamped = clampLoadingTextSpeed(percent);
+        if (LOADING_TEXT_SPEED.get() == clamped) return;
+        LOADING_TEXT_SPEED.set(clamped);
+        LOADING_TEXT_SPEED.save();
     }
 
     /** Once per install: an OFF saved while OFF was the default becomes DEFAULT. No-op pre-load and after the first time. */
@@ -3039,6 +3070,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue updateNoticeChat,
             ModConfigSpec.EnumValue<LoadingChangelogMode> loadingChangelog,
             ModConfigSpec.BooleanValue loadingChangelogMoved,
+            ModConfigSpec.IntValue loadingTextSpeed,
             ModConfigSpec.BooleanValue eventReminders,
             ModConfigSpec.BooleanValue lowMemoryNoticeChat,
             ModConfigSpec.EnumValue<LowDiskWarningMode> lowDiskWarning,

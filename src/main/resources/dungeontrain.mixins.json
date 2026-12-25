@@ -104,6 +104,7 @@
     "ChunkMapUntouchedSaveSkipMixin",
     "ChunkMapSaveInvoker",
     "ChunkMapSaveQueuedMixin",
+    "CompoundContainerAccessor",
     "ChunkMapAutosaveStatsMixin",
     "ChunkMapPoiPrefetchMixin",
     "SectionStorageAccessor",

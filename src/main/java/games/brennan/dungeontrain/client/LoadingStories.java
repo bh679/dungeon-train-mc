@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.client.loadingnews.ChangelogStats;
 import games.brennan.dungeontrain.client.loadingnews.LoadingChangelog;
+import games.brennan.dungeontrain.client.loadingnews.LoadingTextSpeed;
 import games.brennan.dungeontrain.client.loadingnews.StoryReads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -155,18 +156,18 @@ public final class LoadingStories {
         cumulativeMs = new long[pickedKeys.size()];
         long running = 0;
         for (int i = 0; i < pickedKeys.size(); i++) {
-            running += lineMs(lineText(pickedKeys.get(i)).getString());
+            running += LoadingTextSpeed.scale(lineMs(lineText(pickedKeys.get(i)).getString()));
             cumulativeMs[i] = running;
         }
         totalMs = running;
     }
 
-    /** How long a line of story stays up: longer for a longer line, within a floor and a ceiling. */
+    /** How long a line of story stays up at the normal speed: longer for a longer line, within a floor and a ceiling. */
     public static long lineMs(String text) {
         return Math.max(MIN_LINE_MS, Math.min(MAX_LINE_MS, BASE_LINE_MS + PER_CHAR_MS * text.length()));
     }
 
-    /** The shortest a line stays up. */
+    /** The shortest a line stays up at the normal speed. */
     public static long minLineMs() {
         return MIN_LINE_MS;
     }
