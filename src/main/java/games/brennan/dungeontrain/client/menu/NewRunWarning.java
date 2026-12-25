@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.menu;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.player.SharedRun;
 import games.brennan.dungeontrain.player.EnderChestKeep;
 import games.brennan.dungeontrain.player.LoseAllOnDeath;
 import games.brennan.dungeontrain.tribute.TributeStakes;
@@ -163,8 +164,14 @@ public final class NewRunWarning {
         }, mc);
     }
 
+    /**
+     * The player whose run is ending with this world, or null when there is none to warn: a remote server,
+     * or the host's own world while other players are on it ({@link SharedRun#othersHere}). There the host
+     * respawns as a guest does; no new run starts, nothing is wiped, so there is nothing to warn about.
+     */
     private static ServerPlayer owner(MinecraftServer server) {
         if (server == null || server.getSingleplayerProfile() == null) return null;
+        if (SharedRun.othersHere(server)) return null;
         return server.getPlayerList().getPlayer(server.getSingleplayerProfile().getId());
     }
 }

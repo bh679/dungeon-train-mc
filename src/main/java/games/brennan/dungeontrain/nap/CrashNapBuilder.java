@@ -68,6 +68,7 @@ public final class CrashNapBuilder {
     private static final String TAG_REVERSE_SLIDE = "reverseSlide";
     private static final String TAG_DIFFICULTY_OFFSET = "difficultyTravelledOffset";
     private static final String TAG_PERKS_TEST = "perksTest";
+    private static final String TAG_SERVER_TEST = "serverTest";
     private static final String TAG_STARTS_WITH_TRAIN = "startsWithTrain";
 
     /**
@@ -111,10 +112,11 @@ public final class CrashNapBuilder {
 
         boolean freePlay = SaveFreePlayProbe.wasFreePlay(levelDir, owner)
             || UncleanWorld.wasFreePlayRun(levelDir, owner);
-        boolean testWorld = world.getBoolean(TAG_PERKS_TEST);
+        // The world's own marks, as OffRecordWorld reads them from a running one.
+        String held = games.brennan.dungeontrain.cheat.OffRecordWorld.heldProfile(world.getBoolean(TAG_SERVER_TEST), world.getBoolean(TAG_PERKS_TEST));
         Difficulty difficulty = Difficulty.byId(levelData.getByte(TAG_DIFFICULTY));
-        String slot = NapSlot.keyFor(freePlay, difficulty, testWorld);
-        String profile = testWorld ? PerksGate.TEST_PROFILE : difficulty.getKey();
+        String slot = NapSlot.keyFor(freePlay, difficulty, held);
+        String profile = held != null ? held : difficulty.getKey();
 
         NapSnapshot nap = new NapSnapshot(UUID.randomUUID(), nowMs, modVersion, levelId,
             NapPerkTimers.rebased(player, levelData.getLong(TAG_TIME)), x,

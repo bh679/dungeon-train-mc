@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.DeathStatsPacket;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
+import games.brennan.dungeontrain.player.SharedRun;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -42,7 +43,7 @@ public final class RunSummaryReporter {
     public static void report(ServerPlayer player, DeathStatsPacket packet, RunPosition pos,
                               boolean freePlay) {
         try {
-            if (!DungeonTrainConfig.isWorldInfoToRelay()) {
+            if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) {
                 return;
             }
             String uuid = player.getUUID().toString().replace("-", "");
@@ -50,9 +51,13 @@ public final class RunSummaryReporter {
             long runSec = Math.max(0L, packet.trainTimeTicks() / TICKS_PER_SECOND);
             int carriage = packet.cartsTravelled();
             int distanceBlocks = (int) Math.round(packet.distanceBlocks());
+            // Asked again here as well as read from the latch: a death in the same tick a guest joined
+            // is still a shared one.
+            boolean multiplayer = player.getData(ModDataAttachments.SHARED_LIFE.get())
+                    || SharedRun.sharedNow(player.getServer());
             JsonObject payload = buildPayload(uuid, name, runSec, carriage, distanceBlocks, pos, freePlay,
                     WorldJoinReport.modVersion(), lifeSec(player),
-                    player.getData(ModDataAttachments.AFK_LIFE_STATS.get()).toJson());
+                    player.getData(ModDataAttachments.AFK_LIFE_STATS.get()).toJson(), multiplayer);
             post(uuid, payload.toString());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] run-summary relay report failed: {}", t.toString());
@@ -105,6 +110,20 @@ public final class RunSummaryReporter {
     static JsonObject buildPayload(String uuid, String player, long runSec, int carriage, int distanceBlocks,
                                    RunPosition pos, boolean freePlay, String modVersion, long lifeSec,
                                    JsonObject afk) {
+        return buildPayload(uuid, player, runSec, carriage, distanceBlocks, pos, freePlay, modVersion, lifeSec, afk,
+                false);
+    }
+
+    /**
+     * As above, with whether the life was a multiplayer one: lived on a dedicated server, or with
+     * another player on the world at any point ({@code SharedLifeEvents}). ALWAYS sent, like
+     * {@code freePlay}, so the relay can tell "solo" from "a jar that predates the field". What the
+     * boards do with it is the relay's choice; a multiplayer life is not the one-life solo game
+     * (the player respawns on a train others kept going).
+     */
+    static JsonObject buildPayload(String uuid, String player, long runSec, int carriage, int distanceBlocks,
+                                   RunPosition pos, boolean freePlay, String modVersion, long lifeSec,
+                                   JsonObject afk, boolean multiplayer) {
         JsonObject body = new JsonObject();
         body.addProperty("uuid", uuid);
         if (player != null && !player.isEmpty()) {
@@ -119,6 +138,7 @@ public final class RunSummaryReporter {
         // playtime and carriage boards are built from, so it is the one that was showing
         // world-border "distances" before the flag existed.
         body.addProperty("freePlay", freePlay);
+        body.addProperty("multiplayer", multiplayer);
         addModVersion(body, modVersion);
         if (lifeSec >= 0L) {
             body.addProperty("lifeSec", lifeSec);

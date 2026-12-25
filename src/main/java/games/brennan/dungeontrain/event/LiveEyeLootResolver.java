@@ -18,11 +18,13 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  *
  * <p>Train loot is baked per carriage with no player in sight, so a Live Eye slot bakes a
  * {@link LiveHeadpiecePendingTag pending} Live Eye. The first time a player sees it — opening the
- * container, looking at it with Jade, breaking it, or the stack arriving in their inventory — it
+ * container, looking at it with Jade, breaking it, or it landing on the ground near them — it
  * resolves to a real Live Eye or, whenever the player can't have one, a TV:</p>
  * <ul>
  *   <li>a Kid with Livestreaming off never gets one ({@link ContentModeMirror#mayLootLiveHeadpiece});</li>
- *   <li>one at a time — a player already holding a Live Eye (inventory, worn, or ender chest) gets a TV;</li>
+ *   <li>one at a time — a player already holding a Live Eye (inventory, worn, or ender chest) finds a TV in
+ *       a container; one aboard a drifting carriage or lying on the ground replaces theirs when they take
+ *       it, unless they are wearing theirs or live ({@link LiveHeadpieceLootGate});</li>
  *   <li>after seeing a Live Eye in a container, none for {@link #COOLDOWN_TICKS} (15 min);</li>
  *   <li>while anyone is broadcasting on the Live Feed only {@link #LIVE_KEEP_CHANCE} of slots stay a
  *       Live Eye ({@link ServerLiveStatus#isAnyoneLive}) — unless the Two Streams reward has its second
@@ -90,10 +92,19 @@ public final class LiveEyeLootResolver {
 
     /** As {@link #resolve(ServerPlayer)} for the pending stack {@code pending} (read for its boosted stamp). */
     public static ItemStack resolve(ServerPlayer player, ItemStack pending) {
+        return resolve(player, pending, holdsLiveEye(player));
+    }
+
+    /**
+     * As {@link #resolve(ServerPlayer, ItemStack)}; {@code ownBlocks}: they have a Live Eye that a new one
+     * can't replace. For one they pick up that is only one they wear or stream with
+     * ({@link LiveHeadpieceLootGate#isWornOrLive}; taking the new one turns any other into a TV).
+     */
+    static ItemStack resolve(ServerPlayer player, ItemStack pending, boolean ownBlocks) {
         boolean boostedSpare = LiveHeadpiecePendingTag.isBoosted(pending) && !LiveEyeBoost.isArmed();
         Outcome outcome = decide(
             ContentModeMirror.mayLootLiveHeadpiece(player),
-            holdsLiveEye(player),
+            ownBlocks,
             onCooldown(player),
             ServerLiveStatus.isLiveForEyes(player.server),
             LiveModeration.isBanned(player.getUUID()),
@@ -112,7 +123,7 @@ public final class LiveEyeLootResolver {
     /**
      * Whether {@code player} could be given a Live Eye right now (no roll: a hand-out, not a loot slot).
      * Side-effect free, unlike {@link #resolve}; the caller starts the cooldown with {@link #markSeen}
-     * once the eye is actually handed out ({@code LiveEyeTrainHandout}).
+     * once the eye is actually handed out ({@code LiveEyeTrainHandout}, {@code trader.WanderingTraderStock}).
      */
     public static boolean mayGrant(ServerPlayer player) {
         return decide(ContentModeMirror.mayLootLiveHeadpiece(player), holdsLiveEye(player), onCooldown(player),
@@ -132,11 +143,23 @@ public final class LiveEyeLootResolver {
      * true when a slot changed (the caller marks the block dirty).
      */
     public static boolean resolveContainer(ServerPlayer player, Container container) {
+        return resolveContainer(player, container, holdsLiveEye(player), false);
+    }
+
+    /**
+     * As {@link #resolveContainer(ServerPlayer, Container)}; {@code ownBlocks} as in {@link #resolve}.
+     * {@code drifting}: the container belongs to a drifting build, so each decided item remembers it was
+     * pending and the build travels on undecided ({@link LiveHeadpiecePendingTag#rememberPending}).
+     */
+    static boolean resolveContainer(ServerPlayer player, Container container, boolean ownBlocks, boolean drifting) {
         boolean changed = false;
-        if (holdsLiveEye(player)) {
+        if (ownBlocks) {
             for (int i = 0; i < container.getContainerSize(); i++) {
-                if (!LiveHeadpiecePendingTag.isUnclaimed(container.getItem(i))) continue;
-                container.setItem(i, tv());
+                ItemStack eye = container.getItem(i);
+                if (!LiveHeadpiecePendingTag.isUnclaimed(eye)) continue;
+                ItemStack tv = tv();
+                if (drifting) LiveHeadpiecePendingTag.rememberPending(tv, LiveHeadpiecePendingTag.isBoosted(eye));
+                container.setItem(i, tv);
                 changed = true;
             }
         }
@@ -144,7 +167,9 @@ public final class LiveEyeLootResolver {
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack pending = container.getItem(i);
             if (!LiveHeadpiecePendingTag.isPending(pending)) continue;
-            container.setItem(i, resolve(player, pending));
+            ItemStack decided = resolve(player, pending, ownBlocks);
+            if (drifting) LiveHeadpiecePendingTag.rememberPending(decided, LiveHeadpiecePendingTag.isBoosted(pending));
+            container.setItem(i, decided);
             changed = true;
         }
         return changed;

@@ -32,6 +32,10 @@ public final class ModMobEffects {
     public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.TestModeEffect> TEST_MODE =
         MOB_EFFECTS.register("test_mode", games.brennan.dungeontrain.registry.effect.TestModeEffect::new);
 
+    /** "Server Test": marker shown in a Server Test world (every dedicated-server world while servers are tested). */
+    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.ServerTestEffect> SERVER_TEST =
+        MOB_EFFECTS.register("server_test", games.brennan.dungeontrain.registry.effect.ServerTestEffect::new);
+
     /** "Drifting" — marker shown while inside a drifting carriage or drifting room. */
     public static final DeferredHolder<MobEffect, DriftingEffect> DRIFTING =
         MOB_EFFECTS.register("drifting", DriftingEffect::new);

@@ -231,6 +231,11 @@ public final class ArchiveBotBookEvents {
     /** Send every row of the leaderboard {@code boardId}; nothing for an unknown board or a locked program. */
     public static void sendBoard(ServerPlayer player, ArchiveBotEntity bot, String boardId) {
         if (!ArchiveStore.read(player.getUUID()).programs().contains(ArchiveProgram.LEADERBOARDS)) return;
+        if (WorldFirsts.isFirstsBoard(boardId)) {
+            WorldFirstsBoards.one(player, boardId).ifPresent(board ->
+                PacketDistributor.sendToPlayer(player, new ArchiveBoardPacket(bot.getId(), board)));
+            return;
+        }
         LeaderboardCategory.byId(boardId).ifPresent(category -> PacketDistributor.sendToPlayer(player,
             new ArchiveBoardPacket(bot.getId(), ArchiveStateBuilder.board(player, category, ArchiveState.MAX_BOARD_ROWS))));
     }
@@ -309,6 +314,8 @@ public final class ArchiveBotBookEvents {
     private static void mergeRelay(UUID id, ArchiveRecord relay) {
         ArchiveRecord local = ArchiveStore.read(id);
         ArchiveStore.save(id, local.union(relay));
+        // Read ahead, so the world firsts boards are there the first time a bot is opened.
+        if (local.union(relay).programs().contains(ArchiveProgram.LEADERBOARDS)) WorldFirstsPool.refresh();
         for (ArchiveProgram p : local.programs()) {
             if (!relay.unlocks().contains(p.id())) ArchiveRelayClient.postUnlock(id, p);
         }

@@ -524,6 +524,7 @@ public final class SharedCarriageEvents {
         SharedCarriageRegistry.UploadEnts up = inst.mergeForUpload(cap.entities(),
                 DungeonTrainConfig.getSharedCarriageMaxEntities());
         cap.tag().put("ents", up.ents());
+        games.brennan.dungeontrain.train.LiveEyeUploads.restorePending(cap.tag());
         String text = up.heldText().isEmpty() ? cap.text()
                 : cap.text().isEmpty() ? up.heldText() : cap.text() + "\n" + up.heldText();
         return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), text,

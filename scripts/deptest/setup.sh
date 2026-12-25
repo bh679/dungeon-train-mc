@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One-time setup for the dependency-contract harness: install a NeoForge server and fetch the
-# one jar that can't come from the Gradle cache (a PlayerMob build BELOW the declared floor).
+# jars that can't come from the Gradle cache (sibling builds BELOW their declared floors, and the
+# modpack's companions).
 #
 # Downloads roughly 200 MB. Everything it writes is gitignored.
 #
@@ -48,6 +49,13 @@ OLD_PMOB=0.50.0
 echo "==> PlayerMob $OLD_PMOB (below-floor fixture)"
 curl -fsSL -o "$HERE/playermob-old.jar" \
   "https://github.com/bh679/playermob-mc/releases/download/v$OLD_PMOB/playermob-neoforge-$OLD_PMOB+$(prop minecraft_version).jar"
+
+# Case Z needs a Trade Everything older than tradeeverything_min_version: the last build before the
+# floor was raised to 0.19.0.
+OLD_TE=0.18.0
+echo "==> Trade Everything $OLD_TE (below-floor fixture)"
+curl -fsSL -o "$HERE/tradeeverything-old.jar" \
+  "https://github.com/bh679/tradeeverything-mc/releases/download/v$OLD_TE/tradeeverything-neoforge-$OLD_TE.jar"
 
 # Cases O/P and the client-join test need What Are They Up To + CoroUtil. They are modpack
 # companions, not Gradle dependencies, so the Gradle cache never has them — fetch the builds the

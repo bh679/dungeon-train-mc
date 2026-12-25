@@ -694,3 +694,19 @@ The Modrinth project starts as a **draft** (it 404s on the public API until it h
 version). The first release publishes its first version, which enters Modrinth's **modpack review
 queue** — the pack won't be publicly listed until Modrinth staff approve it. Subsequent releases
 publish without re-review.
+
+## Server pack (dedicated servers)
+
+Every release also attaches **`dungeontrain-server-pack.zip`** to its GitHub Release, built in
+`release-modpack-modrinth.yml` from the same rendered index: every file whose `env.server` is
+`required` ([`build-serverpack.py`](../scripts/modpack/build-serverpack.py)). So the server set is
+this config, minus the client-only mods and the opt-in companions, at the same pins.
+
+- It holds **no jars**: [`server/Install.java`](server/Install.java) (`java Install.java`) installs
+  NeoForge and downloads each file by URL + sha512. Sable's licence and the All Rights Reserved mods
+  rule out a zip of jars, and with it a CurseForge server pack.
+- The asset name is fixed, so `releases/latest/download/dungeontrain-server-pack.zip` is always the
+  newest release's pack.
+- `build.yml`'s `server-boot` job installs it and boots a real server on every PR
+  (`scripts/serverpack/boot-check.sh`). A mod whose Modrinth `server_side` is wrong shows up there.
+- Owner's guide: [`docs/guides/server.md`](../docs/guides/server.md).

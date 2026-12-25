@@ -344,7 +344,8 @@ public final class PauseMenuLayoutHandler {
      * @return true when the row was added and the slot below it is now spoken for
      */
     private static boolean addFreshRunRow(ScreenEvent.Init.Post event, int x, int y, int width, int height) {
-        if (!CrashRunTracker.isSalvageSession()) {
+        // Not while other players are on the world: a fresh run would close it under them.
+        if (!CrashRunTracker.isSalvageSession() || !DeathScreenLayoutHandler.ownsWorld()) {
             return false;
         }
         Screen screen = event.getScreen();

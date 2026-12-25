@@ -59,6 +59,19 @@ public final class ModDataAttachments {
         );
 
     /**
+     * Was any of this life shared: lived on a dedicated server, or with another player on the world at
+     * some point ({@code event/SharedLifeEvents})? Sent with the run summary so the relay can tell a
+     * multiplayer life from a solo one. Latched: a guest leaving does not make the life solo again.
+     * Saved so a quit keeps it; not {@code copyOnDeath}, and cleared with the other per-life data.
+     */
+    public static final Supplier<AttachmentType<Boolean>> SHARED_LIFE =
+        TYPES.register("shared_life",
+            () -> AttachmentType.builder(() -> Boolean.FALSE)
+                .serialize(Codec.BOOL, shared -> shared)
+                .build()
+        );
+
+    /**
      * Per-life record of how the AFK rules treated the player (clock stops by reason, auto-pauses,
      * refused advancements), sent with the run summary at death. Persisted so a life spanning a quit
      * keeps its counts; not {@code copyOnDeath}, and cleared on respawn by {@code AchievementEvents}.

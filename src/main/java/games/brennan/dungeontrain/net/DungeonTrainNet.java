@@ -56,6 +56,17 @@ public final class DungeonTrainNet {
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket.STREAM_CODEC,
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket::handle);
 
+        // The join handshake, before the world: what this server is, and the client's answer (net/join).
+        registrar.configurationToClient(games.brennan.dungeontrain.net.join.ServerProfilePacket.TYPE,
+                games.brennan.dungeontrain.net.join.ServerProfilePacket.STREAM_CODEC,
+                games.brennan.dungeontrain.net.join.ServerProfilePacket::handle);
+        registrar.configurationToServer(games.brennan.dungeontrain.net.join.JoinAnswerPacket.TYPE,
+                games.brennan.dungeontrain.net.join.JoinAnswerPacket.STREAM_CODEC,
+                games.brennan.dungeontrain.net.join.JoinAnswerPacket::handle);
+
+        // A player's server voucher for the relay, handed to a server that is not their own world.
+        registrar.playToServer(ServerVoucherPacket.TYPE, ServerVoucherPacket.STREAM_CODEC, ServerVoucherPacket::handle);
+
         // The broker's consignment window (trader/consign): market state down, presses up.
         registrar.playToClient(ConsignmentStatePacket.TYPE, ConsignmentStatePacket.STREAM_CODEC, ConsignmentStatePacket::handle);
         registrar.playToServer(ConsignmentActionPacket.TYPE, ConsignmentActionPacket.STREAM_CODEC, ConsignmentActionPacket::handle);
@@ -117,6 +128,9 @@ public final class DungeonTrainNet {
             EditorResidentCategoryPacket::handle);
         registrar.playToClient(EditorModeSettingsPacket.TYPE, EditorModeSettingsPacket.STREAM_CODEC, EditorModeSettingsPacket::handle);
         registrar.playToClient(EditorQuickTogglesPacket.TYPE, EditorQuickTogglesPacket.STREAM_CODEC, EditorQuickTogglesPacket::handle);
+        // Editor Settings that follow the player: their saved choices at login, and the server's answer.
+        registrar.playToServer(EditorPrefsPacket.TYPE, EditorPrefsPacket.STREAM_CODEC, EditorPrefsPacket::handle);
+        registrar.playToClient(EditorPrefsAckPacket.TYPE, EditorPrefsAckPacket.STREAM_CODEC, EditorPrefsAckPacket::handle);
         registrar.playToClient(EditorMobGhostsPacket.TYPE, EditorMobGhostsPacket.STREAM_CODEC, EditorMobGhostsPacket::handle);
         registrar.playToClient(CarriageGroupGapPacket.TYPE, CarriageGroupGapPacket.STREAM_CODEC, CarriageGroupGapPacket::handle);
         registrar.playToClient(PortalTwinBoxesPacket.TYPE, PortalTwinBoxesPacket.STREAM_CODEC, PortalTwinBoxesPacket::handle);

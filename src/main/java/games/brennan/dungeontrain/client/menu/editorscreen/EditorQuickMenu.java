@@ -60,9 +60,6 @@ final class EditorQuickMenu {
     static final int ON_FILL = 0xFF55C855;
     static final int OFF_FILL = 0xFF8B8B8B;
 
-    /** Where Menus goes back to when switched on again: Auto unless it was On before Off. */
-    private static EditorMenusMode lastVisibleMode = EditorMenusMode.AUTO;
-
     private boolean open;
 
     boolean isOpen() {
@@ -130,10 +127,10 @@ final class EditorQuickMenu {
     /** Menus: a visible mode goes Off (remembered); Off goes back to the remembered mode. */
     static String menusFlipCommand(EditorMenusMode current) {
         if (current != EditorMenusMode.OFF) {
-            lastVisibleMode = current;
+            EditorMenusModeState.rememberVisible(current);
             return "dungeontrain editor editormenus " + EditorMenusMode.OFF.id();
         }
-        return "dungeontrain editor editormenus " + lastVisibleMode.id();
+        return "dungeontrain editor editormenus " + EditorMenusModeState.lastVisible().id();
     }
 
     void render(GuiGraphics g, Font font, EditorScreenTheme theme, EditorTabBar.Tab arrow,

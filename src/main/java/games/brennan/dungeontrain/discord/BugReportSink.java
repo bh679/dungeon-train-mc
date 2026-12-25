@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.discord;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.discordpresence.config.DiscordPresenceClientConfig;
 import games.brennan.discordpresence.config.DiscordPresenceConfig;
 import games.brennan.discordpresence.discord.DiscordService;
 import games.brennan.dungeontrain.net.BugReportLogsPacket.LogBlob;
@@ -65,7 +64,7 @@ public final class BugReportSink {
 
         // 2) Logs on disk + somewhere to post + internet allowed: write it to the outbox first, so a
         //    relay that is down (or a player who quits mid-upload) can't lose it.
-        BugReportOutbox.Entry queued = dir != null && webhookConfigured() && networkAllowed(player.server)
+        BugReportOutbox.Entry queued = dir != null && webhookConfigured() && games.brennan.dungeontrain.event.UploadConsent.allowed(player)
                 ? BugReportOutbox.enqueueInFlight(player, reportId, optionLabel, systemInfo, dir, devRequestFull)
                 : null;
 
@@ -129,14 +128,12 @@ public final class BugReportSink {
     }
 
     /**
-     * Whether Discord Presence may use the network here: the same test it applies itself. A dedicated
-     * server always may; singleplayer/LAN waits on the local player's "use the internet?" answer.
+     * Whether this machine may use the network at all: a dedicated server by its operator's setting,
+     * singleplayer/LAN by the host's own "use the internet?" answer (event/ServerProfiles).
      */
     static boolean networkAllowed(MinecraftServer server) {
-        if (server == null) return false;
-        if (server.isDedicatedServer()) return true;
         try {
-            return DiscordPresenceClientConfig.isGranted();
+            return games.brennan.dungeontrain.event.UploadConsent.machine(server);
         } catch (Throwable t) {
             return false;
         }

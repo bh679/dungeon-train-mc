@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.hack;
 
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.market.MarketWire;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.HackPromptPacket;
@@ -501,9 +500,7 @@ public final class HackReports {
     }
 
     private static boolean networkAllowed(ServerPlayer player) {
-        var server = player.getServer();
-        if (server == null) return false;
-        return server.isDedicatedServer() || NetworkConsentMirror.isGranted(player);
+        return games.brennan.dungeontrain.event.UploadConsent.allowed(player);
     }
 
     private static JsonObject base(ServerPlayer player) {
