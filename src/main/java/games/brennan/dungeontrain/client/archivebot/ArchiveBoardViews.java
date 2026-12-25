@@ -24,7 +24,7 @@ final class ArchiveBoardViews {
     private static final int TILE_ROW = 8;
 
     private static final int LIST_HEAD = 27;
-    private static final int LIST_ROW = 9;
+    static final int LIST_ROW = 9;
 
     private ArchiveBoardViews() {}
 
@@ -104,7 +104,7 @@ final class ArchiveBoardViews {
     // ---- one board ------------------------------------------------------------------------------
 
     static void list(ArchiveCanvas c, int x, int y, int w, int h, ArchiveState.Board b, int page,
-                     IntConsumer turn, Runnable back) {
+                     IntConsumer turn, Runnable back, Consumer<ArchiveState.Board> open) {
         int backW = c.button("\u2039 " + ArchiveCanvas.tr("gui.back"), x, y, 0.7f, back);
         boolean firsts = ArchiveFirstsViews.is(b);
         boolean ranked = WorldFirsts.PLAYERS.equals(b.id()) || !firsts;
@@ -112,7 +112,7 @@ final class ArchiveBoardViews {
         int room = w - backW - 8;
         float s = c.fitScale(you, 0.7f, room);
         c.text(you, x + w - c.width(you, s), y + 2, s, ArchiveCanvas.DIM);
-        c.fitted(title(b), x, y + 15, 0.85f, w, ArchiveCanvas.MID);
+        c.fitted(ArchiveFirstsViews.isItem(b) ? ArchiveFirstsViews.itemTitle(b) : title(b), x, y + 15, 0.85f, w, ArchiveCanvas.MID);
         if (firsts) ArchiveFirstsViews.head(c, x, y + LIST_HEAD, w, b);
         int top = y + LIST_HEAD + ArchiveFirstsViews.listHead(b);
         int per = rowsPerPage(h, b);
@@ -120,7 +120,7 @@ final class ArchiveBoardViews {
         int first = Math.floorMod(page, pages) * per;
         for (int i = 0; i < per && first + i < b.top().size(); i++) {
             if (ranked) row(c, x, top + i * LIST_ROW, w, LIST_ROW, 0.8f, b.top().get(first + i));
-            else ArchiveFirstsViews.listRow(c, x, top + i * LIST_ROW, w, LIST_ROW, 0.8f, b, b.top().get(first + i));
+            else ArchiveFirstsViews.listRow(c, x, top + i * LIST_ROW, w, LIST_ROW, 0.8f, b, b.top().get(first + i), open);
         }
         pager(c, x, y + h, w, page, pages, turn);
     }

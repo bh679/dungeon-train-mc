@@ -78,4 +78,13 @@ final class VaultRarityTest {
             assertTrue(VaultRarity.isNumbered(kind, id("minecraft:fox_spawn_egg")));
         }
     }
+
+    @Test
+    @DisplayName("the rare item list holds the fixed three, and only spawn eggs besides")
+    void rareItemList() {
+        java.util.List<String> all = VaultRarity.rareItems();
+        assertTrue(all.containsAll(VaultRarity.RARE_IDS));
+        assertTrue(all.stream().allMatch(i -> VaultRarity.RARE_IDS.contains(i) || i.endsWith(VaultRarity.SPAWN_EGG_SUFFIX)));
+        assertTrue(all.equals(all.stream().sorted().distinct().toList()));
+    }
 }

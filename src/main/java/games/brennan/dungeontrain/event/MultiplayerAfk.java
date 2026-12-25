@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -43,8 +44,8 @@ import java.util.UUID;
  *       player is saved by the server on the way out and they rejoin on the train.</li>
  *   <li>The host alone on a world shared to LAN (or Essential, e4mc): a bed save without the bed
  *       ({@link NapService#afkSave}), or the world saved and closed when a bed would have refused.</li>
- *   <li>The host with guests online: nothing yet. Disconnecting them would close the world for
- *       everyone; the world pause that covers this case is a separate change.</li>
+ *   <li>The host with guests online: the world is held for everyone until they are back
+ *       ({@link HostAwayPause}). Disconnecting them would close the world for the guests.</li>
  *   <li>A singleplayer world that is not shared: nothing here. It pauses for real, and
  *       {@code AfkAutoPause} with {@code AfkRewind} own that.</li>
  * </ul>
@@ -82,7 +83,7 @@ public final class MultiplayerAfk {
         DISCONNECT,
         /** The host alone on a shared world: bed save, or save and close. */
         BED_SAVE,
-        /** The host with guests online: the world pauses for everyone (not built yet). */
+        /** The host with guests online: the world is held for everyone. */
         WORLD_PAUSE
     }
 
@@ -93,7 +94,10 @@ public final class MultiplayerAfk {
     public static final long WARNING_LEAD_TICKS = ACT_TICKS - WARN_TICKS;
 
     /** Players warned in their current idle spell, and the server tick it went out. Server thread only. */
-    private static final Map<UUID, Integer> WARNED_AT = new HashMap<>();
+    private static final Map<UUID, Warned> WARNED_AT = new HashMap<>();
+
+    /** A warning sent: under which rule, and on which server tick. */
+    record Warned(Rule rule, int tick) {}
 
     /** Hosts already told to leave, until they have. Server thread only. */
     private static final Set<UUID> LEAVING = new HashSet<>();
@@ -125,6 +129,24 @@ public final class MultiplayerAfk {
         return idleTicks >= ACT_TICKS && ticksSinceWarned >= WARNING_LEAD_TICKS ? Step.ACT : Step.NONE;
     }
 
+    /** The warning line for {@code rule}: what happens a minute from now differs for each. */
+    static String warningKey(Rule rule) {
+        return switch (rule) {
+            case BED_SAVE -> "chat.dungeontrain.afk.warning.host";
+            case WORLD_PAUSE -> "chat.dungeontrain.afk.warning.host_guests";
+            default -> "chat.dungeontrain.afk.warning";
+        };
+    }
+
+    /**
+     * Server ticks since this idle spell's warning, or -1 with none that counts. A warning given
+     * under another rule does not count: a guest joining or the last one leaving changes what is
+     * about to happen, so the player is told again and the minute starts over.
+     */
+    static long ticksSinceWarned(@Nullable Warned warned, Rule rule, int serverTick) {
+        return warned == null || warned.rule() != rule ? -1L : serverTick - warned.tick();
+    }
+
     /** Is this player left alone whatever their idle time? */
     public static boolean exempt(boolean alive, boolean spectator, boolean freePlay, boolean runWorld,
                                  boolean visitingTributeRoom) {
@@ -142,6 +164,8 @@ public final class MultiplayerAfk {
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % SCAN_PERIOD_TICKS != 0) return;
+        // Game time stands still while the world is held for an away host, and so do these clocks.
+        if (HostAwayPause.active()) return;
         boolean runWorld = isRunWorld(server);
         // A copy: acting on a player takes them off the list.
         List<ServerPlayer> players = new ArrayList<>(server.getPlayerList().getPlayers());
@@ -153,7 +177,7 @@ public final class MultiplayerAfk {
         if (LEAVING.contains(uuid)) return;
         Rule rule = rule(server.isDedicatedServer(), server.isSingleplayerOwner(player.getGameProfile()),
             server.isPublished(), server.getPlayerCount());
-        if (rule == Rule.NONE || rule == Rule.WORLD_PAUSE
+        if (rule == Rule.NONE
                 || exempt(player.isAlive(), player.isSpectator(), player.hasEffect(ModMobEffects.FREE_PLAY),
                     runWorld, TributeRoomVisitSessions.isVisiting(uuid))) {
             WARNED_AT.remove(uuid);
@@ -164,8 +188,7 @@ public final class MultiplayerAfk {
             WARNED_AT.remove(uuid);
             return;
         }
-        Integer warnedAt = WARNED_AT.get(uuid);
-        switch (step(idle, warnedAt == null ? -1L : server.getTickCount() - warnedAt)) {
+        switch (step(idle, ticksSinceWarned(WARNED_AT.get(uuid), rule, server.getTickCount()))) {
             case WARN -> warn(server, player, rule);
             case ACT -> act(player, rule, idle);
             default -> { }
@@ -173,9 +196,8 @@ public final class MultiplayerAfk {
     }
 
     private static void warn(MinecraftServer server, ServerPlayer player, Rule rule) {
-        WARNED_AT.put(player.getUUID(), server.getTickCount());
-        Component line = Component.translatable(rule == Rule.BED_SAVE
-            ? "chat.dungeontrain.afk.warning.host" : "chat.dungeontrain.afk.warning").withStyle(ChatFormatting.YELLOW);
+        WARNED_AT.put(player.getUUID(), new Warned(rule, server.getTickCount()));
+        Component line = Component.translatable(warningKey(rule)).withStyle(ChatFormatting.YELLOW);
         player.sendSystemMessage(line);
         player.displayClientMessage(line, true);
         LOGGER.info("[DungeonTrain] AFK: warned {} ({})", player.getGameProfile().getName(), rule);
@@ -191,6 +213,10 @@ public final class MultiplayerAfk {
         LOGGER.info("[DungeonTrain] AFK: {} idle {} s, {}", player.getGameProfile().getName(), idleTicks / 20L, rule);
         if (rule == Rule.DISCONNECT) {
             SafeLeave.afk(player);
+            return;
+        }
+        if (rule == Rule.WORLD_PAUSE) {
+            HostAwayPause.begin(player);
             return;
         }
         String nappedLevel = NapService.afkSave(player);
