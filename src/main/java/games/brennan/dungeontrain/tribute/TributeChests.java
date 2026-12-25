@@ -53,6 +53,17 @@ public final class TributeChests {
         return ok;
     }
 
+    /**
+     * {@link #save} failed and {@code player} is leaving their chest: keep {@code contents} to be stored the next
+     * time the chest is read ({@link TributeChestStore#owe}). False when that could not be written either.
+     */
+    public static boolean owe(UUID player, String key, TributeChestContents contents, HolderLookup.Provider registries) {
+        boolean ok = TributeChestStore.DEFAULT.owe(player, key, contents.toTag(registries));
+        CHEAPEST.remove(cacheKey(player, key));
+        if (ok && !contents.isEmptyOfStacks()) TributeWorldFlag.latch(key);
+        return ok;
+    }
+
     /** Whether a vault with {@code cap} has anything of {@code player}'s to pay. */
     public static boolean canPay(UUID player, String key, long cap, HolderLookup.Provider registries) {
         OptionalLong cheapest = CHEAPEST.get(cacheKey(player, key));

@@ -318,12 +318,17 @@ public final class RotationApplier {
      * The original facing-only pick. Extracted so {@link #apply} can layer the
      * flip roll on top — keeps the determinism contract for facing
      * unchanged and avoids re-flowing the early-return paths.
+     *
+     * <p>The default {@link VariantRotation.Mode#RANDOM} leaves the captured
+     * facing alone (shipped templates rely on it), except for
+     * {@link GroundCoverFacing} blocks, which roll one of their valid facings.</p>
      */
     private static BlockState applyFacing(
         BlockState base, VariantRotation rot,
         BlockPos localPos, long worldSeed, int carriageIndex, int lockId
     ) {
-        if (rot.isDefault()) return base;
+        // Default RANDOM keeps the captured facing, except for flat ground cover (GroundCoverFacing).
+        if (rot.isDefault() && !GroundCoverFacing.rollsOnRandom(base)) return base;
         Rotatable rotatable = findRotatable(base);
         if (rotatable == null) return base;
 

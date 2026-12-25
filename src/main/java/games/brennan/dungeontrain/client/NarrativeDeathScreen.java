@@ -2894,6 +2894,15 @@ public final class NarrativeDeathScreen extends Screen {
      * but "No"). Drives the start-page shortcut's red "Submit Bug" → green "Bug Submitted"
      * flip; a "No" answer (or a later change/clear of the answer) keeps it red.
      */
+    /** A report that mentions crawling also gets the Train Crawl setting line in chat, to read after respawning. */
+    private void postCrawlHint(String comment) {
+        net.minecraft.client.player.LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        if (!games.brennan.dungeontrain.client.bugresponse.CrawlReportHint.applies(comment,
+                games.brennan.dungeontrain.config.ClientDisplayConfig.isTrainCrawlEnabled())) return;
+        player.displayClientMessage(games.brennan.dungeontrain.client.bugresponse.CrawlReportHint.line(), false);
+    }
+
     private boolean bugReported() {
         int idx = bugPageIndex();
         if (idx < 0 || !submitted.contains(BUG_REPORT_ID)) return false;
@@ -3154,6 +3163,7 @@ public final class NarrativeDeathScreen extends Screen {
                 bugCard = new BugResponseCard(this,
                         BugIssueClassifier.classify(option, comments.getOrDefault(BUG_REPORT_ID, "")),
                         Minecraft.getInstance().getSingleplayerServer() == null);
+                postCrawlHint(comments.getOrDefault(BUG_REPORT_ID, ""));
                 if (bugResponsePageIndex() >= 0) {
                     startTransition(bugResponsePageIndex());
                     return;

@@ -88,6 +88,14 @@ public final class NextRunNap {
         return Component.empty().append(kind).append(" (").append(difficulty.getDisplayName()).append(")");
     }
 
+    /**
+     * Whether a survival New World pressed now would be Free Play from its first tick: the causes a nap's
+     * slot is worked out from, asked together.
+     */
+    static boolean nextRunFreePlay() {
+        return startsFreePlay() || CheatModIntegrity.nextSessionFreePlay() || UnapprovedModIntegrity.nextSessionIdFreePlay();
+    }
+
     private static String slotFor(NapStore store, UUID player, boolean creative) {
         String start = NapSlot.key(creative || startsFreePlay(), ClientDisplayConfig.getNewRunDifficulty());
         return NapSlot.toWake(start, s -> store.hasFile(player, s),
