@@ -77,5 +77,6 @@ public final class PortalEditEvents {
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         PortalEditMirror.onTwinExploded(level, event.getAffectedBlocks());
+        PortalEditMirror.onRoomExploded(level, event.getAffectedBlocks());
     }
 }
