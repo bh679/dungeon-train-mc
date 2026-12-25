@@ -259,6 +259,8 @@
   "container.dungeontrain.enderchest.test_mode": "Test",
   "container.dungeontrain.enderchest.server_test": "Test de server",
   "container.dungeontrain.enderchest.tribute_hint": "Vechiul conținut al Cufărului Ender este acum păstrat în Cufărul tributului",
+  "gui.dungeontrain.other_difficulty_chest.separate": "Fiecare dificultate are propriul cufăr.",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "Ai obiecte pe: %s",
   "gui.dungeontrain.enderchest.expand": "Extinde",
   "gui.dungeontrain.enderchest.expand.tooltip": "Doar în Joc Liber: mărește acest cufăr Ender la %1$s sloturi — încă %2$s rânduri deasupra și încă %3$s coloane pe fiecare parte. Păstrează această mărime în fiecare lume de Joc Liber.",
   "gui.dungeontrain.enderchest.shrink": "Micșorează",

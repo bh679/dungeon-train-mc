@@ -212,6 +212,8 @@
   "container.dungeontrain.enderchest.test_mode": "Test",
   "container.dungeontrain.enderchest.server_test": "Test server",
   "container.dungeontrain.enderchest.tribute_hint": "Il vecchio contenuto del tuo baule dell'End ora si trova nel tuo baule del tributo",
+  "gui.dungeontrain.other_difficulty_chest.separate": "Ogni difficoltà ha il suo baule.",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "Hai oggetti in: %s",
   "gui.dungeontrain.enderchest.expand": "Espandi",
   "gui.dungeontrain.enderchest.expand.tooltip": "Solo in Gioco Libero: amplia questo baule dell'End a %1$s slot — %2$s righe in più sopra e %3$s colonne in più per lato. Mantiene quella dimensione in ogni mondo in Gioco Libero.",
   "gui.dungeontrain.enderchest.shrink": "Riduci",

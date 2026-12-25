@@ -189,6 +189,8 @@
   "container.dungeontrain.enderchest.test_mode": "Uji",
   "container.dungeontrain.enderchest.server_test": "Uji Server",
   "container.dungeontrain.enderchest.tribute_hint": "Isi lama Peti Ender-mu kini disimpan di Peti Upeti-mu",
+  "gui.dungeontrain.other_difficulty_chest.separate": "Setiap tingkat kesulitan punya petinya sendiri.",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "Kamu punya barang di: %s",
   "gui.dungeontrain.enderchest.expand": "Perluas",
   "gui.dungeontrain.enderchest.expand.tooltip": "Hanya di Main Bebas: perbesar Peti Ender ini menjadi %1$s slot — %2$s baris lagi di atas dan %3$s kolom lagi di tiap sisi. Ukurannya tetap sama di setiap dunia Main Bebas.",
   "gui.dungeontrain.enderchest.shrink": "Perkecil",

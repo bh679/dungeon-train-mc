@@ -236,6 +236,8 @@
   "container.dungeontrain.enderchest.test_mode": "Test",
   "container.dungeontrain.enderchest.server_test": "Server Test",
   "container.dungeontrain.enderchest.tribute_hint": "Your old Ender Chest contents are now stored in your Tribute Chest",
+  "gui.dungeontrain.other_difficulty_chest.separate": "Each difficulty has its own chest.",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "You have items on: %s",
   "gui.dungeontrain.enderchest.expand": "Expand",
   "gui.dungeontrain.enderchest.expand.tooltip": "Free Play only: grow this Ender Chest to %1$s slots — %2$s more rows above and %3$s more columns on each side. It stays that size in every Free Play world.",
   "gui.dungeontrain.enderchest.shrink": "Shrink",

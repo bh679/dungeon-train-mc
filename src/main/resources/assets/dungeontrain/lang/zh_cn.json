@@ -189,6 +189,8 @@
   "container.dungeontrain.enderchest.test_mode": "测试",
   "container.dungeontrain.enderchest.server_test": "服务器测试",
   "container.dungeontrain.enderchest.tribute_hint": "你末影箱里原来的物品现在存放在你的贡品箱里",
+  "gui.dungeontrain.other_difficulty_chest.separate": "每个难度都有各自独立的箱子。",
+  "gui.dungeontrain.other_difficulty_chest.items_on": "你在这些难度中存有物品：%s",
   "gui.dungeontrain.enderchest.expand": "扩容",
   "gui.dungeontrain.enderchest.expand.tooltip": "仅限自由模式：将此末影箱扩展为 %1$s 格，上方多 %2$s 行，两侧各多 %3$s 列。在所有自由模式世界中都保持此大小。",
   "gui.dungeontrain.enderchest.shrink": "缩回",
