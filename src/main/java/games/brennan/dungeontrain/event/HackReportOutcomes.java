@@ -166,7 +166,7 @@ public final class HackReportOutcomes {
         if (server == null) return;
         UUID uuid = player.getUUID();
         String base = DungeonTrain.relayBaseUrl();
-        RequestProof.obtain(uuid, base).thenAccept(proof -> poll(server, uuid, base, proof));
+        RequestProof.obtainOrVoucher(uuid, base).thenAccept(proof -> poll(server, uuid, base, proof));
     }
 
     /** The GET for one player's undelivered outcomes. */

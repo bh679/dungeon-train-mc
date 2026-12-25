@@ -43,7 +43,7 @@ public final class RunSummaryReporter {
     public static void report(ServerPlayer player, DeathStatsPacket packet, RunPosition pos,
                               boolean freePlay) {
         try {
-            if (!DungeonTrainConfig.isWorldInfoToRelay()) {
+            if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) {
                 return;
             }
             String uuid = player.getUUID().toString().replace("-", "");

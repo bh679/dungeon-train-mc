@@ -87,8 +87,14 @@ public final class RelayOutbox {
             "/telemetry/death-inventory", "/telemetry/builder-time", "/telemetry/portal-stats");
     /** Paths whose POST carries the player's proof when there is one ({@link RequestProof}), added as it is sent. */
     static final Set<String> PROOF_PATHS = Set.of(
-            "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack", "/chest/change",
+            "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack", "/chest/change", "/telemetry/run-summary",
             InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH, RoomRestoreClient.ACK_PATH);
+    /**
+     * The proof paths the relay also takes a server voucher on ({@link PlayerVouchers}): what a server
+     * sends about a player who joined it. Everything else of a player's needs their own proof.
+     */
+    static final Set<String> VOUCHER_PATHS = Set.of(
+            "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack", "/chest/change", "/telemetry/run-summary");
     /** Paths whose 403 means "send it with a proof": held for a later try, not dropped. */
     static final Set<String> HELD_ON_403_PATHS = Set.of(InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH,
             RoomRestoreClient.ACK_PATH);
@@ -337,10 +343,17 @@ public final class RelayOutbox {
         }
         // The proof goes on a copy made here: the stored item, its file and the handlers never hold it.
         UUID player = RequestProof.uuidOf(it.body());
-        RequestProof.obtain(player, base).thenAccept(proof ->
+        proofFor(it, player, base).thenAccept(proof ->
             dispatch(base, it, RequestProof.addTo(it.body(), proof), status -> {
                 if (status == 403) RequestProof.refused(player, base, proof);
             }));
+    }
+
+    /** The proof to send with {@code it}: the player's own, or on a voucher path the voucher they handed this server. */
+    private static CompletableFuture<SharedCarriageClient.OwnerProof> proofFor(Item it, UUID player, String base) {
+        return VOUCHER_PATHS.contains(it.path())
+                ? RequestProof.obtainOrVoucher(player, base)
+                : RequestProof.obtain(player, base);
     }
 
     /** POST {@code body} for {@code it}, whose key is already reserved; {@code onStatus} hears the relay's answer. */
@@ -398,8 +411,25 @@ public final class RelayOutbox {
         if (toSend.isEmpty()) {
             return;
         }
+        // Proofs go on copies of the bodies made here, as in sendOne: the stored items never hold one.
+        Map<String, String> proven = new ConcurrentHashMap<>();
+        List<CompletableFuture<Void>> waits = new ArrayList<>();
+        for (Item it : toSend) {
+            if (!PROOF_PATHS.contains(it.path())) continue;
+            waits.add(proofFor(it, RequestProof.uuidOf(it.body()), base)
+                    .thenAccept(proof -> {
+                        if (proof != null) proven.put(it.key(), RequestProof.addTo(it.body(), proof));
+                    })
+                    .exceptionally(t -> null));
+        }
+        CompletableFuture.allOf(waits.toArray(CompletableFuture[]::new))
+                .whenComplete((v, t) -> postBatch(base, toSend, proven));
+    }
+
+    /** POST the reserved {@code toSend} as one batch; {@code proven} holds the bodies that carry a proof, by key. */
+    private void postBatch(String base, List<Item> toSend, Map<String, String> proven) {
         String url = base + BATCH_PATH;
-        String ndjson = buildNdjson(toSend);
+        String ndjson = buildNdjson(toSend, proven);
         try {
             batchSender.send(url, ndjson).whenComplete((res, t) -> {
                 for (Item it : toSend) {
@@ -446,14 +476,16 @@ public final class RelayOutbox {
     }
 
     /** Build the NDJSON batch body — one {@code {path,key,body}} object per item (body inlined as JSON). */
-    private static String buildNdjson(List<Item> items) {
+    // An item whose key is in {@code bodies} is sent with that body (it carries a proof) in place of its stored one.
+    static String buildNdjson(List<Item> items, Map<String, String> bodies) {
         StringBuilder sb = new StringBuilder();
         for (Item it : items) {
             JsonObject line = new JsonObject();
             line.addProperty("path", it.path());
             line.addProperty("key", it.key());
+            String body = bodies.getOrDefault(it.key(), it.body());
             try {
-                line.add("body", JsonParser.parseString(it.body()));
+                line.add("body", JsonParser.parseString(body));
             } catch (Exception e) {
                 line.addProperty("body", it.body()); // non-JSON body (shouldn't happen) → send as-is; relay 400s it
             }

@@ -61,6 +61,11 @@ public final class BotLaunch {
         };
     }
 
+    /** True when this client was launched to accept every card ({@code grant}). */
+    public static boolean grants() {
+        return MODE == Mode.GRANT;
+    }
+
     /** True when this client was launched as a bot. */
     public static boolean active() {
         return MODE != Mode.OFF;

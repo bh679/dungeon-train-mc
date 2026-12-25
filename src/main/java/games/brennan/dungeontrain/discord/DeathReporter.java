@@ -45,7 +45,7 @@ public final class DeathReporter {
      */
     public static void report(ServerPlayer player, DeathStatsPacket packet, RunPosition pos) {
         try {
-            if (!DungeonTrainConfig.isWorldInfoToRelay()) {
+            if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) {
                 return;
             }
             String uuid = player.getUUID().toString().replace("-", "");

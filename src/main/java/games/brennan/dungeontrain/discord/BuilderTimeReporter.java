@@ -38,7 +38,7 @@ public final class BuilderTimeReporter {
      */
     public static void report(ServerPlayer player, long buildingTicks) {
         try {
-            if (player == null || !DungeonTrainConfig.isWorldInfoToRelay()) {
+            if (player == null || !games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) {
                 return;
             }
             long builderSec = Math.max(0L, buildingTicks / TICKS_PER_SECOND);

@@ -1143,6 +1143,24 @@ public final class SharedCarriageClient {
     }
 
     /**
+     * Swap a proof pass for a server voucher ({@code POST /carriages/owner-proof/voucher}, see
+     * {@link PlayerVouchers}): what a client hands the server it joined. Empty when there is no pass or
+     * the relay gives none (an older relay answers 404). Never completes exceptionally; never logs it.
+     */
+    public static CompletableFuture<String> serverVoucher(String uuid, String name, String pass, String baseUrl) {
+        if (pass == null || pass.isEmpty()) return CompletableFuture.completedFuture("");
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid == null ? "" : uuid);
+        body.addProperty("name", name == null ? "" : name);
+        body.addProperty("serverId", pass);
+        return post(baseUrl, "/carriages/owner-proof/voucher", body).thenApply(resp -> {
+            JsonObject o = resp == null ? null : okJson(resp);
+            String voucher = o == null ? "" : str(o, "voucher");
+            return PlayerVouchers.acceptable(voucher) ? voucher : "";
+        }).exceptionally(t -> "");
+    }
+
+    /**
      * Pull one build down in full, blocks and all.
      *
      * <p>The blocks are served on {@code ownerUuid} alone — previews and downloads of other creators'

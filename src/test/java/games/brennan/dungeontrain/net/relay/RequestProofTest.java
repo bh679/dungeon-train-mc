@@ -58,6 +58,8 @@ class RequestProofTest {
 
     private final FakeSource source = new FakeSource();
     private final List<String> sent = new CopyOnWriteArrayList<>();
+    /** The bodies that went out inside a /telemetry/batch POST, one per line. */
+    private final List<String> batched = new CopyOnWriteArrayList<>();
     private volatile int status = 200;
 
     @BeforeEach
@@ -74,15 +76,36 @@ class RequestProofTest {
         return new RelayOutbox(() -> file, (url, body) -> {
             sent.add(body);
             return CompletableFuture.completedFuture(status);
+        }, (url, ndjson) -> {
+            com.google.gson.JsonArray results = new com.google.gson.JsonArray();
+            for (String line : ndjson.split("\n")) {
+                JsonObject l = JsonParser.parseString(line).getAsJsonObject();
+                batched.add(l.get("body").toString());
+                JsonObject r = new JsonObject();
+                r.addProperty("key", l.get("key").getAsString());
+                r.addProperty("status", status);
+                results.add(r);
+            }
+            JsonObject answer = new JsonObject();
+            answer.add("results", results);
+            return CompletableFuture.completedFuture(new RelayOutbox.RelayResponse(status, answer.toString()));
         }, () -> BASE, System::currentTimeMillis);
+    }
+
+    /** Everything that left, on its own or inside a batch. */
+    private List<String> allSent() {
+        List<String> all = new java.util.ArrayList<>(sent);
+        all.addAll(batched);
+        return all;
     }
 
     @Test
     void everyListedPathIsSentWithAProof(@TempDir Path dir) {
         RelayOutbox box = outbox(dir.resolve("o.json"));
         for (String path : RelayOutbox.PROOF_PATHS) box.enqueue(path, BODY);
-        assertEquals(RelayOutbox.PROOF_PATHS.size(), sent.size());
-        for (String body : sent) {
+        assertEquals(RelayOutbox.PROOF_PATHS.size(), allSent().size());
+        assertEquals(1, batched.size(), "the run summary goes in the batch, with its proof");
+        for (String body : allSent()) {
             JsonObject o = JsonParser.parseString(body).getAsJsonObject();
             assertEquals("r1", o.get("id").getAsString(), "the rest of the body is kept");
             assertEquals("Alex", o.getAsJsonObject("proof").get("name").getAsString());
@@ -90,6 +113,44 @@ class RequestProofTest {
         }
         assertEquals(ALEX + "@" + BASE, source.asked.get(0));
         assertEquals(0, box.pendingCount());
+    }
+
+    @Test
+    void aServerOffersThePlayersVoucherOnlyOnTheVoucherPaths(@TempDir Path dir) {
+        String voucher = "dtv1.eyJ1IjoiMDY5YTc5ZjQifQ.c2lnbmF0dXJlc2lnbmF0dXJl";
+        source.next = CompletableFuture.completedFuture(null);   // this process cannot prove Alex itself
+        PlayerVouchers.put(ALEX, "Alex", BASE, voucher, System.currentTimeMillis());
+        try {
+            RelayOutbox box = outbox(dir.resolve("o.json"));
+            for (String path : RelayOutbox.PROOF_PATHS) box.enqueue(path, BODY);
+            int withVoucher = 0;
+            for (String body : allSent()) {
+                JsonObject o = JsonParser.parseString(body).getAsJsonObject();
+                if (!o.has("proof")) continue;
+                assertEquals(voucher, o.getAsJsonObject("proof").get("serverId").getAsString());
+                assertEquals("Alex", o.getAsJsonObject("proof").get("name").getAsString());
+                withVoucher++;
+            }
+            assertEquals(RelayOutbox.VOUCHER_PATHS.size(), withVoucher, "restores never see a voucher");
+            assertTrue(RelayOutbox.PROOF_PATHS.containsAll(RelayOutbox.VOUCHER_PATHS));
+            assertTrue(batched.get(0).contains(voucher), "the run summary in the batch carries it");
+            assertNull(RequestProof.obtain(ALEX, BASE).join(), "the plain ask never falls back to a voucher");
+            assertEquals(voucher, RequestProof.obtainOrVoucher(ALEX, BASE).join().serverId());
+            assertNull(RequestProof.obtainOrVoucher(ALEX, "https://other.test").join(), "another relay gets nothing");
+        } finally {
+            PlayerVouchers.clearForTests();
+        }
+    }
+
+    @Test
+    void aPlayersOwnProofIsPreferredToTheirVoucher() {
+        PlayerVouchers.put(ALEX, "Alex", BASE, "dtv1.eyJ1IjoiMDY5YTc5ZjQifQ.c2lnbmF0dXJlc2lnbmF0dXJl",
+                System.currentTimeMillis());
+        try {
+            assertEquals(SECRET, RequestProof.obtainOrVoucher(ALEX, BASE).join().serverId());
+        } finally {
+            PlayerVouchers.clearForTests();
+        }
     }
 
     @Test

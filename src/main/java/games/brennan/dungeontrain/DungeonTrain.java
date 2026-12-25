@@ -396,6 +396,15 @@ public class DungeonTrain {
                 DungeonTrainConfig.SPEC,
                 "dungeontrain-server.toml");
 
+        // A dedicated server's internet answer is its operator's setting, for Discord Presence too.
+        games.brennan.discordpresence.config.NetworkGate.setDedicatedGate(
+                games.brennan.dungeontrain.config.MultiplayerServerConfig::internet);
+        // What a dedicated server is for the players joining it: uses the internet or not, Adult or Kid.
+        modContainer.registerConfig(
+                ModConfig.Type.SERVER,
+                games.brennan.dungeontrain.config.MultiplayerServerConfig.SPEC,
+                "dungeontrain-multiplayer-server.toml");
+
         // Per-client display preferences (HUD / world-space text scale).
         // Lives at <minecraft>/config/dungeontrain-client.toml so it follows
         // the player across worlds rather than per-save like the server config.

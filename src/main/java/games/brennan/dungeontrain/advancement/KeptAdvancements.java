@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.advancement;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.PerkProfiles;
 import games.brennan.dungeonperks.perks.PerksGate;
-import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.relay.AdvancementRevokeClient;
 import games.brennan.dungeontrain.net.relay.AdvancementVouchClient;
 import games.brennan.dungeontrain.player.DifficultyPartition;
@@ -79,7 +78,8 @@ public final class KeptAdvancements {
         AWAITING_RELAY.remove(uuid);
         if (!GlobalAchievementStore.read(uuid, AdvancementProfiles.currentKey(player)).contains(StartAgainAdvancement.ID)) return;
         keepConfirmed(uuid, List.of(CompletionistAdvancement.ID), revokedIds(uuid));
-        if (!DungeonTrainConfig.isWorldInfoToRelay()) return;
+        // Login comes before the client's internet answer: the consent sync calls this again then.
+        if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) return;
         Set<ResourceLocation> all = server.getAdvancements().getAllAdvancements().stream()
             .map(AdvancementHolder::id).collect(Collectors.toCollection(LinkedHashSet::new));
         List<String> missing = AdvancementVouch.gameplayIds(missing(all, AdvancementCredit.of(player).ids()));
