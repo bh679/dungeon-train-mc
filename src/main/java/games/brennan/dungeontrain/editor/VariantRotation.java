@@ -30,7 +30,11 @@ public record VariantRotation(Mode mode, int dirMask) {
 
     public enum Mode { LOCK, RANDOM, OPTIONS }
 
-    /** Default: random rotation over the block's full property-valid set. */
+    /**
+     * Default. At spawn it keeps the captured facing and rolls only the
+     * upside-down flip of stairs / trapdoors / slabs; {@link GroundCoverFacing}
+     * blocks also roll their facing. See {@link RotationApplier}.
+     */
     public static final VariantRotation NONE = new VariantRotation(Mode.RANDOM, 0);
 
     public static final int ALL_DIRS_MASK = 0b111111;

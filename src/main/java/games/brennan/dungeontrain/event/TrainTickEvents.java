@@ -240,6 +240,20 @@ public final class TrainTickEvents {
     /** Break/drain writes deferred because a neighbour across a chunk edge was not loaded. */
     private static long perfDeferredWrites;
     private static int perfTicks;
+    /** Resident carriages offered to the sweep, and how many of those were read whole (see SweepWindow). */
+    private static long perfCarriages;
+    private static long perfFullSweeps;
+
+    /** A carriage's box at its last sweep, and when, so entries for unloaded carriages can be dropped. */
+    private record SweptBox(SweepWindow.Box box, long gameTime) {}
+
+    /**
+     * Where each carriage's box was the last time {@link #sweepFootprint} read it, by sub-level id.
+     * Server-thread only. A carriage that was not swept last tick (culled, held, unloaded) is simply
+     * further from its remembered box, which {@link SweepWindow#pick} answers with a whole read.
+     */
+    private static final Map<UUID, SweptBox> lastSwept = new java.util.HashMap<>();
+    private static final long SWEPT_BOX_KEEP_TICKS = 200L;
 
     private TrainTickEvents() {}
 
@@ -603,6 +617,7 @@ public final class TrainTickEvents {
         }
         long tAfterFluid = System.nanoTime();
         recordSweepPerf(tAfterFluid - tAfterWedged, blocksBroken);
+        pruneSweptBoxes(level.getGameTime());
 
         // ShipyardShifter intentionally NOT invoked on the per-carriage
         // architecture: it would shift each carriage's pivot independently
@@ -883,8 +898,9 @@ public final class TrainTickEvents {
     }
 
     /**
-     * Single per-cell pass over every resident carriage's footprint, doing two things with one
-     * traversal and one {@link LevelChunk#getBlockState} read per cell:
+     * Per-cell pass over each resident carriage's footprint: the columns it has just moved onto every
+     * tick, the whole footprint every few ticks ({@link SweepWindow}). Each cell read does two things with one
+     * {@link LevelChunk#getBlockState} read:
      *
      * <ol>
      *   <li><b>Break</b> any world block the carriage body is passing through — with drops, break
@@ -951,9 +967,11 @@ public final class TrainTickEvents {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         // Never block on chunk loading: see ChunkColumnCache for why hasChunkAt + getBlockState did.
         ChunkColumnCache<LevelChunk> chunks = new ChunkColumnCache<>(level.getChunkSource()::getChunkNow);
+        long gameTime = level.getGameTime();
         for (Trains.Carriage carriage : train) {
             ManagedShip ship = carriage.ship();
             if (!ship.isResident()) continue;
+            perfCarriages++;
             // Carriages a player has built on take the slower lookup that can tell their blocks from
             // the train's (see PlayerPlacedTrainBlocks); every other carriage pays nothing extra.
             ServerSubLevel playerBuilt = ship instanceof SableManagedShip sableShip
@@ -962,15 +980,21 @@ public final class TrainTickEvents {
                 ? sableShip.subLevel() : null;
 
             AABBdc box = ship.worldAABB();
-            int minX = Mth.floor(box.minX());
             int minY = Mth.floor(box.minY());
-            int minZ = Mth.floor(box.minZ());
-            int maxX = Mth.floor(box.maxX());
             int maxY = Mth.floor(box.maxY());
-            int maxZ = Mth.floor(box.maxZ());
+            // Only the columns the box has just moved onto, and the whole footprint every few ticks
+            // (see SweepWindow). The cell tests below are unchanged, so a column read here is judged
+            // exactly as it was when every column was read every tick.
+            SweepWindow.Box now = new SweepWindow.Box(
+                box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+            SweptBox before = lastSwept.put(ship.subLevelId(), new SweptBox(now, gameTime));
+            SweepWindow.Columns cols = SweepWindow.pick(
+                before == null ? null : before.box(), now, SweepWindow.fullDue(gameTime, ship.id()));
+            if (cols.isEmpty()) continue;
+            if (cols.equals(SweepWindow.full(now))) perfFullSweeps++;
 
-            for (int x = minX; x <= maxX; x++) {
-                for (int z = minZ; z <= maxZ; z++) {
+            for (int x = cols.minX(); x <= cols.maxX(); x++) {
+                for (int z = cols.minZ(); z <= cols.maxZ(); z++) {
                     // Resolved once per column and never force-loaded or waited on: a chunk still
                     // generating ahead of the train is skipped this tick and swept once it is FULL.
                     LevelChunk chunk = chunks.get(x, z);
@@ -1079,6 +1103,15 @@ public final class TrainTickEvents {
         return now >= last && now - last < BREAK_LOG_THROTTLE_TICKS;
     }
 
+    /**
+     * Forget boxes of carriages not swept for a while (unloaded, or left over from another world, whose
+     * clock may be behind this one's). Cheap: runs once per {@link #SWEPT_BOX_KEEP_TICKS}.
+     */
+    private static void pruneSweptBoxes(long gameTime) {
+        if (lastSwept.isEmpty() || gameTime % SWEPT_BOX_KEEP_TICKS != 0) return;
+        lastSwept.values().removeIf(b -> Math.abs(gameTime - b.gameTime()) > SWEPT_BOX_KEEP_TICKS);
+    }
+
     /** Fold one tick's footprint-sweep cost into the {@code [sweep.perf]} window. */
     private static void recordSweepPerf(long nanos, int broke) {
         perfNanos += nanos;
@@ -1113,14 +1146,15 @@ public final class TrainTickEvents {
      */
     private static void logSweepPerf(ServerLevel level) {
         if (perfTicks == 0) return;
-        AsyncPerfLog.debug(PERF_LOGGER, "[sweep.perf] dim={} breaking={} ticks={} avgMs={} maxMs={} cells/tick={} nonAir/tick={} lookups/tick={} breaks={} unloadedCols/tick={} deferred={}",
+        AsyncPerfLog.debug(PERF_LOGGER, "[sweep.perf] dim={} breaking={} ticks={} avgMs={} maxMs={} cells/tick={} nonAir/tick={} lookups/tick={} breaks={} unloadedCols/tick={} deferred={} carriages/tick={} fullSweeps/tick={}",
             level.dimension().location(),
             DungeonTrainWorldData.get(level).getEffectiveBreakBlocksOnContact() ? "ON" : "OFF",
             perfTicks,
             String.format("%.3f", perfNanos / 1_000_000.0 / perfTicks),
             String.format("%.3f", perfMaxNanos / 1_000_000.0),
             perfCells / perfTicks, perfNonAir / perfTicks, perfLookups / perfTicks, perfBreaks,
-            perfUnloadedCols / perfTicks, perfDeferredWrites);
+            perfUnloadedCols / perfTicks, perfDeferredWrites,
+            perfCarriages / perfTicks, perfFullSweeps / perfTicks);
         resetSweepPerfWindow();
     }
 
@@ -1140,6 +1174,8 @@ public final class TrainTickEvents {
         perfBreaks = 0;
         perfUnloadedCols = 0;
         perfDeferredWrites = 0;
+        perfCarriages = 0;
+        perfFullSweeps = 0;
         perfTicks = 0;
     }
 

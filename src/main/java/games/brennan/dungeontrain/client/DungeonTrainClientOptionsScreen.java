@@ -1243,6 +1243,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // Your own hits pass your pets by.
             case PROTECT_OWN_PETS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isProtectOwnPetsEnabled(),
                     ClientDisplayConfig::setProtectOwnPets), key + ".tip");
+            case TRAIN_CRAWL -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isTrainCrawlEnabled(),
+                    ClientDisplayConfig::setTrainCrawl), key + ".tip");
 
             // Other players may find your tribute room on their trains.
             case SHARE_TRIBUTE_ROOM -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isTributeRoomShared(),

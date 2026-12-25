@@ -68,6 +68,22 @@ public final class NapEligibility {
         return false;
     }
 
+    /**
+     * Whether {@code player} is on the train: standing on a carriage, or inside a dimensional carriage.
+     * The AFK bed save's stand-in for {@link #spotWorks}, which judges a block.
+     */
+    public static boolean playerOnTrain(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        for (java.util.List<games.brennan.dungeontrain.train.Trains.Carriage> carriages
+                : games.brennan.dungeontrain.train.Trains.byTrainId(level).values()) {
+            if (!carriages.isEmpty()
+                    && games.brennan.dungeontrain.ship.CarriageDeck.isOnTrainFootprint(carriages, player)) {
+                return true;
+            }
+        }
+        return NapTrainSpot.at(level, player.blockPosition()).onTrain();
+    }
+
     /** Both halves: a bed, anchor or obelisk on the train that works here, in a run that allows a nap. */
     public static boolean canNap(ServerPlayer player, BlockPos spot) {
         return runAllowsNap(player) && spotWorks(player.serverLevel(), spot);

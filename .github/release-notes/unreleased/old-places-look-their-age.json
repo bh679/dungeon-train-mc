@@ -1,0 +1,20 @@
+{
+  "id": "old-places-look-their-age",
+  "version": "0.2815.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "world"
+  ],
+  "title": "Some strange places look their age",
+  "summary": "A few of the stranger stretches of the journey now look the way they did in their own time. The train and its rooms look the same as ever.",
+  "highlights": [
+    "Needs internet access allowed: the game fetches what it needs from Mojang once.",
+    "The new look shows from the next time you start the game."
+  ],
+  "pr": 3743,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

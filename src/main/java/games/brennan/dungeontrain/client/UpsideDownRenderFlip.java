@@ -74,7 +74,7 @@ public final class UpsideDownRenderFlip {
      * {@code client.snapshot.NearestCarriage} / {@code CarriageOcclusion}. Returns {@code false}
      * (→ flip) when there is no level or container, so the worst case is pre-fix behaviour.
      */
-    private static boolean isSubLevelBlock(BlockPos pos) {
+    public static boolean isSubLevelBlock(BlockPos pos) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return false;
         ClientSubLevelContainer container = SubLevelContainer.getContainer(level);

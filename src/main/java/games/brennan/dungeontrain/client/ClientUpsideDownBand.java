@@ -52,6 +52,11 @@ public final class ClientUpsideDownBand {
         carriageWidth = width;
     }
 
+    /** The world's generation seed as the server last sent it; 0 until synced and after disconnect. */
+    public static long generationSeed() {
+        return generationSeed;
+    }
+
     /** Reset on disconnect so a band never leaks into the next world. */
     public static void reset() {
         startsWithTrain = false;

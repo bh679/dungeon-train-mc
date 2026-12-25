@@ -1,4 +1,17 @@
 {
+  "chat.dungeontrain.progress_follow.added.one": { "1": { "label": "how many advancements were added (always 1)", "examples": ["1"] } },
+  "chat.dungeontrain.progress_follow.added.other": { "1": { "label": "how many advancements were added", "examples": ["12", "140"] } },
+  "gui.dungeontrain.version_mismatch.versions": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] }, "2": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.behind": { "1": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.ahead": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] } },
+  "gui.dungeontrain.version_mismatch.ahead.or": { "1": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.get": { "1": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.reason.behind": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] }, "2": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.reason.ahead": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] }, "2": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.reason.same": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] } },
+  "gui.dungeontrain.version_mismatch.host.behind": { "1": { "label": "the name of the player who was turned away", "examples": ["Alex", "Steve"] }, "2": { "label": "the version the turned-away player has, with its leading v", "examples": ["v0.2795.0", "v0.2780.0"] }, "3": { "label": "the version this player (the host) has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.host.ahead": { "1": { "label": "the name of the player who was turned away", "examples": ["Alex", "Steve"] }, "2": { "label": "the version the turned-away player has, with its leading v", "examples": ["v0.2795.0", "v0.2780.0"] }, "3": { "label": "the version this player (the host) has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.host.same": { "1": { "label": "the name of the player who was turned away", "examples": ["Alex", "Steve"] }, "2": { "label": "the version the turned-away player has, with its leading v", "examples": ["v0.2795.0", "v0.2780.0"] } },
   "gui.dungeontrain.dungeon_chest.set": { "1": { "label": "the set number, from 1 up", "examples": ["1", "2"] } },
   "gui.dungeontrain.dungeon_chest.unlock": { "1": { "label": "the number of the next set", "examples": ["2", "3"] } },
   "gui.dungeontrain.dungeon_chest.take_now": { "1": { "label": "how many emeralds taking the item now costs", "examples": ["20", "124"] } },
@@ -426,6 +439,15 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.player_run": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.player_used": {
     "1": {
       "label": "the name of the player who went into Free Play",
@@ -442,7 +464,39 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.player_used_run": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    },
+    "2": {
+      "label": "the command or mod they used",
+      "examples": [
+        "/give",
+        "Effortless Building"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.player_switched": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    },
+    "2": {
+      "label": "the game mode they switched to",
+      "examples": [
+        "Creative Mode",
+        "Spectator Mode"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.player_switched_run": {
     "1": {
       "label": "the name of the player who went into Free Play",
       "examples": [
@@ -2516,6 +2570,15 @@
     }
   },
   "chat.dungeontrain.free_play.cause.server_command": {
+    "1": {
+      "label": "the command the server ran",
+      "examples": [
+        "/give",
+        "/effect"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.server_command_run": {
     "1": {
       "label": "the command the server ran",
       "examples": [

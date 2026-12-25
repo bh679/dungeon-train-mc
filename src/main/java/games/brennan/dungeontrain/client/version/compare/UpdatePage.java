@@ -17,6 +17,8 @@ public final class UpdatePage {
     public static final String BASE_URL = "https://dungeon.training/update/";
     /** The page's fixed link to the release that brought perks. */
     public static final String PERKS_URL = BASE_URL + "#perks";
+    /** The page's roadmap: where multiplayer and other planned work sit. */
+    public static final String ROADMAP_URL = BASE_URL + "#roadmap";
     /** Shown as the button's destination ("Opens dungeon.training, …"). A site name, not translated. */
     public static final String SITE_NAME = "dungeon.training";
 
