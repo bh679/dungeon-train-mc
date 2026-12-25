@@ -16,6 +16,8 @@ import games.brennan.dungeontrain.client.worldgen.PendingStartingDimension;
 import games.brennan.dungeontrain.client.worldgen.PendingWorldPreset;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.world.StartingDimension;
+import games.brennan.dungeontrain.nap.NapGuests;
+import games.brennan.dungeontrain.player.SharedRun;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.gui.screens.DeathScreen;
@@ -178,11 +180,31 @@ public final class DeathScreenLayoutHandler {
         launchWorldNow(lastScreen, sameSeed, forceSurvival);
     }
 
+    /**
+     * Is the world this client is in the local player's to end: their own integrated server, with nobody
+     * else on it ({@link SharedRun#endsWorld})? False on a remote server, and for a host while a guest is
+     * on, who dies and respawns as the guest does. Every "new run" control asks this.
+     */
+    public static boolean ownsWorld() {
+        Minecraft mc = Minecraft.getInstance();
+        return SharedRun.endsWorld(mc.getSingleplayerServer(), mc.getGameProfile());
+    }
+
     private static void launchWorldNow(Screen lastScreen, boolean sameSeed, boolean forceSurvival) {
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) {
             LOGGER.warn("DeathScreenLayout: launchWorld called with no singleplayer server");
+            return;
+        }
+        if (!ownsWorld()) {
+            // The last line of defence: the callers already offer a host with guests a respawn instead.
+            // A new world here would close the one the guests are playing in.
+            LOGGER.warn("DeathScreenLayout: launchWorld refused, other players are on this world");
+            if (mc.player != null && mc.player.isDeadOrDying()) {
+                mc.player.respawn();
+                mc.setScreen(null);
+            }
             return;
         }
 
@@ -368,6 +390,13 @@ public final class DeathScreenLayoutHandler {
                 LOGGER.info("DeathScreenLayout: world '{}' is not an auto-generated Dungeon Train save; keeping it.", levelId);
                 return null;
             }
+            // Other players' saved gear lives in this folder (a guest who is on, or one who has left):
+            // it is not the host's alone to throw away. The same rule a nap follows (NapGuests).
+            java.util.UUID owner = Minecraft.getInstance().getGameProfile().getId();
+            if (SharedRun.othersHere(server) || NapGuests.othersSaved(server, owner)) {
+                LOGGER.info("DeathScreenLayout: world '{}' holds other players; keeping it.", levelId);
+                return null;
+            }
             return levelId;
         } catch (Exception e) {
             LOGGER.warn("DeathScreenLayout: could not resolve current save folder; world will be kept.", e);
@@ -523,7 +552,9 @@ public final class DeathScreenLayoutHandler {
                 ? randomDiscardMessage() : Component.translatable("menu.savingLevel");
         // A finished run (dead, or in its tribute room) is left for good: what comes next is a new run,
         // so the Ender Chest goes now, as it does on Board anew. A live run being saved and quit keeps it.
-        boolean finished = runOver || (mc.player != null && mc.player.isDeadOrDying());
+        // Not with other players on: there the host's death ended no run (they respawn, as a guest does),
+        // so quitting while dead costs them what it costs a guest who disconnects dead: nothing.
+        boolean finished = ownsWorld() && (runOver || (mc.player != null && mc.player.isDeadOrDying()));
         LeavingRunScreen.open(message, serverWork(server, deadLevelId != null, finished),
                 () -> finishLeave(deadLevelId, message, quitGame),
                 mc.screen instanceof TributeArrivalScreen);

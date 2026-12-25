@@ -659,7 +659,7 @@ public final class TributeRoomVisitService {
     public static void endFromClient(ServerPlayer player) {
         if (!TributeRoomVisitSessions.isVisiting(player.getUUID())) return;
         MinecraftServer server = player.getServer();
-        boolean newWorld = server != null && server.isSingleplayer() && server.isSingleplayerOwner(player.getGameProfile());
+        boolean newWorld = games.brennan.dungeontrain.player.SharedRun.endsWorld(server, player);
         java.util.concurrent.CompletableFuture<TributeVisitSave> saving = end(player, !newWorld);
         if (server == null) return;
         int myEpoch = epoch;
@@ -746,7 +746,7 @@ public final class TributeRoomVisitService {
         MinecraftServer server = player.getServer();
         TributeRoomVisitSessions.Session session = TributeRoomVisitSessions.get(player.getUUID());
         if (server == null || session == null) return;
-        boolean owner = server.isSingleplayer() && server.isSingleplayerOwner(player.getGameProfile());
+        boolean owner = games.brennan.dungeontrain.player.SharedRun.endsWorld(server, player);
         if (owner || !TributeVisitCheckpoints.write(player, "logout")) {
             end(player, true);
             return;

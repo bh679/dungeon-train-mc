@@ -58,6 +58,7 @@ localization/review/
 .claude/scheduled_tasks.lock
 
 run-server/
+run-guest/
 
 # javac argfile dumps (written when a compile is invoked by hand, never wanted)
 javac.*.args

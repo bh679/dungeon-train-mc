@@ -1,0 +1,16 @@
+{
+  "id": "friends-stay-when-host-dies",
+  "version": "0.2811.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "multiplayer"
+  ],
+  "title": "Friends stay when the host dies",
+  "summary": "Playing with friends on your own world: when you die, they stay in the game and you respawn on the train with them.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

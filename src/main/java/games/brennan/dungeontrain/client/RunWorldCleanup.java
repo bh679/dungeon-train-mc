@@ -356,7 +356,7 @@ public final class RunWorldCleanup {
         long bytes = 0;
         for (Path world : candidates) {
             boolean nappedWorld = napped.contains(world.getFileName().toString());
-            if (!nappedWorld && !(deadRuns && readsAsDeadRun(world))) continue;
+            if (!nappedWorld && !(deadRuns && readsAsDeadRun(world) && !holdsOthers(mc, world))) continue;
             long size = folderSize(world);
             if (deleteWorld(mc, world.getFileName().toString())) {
                 deleted++;
@@ -367,6 +367,18 @@ public final class RunWorldCleanup {
             LOGGER.info("RunWorldCleanup: swept {} dead-run or napped world(s), freed {} MB.",
                     deleted, bytes / (1024 * 1024));
         }
+    }
+
+    /**
+     * Whether another player has saved gear in this world: a host who died with guests on, then quit,
+     * leaves a save that reads as a dead run but is not theirs alone to throw away. The rule the death
+     * screen's delete and a nap follow ({@link games.brennan.dungeontrain.nap.NapGuests}).
+     */
+    private static boolean holdsOthers(Minecraft mc, Path world) {
+        boolean others = games.brennan.dungeontrain.nap.NapGuests.othersSaved(
+                world.resolve("playerdata"), mc.getGameProfile().getId());
+        if (others) LOGGER.info("RunWorldCleanup: dead-run world '{}' holds other players; keeping it.", world.getFileName());
+        return others;
     }
 
     private static boolean readsAsDeadRun(Path world) {
