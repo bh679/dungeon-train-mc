@@ -92,6 +92,10 @@ class TributeVisitWaitingRoomTest {
             @Override public boolean save(TributeRoomBlob blob) {
                 return TributeRoomStore.saveOnIo(file(blob.difficulty()), blob, NO_WAIT, writer);
             }
+
+            @Override public boolean keep(String owner, String key) {
+                return TributeRoomStore.putAside(roomsDir, owner, key, 1L);
+            }
         };
     }
 
@@ -229,9 +233,51 @@ class TributeVisitWaitingRoomTest {
             @Override public boolean save(TributeRoomBlob blob) {
                 return false;
             }
+
+            @Override public boolean keep(String owner, String key) {
+                return false;
+            }
         };
         assertEquals(Outcome.FAILED, TributeVisitWaitingRoom.write(records, PLAYER, "hard", FITS, broken));
         assertEquals(List.of("hard"), records.roomOnlyKeys(PLAYER));
+    }
+
+    // ---- a file that moved on ----
+
+    @Test
+    @DisplayName("a newer save that never knew of the visit is not taken for it: the visit's changes are laid over it")
+    void aNewerSaveWithoutTheChangesIsNotTheVisits() throws IOException {
+        TributeRoomBlob base = room(4, "hard", "stone", "dirt");
+        visitThatDidNotSave(base, "gold", "dirt");
+        // An older build's save on the train: a lamp, on the room as it stood before the visit.
+        assertTrue(TributeRoomStore.write(file("hard"), base.saved(snapshot(SIZE, "stone", "dirt", "lamp"), "Sam", 30L, "hard")));
+
+        assertEquals(Outcome.WRITTEN, TributeVisitWaitingRoom.write(records, PLAYER, "hard", FITS, disk()));
+        TributeRoomBlob now = onDisk("hard").orElseThrow();
+        assertEquals(List.of("gold", "dirt", "lamp"), blocks(now), "both are in it");
+        assertEquals(6, now.revision());
+        assertFalse(records.hasAny(PLAYER));
+        try (Stream<Path> kept = Files.list(roomsDir.resolve(TributeRoomStore.REPLACED_DIR))) {
+            assertEquals(1, kept.count(), "the room it was laid over is kept");
+        }
+    }
+
+    @Test
+    @DisplayName("a record that can't be taken away still waits, though its room is on disk")
+    void aRecordThatStaysStillWaits() {
+        TributeRoomBlob base = room(4, "hard", "stone");
+        assertTrue(TributeRoomStore.write(file("hard"), base));
+        visitThatDidNotSave(base, "stone", "gold");
+        org.junit.jupiter.api.Assumptions.assumeTrue(recordsDir.toFile().setWritable(false));
+        try {
+            org.junit.jupiter.api.Assumptions.assumeFalse(Files.isWritable(recordsDir));
+            assertEquals(Outcome.FAILED, TributeVisitWaitingRoom.write(records, PLAYER, "hard", FITS, disk()));
+            assertEquals(Outcome.FAILED, TributeVisitWaitingRoom.write(records, PLAYER, "hard", FITS, disk()));
+        } finally {
+            assertTrue(recordsDir.toFile().setWritable(true));
+        }
+        assertEquals(5, onDisk("hard").orElseThrow().revision(), "written once, not again and again");
+        assertEquals(Outcome.LANDED, TributeVisitWaitingRoom.write(records, PLAYER, "hard", FITS, disk()));
     }
 
     // ---- (a) a room file of another size ----

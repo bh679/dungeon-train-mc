@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.Optional;
@@ -11,10 +12,11 @@ import java.util.function.Predicate;
  * Writes a room that is waiting in a record of the room alone ({@link TributeVisitRecord#roomOnly()}): a visit
  * ended as it should, but its room did not reach disk.
  *
- * <p>Two moments try it again. The player's next login, and the start of their next visit: a player who stays
- * on a server and dies again would otherwise stand the room from the file the first visit never reached, and
- * that visit's own record and save would take the place of the one waiting. So the waiting room is written
- * before the room is read, and while it still does not save, no visit is stood from that file.</p>
+ * <p>It is tried again at the player's next login, at the start of their next visit, and before anything else
+ * writes their room's file ({@link TributeRoomWrites}): a player who stays on a server would otherwise die again
+ * and stand the room from the file the first visit never reached, or build in the room on the train, and that
+ * save would take the place of the one waiting. While it still does not save, no visit is stood from that file
+ * and nothing is written to it.</p>
  */
 final class TributeVisitWaitingRoom {
 
@@ -22,9 +24,9 @@ final class TributeVisitWaitingRoom {
 
     /**
      * What became of the room waiting under a key.
-     * {@code NONE}: no room was waiting. {@code WRITTEN}: it is on disk now. {@code LANDED}: a save since the
-     * record was made already holds it. {@code UNUSABLE}: the room it builds on is gone; the record is kept
-     * aside. {@code FAILED}: it still does not save, and still waits.
+     * {@code NONE}: no room was waiting. {@code WRITTEN}: it is on disk now. {@code LANDED}: the file already
+     * holds what the visit changed. {@code UNUSABLE}: the room it builds on is gone; the record is kept
+     * aside. {@code FAILED}: it still does not save, or its record can't be taken away, and it still waits.
      */
     enum Outcome {
         NONE, WRITTEN, LANDED, UNUSABLE, FAILED;
@@ -41,6 +43,9 @@ final class TributeVisitWaitingRoom {
 
         /** True once {@code blob} is on disk. */
         boolean save(TributeRoomBlob blob);
+
+        /** Keep a copy of the room there now ({@link TributeRoomStore#putAside}). False when it could not be kept. */
+        boolean keep(String owner, String key);
     }
 
     /** For the server thread: the save is queued and waited for. */
@@ -50,7 +55,11 @@ final class TributeVisitWaitingRoom {
         }
 
         @Override public boolean save(TributeRoomBlob blob) {
-            return TributeRoomStore.saveAsync(blob).join();
+            return TributeRoomStore.supplyIo(() -> ON_IO.save(blob)).join();
+        }
+
+        @Override public boolean keep(String owner, String key) {
+            return TributeRoomStore.supplyIo(() -> ON_IO.keep(owner, key)).join();
         }
     };
 
@@ -62,6 +71,10 @@ final class TributeVisitWaitingRoom {
 
         @Override public boolean save(TributeRoomBlob blob) {
             return TributeRoomStore.saveOnIo(blob);
+        }
+
+        @Override public boolean keep(String owner, String key) {
+            return TributeRoomStore.putAside(TributeRoomStore.directory(), owner, key, System.currentTimeMillis());
         }
     };
 
@@ -76,26 +89,58 @@ final class TributeVisitWaitingRoom {
      */
     static Outcome write(TributeVisitRecordStore records, UUID player, String key, Predicate<TributeRoomBlob> fits, Rooms rooms) {
         try {
-            if (!records.has(player, key)) return Outcome.NONE;
-            TributeVisitRecord record = records.read(player, key).orElse(null);
-            // A whole visit's record is the login's to put back (TributeVisitRestore), never this.
-            if (record == null || !record.roomOnly()) return Outcome.NONE;
-            Optional<TributeRoomBlob> saved = rooms.load(player, TributeVisitRoom.key(record.room(), key)).filter(fits);
-            Optional<TributeRoomBlob> room = TributeVisitRoom.restored(record.room(), saved, System.currentTimeMillis());
-            if (room.isEmpty()) {
-                if (TributeVisitRoom.landed(record.room(), saved)) {
-                    records.delete(player, key);
-                    return Outcome.LANDED;
-                }
-                records.setAside(player, key, "the room it builds on is gone");
-                return Outcome.UNUSABLE;
-            }
-            if (!rooms.save(room.get())) return Outcome.FAILED;
-            records.delete(player, key);
-            return Outcome.WRITTEN;
+            TributeVisitRecord record = waiting(records, player, key);
+            if (record == null) return Outcome.NONE;
+            return put(records, record, rooms.load(player, TributeVisitRoom.key(record.room(), key)).filter(fits), rooms);
         } catch (RuntimeException e) {
-            LOGGER.warn("[DungeonTrain] tribute visit: could not write the room waiting under '{}'; its record is kept", key, e);
-            return Outcome.FAILED;
+            return failed(key, e);
         }
+    }
+
+    /**
+     * {@link #write} for something else about to write the file, in any world: the room is measured against the one
+     * the visit stood in, not this world's. A file of another size is left to be written and the record to wait;
+     * one that can't be read now is not taken for gone.
+     */
+    static Outcome beforeWrite(TributeVisitRecordStore records, UUID player, String key, Rooms rooms) {
+        try {
+            TributeVisitRecord record = waiting(records, player, key);
+            if (record == null) return Outcome.NONE;
+            Optional<TributeRoomBlob> saved = rooms.load(player, TributeVisitRoom.key(record.room(), key));
+            if (saved.isPresent() && !TributeVisitRoom.sameBox(record.room(), saved.get())) return Outcome.NONE;
+            if (saved.isEmpty() && !TributeVisitRoom.isWhole(record.room())) return Outcome.FAILED;
+            return put(records, record, saved, rooms);
+        } catch (RuntimeException e) {
+            return failed(key, e);
+        }
+    }
+
+    /** The record of a room alone under {@code key}. A whole visit's is the login's to put back (TributeVisitRestore), never this. */
+    @Nullable
+    private static TributeVisitRecord waiting(TributeVisitRecordStore records, UUID player, String key) {
+        if (!records.has(player, key)) return null;
+        return records.read(player, key).filter(TributeVisitRecord::roomOnly).orElse(null);
+    }
+
+    private static Outcome put(TributeVisitRecordStore records, TributeVisitRecord record, Optional<TributeRoomBlob> saved, Rooms rooms) {
+        TributeRoomBlob room = TributeVisitRoom.restored(record.room(), saved, System.currentTimeMillis()).orElse(null);
+        if (room == null) {
+            if (TributeVisitRoom.landed(record.room(), saved)) return settled(records, record, Outcome.LANDED);
+            records.setAside(record.player(), record.key(), "the room it builds on is gone");
+            return Outcome.UNUSABLE;
+        }
+        // Saved since by something that never knew of this room: what it holds is kept before it is built over.
+        if (TributeVisitRoom.movedOn(record.room(), saved) && !rooms.keep(room.owner(), room.difficulty())) return Outcome.FAILED;
+        return rooms.save(room) ? settled(records, record, Outcome.WRITTEN) : Outcome.FAILED;
+    }
+
+    /** Left behind, the record would be laid over whatever is saved next: so nothing is, until it is gone. */
+    private static Outcome settled(TributeVisitRecordStore records, TributeVisitRecord record, Outcome outcome) {
+        return records.delete(record.player(), record.key()) ? outcome : Outcome.FAILED;
+    }
+
+    private static Outcome failed(String key, RuntimeException e) {
+        LOGGER.warn("[DungeonTrain] tribute visit: could not write the room waiting under '{}'; its record is kept", key, e);
+        return Outcome.FAILED;
     }
 }
