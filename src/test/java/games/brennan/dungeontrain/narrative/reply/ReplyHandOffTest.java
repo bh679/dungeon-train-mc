@@ -30,8 +30,23 @@ class ReplyHandOffTest {
 
     @BeforeEach
     void emptyInventory() {
-        inv = new Inventory(null);
+        inv = new PlayerlessInventory();
         inv.selected = 0;
+    }
+
+    /** Vanilla's free slot search, without Dungeon Totems' check of the player (there is none in a unit test). */
+    private static final class PlayerlessInventory extends Inventory {
+        PlayerlessInventory() {
+            super(null);
+        }
+
+        @Override
+        public int getFreeSlot() {
+            for (int i = 0; i < items.size(); i++) {
+                if (items.get(i).isEmpty()) return i;
+            }
+            return -1;
+        }
     }
 
     private static ItemStack quills(int count) {
