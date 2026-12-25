@@ -32,6 +32,9 @@ final class NetworkDiagnosis {
             "https://www.google.com/generate_204",
             "http://www.msftconnecttest.com/connecttest.txt");
 
+    /** Gate 2 seam: a comma-separated list of addresses to ask in place of {@link #INTERNET_PROBES}. */
+    static final String PROBES_PROPERTY = "dungeontrain.reachProbeUrls";
+
     private static final Duration TIMEOUT = Duration.ofSeconds(4);
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -86,9 +89,15 @@ final class NetworkDiagnosis {
 
     /** True when any probe gets any HTTP answer at all. */
     private static CompletableFuture<Boolean> internetAnswers() {
-        List<CompletableFuture<Boolean>> asked = INTERNET_PROBES.stream().map(NetworkDiagnosis::answers).toList();
+        List<CompletableFuture<Boolean>> asked = probes().stream().map(NetworkDiagnosis::answers).toList();
         return CompletableFuture.allOf(asked.toArray(CompletableFuture[]::new))
                 .thenApply(done -> asked.stream().anyMatch(CompletableFuture::join));
+    }
+
+    static List<String> probes() {
+        String override = System.getProperty(PROBES_PROPERTY);
+        if (override == null || override.isBlank()) return INTERNET_PROBES;
+        return java.util.Arrays.stream(override.split(",")).map(String::strip).filter(u -> !u.isEmpty()).toList();
     }
 
     private static CompletableFuture<Boolean> answers(String url) {

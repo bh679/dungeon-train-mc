@@ -129,6 +129,17 @@ class RelayReachTest {
     }
 
     @Test
+    void probeListCanBePointedElsewhere() {
+        assertEquals(2, NetworkDiagnosis.probes().size());
+        System.setProperty(NetworkDiagnosis.PROBES_PROPERTY, " http://127.0.0.1:1/a , ,http://127.0.0.1:2/b");
+        try {
+            assertEquals(java.util.List.of("http://127.0.0.1:1/a", "http://127.0.0.1:2/b"), NetworkDiagnosis.probes());
+        } finally {
+            System.clearProperty(NetworkDiagnosis.PROBES_PROPERTY);
+        }
+    }
+
+    @Test
     void routableAddresses() throws UnknownHostException {
         assertTrue(NetworkDiagnosis.routable(InetAddress.getByName("192.168.1.20")));
         assertFalse(NetworkDiagnosis.routable(InetAddress.getByName("127.0.0.1")));
