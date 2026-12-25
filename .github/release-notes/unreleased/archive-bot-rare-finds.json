@@ -1,0 +1,23 @@
+{
+  "id": "archive-bot-rare-finds",
+  "version": "0.2836.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "loot",
+    "ui"
+  ],
+  "title": "Archive Bot lists every rare vault find",
+  "summary": "The Archive Bot's #1 items board now has a row for every rare item in the vaults, found or not. Click a found one to see everyone who has found it.",
+  "highlights": [
+    "Items nobody has found yet show as ????",
+    "Each list shows the find's number, who found it, the vault it came from and the date",
+    "Your own finds are highlighted"
+  ],
+  "pr": 3761,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
