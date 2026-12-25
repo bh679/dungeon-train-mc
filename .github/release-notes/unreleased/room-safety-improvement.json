@@ -1,0 +1,15 @@
+{
+  "id": "room-safety-improvement",
+  "version": "0.2815.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Room safety improvement",
+  "summary": "Items in your rooms are safer.",
+  "highlights": [],
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
