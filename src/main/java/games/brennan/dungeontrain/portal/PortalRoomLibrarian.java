@@ -139,6 +139,9 @@ public final class PortalRoomLibrarian {
     /** Ticks between two checks of {@link #STOCKED_FOR_ADULTS}: a player takes longer to walk in. */
     private static final int KID_SWEEP_PERIOD_TICKS = 20;
 
+    /** How long a new arrival gets to say their mode before they count as Kid (10 seconds). */
+    static final int MODE_WAIT_TICKS = 20 * 10;
+
     private PortalRoomLibrarian() {}
 
     /**
@@ -355,12 +358,14 @@ public final class PortalRoomLibrarian {
     private static void sweepForKidMode(ServerLevel level, List<ServerPlayer> players,
                                         java.util.function.Function<ServerPlayer, Integer> roomOf) {
         if (STOCKED_FOR_ADULTS.isEmpty() || level.getGameTime() % KID_SWEEP_PERIOD_TICKS != 0) return;
-        if (!PortalRoomParty.any(players, ContentModeMirror::isKid)) return;
+        if (!PortalRoomParty.any(players, PortalRoomLibrarian::clearsShelves)) return;
         for (Map.Entry<Integer, Stocked> entry : new ArrayList<>(STOCKED_FOR_ADULTS.entrySet())) {
             int pairKey = entry.getKey();
             Stocked room = entry.getValue();
             BlockPos origin = room.origin();
-            if (!PortalRoomParty.gather(level, players, pairKey, origin.getX(), origin.getZ(), roomOf).kidSafe()) {
+            List<ServerPlayer> riders =
+                PortalRoomParty.gather(level, players, pairKey, origin.getX(), origin.getZ(), roomOf).riders();
+            if (!PortalRoomParty.any(riders, PortalRoomLibrarian::clearsShelves)) {
                 continue;
             }
             if (!level.hasChunksAt(origin, origin.offset(room.size()))) continue;
@@ -369,6 +374,20 @@ public final class PortalRoomLibrarian {
             LOGGER.info("[DungeonTrain] Portal room {} had {} book(s) that are not Kid safe taken off "
                 + "its shelves: a Kid mode player is with its train", pairKey, removed);
         }
+    }
+
+    private static boolean clearsShelves(ServerPlayer player) {
+        return clearsShelves(ContentModeMirror.isKnown(player.getUUID()), ContentModeMirror.isKid(player), player.tickCount);
+    }
+
+    /**
+     * Does this player's presence take books off shelves that are already stocked? Books taken off are
+     * gone for everyone, so unlike stocking ({@link #kidSafeFor}) this waits for a player who has just
+     * joined to say their mode, rather than reading the moment before it as Kid. One who still hasn't
+     * after {@link #MODE_WAIT_TICKS} counts as Kid. Pure, for tests.
+     */
+    static boolean clearsShelves(boolean modeKnown, boolean kid, int ticksInWorld) {
+        return kid && (modeKnown || ticksInWorld >= MODE_WAIT_TICKS);
     }
 
     /**
