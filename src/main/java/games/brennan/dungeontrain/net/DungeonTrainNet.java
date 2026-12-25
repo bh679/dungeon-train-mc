@@ -477,6 +477,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(PetProtectionSyncPacket.TYPE, PetProtectionSyncPacket.STREAM_CODEC, PetProtectionSyncPacket::handle);
         // Whether low train blocks may drop the player into a crawl (TrainCrawlMirror; SubLevelPoseFit).
         registrar.playToServer(TrainCrawlSyncPacket.TYPE, TrainCrawlSyncPacket.STREAM_CODEC, TrainCrawlSyncPacket::handle);
+        // The client's crawl entry under a low train block turned on or off (TrainCrawlEntryClient).
+        registrar.playToServer(TrainCrawlEntryPacket.TYPE, TrainCrawlEntryPacket.STREAM_CODEC, TrainCrawlEntryPacket::handle);
 
         // Community shared-book read history: client → server login sync (+ per-read top-ups) of the
         // player's GLOBAL client-side read set, the fallback source for the loot selector's unread-first

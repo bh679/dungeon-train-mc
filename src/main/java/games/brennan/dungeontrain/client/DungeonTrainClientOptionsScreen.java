@@ -37,6 +37,7 @@ import games.brennan.dungeontrain.client.sound.TrainVolumeOption;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
 import games.brennan.dungeonperks.client.enginestar.StarLayoutPreviewWidget;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import games.brennan.dungeontrain.config.TributeWebhookClientConfig;
 import games.brennan.dungeontrain.config.ContentMode;
 import games.brennan.dungeontrain.config.CustomContentPreference;
@@ -1243,8 +1244,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // Your own hits pass your pets by.
             case PROTECT_OWN_PETS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isProtectOwnPetsEnabled(),
                     ClientDisplayConfig::setProtectOwnPets), key + ".tip");
-            case TRAIN_CRAWL -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isTrainCrawlEnabled(),
-                    ClientDisplayConfig::setTrainCrawl), key + ".tip");
+            // ON / OFF / FIXED: the third choice is a trial of the any-side crawl.
+            case TRAIN_CRAWL -> Setting.of(CycleButton.<TrainCrawlMode>builder(DungeonTrainClientOptionsScreen::trainCrawlLabel)
+                    .withValues(List.of(TrainCrawlMode.values()))
+                    .withInitialValue(ClientDisplayConfig.getTrainCrawlMode())
+                    .displayOnlyValue()
+                    .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                            (btn, mode) -> ClientDisplayConfig.setTrainCrawlMode(mode)), key + ".tip");
 
             // Other players may find your tribute room on their trains.
             case SHARE_TRIBUTE_ROOM -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isTributeRoomShared(),
@@ -1643,6 +1649,15 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             list.addWidget(PerformanceTipRow.link(this.font, ROW_W, ROW_H, Component.literal(mod.name()),
                     Component.translatable("gui.dungeontrain.options.mod_settings.open"), () -> mod.open(this)));
         }
+    }
+
+    /** What the Train Crawl control shows: the game's own ON and OFF, and DT's FIXED. */
+    private static Component trainCrawlLabel(TrainCrawlMode mode) {
+        return switch (mode) {
+            case ON -> CommonComponents.OPTION_ON;
+            case OFF -> CommonComponents.OPTION_OFF;
+            case FIXED -> Component.translatable("gui.dungeontrain.options.train_crawl.fixed");
+        };
     }
 
     /** An {@code ON} / {@code OFF} control showing only its state; {@code name} is what narration calls it. */

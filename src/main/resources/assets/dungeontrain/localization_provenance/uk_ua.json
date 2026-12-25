@@ -4830,6 +4830,7 @@
       "gui.dungeontrain.options.train_crawl",
       "gui.dungeontrain.options.train_crawl.hint",
       "gui.dungeontrain.options.train_crawl.tip",
+      "gui.dungeontrain.options.train_crawl.fixed",
       "gui.dungeontrain.options.share_tribute_room",
       "gui.dungeontrain.options.share_tribute_room.hint",
       "gui.dungeontrain.options.share_tribute_room.tip",
