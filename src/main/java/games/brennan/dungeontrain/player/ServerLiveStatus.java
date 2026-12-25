@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.player;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.moderation.LiveReport;
@@ -14,8 +15,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -35,12 +38,18 @@ public final class ServerLiveStatus {
     static final int POLL_TICKS = 30 * 20;
     static final long STALE_MS = 90_000L;
 
+    public static final String TIKTOK = "tiktok";
+    /** The platforms a stream can go to, by the relay's ids ({@code client/social/SocialPlatform}'s Streams switches). */
+    static final Set<String> STREAM_PLATFORMS = Set.of("twitch", "youtube", "kick", "facebook", "instagram", TIKTOK);
+
     private static final AtomicBoolean IN_FLIGHT = new AtomicBoolean();
     private static volatile boolean relayLive;
     /** The relay's last answer carried a live second stream (Two Streams). */
     private static volatile boolean relaySecondLive;
     /** The relay's last answer said Two Streams is on ({@code twoStreams}): a second channel can be claimed. */
     private static volatile boolean relayTwoStreams;
+    /** The platforms no stream in the relay's last answer may go to ({@link #platformsOffIn}). */
+    private static volatile Set<String> relayPlatformsOff = Set.of();
     private static volatile long relayAtMs;
     /** When the poll behind the last answer was sent: an answer only knows of claims made before that. */
     private static volatile long relayAskedAtMs;
@@ -125,6 +134,20 @@ public final class ServerLiveStatus {
         return isAnyoneLive(server) && !isSecondChannelFree(server);
     }
 
+    /**
+     * The platforms the stream on air keeps off, by the relay's ids; with two streams, only those both keep
+     * off. Empty while nobody is live, and for a stale or failed answer. Read by
+     * {@code event/LiveEyeLootResolver}: the emptier our channels, the more Live Eyes turn up.
+     */
+    public static Set<String> platformsOff() {
+        return platformsOff(relayPlatformsOff, relayLive, relayAtMs, System.currentTimeMillis());
+    }
+
+    /** Pure form for the tests. */
+    static Set<String> platformsOff(Set<String> off, boolean relayLive, long relayAtMs, long nowMs) {
+        return isFresh(relayLive, relayAtMs, nowMs) ? off : Set.of();
+    }
+
     /** True while the relay recently said someone is live, or someone on this server is streaming. */
     public static boolean isAnyoneLive(MinecraftServer server) {
         if (server != null && LiveStreamers.any(server) != null) return true;
@@ -202,7 +225,7 @@ public final class ServerLiveStatus {
     }
 
     @Nullable
-    private static UUID firstOf(java.util.Set<UUID> ids) {
+    private static UUID firstOf(Set<UUID> ids) {
         return ids.isEmpty() ? null : ids.iterator().next();
     }
 
@@ -237,6 +260,27 @@ public final class ServerLiveStatus {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /** The known platforms every stream in a status body keeps off ({@code second} is read only when {@code secondLive}). */
+    static Set<String> platformsOffIn(@Nullable JsonObject body, boolean secondLive) {
+        Set<String> off = streamOffIn(body);
+        if (!secondLive || off.isEmpty()) return off;
+        JsonElement second = body.get("second");
+        Set<String> both = new LinkedHashSet<>(off);
+        both.retainAll(streamOffIn(second != null && second.isJsonObject() ? second.getAsJsonObject() : null));
+        return Set.copyOf(both);
+    }
+
+    /** One stream's {@code streamOff} list; absent (nothing off, or an older relay) or malformed reads as none. */
+    private static Set<String> streamOffIn(@Nullable JsonObject stream) {
+        JsonElement list = stream == null ? null : stream.get("streamOff");
+        if (list == null || !list.isJsonArray()) return Set.of();
+        Set<String> off = new LinkedHashSet<>();
+        for (JsonElement e : list.getAsJsonArray()) {
+            if (e.isJsonPrimitive() && STREAM_PLATFORMS.contains(e.getAsString())) off.add(e.getAsString());
+        }
+        return Set.copyOf(off);
     }
 
     @SubscribeEvent
@@ -280,6 +324,7 @@ public final class ServerLiveStatus {
                     relayLive = status.live();
                     relaySecondLive = status.live() && status.second() != null;
                     relayTwoStreams = twoStreamsIn(result.body());
+                    relayPlatformsOff = platformsOffIn(result.body(), relaySecondLive);
                     relayStreamer = status.streamer();
                     relaySecondStreamer = relaySecondLive ? status.second().streamer() : null;
                     relayChannel = LiveFeedClient.roomOf(status, false);
@@ -300,6 +345,7 @@ public final class ServerLiveStatus {
         relayLive = false;
         relaySecondLive = false;
         relayTwoStreams = false;
+        relayPlatformsOff = Set.of();
         relayAtMs = 0L;
         relayAskedAtMs = 0L;
         relayStreamer = null;

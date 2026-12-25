@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.archivebot.archive;
 
+import games.brennan.dungeontrain.editor.VaultRarity;
 import games.brennan.dungeontrain.advancement.FirstEverAdvancements;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
@@ -33,14 +34,39 @@ final class WorldFirstsBoards {
         List<ArchiveState.Board> out = new ArrayList<>(3);
         out.add(WorldFirsts.players(all, firsts.get(), viewer, limit));
         out.add(WorldFirsts.advancements(all, firsts.get(), earned(player, server), viewer, limit));
-        List<WorldFirsts.ItemFirst> items = WorldFirstsPool.items();
-        if (!items.isEmpty()) out.add(WorldFirsts.items(items, WorldFirstsBoards::itemLabel, viewer, limit));
+        if (WorldFirstsPool.itemsRead()) {
+            out.add(WorldFirsts.items(WorldFirstsPool.items(), findable(), WorldFirstsBoards::itemLabel, viewer, limit));
+        }
         return List.copyOf(out);
+    }
+
+    /** The rare items this game has: the vault pools also name items only a companion mod adds. */
+    private static List<String> findable() {
+        return VaultRarity.rareItems().stream().filter(id -> {
+            ResourceLocation key = ResourceLocation.tryParse(id);
+            return key != null && BuiltInRegistries.ITEM.containsKey(key);
+        }).toList();
     }
 
     /** One of the three boards in full, for the opened list. */
     static Optional<ArchiveState.Board> one(ServerPlayer player, String boardId) {
         return all(player, ArchiveState.MAX_WIRE_ROWS).stream().filter(b -> b.id().equals(boardId)).findFirst();
+    }
+
+    /**
+     * The list of every find of the item a row of the items board names ({@code boardId} carries that
+     * row's name key); empty for an item nobody has found. Shows what is cached, and reads the relay again
+     * when that is due: {@code loaded} then runs off-thread, for the caller to send the board once more.
+     */
+    static Optional<ArchiveState.Board> item(ServerPlayer player, String boardId, Runnable loaded) {
+        String labelKey = boardId.substring(WorldFirsts.ITEM_PREFIX.length());
+        Optional<String> itemId = WorldFirstsPool.items().stream().map(WorldFirsts.ItemFirst::itemId)
+            .filter(id -> itemLabel(id).equals(labelKey)).findFirst();
+        if (itemId.isEmpty()) return Optional.empty();
+        WorldFirstsPool.refreshItem(itemId.get(), loaded);
+        String viewer = WorldFirsts.normUuid(player.getUUID().toString());
+        return Optional.of(WorldFirsts.itemFinds(boardId, labelKey, WorldFirstsPool.itemFinds(itemId.get()), viewer,
+            ArchiveState.MAX_WIRE_ROWS));
     }
 
     /** Every advancement that takes part in "first passenger ever" and has something to show. */

@@ -20,7 +20,8 @@ import java.util.UUID;
  *
  * <p>Two halves, not interchangeable: {@link #byBlockPos} resolves a block (block events, which
  * fire in sub-level plot space), {@link #byEntity} resolves whoever is standing on a carriage,
- * starting from their footing via {@code CarriageDeck.carriageUnder}.</p>
+ * starting from their footing via {@code CarriageDeck.carriageUnder}. {@link #aroundEntity} is
+ * {@link #byEntity} without the footing: whose box the entity's position is in.</p>
  *
  * <p>Same sequence {@code SableBlockChangeGuardMixin} resolves in: sub-level container → plot →
  * sub-level id → footprint match. NeoForge's block events already fire in sub-level plot space,
@@ -61,7 +62,26 @@ public final class SharedCarriageLookup {
         if (carriages.isEmpty()) return null;
         Trains.Carriage c = CarriageDeck.carriageUnder(carriages, entity);
         if (c == null) return null;
-        ManagedShip ship = c.ship();
+        return atPositionOf(c.ship(), entity);
+    }
+
+    /**
+     * The drifting carriage whose box holds {@code entity}'s position, floor or no floor under them, or
+     * null. For asking whether someone already aboard has LEFT: a player leaning over a hole they broke in
+     * the floor has no footing but is still in the carriage. Its roof, its sides and the track under it are
+     * outside the box. To ask whether they have come aboard, use {@link #byEntity}.
+     */
+    public static SharedCarriageRegistry.Instance aroundEntity(ServerLevel level, Entity entity) {
+        for (Trains.Carriage c : Trains.allCarriages(level)) {
+            ManagedShip ship = c.ship();
+            if (!SharedCarriageRegistry.hasSubLevel(ship.subLevelId())) continue;
+            SharedCarriageRegistry.Instance inst = atPositionOf(ship, entity);
+            if (inst != null) return inst;
+        }
+        return null;
+    }
+
+    private static SharedCarriageRegistry.Instance atPositionOf(ManagedShip ship, Entity entity) {
         Vector3d local = new Vector3d(entity.getX(), entity.getY(), entity.getZ());
         ship.worldToShip(local);
         return SharedCarriageRegistry.resolve(ship.subLevelId(),
