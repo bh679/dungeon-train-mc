@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.archivebot;
 
 import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
+import games.brennan.dungeontrain.archivebot.archive.WorldFirsts;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -46,6 +47,11 @@ final class ArchiveBoardViews {
         return Math.max(1, (h - LIST_HEAD - PAGER_H) / LIST_ROW);
     }
 
+    /** As {@link #rowsPerPage(int)}, less the room a world firsts board keeps above its rows. */
+    static int rowsPerPage(int h, ArchiveState.Board b) {
+        return Math.max(1, (h - LIST_HEAD - ArchiveFirstsViews.listHead(b) - PAGER_H) / LIST_ROW);
+    }
+
     // ---- the grid -------------------------------------------------------------------------------
 
     static void grid(ArchiveCanvas c, int x, int y, int w, int h, List<ArchiveState.Board> boards, int page,
@@ -73,10 +79,13 @@ final class ArchiveBoardViews {
         c.click(x, y, w, h, () -> open.accept(b));
         int head = boxTitle(c, title(b), x + 3, y + 3, w - 6);
         int n = Math.min(b.top().size(), rowsPerBox(h, head));
+        boolean firsts = ArchiveFirstsViews.is(b);
+        boolean ranked = WorldFirsts.PLAYERS.equals(b.id()) || !firsts;
         for (int r = 0; r < n; r++) {
-            row(c, x + 2, y + head + r * TILE_ROW, w - 4, TILE_ROW, 0.7f, b.top().get(r));
+            if (ranked) row(c, x + 2, y + head + r * TILE_ROW, w - 4, TILE_ROW, 0.7f, b.top().get(r));
+            else ArchiveFirstsViews.tileRow(c, x + 2, y + head + r * TILE_ROW, w - 4, TILE_ROW, 0.7f, b, b.top().get(r));
         }
-        c.fitted(you(b), x + 3, y + h - 9, 0.65f, w - 6, ArchiveCanvas.DIM);
+        c.fitted(firsts ? ArchiveFirstsViews.foot(b) : you(b), x + 3, y + h - 9, 0.65f, w - 6, ArchiveCanvas.DIM);
     }
 
     /** The title on one line, or on two smaller ones when it is too long. Returns the height above the rows. */
@@ -97,16 +106,21 @@ final class ArchiveBoardViews {
     static void list(ArchiveCanvas c, int x, int y, int w, int h, ArchiveState.Board b, int page,
                      IntConsumer turn, Runnable back) {
         int backW = c.button("\u2039 " + ArchiveCanvas.tr("gui.back"), x, y, 0.7f, back);
-        String you = you(b);
+        boolean firsts = ArchiveFirstsViews.is(b);
+        boolean ranked = WorldFirsts.PLAYERS.equals(b.id()) || !firsts;
+        String you = ranked ? you(b) : ArchiveFirstsViews.you(b);
         int room = w - backW - 8;
         float s = c.fitScale(you, 0.7f, room);
         c.text(you, x + w - c.width(you, s), y + 2, s, ArchiveCanvas.DIM);
         c.fitted(title(b), x, y + 15, 0.85f, w, ArchiveCanvas.MID);
-        int per = rowsPerPage(h);
+        if (firsts) ArchiveFirstsViews.head(c, x, y + LIST_HEAD, w, b);
+        int top = y + LIST_HEAD + ArchiveFirstsViews.listHead(b);
+        int per = rowsPerPage(h, b);
         int pages = pages(b.top().size(), per);
         int first = Math.floorMod(page, pages) * per;
         for (int i = 0; i < per && first + i < b.top().size(); i++) {
-            row(c, x, y + LIST_HEAD + i * LIST_ROW, w, LIST_ROW, 0.8f, b.top().get(first + i));
+            if (ranked) row(c, x, top + i * LIST_ROW, w, LIST_ROW, 0.8f, b.top().get(first + i));
+            else ArchiveFirstsViews.listRow(c, x, top + i * LIST_ROW, w, LIST_ROW, 0.8f, b, b.top().get(first + i));
         }
         pager(c, x, y + h, w, page, pages, turn);
     }

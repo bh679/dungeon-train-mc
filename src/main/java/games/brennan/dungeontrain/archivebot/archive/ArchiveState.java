@@ -34,6 +34,9 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
     /** Most rows of one leaderboard sent to the screen. */
     public static final int MAX_BOARD_ROWS = 100;
 
+    /** Most rows of a world firsts board, which lists every advancement. */
+    public static final int MAX_WIRE_ROWS = 1000;
+
     static final int MAX_LIST = 64;
     public static final int MAX_STRING = 256;
 
@@ -42,14 +45,36 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
 
     public record Stat(String id, long value, Unit unit) {}
 
-    /** A leaderboard row: {@code place} is shared by equal scores, {@code you} marks the reader's own. */
-    public record Row(int place, String name, String score, boolean you) {}
+    /**
+     * A leaderboard row: {@code place} is shared by equal scores, {@code you} marks the reader's own.
+     * {@code extra} is a third column only the world firsts boards use ({@link WorldFirsts}), else "".
+     */
+    public record Row(int place, String name, String score, boolean you, String extra) {
 
-    /** A leaderboard, best row first: the first few in the state, all of them once opened. */
-    public record Board(String id, String headerKey, String scopeKey, List<Row> top, int yourRank, String yourScore) {
+        public Row(int place, String name, String score, boolean you) {
+            this(place, name, score, you, "");
+        }
+    }
+
+    /**
+     * A leaderboard, best row first: the first few in the state, all of them once opened.
+     * {@code count} of {@code total} is the figure in a world firsts board's top box, else 0 of 0.
+     */
+    public record Board(String id, String headerKey, String scopeKey, List<Row> top, int yourRank, String yourScore,
+                        int count, int total) {
+
+        public Board(String id, String headerKey, String scopeKey, List<Row> top, int yourRank, String yourScore) {
+            this(id, headerKey, scopeKey, top, yourRank, yourScore, 0, 0);
+        }
 
         public Board {
-            top = List.copyOf(top.size() > MAX_BOARD_ROWS ? top.subList(0, MAX_BOARD_ROWS) : top);
+            int cap = maxRows(id);
+            top = List.copyOf(top.size() > cap ? top.subList(0, cap) : top);
+        }
+
+        /** A leaderboard shows its first {@link #MAX_BOARD_ROWS}; a world firsts board lists everything. */
+        static int maxRows(String boardId) {
+            return WorldFirsts.isFirstsBoard(boardId) ? MAX_WIRE_ROWS : MAX_BOARD_ROWS;
         }
 
         public void write(FriendlyByteBuf buf) {
@@ -62,9 +87,12 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
                 buf.writeUtf(r.name(), MAX_STRING);
                 buf.writeUtf(r.score(), MAX_STRING);
                 buf.writeBoolean(r.you());
+                buf.writeUtf(r.extra(), MAX_STRING);
             }
             buf.writeVarInt(yourRank);
             buf.writeUtf(yourScore, MAX_STRING);
+            buf.writeVarInt(count);
+            buf.writeVarInt(total);
         }
 
         public static Board read(FriendlyByteBuf buf) {
@@ -72,12 +100,14 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
             String header = buf.readUtf(MAX_STRING);
             String scope = buf.readUtf(MAX_STRING);
             int n = buf.readVarInt();
-            if (n < 0 || n > MAX_BOARD_ROWS) throw new IllegalArgumentException("archive board too long: " + n);
+            if (n < 0 || n > maxRows(id)) throw new IllegalArgumentException("archive board too long: " + n);
             List<Row> top = new ArrayList<>(n);
             for (int i = 0; i < n; i++) {
-                top.add(new Row(buf.readVarInt(), buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING), buf.readBoolean()));
+                top.add(new Row(buf.readVarInt(), buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING), buf.readBoolean(),
+                    buf.readUtf(MAX_STRING)));
             }
-            return new Board(id, header, scope, top, buf.readVarInt(), buf.readUtf(MAX_STRING));
+            return new Board(id, header, scope, top, buf.readVarInt(), buf.readUtf(MAX_STRING),
+                buf.readVarInt(), buf.readVarInt());
         }
     }
 

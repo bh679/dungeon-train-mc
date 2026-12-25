@@ -121,7 +121,7 @@ public final class ArchiveBotScreen extends Screen {
                 ArchiveBoardViews.pages(state.boards().size(), ArchiveBoardViews.boardsPerPage(bodyWidth)));
         } else {
             rowPage = Math.floorMod(rowPage + by,
-                ArchiveBoardViews.pages(openBoard.top().size(), ArchiveBoardViews.rowsPerPage(bodyHeight)));
+                ArchiveBoardViews.pages(openBoard.top().size(), ArchiveBoardViews.rowsPerPage(bodyHeight, openBoard)));
         }
     }
 
