@@ -154,13 +154,9 @@ public final class TributeVisitRestore {
 
     /** False when the room could not be written: then nothing else is put back either, and the next login tries again. */
     private static boolean restoreRoom(MinecraftServer server, ServerPlayer player, TributeVisitRecord record) {
-        Optional<TributeRoomBlob> room = TributeVisitRoom.restored(record.room(),
-            // Under the room's own key: the record's is the player's at its last checkpoint, which a
-            // visit that turned Free Play no longer shares with the room it loaded. A file of another size
-            // than the room's counts as none, as it did to the visit, which was stood from the default.
-            TributeRoomStore.load(player.getUUID(), TributeVisitRoom.key(record.room(), record.key()))
-                .filter(TributeRooms.fits(server.overworld())), System.currentTimeMillis());
-        return room.isEmpty() || TributeRoomStore.saveAsync(room.get()).join();
+        // A file of another size than the room's counts as none, as it did to the visit, which was stood from the default.
+        java.util.function.Predicate<TributeRoomBlob> fits = TributeRooms.fits(server.overworld());
+        return TributeRoomStore.supplyIo(() -> TributeRoomWrites.LIVE.putBack(record, fits)).join();
     }
 
     /**
