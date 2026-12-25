@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client → server: the inventory slots of the items a bug report is about, sent just before the survey answer
+ * Client → server: the slots ({@code CarriedSlots}) of the items a bug report is about, sent just before the survey answer
  * itself (same connection, so it is handled first). Only slots travel: the server reads the stacks, so a modified
  * client cannot invent an item. {@link BugReportItems} holds them for the answer.
  */
