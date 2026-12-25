@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.world;
 
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
+import games.brennan.dungeontrain.trader.consign.ConsignmentMenu;
 import games.brennan.dungeontrain.tribute.TributeChestMenu;
 import games.brennan.dungeontrain.tribute.stash.TributeStashMenu;
 import net.minecraft.SharedConstants;
@@ -9,11 +10,14 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +27,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -39,7 +44,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Which blocks a player used are remembered, and which chunks are written for them. */
@@ -96,7 +100,7 @@ class WorldStorageSaveTest {
     @Test
     void aBlockWhoseScreenIsOpenIsWrittenAgainWhenItsChunkChanged() {
         AbstractContainerMenu screen = menu();
-        openOn(CHEST, screen, 10);
+        openOn(CHEST, screen);
         save(Map.of(PLAYER, screen), Set.of());
         assertEquals(Set.of(), WorldStorageSave.tracked(), "the click is written once");
 
@@ -109,7 +113,7 @@ class WorldStorageSaveTest {
     @Test
     void aBlockWhoseScreenIsOpenIsLeftAloneWhileNothingInItChanged() {
         AbstractContainerMenu screen = menu();
-        openOn(CHEST, screen, 10);
+        openOn(CHEST, screen);
         save(Map.of(PLAYER, screen), Set.of());
 
         for (int save = 0; save < 3; save++) assertEquals(Set.of(), due(Map.of(PLAYER, screen), Set.of()), "save " + save);
@@ -119,7 +123,7 @@ class WorldStorageSaveTest {
     @Test
     void aChunkWriteQueuedElsewhereIsStillWaitedFor() {
         AbstractContainerMenu screen = menu();
-        openOn(CHEST, screen, 10);
+        openOn(CHEST, screen);
         save(Map.of(PLAYER, screen), Set.of());
 
         WorldStorageSave.SCREENS.chunkQueued(Level.OVERWORLD, new ChunkPos(POS));
@@ -131,7 +135,7 @@ class WorldStorageSaveTest {
     @Test
     void aChunkWriteQueuedSomewhereElseIsNothingToWaitFor() {
         AbstractContainerMenu screen = menu();
-        openOn(CHEST, screen, 10);
+        openOn(CHEST, screen);
         save(Map.of(PLAYER, screen), Set.of());
 
         WorldStorageSave.SCREENS.chunkQueued(Level.OVERWORLD, new ChunkPos(40, 40));
@@ -144,8 +148,8 @@ class WorldStorageSaveTest {
     void aQueuedWriteOfTheNeighbouringChunkCountsAtAnEdge() {
         GlobalPos edge = GlobalPos.of(Level.OVERWORLD, new BlockPos(15, 64, 8));
         AbstractContainerMenu screen = menu();
-        WorldStorageSave.clicked(PLAYER, edge, 10);
-        WorldStorageSave.opened(PLAYER, screen, 10, false);
+        WorldStorageSave.clicked(PLAYER, edge);
+        WorldStorageSave.opened(PLAYER, screen, false);
         save(Map.of(PLAYER, screen), Set.of());
 
         WorldStorageSave.SCREENS.chunkQueued(Level.OVERWORLD, new ChunkPos(1, 0));
@@ -155,12 +159,12 @@ class WorldStorageSaveTest {
     @Test
     void closingTheScreenWritesItsBlockOnceMoreAndStopsWatchingIt() {
         AbstractContainerMenu screen = menu();
-        openOn(CHEST, screen, 10);
+        openOn(CHEST, screen);
         save(Map.of(PLAYER, screen), Set.of());
 
         WorldStorageSave.closed(PLAYER);
         assertEquals(Set.of(CHEST), WorldStorageSave.tracked(), "closed");
-        assertNull(WorldStorageSave.watched(PLAYER));
+        assertEquals(Set.of(), WorldStorageSave.watched(PLAYER));
         save(Map.of(), Set.of(CHEST));
         assertEquals(Set.of(), due(Map.of(), Set.of(CHEST)), "changed later by something else: not this player's");
     }
@@ -168,7 +172,7 @@ class WorldStorageSaveTest {
     @Test
     void leavingWritesTheBlockOnceMoreAndForgetsThePlayer() throws Exception {
         AbstractContainerMenu screen = menu();
-        openOn(CHEST, screen, 10);
+        openOn(CHEST, screen);
         save(Map.of(PLAYER, screen), Set.of());
 
         ServerPlayer leaving = shell(ServerPlayer.class);
@@ -178,50 +182,108 @@ class WorldStorageSaveTest {
         WorldStorageSave.onLogout(new PlayerEvent.PlayerLoggedOutEvent(leaving));
 
         assertEquals(Set.of(CHEST), WorldStorageSave.tracked());
-        assertNull(WorldStorageSave.watched(PLAYER));
+        assertEquals(Set.of(), WorldStorageSave.watched(PLAYER));
     }
 
     @Test
     void aStoppedServerForgetsEverything() {
-        openOn(CHEST, menu(), 10);
+        openOn(CHEST, menu());
         WorldStorageSave.onServerStopped(null);
 
         assertEquals(Set.of(), WorldStorageSave.tracked());
-        assertNull(WorldStorageSave.watched(PLAYER));
+        assertEquals(Set.of(), WorldStorageSave.watched(PLAYER));
         assertTrue(WorldStorageSave.SCREENS.isEmpty());
     }
 
-    /** A villager's screen long after a chest was clicked has nothing to do with the chest. */
+    /** However long the block took to answer: a lagging server, or a screen opened from afar. */
     @Test
-    void aScreenOpenedLaterIsNotTiedToAnOldClick() {
-        WorldStorageSave.clicked(PLAYER, CHEST, 10);
+    void aScreenThatOpensLongAfterTheClickIsStillWatched() {
+        WorldStorageSave.clicked(PLAYER, CHEST);
         save(Map.of(), Set.of());
-        AbstractContainerMenu other = menu();
-        WorldStorageSave.opened(PLAYER, other, 10 + OpenBlockScreens.PROMPT_TICKS + 1, false);
+        AbstractContainerMenu screen = menu(new SimpleContainer(27));
+        WorldStorageSave.opened(PLAYER, screen, false);
+        save(Map.of(PLAYER, screen), Set.of());
 
-        assertNull(WorldStorageSave.watched(PLAYER));
-        assertEquals(Set.of(), due(Map.of(PLAYER, other), Set.of(CHEST)));
+        assertEquals(Set.of(CHEST), WorldStorageSave.watched(PLAYER));
+        assertEquals(Set.of(CHEST), due(Map.of(PLAYER, screen), Set.of(CHEST)), "an item was taken");
+        save(Map.of(PLAYER, screen), Set.of(CHEST));
+        assertEquals(Set.of(CHEST), due(Map.of(PLAYER, screen), Set.of(CHEST)), "and another");
+        assertEquals(Set.of(), due(Map.of(PLAYER, screen), Set.of()), "nothing taken, nothing written");
+    }
+
+    /** Two chests clicked in one tick: the first screen closes to make room for the second. */
+    @Test
+    void aScreenThatReplacesAnotherIsWatched() {
+        GlobalPos next = GlobalPos.of(Level.OVERWORLD, new BlockPos(40, 64, 8));
+        openOn(CHEST, menu());
+        WorldStorageSave.clicked(PLAYER, next);
+        WorldStorageSave.closed(PLAYER);
+        AbstractContainerMenu second = menu();
+        WorldStorageSave.opened(PLAYER, second, false);
+        assertEquals(Set.of(CHEST, next), WorldStorageSave.tracked());
+        save(Map.of(PLAYER, second), Set.of());
+
+        assertEquals(Set.of(next), WorldStorageSave.watched(PLAYER));
+        assertEquals(Set.of(next), due(Map.of(PLAYER, second), Set.of(CHEST, next)));
+    }
+
+    /** A machine's second page: its first screen closes, the second opens, with one click for both. */
+    @Test
+    void aSecondScreenOfTheSameBlockIsWatched() {
+        openOn(CHEST, menu());
+        WorldStorageSave.closed(PLAYER);
+        WorldStorageSave.opened(PLAYER, menu(), false);
+        assertEquals(Set.of(CHEST), WorldStorageSave.watched(PLAYER));
     }
 
     @Test
-    void aScreenOpenedATickAfterTheClickIsStillTied() {
-        WorldStorageSave.clicked(PLAYER, CHEST, 10);
-        WorldStorageSave.opened(PLAYER, menu(), 10 + OpenBlockScreens.PROMPT_TICKS, false);
-        assertEquals(CHEST, WorldStorageSave.watched(PLAYER));
+    void aScreenOverABlocksOwnSlotsIsWatchedWithNoClick() throws Exception {
+        AbstractContainerMenu screen = menu(shell(Inventory.class), chestAt(POS));
+        WorldStorageSave.opened(PLAYER, screen, false);
+        assertEquals(Set.of(CHEST), WorldStorageSave.watched(PLAYER));
+        assertEquals(Set.of(CHEST), due(Map.of(PLAYER, screen), Set.of(CHEST)));
     }
 
-    /** It may have had a screen all the same, so it goes along once; then it is done with. */
+    /** Its slots say which block it is, so an older click elsewhere is no part of it. */
     @Test
-    void aClickNoScreenAnsweredIsWrittenOnceAtTheNextCloseThenForgotten() {
-        WorldStorageSave.clicked(PLAYER, CHEST, 10);
+    void aScreenOverABlocksOwnSlotsLeavesAnOldClickAlone() throws Exception {
+        WorldStorageSave.clicked(PLAYER, GlobalPos.of(Level.OVERWORLD, new BlockPos(40, 64, 8)));
+        WorldStorageSave.opened(PLAYER, menu(chestAt(POS)), false);
+        assertEquals(Set.of(CHEST), WorldStorageSave.watched(PLAYER));
+    }
+
+    @Test
+    void bothHalvesOfADoubleChestAreWatched() throws Exception {
+        BlockPos other = POS.east();
+        WorldStorageSave.opened(PLAYER, menu(new CompoundContainer(chestAt(POS), chestAt(other))), false);
+        assertEquals(Set.of(CHEST, GlobalPos.of(Level.OVERWORLD, other)), WorldStorageSave.watched(PLAYER));
+    }
+
+    @Test
+    void aSlotInSomethingUnknownBringsTheLastClickAlong() throws Exception {
+        GlobalPos clicked = GlobalPos.of(Level.OVERWORLD, new BlockPos(40, 64, 8));
+        WorldStorageSave.clicked(PLAYER, clicked);
+        WorldStorageSave.opened(PLAYER, menu(chestAt(POS), new SimpleContainer(9)), false);
+        assertEquals(Set.of(CHEST, clicked), WorldStorageSave.watched(PLAYER));
+    }
+
+    @Test
+    void whoLeavesIsForgottenClickAndAll() {
+        WorldStorageSave.clicked(PLAYER, CHEST);
+        assertEquals(Set.of(CHEST), WorldStorageSave.SCREENS.left(PLAYER));
+        WorldStorageSave.opened(PLAYER, menu(), false);
+        assertEquals(Set.of(), WorldStorageSave.watched(PLAYER));
+    }
+
+    /** It may have had a screen all the same, so it goes along once. */
+    @Test
+    void aClickNoScreenAnsweredIsWrittenOnceAtTheNextClose() {
+        WorldStorageSave.clicked(PLAYER, CHEST);
         save(Map.of(), Set.of());
-        AbstractContainerMenu other = menu();
-        WorldStorageSave.opened(PLAYER, other, 500, false);
 
         WorldStorageSave.closed(PLAYER);
         assertEquals(Set.of(CHEST), WorldStorageSave.tracked(), "first close");
         save(Map.of(), Set.of());
-        WorldStorageSave.opened(PLAYER, other, 900, false);
         WorldStorageSave.closed(PLAYER);
         assertEquals(Set.of(), WorldStorageSave.tracked(), "second close");
     }
@@ -229,12 +291,12 @@ class WorldStorageSaveTest {
     /** The block of a kept chest holds nothing: the click is written once and that is all. */
     @Test
     void aKeptChestsScreenIsNotTiedToItsBlock() {
-        WorldStorageSave.clicked(PLAYER, CHEST, 10);
+        WorldStorageSave.clicked(PLAYER, CHEST);
         AbstractContainerMenu kept = menu();
-        WorldStorageSave.opened(PLAYER, kept, 10, true);
+        WorldStorageSave.opened(PLAYER, kept, true);
         save(Map.of(PLAYER, kept), Set.of());
 
-        assertNull(WorldStorageSave.watched(PLAYER));
+        assertEquals(Set.of(), WorldStorageSave.watched(PLAYER));
         assertEquals(Set.of(), due(Map.of(PLAYER, kept), Set.of(CHEST)));
         WorldStorageSave.closed(PLAYER);
         assertEquals(Set.of(), WorldStorageSave.tracked(), "nor at its close");
@@ -243,10 +305,10 @@ class WorldStorageSaveTest {
     /** No close was heard, yet another screen is up (or the player is gone): written once, then dropped. */
     @Test
     void aTieWhoseScreenWentWithoutAWordIsDueOnceAndDropped() {
-        openOn(CHEST, menu(), 10);
+        openOn(CHEST, menu());
         save(Map.of(PLAYER, menu()), Set.of());
 
-        assertNull(WorldStorageSave.watched(PLAYER));
+        assertEquals(Set.of(), WorldStorageSave.watched(PLAYER));
         assertEquals(Set.of(), due(Map.of(), Set.of(CHEST)));
     }
 
@@ -255,9 +317,9 @@ class WorldStorageSaveTest {
         UUID second = UUID.randomUUID();
         GlobalPos theirs = GlobalPos.of(Level.OVERWORLD, new BlockPos(40, 64, 8));
         AbstractContainerMenu one = menu(), two = menu();
-        openOn(CHEST, one, 10);
-        WorldStorageSave.clicked(second, theirs, 10);
-        WorldStorageSave.opened(second, two, 10, false);
+        openOn(CHEST, one);
+        WorldStorageSave.clicked(second, theirs);
+        WorldStorageSave.opened(second, two, false);
         Map<UUID, AbstractContainerMenu> showing = Map.of(PLAYER, one, second, two);
         save(showing, Set.of());
 
@@ -272,6 +334,8 @@ class WorldStorageSaveTest {
         assertTrue(WorldStorageSave.keepsItemsElsewhere(shell(DungeonChestMenu.class), ender), "Dungeon Chest");
         assertTrue(WorldStorageSave.keepsItemsElsewhere(shell(TributeStashMenu.class), ender), "stash");
         assertTrue(WorldStorageSave.keepsItemsElsewhere(shell(TributeChestMenu.class), ender), "Tribute Chest");
+        assertTrue(WorldStorageSave.keepsItemsElsewhere(shell(MerchantMenu.class), ender), "villager");
+        assertTrue(WorldStorageSave.keepsItemsElsewhere(shell(ConsignmentMenu.class), ender), "broker");
         assertTrue(WorldStorageSave.keepsItemsElsewhere(menu(ender, inventory), ender), "Ender Chest");
         assertTrue(WorldStorageSave.keepsItemsElsewhere(menu(ender, inventory, backpack), ender), "Ender Chest, with a mod's slots");
         assertFalse(WorldStorageSave.keepsItemsElsewhere(menu(chest, inventory), ender), "a chest");
@@ -279,9 +343,9 @@ class WorldStorageSaveTest {
         assertFalse(WorldStorageSave.keepsItemsElsewhere(menu(), ender), "a screen with no slots");
     }
 
-    private static void openOn(GlobalPos pos, AbstractContainerMenu screen, int tick) {
-        WorldStorageSave.clicked(PLAYER, pos, tick);
-        WorldStorageSave.opened(PLAYER, screen, tick, false);
+    private static void openOn(GlobalPos pos, AbstractContainerMenu screen) {
+        WorldStorageSave.clicked(PLAYER, pos);
+        WorldStorageSave.opened(PLAYER, screen, false);
     }
 
     private static Set<GlobalPos> due(Map<UUID, AbstractContainerMenu> showing, Set<GlobalPos> changed) {
@@ -291,6 +355,12 @@ class WorldStorageSaveTest {
     /** A save that went through, as {@code now} runs it. */
     private static void save(Map<UUID, AbstractContainerMenu> showing, Set<GlobalPos> changed) {
         WorldStorageSave.written(due(showing, changed));
+    }
+
+    private static ChestBlockEntity chestAt(BlockPos pos) throws Exception {
+        ChestBlockEntity chest = new ChestBlockEntity(pos, Blocks.CHEST.defaultBlockState());
+        chest.setLevel(OneBlockLevel.make(Blocks.CHEST));
+        return chest;
     }
 
     /** A screen with one slot of each of {@code containers}. */

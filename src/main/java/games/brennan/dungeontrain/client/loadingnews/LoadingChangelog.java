@@ -195,7 +195,7 @@ public final class LoadingChangelog {
         }
         pages = List.copyOf(allPages);
         entryOfPage = owners.stream().mapToInt(Integer::intValue).toArray();
-        long[] durations = pages.stream().mapToLong(ChangelogTimeline::lineMs).toArray();
+        long[] durations = pages.stream().mapToLong(page -> LoadingTextSpeed.scale(ChangelogTimeline.lineMs(page))).toArray();
         timeline = new ChangelogTimeline(durations, pick.loop());
         player = new ChangelogPlayer(timeline, pick.loop());
         LOGGER.info("[DungeonTrain] Loading changelog: showing {} of {} changes{}", shown.size(),
