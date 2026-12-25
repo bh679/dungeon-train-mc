@@ -52779,6 +52779,171 @@
       "released": true,
       "released_in": "v0.2815.0",
       "released_at": "2026-12-25T02:35:56Z"
+    },
+    {
+      "id": "live-eye-newest-wins",
+      "version": "0.2817.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "Your newest Live Eye is the one you keep",
+      "summary": "Pick up another Live Eye and it replaces the one you had stored, unless you're wearing it.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "multiplayer-fix-1225",
+      "version": "0.2822.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Multiplayer fix",
+      "summary": "A fix for playing on servers.",
+      "highlights": [],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "server-join-card",
+      "version": "0.2822.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer",
+        "ui"
+      ],
+      "title": "Servers ask before you join",
+      "summary": "A server now tells you when it uses the internet and yours is off, and you choose whether to join. Each server is for Adult or Kid players, so everyone on it shares the same content.",
+      "highlights": [
+        "Joining applies to that server only, unless you choose to use the same settings everywhere.",
+        "Server owners pick internet on or off and Adult or Kid in the server's settings file."
+      ],
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "server-pack-and-guide",
+      "version": "0.2819.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer"
+      ],
+      "title": "Server pack for dedicated servers",
+      "summary": "Running your own Dungeon Train server is now a download and one installer. Every release comes with a server pack that sets up the right mods at the right versions, and there is a guide for server owners. Servers are in Server Test for now: while we test them, nothing on a server counts as Ranked and progress there is saved apart from your other runs.",
+      "highlights": [
+        "Server pack on every release: unzip, run the installer, start the server",
+        "Run the installer again on a newer pack to update; your world and settings are left alone",
+        "Server guide covers ports, settings, updating, and how to keep runs Ranked",
+        "Server Test: a new mode every server is in for now, with its own badge, kept apart from Ranked and Free Play"
+      ],
+      "pr": 3722,
+      "date": "2026-12-24",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "archive-bot-world-firsts",
+      "version": "0.2823.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "advancements",
+        "ui"
+      ],
+      "title": "Archive Bot leaderboards now show world firsts",
+      "summary": "The Archive Bot's Leaderboards have three new boards: who holds the most world firsts, who earned each advancement first, and who found each #1 item and who holds it now.",
+      "highlights": [
+        "See how many world firsts are still unclaimed",
+        "Advancements you have not found yet stay hidden",
+        "Carry a #1 item and your name shows as its holder"
+      ],
+      "pr": 3744,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "editor-settings-follow-you",
+      "version": "0.2824.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "ui"
+      ],
+      "title": "Editor settings follow you",
+      "summary": "The Train Editor now remembers your Settings. Turn Editor Menus off, or change Frame, Redstone and the rest, and every new editor world starts the way you left it.",
+      "highlights": [
+        "Editor Menus stays on the mode you picked, even after restarting the game",
+        "Frame, Mirror, Redstone, TNT, Fluid Flow, Observers, Auto Fly, Mobs and Place by Weight carry into each new editor world you make",
+        "On someone else's server only your own choices come with you; the shared ones stay as that server has them"
+      ],
+      "pr": 3750,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "friends-stay-when-host-dies",
+      "version": "0.2818.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "multiplayer"
+      ],
+      "title": "Friends stay when the host dies",
+      "summary": "Playing with friends on your own world: when you die, they stay in the game and you respawn on the train with them.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "room-safety-improvement",
+      "version": "0.2821.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Room safety improvement",
+      "summary": "Items in your rooms are safer.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
+    },
+    {
+      "id": "tribute-room-kept-between-visits",
+      "version": "0.2820.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "multiplayer"
+      ],
+      "title": "Tribute room save fix",
+      "summary": "A tribute room that could not be saved right away is now kept safe until it can be, also when you stay on a server.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2824.0",
+      "released_at": "2026-12-25T03:37:54Z"
     }
   ]
 }
