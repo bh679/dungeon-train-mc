@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.compat.CarriedSlots;
 import games.brennan.dungeontrain.hack.HackFound;
 import games.brennan.dungeontrain.hack.HackReportReply;
 import games.brennan.dungeontrain.hack.HackReports;
@@ -24,7 +25,7 @@ import java.util.Set;
  * {@code client.hack.HackReportFlowScreen}. {@code found} / {@code when} answer "How did you find it?" and
  * "When?" for a hacked item ({@link HackFound}; "" when not asked), and the server refuses a blank comment.
  *
- * <p>{@code slots} are the inventory slots of the items being reported (the picker sends several), or one of
+ * <p>{@code slots} are the {@link CarriedSlots} of the items being reported (the picker sends several), or one of
  * {@link #HELD} for whatever is in the main hand when the server reads it, or {@link #NONE}. The server reads
  * the stacks itself; the client only names slots, so a modified client cannot invent an item. Uuid, name and
  * time are the server's.</p>
@@ -36,8 +37,8 @@ public record HackReportPacket(String category, String comment, String found, St
     public static final int HELD = -1;
     public static final int NONE = -2;
 
-    /** Most slots one packet names: the whole inventory (36 + armour + offhand). */
-    public static final int MAX_SLOTS = 41;
+    /** Most slots one packet names: the whole inventory and backpack. */
+    public static final int MAX_SLOTS = CarriedSlots.COUNT;
 
     private static final int MAX_TOKEN = 16;
 
@@ -128,8 +129,6 @@ public record HackReportPacket(String category, String comment, String found, St
 
     static ItemStack stackFor(ServerPlayer player, int slot) {
         if (slot == HELD) return player.getMainHandItem();
-        var inv = player.getInventory();
-        if (slot >= 0 && slot < inv.getContainerSize()) return inv.getItem(slot);
-        return ItemStack.EMPTY;
+        return CarriedSlots.stack(player, slot);
     }
 }
