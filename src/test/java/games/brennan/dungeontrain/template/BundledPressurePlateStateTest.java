@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -41,10 +42,9 @@ class BundledPressurePlateStateTest {
     @Test
     @DisplayName("no bundled .nbt template has a pressed pressure plate")
     void templatesShipUnpressedPlates() throws IOException {
-        List<String> pressed = new ArrayList<>();
-        for (Path file : filesEndingWith(".nbt")) {
-            pressed.addAll(pressedPlatesIn(file));
-        }
+        List<String> pressed = filesEndingWith(".nbt").parallelStream()
+            .flatMap(file -> pressedPlatesIn(file).stream())
+            .toList();
         assertTrue(pressed.isEmpty(),
             "Pressed pressure plates light their trap as the template is built. Re-save with the plates up:\n  "
                 + String.join("\n  ", pressed));
@@ -80,10 +80,12 @@ class BundledPressurePlateStateTest {
     }
 
     /** Every pressed plate in one structure template, as "file (x,y,z) block". Non-structure NBT yields none. */
-    private static List<String> pressedPlatesIn(Path file) throws IOException {
+    private static List<String> pressedPlatesIn(Path file) {
         CompoundTag root;
         try (InputStream in = Files.newInputStream(file)) {
             root = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
         ListTag palette = root.getList("palette", Tag.TAG_COMPOUND);
         ListTag blocks = root.getList("blocks", Tag.TAG_COMPOUND);

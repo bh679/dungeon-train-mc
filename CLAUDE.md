@@ -75,8 +75,8 @@ Before writing any code:
 Follow `~/.claude/playbooks/gates/gate-2-test.md`, plus the Dungeon Train add-on in
 `.claude/gates/gate-2-test.md` (Minecraft build, F2 screenshots, Sable test).
 After implementation is complete:
-1. Build the mod: `./gradlew build` — must pass cleanly (no errors, warnings noted)
-2. Run unit tests if any: `./gradlew test`
+1. Build the mod: `./gradlew build -x test` — must pass cleanly (no errors, warnings noted)
+2. Run the whole test suite on GitHub: push, then `scripts/ci/remote-test.sh`
 3. Launch in-game test client: `./gradlew runClient`
 4. Take screenshots of the feature in-game (F2 in Minecraft → `screenshots/` folder)
 5. Enter plan mode and present a **Gate 2 Testing Report**:
@@ -127,9 +127,16 @@ Follow `~/.claude/playbooks/gates/gate-3-merge.md`, plus the Dungeon Train add-o
 ./gradlew test            # Run JUnit tests (if present)
 ./gradlew --stop          # Stop the gradle daemon if dev client hangs
 ./gradlew pullTradeValues # Refresh data/dungeontrain/trade_values.json from the relay (see below)
-scripts/ci/run-local.sh   # Run the four build.yml CI jobs locally before pushing (scripts/ci/README.md)
+scripts/ci/remote-test.sh ['*SomeTest' …]  # Run the tests of the pushed commit on GitHub (see below)
+scripts/ci/run-local.sh   # Run the build.yml CI jobs locally before pushing (scripts/ci/README.md)
 python3 scripts/modpack/pull-approved-hashes.py  # Refresh src/main/whitelist/approved_hashes.json (see below)
 ```
+
+**Run tests on GitHub, not on this Mac:** commit, push, then `scripts/ci/remote-test.sh` (whole suite, or
+name the classes). Many sessions share the Mac, and a full local test run took up to 54 minutes there. A local
+`./gradlew build` or game may print `[queue] waiting…`: at most 3 agent builds and 4 worktrees with games run at
+once. It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
+with `-PkeepOpen`. Details: `scripts/ci/README.md`.
 
 **Bot launch:** an unattended client never stops at the internet-consent or update card
 (`client/BotLaunch`). `./gradlew runClient -Pbot` skips both and grants nothing; `-Pbot=grant` also
