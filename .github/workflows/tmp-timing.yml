@@ -5,28 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  time:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: one-1w, args: "-PtestWorkers=1"}
-          - {name: one-3w, args: "-PtestWorkers=3"}
-          - {name: s1-1w, args: "-PtestShard=1/4 -PtestWorkers=1"}
-          - {name: s1-2w, args: "-PtestShard=1/4 -PtestWorkers=2"}
-          - {name: s2-2w, args: "-PtestShard=2/4 -PtestWorkers=2"}
-          - {name: s3-2w, args: "-PtestShard=3/4 -PtestWorkers=2"}
-          - {name: s4-2w, args: "-PtestShard=4/4 -PtestWorkers=2"}
-    name: ${{ matrix.name }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: 21}
-      - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew test --no-daemon --profile ${{ matrix.args }}
-      - if: always()
-        run: python3 -c "import re,glob;h=open(glob.glob('build/reports/profile/*.html')[0]).read();print('\n'.join(' '.join(re.sub('<[^>]+>',' ',r).split()) for r in re.findall('<tr>(.*?)</tr>',h,re.S))[:3500])"
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: "r-${{ matrix.name }}", path: "build/test-results/test/*.xml", retention-days: 2}
+  whole:
+    uses: ./.github/workflows/tests.yml
+  few:
+    uses: ./.github/workflows/tests.yml
+    with:
+      filter: "*CosmicAppleSpacing* *PerkTreeTest"
