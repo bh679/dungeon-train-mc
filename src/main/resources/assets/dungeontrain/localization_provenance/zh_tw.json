@@ -3038,6 +3038,7 @@
       "gui.dungeontrain.dungeon_chest.take_now",
       "gui.dungeontrain.dungeon_chest.free_from",
       "gui.dungeontrain.dungeon_chest.no_limit",
+      "gui.dungeontrain.dungeon_chest.help",
       "block.dungeontrain.engine_star",
       "block.dungeontrain.mailbox",
       "chat.dungeontrain.mailbox.arrived",
