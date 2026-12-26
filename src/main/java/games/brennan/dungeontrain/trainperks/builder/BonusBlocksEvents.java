@@ -2,33 +2,20 @@ package games.brennan.dungeontrain.trainperks.builder;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.compat.DisabledModContent;
-import games.brennan.dungeontrain.compat.TradeEverythingBridge;
-import games.brennan.dungeontrain.compat.vista.TvBlocks;
-import games.brennan.dungeontrain.editor.ContainerContentsRoller;
-import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeonperks.perks.Perks;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.ship.ManagedShip;
-import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.Trains;
-import games.brennan.dungeontrain.train.engine.DriftEngine;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -47,12 +34,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Hands out <b>Bonus Blocks</b> ({@link BonusBlocks}): once a second, each player with the perk who
- * is at least a carriage away from a drifting carriage gets their share of its blocks put in its one
- * Bonus Blocks chest, once per carriage per life. New, returning and other players' carriages all
+ * is at least a carriage away from a drifting carriage gets their share of blocks it does not have put in its
+ * one Bonus Blocks chest, once per carriage per life. New, returning and other players' carriages all
  * count; one the player made this life by setting an engine down does not ({@link #markMade}).
  * The once is used up when the chest is first touched, so a share nobody reached is not lost when
  * the train is rebuilt ({@link BonusBlocksLedger}).
@@ -62,9 +48,6 @@ public final class BonusBlocksEvents {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int PERIOD_TICKS = 20;
-    /** Every kind a carriage could hand out, most counted first, by {@link BonusBlocks#carriageKey}; kept for the session. */
-    private static final Map<String, List<Block>> PALETTES = new ConcurrentHashMap<>();
-    private static final int PALETTE_KEEP = 128;
 
     /** Shares put out this session and not yet touched. */
     private static final BonusBlocksLedger<SharedCarriageRegistry.Instance> LEDGER = new BonusBlocksLedger<>();
@@ -110,10 +93,9 @@ public final class BonusBlocksEvents {
         if (event.isWasDeath()) LEDGER.forgetPlayer(event.getEntity().getUUID());
     }
 
-    /** A palette belongs to one world's session; the next world reads its carriages afresh. */
+    /** Shares belong to one world's session. */
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
-        PALETTES.clear();
         LEDGER.clear();
         LEFT.clear();
     }
@@ -209,15 +191,13 @@ public final class BonusBlocksEvents {
     /** Adds the player's share; it counts for this life once the chest is touched. */
     private static void give(ServerPlayer player, ServerLevel level, SharedCarriageRegistry.Instance inst,
                              String key, int rank) {
-        List<Block> palette = PALETTES.computeIfAbsent(key, k -> palette(level, inst));
-        if (palette.isEmpty()) {
-            markSpent(player, key); // nothing here it could ever hand out
-            return;
-        }
         ChestBlockEntity chest = BonusBlocksChest.find(level, inst);
         if (chest == null) chest = BonusBlocksChest.place(level, inst);
         if (chest == null) return; // no floor free yet: try again on a later pass
-        List<ItemStack> share = share(palette, rank, player.getRandom());
+        Set<Item> present = itemsIn(level, inst);
+        List<Block> kinds = BonusBlocks.pickAbsent(BonusBlocksPool.at(player.getBlockX()),
+            b -> present.contains(b.asItem()), BonusBlocks.kinds(rank), BonusBlocks.pickSeed(key, player.getUUID()));
+        List<ItemStack> share = share(kinds, rank, player.getRandom());
         int added = BonusBlocksChest.add(chest, share);
         LEDGER.put(inst, player.getUUID());
         LEFT.put(inst, leftNow(chest));
@@ -225,44 +205,23 @@ public final class BonusBlocksEvents {
             added, share.size(), player.getGameProfile().getName(), key);
     }
 
-    static List<ItemStack> share(List<Block> palette, int rank, RandomSource random) {
+    static List<ItemStack> share(List<Block> kinds, int rank, RandomSource random) {
         int[] range = BonusBlocks.stackRange(rank);
         List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < Math.min(BonusBlocks.kinds(rank), palette.size()); i++) {
-            Item item = palette.get(i).asItem();
+        for (Block kind : kinds) {
+            Item item = kind.asItem();
             int count = Math.min(item.getDefaultMaxStackSize(), random.nextIntBetweenInclusive(range[0], range[1]));
             out.add(new ItemStack(item, Math.max(1, count)));
         }
         return List.copyOf(out);
     }
 
-    /** The carriage's blocks by count, most first, leaving out what is never handed out. */
-    private static List<Block> palette(ServerLevel level, SharedCarriageRegistry.Instance inst) {
-        Map<Block, Integer> counts = new HashMap<>();
-        BlockPos origin = inst.shipyardOrigin;
-        for (int dx = 0; dx < inst.dims.length(); dx++) {
-            for (int dy = 0; dy < inst.dims.height(); dy++) {
-                for (int dz = 0; dz < inst.dims.width(); dz++) {
-                    BlockState state = level.getBlockState(origin.offset(dx, dy, dz));
-                    if (handsOut(state, level, origin.offset(dx, dy, dz))) counts.merge(state.getBlock(), 1, Integer::sum);
-                }
-            }
-        }
-        return BonusBlocks.topKinds(counts, PALETTE_KEEP, b -> BuiltInRegistries.BLOCK.getKey(b).toString());
-    }
-
-    private static boolean handsOut(BlockState state, ServerLevel level, BlockPos pos) {
-        if (state.isAir() || state.getBlock() instanceof LiquidBlock) return false;
-        if (state.getDestroySpeed(level, pos) < 0) return false; // bedrock, barriers, command blocks
-        if (CarriageBlockSnapshot.isPlayerOnly(state) || state.is(BlockTags.RAILS)) return false;
-        if (ContainerContentsRoller.isContainerState(state) || ContainerContentsRoller.isDecoratedPot(state)
-            || ContainerContentsRoller.isBrushable(state) || VaultLoot.isVault(state) || TvBlocks.isTelevision(state)) {
-            return false;
-        }
-        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        if (DriftEngine.ENGINE_ID.equals(blockId.toString())) return false;
-        Item item = state.getBlock().asItem();
-        if (item == Items.AIR || DisabledModContent.isDisabledItem(item)) return false;
-        return TradeEverythingBridge.valueSixteenths(new ItemStack(item)) <= BonusBlocks.MAX_VALUE_SIXTEENTHS;
+    /** Every item the carriage's blocks are, read as it stands now. */
+    private static Set<Item> itemsIn(ServerLevel level, SharedCarriageRegistry.Instance inst) {
+        Set<Item> out = new HashSet<>();
+        BlockPos o = inst.shipyardOrigin;
+        BlockPos far = o.offset(inst.dims.length() - 1, inst.dims.height() - 1, inst.dims.width() - 1);
+        for (BlockPos at : BlockPos.betweenClosed(o, far)) out.add(level.getBlockState(at).getBlock().asItem());
+        return out;
     }
 }
