@@ -1,0 +1,16 @@
+{
+  "id": "debuff-aura-blindness",
+  "version": "0.2873.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Debuff Aura: Blindness",
+  "summary": "Debuff Aura has a new debuff to choose, Blindness: a blind mob only goes after what is within 3 blocks of it. Blindness and Glowing reach 3 blocks further than your other debuffs. From 15 points a fifth debuff can be on, so you can have all of them at once, and levels start at 21 points.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
