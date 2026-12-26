@@ -59,6 +59,7 @@ public final class TrainCrawlEntryClient {
         knockTick = tick;
         // Being thrown at a hole is not choosing to go under it: only a press after this counts.
         sprintBeganTick = -1;
+        if (active && !underBlock()) setActive(false);
         SubLevelPoseFit.setLocalKnocked(true);
     }
 
@@ -147,6 +148,13 @@ public final class TrainCrawlEntryClient {
         return new TrainCrawlEntry.Facts(ClientDisplayConfig.getTrainCrawlMode() == TrainCrawlMode.FIXED, able,
                 player.input.hasForwardImpulse(), player.horizontalCollision, sinceSprint, moved,
                 standingBlockedAhead, crawlFitsAhead, standingInside);
+    }
+
+    /** Whether the local player is somewhere on the train a standing body does not fit. */
+    private static boolean underBlock() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && SubLevelPoseFit.overlapsTrain(
+                player.level(), box(player, Pose.STANDING), TrainCrawlEntry.INSIDE_MARGIN);
     }
 
     private static AABB box(LocalPlayer player, Pose pose) {
