@@ -1,0 +1,16 @@
+{
+  "id": "perks-icon-top-four",
+  "version": "0.2864.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Perks icon shows your top perks",
+  "summary": "The Perks effect icon is now made of the four perks you've put the most points into, instead of a cosmic apple.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
