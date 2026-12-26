@@ -378,6 +378,10 @@ public final class CarriageContentsPlacer {
      */
     static Flip carriageFlip(CarriageContents contents, long seed, int carriageIndex) {
         if (carriageIndex == EDITOR_SENTINEL_PIDX) return Flip.NONE;
+        // A memorial faces whoever it was put up for.
+        if (games.brennan.dungeontrain.train.memorial.MemorialRooms.CONTENTS_ID.equals(contents.id())) {
+            return games.brennan.dungeontrain.train.memorial.MemorialRooms.flipAt(carriageIndex);
+        }
         return ContentsFlip.roll(contents.id(),
             CarriageContentsWeights.current().flipFor(contents.id()), seed, carriageIndex);
     }

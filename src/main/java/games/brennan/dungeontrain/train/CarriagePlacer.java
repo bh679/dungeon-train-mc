@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.train;
 
+import games.brennan.dungeontrain.train.memorial.MemorialRooms;
 import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import games.brennan.dungeontrain.editor.VariantDoc;
 import games.brennan.dungeontrain.editor.GrowthPass;
@@ -904,6 +905,12 @@ public final class CarriagePlacer {
             if (restStop != RestStopPlan.Kind.NONE) {
                 contents = CarriageContentsRegistry.find(restStop.contentsId()).orElse(contents);
             }
+            // A memorial somebody riding this way is owed goes in instead. Decided once, in the blocks pass of a
+            // carriage being built; the entities pass finds the same answer standing.
+            boolean memorial = MemorialRooms.isAt(level, origin)
+                || (placeBlocks && !spawnEntities && !enderCarrier && restStop == RestStopPlan.Kind.NONE
+                    && MemorialRooms.claim(level, origin, variant, dims, config, carriageIndex, groupAnchorWorldX));
+            if (memorial) contents = CarriageContentsRegistry.find(MemorialRooms.CONTENTS_ID).orElse(contents);
             // The one place the roll actually happens, with the placement-time gate context. The
             // F3+4 panel reads this back rather than re-rolling, which it cannot do correctly once
             // the train has moved — see PlacedCarriageFacts.
@@ -931,6 +938,7 @@ public final class CarriagePlacer {
                 CarriageContentsPlacer.placeAt(level, origin, contents, dims, config.seed(), carriageIndex, keep);
             } else if (placeBlocks) {
                 CarriageContentsPlacer.placeBlocksOnly(level, origin, contents, dims, config.seed(), carriageIndex, keep);
+                if (memorial) MemorialRooms.dress(level, origin);
             } else if (spawnEntities) {
                 CarriageContentsPlacer.placeEntitiesOnly(level, origin, contents, dims, config.seed(), carriageIndex);
             }

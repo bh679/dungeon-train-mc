@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.train;
 import games.brennan.dungeontrain.train.id.CarriageIds;
 import games.brennan.dungeontrain.train.id.GroupRecord;
 import games.brennan.dungeontrain.train.id.RebuildScope;
+import games.brennan.dungeontrain.train.memorial.MemorialRooms;
 
 import games.brennan.dungeontrain.editor.ConnectPass;
 import com.mojang.logging.LogUtils;
@@ -1103,8 +1104,10 @@ public final class TrainAssembler {
                     }
                     continue;
                 }
-                CarriagePlacer.applyContentsBlocksAt(level, carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
-                if (appleOwed && slot >= appleSlot) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, 1, genCfg, carriagePIdx);
+                MemorialRooms.whileBuilding(trainId, () -> CarriagePlacer.applyContentsBlocksAt(
+                    level, carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX));
+                boolean memorial = MemorialRooms.isAt(level, carriageShipyardOrigin);
+                if (appleOwed && !memorial && slot >= appleSlot) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, 1, genCfg, carriagePIdx);
                 // Stash for the appender's tick handler to fire once the
                 // placement-collision tracker confirms this group has settled.
                 // FLATBEDs (variant.type == FLATBED) have null entries — the
@@ -1113,6 +1116,8 @@ public final class TrainAssembler {
                 // groupSize ever moves to mixed-variant groups.
                 pendingEntities[slot] = new PendingContentsEntitySpawn(
                     carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
+                // One player's memorial never drifts, and its barrel holds their flowers and nothing else.
+                if (memorial) continue;
                 // Fresh shared carriage (NEW path): register it so a real edit later queues a delta and
                 // uploads the build to the pool for the first time. seqSeed=0 (a brand-new relay row is baseSeq=0).
                 // The stage precondition mirrors tryLeaseShared's: the relay pools a carriage under its stage
@@ -1387,6 +1392,7 @@ public final class TrainAssembler {
         // A regenerated train re-rolls every index, so last train's identities must not survive
         // to be reported for the new one.
         PlacedCarriageFacts.clear();
+        MemorialRooms.clear();
         // The stopped-tick counts go with the ids they are keyed on: the train being wiped here is
         // the only thing they described, and a fresh train must start from zero.
         TrainMotionFreeze.clear();
