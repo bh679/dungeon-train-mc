@@ -653,7 +653,7 @@ public final class NarrativeDeathScreen extends Screen {
         if (foreign) {
             // Another player's replayed report: the story pages only, nothing that asks or sends.
             list.removeIf(p -> switch (p.kind()) {
-                case ECHO, SURVEY, BUG_RESPONSE, NOTE, DONATE, BROADCAST, CROWD -> true;
+                case ECHO, SURVEY, BUG_RESPONSE, NOTE, DONATE, BROADCAST, CROWD, PHOTOS -> true;
                 default -> false;
             });
         }
@@ -2748,10 +2748,11 @@ public final class NarrativeDeathScreen extends Screen {
         }
 
         // "photos" → ride-photo gallery. Only on the final platform page, and only
-        // when this run actually captured photos to browse.
+        // when this run actually captured photos to browse. Never on another player's replayed
+        // report: the gallery is the viewer's own run.
         photosRect = null;
         boolean onPlatform = !pages.isEmpty() && pages.get(currentPage).kind() == Kind.PLATFORM;
-        if (onPlatform && !RideSnapshotGallery.isEmpty()) {
+        if (onPlatform && !foreign && !RideSnapshotGallery.isEmpty()) {
             Component photos = Component.translatable("gui.dungeontrain.death.narr.photos", RideSnapshotGallery.size());
             int photosW = this.font.width(photos) + 16;
             int photosX = chipLeftX - 6 - photosW;

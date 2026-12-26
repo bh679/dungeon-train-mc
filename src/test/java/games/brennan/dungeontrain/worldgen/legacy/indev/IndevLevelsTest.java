@@ -92,7 +92,9 @@ final class IndevLevelsTest {
     @DisplayName("an evicted tile forgets its demand, so coming back prefetches again")
     void evictionResetsDemand() {
         List<Runnable> queued = new ArrayList<>();
-        IndevLevels levels = new IndevLevels(SEED, queued::add);
+        // Counts tiles and prefetches only, so every tile can be the same level.
+        IndevFloatingLevel any = new IndevFloatingLevel(SEED);
+        IndevLevels levels = new IndevLevels(SEED, queued::add, tileSeed -> any);
         levels.level(0, 0);
         for (int t = 1; t <= IndevLevels.MAX_TILES; t++) levels.level(100 + t, 0);
         assertEquals(IndevLevels.MAX_TILES, levels.residentTiles());
