@@ -10,7 +10,7 @@ import net.minecraft.world.item.trading.MerchantOffers;
 
 /**
  * Skips the middle step when Trade Everything pays in goods the same villager buys straight back:
- * a slime block for 6 leather, beside a row taking 6 leather for 1 emerald, pays the emerald.
+ * an item worth 6 leather, beside a row taking 6 leather for 1 emerald, pays the emerald.
  *
  * <p>Only when the goods fill the row exactly (or an exact number of times), so nothing is lost.
  * A row discounted below its normal price is left alone: its few uses are what limit that bargain,

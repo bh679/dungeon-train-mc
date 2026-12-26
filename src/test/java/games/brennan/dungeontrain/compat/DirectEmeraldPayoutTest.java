@@ -13,7 +13,7 @@ class DirectEmeraldPayoutTest {
     }
 
     @Test
-    @DisplayName("A slime block's 6 leather pays the row's 1 emerald; 12 pays 2")
+    @DisplayName("Something worth 6 leather pays the row's 1 emerald; 12 pays 2")
     void exactFillsPayEmeralds() {
         assertEquals(1, emeralds(6, 6, 6, 1));
         assertEquals(2, emeralds(12, 6, 6, 1));

@@ -4,11 +4,14 @@
   "type": "feat",
   "tags": [
     "feature",
-    "loot"
+    "loot",
+    "balance"
   ],
   "title": "Straight to emeralds",
-  "summary": "When a villager would pay you exactly the goods it buys for emeralds, it now just gives you the emeralds. One slime block at a leatherworker gets you 1 emerald instead of 6 leather.",
-  "highlights": [],
+  "summary": "When a villager would pay you exactly the goods it buys for emeralds, it now just gives you the emeralds.",
+  "highlights": [
+    "Slime balls and slime blocks are worth half as much"
+  ],
   "date": "2026-12-26",
   "released": false,
   "released_in": null,
