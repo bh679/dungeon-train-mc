@@ -8,8 +8,8 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * What a tribute vault pays out of the opener's Tribute Chest: one to {@value #MAX_KINDS} stacks, each
- * a different item, with as many of each as fit under a cap on their total trade value. Pure: stacks are described by their slot,
+ * What a tribute vault pays out of the opener's Tribute Chest: one or two stacks, three
+ * or four with a Trial Key, each a different item, with as many of each as fit under a cap on their total trade value. Pure: stacks are described by their slot,
  * count, the value of one item and which item it is, so the rule is unit-tested without a Minecraft bootstrap.
  *
  * <p>The cap is {@value #BASE_EMERALDS} emeralds plus {@value #EMERALDS_PER_STEP} per
@@ -29,8 +29,12 @@ public final class TributeVaultPayout {
     /** Trade values are counted in sixteenths of an emerald. */
     static final int SIXTEENTHS_PER_EMERALD = 16;
 
-    /** The most stacks one opening pays, each a different item (Brennan, 2026-12-26). */
-    static final int MAX_KINDS = 4;
+    /** The fewest stacks an opening draws without a key, each a different item (Brennan, 2026-12-26). */
+    static final int MIN_STACKS = 1;
+    /** ... and with a Trial Key. */
+    static final int MIN_STACKS_KEYED = 3;
+    /** Either way it is that many or one more, as likely. */
+    static final int STACK_CHOICES = 2;
 
     /**
      * One chest slot: its count, what one of its items is worth in sixteenths (at least 1), and its kind:
@@ -115,8 +119,8 @@ public final class TributeVaultPayout {
     }
 
     /**
-     * The payout under {@code cap}: one to {@value #MAX_KINDS} stacks (even odds), each a different item, drawn
-     * in an order shuffled by {@code seed}, with as many of each as still fit. The stacks are chosen before any
+     * The payout under {@code cap}: one or two stacks, or three or four with a key (even odds), each a different
+     * item, drawn in an order shuffled by {@code seed}, with as many of each as still fit. The stacks are chosen before any
      * is filled up, so a big one never crowds out another. Fewer come out when no more fit together, and
      * nothing when nothing fits. When {@code cap} is over {@code plainCap} (a key was used), the first is an
      * item worth more than {@code plainCap}, if there is one: a key is never spent on what an empty hand reaches.
@@ -125,8 +129,9 @@ public final class TributeVaultPayout {
         Random random = new Random(seed);
         List<Slot> order = shuffled(slots, random);
         // Rolled after the shuffle: a Random's first number follows its seed too closely.
-        int stacks = 1 + random.nextInt(MAX_KINDS);
-        if (cap > plainCap) order = keyItemFirst(order, cap, plainCap);
+        boolean keyed = cap > plainCap;
+        int stacks = (keyed ? MIN_STACKS_KEYED : MIN_STACKS) + random.nextInt(STACK_CHOICES);
+        if (keyed) order = keyItemFirst(order, cap, plainCap);
 
         List<Slot> chosen = choose(order, cap, stacks);
         // One of each chosen item is already paid for.

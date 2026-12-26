@@ -132,19 +132,29 @@ class TributeVaultPayoutTest {
             .distinct().count();
     }
 
-    @Test
-    void paysOneToFourDifferentItemsAllAsLikely() {
+    /** How often each number of different items came out of 4000 openings of a full chest of cheap items. */
+    private static int[] stacksSeen(long cap, long plainCap) {
         List<TributeVaultPayout.Slot> slots = new ArrayList<>();
         for (int i = 0; i < 27; i++) slots.add(new TributeVaultPayout.Slot(i, 64, 1 + i));
-        long cap = TributeVaultPayout.capSixteenths(0, false);
         int[] seen = new int[5];
         for (long seed = 0; seed < 4000; seed++) {
-            List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots, cap, seed);
+            List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots, cap, plainCap, seed);
             assertTrue(value(slots, takes) <= cap);
-            seen[(int) kinds(slots, takes)]++;
+            assertEquals(takes.size(), kinds(slots, takes));
+            seen[takes.size()]++;
         }
-        assertEquals(0, seen[0]);
-        for (int n = 1; n <= 4; n++) assertTrue(seen[n] > 800, n + " items came out " + seen[n] + " times of 4000");
+        return seen;
+    }
+
+    @Test
+    void paysOneOrTwoStacksWithoutAKeyAndThreeOrFourWithOne() {
+        long plain = TributeVaultPayout.capSixteenths(0, false);
+        int[] byHand = stacksSeen(plain, plain);
+        assertEquals(4000, byHand[1] + byHand[2]);
+        assertTrue(byHand[1] > 1700 && byHand[2] > 1700, byHand[1] + " ones, " + byHand[2] + " twos");
+        int[] byKey = stacksSeen(TributeVaultPayout.capSixteenths(0, true), plain);
+        assertEquals(4000, byKey[3] + byKey[4]);
+        assertTrue(byKey[3] > 1700 && byKey[4] > 1700, byKey[3] + " threes, " + byKey[4] + " fours");
     }
 
     @Test
@@ -154,7 +164,7 @@ class TributeVaultPayoutTest {
         long cap = TributeVaultPayout.capSixteenths(0, false);
         for (long seed = 0; seed < 500; seed++) {
             List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots, cap, seed);
-            assertTrue(takes.size() <= 4);
+            assertTrue(takes.size() <= 2);
             assertEquals(takes.size(), kinds(slots, takes), "seed " + seed);
             assertEquals(64L * takes.size(), value(slots, takes), "cheap stacks come out whole");
         }
@@ -170,7 +180,7 @@ class TributeVaultPayoutTest {
             assertEquals(800, value(slots, takes), "each stack alone could fill the cap");
         }
         assertTrue(java.util.stream.LongStream.range(0, 100)
-            .anyMatch(seed -> TributeVaultPayout.draw(slots, cap, seed).size() == 4));
+            .anyMatch(seed -> TributeVaultPayout.draw(slots, cap, seed).size() == 2));
     }
 
     @Test
