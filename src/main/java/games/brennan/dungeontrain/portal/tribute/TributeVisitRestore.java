@@ -128,7 +128,12 @@ public final class TributeVisitRestore {
         // room waits under the key its visit began with, which a run that turned Free Play since no longer has.
         List<String> waiting = records.roomOnlyKeys(player.getUUID());
         // Read ahead of that: the waiting rooms' records go as they are written, on another thread.
-        TributeVisitRecord record = waiting.contains(key) ? null : records.read(player.getUUID(), key).orElse(null);
+        TributeVisitRecordStore.Look there = records.look(player.getUUID(), key);
+        // Still in that visit, they go on with what they carry: put back later as well, they would have it twice.
+        if (there.outOfReach() && arrival.inVisit()) {
+            records.setAside(player.getUUID(), key, "it can't be read, and they go on with what they carry");
+        }
+        TributeVisitRecord record = there.found().filter(r -> !r.roomOnly()).orElse(null);
         CompletableFuture<Boolean> writing = TributeVisitWaitingRoom.writeAll(records, player.getUUID(), who, waiting, TributeVisitWaitingRoom.ON_IO);
         writing.thenAcceptAsync(still -> {
             ServerPlayer now = still ? server.getPlayerList().getPlayer(player.getUUID()) : null;
@@ -150,7 +155,8 @@ public final class TributeVisitRestore {
         }
         if (!restoreRoom(record)) return false;
         // In the same world but no longer in the visit: they have lived on, so it must not replace what they carry.
-        if (arrival.inVisit() && record.visit().world().equals(WorldIds.of(server))) {
+        // Nor when a later visit was recorded since: that is the one they are in.
+        if (arrival.inVisit() && !record.waited() && record.visit().world().equals(WorldIds.of(server))) {
             PlayerJoinEvents.cancelPlacement(player.getUUID());
             restoreTributeChest(player, record);
             restoreDungeonChest(player, record);
@@ -225,14 +231,15 @@ public final class TributeVisitRestore {
 
     /**
      * {@code record}, knowing the Tribute Chest. One that could not read the chest during the visit takes what the
-     * file holds now ({@code onDisk}); the visit never wrote it. Null when the file still can't be read: nothing
-     * may be put back yet. Pure.
+     * file holds now ({@code onDisk}); the visit never wrote it. So does one that waited while a later visit was
+     * recorded ({@link TributeVisitRecord#waited}): that visit may have used the chest. From here on the record goes
+     * for the chest again. Null when the file still can't be read: nothing may be put back yet. Pure.
      */
     @Nullable
     static TributeVisitRecord withKnownTribute(TributeVisitRecord record, Supplier<ListTag> onDisk) {
-        if (!record.tributeUnknown()) return record;
+        if (!record.tributeUnknown() && !record.waited()) return record;
         ListTag now = onDisk.get();
-        return now == null ? null : record.withTributeChest(now);
+        return now == null ? null : record.withTributeChest(now).withWaited(false);
     }
 
     private static void intoNextRun(ServerPlayer player, TributeVisitRecord visit) {
