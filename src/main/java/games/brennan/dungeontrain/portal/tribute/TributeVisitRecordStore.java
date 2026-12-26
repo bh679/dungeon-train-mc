@@ -9,8 +9,10 @@ import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -25,8 +27,8 @@ import java.util.stream.Stream;
  *
  * <p>A record that was put back is kept as {@code .restored} only until the world it came from is gone,
  * so that world is never reopened with a second copy of the items. One that cannot be used is moved to
- * {@code .unused} and never deleted. One of a room alone, in the way of a visit's own record, is
- * {@code .waiting} until that record is gone ({@link #makeWay}).</p>
+ * {@code .unused} and never deleted. One in the way of a later visit's own record is {@code .waiting} (a room
+ * alone) or {@code .<id>.visit.waiting} (a whole visit) until that record is gone ({@link #makeWay}).</p>
  */
 public final class TributeVisitRecordStore {
 
@@ -36,6 +38,30 @@ public final class TributeVisitRecordStore {
     private static final String RESTORED = ".restored";
     private static final String UNUSED = ".unused";
     private static final String WAITING = ".waiting";
+    private static final String VISIT_WAITING = ".visit" + WAITING;
+    /** The wait before each further try to open a file that is out of reach. Short: the server thread may be waiting. */
+    private static final long[] READ_PAUSES_MS = {20, 50};
+
+    /**
+     * What a record's file turned out to be. {@code OUT_OF_REACH}: it is there and can't be opened right now, which
+     * says nothing about what is in it. {@code DAMAGED}: it opens, and holds no record this build reads.
+     */
+    enum State { NONE, FOUND, DAMAGED, OUT_OF_REACH }
+
+    /** @param record null unless {@code FOUND} */
+    record Look(State state, @Nullable TributeVisitRecord record) {
+        private static final Look NONE = new Look(State.NONE, null);
+        private static final Look DAMAGED = new Look(State.DAMAGED, null);
+        private static final Look OUT_OF_REACH = new Look(State.OUT_OF_REACH, null);
+
+        Optional<TributeVisitRecord> found() {
+            return Optional.ofNullable(record);
+        }
+
+        boolean outOfReach() {
+            return state == State.OUT_OF_REACH;
+        }
+    }
 
     public static final TributeVisitRecordStore DEFAULT = new TributeVisitRecordStore(null);
 
@@ -99,20 +125,31 @@ public final class TributeVisitRecordStore {
             .sorted().toList();
     }
 
-    /** Whether a record, waiting or already put back, holds what {@code player} carried in {@code world}. */
+    /** Whether a record, waiting (whichever way) or already put back, holds what {@code player} carried in {@code world}. */
     boolean holdsItemsFrom(UUID player, String world) {
-        return list().stream().filter(f -> name(f).endsWith(SUFFIX) || name(f).endsWith(RESTORED))
+        return list().stream().filter(TributeVisitRecordStore::holdsVisit)
             .flatMap(f -> readFile(f).stream())
             .anyMatch(r -> r.player().equals(player) && r.visit().world().equals(world));
     }
 
-    /** {@code player}'s record under {@code key}. One that does not read is moved aside. */
+    /** {@code player}'s record under {@code key}. See {@link #look}. */
     Optional<TributeVisitRecord> read(UUID player, String key) {
+        return look(player, key).found();
+    }
+
+    /** What {@code player} has under {@code key}. A damaged one is moved aside; one that is out of reach is left alone. */
+    Look look(UUID player, String key) {
         Path file = file(player, key);
-        if (!TributeRoomKeys.isKey(key) || !Files.isRegularFile(file)) return Optional.empty();
-        Optional<TributeVisitRecord> record = readFile(file).filter(r -> r.player().equals(player) && r.key().equals(key));
-        if (record.isEmpty()) setAside(player, key, "it does not read");
-        return record;
+        if (!TributeRoomKeys.isKey(key) || !Files.isRegularFile(file)) return Look.NONE;
+        Look look = lookAt(file);
+        if (look.state() == State.FOUND && !(look.record().player().equals(player) && look.record().key().equals(key))) look = Look.DAMAGED;
+        if (look.state() == State.DAMAGED) setAside(player, key, "it does not read");
+        return look;
+    }
+
+    /** The files that may hold what someone carried in a visit. */
+    private static boolean holdsVisit(Path file) {
+        return name(file).endsWith(SUFFIX) || name(file).endsWith(RESTORED) || name(file).endsWith(VISIT_WAITING);
     }
 
     /** The visit ended cleanly: nothing is left to put back. False when the record is still there. */
@@ -140,42 +177,63 @@ public final class TributeVisitRecordStore {
     }
 
     /**
-     * A visit is about to be recorded under {@code key} for the first time. An earlier visit's room still waiting
-     * there to be saved is moved out of its way, until {@link #bringBack}. A whole visit's record is left alone:
-     * it may be this visit's own, stood again.
+     * {@code next} is about to be its visit's first record under its key. Anything of another visit still there is
+     * moved out of its way, until {@link #bringBack}: a room waiting to be saved, or a whole visit cut short and not
+     * put back yet. This visit's own record, stood again after a crash, is left to be replaced: kept as well, it
+     * would hold the same items twice.
+     *
+     * @return false when {@code next} may not be written: what is there can't be read or moved right now
      */
-    void makeWay(UUID player, String key) {
-        if (!TributeRoomKeys.isKey(key) || !has(player, key)) return;
+    boolean makeWay(TributeVisitRecord next) {
+        UUID player = next.player();
+        String key = next.key();
+        Look there = look(player, key);
+        if (there.outOfReach()) return false;
+        // Damaged, it was moved aside; still there, that did not work.
+        if (there.state() != State.FOUND) return !has(player, key);
+        TributeVisitRecord earlier = there.record();
+        if (earlier.sameVisit(next)) return true;
         Path file = file(player, key);
-        if (readFile(file).filter(TributeVisitRecord::roomOnly).isEmpty()) return;
-        Path waiting = waitingFile(player, key);
-        if (Files.exists(waiting)) setAside(waiting, player, key, "a later visit's room waits in its place");
+        if (earlier.roomOnly()) {
+            Path waiting = dir().resolve(player + "." + key + WAITING);
+            if (Files.exists(waiting)) setAside(waiting, player, key, "a later visit's room waits in its place");
+            return moveAway(file, waiting);
+        }
+        // Noted before the move: once moved, nothing says a later visit has been here.
+        if (!earlier.waited() && !write(earlier.withWaited(true))) return false;
+        return moveAway(file, dir().resolve(player + "." + key + "." + earlier.id() + VISIT_WAITING));
+    }
+
+    private static boolean moveAway(Path file, Path waiting) {
         try {
             Files.move(file, waiting);
             LOGGER.info("[DungeonTrain] tribute visit: {} waits as {} while a visit is recorded there", file.getFileName(), waiting.getFileName());
+            return true;
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] tribute visit: could not move {} out of a visit's way: {}", file, e.toString());
+            return false;
         }
     }
 
-    /** Every room of {@code player}'s that {@link #makeWay} moved waits under its own name again, if nothing is there. */
+    /**
+     * What {@link #makeWay} moved of {@code player}'s waits under its own name again, where nothing is: one a key,
+     * rooms first, the others as that one is gone.
+     */
     void bringBack(UUID player) {
         String prefix = player + ".";
-        for (Path waiting : list()) {
-            String name = name(waiting);
-            if (!name.startsWith(prefix) || !name.endsWith(WAITING)) continue;
-            Path file = waiting.resolveSibling(name.substring(0, name.length() - WAITING.length()) + SUFFIX);
-            if (Files.exists(file)) continue;
+        List<Path> moved = list().stream().filter(f -> name(f).startsWith(prefix) && name(f).endsWith(WAITING))
+            .sorted(Comparator.comparing((Path f) -> name(f).endsWith(VISIT_WAITING)).thenComparing(TributeVisitRecordStore::name))
+            .toList();
+        for (Path waiting : moved) {
+            String key = name(waiting).substring(prefix.length()).split("\\.", 2)[0];
+            Path file = file(player, key);
+            if (!TributeRoomKeys.isKey(key) || Files.exists(file)) continue;
             try {
                 Files.move(waiting, file);
             } catch (IOException e) {
                 LOGGER.warn("[DungeonTrain] tribute visit: could not bring {} back: {}", waiting, e.toString());
             }
         }
-    }
-
-    private Path waitingFile(UUID player, String key) {
-        return dir().resolve(player + "." + key + WAITING);
     }
 
     /** Keep the record, but never put it back. */
@@ -211,7 +269,7 @@ public final class TributeVisitRecordStore {
     public Set<String> crashedLevelIds() {
         Set<String> out = new HashSet<>();
         for (Path file : list()) {
-            if (!name(file).endsWith(SUFFIX) && !name(file).endsWith(RESTORED)) continue;
+            if (!holdsVisit(file)) continue;
             readFile(file).map(r -> r.visit().levelId()).filter(id -> !id.isEmpty()).ifPresent(out::add);
         }
         return out;
@@ -232,11 +290,34 @@ public final class TributeVisitRecordStore {
     }
 
     private static Optional<TributeVisitRecord> readFile(Path file) {
+        return lookAt(file).found();
+    }
+
+    /** {@code file} as it reads; one that is out of reach is tried a few times. */
+    private static Look lookAt(Path file) {
+        for (int tries = 0; ; tries++) {
+            try {
+                TributeVisitRecord record = TributeVisitRecord.decode(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()));
+                return record == null ? Look.DAMAGED : new Look(State.FOUND, record);
+            } catch (NoSuchFileException e) {
+                return Look.NONE;
+            } catch (IOException | RuntimeException e) {
+                boolean outOfReach = TributeRoomStore.worthAnotherRead(e);
+                if (outOfReach && tries < READ_PAUSES_MS.length && pause(READ_PAUSES_MS[tries])) continue;
+                LOGGER.warn("[DungeonTrain] tribute visit: could not read {}: {}", file, e.toString());
+                return outOfReach ? Look.OUT_OF_REACH : Look.DAMAGED;
+            }
+        }
+    }
+
+    /** False when interrupted: there is no more time to wait. */
+    private static boolean pause(long ms) {
         try {
-            return Optional.ofNullable(TributeVisitRecord.decode(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap())));
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warn("[DungeonTrain] tribute visit: could not read {}: {}", file, e.toString());
-            return Optional.empty();
+            Thread.sleep(ms);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
