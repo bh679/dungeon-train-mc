@@ -1,9 +1,6 @@
 package games.brennan.dungeontrain.client;
 
 import com.mojang.logging.LogUtils;
-import com.seibel.distanthorizons.api.DhApi;
-import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfig;
-import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfigValue;
 import games.brennan.dungeontrain.worldgen.LodGenerationHold;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -21,9 +18,9 @@ import org.slf4j.Logger;
  * through DH's API, and clears that override the moment the game resumes or the world is left.</p>
  *
  * <p><b>Nothing persists.</b> An API value overrides DH's setting in memory only; DH's config file is
- * never written, so a crash mid-pause cannot leave a player's distant generation off. DT only ever
- * clears an override it set itself, and never touches one another mod already holds or a setting the
- * player has switched off. DH stops and restarts its own generation queue on the change, so no
+ * never written, so a crash mid-pause cannot leave a player's distant generation off. The override itself
+ * is shared with the performance setting through {@link DistantHorizonsGenerationOverride}, which never
+ * touches one another mod already holds or a setting the player has switched off. DH stops and restarts its own generation queue on the change, so no
  * half-decorated LOD chunk is left behind.</p>
  *
  * <p><b>Loading.</b> Like {@link DistantHorizonsSuppression}, this names DH types and is reached
@@ -36,8 +33,6 @@ public final class DistantHorizonsPauseHold {
 
     /** When the current pause began, or -1 while the game runs. Client thread only. */
     private static long pausedSinceMillis = -1L;
-    /** Whether DT currently owns DH's API override. Client thread only. */
-    private static boolean ownsOverride;
     /** Set after the first DH failure — stop trying for the rest of the session. */
     private static boolean broken;
 
@@ -61,7 +56,7 @@ public final class DistantHorizonsPauseHold {
             return;
         }
         if (pausedSinceMillis < 0) pausedSinceMillis = now;
-        if (!ownsOverride && LodGenerationHold.shouldHold(pausedSinceMillis, now)) {
+        if (!holding() && LodGenerationHold.shouldHold(pausedSinceMillis, now)) {
             hold(now);
         }
     }
@@ -71,35 +66,35 @@ public final class DistantHorizonsPauseHold {
         release(System.currentTimeMillis());
     }
 
+    /** Whether the pause is one of the reasons DH's building is off right now. */
+    private static boolean holding() {
+        return DistantHorizonsGenerationOverride.holds(DistantHorizonsGenerationOverride.Reason.PAUSE);
+    }
+
     private static void hold(long now) {
         try {
-            IDhApiConfigValue<Boolean> setting = distantGenerationSetting();
-            // Not initialised yet, or nothing to hold: another mod owns the override, or the
-            // player has distant generation off. Re-checked next tick while still paused.
-            if (setting == null || setting.getApiValue() != null || !Boolean.TRUE.equals(setting.getValue())) {
-                return;
+            // NOT_READY and NOT_OURS (another mod owns the override, or the player has distant
+            // generation off) are re-checked next tick while still paused.
+            switch (DistantHorizonsGenerationOverride.request(DistantHorizonsGenerationOverride.Reason.PAUSE)) {
+                case HELD -> {
+                    LodGenerationHold.markHolding(now);
+                    LOGGER.info("[DungeonTrain] Game paused for {}s — holding Distant Horizons LOD generation until it resumes",
+                            LodGenerationHold.GRACE_MILLIS / 1000L);
+                }
+                case REFUSED -> fail("Distant Horizons refused the world-generation override");
+                case NOT_READY, NOT_OURS -> { }
             }
-            if (!setting.setValue(false)) {
-                fail("Distant Horizons refused the world-generation override");
-                return;
-            }
-            ownsOverride = true;
-            LodGenerationHold.markHolding(now);
-            LOGGER.info("[DungeonTrain] Game paused for {}s — holding Distant Horizons LOD generation until it resumes",
-                    LodGenerationHold.GRACE_MILLIS / 1000L);
         } catch (Throwable t) {
             fail(t.toString());
         }
     }
 
     private static void release(long now) {
-        if (!ownsOverride) return;
+        if (!holding()) return;
         long heldSeconds = LodGenerationHold.holdingSeconds(now);
-        ownsOverride = false;
         LodGenerationHold.markIdle();
         try {
-            IDhApiConfigValue<Boolean> setting = distantGenerationSetting();
-            if (setting != null) setting.clearValue();
+            DistantHorizonsGenerationOverride.release(DistantHorizonsGenerationOverride.Reason.PAUSE);
             LOGGER.info("[DungeonTrain] Game resumed — released Distant Horizons LOD generation after {}s held",
                     heldSeconds);
         } catch (Throwable t) {
@@ -107,14 +102,9 @@ public final class DistantHorizonsPauseHold {
         }
     }
 
-    private static IDhApiConfigValue<Boolean> distantGenerationSetting() {
-        IDhApiConfig configs = DhApi.Delayed.configs;
-        return configs == null ? null : configs.worldGenerator().enableDistantWorldGeneration();
-    }
-
     private static void fail(String reason) {
         broken = true;
-        ownsOverride = false;
+        DistantHorizonsGenerationOverride.abandon();
         LodGenerationHold.markUnavailable();
         LOGGER.warn("[DungeonTrain] Could not hold Distant Horizons LOD generation while paused; "
                 + "it will keep generating behind the pause menu: {}", reason);

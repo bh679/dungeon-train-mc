@@ -118,6 +118,10 @@ public final class SystemSpecCollector {
             if (mc != null) {
                 lines.add("FPS (at report time): " + mc.getFps());
             }
+            String dhPerformance = games.brennan.dungeontrain.client.dhperf.DhPerformanceStatus.line();
+            if (!dhPerformance.isEmpty()) {
+                lines.add("Distant Horizons performance: " + dhPerformance);
+            }
         } catch (Throwable ignored) {
             // best-effort
         }

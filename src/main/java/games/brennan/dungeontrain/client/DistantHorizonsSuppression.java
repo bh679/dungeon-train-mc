@@ -83,6 +83,18 @@ public final class DistantHorizonsSuppression {
     }
 
     /**
+     * Whether DH is being kept from drawing where the camera is right now. For code that measures
+     * what DH costs: a frame in here says nothing about it.
+     */
+    public static boolean hidingNow() {
+        try {
+            return hideThisFrame();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
      * Whether DH should skip this frame. Falls back to the config defaults before the client config
      * has loaded, and to "draw" when there is no camera yet.
      */

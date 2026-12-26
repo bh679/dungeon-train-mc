@@ -261,12 +261,13 @@ final class ClientOptionsTabTest {
     void allConditions_surfaceEveryRow() {
         List<ClientOptionsTab.Row> rows = new ArrayList<>();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
-            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
+            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true, true));
         }
 
-        // 98 rows (section titles and the perks-only Perk effects, Sky edge, Star layout and Faster sky included), five (the Live Feed's frame-rate costs) listed on
+        // 99 rows (section titles, the perks-only Perk effects, Sky edge, Star layout and Faster sky, and the
+        // Distant Horizons row included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(116, rows.size());
+        assertEquals(117, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -570,6 +571,23 @@ final class ClientOptionsTabTest {
             int wm = rows.indexOf(ClientOptionsTab.Row.WEAPON_MASTER_KEY);
             assertTrue(wm >= 0);
             assertEquals(ClientOptionsTab.Row.RAGDOLL_KEY, rows.get(wm + 1));
+        }
+    }
+
+    /** The Distant Horizons row shows only with the mod installed, and sits right over the tips. */
+    @Test
+    void distantHorizonsRowNeedsTheMod() {
+        assertFalse(ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, true, false, true, false, false)
+                .contains(ClientOptionsTab.Row.DH_PERFORMANCE));
+        List<ClientOptionsTab.Row> rows =
+                ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, true, false, true, false, true);
+        int at = rows.indexOf(ClientOptionsTab.Row.DH_PERFORMANCE);
+        assertTrue(at >= 0);
+        assertEquals(ClientOptionsTab.Row.PERFORMANCE_TIPS, rows.get(at + 1));
+        for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+            if (tab == ClientOptionsTab.PERFORMANCE) continue;
+            assertFalse(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true, true)
+                    .contains(ClientOptionsTab.Row.DH_PERFORMANCE), tab.name());
         }
     }
 }

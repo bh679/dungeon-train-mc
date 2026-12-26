@@ -353,6 +353,11 @@ public enum ClientOptionsTab {
          */
         FASTER_SKY("gui.dungeontrain.options.faster_sky"),
         /**
+         * AUTO / ON / OFF: whether Dungeon Train lowers Distant Horizons when the game runs slow
+         * ({@code client.dhperf.DhPerformanceController}). Only with Distant Horizons installed.
+         */
+        DH_PERFORMANCE("gui.dungeontrain.options.dh_performance"),
+        /**
          * Stands for the whole tip list: the screen expands it into an intro line plus one row per
          * {@link games.brennan.dungeontrain.client.bugresponse.LagTips} tip that applies right now.
          * The tips are decided per setup at build time, so they cannot be enum rows of their own.
@@ -458,6 +463,13 @@ public enum ClientOptionsTab {
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable, boolean devBuild, boolean perksOn,
                                     boolean creative) {
+        return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, perksOn, creative, false);
+    }
+
+    /** {@code distantHorizons}: Distant Horizons is installed, which brings Performance's row for it. */
+    public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
+                                    boolean trainSettingsWritable, boolean devBuild, boolean perksOn,
+                                    boolean creative, boolean distantHorizons) {
         List<Row> rows = new ArrayList<>();
         switch (tab) {
             case GENERAL -> {
@@ -651,6 +663,11 @@ public enum ClientOptionsTab {
                 }
                 if (perksOn) {
                     rows.add(Row.FASTER_SKY);
+                }
+                // Conditional like the two above, and last of them: right over the tips, whose first
+                // line is about Distant Horizons whenever it is installed.
+                if (distantHorizons) {
+                    rows.add(Row.DH_PERFORMANCE);
                 }
                 rows.add(Row.PERFORMANCE_TIPS);
             }

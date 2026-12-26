@@ -37,6 +37,7 @@ import games.brennan.dungeontrain.client.sound.TrainVolumeOption;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
 import games.brennan.dungeonperks.client.enginestar.StarLayoutPreviewWidget;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.client.dhperf.DhPerformanceMode;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import games.brennan.dungeontrain.config.TributeWebhookClientConfig;
 import games.brennan.dungeontrain.config.ContentMode;
@@ -209,7 +210,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
             List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
                     trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeonperks.perks.PerksGate.isOnClient(),
-                    creative);
+                    creative, GraphicsCapabilities.distantHorizonsActive());
             // No FFmpeg, no stream: its button leads the Stream tab until it is installed.
             if (tab == ClientOptionsTab.STREAM && FfmpegSetupButton.needed()) rows = ClientOptionsTab.ffmpegFirst(rows);
             this.tabs.add(new OptionsTab(tab, rows));
@@ -1363,6 +1364,15 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case FASTER_SKY -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isFasterSky(),
                     ClientDisplayConfig::setFasterSky), key + ".tip");
 
+            // AUTO / ON / OFF: lower Distant Horizons when the game runs slow. Picking a value takes
+            // effect on the next client tick (DhPerformanceController).
+            case DH_PERFORMANCE -> Setting.of(CycleButton.<DhPerformanceMode>builder(DungeonTrainClientOptionsScreen::dhPerformanceLabel)
+                    .withValues(List.of(DhPerformanceMode.values()))
+                    .withInitialValue(ClientDisplayConfig.getDistantHorizonsPerformance())
+                    .displayOnlyValue()
+                    .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                            (btn, mode) -> ClientDisplayConfig.setDistantHorizonsPerformance(mode)), key + ".tip");
+
             // One Perks effect, one per perk, or one per perk until there are 4: this client's view only,
             // shown from the next frame.
             case PERK_EFFECTS -> Setting.of(
@@ -1656,6 +1666,14 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     }
 
     /** What the Train Crawl control shows: the game's own ON and OFF, and DT's FIXED. */
+    private static Component dhPerformanceLabel(DhPerformanceMode mode) {
+        return switch (mode) {
+            case AUTO -> Component.translatable("gui.dungeontrain.options.snapshot_max_res.auto");
+            case ON -> CommonComponents.OPTION_ON;
+            case OFF -> CommonComponents.OPTION_OFF;
+        };
+    }
+
     private static Component trainCrawlLabel(TrainCrawlMode mode) {
         return switch (mode) {
             case ON -> CommonComponents.OPTION_ON;
