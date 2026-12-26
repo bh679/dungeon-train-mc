@@ -4567,6 +4567,8 @@
   "dungeontrain.leaderboard.live_stream_time.header": "Wer hat das Live-Auge am längsten getragen?",
   "dungeontrain.leaderboard.live_view_time.header": "Wer hat am längsten Streams im Fernseher geschaut?",
   "dungeontrain.leaderboard.live_gifts.header": "Wer hat das Live-Auge am häufigsten weitergegeben?",
+  "dungeontrain.leaderboard.respects_received.header": "Wessen Tod wurde am häufigsten die letzte Ehre erwiesen?",
+  "dungeontrain.leaderboard.respects_paid.header": "Wer hat den Toten am häufigsten die letzte Ehre erwiesen?",
   "dungeontrain.leaderboard.builds_approved.header": "Wessen Bauten haben es auf die meisten Züge geschafft?",
   "dungeontrain.leaderboard.templates_built.header": "Wessen Bauten fahren mit jedem Zug mit?",
   "dungeontrain.leaderboard.books_praised.header": "Wessen Bücher liebt der Zug am meisten?",

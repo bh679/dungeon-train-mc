@@ -4567,6 +4567,8 @@
   "dungeontrain.leaderboard.live_stream_time.header": "Wie heeft het Live-oog het langst gedragen?",
   "dungeontrain.leaderboard.live_view_time.header": "Wie heeft het langst naar streams op tv gekeken?",
   "dungeontrain.leaderboard.live_gifts.header": "Wie heeft het Live-oog het vaakst doorgegeven?",
+  "dungeontrain.leaderboard.respects_received.header": "Wiens dood kreeg de meeste eerbetuigingen?",
+  "dungeontrain.leaderboard.respects_paid.header": "Wie heeft de doden het vaakst de laatste eer bewezen?",
   "dungeontrain.leaderboard.builds_approved.header": "Wiens bouwsels hebben de meeste treinen gehaald?",
   "dungeontrain.leaderboard.templates_built.header": "Wiens bouwwerken reizen met elke trein mee?",
   "dungeontrain.leaderboard.books_praised.header": "Van wie houdt de trein het meest, qua boeken?",

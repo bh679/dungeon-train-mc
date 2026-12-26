@@ -4507,6 +4507,8 @@
   "dungeontrain.leaderboard.live_stream_time.header": "Sino ang pinakamatagal na nagsuot ng Live Eye?",
   "dungeontrain.leaderboard.live_view_time.header": "Sino ang pinakamatagal na nanood ng stream sa TV?",
   "dungeontrain.leaderboard.live_gifts.header": "Sino ang pinakamadalas nagpasa ng Live Eye?",
+  "dungeontrain.leaderboard.respects_received.header": "Kaninong pagkamatay ang pinakamaraming nakiramay?",
+  "dungeontrain.leaderboard.respects_paid.header": "Sino ang pinakamadalas makiramay sa mga namatay?",
   "dungeontrain.leaderboard.builds_approved.header": "Kaninong mga gawa ang pinakamaraming nakasakay sa tren?",
   "dungeontrain.leaderboard.templates_built.header": "Kaninong mga gawa ang sumasakay sa bawat tren?",
   "dungeontrain.leaderboard.books_praised.header": "Kaninong mga aklat ang pinakamahal ng tren?",

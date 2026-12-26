@@ -4567,6 +4567,8 @@
   "dungeontrain.leaderboard.live_stream_time.header": "Qui a porté l'Œil en direct le plus longtemps ?",
   "dungeontrain.leaderboard.live_view_time.header": "Qui a regardé des diffusions à la télé le plus longtemps ?",
   "dungeontrain.leaderboard.live_gifts.header": "Qui a offert l'Œil en direct le plus souvent ?",
+  "dungeontrain.leaderboard.respects_received.header": "Quelle mort a reçu le plus d'hommages ?",
+  "dungeontrain.leaderboard.respects_paid.header": "Qui a le plus souvent présenté ses respects aux morts ?",
   "dungeontrain.leaderboard.builds_approved.header": "Les constructions de qui sont montées à bord du plus de trains ?",
   "dungeontrain.leaderboard.templates_built.header": "À qui sont les constructions qui voyagent à bord de chaque train ?",
   "dungeontrain.leaderboard.books_praised.header": "Qui a écrit les livres que le train préfère ?",

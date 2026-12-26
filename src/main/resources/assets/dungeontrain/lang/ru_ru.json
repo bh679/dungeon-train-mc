@@ -4632,6 +4632,8 @@
   "dungeontrain.leaderboard.live_stream_time.header": "Кто дольше всех носил Live Eye?",
   "dungeontrain.leaderboard.live_view_time.header": "Кто дольше всех смотрел трансляции по телевизору?",
   "dungeontrain.leaderboard.live_gifts.header": "Кто чаще всех передавал Live Eye?",
+  "dungeontrain.leaderboard.respects_received.header": "Чью гибель почтили больше всего раз?",
+  "dungeontrain.leaderboard.respects_paid.header": "Кто чаще всех отдавал последние почести погибшим?",
   "dungeontrain.leaderboard.builds_approved.header": "Чьи постройки больше всех появляются на поездах?",
   "dungeontrain.leaderboard.templates_built.header": "Чьи постройки едут в каждом поезде?",
   "dungeontrain.leaderboard.books_praised.header": "Чьи книги поезд любит больше всего?",
