@@ -1,11 +1,13 @@
 package games.brennan.dungeontrain.world;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.RepoPaths;
+import games.brennan.dungeontrain.narrative.DeathNoteSigning;
 import games.brennan.dungeontrain.narrative.NoteKind;
 import games.brennan.dungeontrain.world.PendingDeathNotes.PendingDeathNote;
 import java.io.IOException;
@@ -15,18 +17,14 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
+import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Guards the "one note per target per life" rule — {@link PendingDeathNotes#isDuplicate}.
+ * Guards the "one note per life, Love or Death" rule: {@link PendingDeathNotes#hasNoteBy}.
  *
- * <p>Signing two Death Notes naming the same player used to record two pending notes, so the
- * author's death armed two relay curses and two echoes hunted one target. The pending list is
- * drained on the author's death, so "already in the list" is exactly "already noted this life",
- * which is the rule tested here.</p>
- *
- * <p>Tests the pure predicate rather than the {@link PendingDeathNotes} instance so no
- * {@code ServerLevel} / saved-data storage is needed.</p>
+ * <p>The pending list is drained on the author's death, so "has a note in the list" is exactly
+ * "has already written one this life".</p>
  */
 class PendingDeathNoteDuplicateTest {
 
@@ -37,55 +35,40 @@ class PendingDeathNoteDuplicateTest {
         return new PendingDeathNote(author, "Author", target, "", kind, java.util.List.of());
     }
 
+    /** Whatever the first note was, it is the life's only one: kind and target play no part. */
     @Test
-    void sameAuthorSameTargetSameKindIsADuplicate() {
-        List<PendingDeathNote> notes = List.of(note(AUTHOR, "Steve", NoteKind.DEATH));
-        assertTrue(PendingDeathNotes.isDuplicate(notes, AUTHOR, "Steve", NoteKind.DEATH));
-    }
-
-    /** Names are matched the way the relay matches them — case-insensitively. */
-    @Test
-    void targetNameMatchIgnoresCase() {
-        List<PendingDeathNote> notes = List.of(note(AUTHOR, "Steve", NoteKind.DEATH));
-        assertTrue(PendingDeathNotes.isDuplicate(notes, AUTHOR, "sTeVe", NoteKind.DEATH));
+    void aNoteOfEitherKindUsesUpTheLife() {
+        for (NoteKind kind : NoteKind.values()) {
+            assertTrue(PendingDeathNotes.hasNoteBy(List.of(note(AUTHOR, "Steve", kind)), AUTHOR));
+        }
     }
 
     @Test
-    void aDifferentTargetIsNotADuplicate() {
+    void anotherAuthorsNoteDoesNotCount() {
         List<PendingDeathNote> notes = List.of(note(AUTHOR, "Steve", NoteKind.DEATH));
-        assertFalse(PendingDeathNotes.isDuplicate(notes, AUTHOR, "Alex", NoteKind.DEATH));
+        assertFalse(PendingDeathNotes.hasNoteBy(notes, OTHER_AUTHOR));
     }
 
-    /**
-     * A Death Note and a Love Note may both name one player in a single life: they are opposite
-     * stories about the same person, not a repeat of one.
-     */
+    /** Dying drains the author's notes, so the next life may write one again. */
     @Test
-    void theOtherKindOnTheSameTargetIsNotADuplicate() {
-        List<PendingDeathNote> notes = List.of(note(AUTHOR, "Steve", NoteKind.DEATH));
-        assertFalse(PendingDeathNotes.isDuplicate(notes, AUTHOR, "Steve", NoteKind.LOVE));
-    }
+    void deathFreesTheNextLifeToWriteAgain() {
+        PendingDeathNotes store = PendingDeathNotes.load(new CompoundTag());
+        assertFalse(store.hasPendingBy(AUTHOR));
+        store.add(note(AUTHOR, "Steve", NoteKind.LOVE));
+        store.add(note(OTHER_AUTHOR, "Steve", NoteKind.DEATH));
+        assertTrue(store.hasPendingBy(AUTHOR));
 
-    /** Two players may each note the same target — the rule is per author, not per target. */
-    @Test
-    void anotherAuthorNamingTheSameTargetIsNotADuplicate() {
-        List<PendingDeathNote> notes = List.of(note(AUTHOR, "Steve", NoteKind.DEATH));
-        assertFalse(PendingDeathNotes.isDuplicate(notes, OTHER_AUTHOR, "Steve", NoteKind.DEATH));
+        assertEquals(1, store.takeForAuthor(AUTHOR).size());
+
+        assertFalse(store.hasPendingBy(AUTHOR));
+        assertTrue(store.hasPendingBy(OTHER_AUTHOR));
     }
 
     @Test
-    void anEmptyListNeverMatches() {
-        assertFalse(PendingDeathNotes.isDuplicate(List.of(), AUTHOR, "Steve", NoteKind.DEATH));
-    }
-
-    /** A blank or absent target is the "finds no name" path, handled before this check. */
-    @Test
-    void blankAndNullInputsNeverMatch() {
-        List<PendingDeathNote> notes = List.of(note(AUTHOR, "Steve", NoteKind.DEATH));
-        assertFalse(PendingDeathNotes.isDuplicate(notes, AUTHOR, "  ", NoteKind.DEATH));
-        assertFalse(PendingDeathNotes.isDuplicate(notes, AUTHOR, null, NoteKind.DEATH));
-        assertFalse(PendingDeathNotes.isDuplicate(notes, null, "Steve", NoteKind.DEATH));
-        assertFalse(PendingDeathNotes.isDuplicate(null, AUTHOR, "Steve", NoteKind.DEATH));
+    void emptyAndNullInputsNeverMatch() {
+        assertFalse(PendingDeathNotes.hasNoteBy(List.of(), AUTHOR));
+        assertFalse(PendingDeathNotes.hasNoteBy(null, AUTHOR));
+        assertFalse(PendingDeathNotes.hasNoteBy(List.of(note(AUTHOR, "Steve", NoteKind.DEATH)), null));
     }
 
     /**
@@ -93,18 +76,14 @@ class PendingDeathNoteDuplicateTest {
      * {@code check-provenance.py} does not validate (it is the reference the others align against).
      */
     @Test
-    void everyLocaleShipsTheAlreadyNotedLines() throws IOException {
+    void everyLocaleShipsTheAlreadyWrittenLine() throws IOException {
         Path langDir = RepoPaths.langFile("en_us").getParent();
         try (Stream<Path> files = Files.list(langDir)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 JsonObject lang = JsonParser
                     .parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-                for (NoteKind kind : NoteKind.values()) {
-                    String key = "chat.dungeontrain." + kind.englishTitle() + ".already";
-                    assertTrue(lang.has(key), file.getFileName() + " is missing " + key);
-                    assertTrue(lang.get(key).getAsString().contains("%s"),
-                        file.getFileName() + " → " + key + " must name the target with %s");
-                }
+                String key = DeathNoteSigning.ALREADY_WRITTEN_KEY;
+                assertTrue(lang.has(key), file.getFileName() + " is missing " + key);
             }
         }
     }
