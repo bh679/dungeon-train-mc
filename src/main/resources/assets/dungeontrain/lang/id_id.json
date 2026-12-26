@@ -4053,7 +4053,7 @@
   "gui.dungeontrain.options.stream_save_bandwidth.tip": "Mengompres stream-mu lebih kuat di komputermu sendiri: unggahan sekitar setengahnya dengan gambar serupa, tetapi mengurangi frame rate. Berlaku mulai stream berikutnya.",
   "gui.dungeontrain.options.stream_steady_upload": "Unggahan stream stabil",
   "gui.dungeontrain.options.stream_steady_upload.hint": "Diminta Kick, unggahan lebih besar",
-  "gui.dungeontrain.options.stream_steady_upload.tip": "Mengirim stream-mu dengan laju yang selalu sama, bahkan saat gambar diam, karena Kick memintanya. Jika mati, unggahan lebih sedikit saat gambar diam dan sedikit lebih ringan bagi prosesor. Berlaku mulai stream berikutnya.",
+  "gui.dungeontrain.options.stream_steady_upload.tip": "Mengirim stream-mu dengan laju yang selalu sama, bahkan saat gambar diam, karena Kick memintanya. Hanya selama stream-mu dikirim ke Kick. Jika mati, unggahan lebih sedikit saat gambar diam dan sedikit lebih ringan bagi prosesor. Berlaku mulai stream berikutnya.",
   "gui.dungeontrain.options.stream_preview": "Pratinjau",
   "gui.dungeontrain.options.stream_preview.hint": "Tempat gambar stream-mu muncul",
   "gui.dungeontrain.options.stream_preview.tip": "Gambar langsung dari apa yang dilihat penonton. Klik HUD, chat, nama, atau feed yang disematkan di situ untuk mengubahnya bagi penonton. Disematkan di bawah tetap terlihat saat baris digulir; Di bawah daftar dan Di atas daftar menaruhnya di dalam daftar; Mati menyembunyikannya dan menghemat sedikit frame rate.",

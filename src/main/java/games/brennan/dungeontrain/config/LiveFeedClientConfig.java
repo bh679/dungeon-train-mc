@@ -167,7 +167,7 @@ public final class LiveFeedClientConfig {
             .comment("Compress the stream harder on your own computer: a slower x264 preset at about half of bitrateKbps, for roughly the same picture with less upload. Costs CPU and so frame rate. Off by default; takes effect from your next stream.")
             .define("saveBandwidth", false);
         CONSTANT_BITRATE = b
-            .comment("Send the stream at a constant bitrate, even while the picture is still, as Kick asks. Off = a still picture uses less upload, and encoding costs a little less CPU. On by default; takes effect from your next stream.")
+            .comment("Send the stream at a constant bitrate, even while the picture is still, as Kick asks. Only for a stream that goes to Kick. Off = a still picture uses less upload, and encoding costs a little less CPU. On by default; takes effect from your next stream.")
             .define("constantBitrate", true);
         STREAM_PREVIEW_PLACEMENT = b
             .comment("Where the Options Stream tab shows its 'What viewers see' preview: PINNED_BELOW (fixed under the rows, which scroll), UNDER_LIST or ABOVE_LIST (inside the list, scrolling with it), or OFF (no preview, and no frame copies for it).")

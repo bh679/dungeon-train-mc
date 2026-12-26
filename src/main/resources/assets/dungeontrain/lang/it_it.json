@@ -4113,7 +4113,7 @@
   "gui.dungeontrain.options.stream_save_bandwidth.tip": "Comprime di più la tua diretta sul tuo computer: circa metà dell'upload per un'immagine simile, ma costa frame rate. Vale dalla tua prossima diretta.",
   "gui.dungeontrain.options.stream_steady_upload": "Upload della diretta costante",
   "gui.dungeontrain.options.stream_steady_upload.hint": "Lo chiede Kick, usa più upload",
-  "gui.dungeontrain.options.stream_steady_upload.tip": "Invia la tua diretta sempre alla stessa velocità, anche con l'immagine ferma, perché Kick lo chiede. Se disattivato, usa meno upload con l'immagine ferma e un po' meno processore. Vale dalla tua prossima diretta.",
+  "gui.dungeontrain.options.stream_steady_upload.tip": "Invia la tua diretta sempre alla stessa velocità, anche con l'immagine ferma, perché Kick lo chiede. Solo mentre la tua diretta va su Kick. Se disattivato, usa meno upload con l'immagine ferma e un po' meno processore. Vale dalla tua prossima diretta.",
   "gui.dungeontrain.options.stream_preview": "Anteprima",
   "gui.dungeontrain.options.stream_preview.hint": "Dove va l'immagine del tuo stream",
   "gui.dungeontrain.options.stream_preview.tip": "Un'immagine dal vivo di ciò che vedono gli spettatori. Clicca su HUD, chat, nome o feed fissato per cambiarli per loro. Fissata in basso resta visibile mentre le righe scorrono; Sotto l'elenco e Sopra l'elenco la mettono nell'elenco; Disattivata la nasconde e risparmia un po' di FPS.",

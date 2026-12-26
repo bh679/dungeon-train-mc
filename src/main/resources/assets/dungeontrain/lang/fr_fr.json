@@ -4113,7 +4113,7 @@
   "gui.dungeontrain.options.stream_save_bandwidth.tip": "Compresse davantage ton stream sur ton propre ordinateur : environ moitié moins d'envoi pour une image similaire, mais cela coûte des images par seconde. S'applique à partir de ton prochain stream.",
   "gui.dungeontrain.options.stream_steady_upload": "Envoi du stream constant",
   "gui.dungeontrain.options.stream_steady_upload.hint": "Demandé par Kick, plus d'envoi",
-  "gui.dungeontrain.options.stream_steady_upload.tip": "Envoie ton stream toujours au même débit, même quand l'image est fixe, car Kick le demande. Désactivé, il utilise moins d'envoi quand l'image est fixe et un peu moins de processeur. S'applique à partir de ton prochain stream.",
+  "gui.dungeontrain.options.stream_steady_upload.tip": "Envoie ton stream toujours au même débit, même quand l'image est fixe, car Kick le demande. Seulement quand ton stream va sur Kick. Désactivé, il utilise moins d'envoi quand l'image est fixe et un peu moins de processeur. S'applique à partir de ton prochain stream.",
   "gui.dungeontrain.options.stream_preview": "Aperçu",
   "gui.dungeontrain.options.stream_preview.hint": "Où va l'image de ton stream",
   "gui.dungeontrain.options.stream_preview.tip": "Une image en direct de ce que voient les spectateurs. Clique sur le HUD, le chat, le nom ou le flux épinglé pour les changer pour eux. Épinglé en bas reste visible pendant que les lignes défilent ; Sous la liste et Au-dessus de la liste le placent dans la liste ; Désactivé le masque et économise un peu de FPS.",
