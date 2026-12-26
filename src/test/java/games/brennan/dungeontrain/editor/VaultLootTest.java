@@ -344,11 +344,32 @@ final class VaultLootTest {
     @DisplayName("the green vault keeps the heavy core and mace at their per-opening odds, and the spawn eggs at their weights")
     void greenVaultRaritiesKeepTheirOdds() {
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
-        assertEquals(9897, green.totalWeight()); // 2026-12-03 editor passes: key and three shulkers added, books 20% per vault, weights retuned with the Best tier; carrot, crossbow, golden backpack, random totem and flow banner back at half weight; plus 400 for the Zombification and Morphing potions (200 each, 2026-12-04)
+        assertEquals(9957, green.totalWeight()); // 2026-12-26: plus 60 for the Riding Trader egg; 2026-12-03 editor passes: key and three shulkers added, books 20% per vault, weights retuned with the Best tier; carrot, crossbow, golden backpack, random totem and flow banner back at half weight; plus 400 for the Zombification and Morphing potions (200 each, 2026-12-04)
         assertEquals(10, entry(green, "minecraft", "heavy_core").weight());
         assertEquals(5, entry(green, "minecraft", "mace").weight());
-        assertEquals(22, green.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))
-            .mapToInt(ContainerContentsEntry::weight).sum());
+        assertEquals(22, otherEggWeight(green));
+    }
+
+    @Test
+    @DisplayName("about one green vault in twenty gives the Riding Trader egg, both tiers counted")
+    void greenVaultRidingTraderEggOdds() {
+        ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
+        double missMain = 1 - eggShare(green);
+        // The main tier drops three to five items; the Best tier drops one.
+        double missAllMain = (Math.pow(missMain, 3) + Math.pow(missMain, 4) + Math.pow(missMain, 5)) / 3;
+        assertEquals(0.05, 1 - missAllMain * (1 - eggShare(green.best())), 0.001);
+    }
+
+    /** The chance one drop from {@code pool} is the Riding Trader egg. */
+    private static double eggShare(ContainerContentsPool pool) {
+        return entry(pool, "dungeontrain", "riding_trader_spawn_egg").weight() / (double) pool.totalWeight();
+    }
+
+    /** The weight of every spawn egg in {@code pool} but the Riding Trader's. */
+    private static int otherEggWeight(ContainerContentsPool pool) {
+        return pool.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))
+            .filter(e -> !e.itemId().getPath().equals("riding_trader_spawn_egg"))
+            .mapToInt(ContainerContentsEntry::weight).sum();
     }
 
     @Test
@@ -536,5 +557,25 @@ final class VaultLootTest {
         assertEquals(0.5, emeraldShare(ItemStack.EMPTY), 0.05);
         assertEquals(10.0 / 11.0, emeraldShare(new ItemStack(Items.EMERALD)), 0.03);
         assertEquals(1.0 / 11.0, emeraldShare(new ItemStack(Items.DIAMOND)), 0.03);
+    }
+
+    @Test
+    @DisplayName("a reward keeps at most two keys, across separate drops, and every other item in order")
+    void rewardKeyLimit() {
+        List<ItemStack> reward = List.of(new ItemStack(Items.TRIAL_KEY, 1), new ItemStack(Items.DIAMOND, 5),
+            new ItemStack(Items.TRIAL_KEY, 2), new ItemStack(Items.EMERALD), new ItemStack(Items.TRIAL_KEY, 2));
+        List<ItemStack> limited = VaultLoot.limitItem(reward, Items.TRIAL_KEY, VaultLoot.GREEN_KEY_LIMIT);
+        assertEquals(List.of(Items.TRIAL_KEY, Items.DIAMOND, Items.TRIAL_KEY, Items.EMERALD),
+            limited.stream().map(ItemStack::getItem).toList());
+        assertEquals(List.of(1, 5, 1, 1), limited.stream().map(ItemStack::getCount).toList());
+        assertEquals(2, reward.get(2).getCount()); // the rolled stacks are left alone
+    }
+
+    @Test
+    @DisplayName("a reward with two keys or fewer is unchanged by the key limit")
+    void rewardKeyLimitLeavesTwoAlone() {
+        List<ItemStack> limited = VaultLoot.limitItem(
+            List.of(new ItemStack(Items.TRIAL_KEY, 2), new ItemStack(Items.DIAMOND)), Items.TRIAL_KEY, 2);
+        assertEquals(List.of(2, 1), limited.stream().map(ItemStack::getCount).toList());
     }
 }
