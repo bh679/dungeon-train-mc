@@ -1,9 +1,12 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import games.brennan.dungeontrain.event.PortalCarriageEvents;
 import games.brennan.dungeontrain.portal.PortalCarriageBuilder;
 import games.brennan.dungeontrain.portal.PortalCarriageLayout;
 import games.brennan.dungeontrain.portal.PortalStructure;
+import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.train.CarriageDims;
+import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceKey;
@@ -147,6 +150,33 @@ public final class TributeRoomRegistry {
             if (s.dimension().equals(dimension) && s.room().isInside(pos)) return s;
         }
         return null;
+    }
+
+    /**
+     * The tribute room standing straight below {@code pos}, or null: the one whose air {@code pos} is in, past
+     * the top of what is saved. Never through the bedrock over the basement (the world above is not the room's),
+     * nor inside another pair's room, stood in a lane above this one.
+     */
+    @Nullable
+    public static Standing below(ServerLevel level, BlockPos pos) {
+        if (STANDING.isEmpty()) return null;
+        int bedrock = PortalTwinSpace.basementOf(level).ceiling();
+        Standing nearest = null;
+        for (Standing s : STANDING.values()) {
+            if (!s.dimension().equals(level.dimension()) || !isOver(s.room(), pos, bedrock)) continue;
+            if (nearest == null || s.room().maxY() > nearest.room().maxY()) nearest = s;
+        }
+        if (nearest == null) return null;
+        Integer there = PortalCarriageEvents.portalRoomBodyPairKey(DungeonTrainWorldData.get(level).dims(),
+            pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        return there == null || there == nearest.pairKey() ? nearest : null;
+    }
+
+    /** Whether {@code pos} is over {@code room}, on the same side of the {@code bedrock} row. Pure. */
+    static boolean isOver(BoundingBox room, BlockPos pos, int bedrock) {
+        return pos.getY() > room.maxY() && (room.maxY() >= bedrock || pos.getY() < bedrock)
+            && pos.getX() >= room.minX() && pos.getX() <= room.maxX()
+            && pos.getZ() >= room.minZ() && pos.getZ() <= room.maxZ();
     }
 
     public static void clear() {

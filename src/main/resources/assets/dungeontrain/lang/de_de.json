@@ -7514,6 +7514,7 @@
   "chat.dungeontrain.tribute_room.view_only": "Jemandes Tributzimmer. Schau dich um, aber lass alles, wie du es vorgefunden hast.",
   "chat.dungeontrain.tribute_room.guest_block": "Nicht dein Zimmer. Blöcke, die du hier setzt, werden nicht gespeichert.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Dein Zimmer. Setz Blöcke, aber nur die, die du gesetzt hast, kannst du wieder abbauen.",
+  "chat.dungeontrain.tribute_room.room_ends": "Dein Tributzimmer endet hier. Alles jenseits davon wird nicht gespeichert.",
   "chat.dungeontrain.tribute_room.not_saved": "Dein Tributzimmer konnte nicht gespeichert werden. Das Spiel versucht es erneut, wenn du das nächste Mal beitrittst.",
   "chat.dungeontrain.tribute_room.banner": "Dieser Raum ist ein Tribut an und von %s",
   "gui.dungeontrain.broker.take_all": "Alle nehmen",
