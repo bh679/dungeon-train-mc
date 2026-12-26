@@ -182,7 +182,7 @@ public final class MobBuildGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (!(mob.level() instanceof ServerLevel)) return false;
+        if (!(mob.level() instanceof ServerLevel) || frame.gone()) return false;
         LivingEntity target = mob.getTarget();
         if (target == null || !target.isAlive() || target != trackedTarget) return false;
         if (pillarCell != null) return true;
@@ -227,7 +227,7 @@ public final class MobBuildGoal extends Goal {
     @Override
     public void tick() {
         LivingEntity target = mob.getTarget();
-        if (target == null || !(mob.level() instanceof ServerLevel level)) return;
+        if (target == null || frame.gone() || !(mob.level() instanceof ServerLevel level)) return;
         runTicks++;
         if (placeCooldown > 0) placeCooldown--;
         mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
@@ -269,7 +269,10 @@ public final class MobBuildGoal extends Goal {
         return nextStep(feetCell(), me, them, frame::solid, BlockPlacers.blocksLeft(mob) > 0);
     }
 
-    /** {@link ReachPolicy#next} for a mob that breaks nothing and never steps off a drop over {@link #MAX_DROP}. */
+    /**
+     * {@link ReachPolicy#next} for a mob that breaks nothing, stacks up beside a ledge it can't dig through, and
+     * never steps off a drop over {@link #MAX_DROP}.
+     */
     static ReachPolicy.Step nextStep(BlockPos feet, Vec3 me, Vec3 them, Predicate<BlockPos> solid,
                                      boolean hasBlocks) {
         ReachPolicy.Step step = ReachPolicy.next(feet, me.x, me.y, me.z, them.x, them.y, them.z, new ReachPolicy.Cells() {
@@ -284,7 +287,27 @@ public final class MobBuildGoal extends Goal {
             }
         }, hasBlocks, false);
         boolean longDrop = step.kind() == ReachPolicy.Kind.WALK && !hasFloorWithin(step.cell(), solid);
-        return longDrop ? new ReachPolicy.Step(ReachPolicy.Kind.STUCK, null) : step;
+        if (longDrop) return new ReachPolicy.Step(ReachPolicy.Kind.STUCK, null);
+        boolean atALedge = step.kind() == ReachPolicy.Kind.STUCK && hasBlocks && canTowerPast(feet, me, them, solid);
+        return atALedge ? new ReachPolicy.Step(ReachPolicy.Kind.PILLAR, null) : step;
+    }
+
+    /**
+     * The planner would dig through a ledge between the mob and a higher target. Whether stacking up beside it
+     * instead gets the mob over: its own column is open up to a height, no higher than the target, where the
+     * way forward is open too.
+     */
+    private static boolean canTowerPast(BlockPos feet, Vec3 me, Vec3 them, Predicate<BlockPos> solid) {
+        if (them.y - me.y < ReachPolicy.MELEE_RISE || me.y + ReachPolicy.JUMP_HEIGHT < feet.getY() + 1) return false;
+        double dx = them.x - me.x, dz = them.z - me.z;
+        Direction ahead = Direction.getNearest(Math.abs(dx) >= Math.abs(dz) ? dx : 0, 0,
+                Math.abs(dx) >= Math.abs(dz) ? 0 : dz);
+        for (BlockPos at = feet.above(); at.getY() <= them.y + FEET_PROBE; at = at.above()) {
+            if (solid.test(at.above())) return false;
+            BlockPos front = at.relative(ahead);
+            if (!solid.test(front) && !solid.test(front.above())) return true;
+        }
+        return false;
     }
 
     private static boolean hasFloorWithin(BlockPos cell, Predicate<BlockPos> solid) {

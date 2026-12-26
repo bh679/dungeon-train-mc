@@ -55,6 +55,31 @@ final class MobBuildGoalTest {
         assertEquals(Kind.STUCK, next(solid, 6.5, 1, true).kind());
     }
 
+    /** A wall of {@code height} blocks right in front, with the ledge running on behind it. */
+    private static Set<BlockPos> ledge(int height) {
+        Set<BlockPos> solid = floor(-3, 8);
+        for (int x = 1; x <= 8; x++) {
+            for (int y = 1; y <= height; y++) solid.add(new BlockPos(x, y, 0));
+        }
+        return solid;
+    }
+
+    @Test
+    @DisplayName("at the foot of a ledge with its target back from the edge, it towers up beside it")
+    void towersUpBesideALedge() {
+        assertEquals(Kind.PILLAR, next(ledge(4), 6.5, 5, true).kind());
+        assertEquals(Kind.STUCK, next(ledge(4), 6.5, 5, false).kind());
+    }
+
+    @Test
+    @DisplayName("no tower where a ceiling or a wall with no top keeps it from the ledge")
+    void noPointlessTower() {
+        Set<BlockPos> roofed = ledge(4);
+        roofed.add(new BlockPos(0, 4, 0));
+        assertEquals(Kind.STUCK, next(roofed, 6.5, 5, true).kind());
+        assertEquals(Kind.STUCK, next(ledge(12), 6.5, 5, true).kind());
+    }
+
     @Test
     @DisplayName("it steps down a short drop, never off a long one")
     void drops() {

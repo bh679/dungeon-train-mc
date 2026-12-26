@@ -37,13 +37,19 @@ record BuildFrame(ServerLevel level, SableManagedShip ship) {
                 new Vec3(box.maxX, box.minY, box.maxZ));
         for (Vec3 foot : feet) {
             for (ManagedShip ship : ships) {
-                if (!(ship instanceof SableManagedShip sable) || sable.subLevel() == null) continue;
+                if (!(ship instanceof SableManagedShip sable)) continue;
                 BuildFrame frame = new BuildFrame(level, sable);
+                if (frame.gone()) continue;
                 BlockPos cell = BlockPos.containing(frame.toFrame(foot));
                 if (!frame.state(cell).isAir() || !frame.state(cell.below()).isAir()) return frame;
             }
         }
         return new BuildFrame(level, null);
+    }
+
+    /** Its carriage has been taken away: nothing here can be read or built on any more. */
+    boolean gone() {
+        return ship != null && (ship.subLevel() == null || ship.subLevel().isRemoved());
     }
 
     boolean onCarriage() {
