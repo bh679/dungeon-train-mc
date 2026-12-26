@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.compat;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.echo.EchoMending;
+import games.brennan.dungeontrain.echo.LocalEchoDrops;
 import games.brennan.playermob.compat.ReincarnationRecord;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import games.brennan.playermob.player.GlobalLifeStore;
@@ -16,7 +17,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Marks echoes with who they are and the Mending gear they came back with ({@link EchoMending}).
+ * Marks echoes with who they are and the Mending gear they came back with ({@link EchoMending}),
+ * and a local one with what counts towards its shrinking drops ({@link LocalEchoDrops}).
  *
  * <p>PlayerMob tells us about the echo itself, but not about the friend it may bring back beside it.
  * That friend is added to the world straight after, in the same tick and before the echo, wearing its
@@ -39,6 +41,7 @@ public final class EchoMendingEvents {
     static void onEchoSpawned(PlayerMobEntity mob, ReincarnationRecord record, boolean remote) {
         String key = EchoMending.echoKey(record.playerId(), record.snapshot());
         EchoMending.mark(mob, mob.getInventory().getItems(), key, remote);
+        if (!remote) LocalEchoDrops.mark(mob, mob.getInventory().getItems());
         Set<String> names = record.friendSnapshots().stream()
             .map(EchoMendingEvents::friendName).collect(Collectors.toUnmodifiableSet());
         spawning = names.isEmpty() ? null : new Spawning(mob.getUUID(), key, remote, names, mob.level().getGameTime());
@@ -56,9 +59,14 @@ public final class EchoMendingEvents {
 
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof PlayerMobEntity mob)) return;
+        markFriend(mob);
+        LocalEchoDrops.onEnterWorld(mob, mob.getInventory().getItems());
+    }
+
+    private static void markFriend(PlayerMobEntity mob) {
         Spawning now = spawning;
-        if (now == null || event.getLevel().isClientSide()) return;
-        if (!(event.getEntity() instanceof PlayerMobEntity mob)) return;
+        if (now == null) return;
         if (mob.getUUID().equals(now.leader()) || mob.level().getGameTime() != now.gameTime()) {
             spawning = null;
             return;
@@ -68,6 +76,7 @@ public final class EchoMendingEvents {
         if (now.friendNames().contains(name)) {
             EchoMending.mark(mob, mob.getInventory().getItems(), EchoMending.friendKey(now.key(), name),
                 now.remote());
+            if (!now.remote()) LocalEchoDrops.mark(mob, mob.getInventory().getItems());
         }
     }
 
