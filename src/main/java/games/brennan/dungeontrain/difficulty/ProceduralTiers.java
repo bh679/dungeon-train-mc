@@ -22,12 +22,12 @@ import java.util.List;
  *
  * <p>Above level 50 the gear pools stay pinned to netherite. Additional
  * potion effects layer in at progressively higher levels, and the effect
- * amplifier cap ticks up every 25 levels — keeping post-cap progression
- * meaningful well beyond level 100. Each mob rolls its amplifier from a
- * floor up to that cap. The floor starts at 0 (level I) and climbs at a pace
- * each effect picks from {@link Floor}, so deep mobs stop rolling the weakest
- * buffs. See {@link EffectSoftCaps} for how Resistance and
- * Regeneration behave above level IV.</p>
+ * amplifier cap ticks up every 25 levels (28 past level 100) — keeping post-cap progression
+ * meaningful well beyond level 100. Each mob rolls its amplifier between a slowly
+ * climbing {@link Minimum} and that cap, so a deep mob can still be slow or weak
+ * in any one buff. How often a mob gets each buff at all climbs too
+ * ({@link #MISS_SHRINK_FROM_LEVEL}). See {@link EffectSoftCaps} for how Speed,
+ * Resistance and Regeneration behave above level IV.</p>
  */
 public final class ProceduralTiers {
 
@@ -94,33 +94,63 @@ public final class ProceduralTiers {
     private static final MaterialCurve NETHERITE_W  = new MaterialCurve(46, 58, TOP, TOP);
 
     /**
-     * How a buff's floor (the lowest amplifier a mob may roll) climbs. It becomes level II at
-     * {@code startLevel}, a difficulty level after {@link MobEffectOffsets}, then gains one every
-     * {@code everyLevels}. No floor is ever below {@link #STANDARD}.
+     * Up to this level each effect's chance tops out at its own {@code maxChance}. Past it, the chance
+     * of missing the effect halves every {@link #MISS_HALVES_EVERY_LEVELS} and never reaches 0. Jump
+     * Boost is left out: it stays a roll of the dice at every level.
      */
-    enum Floor {
-        /** Strength, Regeneration and Haste. Strength has no soft cap, so a faster floor would hit too hard. */
-        STANDARD(250, 100),
-        /** Speed, Jump Boost and Absorption: about half the cap all the way down. */
-        FAST(100, 50),
-        /** Starts early but climbs slowly: the first four levels of Resistance block 20% each. */
-        RESISTANCE(140, 125);
+    static final int MISS_SHRINK_FROM_LEVEL = 100;
+
+    /** Levels it takes a mob's chance of missing an effect to halve. */
+    static final int MISS_HALVES_EVERY_LEVELS = 150;
+
+    /**
+     * Past this level Resistance's cap climbs every {@link #RESISTANCE_SLOW_AMP_EVERY_LEVELS} instead:
+     * almost every deep mob has some Resistance, so the old pace would leave them far too tough.
+     */
+    static final int RESISTANCE_SLOWS_AT_LEVEL = 250;
+
+    static final int RESISTANCE_SLOW_AMP_EVERY_LEVELS = 100;
+
+    /**
+     * How a buff's minimum (the lowest amplifier a mob may roll) climbs. It becomes level II at
+     * {@code startLevel}, a difficulty level after {@link MobEffectOffsets}, then gains one every
+     * {@code everyLevels}. It climbs slower than the cap, so weak rolls stay possible. The
+     * starts are staggered so that no two minimums ever go up at the same level.
+     */
+    enum Minimum {
+        /** Always level I. */
+        NONE(TOP, 1),
+        ABSORPTION(225, 150),
+        STRENGTH(275, 150),
+        REGENERATION(325, 150),
+        RESISTANCE(400, 150),
+        /** No earlier or faster than this: slow mobs must still turn up at every level. */
+        SPEED(450, 150),
+        /** Slower than the rest, or it would catch Haste's own cap ({@link #HASTE_AMP_EVERY_LEVELS}). */
+        HASTE(500, 300);
 
         private final int startLevel;
         private final int everyLevels;
 
-        Floor(int startLevel, int everyLevels) {
+        Minimum(int startLevel, int everyLevels) {
             this.startLevel = startLevel;
             this.everyLevels = everyLevels;
         }
 
-        private int amplifier(int level) {
-            return level < startLevel ? 0 : 1 + (level - startLevel) / everyLevels;
+        /** The minimum at {@code level}, never above {@code cap}. */
+        private int amplifier(int level, int cap) {
+            int climbed = level < startLevel ? 0 : 1 + (level - startLevel) / everyLevels;
+            return Math.min(cap, climbed);
         }
     }
 
-    /** Levels between amplifier-cap increments for the levelled buffs. */
+    /** Levels between amplifier-cap increments for the levelled buffs, up to {@link #AMP_SLOWS_AT_LEVEL}. */
     private static final int AMP_EVERY_LEVELS = 25;
+
+    /** Past this level the levelled buffs' caps climb every {@link #SLOW_AMP_EVERY_LEVELS} instead. */
+    static final int AMP_SLOWS_AT_LEVEL = 100;
+
+    static final int SLOW_AMP_EVERY_LEVELS = 28;
 
     /**
      * Haste only matters on mobs that dig, so it holds off until well after the first
@@ -128,7 +158,7 @@ public final class ProceduralTiers {
      */
     static final int HASTE_START_LEVEL = 120;
 
-    /** Haste's amplifier climbs at 1/10 the rate of the other buffs. */
+    /** Haste's amplifier climbs at 1/10 the early rate of the other buffs, and never slows further. */
     static final int HASTE_AMP_EVERY_LEVELS = AMP_EVERY_LEVELS * 10;
 
     /** Golden gear stays at a constant low weight at every level — flavor sprinkle. */
@@ -138,19 +168,45 @@ public final class ProceduralTiers {
      * Potion effect curve. {@code startLevel} is where the effect first
      * appears at any chance > 0; {@code ampEveryLevels} = how many levels
      * between amplifier-cap increments (or {@link #TOP} to lock at amp 0).
-     * {@code chanceRampLevels} = how many levels to climb from 0 to
-     * {@code maxChance}. {@code floor} = how its lowest amplifier climbs.
+     * {@code chanceRampLevels} = how many levels to climb from 0 to the
+     * {@link #topChance}, which is {@code maxChance} until the miss chance
+     * starts to shrink; {@code missShrinks} false keeps {@code maxChance} for good.
+     * {@code minimum} = how its lowest amplifier climbs.
+     * {@code slowAmpFrom} / {@code slowAmpEvery} = the level
+     * past which the cap climbs at a slower pace ({@link #TOP} = never).
      */
     private record EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
-                               Floor floor) {
+                               Minimum minimum, boolean missShrinks, int slowAmpFrom, int slowAmpEvery) {
+        EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
+                    Minimum minimum) {
+            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, minimum, true);
+        }
+        EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
+                    Minimum minimum, boolean missShrinks) {
+            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, minimum, missShrinks,
+                ampEveryLevels == AMP_EVERY_LEVELS ? lastFastStep(startLevel) : TOP, SLOW_AMP_EVERY_LEVELS);
+        }
+        /** The effect's last cap increment by {@link #AMP_SLOWS_AT_LEVEL}, so the slower pace carries on from it. */
+        private static int lastFastStep(int startLevel) {
+            return AMP_SLOWS_AT_LEVEL - (AMP_SLOWS_AT_LEVEL - startLevel) % AMP_EVERY_LEVELS;
+        }
+        int minAmplifier(int level) {
+            return minimum.amplifier(level, amplifier(level));
+        }
         int amplifier(int level) {
             if (ampEveryLevels == TOP) return 0;
-            return Math.max(0, (level - startLevel) / ampEveryLevels);
+            int fastSteps = Math.max(0, (Math.min(level, slowAmpFrom) - startLevel) / ampEveryLevels);
+            return level <= slowAmpFrom ? fastSteps : fastSteps + (level - slowAmpFrom) / slowAmpEvery;
         }
         double chance(int level) {
             if (level < startLevel) return 0.0;
             double progress = (double) (level - startLevel) / chanceRampLevels;
-            return Math.min(maxChance, progress * maxChance);
+            return Math.min(1.0, progress) * topChance(level);
+        }
+        private double topChance(int level) {
+            if (!missShrinks || level <= MISS_SHRINK_FROM_LEVEL) return maxChance;
+            double halvings = (double) (level - MISS_SHRINK_FROM_LEVEL) / MISS_HALVES_EVERY_LEVELS;
+            return 1.0 - (1.0 - maxChance) * Math.pow(0.5, halvings);
         }
     }
 
@@ -161,15 +217,16 @@ public final class ProceduralTiers {
      * thresholds halved from the original 100-level scale.
      */
     private static final List<EffectCurve> EFFECTS = List.of(
-        new EffectCurve("minecraft:speed",           15, AMP_EVERY_LEVELS, 15, 0.80, Floor.FAST),
-        new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90, Floor.STANDARD),
-        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Floor.RESISTANCE),
-        new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70, Floor.STANDARD),
-        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Floor.STANDARD),
-        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Floor.FAST),
-        new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Floor.FAST),
-        new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50, Floor.STANDARD),
-        new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60, Floor.STANDARD)
+        new EffectCurve("minecraft:speed",           15, AMP_EVERY_LEVELS, 15, 0.80, Minimum.SPEED),
+        new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90, Minimum.STRENGTH),
+        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Minimum.RESISTANCE, true,
+            RESISTANCE_SLOWS_AT_LEVEL, RESISTANCE_SLOW_AMP_EVERY_LEVELS),
+        new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70, Minimum.NONE),
+        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Minimum.REGENERATION),
+        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Minimum.NONE, false),
+        new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Minimum.ABSORPTION),
+        new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50, Minimum.NONE),
+        new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60, Minimum.HASTE)
     );
 
     private ProceduralTiers() {}
@@ -333,15 +390,6 @@ public final class ProceduralTiers {
         return level <= 0 ? List.of() : effectsAt(level);
     }
 
-    /**
-     * Lowest amplifier a mob may roll at {@code level} for an effect with this {@code floor}: never
-     * below {@link Floor#STANDARD}, never above {@code cap}.
-     */
-    static int minAmplifier(int level, int cap, Floor floor) {
-        int lowest = Math.max(floor.amplifier(level), Floor.STANDARD.amplifier(level));
-        return Math.max(0, Math.min(cap, lowest));
-    }
-
     private static List<DifficultyTier.EffectSpec> effectsAt(int level) {
         List<DifficultyTier.EffectSpec> out = new ArrayList<>();
         for (EffectCurve ec : EFFECTS) {
@@ -349,7 +397,7 @@ public final class ProceduralTiers {
             if (chance <= 0) continue;
             out.add(new DifficultyTier.EffectSpec(
                 ResourceLocation.parse(ec.id()),
-                minAmplifier(level, ec.amplifier(level), ec.floor()),
+                ec.minAmplifier(level),
                 ec.amplifier(level),
                 -1, // infinite duration
                 chance
