@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.narrative;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Collapse a Minecraft client language code (e.g. {@code "en_us"}, {@code "zh_cn"}, {@code "en_pt"})
@@ -41,6 +42,15 @@ public final class LanguageFamily {
         "lzh", "zh"     // Classical / Literary Chinese
     );
 
+    /**
+     * Answers already worked out. Choosing one book asks about every book in the pool several times, and
+     * there are only as many locales as Minecraft has languages. Capped because book locales come from
+     * the relay; past the cap an answer is worked out each time.
+     */
+    private static final Map<String, String> KNOWN = new ConcurrentHashMap<>();
+
+    static final int MAX_KNOWN = 512;
+
     private LanguageFamily() {}
 
     /**
@@ -49,6 +59,14 @@ public final class LanguageFamily {
      */
     public static String of(String locale) {
         if (locale == null) return DEFAULT_FAMILY;
+        String known = KNOWN.get(locale);
+        if (known != null) return known;
+        String family = compute(locale);
+        if (KNOWN.size() < MAX_KNOWN) KNOWN.put(locale, family);
+        return family;
+    }
+
+    private static String compute(String locale) {
         String clean = locale.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "");
         if (clean.isEmpty()) return DEFAULT_FAMILY;
         int us = clean.indexOf('_');

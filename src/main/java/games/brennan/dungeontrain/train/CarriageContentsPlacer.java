@@ -861,7 +861,8 @@ public final class CarriageContentsPlacer {
         if (be == null) return;
         net.minecraft.nbt.CompoundTag baseNbt = be.saveWithFullMetadata(level.registryAccess());
         net.minecraft.nbt.CompoundTag rolled = games.brennan.dungeontrain.editor.ContainerContentsRoller.roll(
-            pool, state, localPos, seed, carriageIndex, baseNbt,
+            games.brennan.dungeontrain.editor.ContainerContentsPlacement.poolToPlace(pool, state, carriageIndex),
+            state, localPos, seed, carriageIndex, baseNbt,
             level.registryAccess(), level);
         if (rolled == null) return;
         be.loadCustomOnly(rolled, level.registryAccess());
