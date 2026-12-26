@@ -8,6 +8,7 @@
 #   localization-checks   lang parity / duplicates / provenance / placeholders + tests
 #
 #   scripts/ci/run-local.sh                 # everything (Gradle + Python)
+#   scripts/ci/run-local.sh --remote-tests  # the Java tests run on GitHub (pushed commit), the rest here
 #   scripts/ci/run-local.sh --skip-build    # Python jobs only (~1 min)
 #   scripts/ci/run-local.sh --only net-checks
 #   scripts/ci/run-local.sh --no-fetch      # don't refresh origin/main first
@@ -28,15 +29,17 @@ LOG_ROOT="build/local-ci"
 BASE_REF="origin/main"
 
 SKIP_BUILD=0
+REMOTE_TESTS=0
 DO_FETCH=1
 ONLY=""
 usage() {
-  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-build) SKIP_BUILD=1 ;;
+    --remote-tests) REMOTE_TESTS=1 ;;
     --no-fetch)   DO_FETCH=0 ;;
     --only)
       shift
@@ -97,10 +100,23 @@ BUILD_PID=""
 BUILD_LOG="$LOG_ROOT/build/01-gradlew-build.log"
 if [ "$SKIP_BUILD" -eq 0 ] && want_job build; then
   mkdir -p "$LOG_ROOT/build"
-  echo "== build == (./gradlew build running in the background -> $BUILD_LOG)"
+  BUILD_COMMAND=(./gradlew build)
+  if [ "$REMOTE_TESTS" -eq 1 ]; then BUILD_COMMAND+=(-x test); fi
+  echo "== build == (${BUILD_COMMAND[*]} running in the background -> $BUILD_LOG)"
   BUILD_START=$SECONDS
-  ./gradlew build >"$BUILD_LOG" 2>&1 &
+  "${BUILD_COMMAND[@]}" >"$BUILD_LOG" 2>&1 &
   BUILD_PID=$!
+fi
+
+# --- tests on GitHub (background) -----------------------------------------------------------
+TESTS_PID=""
+TESTS_LOG="$LOG_ROOT/build/02-remote-tests.log"
+if [ "$REMOTE_TESTS" -eq 1 ] && want_job build; then
+  mkdir -p "$LOG_ROOT/build"
+  echo "== tests == (on GitHub -> $TESTS_LOG)"
+  TESTS_START=$SECONDS
+  scripts/ci/remote-test.sh >"$TESTS_LOG" 2>&1 &
+  TESTS_PID=$!
 fi
 
 if [ "$DO_FETCH" -eq 1 ] && want_job net-checks; then
@@ -217,6 +233,17 @@ if [ -n "$BUILD_PID" ]; then
   else
     printf '  FAIL  %-58s %4ds  -> %s\n' "./gradlew build" "$((SECONDS - BUILD_START))" "$BUILD_LOG"
     FAILED+=("build: ./gradlew build -> $BUILD_LOG")
+  fi
+fi
+
+if [ -n "$TESTS_PID" ]; then
+  printf '\n== tests == waiting for GitHub ...\n'
+  if wait "$TESTS_PID"; then
+    printf '  PASS  %-58s %4ds\n' "Java tests on GitHub" "$((SECONDS - TESTS_START))"
+    PASSED=$((PASSED + 1))
+  else
+    printf '  FAIL  %-58s %4ds  -> %s\n' "Java tests on GitHub" "$((SECONDS - TESTS_START))" "$TESTS_LOG"
+    FAILED+=("tests: scripts/ci/remote-test.sh -> $TESTS_LOG")
   fi
 fi
 

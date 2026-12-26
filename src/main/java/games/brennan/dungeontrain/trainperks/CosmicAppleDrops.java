@@ -106,7 +106,7 @@ public final class CosmicAppleDrops {
         long[] range = levelGroups(level, negativeSide, carriagesPerTier, delay, offset, groupSize);
         if (range == null || groupIndex < range[0] || groupIndex > range[1]) return false;
         if (groupGetsApple(seed, groupIndex)) return false;
-        long count = range[1] - range[0] + 1;
+        long guaranteed = Math.min(MIN_PER_LEVEL, range[1] - range[0] + 1);
         long won = 0;
         long ahead = 0;
         long mine = floorRank(seed, groupIndex);
@@ -117,9 +117,10 @@ public final class CosmicAppleDrops {
                 long rank = floorRank(seed, g);
                 if (rank < mine || (rank == mine && g < groupIndex)) ahead++;
             }
+            // Both counts only grow, so once the guaranteed apples are spoken for the rest cannot change it.
+            if (won + ahead >= guaranteed) return false;
         }
-        long missing = Math.min(MIN_PER_LEVEL, count) - won;
-        return ahead < missing;
+        return true;
     }
 
     /** Seeded order in which a level's missed groups take its guaranteed apples (lowest first). */
