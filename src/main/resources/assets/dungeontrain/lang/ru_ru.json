@@ -362,6 +362,7 @@
   "gui.dungeontrain.live.end_stream": "Завершить трансляцию",
   "gui.dungeontrain.live.takeover": "Забрать Live Eye",
   "gui.dungeontrain.live.takeover.tip": "Открой чат или инвентарь, чтобы нажать. Кто нажмёт первым, тот выходит в эфир; твой телевизор станет Live Eye.",
+  "gui.dungeontrain.live.offline_prompt": "Выйди в эфир\nс Live Eye",
   "gui.dungeontrain.live.mic_on": "Микрофон вкл.",
   "gui.dungeontrain.live.mic_off": "Микрофон выкл.",
   "gui.dungeontrain.live.mic_tip_off": "Микрофон выкл. Нажмите, чтобы говорить со зрителями",

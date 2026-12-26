@@ -340,6 +340,7 @@
   "gui.dungeontrain.live.mic_tip_on_ptt": "Micro activé : maintiens la touche Appuyer pour parler pour être entendu. Clique pour couper",
   "gui.dungeontrain.live.takeover": "Prendre l'Œil en direct",
   "gui.dungeontrain.live.takeover.tip": "Ouvre le chat ou ton inventaire pour cliquer. Le premier à cliquer passe en direct ; ta télé devient un Œil en direct.",
+  "gui.dungeontrain.live.offline_prompt": "Prends l'antenne\navec un Œil en direct",
   "chat.dungeontrain.live.takeover.offer": "%s est mort en direct. Son stream est à prendre : %s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s a retiré son Œil en direct. Son stream est à prendre : %s",
   "chat.dungeontrain.live.takeover.button": "Prendre l'Œil en direct",

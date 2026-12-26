@@ -363,6 +363,7 @@
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mikrofon wł.: przytrzymaj Naciśnij i mów, aby być słyszanym. Kliknij, aby wyciszyć",
   "gui.dungeontrain.live.takeover": "Weź Oko na żywo",
   "gui.dungeontrain.live.takeover.tip": "Otwórz czat lub ekwipunek, aby kliknąć. Kto kliknie pierwszy, ten zaczyna nadawać; twój telewizor zmienia się w Oko na żywo.",
+  "gui.dungeontrain.live.offline_prompt": "Przejmij antenę\nz Okiem na żywo",
   "chat.dungeontrain.live.takeover.offer": "%s zginął na żywo. Transmisję można przejąć: %s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s zdjął Oko na żywo. Transmisję można przejąć: %s",
   "chat.dungeontrain.live.takeover.button": "Weź Oko na żywo",

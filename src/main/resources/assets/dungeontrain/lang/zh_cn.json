@@ -317,6 +317,7 @@
   "gui.dungeontrain.live.mic_tip_on_ptt": "麦克风已开：按住“按键说话”才会被听到。点击静音",
   "gui.dungeontrain.live.takeover": "接过直播摄像机",
   "gui.dungeontrain.live.takeover.tip": "打开聊天或物品栏即可点击。最先点击的人开始直播，你的电视会变成直播摄像机。",
+  "gui.dungeontrain.live.offline_prompt": "用直播摄像机\n接管直播",
   "chat.dungeontrain.live.takeover.offer": "%s 在直播中死亡。直播可以接手：%s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s 摘下了直播摄像机。直播可以接手：%s",
   "chat.dungeontrain.live.takeover.button": "接过直播摄像机",

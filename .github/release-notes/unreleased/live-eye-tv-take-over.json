@@ -1,0 +1,17 @@
+{
+  "id": "live-eye-tv-take-over",
+  "version": "0.2894.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "TVs invite you to go live",
+  "summary": "When nobody is live, TVs now show a Live Eye and invite you to take over.",
+  "highlights": [],
+  "pr": 3830,
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

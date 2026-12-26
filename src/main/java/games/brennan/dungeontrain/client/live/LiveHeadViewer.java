@@ -421,6 +421,8 @@ public final class LiveHeadViewer {
                 bufferingMark(g, b, bufferingDot(System.currentTimeMillis()));
             }
         }
+        // Not while streaming: that is the last footage before this player's own picture arrives.
+        if (!streaming && OfflinePrompt.showsOver(frame)) OfflinePrompt.drawOnHud(g, b.x(), b.y(), b.w(), b.h());
         if (frame.kind() == LiveFeedSource.Kind.PICTURE && frame.buffering()) {
             bufferingMark(g, b, bufferingDot(System.currentTimeMillis()));
         }

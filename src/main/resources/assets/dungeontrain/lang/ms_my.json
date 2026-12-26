@@ -311,6 +311,7 @@
   "gui.dungeontrain.live.end_stream": "Tamatkan Siaran",
   "gui.dungeontrain.live.takeover": "Ambil Live Eye",
   "gui.dungeontrain.live.takeover.tip": "Buka sembang atau inventori untuk klik. Yang pertama klik akan live; TV anda menjadi Live Eye.",
+  "gui.dungeontrain.live.offline_prompt": "Ambil alih\ndengan Live Eye",
   "gui.dungeontrain.live.mic_on": "Mik hidup",
   "gui.dungeontrain.live.mic_off": "Mik mati",
   "gui.dungeontrain.live.mic_tip_off": "Mik mati. Klik untuk bercakap dengan penonton",
