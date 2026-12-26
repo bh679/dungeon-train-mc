@@ -100,7 +100,7 @@ class TributeVisitMakeWayTest {
     @DisplayName("a crash before the visit's record is written: the room is brought back")
     void crashBetween() throws IOException {
         records.write(room(PLAYER, FREE_PLAY, "diamond"));
-        records.makeWay(PLAYER, FREE_PLAY);
+        records.makeWay(visit(FREE_PLAY));
         assertEquals(List.of("freeplay.waiting"), files());
         records.bringBack(PLAYER);
         assertEquals("diamond", waiting(FREE_PLAY));
@@ -137,9 +137,9 @@ class TributeVisitMakeWayTest {
     @DisplayName("two rooms to move out of the way under one key: the later waits, the older is kept aside")
     void twoWaiting() throws IOException {
         records.write(room(PLAYER, FREE_PLAY, "older"));
-        records.makeWay(PLAYER, FREE_PLAY);
+        records.makeWay(visit(FREE_PLAY));
         records.write(room(PLAYER, FREE_PLAY, "later"));
-        records.makeWay(PLAYER, FREE_PLAY);
+        records.makeWay(visit(FREE_PLAY));
         assertEquals(2, files().size());
         assertTrue(files().stream().anyMatch(n -> n.endsWith(".unused")));
         records.bringBack(PLAYER);
@@ -150,7 +150,7 @@ class TributeVisitMakeWayTest {
     @DisplayName("another player's room is left where it is")
     void otherPlayer() {
         records.write(room(OTHER, FREE_PLAY, "theirs"));
-        records.makeWay(OTHER, FREE_PLAY);
+        records.makeWay(TributeVisitRecord.roomOnly(OTHER, FREE_PLAY, new CompoundTag()));
         records.bringBack(PLAYER);
         assertFalse(records.has(OTHER, FREE_PLAY));
         records.bringBack(OTHER);
