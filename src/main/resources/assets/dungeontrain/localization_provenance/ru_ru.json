@@ -269,6 +269,7 @@
       "gui.dungeontrain.live.end_stream",
       "gui.dungeontrain.live.takeover",
       "gui.dungeontrain.live.takeover.tip",
+      "gui.dungeontrain.live.offline_prompt",
       "gui.dungeontrain.live.mic_on",
       "gui.dungeontrain.live.mic_off",
       "gui.dungeontrain.live.mic_tip_off",

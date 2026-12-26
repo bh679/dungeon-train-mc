@@ -320,6 +320,7 @@
       "gui.dungeontrain.live.mic_tip_on_ptt",
       "gui.dungeontrain.live.takeover",
       "gui.dungeontrain.live.takeover.tip",
+      "gui.dungeontrain.live.offline_prompt",
       "chat.dungeontrain.live.takeover.offer",
       "chat.dungeontrain.live.takeover.offer.removed",
       "chat.dungeontrain.live.takeover.button",
