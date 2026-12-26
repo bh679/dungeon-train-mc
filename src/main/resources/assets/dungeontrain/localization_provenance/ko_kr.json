@@ -3054,7 +3054,6 @@
       "gui.dungeontrain.dungeon_chest.help",
       "block.dungeontrain.engine_star",
       "block.dungeontrain.mailbox",
-      "chat.dungeontrain.mailbox.arrived",
       "chat.dungeontrain.mailbox.not_yours",
       "gui.dungeontrain.engine_block.worlds.other",
       "gui.dungeontrain.engine_block.empty",
@@ -4511,6 +4510,8 @@
       "dungeontrain.leaderboard.live_stream_time.header",
       "dungeontrain.leaderboard.live_view_time.header",
       "dungeontrain.leaderboard.live_gifts.header",
+      "dungeontrain.leaderboard.respects_received.header",
+      "dungeontrain.leaderboard.respects_paid.header",
       "dungeontrain.leaderboard.builds_approved.header",
       "dungeontrain.leaderboard.templates_built.header",
       "dungeontrain.leaderboard.books_praised.header",
@@ -7682,6 +7683,7 @@
   "source_changed": {
     "dungeontrain": [
       "chat.dungeontrain.hack_report.send.tip",
+      "dungeontrain.leaderboard.respects_received.header",
       "gui.dungeontrain.options.train_crawl.hint",
       "gui.dungeontrain.archive.reads.points",
       "gui.dungeontrain.archive.reads.request"

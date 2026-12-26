@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +45,12 @@ class RunStatSubjectTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
+
+    /**
+     * One-life boards only the relay can count: it alone decides whether a flower for the dead was told, and one is
+     * received after the reader's run is over. The game server has no number to write in a stat book.
+     */
+    private static final Set<String> RELAY_ONLY = Set.of("respects_received", "respects_paid");
 
     private static final Path EN_US = RepoPaths.langFile("en_us");
 
@@ -210,7 +217,7 @@ class RunStatSubjectTest {
     void everyRunBoardIsCovered() {
         List<String> uncovered = new ArrayList<>();
         for (LeaderboardCategory board : LeaderboardCategory.values()) {
-            if (board.scope() != LeaderboardCategory.Scope.RUN) continue;
+            if (board.scope() != LeaderboardCategory.Scope.RUN || RELAY_ONLY.contains(board.base())) continue;
             boolean covered = false;
             for (RunStatSubject s : RunStatSubject.values()) {
                 if (board.base().equals(s.boardBase())) { covered = true; break; }
