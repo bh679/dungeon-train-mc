@@ -169,6 +169,8 @@ public final class TributeRoomGuard {
     }
 
     private static void refusePastEdge(Player player) {
+        // The client has already spent what it tried to place: put its inventory back to what is really held.
+        player.inventoryMenu.sendAllDataToRemote();
         player.displayClientMessage(Component.translatable("chat.dungeontrain.tribute_room.room_ends")
             .withStyle(ChatFormatting.GRAY), true);
     }
@@ -398,7 +400,6 @@ public final class TributeRoomGuard {
             if (!placesDecor(event.getItemStack()) || event.getFace() == null
                 || !pastEdge(level, player, pos.relative(event.getFace()))) return;
             event.setUseItem(TriState.FALSE);
-            player.inventoryMenu.sendAllDataToRemote();
             refusePastEdge(player);
             return;
         }
@@ -453,7 +454,6 @@ public final class TributeRoomGuard {
                 && !(level.getBlockState(block.getBlockPos()).getBlock() instanceof LiquidBlockContainer);
             if (!pours || !pastEdge(level, player, target)) return;
             event.setCanceled(true);
-            player.inventoryMenu.sendAllDataToRemote();
             refusePastEdge(player);
             return;
         }
