@@ -1,0 +1,15 @@
+{
+  "id": "mailbox-bell-in-carriage",
+  "version": "0.2890.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Mailbox bell",
+  "summary": "When mail arrives, your mailbox now rings its own bell once you step into its carriage. Listen for it, and follow the sound to your letters.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
