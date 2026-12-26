@@ -441,6 +441,14 @@
     "weight": 2,
     "mode": "endless_repetition/dynamic/off/random:20:8/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
   },
+  "labs": {
+    "weight": 1,
+    "mode": "bedrock/exact/off/off/off/none/sealed/-8/0/10/0",
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    }
+  },
   "largerlibrary": {
     "weight": 1,
     "mode": "bedrock/exact/off/off/mix:3:1:0:1:1:0/day/sealed/-1/5/-1/5/dungeontrain:skybox_block"
@@ -622,6 +630,14 @@
     "builder": {
       "uuid": "e79d74abff784cf8b96fa36e343dfcef",
       "name": "AntonioMacarely"
+    }
+  },
+  "parkciv": {
+    "weight": 1,
+    "mode": "endless_repetition/dynamic/off/random:50:10/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way",
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
     }
   },
   "parkour": {
