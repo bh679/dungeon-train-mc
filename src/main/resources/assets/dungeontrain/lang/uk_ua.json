@@ -3737,6 +3737,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "Взяти зараз, ціна в смарагдах: %s",
   "gui.dungeontrain.dungeon_chest.free_from": "Безкоштовно з вагона %s",
   "gui.dungeontrain.dungeon_chest.no_limit": "(без обмеження кількості)",
+  "gui.dungeontrain.dungeon_chest.help": "Зберігай предмети для наступного забігу",
   "block.dungeontrain.engine_star": "Зірка Локомотива",
   "block.dungeontrain.mailbox": "Поштова скринька",
   "chat.dungeontrain.mailbox.arrived": "Попереду на тебе щось чекає.",

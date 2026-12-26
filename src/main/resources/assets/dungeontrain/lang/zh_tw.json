@@ -3048,6 +3048,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "現在取出：%s 顆綠寶石",
   "gui.dungeontrain.dungeon_chest.free_from": "從第 %s 節車廂起免費",
   "gui.dungeontrain.dungeon_chest.no_limit": "（無數量上限）",
+  "gui.dungeontrain.dungeon_chest.help": "存放物品，留到下一局",
   "block.dungeontrain.engine_star": "機車之星",
   "block.dungeontrain.mailbox": "信箱",
   "chat.dungeontrain.mailbox.arrived": "前方有你的東西到了。",

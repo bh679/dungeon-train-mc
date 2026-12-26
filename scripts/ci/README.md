@@ -12,7 +12,7 @@ scripts/ci/run-local.sh --no-fetch      # skip refreshing origin/main before net
 
 | CI job | Locally |
 |---|---|
-| `build` | `./gradlew build` in the background (with the daemon; CI uses `--no-daemon`) |
+| `build` + `tests` | `./gradlew build` in the background (with the daemon; CI uses `--no-daemon` and splits the tests over 4 machines) |
 | `modpack-checks` | the same `scripts/modpack`, `lost-city`, `advancements`, `difficulty`, `credits`, `assets` scripts. `check-mod-ids.py --verify` downloads the pinned jars once into `~/.cache/dungeontrain-modpack-jars`, the path CI caches |
 | `net-checks` | `protocol-version.py --check` and its tests; `check-generated-untouched.py --base origin/main` (CI uses the PR's base branch) |
 | `localization-checks` | parity, duplicates, validate-locale, provenance, placeholders and the test files |
@@ -20,6 +20,30 @@ scripts/ci/run-local.sh --no-fetch      # skip refreshing origin/main before net
 Each step writes its output to `build/local-ci/<job>/<nn>-<slug>.log`; the terminal shows one
 PASS/FAIL line per step and a list of failures at the end. Steps keep going after a failure so
 one run reports everything red. Exit code is 0 only when every step passed.
+
+## Testing on GitHub instead of on the Mac
+
+Many sessions share one Mac, and past a few builds each one only slows the others: a 3 minute build
+took 54 (Dec 2026). GitHub's machines are free for this repo and always calm, so run tests there:
+
+```bash
+git push                                       # it tests the pushed commit
+scripts/ci/remote-test.sh                      # the whole suite, over 4 machines
+scripts/ci/remote-test.sh '*PerkTreeTest'      # only these classes
+scripts/ci/run-local.sh --remote-tests         # everything, with only the Java tests on GitHub
+```
+
+`tests.yml` does the work, for this script and for every PR. `gradle/test-shards.gradle` deals the
+classes out, and `check-test-shards.py` fails the run unless every test class ran exactly once.
+`gradle/test-weights.properties` holds the slow classes' times, only to keep the four parts even.
+
+## The queue on this Mac
+
+Builds an agent session starts share 3 places, and worktrees with a game open share 4
+(`gradle/build-queue.gradle`). A build with nothing free waits, says who it waits for, and goes on by
+itself: do not kill it or start a second one. A place frees itself when its Gradle process ends.
+Builds Brennan starts never wait. `-PnoQueue` skips the queue; `-PbuildPlaces=N` and `-PgamePlaces=N`
+change it. A game an agent opened closes after 2 hours unless it was launched with `-PkeepOpen`.
 
 ## Keeping it in sync
 

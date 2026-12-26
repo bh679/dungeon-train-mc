@@ -3100,6 +3100,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "Nu pakken: %s smaragden",
   "gui.dungeontrain.dungeon_chest.free_from": "Gratis vanaf wagon %s",
   "gui.dungeontrain.dungeon_chest.no_limit": "(geen limiet)",
+  "gui.dungeontrain.dungeon_chest.help": "Bewaar voorwerpen voor de volgende run",
   "block.dungeontrain.engine_star": "Locomotiefster",
   "block.dungeontrain.mailbox": "Brievenbus",
   "chat.dungeontrain.mailbox.arrived": "Er is verderop iets voor je aangekomen.",
