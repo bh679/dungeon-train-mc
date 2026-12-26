@@ -241,6 +241,10 @@
               "name": "Save upload bandwidth"
             },
             {
+              "id": "stream-cinematic",
+              "name": "Cinematic shots"
+            },
+            {
               "id": "stream-preview",
               "name": "Preview"
             },
@@ -417,6 +421,10 @@
             {
               "id": "stream-save-bandwidth",
               "name": "Save upload bandwidth"
+            },
+            {
+              "id": "stream-cinematic",
+              "name": "Cinematic shots"
             },
             {
               "id": "stream-popups-over-tag",

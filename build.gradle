@@ -415,6 +415,11 @@ neoForge {
             if (project.hasProperty('cinematicProbe')) {
                 systemProperty 'dungeontrain.cinematicProbe', 'true'
             }
+            // With -PcinematicProbe: -PcinematicPretendWeak makes the first-boot hardware check find a weak
+            // computer, and the probe only pictures the settings row that leaves behind.
+            if (project.hasProperty('cinematicPretendWeak')) {
+                systemProperty 'dungeontrain.cinematicPretendWeak', 'true'
+            }
             if (project.hasProperty('shaderSweep')) {
                 systemProperty 'dungeontrain.shader_sweep', project.property('shaderSweep').toString()
             }

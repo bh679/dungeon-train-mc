@@ -72,6 +72,7 @@ public final class CinematicProbe {
     private static double walkStartY = 80;
     private static boolean keepMobs;
     private static final int LANDING_TIMEOUT = 14000;
+    private static final boolean FIRST_BOOT_WEAK = System.getProperty("dungeontrain.cinematicPretendWeak") != null;
     private static String wantShot;
     private static int strides;
     private static int closedAt = -1;
@@ -87,6 +88,17 @@ public final class CinematicProbe {
         Minecraft mc = Minecraft.getInstance();
         LiveStreamController live = LiveStreamController.get();
         List<Step> s = new ArrayList<>();
+        if (FIRST_BOOT_WEAK) {
+            // A launch that pretends the computer is weak: only the row the first boot left behind.
+            s.add(new Step("first-boot-weak-row", () -> {
+                LOGGER.info("[DungeonTrain] CINEMATIC PROBE first boot left: shots={} offForHardware={}",
+                    LiveFeedClientConfig.cinematicShots(), LiveFeedClientConfig.cinematicOffForHardware());
+                row(CinematicShots.OFF, true, "row-off-hardware");
+            }, () -> wantShot == null, 100));
+            s.add(new Step("first-boot-weak-after-choice", () -> row(CinematicShots.OFF, false, "row-off-after-choice"),
+                () -> wantShot == null, 100));
+            return s;
+        }
         s.add(new Step("live", () -> {
             LiveFeedClientConfig.setCinematicShots(CinematicShots.AUTO);
             command("item replace entity @s armor.head with dungeontrain:live_headpiece");
@@ -123,8 +135,6 @@ public final class CinematicProbe {
         s.add(new Step("ui-auto", () -> row(CinematicShots.AUTO, false, "row-auto"), () -> wantShot == null, 100));
         s.add(new Step("ui-high", () -> row(CinematicShots.HIGH, false, "row-high"), () -> wantShot == null, 100));
         s.add(new Step("ui-off", () -> row(CinematicShots.OFF, false, "row-off"), () -> wantShot == null, 100));
-        s.add(new Step("ui-off-hardware", () -> row(CinematicShots.OFF, true, "row-off-hardware"),
-            () -> wantShot == null, 100));
         return s;
     }
 
@@ -166,8 +176,8 @@ public final class CinematicProbe {
     /** Open the settings on the Cinematic shots row in one state, and ask for a picture of it. */
     private static void row(CinematicShots value, boolean hardwareOff, String shot) {
         Minecraft mc = Minecraft.getInstance();
-        if (hardwareOff) LiveFeedClientConfig.recordCinematicHardwareCheck(true);
-        else LiveFeedClientConfig.setCinematicShots(value);
+        // The first-boot verdict cannot be set from here: that case opens the row as the boot left it.
+        if (!hardwareOff) LiveFeedClientConfig.setCinematicShots(value);
         ClientOptionsTab.select(ClientOptionsTab.STREAM);
         mc.setScreen(new DungeonTrainClientOptionsScreen(null, ClientOptionsTab.Row.STREAM_CINEMATIC));
         settle = 15;
@@ -223,7 +233,7 @@ public final class CinematicProbe {
                 return;
             }
             if (!mc.player.isAlive() || mc.player.getHealth() <= 0) return;
-            command("dtp " + OPEN_TRACK_X);
+            if (!FIRST_BOOT_WEAK) command("dtp " + OPEN_TRACK_X);
             command("time set 1000");
             command("gamemode creative");
             // Carriage mobs near the spot would hold every shot off as a fight.
@@ -241,7 +251,7 @@ public final class CinematicProbe {
             if (mc.screen != null) mc.setScreen(null);
             clearMobs();
             // /dtp builds a train at the spot and lands the player minutes later on this machine.
-            if (++timer < LANDING_TIMEOUT && !onFlatbed(mc)) {
+            if (!FIRST_BOOT_WEAK && ++timer < LANDING_TIMEOUT && !landed(mc)) {
                 settle = 100;
                 return;
             }
@@ -290,6 +300,14 @@ public final class CinematicProbe {
                 aliveOnServer = true;
             }
         });
+    }
+
+    /** /dtp's landing spot is a coupling pad: on the train with open sky is landed. */
+    private static boolean landed(Minecraft mc) {
+        if (mc.player == null || mc.level == null) return false;
+        ClientSubLevel carriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+        return carriage != null && timer > 400
+            && CinematicShotFinder.scan(carriage, mc.player).place() != CinematicShotFinder.Place.NONE;
     }
 
     private static boolean onFlatbed(Minecraft mc) {
