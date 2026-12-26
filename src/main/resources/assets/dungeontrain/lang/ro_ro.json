@@ -1528,6 +1528,8 @@
   "effect.dungeontrain.windswept.description": "Vântul te împinge. Treci după un perete sau furișează-te.",
   "effect.dungeontrain.gravity_well": "Puț gravitațional",
   "effect.dungeontrain.gravity_well.description": "Ceva din apropiere are propria gravitație.",
+  "effect.dungeontrain.phantom_skies": "Cerul fantasmelor",
+  "effect.dungeontrain.phantom_skies.description": "Fantasmele vânează aici, chiar dacă ai dormit. Adăpostește-te sub un acoperiș.",
   "effect.dungeontrain.live": "Live",
   "effect.dungeontrain.live.description": "Ești live. Spectatorii văd ce vezi tu.",
   "effect.dungeontrain.live_open": "Live: Deschis",

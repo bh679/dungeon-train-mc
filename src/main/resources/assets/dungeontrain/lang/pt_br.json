@@ -1284,6 +1284,8 @@
   "effect.dungeontrain.windswept.description": "O vento está empurrando você. Fique atrás de uma parede ou agache-se.",
   "effect.dungeontrain.gravity_well": "Poço gravitacional",
   "effect.dungeontrain.gravity_well.description": "Algo por perto tem a própria gravidade.",
+  "effect.dungeontrain.phantom_skies": "Céu de espectros",
+  "effect.dungeontrain.phantom_skies.description": "Espectros caçam aqui, mesmo que você tenha dormido. Fique embaixo de um teto.",
   "effect.dungeontrain.live": "Ao vivo",
   "effect.dungeontrain.live.description": "Você está ao vivo. Os espectadores veem o que você vê.",
   "effect.dungeontrain.live_open": "Ao vivo: Aberto",

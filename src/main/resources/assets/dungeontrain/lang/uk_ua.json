@@ -1528,6 +1528,8 @@
   "effect.dungeontrain.windswept.description": "Вітер штовхає тебе. Сховайся за стіною або крадися.",
   "effect.dungeontrain.gravity_well": "Гравітаційний колодязь",
   "effect.dungeontrain.gravity_well.description": "Щось поруч має власну гравітацію.",
+  "effect.dungeontrain.phantom_skies": "Небо фантомів",
+  "effect.dungeontrain.phantom_skies.description": "Тут полюють фантоми, навіть якщо ти спав. Сховайся під дахом.",
   "effect.dungeontrain.live": "Наживо",
   "effect.dungeontrain.live.description": "Ти в ефірі. Глядачі бачать те, що бачиш ти.",
   "effect.dungeontrain.live_open": "Наживо: відкрито",
