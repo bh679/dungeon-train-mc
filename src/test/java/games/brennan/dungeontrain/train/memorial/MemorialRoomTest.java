@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.narrative.FlowerTributePool;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -78,6 +79,17 @@ final class MemorialRoomTest {
         assertEquals(2, tight.size());
         assertEquals(73, tight.stream().mapToInt(ItemStack::getCount).sum());
         assertTrue(tight.get(1).is(Items.POPPY));
+    }
+
+    @Test
+    @DisplayName("the most flowers a death can have, of far more kinds than the barrel has slots, lose none")
+    void barrelOfManyKinds() {
+        List<Block> flowers = BuiltInRegistries.BLOCK.stream()
+            .filter(b -> !new ItemStack(b).isEmpty() && b.asItem().getDefaultMaxStackSize() == 64)
+            .limit(85).flatMap(b -> Collections.nCopies(2, b).stream()).toList();
+        List<ItemStack> stacks = MemorialFlowers.stacks(flowers, 27);
+        assertEquals(27, stacks.size());
+        assertEquals(170, stacks.stream().mapToInt(ItemStack::getCount).sum());
     }
 
     @Test

@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * The flowers of a book as blocks and items. The relay keeps only a flower's name, so it is matched back to the
@@ -48,13 +49,13 @@ final class MemorialFlowers {
             .getOrDefault(BuiltInRegistries.BLOCK.getKey(flower), () -> Blocks.POTTED_POPPY).get().defaultBlockState();
     }
 
-    /** Fill {@code box} with {@code flowers}, a stack per kind. Kinds past its last slot go in as poppies on top of it. */
+    /** Fill {@code box} with {@code flowers}, a stack per kind. Kinds there is no slot for go in as poppies, so none is lost. */
     static void store(Container box, List<Block> flowers) {
         List<ItemStack> stacks = stacks(flowers, box.getContainerSize());
         for (int slot = 0; slot < stacks.size(); slot++) box.setItem(slot, stacks.get(slot));
     }
 
-    /** At most {@code slots} stacks: most planted kinds first, the last slot taking poppies for kinds that do not fit. */
+    /** At most {@code slots} stacks: most planted kinds first, then poppies for the kinds that do not fit. */
     static List<ItemStack> stacks(List<Block> flowers, int slots) {
         Map<Block, Integer> counts = new LinkedHashMap<>();
         for (Block flower : flowers) counts.merge(flower, 1, Integer::sum);
@@ -62,10 +63,13 @@ final class MemorialFlowers {
             .sorted(Map.Entry.<Block, Integer>comparingByValue().reversed())
             .flatMap(e -> split(e.getKey(), e.getValue()).stream()).toList();
         if (all.size() <= slots) return all;
-        int left = all.subList(slots - 1, all.size()).stream().mapToInt(ItemStack::getCount).sum();
-        List<ItemStack> kept = new java.util.ArrayList<>(all.subList(0, slots - 1));
-        kept.add(new ItemStack(UNKNOWN, Math.min(left, UNKNOWN.asItem().getDefaultMaxStackSize())));
-        return List.copyOf(kept);
+        int keep = slots - 1;
+        while (keep > 0 && keep + split(UNKNOWN, countFrom(all, keep)).size() > slots) keep--;
+        return Stream.concat(all.subList(0, keep).stream(), split(UNKNOWN, countFrom(all, keep)).stream()).toList();
+    }
+
+    private static int countFrom(List<ItemStack> stacks, int first) {
+        return stacks.subList(first, stacks.size()).stream().mapToInt(ItemStack::getCount).sum();
     }
 
     private static List<ItemStack> split(Block flower, int count) {
