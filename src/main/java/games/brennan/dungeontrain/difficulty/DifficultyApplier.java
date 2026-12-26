@@ -274,7 +274,7 @@ public final class DifficultyApplier {
             int duration = spec.durationTicks() < 0
                     ? MobEffectInstance.INFINITE_DURATION
                     : spec.durationTicks();
-            int amplifier = rollAmplifier(spec.minAmplifier(), spec.amplifier(), rng);
+            int amplifier = rollAmplifier(spec.amplifier(), rng);
             if (LuckyGear.isAtCap(amplifier, spec)) atCap++;
             mob.addEffect(new MobEffectInstance(holder, duration, amplifier, false, true));
         }
@@ -282,15 +282,12 @@ public final class DifficultyApplier {
     }
 
     /**
-     * Amplifier actually applied for an effect whose stage range is {@code [min, cap]}: uniform
-     * over it, so later stages spread their buffs downward (Speed IV stage = Speed I-IV) and never
-     * above the cap. A floor above the cap clamps to the cap. A single-value range (including a
-     * cap of 0) draws nothing from {@code rng}, so early-stage rolls are unchanged.
+     * Amplifier actually applied for an effect whose stage maximum is {@code cap}: uniform over
+     * {@code [0, cap]}, so later stages spread their buffs downward (Speed IV stage = Speed I-IV) and
+     * never above the cap. A cap of 0 draws nothing from {@code rng}.
      */
-    static int rollAmplifier(int min, int cap, RandomSource rng) {
-        int max = Math.max(0, cap);
-        int lo = Math.max(0, Math.min(min, max));
-        return lo == max ? max : lo + rng.nextInt(max - lo + 1);
+    static int rollAmplifier(int cap, RandomSource rng) {
+        return cap <= 0 ? 0 : rng.nextInt(cap + 1);
     }
 
     private static void applyArmorSlot(Mob mob, EquipmentSlot slot,

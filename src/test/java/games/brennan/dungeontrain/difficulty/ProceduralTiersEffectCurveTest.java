@@ -1,0 +1,101 @@
+package games.brennan.dungeontrain.difficulty;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests for the potion-effect curve in {@link ProceduralTiers}: how often a mob gets each effect and
+ * the highest amplifier it can roll. Amplifier 0 is level I.
+ */
+final class ProceduralTiersEffectCurveTest {
+
+    private static final int MAX_LEVEL = 2000;
+    private static final double EPS = 1.0e-9;
+
+    /** Start level, levels per cap step (0 = always level I), chance ramp, top chance up to level 100. */
+    private record Expected(int start, int capEvery, int ramp, double chance) {}
+
+    private static final Map<String, Expected> EFFECTS = Map.of(
+        "speed",           new Expected(15, 25, 15, 0.80),
+        "strength",        new Expected(25, 25, 20, 0.90),
+        "resistance",      new Expected(35, 25, 25, 0.80),
+        "fire_resistance", new Expected(40, 0, 20, 0.70),
+        "regeneration",    new Expected(50, 25, 25, 0.70),
+        "jump_boost",      new Expected(60, 25, 25, 0.60),
+        "absorption",      new Expected(80, 25, 25, 0.70),
+        "slow_falling",    new Expected(90, 0, 25, 0.50),
+        "haste",           new Expected(120, 250, 25, 0.60));
+
+    private static DifficultyTier.EffectSpec spec(String id, int level) {
+        return ProceduralTiers.effectsFor(level).stream()
+                .filter(s -> s.id().getPath().equals(id))
+                .findFirst().orElseThrow();
+    }
+
+    private static int expectedCap(String id, Expected e, int level) {
+        if (e.capEvery() == 0) return 0;
+        if (id.equals("resistance") && level > 250) return 8 + (level - 250) / 100;
+        return (level - e.start()) / e.capEvery();
+    }
+
+    @Test
+    @DisplayName("every effect has its cap and chance at every level")
+    void everyEffectAtEveryLevel() {
+        for (int level = 1; level <= MAX_LEVEL; level++) {
+            Set<String> seen = new HashSet<>();
+            for (DifficultyTier.EffectSpec spec : ProceduralTiers.effectsFor(level)) {
+                String id = spec.id().getPath();
+                String at = id + " at level " + level;
+                Expected e = EFFECTS.get(id);
+                double miss = (1.0 - e.chance()) * Math.pow(0.5, Math.max(0, level - 100) / 150.0);
+                double ramp = Math.min(1.0, (double) (level - e.start()) / e.ramp());
+                assertEquals(expectedCap(id, e, level), spec.amplifier(), at);
+                assertEquals(ramp * (1.0 - miss), spec.chance(), EPS, at);
+                seen.add(id);
+            }
+            for (Map.Entry<String, Expected> e : EFFECTS.entrySet()) {
+                assertEquals(level > e.getValue().start(), seen.contains(e.getKey()), e.getKey() + " at " + level);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("chances and caps never fall, and no effect ever becomes certain")
+    void neverFallsNeverCertain() {
+        Map<String, DifficultyTier.EffectSpec> previous = new HashMap<>();
+        for (int level = 1; level <= MAX_LEVEL; level++) {
+            for (DifficultyTier.EffectSpec spec : ProceduralTiers.effectsFor(level)) {
+                String at = spec.id() + " at level " + level;
+                assertTrue(spec.chance() < 1.0, at);
+                DifficultyTier.EffectSpec before = previous.put(spec.id().getPath(), spec);
+                if (before == null) continue;
+                assertTrue(spec.chance() >= before.chance(), at);
+                assertTrue(spec.amplifier() >= before.amplifier(), at);
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "level {0}: {1} missing Speed")
+    @CsvSource({"30, 0.20", "100, 0.20", "250, 0.10", "400, 0.05", "550, 0.025"})
+    @DisplayName("the chance of missing an effect halves every 150 levels past 100")
+    void missHalves(int level, double miss) {
+        assertEquals(miss, 1.0 - spec("speed", level).chance(), EPS);
+    }
+
+    @ParameterizedTest(name = "level {0}: Resistance amplifier {1}")
+    @CsvSource({"225, 7", "234, 7", "235, 8", "249, 8", "250, 8", "349, 8", "350, 9", "449, 9", "450, 10", "1000, 15"})
+    @DisplayName("Resistance's cap slows to +1 per 100 levels past 250, with no jump")
+    void resistanceSlows(int level, int amplifier) {
+        assertEquals(amplifier, spec("resistance", level).amplifier());
+    }
+}

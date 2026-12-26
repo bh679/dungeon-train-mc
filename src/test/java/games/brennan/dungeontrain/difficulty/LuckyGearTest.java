@@ -38,7 +38,7 @@ final class LuckyGearTest {
     }
 
     @ParameterizedTest(name = "effect level {0}")
-    @ValueSource(ints = {-5, 0, 1, 14, 16, 17, 20, 30, 40, 50, 60, 100, 120, 200, 250, 330, 400})
+    @ValueSource(ints = {-5, 0, 1, 14, 16, 17, 20, 30, 40, 50, 60, 100, 120, 200, 250, 330, 400, 650, 1000})
     @DisplayName("exactly 10% of mobs are lucky at every effect level")
     void exactlyTenPercent(int level) {
         assertEquals(LuckyGear.LUCKY_SHARE, populationShare(level), EPS);
@@ -76,19 +76,17 @@ final class LuckyGearTest {
     @Test
     @DisplayName("an effect counts at its cap with chance / range size")
     void atCapProbability() {
-        var spec = new DifficultyTier.EffectSpec(null, 0, 3, -1, 0.8);
+        var spec = new DifficultyTier.EffectSpec(null, 3, -1, 0.8);
         assertEquals(0.2, LuckyGear.atCapProbability(spec), EPS);
-        var fixed = new DifficultyTier.EffectSpec(null, 0, 0, -1, 0.7);
+        var fixed = new DifficultyTier.EffectSpec(null, 0, -1, 0.7);
         assertEquals(0.7, LuckyGear.atCapProbability(fixed), EPS);
-        var floored = new DifficultyTier.EffectSpec(null, 2, 3, -1, 0.6);
-        assertEquals(0.3, LuckyGear.atCapProbability(floored), EPS);
     }
 
     @Test
     @DisplayName("Monte Carlo: rolling real mobs lands at 10%")
     void monteCarlo() {
         RandomSource rng = RandomSource.create(1234L);
-        for (int level : List.of(20, 60, 150)) {
+        for (int level : List.of(20, 60, 150, 650)) {
             List<DifficultyTier.EffectSpec> specs = ProceduralTiers.effectsFor(level);
             int lucky = 0;
             int mobs = 100_000;
@@ -96,7 +94,7 @@ final class LuckyGearTest {
                 int atCap = 0;
                 for (DifficultyTier.EffectSpec spec : specs) {
                     if (rng.nextDouble() >= spec.chance()) continue;
-                    int amp = DifficultyApplier.rollAmplifier(spec.minAmplifier(), spec.amplifier(), rng);
+                    int amp = DifficultyApplier.rollAmplifier(spec.amplifier(), rng);
                     if (LuckyGear.isAtCap(amp, spec)) atCap++;
                 }
                 if (rng.nextDouble() < LuckyGear.luckyChance(level, atCap)) lucky++;
