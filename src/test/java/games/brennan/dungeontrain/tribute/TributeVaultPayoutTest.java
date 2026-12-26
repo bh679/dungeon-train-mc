@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.tribute;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -123,5 +124,67 @@ class TributeVaultPayoutTest {
     void valuelessItemsCountAsOneSixteenth() {
         assertEquals(1, new TributeVaultPayout.Slot(0, 5, 0).unitValue());
         assertTrue(TributeVaultPayout.draw(List.of(), 100, 1).isEmpty());
+    }
+
+    /** How many different items {@code takes} pays. */
+    private static long kinds(List<TributeVaultPayout.Slot> slots, List<TributeVaultPayout.Take> takes) {
+        return takes.stream().map(t -> slots.stream().filter(s -> s.slot() == t.slot()).findFirst().orElseThrow().kind())
+            .distinct().count();
+    }
+
+    @Test
+    void paysOneToFourDifferentItemsAllAsLikely() {
+        List<TributeVaultPayout.Slot> slots = new ArrayList<>();
+        for (int i = 0; i < 27; i++) slots.add(new TributeVaultPayout.Slot(i, 64, 1 + i));
+        long cap = TributeVaultPayout.capSixteenths(0, false);
+        int[] seen = new int[5];
+        for (long seed = 0; seed < 4000; seed++) {
+            List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots, cap, seed);
+            assertTrue(value(slots, takes) <= cap);
+            seen[(int) kinds(slots, takes)]++;
+        }
+        assertEquals(0, seen[0]);
+        for (int n = 1; n <= 4; n++) assertTrue(seen[n] > 800, n + " items came out " + seen[n] + " times of 4000");
+    }
+
+    @Test
+    void neverPaysTwoStacksOfOneItem() {
+        List<TributeVaultPayout.Slot> slots = new ArrayList<>();
+        for (int i = 0; i < 27; i++) slots.add(new TributeVaultPayout.Slot(i, 64, 1, i % 5));
+        long cap = TributeVaultPayout.capSixteenths(0, false);
+        for (long seed = 0; seed < 500; seed++) {
+            List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots, cap, seed);
+            assertTrue(takes.size() <= 4);
+            assertEquals(takes.size(), kinds(slots, takes), "seed " + seed);
+            assertEquals(64L * takes.size(), value(slots, takes), "cheap stacks come out whole");
+        }
+    }
+
+    @Test
+    void aBigStackLeavesRoomForTheOthers() {
+        List<TributeVaultPayout.Slot> slots = new ArrayList<>();
+        for (int i = 0; i < 6; i++) slots.add(new TributeVaultPayout.Slot(i, 64, 100));
+        long cap = TributeVaultPayout.capSixteenths(0, false);
+        for (long seed = 0; seed < 500; seed++) {
+            List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots, cap, seed);
+            assertEquals(800, value(slots, takes), "each stack alone could fill the cap");
+        }
+        assertTrue(java.util.stream.LongStream.range(0, 100)
+            .anyMatch(seed -> TributeVaultPayout.draw(slots, cap, seed).size() == 4));
+    }
+
+    @Test
+    void aKeyAlwaysPaysSomethingThatNeededIt() {
+        long plain = TributeVaultPayout.capSixteenths(0, false);
+        long keyed = TributeVaultPayout.capSixteenths(0, true);
+        List<TributeVaultPayout.Slot> slots = new ArrayList<>();
+        for (int i = 0; i < 26; i++) slots.add(new TributeVaultPayout.Slot(i, 64, 16));
+        slots.add(new TributeVaultPayout.Slot(26, 1, plain + 1));
+        for (long seed = 0; seed < 500; seed++) {
+            List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots, keyed, plain, seed);
+            assertTrue(takes.contains(new TributeVaultPayout.Take(26, 1)), "seed " + seed);
+            assertTrue(value(slots, takes) <= keyed);
+            assertTrue(kinds(slots, takes) <= 4);
+        }
     }
 }

@@ -218,7 +218,7 @@ public final class ContainerContentsPlacement {
         }
         // A vault with no loot of its own takes vanilla's trial reward, always: an empty vault
         // would just refuse the key. So does a tribute vault that tributeAllowed turns down.
-        if ((pool.isEmpty() || !tributeAllowed(pool, variantLinkedLootPrefabId == null)) && VaultLoot.isVault(state)) {
+        if ((pool.isEmpty() || !tributeAllowed(pool, diffIndex)) && VaultLoot.isVault(state)) {
             pool = VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
         }
         if (pool.isEmpty()) {
@@ -231,35 +231,34 @@ public final class ContainerContentsPlacement {
     }
 
     /**
-     * Whether {@code pool} may be placed: always true unless it is a tribute vault's, then
-     * {@link #placesTribute} for this world. A tribute vault that may not be placed stamps as a plain
+     * Whether {@code pool} may be placed {@code diffIndex} carriages from spawn: always true unless it is a
+     * tribute vault's, then {@link #placesTribute}. A tribute vault that may not be placed stamps as a plain
      * trial vault.
      */
-    private static boolean tributeAllowed(ContainerContentsPool pool, boolean cellsOwnPool) {
+    private static boolean tributeAllowed(ContainerContentsPool pool, int diffIndex) {
         if (!VaultLoot.isTributeKey(pool.vaultKey())) return true;
-        return placesTribute(games.brennan.dungeonperks.perks.PerksGate.isOn(), cellsOwnPool,
-            ContainerContentsPlacement::worldHasTribute);
+        return placesTribute(games.brennan.dungeonperks.perks.PerksGate.isOn(),
+            diffIndex == games.brennan.dungeontrain.train.CarriageContentsPlacer.EDITOR_SENTINEL_PIDX,
+            () -> canPayAnyone(diffIndex));
     }
 
     /**
-     * Whether a tribute vault is placed. Never while perks are off. A cell whose own pool is the tribute
-     * vault's ({@code cellsOwnPool}) is in a room built around one, so it always is: with nothing to pay it
-     * stands dark until something is stored. One that is only an option among a cell's vaults (its variant
-     * entry carries the link) needs the world to have tribute to pay.
+     * Whether a tribute vault is placed: only where it has something to give, in a room built around one too
+     * (Brennan, 2026-12-26). Never while perks are off. An editor preview keeps it whatever is stored: what
+     * stands there is saved with the template.
      */
-    static boolean placesTribute(boolean perksOn, boolean cellsOwnPool,
-                                 java.util.function.BooleanSupplier worldHasTribute) {
-        return perksOn && (cellsOwnPool || worldHasTribute.getAsBoolean());
+    static boolean placesTribute(boolean perksOn, boolean editorPreview,
+                                 java.util.function.BooleanSupplier canPayAnyone) {
+        return perksOn && (editorPreview || canPayAnyone.getAsBoolean());
     }
 
     /**
-     * Whether any Tribute Chest under this world's key holds anything
-     * ({@link games.brennan.dungeontrain.tribute.TributeWorldFlag}).
+     * {@link games.brennan.dungeontrain.tribute.TributeChests#canPayAnyone} for a vault at {@code diffIndex},
+     * which counts carriages both ways from spawn. False off the server thread, where chests can't be read.
      */
-    private static boolean worldHasTribute() {
+    private static boolean canPayAnyone(int diffIndex) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return false;
-        String key = games.brennan.dungeontrain.portal.tribute.TributeRoomKeys.keyFor(server.overworld(), null);
-        return games.brennan.dungeontrain.tribute.TributeWorldFlag.isOn(key);
+        if (server == null || !server.isSameThread()) return false;
+        return games.brennan.dungeontrain.tribute.TributeChests.canPayAnyone(server, Math.abs(diffIndex));
     }
 }

@@ -84,7 +84,7 @@ public final class TributeVaultOpen {
         // or it would put the paid items back.
         if (sp.containerMenu instanceof TributeChestMenu) sp.closeContainer();
         long cap = capAt(level, pos, keyed);
-        List<ItemStack> paid = TributeChests.payOut(sp.getUUID(), key, cap,
+        List<ItemStack> paid = TributeChests.payOut(sp.getUUID(), key, cap, capAt(level, pos, false),
             level.getRandom().nextLong(), level.registryAccess());
         if (paid.isEmpty()) level.playSound(null, pos, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS);
         // They were put in during another life, whose world held their pictures.
