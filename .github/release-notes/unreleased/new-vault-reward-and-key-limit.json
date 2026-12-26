@@ -1,0 +1,18 @@
+{
+  "id": "new-vault-reward-and-key-limit",
+  "version": "0.2887.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "New vault reward",
+  "summary": "The rarest vault can now hand out something new, and gives at most two of its own keys each time you open it.",
+  "highlights": [],
+  "pr": 3814,
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
