@@ -340,6 +340,7 @@
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mic ligado: mantém premida a tecla Premir para Falar para seres ouvido. Clica para silenciar",
   "gui.dungeontrain.live.takeover": "Pegar no Olho em Direto",
   "gui.dungeontrain.live.takeover.tip": "Abre o chat ou o inventário para clicar. Quem clicar primeiro entra em direto; a tua televisão passa a ser um Olho em Direto.",
+  "gui.dungeontrain.live.offline_prompt": "Assume o controlo\ncom um Olho em Direto",
   "chat.dungeontrain.live.takeover.offer": "%s morreu em direto. A emissão está livre: %s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s tirou o Olho em Direto. A emissão está livre: %s",
   "chat.dungeontrain.live.takeover.button": "Pegar no Olho em Direto",

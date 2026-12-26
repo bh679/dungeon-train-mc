@@ -311,6 +311,7 @@
   "gui.dungeontrain.live.end_stream": "配信を終了",
   "gui.dungeontrain.live.takeover": "ライブアイを取る",
   "gui.dungeontrain.live.takeover.tip": "チャットかインベントリを開いてクリック。最初にクリックした人が配信を始め、テレビがライブアイになる。",
+  "gui.dungeontrain.live.offline_prompt": "ライブアイで\n配信を引き継ごう",
   "gui.dungeontrain.live.mic_on": "マイクON",
   "gui.dungeontrain.live.mic_off": "マイクOFF",
   "gui.dungeontrain.live.mic_tip_off": "マイクOFF。クリックで視聴者に話しかける",

@@ -12,6 +12,7 @@
     "vista.GazeRedirectNoSyncLoadMixin"
   ],
   "client": [
+    "vista.TvBlockEntityRendererMixin",
     "vista.TvItemRendererMixin",
     "vista.VistaModClientAccessor"
   ],

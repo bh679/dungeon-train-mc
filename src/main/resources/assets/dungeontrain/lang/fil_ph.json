@@ -311,6 +311,7 @@
   "gui.dungeontrain.live.end_stream": "Tapusin ang Stream",
   "gui.dungeontrain.live.takeover": "Kunin ang Live Eye",
   "gui.dungeontrain.live.takeover.tip": "Buksan ang chat o inventory para mag-click. Ang unang mag-click ang magla-live; magiging Live Eye ang TV mo.",
+  "gui.dungeontrain.live.offline_prompt": "Pumalit\ngamit ang Live Eye",
   "gui.dungeontrain.live.mic_on": "Naka-on ang mic",
   "gui.dungeontrain.live.mic_off": "Naka-off ang mic",
   "gui.dungeontrain.live.mic_tip_off": "Naka-off ang mic. I-click para kausapin ang mga manonood",
