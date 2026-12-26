@@ -1,0 +1,17 @@
+{
+  "id": "warden-room-second-warden",
+  "version": "0.2877.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "mobs",
+    "balance"
+  ],
+  "title": "Warden carriage",
+  "summary": "The Warden's carriage now holds a single Warden, until you get very far down the line. Out there, it might have company.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

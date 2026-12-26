@@ -438,7 +438,7 @@ public final class CarriageEntitySnapshot {
      * those, resolves the carriage that owns that coordinate, and re-anchors from it every tick.
      */
     private static void tagAsContents(ServerLevel level, Entity entity, Vec3 at, int carriagePIdx) {
-        entity.addTag(CarriageContentsPlacer.contentsTagFor(carriagePIdx));
+        CarriageContentsPlacer.setContentsTag(entity, carriagePIdx);
         CompoundTag data = entity.getPersistentData();
         data.putDouble(CarriageContentsPlacer.NBT_SPAWN_SHIPYARD_X, at.x);
         data.putDouble(CarriageContentsPlacer.NBT_SPAWN_SHIPYARD_Y, at.y);
