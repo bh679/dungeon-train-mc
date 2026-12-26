@@ -8,7 +8,7 @@
     "mobs"
   ],
   "title": "Mounts stay on the train in multiplayer",
-  "summary": "In multiplayer, the horse, donkey or mule you're riding no longer gets left behind when it stands against the back wall of a carriage.",
+  "summary": "In multiplayer, the horse, donkey or mule you're riding now stays on the train, even up against the back wall of a carriage.",
   "highlights": [],
   "date": "2026-12-26",
   "released": false,
