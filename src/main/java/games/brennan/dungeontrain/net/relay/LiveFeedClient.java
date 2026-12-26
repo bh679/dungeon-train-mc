@@ -1147,31 +1147,47 @@ public final class LiveFeedClient {
     /**
      * This TV watcher died in the room: {@code text} vanilla's death message in English (for the website,
      * Discord and Twitch), {@code message} the same message as component JSON (null to send text only).
-     * 200 {@code posted}; 409 not_live; 404 from an older relay.
+     * {@code life} is the one that ended, for the flowers' one-life board. 200 {@code posted}; 409 not_live; 404 from an
+     * older relay.
      */
     public static CompletableFuture<Result> chatDied(String base, UUID uuid, String name, String text,
-                                                     @Nullable JsonObject message, @Nullable String room) {
-        JsonObject body = new JsonObject();
+                                                     @Nullable JsonObject message, @Nullable String room, @Nullable Life life) {
+        return post(base, "/live/chat/died", chatDiedBody(uuid, name, text, message, room, life));
+    }
+
+    static JsonObject chatDiedBody(UUID uuid, String name, String text, @Nullable JsonObject message, @Nullable String room,
+                                   @Nullable Life life) {
+        JsonObject body = withLife(new JsonObject(), life);
         withRoom(body, room);
         body.addProperty("uuid", uuid.toString());
         body.addProperty("name", name);
         body.addProperty("text", text);
         if (message != null) body.add("message", message);
-        return post(base, "/live/chat/died", body);
+        return body;
+    }
+
+    /** {@code body} with the life it happened in, for the relay's one-life boards; unchanged when there is none to say. */
+    private static JsonObject withLife(JsonObject body, @Nullable Life life) {
+        if (life == null || life.lifeId().isEmpty()) return body;
+        body.addProperty("lifeId", life.lifeId());
+        body.addProperty("freePlay", life.freePlay());
+        body.addProperty("version", life.version());
+        return body;
     }
 
     /**
      * This player planted {@code flower} (English, {@code flowerKey} its lang key) for {@code target}, whose death the
-     * room was told as line {@code line}. 200 {@code posted}, false when the relay would not tell it; 404 from an older relay.
+     * room was told as line {@code line}; {@code life} is the planter's, for their one-life board. 200 {@code posted}, false when the relay would not tell it; 404 from an older relay.
      */
     public static CompletableFuture<Result> chatHonour(String base, UUID uuid, String name, String target, long line,
-                                                       String flower, String flowerKey, @Nullable String room) {
-        return post(base, "/live/chat/honour", chatHonourBody(uuid, name, target, line, flower, flowerKey, room));
+                                                       String flower, String flowerKey, @Nullable String room,
+                                                       @Nullable Life life) {
+        return post(base, "/live/chat/honour", chatHonourBody(uuid, name, target, line, flower, flowerKey, room, life));
     }
 
     static JsonObject chatHonourBody(UUID uuid, String name, String target, long line, String flower, String flowerKey,
-                                     @Nullable String room) {
-        JsonObject body = new JsonObject();
+                                     @Nullable String room, @Nullable Life life) {
+        JsonObject body = withLife(new JsonObject(), life);
         body.addProperty("uuid", uuid.toString());
         body.addProperty("name", name);
         body.addProperty("target", target);
