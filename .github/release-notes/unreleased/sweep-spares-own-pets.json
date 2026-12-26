@@ -1,0 +1,17 @@
+{
+  "id": "sweep-spares-own-pets",
+  "version": "0.2845.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Sweeps miss your pets",
+  "summary": "With Protect My Pets on, sword sweeps now pass your own pets by completely, with no knockback and no fire from Fire Aspect.",
+  "highlights": [],
+  "pr": 3777,
+  "date": "2026-12-25",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
