@@ -1,0 +1,17 @@
+{
+  "id": "chest-sense-start-6",
+  "version": "0.2855.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Chest Sense reaches further",
+  "summary": "Chest Sense now reaches 6 blocks from your first point, and still grows by 1 block with every point after that.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
