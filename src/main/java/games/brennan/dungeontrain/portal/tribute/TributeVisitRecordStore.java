@@ -25,7 +25,8 @@ import java.util.stream.Stream;
  *
  * <p>A record that was put back is kept as {@code .restored} only until the world it came from is gone,
  * so that world is never reopened with a second copy of the items. One that cannot be used is moved to
- * {@code .unused} and never deleted.</p>
+ * {@code .unused} and never deleted. One of a room alone, in the way of a visit's own record, is
+ * {@code .waiting} until that record is gone ({@link #makeWay}).</p>
  */
 public final class TributeVisitRecordStore {
 
@@ -34,6 +35,7 @@ public final class TributeVisitRecordStore {
     private static final String SUFFIX = ".nbt";
     private static final String RESTORED = ".restored";
     private static final String UNUSED = ".unused";
+    private static final String WAITING = ".waiting";
 
     public static final TributeVisitRecordStore DEFAULT = new TributeVisitRecordStore(null);
 
@@ -137,9 +139,51 @@ public final class TributeVisitRecordStore {
         }
     }
 
+    /**
+     * A visit is about to be recorded under {@code key} for the first time. An earlier visit's room still waiting
+     * there to be saved is moved out of its way, until {@link #bringBack}. A whole visit's record is left alone:
+     * it may be this visit's own, stood again.
+     */
+    void makeWay(UUID player, String key) {
+        if (!TributeRoomKeys.isKey(key) || !has(player, key)) return;
+        Path file = file(player, key);
+        if (readFile(file).filter(TributeVisitRecord::roomOnly).isEmpty()) return;
+        Path waiting = waitingFile(player, key);
+        if (Files.exists(waiting)) setAside(waiting, player, key, "a later visit's room waits in its place");
+        try {
+            Files.move(file, waiting);
+            LOGGER.info("[DungeonTrain] tribute visit: {} waits as {} while a visit is recorded there", file.getFileName(), waiting.getFileName());
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not move {} out of a visit's way: {}", file, e.toString());
+        }
+    }
+
+    /** Every room of {@code player}'s that {@link #makeWay} moved waits under its own name again, if nothing is there. */
+    void bringBack(UUID player) {
+        String prefix = player + ".";
+        for (Path waiting : list()) {
+            String name = name(waiting);
+            if (!name.startsWith(prefix) || !name.endsWith(WAITING)) continue;
+            Path file = waiting.resolveSibling(name.substring(0, name.length() - WAITING.length()) + SUFFIX);
+            if (Files.exists(file)) continue;
+            try {
+                Files.move(waiting, file);
+            } catch (IOException e) {
+                LOGGER.warn("[DungeonTrain] tribute visit: could not bring {} back: {}", waiting, e.toString());
+            }
+        }
+    }
+
+    private Path waitingFile(UUID player, String key) {
+        return dir().resolve(player + "." + key + WAITING);
+    }
+
     /** Keep the record, but never put it back. */
     void setAside(UUID player, String key, String why) {
-        Path file = file(player, key);
+        setAside(file(player, key), player, key, why);
+    }
+
+    private static void setAside(Path file, UUID player, String key, String why) {
         Path to = file.resolveSibling(player + "." + key + "." + System.currentTimeMillis() + UNUSED);
         LOGGER.warn("[DungeonTrain] tribute visit: not restoring {} ({}); kept as {}", file.getFileName(), why, to.getFileName());
         try {

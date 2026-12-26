@@ -19,6 +19,7 @@
     { "name": "dp-relay",                    "repo": "bh679/dp-relay",            "path": "~/Projects/dp-relay" },
     { "name": "dungeontotems-mc",            "repo": "bh679/dungeontotems-mc" },
     { "name": "sablemobpaths-mc",            "repo": "bh679/sablemobpaths-mc" },
+    { "name": "sable-mount-fix-mc",          "repo": "bh679/sable-mount-fix-mc" },
     { "name": "ediblebackpacks-mc",          "repo": "bh679/ediblebackpacks-mc" },
     { "name": "lostcityterrainfit-mc",       "repo": "bh679/lostcityterrainfit-mc" },
     { "name": "dtmodverify-mc",              "repo": "bh679/dtmodverify-mc" },
