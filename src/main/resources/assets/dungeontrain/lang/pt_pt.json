@@ -7514,7 +7514,6 @@
   "chat.dungeontrain.tribute_room.view_only": "A sala de tributo de alguém. Vê, mas deixa tudo como encontraste.",
   "chat.dungeontrain.tribute_room.guest_block": "Não é a tua sala. Os blocos que colocares aqui não são guardados.",
   "chat.dungeontrain.tribute_room.own_placed_only": "A tua sala. Coloca blocos, mas só os que colocaste podem ser retirados.",
-  "chat.dungeontrain.tribute_room.room_ends": "A tua sala de tributo termina aqui. Nada para além deste ponto é guardado.",
   "chat.dungeontrain.tribute_room.not_saved": "Não foi possível guardar a tua sala de tributo. O jogo tentará de novo da próxima vez que entrares.",
   "chat.dungeontrain.tribute_room.banner": "Esta sala é um tributo a e por %s",
   "gui.dungeontrain.broker.take_all": "Levar tudo",

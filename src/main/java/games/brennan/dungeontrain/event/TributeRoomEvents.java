@@ -143,7 +143,6 @@ public final class TributeRoomEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         TributeRoomVisitSessions.clear();
-        games.brennan.dungeontrain.portal.tribute.TributeRoomEdgeNotice.clear();
         TributeRoomVisitService.clearPrepared();
         games.brennan.dungeontrain.portal.tribute.TributeSiteCache.clear();
         TributeRoomDeathKit.clear();
