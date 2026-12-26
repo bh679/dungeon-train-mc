@@ -1243,6 +1243,8 @@
   "effect.dungeontrain.windswept.description": "바람이 당신을 밀고 있습니다. 벽 뒤로 가거나 웅크리세요.",
   "effect.dungeontrain.gravity_well": "중력 우물",
   "effect.dungeontrain.gravity_well.description": "근처의 무언가가 자체 중력을 가지고 있습니다.",
+  "effect.dungeontrain.phantom_skies": "팬텀의 하늘",
+  "effect.dungeontrain.phantom_skies.description": "이곳에서는 잠을 잤어도 팬텀이 사냥하러 옵니다. 지붕 아래로 들어가세요.",
   "effect.dungeontrain.live": "방송 중",
   "effect.dungeontrain.live.description": "방송 중입니다. 시청자는 당신이 보는 것을 봅니다.",
   "effect.dungeontrain.live_open": "방송 중: 개방",

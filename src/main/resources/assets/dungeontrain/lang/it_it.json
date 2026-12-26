@@ -1284,6 +1284,8 @@
   "effect.dungeontrain.windswept.description": "Il vento ti spinge. Mettiti dietro un muro o accovacciati.",
   "effect.dungeontrain.gravity_well": "Pozzo gravitazionale",
   "effect.dungeontrain.gravity_well.description": "Qualcosa qui vicino ha una gravità tutta sua.",
+  "effect.dungeontrain.phantom_skies": "Cielo di fantasmi",
+  "effect.dungeontrain.phantom_skies.description": "Qui i fantasmi vanno a caccia, anche se hai dormito. Mettiti sotto un tetto.",
   "effect.dungeontrain.live": "In diretta",
   "effect.dungeontrain.live.description": "Sei in diretta. Gli spettatori vedono ciò che vedi.",
   "effect.dungeontrain.live_open": "In diretta: Aperta",

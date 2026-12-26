@@ -1284,6 +1284,8 @@
   "effect.dungeontrain.windswept.description": "Le vent te pousse. Mets-toi derrière un mur ou accroupis-toi.",
   "effect.dungeontrain.gravity_well": "Puits de gravité",
   "effect.dungeontrain.gravity_well.description": "Quelque chose à proximité a sa propre gravité.",
+  "effect.dungeontrain.phantom_skies": "Ciel de phantoms",
+  "effect.dungeontrain.phantom_skies.description": "Les phantoms chassent ici, même si tu as dormi. Mets-toi sous un toit.",
   "effect.dungeontrain.live": "En direct",
   "effect.dungeontrain.live.description": "Tu es en direct. Les spectateurs voient ce que tu vois.",
   "effect.dungeontrain.live_open": "En direct : Ouvert",

@@ -1243,6 +1243,8 @@
   "effect.dungeontrain.windswept.description": "Angin sedang menolak anda. Berlindung di belakang dinding atau menghendap.",
   "effect.dungeontrain.gravity_well": "Telaga Graviti",
   "effect.dungeontrain.gravity_well.description": "Sesuatu yang berdekatan mempunyai gravitinya sendiri.",
+  "effect.dungeontrain.phantom_skies": "Langit Khayalan",
+  "effect.dungeontrain.phantom_skies.description": "Khayalan memburu di sini, walaupun anda sudah tidur. Berlindung di bawah bumbung.",
   "effect.dungeontrain.live": "Siaran langsung",
   "effect.dungeontrain.live.description": "Anda sedang bersiaran langsung. Penonton melihat apa yang anda lihat.",
   "effect.dungeontrain.live_open": "Siaran langsung: Terbuka",

@@ -1243,6 +1243,8 @@
   "effect.dungeontrain.windswept.description": "风正在推动你。躲到墙后或潜行。",
   "effect.dungeontrain.gravity_well": "重力井",
   "effect.dungeontrain.gravity_well.description": "附近有东西拥有自己的重力。",
+  "effect.dungeontrain.phantom_skies": "幻翼天空",
+  "effect.dungeontrain.phantom_skies.description": "即使睡过觉，幻翼也会在这里猎杀你。躲到屋顶下。",
   "effect.dungeontrain.live": "直播中",
   "effect.dungeontrain.live.description": "你正在直播。观众能看到你看到的一切。",
   "effect.dungeontrain.live_open": "直播中：开放",

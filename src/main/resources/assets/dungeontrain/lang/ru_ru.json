@@ -1330,6 +1330,8 @@
   "effect.dungeontrain.windswept.description": "Ветер толкает тебя. Спрячься за стеной или крадись.",
   "effect.dungeontrain.gravity_well": "Гравитационный колодец",
   "effect.dungeontrain.gravity_well.description": "Что-то рядом обладает собственной гравитацией.",
+  "effect.dungeontrain.phantom_skies": "Небо фантомов",
+  "effect.dungeontrain.phantom_skies.description": "Здесь охотятся фантомы, даже если ты спал. Спрячься под крышей.",
   "effect.dungeontrain.live": "В эфире",
   "effect.dungeontrain.live.description": "Ты в эфире. Зрители видят то же, что и ты.",
   "effect.dungeontrain.live_open": "В эфире: открыто",

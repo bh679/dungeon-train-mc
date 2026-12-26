@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.registry.effect.DriftingEffect;
 import games.brennan.dungeontrain.registry.effect.ForceEffect;
 import games.brennan.dungeontrain.registry.effect.FreePlayEffect;
 import games.brennan.dungeontrain.registry.effect.LiveEffect;
+import games.brennan.dungeontrain.registry.effect.PhantomSkiesEffect;
 import games.brennan.dungeontrain.registry.effect.WarmthOfTheFireEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
@@ -60,6 +61,10 @@ public final class ModMobEffects {
         MOB_EFFECTS.register("windswept", () -> new ForceEffect(0xBDC9F2));
     public static final DeferredHolder<MobEffect, ForceEffect> GRAVITY_WELL =
         MOB_EFFECTS.register("gravity_well", () -> new ForceEffect(0x1F7FA8));
+
+    /** "Phantom Skies": marker shown while the late-run phantoms can spawn on the player. */
+    public static final DeferredHolder<MobEffect, PhantomSkiesEffect> PHANTOM_SKIES =
+        MOB_EFFECTS.register("phantom_skies", PhantomSkiesEffect::new);
 
     private ModMobEffects() {}
 

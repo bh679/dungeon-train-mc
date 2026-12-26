@@ -1325,6 +1325,8 @@
   "effect.dungeontrain.windswept.description": "Wiatr cię spycha. Schowaj się za ścianą lub skradaj się.",
   "effect.dungeontrain.gravity_well": "Studnia grawitacyjna",
   "effect.dungeontrain.gravity_well.description": "Coś w pobliżu ma własną grawitację.",
+  "effect.dungeontrain.phantom_skies": "Niebo fantomów",
+  "effect.dungeontrain.phantom_skies.description": "Polują tu fantomy, nawet jeśli spałeś. Schowaj się pod dachem.",
   "effect.dungeontrain.live": "Na żywo",
   "effect.dungeontrain.live.description": "Jesteś na żywo. Widzowie widzą to, co ty.",
   "effect.dungeontrain.live_open": "Na żywo: Otwarte",

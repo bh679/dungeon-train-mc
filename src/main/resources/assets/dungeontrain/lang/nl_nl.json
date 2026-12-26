@@ -1284,6 +1284,8 @@
   "effect.dungeontrain.windswept.description": "De wind duwt je weg. Ga achter een muur staan of sluip.",
   "effect.dungeontrain.gravity_well": "Zwaartekrachtput",
   "effect.dungeontrain.gravity_well.description": "Iets in de buurt heeft zijn eigen zwaartekracht.",
+  "effect.dungeontrain.phantom_skies": "Fantoomlucht",
+  "effect.dungeontrain.phantom_skies.description": "Hier jagen fantomen, zelfs als je hebt geslapen. Ga onder een dak staan.",
   "effect.dungeontrain.live": "Live",
   "effect.dungeontrain.live.description": "Je bent live. Kijkers zien wat jij ziet.",
   "effect.dungeontrain.live_open": "Live: Open",

@@ -1,14 +1,16 @@
 package games.brennan.dungeontrain.trainperks.builder;
 
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The arithmetic of <b>Bonus Blocks</b> ({@value #ID}), confirmed 2026-10-29
- * ({@code docs/design/perks-unbuilt-designs.md} § Builder): a share of a drifting
- * carriage's own most-used blocks, put in one shared chest by its entrance.
+ * ({@code docs/design/perks-unbuilt-designs.md} § Builder): building blocks a
+ * drifting carriage does not have ({@link BonusBlocksPool}), put in one shared chest by its entrance.
  *
  * <p>Kinds = 3 + r, no cap. Stack size is a random size in (2, 8) × 2^floor(r/5), both ends
  * capped at a full stack.
@@ -50,18 +52,18 @@ public final class BonusBlocks {
     }
 
     /**
-     * The {@code n} most counted keys, most first; ties go to the smaller {@code idOf} so the pick is
-     * the same every time. Keys with no count are left out.
+     * {@code n} random entries of {@code pool} that {@code isPresent} does not match, fewer when it runs
+     * out. The same {@code seed} and pool always give the same order, so what is present only skips entries.
      */
-    public static <K> List<K> topKinds(Map<K, Integer> counts, int n, java.util.function.Function<K, String> idOf) {
-        if (n <= 0 || counts.isEmpty()) return List.of();
-        List<Map.Entry<K, Integer>> entries = new ArrayList<>();
-        for (Map.Entry<K, Integer> e : counts.entrySet()) if (e.getValue() != null && e.getValue() > 0) entries.add(e);
-        entries.sort(Comparator.<Map.Entry<K, Integer>>comparingInt(Map.Entry::getValue).reversed()
-            .thenComparing(e -> idOf.apply(e.getKey())));
-        List<K> out = new ArrayList<>();
-        for (int i = 0; i < Math.min(n, entries.size()); i++) out.add(entries.get(i).getKey());
-        return List.copyOf(out);
+    public static <K> List<K> pickAbsent(List<K> pool, Predicate<K> isPresent, int n, long seed) {
+        List<K> order = new ArrayList<>(pool);
+        Collections.shuffle(order, new Random(seed));
+        return order.stream().filter(isPresent.negate()).limit(Math.max(0, n)).toList();
+    }
+
+    /** The seed of a player's pick for a carriage: rejoining the world cannot reroll an untouched chest. */
+    public static long pickSeed(String carriageKey, UUID player) {
+        return 31L * carriageKey.hashCode() + (player.getMostSignificantBits() ^ player.getLeastSignificantBits());
     }
 
     /**
