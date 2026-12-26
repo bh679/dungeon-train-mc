@@ -16,15 +16,15 @@ class BugReportItemsPacketTest {
     @Test
     void roundTrips() {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        BugReportItemsPacket p = new BugReportItemsPacket(List.of(0, 11, 40));
+        BugReportItemsPacket p = new BugReportItemsPacket(List.of(0, 11, 40, 41, 148));
         BugReportItemsPacket.STREAM_CODEC.encode(buf, p);
         assertEquals(p, BugReportItemsPacket.STREAM_CODEC.decode(buf));
         assertEquals(0, buf.readableBytes());
     }
 
     @Test
-    void neverMoreThanAnInventory() {
-        assertEquals(HackReportPacket.MAX_SLOTS, new BugReportItemsPacket(Collections.nCopies(99, 1)).slots().size());
+    void neverMoreThanAPlayerCarries() {
+        assertEquals(HackReportPacket.MAX_SLOTS, new BugReportItemsPacket(Collections.nCopies(HackReportPacket.MAX_SLOTS + 1, 1)).slots().size());
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeVarInt(5000);
         assertThrows(DecoderException.class, () -> BugReportItemsPacket.STREAM_CODEC.decode(buf));

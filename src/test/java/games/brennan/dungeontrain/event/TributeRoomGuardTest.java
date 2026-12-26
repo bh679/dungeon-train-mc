@@ -42,11 +42,18 @@ class TributeRoomGuardTest {
     }
 
     @Test
-    void blastsSpareLiveRoomsAndAVisitsTv() {
-        assertTrue(TributeRoomGuard.sparedFromBlast(true, false, false));
-        assertTrue(TributeRoomGuard.sparedFromBlast(false, true, true), "a visit's TV never blows up");
-        assertFalse(TributeRoomGuard.sparedFromBlast(false, true, false), "the rest of a visit room may");
-        assertFalse(TributeRoomGuard.sparedFromBlast(false, false, true), "a TV outside any tribute room may");
+    void blastsSpareEveryTributeRoom() {
+        assertTrue(TributeRoomGuard.sparedFromBlast(true, false));
+        assertTrue(TributeRoomGuard.sparedFromBlast(false, true), "a visit is saved as it stands");
+        assertFalse(TributeRoomGuard.sparedFromBlast(false, false), "anywhere else blows up as usual");
+    }
+
+    @Test
+    void knowsWhatIsPastTheEdgeOfYourOwnRoom() {
+        assertFalse(TributeRoomGuard.pastEdge(true, true, false), "inside the room on a visit");
+        assertTrue(TributeRoomGuard.pastEdge(true, false, false), "above it, beside it or in its passages");
+        assertTrue(TributeRoomGuard.pastEdge(false, false, true), "over your own room on the train");
+        assertFalse(TributeRoomGuard.pastEdge(false, false, false), "anywhere else");
     }
 
     @Test
@@ -107,9 +114,12 @@ class TributeRoomGuardTest {
 
     @Test
     void liveRoomDecorIsSparedFromEverythingButTheVoid() {
-        assertTrue(TributeRoomGuard.sparedFromHarm(true, false));
-        assertFalse(TributeRoomGuard.sparedFromHarm(true, true), "/kill and the void still get through");
-        assertFalse(TributeRoomGuard.sparedFromHarm(false, false), "outside a live room, decor breaks as usual");
+        assertTrue(TributeRoomGuard.sparedFromHarm(true, false, false, false));
+        assertFalse(TributeRoomGuard.sparedFromHarm(true, false, true, true), "/kill and the void still get through");
+        assertTrue(TributeRoomGuard.sparedFromHarm(false, true, true, false), "a blast takes no decor on a visit");
+        assertFalse(TributeRoomGuard.sparedFromHarm(false, true, false, false), "the visitor's own hand does");
+        assertFalse(TributeRoomGuard.sparedFromHarm(false, true, true, true), "/kill gets through on a visit too");
+        assertFalse(TributeRoomGuard.sparedFromHarm(false, false, true, false), "outside a live room, decor breaks as usual");
     }
 
     /** A photo frame's rule is the breaking one: {@code denies} with {@code ownLiveBuild} of the frame's master cell. */

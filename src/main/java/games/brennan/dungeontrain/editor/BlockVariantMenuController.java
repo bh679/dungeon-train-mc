@@ -830,7 +830,11 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 // so the canonical constructor doesn't collapse the new mode
                 // back to RANDOM and the cycle visibly advances.
                 if (modes[ord] == VariantRotation.Mode.LOCK && seedMask == 0) {
-                    seedMask = Integer.lowestOneBit(validMask);
+                    // A button or lever starts on the surface it was placed on, not the roof (slot 0).
+                    BlockState rowState = mutated.get(idx).state();
+                    seedMask = AttachFacing.isAttach(rowState)
+                        ? RotationApplier.lockToCurrent(rowState).dirMask()
+                        : Integer.lowestOneBit(validMask);
                 } else if (modes[ord] == VariantRotation.Mode.OPTIONS && seedMask == 0) {
                     seedMask = validMask;
                 }

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.event.TrainCrawlMirror;
+import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -10,14 +11,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Client → server: whether this player keeps the Train Crawl option on, sent on login and again
- * whenever they toggle it while connected.
+ * Client → server: this player's Train Crawl choice (on, off or fixed), sent on login and again
+ * whenever they change it while connected.
  *
  * <p>The preference is a CLIENT-scope config ({@code ClientDisplayConfig.TRAIN_CRAWL}) but the
  * server picks each player's pose too ({@code SubLevelPoseFit}), so the client has to tell the
  * server, exactly as {@link BookAuthorChatSyncPacket} does for the book-author line.</p>
  */
-public record TrainCrawlSyncPacket(boolean enabled) implements CustomPacketPayload {
+public record TrainCrawlSyncPacket(TrainCrawlMode mode) implements CustomPacketPayload {
 
     public static final Type<TrainCrawlSyncPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "train_crawl_sync"));
@@ -26,11 +27,11 @@ public record TrainCrawlSyncPacket(boolean enabled) implements CustomPacketPaylo
         StreamCodec.of(TrainCrawlSyncPacket::encode, TrainCrawlSyncPacket::decode);
 
     private static void encode(FriendlyByteBuf buf, TrainCrawlSyncPacket pkt) {
-        buf.writeBoolean(pkt.enabled());
+        buf.writeByte(pkt.mode().id());
     }
 
     private static TrainCrawlSyncPacket decode(FriendlyByteBuf buf) {
-        return new TrainCrawlSyncPacket(buf.readBoolean());
+        return new TrainCrawlSyncPacket(TrainCrawlMode.byId(buf.readByte()));
     }
 
     @Override
@@ -41,7 +42,7 @@ public record TrainCrawlSyncPacket(boolean enabled) implements CustomPacketPaylo
     public static void handle(TrainCrawlSyncPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            TrainCrawlMirror.set(player, packet.enabled());
+            TrainCrawlMirror.set(player, packet.mode());
         });
     }
 }

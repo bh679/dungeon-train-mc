@@ -43,6 +43,11 @@ public final class WorldFirstsClient {
         get("/vault-finds/firsts", done);
     }
 
+    /** As {@link #advancementFirsts}, for every find of one item ({@code GET /vault-finds/item}). */
+    public static void itemFinds(String itemId, Consumer<String> done) {
+        get("/vault-finds/item?itemId=" + java.net.URLEncoder.encode(itemId, StandardCharsets.UTF_8), done);
+    }
+
     private static void get(String path, Consumer<String> done) {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + path))

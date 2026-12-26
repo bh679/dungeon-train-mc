@@ -6,10 +6,9 @@ import games.brennan.dungeonperks.perks.PerkStats.Unit;
 import net.minecraft.network.chat.Component;
 
 /**
- * Declares the Builder's built perks. Drift Gift Repaid is live ({@link DriftGiftPayout},
- * {@link DriftGiftContainerEvents}), and so is Bonus Blocks ({@link BonusBlocksEvents}). Own Carriage Return stays Coming soon through
- * {@code BuiltPerks.LOCKED}; Own Carriage Return's first build waits on its redesign (pick whether
- * drifting carriages favour your own builds or other players') and is not in this tree.
+ * Declares the Builder's built perks: Drift Gift Repaid ({@link DriftGiftPayout},
+ * {@link DriftGiftContainerEvents}), Bonus Blocks ({@link BonusBlocksEvents}) and Veinminer
+ * ({@link VeinminerEvents}), which took Own Carriage Return's star on 2026-12-26.
  */
 public final class BuilderPerks {
 
@@ -25,5 +24,7 @@ public final class BuilderPerks {
             if (range[0] == range[1]) return PerkStats.num(range[0], Unit.PLAIN);
             return new PerkStats.Text(Component.translatable("gui.dungeontrain.perks.stat.stack_size_range", range[0], range[1]));
         });
+        BuiltPerks.markBuilt(Veinminer.ID);
+        PerkStats.register(Veinminer.ID, "blocks_at_once", r -> PerkStats.num(Veinminer.blocksAtOnce(r), Unit.PLAIN));
     }
 }

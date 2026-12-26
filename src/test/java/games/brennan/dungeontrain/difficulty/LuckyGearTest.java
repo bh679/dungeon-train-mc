@@ -38,7 +38,7 @@ final class LuckyGearTest {
     }
 
     @ParameterizedTest(name = "effect level {0}")
-    @ValueSource(ints = {-5, 0, 1, 14, 16, 17, 20, 30, 40, 50, 60, 100, 120, 200, 250, 330, 400})
+    @ValueSource(ints = {-5, 0, 1, 14, 16, 17, 20, 30, 40, 50, 60, 100, 120, 200, 250, 330, 400, 650, 1000})
     @DisplayName("exactly 10% of mobs are lucky at every effect level")
     void exactlyTenPercent(int level) {
         assertEquals(LuckyGear.LUCKY_SHARE, populationShare(level), EPS);
@@ -88,7 +88,7 @@ final class LuckyGearTest {
     @DisplayName("Monte Carlo: rolling real mobs lands at 10%")
     void monteCarlo() {
         RandomSource rng = RandomSource.create(1234L);
-        for (int level : List.of(20, 60, 150)) {
+        for (int level : List.of(20, 60, 150, 650)) {
             List<DifficultyTier.EffectSpec> specs = ProceduralTiers.effectsFor(level);
             int lucky = 0;
             int mobs = 100_000;

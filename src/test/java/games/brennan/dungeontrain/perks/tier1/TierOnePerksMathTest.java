@@ -27,11 +27,11 @@ final class TierOnePerksMathTest {
     }
 
     @Test
-    @DisplayName("book and quill stack: 1 + rank, up to the game's own 99")
+    @DisplayName("book and quill stack: 5 per rank, up to the game's own 99")
     void bookStack() {
         assertEquals(1, BookQuillStacking.stackSizeFor(0));
-        assertEquals(4, BookQuillStacking.stackSizeFor(3));
-        assertEquals(41, BookQuillStacking.stackSizeFor(40));
+        assertEquals(15, BookQuillStacking.stackSizeFor(3));
+        assertEquals(95, BookQuillStacking.stackSizeFor(19));
         assertEquals(99, BookQuillStacking.stackSizeFor(500));
     }
 

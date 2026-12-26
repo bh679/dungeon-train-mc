@@ -63,6 +63,7 @@ public final class PortalChunkSlice {
         this.ground = null;
         this.changes = null;
         this.biomesChanged = true;
+        this.hidden = null;
         this.approxBytes = approxBytes(states == null ? 0 : states.length,
             biomes == null ? 0 : biomes.length, nbtBytes(this.blockEntities, this.occupants));
     }
@@ -80,9 +81,39 @@ public final class PortalChunkSlice {
         this.ground = ground;
         this.changes = changes;
         this.biomesChanged = biomesChanged;
+        this.hidden = decorated.hidden;
         // A diffed slice keeps its ground alive too, so it costs both, plus the diff itself.
         this.approxBytes = decorated.approxBytes + ground.approxBytes
             + HEADER_BYTES + (long) changes.length * Integer.BYTES;
+    }
+
+    /** {@code slice}, hiding {@code hidden}. */
+    private PortalChunkSlice(PortalChunkSlice slice, PortalChunkHidden.Plan hidden) {
+        this.source = slice.source;
+        this.width = slice.width;
+        this.height = slice.height;
+        this.states = slice.states;
+        this.blockEntities = slice.blockEntities;
+        this.occupants = slice.occupants;
+        this.biomes = slice.biomes;
+        this.ground = slice.ground;
+        this.changes = slice.changes;
+        this.biomesChanged = slice.biomesChanged;
+        this.hidden = hidden;
+        this.approxBytes = slice.approxBytes + (long) hidden.spots().size() * ENTRY_OVERHEAD_BYTES;
+    }
+
+    /** The block this room hides and where it may go, or null: for every ground slice, and any room that hides none. */
+    private final PortalChunkHidden.Plan hidden;
+
+    /** This slice, hiding {@code plan}'s block once its room is finished. */
+    PortalChunkSlice withHidden(PortalChunkHidden.Plan plan) {
+        return new PortalChunkSlice(this, plan);
+    }
+
+    /** What the finished room hides, or null for nothing. */
+    PortalChunkHidden.Plan hidden() {
+        return hidden;
     }
 
     // ---- what a decorated slice changed (PortalChunkDecorationDiff) ----------

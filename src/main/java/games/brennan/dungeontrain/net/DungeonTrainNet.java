@@ -23,7 +23,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * NeoForge can only refuse with a table of channel ids, so it is always let through and
  * {@link games.brennan.dungeontrain.net.handshake.VersionHandshake} compares
  * {@code PROTOCOL_VERSION} instead, where the refusal can name both mod versions and say who
- * should update. Never register a payload on {@code PROTOCOL_VERSION}; CI checks it.</p>
+ * should update. Never register a payload on {@code PROTOCOL_VERSION}; CI checks it, and that
+ * only the two hello packets are required ones.</p>
  *
  * <p>The hash cannot see a layout that lives in a file with no stream codec, or in another mod. When
  * one of those changes what a packet writes, change that packet's file too.</p>
@@ -45,16 +46,21 @@ public final class DungeonTrainNet {
      */
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(DungeonTrain.MOD_ID).versioned(WIRE_VERSION);
+        PayloadRegistrar handshake = event.registrar(DungeonTrain.MOD_ID).versioned(WIRE_VERSION);
 
         // The version handshake (login phase): the host says what it runs, the joiner answers, and
         // only an equal PROTOCOL_VERSION gets in. Both layouts are frozen. See handshake/VersionHandshake.
-        registrar.configurationToClient(games.brennan.dungeontrain.net.handshake.HelloPacket.TYPE,
+        handshake.configurationToClient(games.brennan.dungeontrain.net.handshake.HelloPacket.TYPE,
             games.brennan.dungeontrain.net.handshake.HelloPacket.STREAM_CODEC,
             games.brennan.dungeontrain.net.handshake.HelloPacket::handle);
-        registrar.configurationToServer(games.brennan.dungeontrain.net.handshake.HelloReplyPacket.TYPE,
+        handshake.configurationToServer(games.brennan.dungeontrain.net.handshake.HelloReplyPacket.TYPE,
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket.STREAM_CODEC,
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket::handle);
+
+        // Everything else is optional to NeoForge. A required type that only one side has makes NeoForge
+        // refuse the join itself, with no version named, before the handshake runs. It is not optional
+        // to play: VersionHandshake lets in only an equal PROTOCOL_VERSION, so both sides have them all.
+        PayloadRegistrar registrar = handshake.optional();
 
         // The join handshake, before the world: what this server is, and the client's answer (net/join).
         registrar.configurationToClient(games.brennan.dungeontrain.net.join.ServerProfilePacket.TYPE,
@@ -158,6 +164,7 @@ public final class DungeonTrainNet {
         // A World Border room's walls, as a box: the client draws the border on them and decides
         // red or blue from the player each frame. See client/PortalRoomBorderRenderer.
         registrar.playToClient(PortalRoomBorderPacket.TYPE, PortalRoomBorderPacket.STREAM_CODEC, PortalRoomBorderPacket::handle);
+        registrar.playToClient(PortalRoomBorderAlertPacket.TYPE, PortalRoomBorderAlertPacket.STREAM_CODEC, PortalRoomBorderAlertPacket::handle);
         // …and the same region trick again for the lightmap: a room whose template asked to be lit as
         // though it stood outdoors is named to the client as a box, and the client lifts its own
         // lightmap inside it. See client/ClientPortalRoomSky.
@@ -241,6 +248,8 @@ public final class DungeonTrainNet {
         registrar.playToClient(AfkRewindAckPacket.TYPE, AfkRewindAckPacket.STREAM_CODEC, AfkRewindAckPacket::handle);
         // The host alone on a shared world, idle too long: leave to the title screen. See event/MultiplayerAfk.
         registrar.playToClient(AfkLeavePacket.TYPE, AfkLeavePacket.STREAM_CODEC, AfkLeavePacket::handle);
+        registrar.playToClient(WorldPausedPacket.TYPE, WorldPausedPacket.STREAM_CODEC, WorldPausedPacket::handle);
+        registrar.playToServer(WorldPauseBackPacket.TYPE, WorldPauseBackPacket.STREAM_CODEC, WorldPauseBackPacket::handle);
 
         // Time spent on a pausing screen other than the pause menu (books, photos), measured on the
         // client and credited to the Everything Burrito's play clock on close — see BurritoClock.
@@ -343,6 +352,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(LifeDisqualifiedPacket.TYPE, LifeDisqualifiedPacket.STREAM_CODEC, LifeDisqualifiedPacket::handle);
         registrar.playToClient(ChallengesLockedPacket.TYPE, ChallengesLockedPacket.STREAM_CODEC, ChallengesLockedPacket::handle);
         registrar.playToClient(EnderChestTributeHintPacket.TYPE, EnderChestTributeHintPacket.STREAM_CODEC, EnderChestTributeHintPacket::handle);
+        registrar.playToClient(OtherDifficultyChestHintPacket.TYPE, OtherDifficultyChestHintPacket.STREAM_CODEC, OtherDifficultyChestHintPacket::handle);
         registrar.playToClient(EarnedPhotoPacket.TYPE, EarnedPhotoPacket.STREAM_CODEC, EarnedPhotoPacket::handle);
         registrar.playToClient(PhotoSetResetPacket.TYPE, PhotoSetResetPacket.STREAM_CODEC, PhotoSetResetPacket::handle);
         registrar.playToClient(PhotoBiomesPacket.TYPE, PhotoBiomesPacket.STREAM_CODEC, PhotoBiomesPacket::handle);
@@ -475,6 +485,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(PetProtectionSyncPacket.TYPE, PetProtectionSyncPacket.STREAM_CODEC, PetProtectionSyncPacket::handle);
         // Whether low train blocks may drop the player into a crawl (TrainCrawlMirror; SubLevelPoseFit).
         registrar.playToServer(TrainCrawlSyncPacket.TYPE, TrainCrawlSyncPacket.STREAM_CODEC, TrainCrawlSyncPacket::handle);
+        // The client's crawl entry under a low train block turned on or off (TrainCrawlEntryClient).
+        registrar.playToServer(TrainCrawlEntryPacket.TYPE, TrainCrawlEntryPacket.STREAM_CODEC, TrainCrawlEntryPacket::handle);
 
         // Community shared-book read history: client → server login sync (+ per-read top-ups) of the
         // player's GLOBAL client-side read set, the fallback source for the loot selector's unread-first

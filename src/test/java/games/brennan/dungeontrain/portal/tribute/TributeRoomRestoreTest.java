@@ -45,6 +45,12 @@ final class TributeRoomRestoreTest {
         TributeRoomBlob there;
         boolean keeps = true, writes = true, pictures = true;
         final List<String> done = new ArrayList<>();
+        boolean ready = true;
+
+        @Override
+        public boolean ready(String owner, String key) {
+            return ready;
+        }
 
         @Override
         public TributeRoomBlob load(String owner, String key) {
@@ -140,6 +146,10 @@ final class TributeRoomRestoreTest {
         TributeRoomBlob before = blob(ID, "hard", 1, 9);
         Disk disk = new Disk();
         disk.there = before;
+        disk.ready = false;
+        assertEquals(Refusal.WRITE_FAILED, TributeRoomRestore.apply(disk, files(file(room)), room, "hard", null, List.of(), NOW).refusal());
+        assertTrue(disk.done.isEmpty(), "a room of theirs still waits to be saved: nothing is touched");
+        disk.ready = true;
         disk.pictures = false;
         assertEquals(Refusal.PICTURES_FAILED, TributeRoomRestore.apply(disk, files(file(room)), room, "hard", null, List.of(), NOW).refusal());
         disk.pictures = true;

@@ -63,7 +63,7 @@ final class ClientOptionsIcons {
             case SHARE_TRIBUTE_ROOM -> Icon.item(Items.PLAYER_HEAD);
             case CONFIRM_COUNTDOWNS -> Icon.item(Items.LEATHER_BOOTS);
             case UPDATE_NOTICE_CHAT -> NEWS;
-            case LOADING_CHANGELOG -> NEWS;
+            case LOADING_CHANGELOG, LOADING_TEXT_SPEED -> NEWS;
             case EVENT_REMINDERS -> Icon.item(Items.BELL);
             case LOW_MEMORY_NOTICE_CHAT -> Icon.item(Items.REDSTONE);
             case LOW_DISK_WARNING -> Icon.item(Items.CHEST);

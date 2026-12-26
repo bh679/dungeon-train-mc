@@ -37,6 +37,10 @@
               "name": "Loading Changelog"
             },
             {
+              "id": "loading-text-speed",
+              "name": "Loading Text Speed"
+            },
+            {
               "id": "event-reminders",
               "name": "Event reminders"
             },

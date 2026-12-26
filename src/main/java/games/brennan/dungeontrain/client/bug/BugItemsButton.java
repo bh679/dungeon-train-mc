@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.bug;
 
 import games.brennan.dungeontrain.client.widget.ExpandingEditBox;
+import games.brennan.dungeontrain.compat.CarriedSlots;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -34,7 +35,7 @@ public final class BugItemsButton implements ExpandingEditBox.EndButton {
     private List<ItemStack> stacks() {
         var player = Minecraft.getInstance().player;
         if (player == null) return List.of();
-        return slots.get().stream().map(player.getInventory()::getItem).filter(s -> !s.isEmpty()).toList();
+        return slots.get().stream().map(slot -> CarriedSlots.stack(player, slot)).filter(s -> !s.isEmpty()).toList();
     }
 
     @Override
@@ -42,7 +43,7 @@ public final class BugItemsButton implements ExpandingEditBox.EndButton {
         var player = Minecraft.getInstance().player;
         if (player == null) return CHEST;
         for (int slot : slots.get()) {
-            ItemStack stack = player.getInventory().getItem(slot);
+            ItemStack stack = CarriedSlots.stack(player, slot);
             if (!stack.isEmpty()) return stack;
         }
         return CHEST;
@@ -53,7 +54,7 @@ public final class BugItemsButton implements ExpandingEditBox.EndButton {
         var player = Minecraft.getInstance().player;
         if (player == null) return 0;
         int count = 0;
-        for (int slot : slots.get()) if (!player.getInventory().getItem(slot).isEmpty()) count++;
+        for (int slot : slots.get()) if (!CarriedSlots.stack(player, slot).isEmpty()) count++;
         return count;
     }
 

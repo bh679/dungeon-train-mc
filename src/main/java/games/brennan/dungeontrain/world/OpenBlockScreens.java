@@ -6,7 +6,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -18,30 +17,30 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Which block each player's open screen belongs to, for {@link WorldStorageSave}.
+ * Which blocks each player's open screen belongs to, for {@link WorldStorageSave}.
  *
  * <p>A screen can change its block with no click to mark it, so the block of an open screen has to be looked
  * at again by every save. Looked at, not written: it is due only when its chunk holds something that is not
  * on disk yet. Before, the last block a player had ever clicked was written again by every save while any
  * screen of theirs was open, a wait of several milliseconds each for a chunk with nothing new in it.</p>
  *
- * <p>A screen is tied to a block when it opens right after the click on it, and only until it closes. When in
- * doubt a block is written once more, never left out: left out, an item ends up in two places.</p>
+ * <p>A screen is tied to the blocks its slots are in and, when they don't tell the whole story
+ * ({@link ScreenBlocks}), to the last block the player clicked, however long ago: a screen may open ticks after
+ * its click. The tie lasts until the screen closes. When in doubt a block is looked at, never left out: left out,
+ * an item ends up in two places.</p>
  *
  * <p>Server thread only.</p>
  */
 final class OpenBlockScreens {
 
-    /** A screen opens within the click that asked for it; one tick of slack for a block that answers late. */
-    static final int PROMPT_TICKS = 1;
+    /** @param answered a screen has opened, or closed, since the click */
+    private record Click(GlobalPos pos, boolean answered) {}
 
-    private record Click(GlobalPos pos, int tick) {}
+    private record Tie(Set<GlobalPos> blocks, AbstractContainerMenu menu) {}
 
-    private record Tie(GlobalPos pos, AbstractContainerMenu menu) {}
-
-    /** The last storage block each player clicked that no screen has answered for yet. */
+    /** The last storage block each player clicked, until they leave. */
     private final Map<UUID, Click> clicks = new HashMap<>();
-    /** The block each player's open screen belongs to. */
+    /** The blocks each player's open screen belongs to. */
     private final Map<UUID, Tie> ties = new HashMap<>();
     /** Tied blocks with a chunk write queued since {@link #waited}: clean to look at, maybe not on disk yet. */
     private final Set<GlobalPos> queued = new HashSet<>();
@@ -50,33 +49,43 @@ final class OpenBlockScreens {
         return ties.isEmpty();
     }
 
-    void clicked(UUID player, GlobalPos pos, int tick) {
-        clicks.put(player, new Click(pos, tick));
+    void clicked(UUID player, GlobalPos pos) {
+        clicks.put(player, new Click(pos, false));
     }
 
-    /**
-     * A screen opened for {@code player}. It belongs to the block they clicked just now, unless it
-     * {@code keepsItemsElsewhere} (a kept chest: its block holds nothing). A screen that opens later was not
-     * asked for by that click; the click then waits for {@link #closed}.
-     */
-    void opened(UUID player, AbstractContainerMenu menu, int tick, boolean keepsItemsElsewhere) {
+    /** A screen opened for {@code player} that changes {@code blocks}. */
+    void opened(UUID player, AbstractContainerMenu menu, ScreenBlocks blocks) {
+        Set<GlobalPos> out = new HashSet<>(blocks.known());
         Click click = clicks.get(player);
-        if (click == null || tick - click.tick() > PROMPT_TICKS) return;
-        clicks.remove(player);
-        if (!keepsItemsElsewhere) ties.put(player, new Tie(click.pos(), menu));
+        if (click != null) {
+            if (blocks.maybeOther()) out.add(click.pos());
+            clicks.put(player, new Click(click.pos(), true));
+        }
+        if (out.isEmpty()) ties.remove(player);
+        else ties.put(player, new Tie(Set.copyOf(out), menu));
     }
 
     /**
-     * {@code player}'s screen closed, or they left: the blocks to write once more. That is the block the
-     * screen belonged to, and a clicked block no screen was tied to (it may have had one all the same).
-     * Both are forgotten.
+     * {@code player}'s screen closed: the blocks to write once more. Those are the blocks it belonged to, and a
+     * clicked block no screen was heard to open for (it may have had one all the same). The click itself is
+     * remembered: this close may be making room for the very screen it asked for.
      */
     Set<GlobalPos> closed(UUID player) {
         Set<GlobalPos> out = new HashSet<>();
         Tie tie = ties.remove(player);
-        if (tie != null) out.add(tie.pos());
-        Click click = clicks.remove(player);
-        if (click != null) out.add(click.pos());
+        if (tie != null) out.addAll(tie.blocks());
+        Click click = clicks.get(player);
+        if (click != null && !click.answered()) {
+            out.add(click.pos());
+            clicks.put(player, new Click(click.pos(), true));
+        }
+        return out;
+    }
+
+    /** {@code player} left: the blocks to write once more, as {@link #closed}. Nothing of theirs is kept. */
+    Set<GlobalPos> left(UUID player) {
+        Set<GlobalPos> out = closed(player);
+        clicks.remove(player);
         return out;
     }
 
@@ -91,10 +100,10 @@ final class OpenBlockScreens {
             Map.Entry<UUID, Tie> entry = it.next();
             Tie tie = entry.getValue();
             if (showing.apply(entry.getKey()) != tie.menu()) {
-                out.add(tie.pos());
+                out.addAll(tie.blocks());
                 it.remove();
-            } else if (queued.contains(tie.pos()) || changed.test(tie.pos())) {
-                out.add(tie.pos());
+            } else {
+                for (GlobalPos pos : tie.blocks()) if (queued.contains(pos) || changed.test(pos)) out.add(pos);
             }
         }
         return out;
@@ -103,8 +112,9 @@ final class OpenBlockScreens {
     /** The game queued a write of {@code chunk}: a tied block in it is not on disk until someone waits. */
     void chunkQueued(ResourceKey<Level> dimension, ChunkPos chunk) {
         for (Tie tie : ties.values()) {
-            GlobalPos pos = tie.pos();
-            if (pos.dimension() == dimension && WorldStorageSave.chunksOf(List.of(pos.pos())).contains(chunk)) queued.add(pos);
+            for (GlobalPos pos : tie.blocks()) {
+                if (pos.dimension() == dimension && WorldStorageSave.chunksOf(List.of(pos.pos())).contains(chunk)) queued.add(pos);
+            }
         }
     }
 
@@ -113,11 +123,10 @@ final class OpenBlockScreens {
         queued.removeAll(written);
     }
 
-    /** The block {@code player}'s open screen belongs to, or null. */
-    @Nullable
-    GlobalPos tiedTo(UUID player) {
+    /** The blocks {@code player}'s open screen belongs to. */
+    Set<GlobalPos> tiedTo(UUID player) {
         Tie tie = ties.get(player);
-        return tie == null ? null : tie.pos();
+        return tie == null ? Set.of() : tie.blocks();
     }
 
     void clear() {

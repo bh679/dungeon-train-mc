@@ -32,13 +32,14 @@ public final class DungeonTrainNet {
     public static final String PROTOCOL_VERSION = GeneratedProtocolVersion.VALUE;
     public static final String WIRE_VERSION = "dt-handshake-1";
     public static void register(Object event) {
-        Object registrar = event.registrar("dungeontrain").versioned(WIRE_VERSION);
-        registrar.configurationToClient(games.brennan.dungeontrain.net.handshake.HelloPacket.TYPE,
+        Object handshake = event.registrar("dungeontrain").versioned(WIRE_VERSION);
+        handshake.configurationToClient(games.brennan.dungeontrain.net.handshake.HelloPacket.TYPE,
             games.brennan.dungeontrain.net.handshake.HelloPacket.STREAM_CODEC,
             games.brennan.dungeontrain.net.handshake.HelloPacket::handle);
-        registrar.configurationToServer(games.brennan.dungeontrain.net.handshake.HelloReplyPacket.TYPE,
+        handshake.configurationToServer(games.brennan.dungeontrain.net.handshake.HelloReplyPacket.TYPE,
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket.STREAM_CODEC,
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket::handle);
+        Object registrar = handshake.optional();
         registrar.playToClient(EchoPhotoPacket.TYPE, EchoPhotoPacket.STREAM_CODEC, EchoPhotoPacket::handle);
         registrar.playToServer(games.brennan.dungeontrain.trainperks.follow.FollowRequestPacket.TYPE,
             games.brennan.dungeontrain.trainperks.follow.FollowRequestPacket.STREAM_CODEC,
@@ -551,6 +552,18 @@ class HandshakeCheckTest(unittest.TestCase):
         problems = self.problems(**{pv.REGISTRAR: edited})
         self.assertEqual(1, len(problems))
         self.assertIn("must be WIRE_VERSION", problems[0])
+
+    def test_a_required_packet_is_refused(self):
+        edited = REGISTRAR_SOURCE.replace("registrar.playToClient(Echo", "handshake.playToClient(Echo")
+        self.assertTrue(any("EchoPhotoPacket is registered as required" in p for p in self.problems(**{pv.REGISTRAR: edited})))
+
+    def test_a_registrar_that_is_not_optional_is_refused(self):
+        edited = REGISTRAR_SOURCE.replace("handshake.optional()", "handshake")
+        self.assertEqual(2, sum("registered as required" in p for p in self.problems(**{pv.REGISTRAR: edited})))
+
+    def test_an_optional_hello_is_refused(self):
+        edited = REGISTRAR_SOURCE.replace("handshake.configurationToClient(", "registrar.configurationToClient(")
+        self.assertTrue(any("HelloPacket is registered as optional" in p for p in self.problems(**{pv.REGISTRAR: edited})))
 
     def test_registrar_with_no_version(self):
         edited = REGISTRAR_SOURCE.replace(".versioned(WIRE_VERSION)", "")

@@ -4,26 +4,33 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.chest.ChestWrites;
+import games.brennan.dungeontrain.compat.BackpackContents;
 import games.brennan.dungeontrain.hack.HackContainerCheck;
 import games.brennan.dungeontrain.hack.HackReports;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Finds hacked items ({@link HackRule}) the moment they are in a fair-play player's possession: once a
- * second over every online player's inventory, cursor and ender chest, beside {@link ProvenanceSweep}, and
- * inside the shulker boxes, bundles and backpacks there. A find is
+ * second over every online player's inventory, Edible Backpacks slots, cursor and ender chest, beside
+ * {@link ProvenanceSweep}, and inside the shulker boxes, bundles and backpacks there. Items going through a
+ * hopper are checked as they move ({@link #checkPassing}). A find is
  * flagged through the installed {@link FlagSink} and announced with a {@link HackedItemDetectedEvent}.
  *
  * <p>Players in Free Play, creative or a perk Test world are never checked
@@ -75,6 +82,7 @@ public final class HackSweep {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (player instanceof FakePlayer || RunIntegrity.isOffRecord(player)) continue;
                 checkAll(flags, player, player.getInventory());
+                BackpackContents.edit(player, stack -> checkDeep(flags, player, stack));
                 ChestWrites.write(player, "hack sweep", () -> checkAll(flags, player, player.getEnderChestInventory()));
                 checkDeep(flags, player, player.containerMenu.getCarried());
             }
@@ -96,6 +104,43 @@ public final class HackSweep {
      */
     public static boolean checkDeep(FlagSink flags, ServerPlayer holder, ItemStack stack) {
         return HackContainerCheck.checkDeep(stack, flags::isHacked, s -> check(flags, holder, s));
+    }
+
+    /**
+     * Check a stack going through a hopper, and what it holds, changing it in place. {@code at} is where the
+     * hopper is in the world (not a carriage's own coordinates), asked only for a find. Nobody holds the item
+     * there, so a find is announced with the closest fair-play player in the level; whoever holds it later is
+     * told by the sweep. With no such player it is left for the sweep. An item already flagged is passed over,
+     * so one stuck in a hopper is found once. True when a flag was added. Server thread; no-throw.
+     */
+    public static boolean checkPassing(@Nullable Level level, Supplier<Vec3> at, ItemStack stack) {
+        FlagSink flags = sink;
+        if (flags == null || stack.isEmpty() || !(level instanceof ServerLevel server)
+            || !server.getServer().isSameThread()) return false;
+        try {
+            return HackContainerCheck.checkDeep(stack, flags::isHacked, s -> {
+                if (!findable(flags, s)) return;
+                ServerPlayer holder = closestFairPlay(server, at.get());
+                if (holder != null) check(flags, holder, s);
+            });
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] passing item check failed: {}", t.toString());
+            return false;
+        }
+    }
+
+    /** Whether {@link #check} would flag {@code stack} now. Changes nothing. */
+    static boolean findable(FlagSink flags, ItemStack stack) {
+        return HackCheck.worthChecking(stack) && !flags.isHacked(stack) && HackCheck.verdict(stack).isPresent();
+    }
+
+    private static @Nullable ServerPlayer closestFairPlay(ServerLevel level, Vec3 at) {
+        ServerPlayer closest = null;
+        for (ServerPlayer player : level.players()) {
+            if (player instanceof FakePlayer || RunIntegrity.isOffRecord(player)) continue;
+            if (closest == null || player.distanceToSqr(at) < closest.distanceToSqr(at)) closest = player;
+        }
+        return closest;
     }
 
     /**

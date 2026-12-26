@@ -10,6 +10,7 @@
     "vanillabackport.CreakingHeartBlockMixin",
     "vanillabackport.CreakingHeartSettingsMixin",
     "vanillabackport.CreakingHomeNodeEvaluatorMixin",
+    "vanillabackport.DeadSpearMixin",
     "vanillabackport.DtOverworldSulfurRuleMixin",
     "vanillabackport.SpearChargeTrainFrameMixin",
     "vanillabackport.SpearRayPlotHitMixin"

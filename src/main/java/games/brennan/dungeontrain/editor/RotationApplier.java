@@ -21,6 +21,7 @@ import java.util.Random;
  * by {@link VariantEditorPreviewTicker} for the editor world-block preview.
  *
  * <p>Property probe order: {@link BlockStateProperties#FACING} (all 6) →
+ * {@link AttachFacing} blocks (all 6: floor, roof and the four walls) →
  * {@link BlockStateProperties#HORIZONTAL_FACING} (4 horizontal) →
  * {@link BlockStateProperties#AXIS} (X/Y/Z) →
  * {@link BlockStateProperties#HORIZONTAL_AXIS} (X/Z) →
@@ -425,6 +426,9 @@ public final class RotationApplier {
      * rotated to that direction, LOCK at that direction)} for the first
      * predecessor that satisfies both checks.
      *
+     * <p>A button, lever or grindstone ({@link AttachFacing}) takes its surface only
+     * from another one; from any other block it takes just the way it lies.</p>
+     *
      * <p>Falls back to {@code (newState, lockToCurrent(newState))} when no
      * predecessor offers a valid direction. Authors can still cycle the
      * rotation cell to RANDOM / OPTIONS after the fact.</p>
@@ -441,14 +445,34 @@ public final class RotationApplier {
                 // Compass slots and Direction ordinals share bit positions but
                 // not meaning — only carry a facing across the same kind.
                 if (isCompass(prev.state()) != newCompass) continue;
-                int slot = slotOf(prev.state());
+                int slot = slotFor(newState, prev.state(), slotOf(prev.state()));
                 if (slot < 0) continue;
+                if (AttachFacing.isAttach(newState) && !AttachFacing.isAttach(prev.state())) {
+                    if (!AttachFacing.isHorizontal(slot)) continue;
+                    BlockState turned = turnKeepingSurface(newState, slot);
+                    return new OrientedState(turned, lockToCurrent(turned));
+                }
                 if ((newValidMask & (1 << slot)) == 0) continue;
                 return new OrientedState(applySlot(newState, slot),
                                          new VariantRotation(VariantRotation.Mode.LOCK, 1 << slot));
             }
         }
         return new OrientedState(newState, lockToCurrent(newState));
+    }
+
+    /**
+     * {@code donorSlot} as {@code target} should read it. A floor or roof button lends any other kind
+     * of block the way it lies, not "up" or "down", which would stand a log on end.
+     */
+    static int slotFor(BlockState target, BlockState donor, int donorSlot) {
+        return donorSlot >= 0 && AttachFacing.isAttach(donor) && !AttachFacing.isAttach(target)
+            && !AttachFacing.isHorizontal(donorSlot)
+            ? AttachFacing.yawOf(donor).ordinal() : donorSlot;
+    }
+
+    /** An {@link AttachFacing} block turned to a side without leaving its floor, roof or wall. */
+    static BlockState turnKeepingSurface(BlockState state, int sideSlot) {
+        return AttachFacing.withYaw(state, Direction.values()[sideSlot]);
     }
 
     /**
@@ -473,6 +497,7 @@ public final class RotationApplier {
         if (state.hasProperty(BlockStateProperties.FACING)) {
             return state.getValue(BlockStateProperties.FACING);
         }
+        if (AttachFacing.isAttach(state)) return AttachFacing.directionOf(state);
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             return state.getValue(BlockStateProperties.HORIZONTAL_FACING);
         }
@@ -534,6 +559,10 @@ public final class RotationApplier {
         if (base.hasProperty(BlockStateProperties.FACING)) {
             DirectionProperty p = BlockStateProperties.FACING;
             return new Rotatable(maskOfPropertyValues(p), (b, s) -> b.setValue(p, Direction.values()[s]));
+        }
+        if (AttachFacing.isAttach(base)) {
+            return new Rotatable(VariantRotation.ALL_DIRS_MASK,
+                (b, s) -> AttachFacing.pointing(b, Direction.values()[s]));
         }
         if (base.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             DirectionProperty p = BlockStateProperties.HORIZONTAL_FACING;

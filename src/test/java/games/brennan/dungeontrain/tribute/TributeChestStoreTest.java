@@ -37,7 +37,7 @@ class TributeChestStoreTest {
     void unknownPlayerHasAnEmptyChest() {
         TributeChestStore store = new TributeChestStore(dir);
         assertTrue(store.items(UUID.randomUUID(), "normal").isEmpty());
-        assertFalse(store.anyHasItems("normal"));
+        assertTrue(store.players().isEmpty());
     }
 
     @Test
@@ -49,8 +49,7 @@ class TributeChestStoreTest {
         TributeChestStore fresh = new TributeChestStore(dir);
         assertEquals("minecraft:diamond", fresh.items(uuid, "normal").getCompound(0).getString("id"));
         assertEquals(5, fresh.items(uuid, "freeplay").getCompound(0).getInt(TributeChestStore.TAG_SLOT));
-        assertTrue(fresh.anyHasItems("normal"));
-        assertFalse(fresh.anyHasItems("hard"));
+        assertEquals(java.util.Set.of(uuid), fresh.players());
     }
 
     @Test

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.client.loadingnews.ChangelogStats;
 import games.brennan.dungeontrain.client.loadingnews.LoadingChangelog;
+import games.brennan.dungeontrain.client.loadingnews.LoadingTextClock;
 import games.brennan.dungeontrain.client.loadingnews.StoryReads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -21,8 +22,8 @@ import java.util.stream.IntStream;
  * {@code narratives/random_books/musings_of_faulthurst.json}), picked once
  * per login from those this computer has shown the fewest times ({@link StoryReads}). Lines advance one at a time, each held on screen for a duration
  * proportional to its length — driven by the shared
- * {@link LoadingSequenceProgress} clock, not by load progress, so the story
- * keeps reading at a steady pace regardless of how fast the world loads, and
+ * {@link LoadingTextClock}, not by load progress, so the story
+ * keeps reading at the player's pace regardless of how fast the world loads, and
  * continues uninterrupted across the handoff between the two screens.
  *
  * <p>With the Loading Changelog setting on, {@link LoadingChangelog} takes this line over and the
@@ -145,8 +146,7 @@ public final class LoadingStories {
     }
 
     private static long storyElapsedMs() {
-        long elapsedMs = LoadingSequenceProgress.animNanos() / 1_000_000L;
-        return Math.max(0L, elapsedMs - LoadingChangelog.storyOffsetMs());
+        return Math.max(0L, LoadingTextClock.nowMs() - LoadingChangelog.storyOffsetMs());
     }
 
     private static void ensurePicked() {
@@ -161,12 +161,12 @@ public final class LoadingStories {
         totalMs = running;
     }
 
-    /** How long a line of story stays up: longer for a longer line, within a floor and a ceiling. */
+    /** How long a line of story stays up at the normal speed: longer for a longer line, within a floor and a ceiling. */
     public static long lineMs(String text) {
         return Math.max(MIN_LINE_MS, Math.min(MAX_LINE_MS, BASE_LINE_MS + PER_CHAR_MS * text.length()));
     }
 
-    /** The shortest a line stays up. */
+    /** The shortest a line stays up at the normal speed. */
     public static long minLineMs() {
         return MIN_LINE_MS;
     }

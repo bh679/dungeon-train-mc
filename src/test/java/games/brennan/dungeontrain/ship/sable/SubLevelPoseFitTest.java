@@ -88,4 +88,14 @@ class SubLevelPoseFitTest {
         assertFalse(SubLevelPoseFit.blockedAtBoth(box, trainAt(0.0), trainAt(0.1), beam, SINK));
         assertTrue(SubLevelPoseFit.blockedAtBoth(box, trainAt(0.0), trainAt(0.0), beam, SINK));
     }
+
+    @Test
+    void theCrawlEntryMarginSeesABodyJustUnderTheBlock() {
+        Function<BlockPos, Iterator<BoundingBox3dc>> gap = blocks(pos -> pos.getY() == 0 || (pos.getX() == 5 && pos.getY() == 2));
+        double margin = TrainCrawlEntry.INSIDE_MARGIN;
+        assertFalse(SubLevelPoseFit.overlaps(pose(4.7 + 0.03, 1.0, STANDING), trainAt(0.0), gap, SINK, margin),
+                "flush against the face, as far in as Sable leaves a rider");
+        assertTrue(SubLevelPoseFit.overlaps(pose(4.7 + TrainCrawlEntry.STANDING_PROBE, 1.0, STANDING), trainAt(0.0), gap, SINK, margin));
+        assertFalse(SubLevelPoseFit.overlaps(pose(4.7 + TrainCrawlEntry.CRAWL_PROBE, 1.0, SWIMMING), trainAt(0.0), gap, SINK, margin));
+    }
 }

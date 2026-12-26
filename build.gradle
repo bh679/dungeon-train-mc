@@ -884,6 +884,10 @@ dependencies {
     // Sable Pathfinder at load, so -PnoSablePathfinder is what exercises it in dev. Shared bh679 Ivy repo.
     implementation "bh679:sablemobpaths:${sablemobpaths_version}"
     jarJar(group: 'bh679', name: 'sablemobpaths', version: sablemobpaths_version)
+    // Sable Mount Fix — riding saddled mounts on the moving train (see gradle.properties). The module is
+    // named after its repo and jar; the mod id is sable_mount_fix. Shared bh679 Ivy repo.
+    implementation "bh679:sable-mount-fix:${sablemountfix_version}"
+    jarJar(group: 'bh679', name: 'sable-mount-fix', version: sablemountfix_version)
 
     // Dungeon Totems — cursed Totems of Undying (see gradle.properties). Bundled until its listings are
     // approved; DT compiles against its API only through compat/DungeonTotemsBridge. Shared bh679 Ivy repo.

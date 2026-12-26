@@ -18,9 +18,9 @@ class OfficialSocialsTest {
     }
 
     @Test
-    @DisplayName("no words picks all ten, in list order")
+    @DisplayName("no words picks all of them, in list order")
     void noWordsIsAll() {
-        assertEquals(10, OfficialSocials.ALL.size());
+        assertEquals(11, OfficialSocials.ALL.size());
         assertEquals(OfficialSocials.ALL, OfficialSocials.parse(null));
         assertEquals(OfficialSocials.ALL, OfficialSocials.parse("   "));
     }

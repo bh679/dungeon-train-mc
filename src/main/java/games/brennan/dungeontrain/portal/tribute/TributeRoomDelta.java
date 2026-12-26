@@ -42,6 +42,30 @@ final class TributeRoomDelta {
         return CarriageBlockSnapshot.applyDeltaCells(base, delta);
     }
 
+    /** The delta that sets every block of {@code snapshot} and takes none out, with its entities. */
+    static CompoundTag setting(CompoundTag snapshot) {
+        CompoundTag out = new CompoundTag();
+        out.put("set", snapshot.getList("cells", Tag.TAG_COMPOUND).copy());
+        out.put("del", new ListTag());
+        out.put("ents", snapshot.getList("ents", Tag.TAG_COMPOUND).copy());
+        return out;
+    }
+
+    /** Whether applying {@code delta} to {@code snapshot} would change nothing. */
+    static boolean holds(CompoundTag snapshot, CompoundTag delta) {
+        Map<Cell, CompoundTag> cells = byCell(snapshot);
+        for (Tag tag : delta.getList("set", Tag.TAG_COMPOUND)) {
+            int[] p = ((CompoundTag) tag).getIntArray("p");
+            if (p.length == 3 && !tag.equals(cells.get(new Cell(p[0], p[1], p[2])))) return false;
+        }
+        for (Tag tag : delta.getList("del", Tag.TAG_INT_ARRAY)) {
+            int[] p = ((IntArrayTag) tag).getAsIntArray();
+            if (p.length == 3 && cells.containsKey(new Cell(p[0], p[1], p[2]))) return false;
+        }
+        return !delta.contains("ents", Tag.TAG_LIST)
+            || delta.getList("ents", Tag.TAG_COMPOUND).equals(snapshot.getList("ents", Tag.TAG_COMPOUND));
+    }
+
     private record Cell(int x, int y, int z) {}
 
     private static Map<Cell, CompoundTag> byCell(CompoundTag snapshot) {

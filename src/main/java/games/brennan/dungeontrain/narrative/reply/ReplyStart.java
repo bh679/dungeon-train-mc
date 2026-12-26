@@ -93,25 +93,10 @@ public final class ReplyStart {
         Inventory inv = player.getInventory();
         int slot = findWritable(inv);
         if (slot < 0) return;
-        InteractionHand hand;
-        if (slot == Inventory.SLOT_OFFHAND) {
-            hand = InteractionHand.OFF_HAND;
-        } else {
-            hand = InteractionHand.MAIN_HAND;
-            if (slot != inv.selected) {
-                ItemStack moving = inv.getItem(slot);
-                inv.setItem(slot, inv.getItem(inv.selected));
-                inv.setItem(inv.selected, moving);
-            }
-        }
+        ReplyHandOff.Placed placed = ReplyHandOff.place(inv, slot);
+        InteractionHand hand = placed.hand();
         ItemStack book = player.getItemInHand(hand);
-        if (book.getCount() > 1) {
-            // Blank Book and Quills can stack (Archivist perk): only ONE becomes the reply draft, or
-            // every book in the stack would sign as a reply.
-            ItemStack rest = book.copyWithCount(book.getCount() - 1);
-            book.setCount(1);
-            if (!inv.add(rest)) player.drop(rest, false);
-        }
+        if (!placed.leftover().isEmpty()) player.drop(placed.leftover(), false);
         ReplyTag.stampDraft(book, draft);
         // Visible while it is a reply draft, so a Book and Quill closed mid-reply is never a surprise
         // Re:"…" later. The sign hook takes the name off the written copy.

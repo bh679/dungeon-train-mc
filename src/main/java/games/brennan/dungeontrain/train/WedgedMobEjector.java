@@ -36,6 +36,8 @@ import java.util.WeakHashMap;
  * never discarded. Items a player dropped or earned ({@link PlayerDropMarker}) are never discarded
  * either: moved beside the carriage when there is room, left on the track when there is not.</p>
  *
+ * <p>Anything thrown or shot ({@link ThrownOrShot}) is in flight, not stuck, and is never touched.</p>
+ *
  * <p>A mob knocked off the train onto the tracks within {@link WedgedUnderFloor#ROOMS_NEAR_PLAYER}
  * rooms of a player is left there instead, and crushed half a heart per
  * {@link WedgedUnderFloor#TICKS_PER_HALF_HEART} ticks it spends under carriages, in small hits every
@@ -68,7 +70,7 @@ public final class WedgedMobEjector {
             // Just the floor layer and a mob's height below it: anything wedged reaches into the floor.
             AABB floorBand = new AABB(c.minX(), c.minY() - 3.0, c.minZ(), c.maxX(), c.minY() + 1.0, c.maxZ());
             List<Entity> wedged = level.getEntitiesOfClass(Entity.class, floorBand,
-                e -> !(e instanceof Player) && e.isAlive() && !e.isPassenger()
+                e -> !(e instanceof Player) && e.isAlive() && !e.isPassenger() && !ThrownOrShot.is(e)
                     && WedgedUnderFloor.isWedged(e.getX(), e.getY(), e.getZ(), e.getEyeY(),
                         c.minX(), c.minY(), c.minZ(), c.maxX(), c.maxZ()));
             if (wedged.isEmpty()) continue;

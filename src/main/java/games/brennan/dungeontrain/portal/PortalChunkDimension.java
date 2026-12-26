@@ -355,6 +355,7 @@ public final class PortalChunkDimension {
         POURS.remove(pairKey);
         FRAMINGS.remove(pairKey);
         PENDING_OCCUPANTS.remove(pairKey);
+        PENDING_HIDDEN.remove(pairKey);
         WAITING.remove(pairKey);
         UNDECORATED.remove(pairKey);
         STANDING.remove(pairKey);
@@ -497,6 +498,12 @@ public final class PortalChunkDimension {
             games.brennan.dungeontrain.train.StagePlacementScope.run(
                 PortalCarriageBuilder.stageIdFor(level, pairKey, dims),
                 java.util.OptionalLong.of(games.brennan.dungeontrain.block.flag.FlagRoll.roomKey(level.getSeed(), pairKey)), () -> dress(level, structure, dims, pour.slice(), pairKey));
+        }
+        // Before the mobs, which are fitted around whatever is standing.
+        if (FRAMINGS.containsKey(pairKey)) {
+            PENDING_HIDDEN.put(pairKey, pour.slice());
+        } else {
+            hideBlock(level, structure, dims, pour.slice(), pairKey);
         }
         // A sample decorated before its room was stamped needs no second pass: this was it.
         if (PortalChunkTerrain.decorated().contains(pairKey) && PortalChunkTerrain.peek(pairKey) == pour.slice()) {
@@ -676,6 +683,7 @@ public final class PortalChunkDimension {
             if (structure == null) {
                 FRAMINGS.remove(pairKey);
                 PENDING_OCCUPANTS.remove(pairKey);
+                PENDING_HIDDEN.remove(pairKey);
                 continue;
             }
             if (!PortalCarriageBuilder.footprintReady(level, structure, dims)) continue;
@@ -926,6 +934,7 @@ public final class PortalChunkDimension {
         TOP_WATER_ROWS.clear();
         FRAMINGS.clear();
         PENDING_OCCUPANTS.clear();
+        PENDING_HIDDEN.clear();
         STANDING.clear();
     }
 
@@ -994,10 +1003,30 @@ public final class PortalChunkDimension {
      */
     private static final java.util.Map<Integer, PortalChunkSlice> PENDING_OCCUPANTS = new java.util.HashMap<>();
 
+    /** Slices whose hidden block waits on a wide room's frame, by pair. Server thread only. */
+    private static final java.util.Map<Integer, PortalChunkSlice> PENDING_HIDDEN = new java.util.HashMap<>();
+
+    /** Put {@code slice}'s hidden block, if it has one, into the finished room ({@link PortalChunkHidden}). */
+    private static void hideBlock(ServerLevel level, PortalStructure structure, CarriageDims dims,
+                                  PortalChunkSlice slice, int pairKey) {
+        if (slice.hidden() == null) return;
+        PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
+        BlockPos origin = structure.roomOrigin(dims, layout);
+        Vec3i size = structure.roomSize();
+        BlockPos entry = structure.origin();
+        BlockPos exit = structure.exitOrigin(dims);
+        PortalChunkHidden.place(level, slice, pairKey, structure.roomName(), origin, size,
+            copyShift(structure, dims, size), PortalCarriageBuilder.corridorMask(structure, dims),
+            java.util.List.of(
+                new BlockPos(origin.getX(), entry.getY(), entry.getZ() + layout.doorZ()),
+                new BlockPos(origin.getX() + size.getX() - 1, exit.getY(), exit.getZ() + layout.doorZ())));
+    }
+
     /** Let {@code pairKey}'s next pour spawn its sample's mobs again — a test stamp's fresh room. */
     public static void forgetOccupants(int pairKey) {
         POPULATED.remove(pairKey);
         PENDING_OCCUPANTS.remove(pairKey);
+        PENDING_HIDDEN.remove(pairKey);
     }
 
     /** Spawn {@code slice}'s mobs now, or once the pair's frame is down if it is still being written. */
@@ -1013,6 +1042,8 @@ public final class PortalChunkDimension {
     /** The mobs a just-finished frame was holding back, if any — and the room's living ones settled. */
     private static void releasePendingOccupants(ServerLevel level, PortalStructure structure,
                                                 CarriageDims dims, int pairKey) {
+        PortalChunkSlice hiding = PENDING_HIDDEN.remove(pairKey);
+        if (hiding != null) hideBlock(level, structure, dims, hiding, pairKey);
         PortalChunkSlice slice = PENDING_OCCUPANTS.remove(pairKey);
         if (slice != null) spawnOccupants(level, structure, dims, slice, pairKey);
         settleLiving(level, structure, dims, pairKey);

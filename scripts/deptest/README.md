@@ -80,7 +80,7 @@ unset NEO_VERSION
 | **D** | PlayerMob **above** the floor | Server starts cleanly. Skipped while `playermob_version` and `playermob_min_version` are the same: there is no newer build to try |
 | **E** | PlayerMob **below** the floor | Fails — `Expected range: '[<floor>,)', Actual version: '0.50.0'` |
 | **F** | minus Sable | Fails — `Expected range: '[x,x]'` (exact pin, not a minimum); the fence fix's own `[2.0.5,)` Sable floor also fires |
-| **G** | DT + Sable + five siblings, no top-level hybrid jars (Modrinth / manual layout) | Server starts cleanly on the nested copies |
+| **G** | DT + Sable + five siblings, no top-level hybrid jars (Modrinth / manual layout) | Server starts cleanly on the nested copies. A and G also log `[SableMountFix] nothing to do on a server`: it is nested only, and must load harmlessly on one |
 | **H** | minus Fast Paintings + Moonlight | Fails — names `fastpaintings` and `moonlight` with their `[x,)` floors |
 | **I** | minus BetterNether (its libraries present) | Fails — names `betternether` with its `[x,)` floor |
 | **J** | minus BetterEnd (libraries present) | Fails — names `betterend` with its `[x,)` floor |

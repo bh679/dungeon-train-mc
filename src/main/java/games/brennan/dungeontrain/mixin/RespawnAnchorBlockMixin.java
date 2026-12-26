@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.event.TributeRoomGuard;
 import games.brennan.dungeontrain.nap.HostileBandBeds;
 import games.brennan.dungeontrain.nap.NapEligibility;
 import games.brennan.dungeontrain.nap.NapService;
@@ -25,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * the mirror of {@code BedBlockMixin}. Vanilla only asks the dimension ({@code canSetSpawn}), so in
  * the band, which is the overworld dimension, a charged anchor would explode; here it behaves as it
  * would in the real Nether instead. The overworld, the End band and the real End keep vanilla's
- * explosion. "Where" is the anchor's live position ({@link HostileBandBeds}), so a carriage anchor
+ * explosion, except in a tribute room, where a charged anchor does nothing. "Where" is the anchor's live position ({@link HostileBandBeds}), so a carriage anchor
  * follows the train in and out of the Nether.
  *
  * <p>An anchor on the train that works here, the train's own or one a player placed, in a run that
@@ -43,7 +44,11 @@ public abstract class RespawnAnchorBlockMixin {
                                            BlockHitResult hitResult, CallbackInfoReturnable<InteractionResult> cir) {
         if (level.isClientSide || state.getValue(RespawnAnchorBlock.CHARGE) == 0) return;
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) return;
-        if (!HostileBandBeds.anchorWorks(serverLevel, pos)) return;   // overworld / End: vanilla explodes
+        if (!HostileBandBeds.anchorWorks(serverLevel, pos)) {
+            // Overworld / End: vanilla explodes, except in a tribute room, where the blast would be saved.
+            if (TributeRoomGuard.inTributeRoom(serverLevel, pos)) cir.setReturnValue(InteractionResult.CONSUME);
+            return;
+        }
 
         if (NapEligibility.hostilesNearby(serverPlayer, pos)) {
             serverPlayer.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);

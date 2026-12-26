@@ -146,6 +146,13 @@ public final class StartAgainAdvancement {
         return cleared;
     }
 
+    /** The ids of {@link #resetSet}, for keeping them out of progress that arrives after a reset. */
+    public static Set<ResourceLocation> resetIds(ServerAdvancementManager mgr) {
+        Set<ResourceLocation> out = new HashSet<>();
+        for (AdvancementHolder holder : resetSet(mgr)) out.add(holder.id());
+        return out;
+    }
+
     /** Every loaded advancement a reset clears. */
     static List<AdvancementHolder> resetSet(ServerAdvancementManager mgr) {
         Set<ResourceLocation> notRequired = AdvancementRequirementOverrides.notRequired();

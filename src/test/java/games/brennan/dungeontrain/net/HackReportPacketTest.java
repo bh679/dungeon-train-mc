@@ -16,7 +16,7 @@ class HackReportPacketTest {
     @Test
     @DisplayName("Several slots survive the round trip, in order")
     void roundTrip() {
-        HackReportPacket p = new HackReportPacket("item", "box of junk", "echo", "today", "command", List.of(3, 12, 40));
+        HackReportPacket p = new HackReportPacket("item", "box of junk", "echo", "today", "command", List.of(3, 12, 40, 41, 148));
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         HackReportPacket.STREAM_CODEC.encode(buf, p);
         HackReportPacket back = HackReportPacket.STREAM_CODEC.decode(buf);
@@ -34,7 +34,7 @@ class HackReportPacketTest {
     }
 
     @Test
-    @DisplayName("A packet naming more slots than an inventory has is refused")
+    @DisplayName("A packet naming more slots than a player carries is refused")
     void tooManySlots() {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeUtf("item");
@@ -51,7 +51,7 @@ class HackReportPacketTest {
     @DisplayName("Encoding a too-long list sends only the first MAX_SLOTS")
     void encodeClamps() {
         List<Integer> many = new ArrayList<>();
-        for (int i = 0; i < 60; i++) many.add(i);
+        for (int i = 0; i < HackReportPacket.MAX_SLOTS + 20; i++) many.add(i);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         HackReportPacket.STREAM_CODEC.encode(buf, new HackReportPacket("item", "", "", "", "command", many));
         assertEquals(HackReportPacket.MAX_SLOTS, HackReportPacket.STREAM_CODEC.decode(buf).slots().size());

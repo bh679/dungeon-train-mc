@@ -70,7 +70,7 @@
    "id": "stackable-book-quill",
    "cls": "c0",
    "name": "Stackable Book and Quill",
-   "desc": "Blank book and quills stack 1 higher per rank (2 at rank 1), up to 99.",
+   "desc": "Blank book and quills stack 5 higher per rank (5, 10 ... 50 at rank 10), up to 99.",
    "x": 390.1,
    "y": 295.5,
    "at3d": [
@@ -121,7 +121,7 @@
    "id": "chest-sense",
    "cls": "c5",
    "name": "Chest Sense",
-   "desc": "Every 3 min (40 s at rank 10, 10 s at rank 40), unopened loot containers within 4 + rank blocks glow through walls for 15 s.",
+   "desc": "Every 3 min (40 s at rank 10, 10 s at rank 40), unopened loot containers within 5 + rank blocks glow through walls for 15 s.",
    "x": 231.4,
    "y": 335.0,
    "at3d": [
@@ -415,7 +415,7 @@
    "id": "hunger",
    "cls": "c7",
    "name": "Stack Stew",
-   "desc": "Identical stews and soups stack to 1 + 2 per rank (3, 5 ... 21 at rank 10), up to 99.",
+   "desc": "Identical stews and soups stack 5 higher per rank (5, 10 ... 50 at rank 10), up to 99.",
    "x": 526.8,
    "y": 529.9,
    "at3d": [
@@ -527,7 +527,7 @@
    "id": "debuff-aura",
    "cls": "c9",
    "name": "Debuff Aura",
-   "desc": "Hostiles near you get the debuffs you choose (Weakness, Slowness, Glowing, and Harm: Poison, Wither or Healing, whichever hurts): one at a time at 2 blocks growing to 3 by rank 2, a second from rank 3, more at once and more range with rank. Turning one on when no more fit turns the oldest off.",
+   "desc": "Hostiles near you get the debuffs you choose (Weakness, Slowness, Blindness, Glowing, and Harm: Poison, Wither or Healing, whichever hurts): one at a time at 2 blocks growing to 3 by rank 2, a second from rank 3, more at once and more range with rank. Blindness and Glowing reach 3 blocks further. Turning one on when no more fit turns the oldest off.",
    "x": 597.7,
    "y": 432.6,
    "at3d": [
@@ -594,10 +594,10 @@
    "tier": 2
   },
   {
-   "id": "own-carriage-return",
+   "id": "veinminer",
    "cls": "cbuilder",
-   "name": "Own Carriage Return",
-   "desc": "Carriages you built come back around to you more often",
+   "name": "Veinminer",
+   "desc": "Sneak while you mine to break matching blocks joined to it: 3 more per rank. Doesn't work on train carriage floors.",
    "x": 237.3,
    "y": 491.9,
    "at3d": [
@@ -751,7 +751,7 @@
    "id": "stack-potions",
    "cls": "calchemist",
    "name": "Stack Potions",
-   "desc": "Identical potions stack 1 higher per rank (2 at rank 1), up to 99.",
+   "desc": "Identical potions stack 5 higher per rank (5, 10 ... 50 at rank 10), up to 99.",
    "x": 491.0,
    "y": 347.6,
    "at3d": [
@@ -1053,7 +1053,7 @@
   },
   {
    "a": "bonus-blocks",
-   "b": "own-carriage-return",
+   "b": "veinminer",
    "kind": "req",
    "oneWay": false
   },
@@ -1064,7 +1064,7 @@
    "oneWay": false
   },
   {
-   "a": "own-carriage-return",
+   "a": "veinminer",
    "b": "drift-reach",
    "kind": "req",
    "oneWay": false
@@ -1124,7 +1124,7 @@
    "oneWay": false
   },
   {
-   "a": "own-carriage-return",
+   "a": "veinminer",
    "b": "keep-carriage",
    "kind": "req",
    "oneWay": true

@@ -29,6 +29,8 @@ public final class WorldFirsts {
     public static final String PLAYERS = "firsts_players";
     public static final String ADVANCEMENTS = "firsts_advancements";
     public static final String ITEMS = "firsts_items";
+    /** Prefix of the board listing every find of one item; the rest is that item's name key. */
+    public static final String ITEM_PREFIX = "firsts_item:";
 
     private static final String K = "gui.dungeontrain.archive.firsts.";
 
@@ -43,8 +45,15 @@ public final class WorldFirsts {
     /** A number 1 vault find: who pulled it, and the last player seen carrying it. */
     public record ItemFirst(String itemId, String foundUuid, String foundBy, String heldUuid, String heldBy) {}
 
+    /** One numbered find of an item: who pulled it, from which kind of vault, and when. */
+    public record ItemFind(int serial, String uuid, String name, String vault, long ts) {}
+
     public static boolean isFirstsBoard(String boardId) {
-        return PLAYERS.equals(boardId) || ADVANCEMENTS.equals(boardId) || ITEMS.equals(boardId);
+        return PLAYERS.equals(boardId) || ADVANCEMENTS.equals(boardId) || ITEMS.equals(boardId) || isItemBoard(boardId);
+    }
+
+    public static boolean isItemBoard(String boardId) {
+        return boardId != null && boardId.startsWith(ITEM_PREFIX) && boardId.length() > ITEM_PREFIX.length();
     }
 
     /** {@code a1b2...}: dashes stripped, lower-cased, as the relay stores some uuids dashed and some not. */
@@ -56,7 +65,7 @@ public final class WorldFirsts {
 
     /** {@code {ok:true, firsts:[{id, uuid, name, ts}]}}; empty when the answer is not that. */
     public static Optional<List<First>> parseFirsts(String body) {
-        return rows(body).map(arr -> {
+        return rows(body, "firsts").map(arr -> {
             List<First> out = new ArrayList<>(arr.size());
             for (JsonElement e : arr) {
                 if (!e.isJsonObject()) continue;
@@ -71,7 +80,7 @@ public final class WorldFirsts {
 
     /** {@code {ok:true, firsts:[{itemId, foundUuid, foundBy, heldUuid, heldBy}]}}; empty when the answer is not that. */
     public static Optional<List<ItemFirst>> parseItems(String body) {
-        return rows(body).map(arr -> {
+        return rows(body, "firsts").map(arr -> {
             List<ItemFirst> out = new ArrayList<>(arr.size());
             for (JsonElement e : arr) {
                 if (!e.isJsonObject()) continue;
@@ -85,13 +94,29 @@ public final class WorldFirsts {
         });
     }
 
-    private static Optional<JsonArray> rows(String body) {
+    /** {@code {ok:true, finds:[{serial, uuid, name, vault, ts}]}}, number 1 first; empty when the answer is not that. */
+    public static Optional<List<ItemFind>> parseFinds(String body) {
+        return rows(body, "finds").map(arr -> {
+            List<ItemFind> out = new ArrayList<>(arr.size());
+            for (JsonElement e : arr) {
+                if (!e.isJsonObject()) continue;
+                JsonObject o = e.getAsJsonObject();
+                int serial = (int) Math.min(Integer.MAX_VALUE, number(o, "serial"));
+                if (serial < 1) continue;
+                out.add(new ItemFind(serial, normUuid(text(o, "uuid")), text(o, "name"), text(o, "vault"), number(o, "ts")));
+            }
+            out.sort(Comparator.comparingInt(ItemFind::serial));
+            return List.copyOf(out);
+        });
+    }
+
+    private static Optional<JsonArray> rows(String body, String key) {
         try {
             JsonElement root = JsonParser.parseString(body);
             if (!root.isJsonObject()) return Optional.empty();
             JsonObject o = root.getAsJsonObject();
             if (!o.has("ok") || !o.get("ok").isJsonPrimitive() || !o.get("ok").getAsBoolean()) return Optional.empty();
-            return o.has("firsts") && o.get("firsts").isJsonArray() ? Optional.of(o.getAsJsonArray("firsts")) : Optional.empty();
+            return o.has(key) && o.get(key).isJsonArray() ? Optional.of(o.getAsJsonArray(key)) : Optional.empty();
         } catch (RuntimeException e) {
             return Optional.empty();
         }
@@ -188,18 +213,42 @@ public final class WorldFirsts {
     }
 
     /**
-     * Every number 1 vault find, oldest first: a row's name is the item ({@code label} of its id), its
-     * score the finder, its extra the holder. {@code yourRank} is how many the reader holds.
+     * Every rare item: the found ones oldest first, then one nameless row for each of {@code rare} nobody
+     * has found, which the screen draws as "????" (its name never leaves the server). A found row's name
+     * is the item ({@code label} of its id), its score the finder, its extra the holder. {@code yourRank}
+     * is how many the reader holds, {@code count} how many are found, {@code total} how many there are.
      */
-    public static ArchiveState.Board items(List<ItemFirst> items, Function<String, String> label, String viewer, int limit) {
+    public static ArchiveState.Board items(List<ItemFirst> items, List<String> rare, Function<String, String> label,
+                                           String viewer, int limit) {
         List<ArchiveState.Row> rows = new ArrayList<>(items.size());
+        Set<String> found = new java.util.HashSet<>();
         int yours = 0;
         for (ItemFirst i : items) {
+            if (!found.add(i.itemId())) continue;
             boolean you = !viewer.isEmpty() && i.heldUuid().equals(viewer);
             if (you) yours++;
             rows.add(new ArchiveState.Row(0, label.apply(i.itemId()), i.foundBy(), you, i.heldBy()));
         }
-        return new ArchiveState.Board(ITEMS, K + "items", "", cut(rows, limit), yours, "", items.size(), items.size());
+        int known = rows.size();
+        for (String id : rare) {
+            if (found.add(id)) rows.add(new ArchiveState.Row(0, "", "", false, ""));
+        }
+        return new ArchiveState.Board(ITEMS, K + "items", "", cut(rows, limit), yours, "", known, rows.size());
+    }
+
+    /**
+     * Every find of one item, number 1 first: a row's place is its number, its name the finder, its score
+     * the kind of vault, its extra the time in epoch milliseconds. {@code labelKey} is the item's name.
+     */
+    public static ArchiveState.Board itemFinds(String boardId, String labelKey, List<ItemFind> finds, String viewer, int limit) {
+        List<ArchiveState.Row> rows = new ArrayList<>(finds.size());
+        int yours = 0;
+        for (ItemFind f : finds) {
+            boolean you = !viewer.isEmpty() && f.uuid().equals(viewer);
+            if (you) yours++;
+            rows.add(new ArchiveState.Row(f.serial(), f.name(), f.vault(), you, Long.toString(f.ts())));
+        }
+        return new ArchiveState.Board(boardId, labelKey, K + "item_list", cut(rows, limit), yours, "", finds.size(), finds.size());
     }
 
     private static List<ArchiveState.Row> cut(List<ArchiveState.Row> rows, int limit) {

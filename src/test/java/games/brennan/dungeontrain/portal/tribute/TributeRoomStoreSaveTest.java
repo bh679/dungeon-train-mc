@@ -118,6 +118,30 @@ class TributeRoomStoreSaveTest {
     }
 
     @Test
+    @DisplayName("the same file is kept once however often the save fails, and again once it has changed")
+    void keptOnce() throws Exception {
+        assertTrue(TributeRoomStore.write(file, room(5, "the real room")));
+        for (long now = 1; now <= 20; now++) assertTrue(TributeRoomStore.keptBeforeFirstSave(file, room(1, "new"), now));
+        assertEquals(1, replaced().size());
+
+        assertTrue(TributeRoomStore.write(file, room(6, "changed since")));
+        for (long now = 30; now <= 40; now++) assertTrue(TributeRoomStore.keptBeforeFirstSave(file, room(1, "new"), now));
+        assertEquals(2, replaced().size());
+    }
+
+    @Test
+    @DisplayName("half a copy is not taken for a kept one")
+    void halfACopyIsNotKept() throws Exception {
+        assertTrue(TributeRoomStore.write(file, room(5, "the real room")));
+        byte[] whole = Files.readAllBytes(file);
+        Path kept = Files.createDirectories(dir.resolve(TributeRoomStore.REPLACED_DIR));
+        Files.write(kept.resolve(ID + ".hard.1.nbt"), java.util.Arrays.copyOf(whole, whole.length / 2));
+        assertTrue(TributeRoomStore.keptBeforeFirstSave(file, room(1, "new"), 2L));
+        assertArrayEquals(whole, Files.readAllBytes(kept.resolve(ID + ".hard.2.nbt")));
+        assertEquals(2, replaced().size(), "and nothing else is left lying there");
+    }
+
+    @Test
     @DisplayName("when the file there cannot be kept, nothing is written over it")
     void cannotKeep() throws Exception {
         assertTrue(TributeRoomStore.write(file, room(5, "the real room")));

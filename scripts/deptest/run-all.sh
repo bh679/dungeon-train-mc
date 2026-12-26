@@ -55,6 +55,7 @@ summary() {
 # Log lines the README promises.
 PATHS_OFF='\[SableMobPaths\] off'
 PATHS_ACTIVE='\[SableMobPaths\] active'
+MOUNT_FIX='\[SableMountFix\] nothing to do on a server'
 SAFETY_CHECK='\[MC Java Safety Check\] CVE-2026-114938'
 # Loaded mods are listed as `Stream Detect 0.1.1 (streamdetect)`.
 NO_DETECTORS='![0-9] \((streamdetect|dpibypassdetect)\)'
@@ -66,7 +67,7 @@ for id in keeptrim dungeonbackup sable_fence_trapdoor_fix streamdetect dtmodveri
 done
 
 # Positive control first: if A fails, every later "failed" result is meaningless.
-log_checks "$PATHS_OFF" "$SAFETY_CHECK" "${NESTED_SKIPPED[@]}"
+log_checks "$PATHS_OFF" "$MOUNT_FIX" "$SAFETY_CHECK" "${NESTED_SKIPPED[@]}"
 run "A - full set (positive control)" "start" \
   dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp bt blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 if [ "${#FAILED[@]}" -gt 0 ]; then
@@ -91,7 +92,7 @@ run "F - missing Sable (exact-pin control)" "refuse sable" \
 # Hybrid siblings (Keep Trim, Dungeon Backup, Sable Fence & Trapdoor Fix) are jarJar'd AND CurseForge
 # Includes. A above = CurseForge-app layout (top-level copies present, nested ones skipped);
 # G = Modrinth / manual layout (nested copies only).
-log_checks "$PATHS_OFF"
+log_checks "$PATHS_OFF" "$MOUNT_FIX"
 run "G - hybrid siblings nested only (Modrinth path)" "start" \
   dt sable ain ais pmob ecp te fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp al
 run "H - missing Fast Paintings + Moonlight" "refuse fastpaintings moonlight" \

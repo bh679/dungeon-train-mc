@@ -154,11 +154,11 @@ final class TributeChestStoreLockedTest {
     }
 
     @Test
-    @DisplayName("a waiting chest is not counted as a player's chest file")
-    void owedIsNotAChestFile() {
+    @DisplayName("a player whose chest is waiting is still listed")
+    void owedPlayerIsListed() {
         TributeChestStore store = new TributeChestStore(dir, disk.cache());
         assertTrue(store.owe(uuid, "normal", list(2, "minecraft:stick", 5)));
         assertTrue(Files.exists(store.owedFile(uuid)));
-        assertFalse(new TributeChestStore(dir, disk.cache()).anyHasItems("normal"));
+        assertEquals(java.util.Set.of(uuid), new TributeChestStore(dir, disk.cache()).players());
     }
 }

@@ -15,8 +15,8 @@ import org.slf4j.Logger;
 
 /**
  * Client-side sender for the Train Crawl option. Pushes
- * {@link ClientDisplayConfig#isTrainCrawlEnabled()} to the server on login, and again from
- * {@link ClientDisplayConfig#setTrainCrawl} whenever the player toggles it mid-session.
+ * {@link ClientDisplayConfig#getTrainCrawlMode()} to the server on login, and again from
+ * {@link ClientDisplayConfig#setTrainCrawlMode} whenever the player changes it mid-session.
  *
  * <p>Mirrors {@link BookAuthorChatSyncClient}, no-throw around the send. A failed sync is not a
  * hole: the server's mirror defaults to ON, which is also this option's default.</p>
@@ -41,10 +41,10 @@ public final class TrainCrawlSyncClient {
     private static void sendIfConnected() {
         try {
             // The local player's own pose is picked on this side: keep its copy current as well.
-            SubLevelPoseFit.setLocalCrawlEnabled(ClientDisplayConfig.isTrainCrawlEnabled());
+            SubLevelPoseFit.setLocalCrawlMode(ClientDisplayConfig.getTrainCrawlMode());
             if (Minecraft.getInstance().getConnection() == null) return;
             DungeonTrainNet.sendToServer(
-                new TrainCrawlSyncPacket(ClientDisplayConfig.isTrainCrawlEnabled()));
+                new TrainCrawlSyncPacket(ClientDisplayConfig.getTrainCrawlMode()));
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] train crawl sync to server failed: {}", t.toString());
         }

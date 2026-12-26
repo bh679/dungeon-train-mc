@@ -133,17 +133,26 @@ public final class PortalCentreWall {
      */
     public static int[][] doorwayCellsFromCorridor(CarriageDims dims, PortalCorridorKind kind,
                                                    PortalCarriageRole role) {
-        // The cart's own slot begins one carriage length past the entry corridor's origin, and the
-        // exit corridor's origin is a further length on, pulled back by its overrun
-        // (PortalCorridorSize.originOffsetX).
-        int shift = role == PortalCarriageRole.ENTRY
-            ? dims.length()
-            : PortalCorridorSize.overrun(dims, kind) - dims.length();
+        int shift = shiftFromCorridor(dims, kind, role);
 
         int[][] cells = doorwayCells(dims, kind);
         for (int[] cell : cells) {
             cell[0] += shift;
         }
         return cells;
+    }
+
+    /**
+     * What to add to a middle-slot-local X to get the same block's X in {@code role}'s corridor.
+     *
+     * <p>The cart's own slot begins one carriage length past the entry corridor's origin, and the
+     * exit corridor's origin is a further length on, pulled back by its overrun
+     * ({@link PortalCorridorSize#originOffsetX}).</p>
+     */
+    public static int shiftFromCorridor(CarriageDims dims, PortalCorridorKind kind,
+                                        PortalCarriageRole role) {
+        return role == PortalCarriageRole.ENTRY
+            ? dims.length()
+            : PortalCorridorSize.overrun(dims, kind) - dims.length();
     }
 }

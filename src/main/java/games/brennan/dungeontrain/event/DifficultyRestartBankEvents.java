@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.event;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeonperks.perks.PerksGate;
+import games.brennan.dungeontrain.cheat.ServerTest;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import games.brennan.dungeontrain.player.LoadoutStore;
 import games.brennan.dungeontrain.player.ProfileKey;
@@ -31,7 +32,8 @@ import org.slf4j.Logger;
  * run never inherits gear: the player starts empty and nothing is banked or handed back.</p>
  *
  * <p>The profile the carried gear belongs to is stamped on the player at every login
- * ({@link ModDataAttachments#LOADOUT_PARTITION}). The first login after this shipped only stamps.
+ * ({@link ModDataAttachments#LOADOUT_PARTITION}). The first login after this shipped only stamps, and
+ * so does the first one after the server's world became a Server Test world ({@link #shouldBank}).
  * Integrated servers are left out: there a new run is a new world, carried by {@code KeepInventoryCarryEvents}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -76,9 +78,16 @@ public final class DifficultyRestartBankEvents {
         player.setData(ModDataAttachments.LOADOUT_PARTITION.get(), current);
     }
 
-    /** Is a carried loadout on another profile than the one this login is on? Pure, for tests. */
+    /**
+     * Is a carried loadout on another profile than the one this login is on? Pure, for tests.
+     *
+     * <p>Never on entering Server Test ({@link ServerTest#PROFILE}): there the server's own world was
+     * marked by an update, nobody changed the difficulty, and the players are carrying on in the world
+     * they left. Leaving it is a real change, so what was gathered in testing stays behind.</p>
+     */
     static boolean shouldBank(boolean isolated, String carried, String current) {
-        return isolated && carried != null && !carried.isEmpty() && !carried.equals(current);
+        return isolated && carried != null && !carried.isEmpty() && !carried.equals(current)
+            && !ServerTest.PROFILE.equals(current);
     }
 
     /** A profile key's difficulty name when it is one, else the key itself (the test profile). */

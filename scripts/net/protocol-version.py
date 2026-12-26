@@ -83,6 +83,9 @@ WIRE_VERSION_LINE = re.compile(r'WIRE_VERSION\s*=\s*"([^"]*)"')
 VERSIONED_CALL = re.compile(r"\.versioned\(\s*([^)]*?)\s*\)")
 
 # A registration names the payload class three times; the codec argument is the reliable one.
+REGISTERED_CODEC = re.compile(r"\.STREAM_CODEC\b")
+OPTIONAL_REGISTRAR = re.compile(r"\b(\w+)\s*=\s*[^;=]*\.optional\(\s*\)\s*;")
+REGISTRATION = re.compile(r"\b(\w+)\s*\.\s*(?:play|configuration|common)(?:ToClient|ToServer|Bidirectional)\(\s*([\w.]+)\.TYPE\b")
 REGISTERED_CLASS = re.compile(r"([A-Za-z_][\w.]*)\.STREAM_CODEC\b")
 HAND_WRITTEN_VERSION = re.compile(r'PROTOCOL_VERSION\s*=\s*"')
 PACKAGE_LINE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.MULTILINE)
@@ -375,6 +378,7 @@ def handshake_problems(files: dict[str, str]) -> list[str]:
     for packet in HANDSHAKE_PACKETS:
         if not any(name.split(".")[-1] == packet for name in registered):
             problems.append(f"{packet} is not registered in DungeonTrainNet: without it nothing compares PROTOCOL_VERSION")
+    problems += required_problems(registrar)
     handshake = files.get(HANDSHAKE)
     if handshake is None:
         problems.append(f"{HANDSHAKE} is missing (or mentions no {MARKER}): nothing compares PROTOCOL_VERSION at login")
@@ -383,6 +387,28 @@ def handshake_problems(files: dict[str, str]) -> list[str]:
         for needed in ("RegisterConfigurationTasksEvent", "PROTOCOL_VERSION", "disconnect("):
             if needed not in code:
                 problems.append(f"{HANDSHAKE} no longer mentions {needed}: the login check may have stopped refusing")
+    return problems
+
+
+def required_problems(registrar: str) -> list[str]:
+    """Payloads NeoForge would refuse a join over by itself, before the handshake can name a version.
+
+    A required payload type that only one side has ends the join with NeoForge's table of channel ids.
+    So the two hello packets are required (a client without them is turned away) and the rest optional.
+    """
+    optional = set(OPTIONAL_REGISTRAR.findall(registrar))
+    rows = [(variable, name.split(".")[-1]) for variable, name in REGISTRATION.findall(registrar)]
+    problems = [
+        f"{name} is registered as required: register it on the .optional() registrar, or a build without it "
+        "is refused by NeoForge with no version named"
+        for variable, name in rows if variable not in optional and name not in HANDSHAKE_PACKETS
+    ]
+    problems += [
+        f"{name} is registered as optional: it must be required, or a client without the handshake gets past NeoForge"
+        for variable, name in rows if variable in optional and name in HANDSHAKE_PACKETS
+    ]
+    if len(rows) != len(REGISTERED_CODEC.findall(registrar)):
+        problems.append("some registrations in DungeonTrainNet were not read: fix REGISTRATION")
     return problems
 
 

@@ -64,4 +64,25 @@ class MultiplayerAfkTest {
         assertTrue(exempt(true, false, false, false, false), "an editor or Train Builder world");
         assertTrue(exempt(true, false, false, true, true), "visiting a tribute room");
     }
+
+    @Test
+    @DisplayName("each rule warns of what it is about to do")
+    void warningLines() {
+        assertEquals("chat.dungeontrain.afk.warning", MultiplayerAfk.warningKey(MultiplayerAfk.Rule.DISCONNECT));
+        assertEquals("chat.dungeontrain.afk.warning.host", MultiplayerAfk.warningKey(MultiplayerAfk.Rule.BED_SAVE));
+        assertEquals("chat.dungeontrain.afk.warning.host_guests",
+            MultiplayerAfk.warningKey(MultiplayerAfk.Rule.WORLD_PAUSE));
+    }
+
+    @Test
+    @DisplayName("a warning given under another rule does not count: told again, a new minute")
+    void warningIsPerRule() {
+        MultiplayerAfk.Warned pause = new MultiplayerAfk.Warned(MultiplayerAfk.Rule.WORLD_PAUSE, 1000);
+        assertEquals(-1L, MultiplayerAfk.ticksSinceWarned(null, MultiplayerAfk.Rule.WORLD_PAUSE, 1500));
+        assertEquals(500L, MultiplayerAfk.ticksSinceWarned(pause, MultiplayerAfk.Rule.WORLD_PAUSE, 1500));
+        assertEquals(-1L, MultiplayerAfk.ticksSinceWarned(pause, MultiplayerAfk.Rule.BED_SAVE, 9000),
+            "the last guest left: the lone-host warning comes first");
+        assertEquals(Step.WARN, step(ACT_TICKS + 9000,
+            MultiplayerAfk.ticksSinceWarned(pause, MultiplayerAfk.Rule.BED_SAVE, 9000)));
+    }
 }

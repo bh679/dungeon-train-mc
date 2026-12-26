@@ -35,6 +35,7 @@ import games.brennan.dungeontrain.train.ContentsDespawnController;
 import games.brennan.dungeontrain.train.PlayerBlockBreakOff;
 import games.brennan.dungeontrain.train.PlayerPlacedTrainBlocks;
 import games.brennan.dungeontrain.train.RunwayZone;
+import games.brennan.dungeontrain.train.ThrownOrShot;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import games.brennan.dungeontrain.train.TrainStaticContentsCarrier;
 import games.brennan.dungeontrain.train.Trains;
@@ -1366,6 +1367,8 @@ public final class TrainTickEvents {
                 // Spare items a player tossed, dropped on death, or earned from a kill: they
                 // stay on the track to be picked up. See PlayerDropMarker.
                 && !PlayerDropMarker.isPlayerDrop(e)
+                // Spare a pearl, arrow or trident flying at the front of the train.
+                && !ThrownOrShot.is(e)
                 // Spare train passengers (e.g. PlayerMob): they fall off
                 // carriages by design and recover, so kill-ahead must not
                 // discard them on contact. See isTrainPassenger.

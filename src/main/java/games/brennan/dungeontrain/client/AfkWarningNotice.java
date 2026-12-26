@@ -91,6 +91,11 @@ public final class AfkWarningNotice {
         graphics.pose().popPose();
     }
 
+    /** Drop the notice: what it warned of has happened. */
+    static void clear() {
+        notice = null;
+    }
+
     @SubscribeEvent
     public static void onKey(InputEvent.Key event) {
         notice = null;

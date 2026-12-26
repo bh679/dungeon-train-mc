@@ -14,6 +14,11 @@
       "type": "single",
       "resource": "minecraft:item/heart_of_the_sea",
       "sprite": "dungeontrain:gravity_well"
+    },
+    {
+      "type": "single",
+      "resource": "minecraft:item/phantom_membrane",
+      "sprite": "dungeontrain:phantom_skies"
     }
   ]
 }

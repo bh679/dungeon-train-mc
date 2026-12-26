@@ -22,13 +22,12 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashSet;
-import java.util.Iterator;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntPredicate;
 
 /**
@@ -56,39 +55,35 @@ import java.util.function.IntPredicate;
  *
  * <p>The work happens on the next server tick rather than in the load itself: a loading shelf may not
  * have a level yet, and may be loading off the server thread. A shelf with no player to pick for, or
- * whose pool is not ready, is tried again once a second for a while.</p>
+ * whose pool is not ready, is tried again once a second for a while. Each tick only spends
+ * {@link #BUDGET_NANOS_PER_TICK} on it, so a room full of shelves fills over a few seconds
+ * ({@link ShelfPickQueue}); a book taken before its shelf was reached is picked at take instead.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class ShelfBookLoader {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** How often waiting shelves are tried, and shown books are recounted. */
+    /** How often resting shelves are tried again, and shown books are recounted. */
     static final int PASS_INTERVAL_TICKS = 20;
 
-    /** Passes a shelf may wait for a player, a level or the pool before it is given up on (five minutes). */
-    static final int MAX_PASSES = 300;
+    /**
+     * Time per tick for picking. A library room loads hundreds of shelves at once; this fills them over a
+     * few seconds instead of in one long tick. A shelf that has been started is always finished.
+     */
+    static final long BUDGET_NANOS_PER_TICK = 3_000_000L;
 
-    /** What a waiting shelf still needs. */
-    record Waiting(boolean repick, int passes) {
+    /** Shelves waiting for their books. */
+    private static final ShelfPickQueue<ChiseledBookShelfBlockEntity> WAITING = new ShelfPickQueue<>();
 
-        /** A new request merged into this one: a re-pick, once asked for, stays asked for. */
-        Waiting merge(boolean alsoRepick) {
-            return new Waiting(repick || alsoRepick, 0);
-        }
+    /** Books the loaded shelves are showing: held back from other shelves and from pickups. */
+    private static final ShownBooks<ChiseledBookShelfBlockEntity> SHOWN = new ShownBooks<>();
 
-        Waiting anotherPass() {
-            return new Waiting(repick, passes + 1);
-        }
-    }
+    /** Shelves still to be recounted this second, a few each tick. */
+    private static final Deque<ChiseledBookShelfBlockEntity> RECOUNT = new ArrayDeque<>();
 
-    /** Shelves waiting for their books. Written from any thread, drained on the server thread. */
-    private static final Map<ChiseledBookShelfBlockEntity, Waiting> WAITING = new ConcurrentHashMap<>();
-
-    /** Book ids each loaded shelf is showing: held back from other shelves and from pickups. */
-    private static final Map<ChiseledBookShelfBlockEntity, Set<Integer>> SHOWN = new ConcurrentHashMap<>();
-
-    private static volatile boolean freshRequests = false;
+    /** How many of {@link #RECOUNT} to do each tick to be through them before the next pass. */
+    private static int recountPerTick = 0;
 
     private ShelfBookLoader() {}
 
@@ -105,52 +100,42 @@ public final class ShelfBookLoader {
     private static void request(ChiseledBookShelfBlockEntity shelf, boolean repick) {
         // No server in this game (a client on someone else's server): nothing would ever drain the queue.
         if (shelf == null || ServerLifecycleHooks.getCurrentServer() == null) return;
-        WAITING.merge(shelf, new Waiting(repick, 0), (old, fresh) -> old.merge(repick));
-        freshRequests = true;
+        WAITING.request(shelf, repick);
     }
 
-    /** Whether community book {@code id} is showing on a loaded shelf. */
+    /** Whether community book {@code id} is showing on a loaded shelf. Server thread only. */
     public static boolean isShown(int id) {
-        for (Set<Integer> ids : SHOWN.values()) {
-            if (ids.contains(id)) return true;
-        }
-        return false;
+        return SHOWN.contains(id);
     }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        boolean passDue = server.getTickCount() % PASS_INTERVAL_TICKS == 0;
-        if (!freshRequests && !passDue) return;
-        freshRequests = false;
-        if (passDue) recountShown();
-        if (WAITING.isEmpty()) return;
-        Iterator<Map.Entry<ChiseledBookShelfBlockEntity, Waiting>> it = WAITING.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<ChiseledBookShelfBlockEntity, Waiting> entry = it.next();
-            ChiseledBookShelfBlockEntity shelf = entry.getKey();
-            Waiting waiting = entry.getValue();
-            boolean done;
-            try {
-                done = fill(server, shelf, waiting.repick());
-            } catch (RuntimeException e) {
-                // Never let one shelf stop the rest, or the tick.
-                LOGGER.warn("[DungeonTrain] ShelfBooks: could not pick books for the shelf at {}: {}",
-                        shelf.getBlockPos(), e.toString());
-                done = true;
-            }
-            if (done || waiting.passes() >= MAX_PASSES) {
-                it.remove();
-            } else if (passDue) {
-                entry.setValue(waiting.anotherPass());
-            }
+        if (server.getTickCount() % PASS_INTERVAL_TICKS == 0) {
+            WAITING.wakeResting();
+            startRecount();
         }
+        recountSome();
+        WAITING.run((shelf, repick) -> tryFill(server, shelf, repick), System::nanoTime,
+                System.nanoTime() + BUDGET_NANOS_PER_TICK);
     }
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         WAITING.clear();
         SHOWN.clear();
+        RECOUNT.clear();
+    }
+
+    /** {@link #fill}, giving up on a shelf that throws: never let one shelf stop the rest, or the tick. */
+    private static boolean tryFill(MinecraftServer server, ChiseledBookShelfBlockEntity shelf, boolean repick) {
+        try {
+            return fill(server, shelf, repick);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] ShelfBooks: could not pick books for the shelf at {}: {}",
+                    shelf.getBlockPos(), e.toString());
+            return true;
+        }
     }
 
     /**
@@ -256,19 +241,19 @@ public final class ShelfBookLoader {
         return null;
     }
 
+    /** Begin a recount of every shelf that shows something, spread over the next {@link #PASS_INTERVAL_TICKS}. */
+    private static void startRecount() {
+        RECOUNT.clear();
+        RECOUNT.addAll(SHOWN.shelves());
+        recountPerTick = Math.ceilDiv(RECOUNT.size(), PASS_INTERVAL_TICKS);
+    }
+
     /** Drop unloaded shelves and recount what the rest show, so a taken book stops being held back. */
-    private static void recountShown() {
-        Iterator<Map.Entry<ChiseledBookShelfBlockEntity, Set<Integer>>> it = SHOWN.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<ChiseledBookShelfBlockEntity, Set<Integer>> entry = it.next();
-            ChiseledBookShelfBlockEntity shelf = entry.getKey();
-            if (shelf.isRemoved()) {
-                it.remove();
-                continue;
-            }
-            Set<Integer> showing = shownOn(shelf);
-            if (showing.isEmpty()) it.remove();
-            else entry.setValue(showing);
+    private static void recountSome() {
+        for (int i = 0; i < recountPerTick && !RECOUNT.isEmpty(); i++) {
+            ChiseledBookShelfBlockEntity shelf = RECOUNT.poll();
+            if (shelf.isRemoved()) SHOWN.remove(shelf);
+            else SHOWN.put(shelf, shownOn(shelf));
         }
     }
 

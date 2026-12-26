@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
 import games.brennan.dungeontrain.mixin.ChunkMapSaveInvoker;
 import games.brennan.dungeontrain.ship.Shipyard;
 import games.brennan.dungeontrain.ship.Shipyards;
+import games.brennan.dungeontrain.trader.consign.ConsignmentMenu;
 import games.brennan.dungeontrain.tribute.TributeChestMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -75,7 +77,7 @@ public final class WorldStorageSave {
 
     /** The blocks changed since they were last written, any player's. */
     private static final Set<GlobalPos> USED = new HashSet<>();
-    /** The block each open screen belongs to: the screen can still change it after a save. */
+    /** The blocks each open screen belongs to: the screen can still change them after a save. */
     static final OpenBlockScreens SCREENS = new OpenBlockScreens();
 
     private WorldStorageSave() {}
@@ -190,9 +192,8 @@ public final class WorldStorageSave {
         return Set.copyOf(USED);
     }
 
-    /** The block {@code player}'s open screen belongs to, or null. */
-    @Nullable
-    static GlobalPos watched(UUID player) {
+    /** The blocks {@code player}'s open screen belongs to. */
+    static Set<GlobalPos> watched(UUID player) {
         return SCREENS.tiedTo(player);
     }
 
@@ -203,11 +204,11 @@ public final class WorldStorageSave {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (event.getLevel().getBlockEntity(event.getPos()) == null) return;
         GlobalPos pos = GlobalPos.of(event.getLevel().dimension(), event.getPos().immutable());
-        clicked(player.getUUID(), pos, player.server.getTickCount());
+        clicked(player.getUUID(), pos);
     }
 
-    static void clicked(UUID player, GlobalPos pos, int tick) {
-        SCREENS.clicked(player, pos, tick);
+    static void clicked(UUID player, GlobalPos pos) {
+        SCREENS.clicked(player, pos);
         USED.add(pos);
     }
 
@@ -215,20 +216,22 @@ public final class WorldStorageSave {
     public static void onMenuOpened(PlayerContainerEvent.Open event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         AbstractContainerMenu menu = event.getContainer();
-        opened(player.getUUID(), menu, player.server.getTickCount(), keepsItemsElsewhere(menu, player.getEnderChestInventory()));
+        opened(player.getUUID(), menu, keepsItemsElsewhere(menu, player.getEnderChestInventory()));
     }
 
-    static void opened(UUID player, AbstractContainerMenu menu, int tick, boolean keepsItemsElsewhere) {
-        SCREENS.opened(player, menu, tick, keepsItemsElsewhere);
+    static void opened(UUID player, AbstractContainerMenu menu, boolean keepsItemsElsewhere) {
+        SCREENS.opened(player, menu, keepsItemsElsewhere ? ScreenBlocks.NONE : ScreenBlocks.of(menu));
     }
 
     /**
      * Whether {@code menu} shows a chest kept outside the world (a Dungeon Chest or its stash, a Tribute
-     * Chest, the Ender Chest): the block clicked to open it holds nothing, so it need not be watched. Any
-     * other screen is taken to change its block; wrongly watched costs a look, wrongly left out an item.
+     * Chest, the Ender Chest) or a trader's goods: no block behind it holds anything, so none need be
+     * watched. The broker's window saves at every trade. Any other screen is taken to change its block; wrongly
+     * watched costs a look, wrongly left out an item.
      */
     static boolean keepsItemsElsewhere(AbstractContainerMenu menu, Container enderChest) {
         if (menu instanceof DungeonChestMenu || menu instanceof TributeChestMenu) return true;
+        if (menu instanceof MerchantMenu || menu instanceof ConsignmentMenu) return true;
         // Not "every slot": other mods add slots of their own to a chest screen (a backpack's).
         return menu.slots.stream().anyMatch(slot -> slot.container == enderChest);
     }
@@ -239,7 +242,7 @@ public final class WorldStorageSave {
         closed(event.getEntity().getUUID());
     }
 
-    /** The screen closed or the player left: its block is written once more, then no longer watched. */
+    /** The screen closed: its blocks are written once more, then no longer watched. */
     static void closed(UUID player) {
         USED.addAll(SCREENS.closed(player));
     }
@@ -263,7 +266,7 @@ public final class WorldStorageSave {
     /** Ahead of the saves a logout runs, so they take the block along. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        closed(event.getEntity().getUUID());
+        USED.addAll(SCREENS.left(event.getEntity().getUUID()));
     }
 
     @SubscribeEvent

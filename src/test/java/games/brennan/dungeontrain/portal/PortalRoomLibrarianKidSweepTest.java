@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -73,5 +74,16 @@ class PortalRoomLibrarianKidSweepTest {
         assertTrue(PortalRoomLibrarian.stockedNotKidSafe(0).isEmpty(), "the first room stocked is dropped");
         assertEquals(Set.of(1), PortalRoomLibrarian.stockedNotKidSafe(-3));
         assertEquals(Set.of(1), PortalRoomLibrarian.stockedNotKidSafe(MAX % 2 == 0 ? MAX * 3 : -MAX * 3));
+    }
+
+    @Test
+    @DisplayName("A player who has only just joined does not clear the shelves until their mode is known")
+    void aNewArrivalIsGivenTimeToSayTheirMode() {
+        int wait = PortalRoomLibrarian.MODE_WAIT_TICKS;
+        assertFalse(PortalRoomLibrarian.clearsShelves(false, true, 0));
+        assertFalse(PortalRoomLibrarian.clearsShelves(false, true, wait - 1));
+        assertTrue(PortalRoomLibrarian.clearsShelves(false, true, wait), "still silent: Kid, to be safe");
+        assertTrue(PortalRoomLibrarian.clearsShelves(true, true, 0), "a known Kid at once");
+        assertFalse(PortalRoomLibrarian.clearsShelves(true, false, wait * 10));
     }
 }

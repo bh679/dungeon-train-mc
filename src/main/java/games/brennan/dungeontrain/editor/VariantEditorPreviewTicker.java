@@ -322,6 +322,9 @@ public final class VariantEditorPreviewTicker {
             return RotationApplier.applySlot(base, Integer.numberOfTrailingZeros(bit));
         }
 
+        // RANDOM spawns a button or lever on the surface it was placed on, so show that.
+        if (rot.isDefault() && AttachFacing.isAttach(base)) return base;
+
         int requestMask = rot.mode() == VariantRotation.Mode.OPTIONS
             ? rot.dirMask()
             : VariantRotation.ALL_SLOTS_MASK;

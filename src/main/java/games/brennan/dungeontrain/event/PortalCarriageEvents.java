@@ -574,6 +574,26 @@ public final class PortalCarriageEvents {
     }
 
     /**
+     * The pairs whose own room, not one of the copies an endless room lays around it, overlaps
+     * {@code area}, each with that room's box. What a blast is matched against to find the middle
+     * carriage it should also damage ({@code PortalEditMirror.onRoomExploded}).
+     */
+    public static Map<Integer, BoundingBox> baseRoomsTouching(CarriageDims dims, BoundingBox area) {
+        if (STRUCTURES.isEmpty()) return Map.of();
+        Map<Integer, BoundingBox> rooms = new HashMap<>();
+        for (Map.Entry<Integer, PortalStructure> entry : STRUCTURES.entrySet()) {
+            PortalStructure structure = entry.getValue();
+            BlockPos min = structure.roomOrigin(dims,
+                PortalCarriageBuilder.layoutFor(dims, structure.kind()));
+            Vec3i size = structure.roomSize();
+            BoundingBox room = new BoundingBox(min.getX(), min.getY(), min.getZ(),
+                min.getX() + size.getX() - 1, min.getY() + size.getY() - 1, min.getZ() + size.getZ() - 1);
+            if (room.intersects(area)) rooms.put(entry.getKey(), room);
+        }
+        return rooms;
+    }
+
+    /**
      * The single room copy {@code (x, y, z)} stands in, or {@code null} when it isn't in a room body
      * at all. See {@link PortalRoomCell} for why a caller wants the one copy rather than
      * {@link #structureBox}, which is the whole tiled rectangle.

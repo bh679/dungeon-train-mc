@@ -36,13 +36,13 @@ final class ProceduralTiersHasteTest {
     }
 
     @Test
-    @DisplayName("Haste gains a level every 250 levels, 1/10 the rate of Speed")
-    void climbsAtATenthTheRate() {
+    @DisplayName("Haste gains a level every 250 levels, far slower than Speed")
+    void climbsFarSlowerThanSpeed() {
         int start = ProceduralTiers.HASTE_START_LEVEL;
         assertEquals(0, haste(start + 249).orElseThrow().amplifier());
         assertEquals(1, haste(start + 250).orElseThrow().amplifier());
         assertEquals(2, haste(start + 500).orElseThrow().amplifier());
-        // Speed (start 15, every 25) climbs ten steps over the same 250 levels.
-        assertEquals(10, speed(15 + 250).orElseThrow().amplifier());
+        // Speed climbs nine steps over its own first 250 levels: every 25 to level 90, then every 28.
+        assertEquals(9, speed(15 + 250).orElseThrow().amplifier());
     }
 }

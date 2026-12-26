@@ -6,10 +6,12 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * What sits in the player's unlocked Edible Backpacks slots. The slots ride the player's
@@ -46,6 +48,28 @@ public final class BackpackContents {
             if (!items.getStackInSlot(slot).isEmpty()) out.add(items.getStackInSlot(slot));
         }
         return List.copyOf(out);
+    }
+
+    /**
+     * Run {@code edit} on the live stack in every filled backpack slot, locked ones included. It may change the
+     * stack in place and returns whether it did; a changed stack is written back (one emptied leaves the slot
+     * empty). The backpack saves whole with the player, and its slots ride every open menu, which sends the
+     * change to the client. True when any stack changed.
+     */
+    public static boolean edit(Player player, Predicate<ItemStack> edit) {
+        return edit(player.getData(ModAttachments.BACKPACK).items(), edit);
+    }
+
+    /** {@link #edit(Player, Predicate)} over the slots themselves. */
+    static boolean edit(IItemHandlerModifiable items, Predicate<ItemStack> edit) {
+        boolean changed = false;
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            ItemStack stack = items.getStackInSlot(slot);
+            if (stack.isEmpty() || !edit.test(stack)) continue;
+            items.setStackInSlot(slot, stack.isEmpty() ? ItemStack.EMPTY : stack);
+            changed = true;
+        }
+        return changed;
     }
 
     /** Empty every backpack slot, locked ones included. */

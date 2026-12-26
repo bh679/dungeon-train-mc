@@ -11,6 +11,10 @@ compares the real version at login, so a refused player is told both mod version
 update. `protocol-version.py --check` (CI job `net-checks`) fails if the registrar goes back to the
 hash, loses its version, or the handshake stops being registered or stops disconnecting.
 
+Only the two hello packets are required ones. Every other payload goes on the `.optional()` registrar,
+because NeoForge refuses a join over a required payload type that only one side has, before the
+handshake can name a version. `--check` fails on a payload registered the wrong way round.
+
 ## Never change
 
 - `HelloPacket` and `HelloReplyPacket` layouts. They are the only packets two different builds
