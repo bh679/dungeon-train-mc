@@ -203,6 +203,7 @@ public final class TributeRoomVisitService {
         // A room an earlier visit could not save is written first, on the thread the file is read on, so
         // this visit is stood from it. Otherwise this visit's own record and save would take its place.
         TributeRoomStore.supplyIo(() -> {
+            TributeVisitRecordStore.DEFAULT.bringBack(id);
             TributeVisitWaitingRoom.Outcome waiting = TributeVisitWaitingRoom.write(TributeVisitRecordStore.DEFAULT,
                 id, key, TributeVisitWaitingRoom.ON_IO);
             // This visit's own record is about to take that one's place.
