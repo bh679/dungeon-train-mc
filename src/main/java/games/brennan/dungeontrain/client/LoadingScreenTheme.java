@@ -27,7 +27,7 @@ public final class LoadingScreenTheme {
     public static final int TIP_LABEL = 0xFF6E7280;
     public static final int TIP_TEXT = 0xFF9A9EAC;
     /** The changelog's arrows while it plays: there, but quieter than the text. */
-    private static final int DIM_ARROW = 0xFF4A4D58;
+    public static final int DIM_ARROW = 0xFF4A4D58;
 
     // Death-screen train palette (matches NarrativeDeathScreen.drawTrain).
     private static final int RAIL = 0xFF43454E;
@@ -166,20 +166,34 @@ public final class LoadingScreenTheme {
                 games.brennan.dungeontrain.client.loadingnews.LoadingChangelog.current();
         if (shown.isEmpty()) {
             games.brennan.dungeontrain.client.loadingnews.ChangelogNav.clear();
-            drawTip(g, font, LoadingStories.currentLine(), cx, y, maxWidth, alpha);
+            Component story = LoadingStories.currentLine();
+            drawTip(g, font, story, cx, y, maxWidth, alpha);
+            games.brennan.dungeontrain.client.loadingnews.SpeedHover.draw(g, font, cx, y,
+                    y + textHeight(font, story, maxWidth), maxWidth, alpha);
             return;
         }
         int labelColor = scaleAlpha(TIP_LABEL, alpha);
         if (textVisible(labelColor)) {
             g.drawCenteredString(font, shown.get().header(), cx, y, labelColor);
         }
+        int top = y;
         y += font.lineHeight + 4;
         Component line = shown.get().line();
         drawTip(g, font, line, cx, y, maxWidth, alpha);
-        int lines = font.getSplitter().splitLines(line, maxWidth, line.getStyle()).size();
+        int height = textHeight(font, line, maxWidth);
         games.brennan.dungeontrain.client.loadingnews.ChangelogNav.draw(g, cx, y, maxWidth,
-                lines * (font.lineHeight + 2), shown.get().paused(),
+                height, shown.get().paused(),
                 scaleAlpha(DIM_ARROW, alpha), scaleAlpha(TIP_TEXT, alpha));
+        if (shown.get().paused()) {
+            games.brennan.dungeontrain.client.loadingnews.SpeedHover.hide();
+        } else {
+            games.brennan.dungeontrain.client.loadingnews.SpeedHover.draw(g, font, cx, top, y + height, maxWidth, alpha);
+        }
+    }
+
+    /** How tall {@link #drawTip} draws {@code tip}. */
+    private static int textHeight(Font font, Component tip, int maxWidth) {
+        return font.getSplitter().splitLines(tip, maxWidth, tip.getStyle()).size() * (font.lineHeight + 2);
     }
 
     /**
