@@ -70,7 +70,7 @@
    "id": "stackable-book-quill",
    "cls": "c0",
    "name": "Stackable Book and Quill",
-   "desc": "Blank book and quills stack 1 higher per rank (2 at rank 1), up to 99.",
+   "desc": "Blank book and quills stack 5 higher per rank (5, 10 ... 50 at rank 10), up to 99.",
    "x": 390.1,
    "y": 295.5,
    "at3d": [
@@ -121,7 +121,7 @@
    "id": "chest-sense",
    "cls": "c5",
    "name": "Chest Sense",
-   "desc": "Every 3 min (40 s at rank 10, 10 s at rank 40), unopened loot containers within 4 + rank blocks glow through walls for 15 s.",
+   "desc": "Every 3 min (40 s at rank 10, 10 s at rank 40), unopened loot containers within 5 + rank blocks glow through walls for 15 s.",
    "x": 231.4,
    "y": 335.0,
    "at3d": [
@@ -415,7 +415,7 @@
    "id": "hunger",
    "cls": "c7",
    "name": "Stack Stew",
-   "desc": "Identical stews and soups stack to 1 + 2 per rank (3, 5 ... 21 at rank 10), up to 99.",
+   "desc": "Identical stews and soups stack 5 higher per rank (5, 10 ... 50 at rank 10), up to 99.",
    "x": 526.8,
    "y": 529.9,
    "at3d": [
@@ -751,7 +751,7 @@
    "id": "stack-potions",
    "cls": "calchemist",
    "name": "Stack Potions",
-   "desc": "Identical potions stack 1 higher per rank (2 at rank 1), up to 99.",
+   "desc": "Identical potions stack 5 higher per rank (5, 10 ... 50 at rank 10), up to 99.",
    "x": 491.0,
    "y": 347.6,
    "at3d": [

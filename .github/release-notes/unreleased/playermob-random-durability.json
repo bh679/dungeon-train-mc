@@ -1,0 +1,18 @@
+{
+  "id": "playermob-random-durability",
+  "version": "0.2866.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "loot",
+    "balance"
+  ],
+  "title": "PlayerMob gear has random durability",
+  "summary": "The weapons, tools and armour PlayerMobs carry now come with random durability, from nearly broken to brand new. Echoes still carry their player's own gear.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
