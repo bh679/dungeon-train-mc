@@ -7,9 +7,11 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.TrainCrawlEntryPacket;
+import games.brennan.dungeontrain.ship.sable.RecentKnock;
 import games.brennan.dungeontrain.ship.sable.SubLevelPoseFit;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlEntry;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
+import games.brennan.dungeontrain.ship.sable.TrainSprintStart;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Pose;
@@ -36,18 +38,30 @@ public final class TrainCrawlEntryClient {
     private static final double DEFLATE = 1.0E-7;
 
     private static long tick = 0;
-    private static long lastSprintTick = Long.MIN_VALUE / 2;
+    private static TrainSprintStart sprintStart = TrainSprintStart.NONE;
     private static long sprintBeganTick = -1;
     /** Where the player stood when the sprint began. */
     private static Vec3 sprintBeganOffset = null;
     /** Whether that place was measured from a train (riding) or over the ground. */
     private static boolean sprintBeganRiding = false;
+    private static long knockTick = RecentKnock.NEVER;
     private static boolean active = false;
     private static int ticksActive = 0;
     /** What the server was last told: crawling on a train, until the player is upright again. */
     private static boolean reported = false;
 
     private TrainCrawlEntryClient() {}
+
+    /** The server pushed the local player: a hit, a shove or a blast. */
+    public static void onPushed(double x, double y, double z) {
+        if (!RecentKnock.isKnock(x, y, z)) return;
+        if (ClientDisplayConfig.getTrainCrawlMode() != TrainCrawlMode.FIXED) return;
+        knockTick = tick;
+        // Being thrown at a hole is not choosing to go under it: only a press after this counts.
+        sprintBeganTick = -1;
+        if (active && !underBlock()) setActive(false);
+        SubLevelPoseFit.setLocalStaysUp(true);
+    }
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -65,6 +79,7 @@ public final class TrainCrawlEntryClient {
             return;
         }
         tick++;
+        SubLevelPoseFit.setLocalStaysUp(!player.input.hasForwardImpulse() || RecentKnock.counts(tick, knockTick));
         try {
             step(player);
         } catch (RuntimeException e) {
@@ -93,22 +108,17 @@ public final class TrainCrawlEntryClient {
     }
 
     private static void noteSprint(LocalPlayer player, SubLevel train) {
-        if (!player.isSprinting() && !wantsToSprint(player)) return;
-        if (TrainCrawlEntry.isNewSprint(tick, lastSprintTick)) {
-            sprintBeganTick = tick;
-            sprintBeganOffset = offsetFrom(train, player);
-            sprintBeganRiding = train != null;
-        }
-        lastSprintTick = tick;
+        sprintStart = sprintStart.next(keys(player));
+        if (!sprintStart.began()) return;
+        sprintBeganTick = tick;
+        sprintBeganOffset = offsetFrom(train, player);
+        sprintBeganRiding = train != null;
     }
 
-    /**
-     * Holding sprint and forward. A player touching the block never gets to sprint, the game
-     * stops a sprint the tick it runs into something, so the keys count as well as the sprint.
-     */
-    private static boolean wantsToSprint(LocalPlayer player) {
+    private static TrainSprintStart.Keys keys(LocalPlayer player) {
         boolean fed = player.getFoodData().getFoodLevel() > 6 || player.getAbilities().mayfly;
-        return fed && player.input.hasForwardImpulse() && Minecraft.getInstance().options.keySprint.isDown();
+        return new TrainSprintStart.Keys(player.input.hasForwardImpulse(),
+                Minecraft.getInstance().options.keySprint.isDown(), player.isSprinting(), fed);
     }
 
     /** Where the player is, measured from the train they ride, or over the ground when off it. */
@@ -140,6 +150,13 @@ public final class TrainCrawlEntryClient {
                 standingBlockedAhead, crawlFitsAhead, standingInside);
     }
 
+    /** Whether the local player is somewhere on the train a standing body does not fit. */
+    private static boolean underBlock() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && SubLevelPoseFit.overlapsTrain(
+                player.level(), box(player, Pose.STANDING), TrainCrawlEntry.INSIDE_MARGIN);
+    }
+
     private static AABB box(LocalPlayer player, Pose pose) {
         return player.getDimensions(pose).makeBoundingBox(player.position()).deflate(DEFLATE);
     }
@@ -147,8 +164,11 @@ public final class TrainCrawlEntryClient {
     private static void reset() {
         setActive(false);
         reported = false;
+        sprintStart = TrainSprintStart.NONE;
         sprintBeganTick = -1;
         sprintBeganOffset = null;
+        knockTick = RecentKnock.NEVER;
+        SubLevelPoseFit.setLocalStaysUp(false);
     }
 
     private static void setActive(boolean value) {
