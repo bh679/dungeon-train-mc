@@ -147,6 +147,20 @@ class PortalChunkHiddenTest {
     }
 
     @Test
+    @DisplayName("A pond bed under a roof or a thin overhang is open ground, not a cave")
+    void overhangIsNotACave() {
+        BlockState[] ground = plain();
+        fill(ground, Blocks.WATER, 2, 7, 2, 12, 9, 12);
+        fill(ground, Blocks.STONE, 2, 14, 2, 6, 15, 12);
+        BlockState[] states = ground.clone();
+        fill(states, Blocks.OAK_PLANKS, 7, 14, 2, 12, 18, 12);
+        for (int seed = 0; seed < 20; seed++) {
+            assertTrue(PortalChunkHidingSpots.find(slice(states), slice(ground), List.of(), new Random(seed)).stream()
+                .noneMatch(s -> s.place() == PortalChunkHidingSpots.Place.CAVE));
+        }
+    }
+
+    @Test
     @DisplayName("A block with a torch on its side, or one that cannot be broken, is never swapped out")
     void keepsWhatHoldsSomething() {
         BlockState[] states = plain();

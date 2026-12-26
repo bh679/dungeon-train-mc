@@ -34,6 +34,9 @@ final class PortalChunkHidingSpots {
     static final int KEEP_CHOSEN = 64;
     static final int KEEP_FALLBACK = 24;
 
+    /** How many solid blocks of the bare ground must stand over a cave: an overhang or a roof is not one. */
+    static final int CAVE_ROOF = 3;
+
     /** How much likelier a structure's roofed spot is than one on top of it. */
     private static final double INDOORS = 4.0;
 
@@ -52,11 +55,13 @@ final class PortalChunkHidingSpots {
     static List<Spot> find(PortalChunkSlice slice, PortalChunkSlice ground, List<BoundingBox> structures,
                            Random random) {
         Map<Place, List<Spot>> found = new EnumMap<>(Place.class);
-        boolean[] roofed = roofedCells(slice);
+        boolean[] roofed = coveredCells(slice, 1);
+        PortalChunkSlice bare = ground != null && ground.cellCount() == slice.cellCount() ? ground : slice;
+        boolean[] buried = coveredCells(bare, CAVE_ROOF);
         for (int y = 1; y < slice.height() - 1; y++) {
             for (int z = 1; z < slice.width() - 1; z++) {
                 for (int x = 1; x < slice.width() - 1; x++) {
-                    Spot spot = spotAt(slice, ground, structures, roofed, x, y, z, random);
+                    Spot spot = spotAt(slice, ground, structures, roofed, buried, x, y, z, random);
                     if (spot != null) found.computeIfAbsent(spot.place(), p -> new ArrayList<>()).add(spot);
                 }
             }
@@ -79,7 +84,8 @@ final class PortalChunkHidingSpots {
     }
 
     private static Spot spotAt(PortalChunkSlice slice, PortalChunkSlice ground, List<BoundingBox> structures,
-                               boolean[] roofed, int x, int y, int z, Random random) {
+                               boolean[] roofed, boolean[] buried, int x, int y, int z,
+                               Random random) {
         BlockState here = slice.at(x, y, z);
         if (!isOpen(slice.at(x, y + 1, z))) return null;
         boolean resting = isOpen(here);
@@ -95,7 +101,7 @@ final class PortalChunkHidingSpots {
         } else if (isTree(anchor)) {
             place = Place.TREE;
         } else {
-            place = roof ? Place.CAVE : Place.GROUND;
+            place = buried[cell(slice, x, y + 1, z)] ? Place.CAVE : Place.GROUND;
         }
         double weight = 1 + closedSides(slice, x, y, z) * (resting ? 1.0 : 0.5);
         if (place == Place.STRUCTURE && roof) weight *= INDOORS;
@@ -167,16 +173,16 @@ final class PortalChunkHidingSpots {
         return false;
     }
 
-    /** For every cell, whether a solid block other than a tree's stands somewhere above it. */
-    private static boolean[] roofedCells(PortalChunkSlice slice) {
+    /** For every cell, whether at least {@code blocks} solid blocks other than a tree's stand above it. */
+    private static boolean[] coveredCells(PortalChunkSlice slice, int blocks) {
         boolean[] out = new boolean[slice.cellCount()];
         for (int z = 0; z < slice.width(); z++) {
             for (int x = 0; x < slice.width(); x++) {
-                boolean roof = false;
+                int above = 0;
                 for (int y = slice.height() - 1; y >= 0; y--) {
-                    out[cell(slice, x, y, z)] = roof;
+                    out[cell(slice, x, y, z)] = above >= blocks;
                     BlockState state = slice.at(x, y, z);
-                    if (!roof && !state.isAir() && !isTree(state) && isFull(state)) roof = true;
+                    if (!state.isAir() && !isTree(state) && isFull(state)) above++;
                 }
             }
         }
