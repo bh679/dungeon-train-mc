@@ -3,14 +3,15 @@ package games.brennan.dungeontrain.trainperks.builder;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BonusBlocksTest {
@@ -42,17 +43,31 @@ class BonusBlocksTest {
     }
 
     @Test
-    @DisplayName("top kinds: most counted first, ties by id, empty counts dropped")
-    void topKinds() {
-        Map<String, Integer> counts = new LinkedHashMap<>();
-        counts.put("stone", 10);
-        counts.put("oak_planks", 30);
-        counts.put("glass", 10);
-        counts.put("dirt", 0);
-        counts.put("brick", 5);
-        assertEquals(List.of("oak_planks", "glass", "stone"), BonusBlocks.topKinds(counts, 3, Function.identity()));
-        assertEquals(List.of("oak_planks", "glass", "stone", "brick"), BonusBlocks.topKinds(counts, 9, Function.identity()));
-        assertEquals(List.of(), BonusBlocks.topKinds(counts, 0, Function.identity()));
+    @DisplayName("picks only what is not there, as many as asked, fewer when it runs out")
+    void pickAbsent() {
+        List<String> pool = List.of("oak", "birch", "stone", "glass", "brick");
+        Set<String> present = Set.of("oak", "glass");
+        for (long seed = 0; seed < 200; seed++) {
+            List<String> two = BonusBlocks.pickAbsent(pool, present::contains, 2, seed);
+            assertEquals(2, Set.copyOf(two).size());
+            assertTrue(two.stream().noneMatch(present::contains));
+            assertEquals(Set.of("birch", "stone", "brick"),
+                Set.copyOf(BonusBlocks.pickAbsent(pool, present::contains, 9, seed)));
+        }
+        assertEquals(List.of(), BonusBlocks.pickAbsent(pool, k -> true, 4, 1L));
+        assertEquals(List.of(), BonusBlocks.pickAbsent(pool, k -> false, 0, 1L));
+    }
+
+    @Test
+    @DisplayName("same carriage and player: same pick; the pick changes between carriages and between players")
+    void pickIsRepeatable() {
+        List<Integer> pool = IntStream.range(0, 150).boxed().toList();
+        UUID a = new UUID(1, 2);
+        UUID b = new UUID(3, 4);
+        List<Integer> first = BonusBlocks.pickAbsent(pool, k -> false, 8, BonusBlocks.pickSeed("AB-12", a));
+        assertEquals(first, BonusBlocks.pickAbsent(pool, k -> false, 8, BonusBlocks.pickSeed("AB-12", a)));
+        assertNotEquals(first, BonusBlocks.pickAbsent(pool, k -> false, 8, BonusBlocks.pickSeed("CD-34", a)));
+        assertNotEquals(first, BonusBlocks.pickAbsent(pool, k -> false, 8, BonusBlocks.pickSeed("AB-12", b)));
     }
 
     @Test

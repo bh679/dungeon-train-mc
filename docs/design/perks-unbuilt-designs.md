@@ -418,8 +418,11 @@ Chance, which became tier 2 (still Coming soon). The ladder below is unchanged.
 - When a drifting (shared) carriage joins the train (newly spawned, another player's, or the Builder's
   own coming back; widened by Brennan 2026-12-21), a plain chest named
   "Bonus Blocks" is set down at the first free floor spot by that carriage's door.
-- The chest holds that carriage's own most-used blocks: the top `Kinds` block types by count in
-  its template (full blocks and stairs/slabs/fences alike; no containers, no air, no rails).
+- The chest holds blocks that carriage does NOT have (changed by Brennan 2026-12-26; it used to hold the
+  carriage's own most-used ones): `Kinds` random full building blocks, minus every block type in the carriage
+  when the chest fills. Overworld blocks always; Nether and End blocks once the player is past the whole first
+  Nether or End band (`BonusBlocksPool`, lists in `data/dungeontrain/tags/block/bonus_blocks/`). The kinds are
+  fixed per carriage and player, so rejoining cannot reroll them.
   Each kind is one stack of a random size in the current `Stack size` range.
 - Once per carriage per life, tracked by carriage name id in a per-life attachment. It counts when the
   chest is first touched, so a chest nobody reached is put out again if the train is rebuilt. Never for a
@@ -446,8 +449,6 @@ Chance, which became tier 2 (still Coming soon). The ladder below is unchanged.
 **Build notes**
 - Hook the shared-carriage join (where a drifting carriage is attached to a player's train);
   check the owner is not the Builder and the per-life id set does not hold the carriage.
-- Palette: count block states in the carriage's template, collapse to block, drop containers /
-  air / rails / fluids, take the top `Kinds`.
 - Door spot: scan deck floor cells outward from the door for a solid block with two air above
   (`CarriageDeck.chunkInPlot` for the Sable plot); place `Blocks.CHEST` and set a custom name
   component on the block entity. Fill via `ChestBlockEntity.setItem`.

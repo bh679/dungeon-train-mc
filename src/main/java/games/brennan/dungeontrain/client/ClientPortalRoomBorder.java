@@ -12,7 +12,11 @@ import games.brennan.dungeontrain.net.PortalRoomBorderPacket;
  */
 public final class ClientPortalRoomBorder {
 
+    /** How long the border stays red after a block is placed past the edge of the player's own tribute room. */
+    static final long ALERT_MS = 3_000L;
+
     private static volatile PortalRoomBorderPacket region = PortalRoomBorderPacket.none();
+    private static volatile long redUntilMs = Long.MIN_VALUE;
 
     private ClientPortalRoomBorder() {}
 
@@ -26,8 +30,19 @@ public final class ClientPortalRoomBorder {
         return region;
     }
 
+    /** Turn the border red from {@code nowMs}; each further block past the edge starts the time again. */
+    public static void alert(long nowMs) {
+        redUntilMs = nowMs + ALERT_MS;
+    }
+
+    /** Whether the border is still red from the last {@link #alert}. */
+    public static boolean alerting(long nowMs) {
+        return nowMs < redUntilMs;
+    }
+
     /** Forget the room. Wired to logging out. */
     public static void reset() {
         region = PortalRoomBorderPacket.none();
+        redUntilMs = Long.MIN_VALUE;
     }
 }

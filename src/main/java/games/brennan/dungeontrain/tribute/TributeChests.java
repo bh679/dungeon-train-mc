@@ -4,9 +4,13 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.market.MarketWire;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The server's way into Tribute Chests: load and save one ({@link TributeChestStore}), size what a tribute
  * vault could pay a player ({@link TributeVaultPayout}), and pay it out. Every write goes through here so
- * the cheapest-item cache and the world flag ({@link TributeWorldFlag}) stay in step. Server thread only.
+ * the cheapest-item cache stays in step. Server thread only.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class TributeChests {
@@ -48,7 +52,6 @@ public final class TributeChests {
     public static boolean save(UUID player, String key, TributeChestContents contents, HolderLookup.Provider registries) {
         boolean ok = TributeChestStore.DEFAULT.setItems(player, key, contents.toTag(registries));
         CHEAPEST.remove(cacheKey(player, key));
-        if (ok && !contents.isEmptyOfStacks()) TributeWorldFlag.latch(key);
         if (ok) PlayerBackupEvents.keptChestChanged(player);
         return ok;
     }
@@ -60,7 +63,6 @@ public final class TributeChests {
     public static boolean owe(UUID player, String key, TributeChestContents contents, HolderLookup.Provider registries) {
         boolean ok = TributeChestStore.DEFAULT.owe(player, key, contents.toTag(registries));
         CHEAPEST.remove(cacheKey(player, key));
-        if (ok && !contents.isEmptyOfStacks()) TributeWorldFlag.latch(key);
         return ok;
     }
 
@@ -77,6 +79,24 @@ public final class TributeChests {
         return cheapest.isPresent() && cheapest.getAsLong() <= cap;
     }
 
+    /**
+     * Whether a tribute vault {@code depth} carriages from spawn could pay anyone, a Trial Key counted: anyone
+     * online, each from the chest their own run uses. The first carriages are built before anyone has joined,
+     * so with nobody online every saved chest under the world's key counts.
+     */
+    public static boolean canPayAnyone(MinecraftServer server, int depth) {
+        ServerLevel level = server.overworld();
+        long cap = TributeVaultPayout.capSixteenths(depth, true);
+        List<ServerPlayer> online = server.getPlayerList().getPlayers();
+        if (!online.isEmpty()) {
+            return online.stream().anyMatch(p ->
+                canPay(p.getUUID(), TributeRoomKeys.keyFor(level, p), cap, level.registryAccess()));
+        }
+        String key = TributeRoomKeys.keyFor(level, null);
+        return TributeChestStore.DEFAULT.players().stream()
+            .anyMatch(uuid -> canPay(uuid, key, cap, level.registryAccess()));
+    }
+
     /** What a Trial Key would do for {@code player}'s chest ({@link TributeVaultPayout#keyVerdict}). */
     public static TributeVaultPayout.KeyVerdict keyVerdict(UUID player, String key, long capWithout, long capWith,
                                                            HolderLookup.Provider registries) {
@@ -84,12 +104,14 @@ public final class TributeChests {
     }
 
     /**
-     * Take {@code player}'s payout under {@code cap} out of their chest and return it. Empty when nothing
+     * Take {@code player}'s payout under {@code cap} out of their chest and return it; {@code plainCap} is the
+     * cap without a key ({@link TributeVaultPayout#draw(List, long, long, long)}). Empty when nothing
      * fits, or when the chest could not be saved without it (nothing is paid that is still stored).
      */
-    public static List<ItemStack> payOut(UUID player, String key, long cap, long seed, HolderLookup.Provider registries) {
+    public static List<ItemStack> payOut(UUID player, String key, long cap, long plainCap, long seed,
+                                         HolderLookup.Provider registries) {
         TributeChestContents contents = load(player, key, registries);
-        List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots(contents), cap, seed);
+        List<TributeVaultPayout.Take> takes = TributeVaultPayout.draw(slots(contents), cap, plainCap, seed);
         if (takes.isEmpty()) return List.of();
         List<ItemStack> paid = new ArrayList<>();
         for (TributeVaultPayout.Take take : takes) {
@@ -106,9 +128,18 @@ public final class TributeChests {
         for (int slot = 0; slot < TributeChestStore.SIZE; slot++) {
             ItemStack stack = contents.get(slot);
             if (stack.isEmpty()) continue;
-            out.add(new TributeVaultPayout.Slot(slot, stack.getCount(), unitValue(stack)));
+            out.add(new TributeVaultPayout.Slot(slot, stack.getCount(), unitValue(stack), kindOf(contents, slot)));
         }
         return out;
+    }
+
+    /** The first slot holding the same item as {@code slot}: what makes two stacks one kind of item. */
+    private static int kindOf(TributeChestContents contents, int slot) {
+        ItemStack stack = contents.get(slot);
+        for (int first = 0; first < slot; first++) {
+            if (ItemStack.isSameItemSameComponents(contents.get(first), stack)) return first;
+        }
+        return slot;
     }
 
     /** Nested containers deeper than this count as worth nothing more: vanilla can't nest them past it. */
@@ -151,6 +182,5 @@ public final class TributeChests {
     public static void onServerStopped(ServerStoppedEvent event) {
         CHEAPEST.clear();
         TributeChestStore.DEFAULT.clearCache();
-        TributeWorldFlag.clear();
     }
 }
