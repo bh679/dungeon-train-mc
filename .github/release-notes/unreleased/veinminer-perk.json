@@ -1,0 +1,15 @@
+{
+  "id": "veinminer-perk",
+  "version": "0.2879.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "New Builder perk: Veinminer",
+  "summary": "Sneak while you mine to break the matching blocks joined to it as well: 3 more per rank, so 4 at once at rank 1 and 31 at rank 10. It doesn't work on train carriage floors.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
