@@ -111,12 +111,50 @@ final class EnchantmentOverrideJsonTest {
         check("thorns damage", maxDamage, maxLevel("thorns"), 5.0, 0.0, Double.POSITIVE_INFINITY);
     }
 
+    /** Share of a hit still blocked by armour that blocks {@code armour} of it, after Breach {@code level}. */
+    private static double breachBlocked(double armour, int level) throws IOException {
+        double blocked = armour;
+        for (JsonElement e : effects("breach").getAsJsonArray("minecraft:armor_effectiveness")) {
+            JsonObject effect = e.getAsJsonObject().getAsJsonObject("effect");
+            String type = effect.get("type").getAsString();
+            switch (type) {
+                case "minecraft:add" -> blocked += eval(effect.get("value"), level);
+                case "minecraft:multiply" -> blocked *= eval(effect.get("factor"), level);
+                default -> fail("unexpected effect type " + type);
+            }
+        }
+        return Math.max(0.0, Math.min(1.0, blocked));
+    }
+
     @Test
-    @DisplayName("Breach: armour ignored climbs toward 100%, never reaching it")
+    @DisplayName("Breach: vanilla to IV, then heavy armour blocks ever less but never nothing")
     void breach() throws IOException {
-        JsonElement value = effects("breach").getAsJsonArray("minecraft:armor_effectiveness").get(0)
-            .getAsJsonObject().getAsJsonObject("effect").get("value");
-        check("breach", value, maxLevel("breach"), -0.15, -0.15, -1.0);
+        int vanillaMax = maxLevel("breach");
+        for (double armour : new double[] {0.3, 0.6, 0.8, 0.89}) {
+            for (int level = 1; level <= TOP; level++) {
+                double vanilla = Math.max(0.0, armour - 0.15 * level);
+                double blocked = breachBlocked(armour, level);
+                String label = "breach " + level + " against " + armour;
+                if (level <= vanillaMax) assertEquals(vanilla, blocked, EPS, label);
+                else assertTrue(blocked >= vanilla - EPS, label + " beats vanilla's line");
+            }
+        }
+        for (int level = vanillaMax + 1; level <= TOP; level++) {
+            double blocked = breachBlocked(0.8, level);
+            assertTrue(blocked > 0.0, "breach " + level + " ignores all of 80% armour");
+            assertTrue(blocked < breachBlocked(0.8, level - 1), "breach not better at level " + level);
+        }
+    }
+
+    @Test
+    @DisplayName("Breach: the authored curve, share of a hit getting through 80% armour")
+    void breachAuthoredCurve() throws IOException {
+        double[] throughFromFive = {87.9, 92.8, 95.1, 96.3, 97.0, 97.5, 97.8, 98.1, 98.3, 98.4, 98.5, 98.6, 98.7,
+            98.7, 98.8, 98.8};
+        for (int i = 0; i < throughFromFive.length; i++) {
+            int level = i + 5;
+            assertEquals(throughFromFive[i], 100.0 * (1.0 - breachBlocked(0.8, level)), 0.06, "breach " + level);
+        }
     }
 
     @Test

@@ -39,7 +39,8 @@ public final class OfficialSocials {
         new Social("twitch", "Twitch@dungeontrainmc", "https://www.twitch.tv/dungeontrainmc"),
         new Social("kick", "Kick@dungeontrain", "https://kick.com/dungeontrain"),
         new Social("facebook", "Facebook@dungeontrain", "https://www.facebook.com/100746411470742"),
-        new Social("discord", "Discord@dungeontrain", DISCORD_INVITE));
+        new Social("discord", "Discord@dungeontrain", DISCORD_INVITE),
+        new Social("bilibili", "Bilibili@BrennanHatton", "https://space.bilibili.com/3707029436762273"));
 
     /** One label found in a line of text. */
     public record Span(int start, int end, Social social) {}

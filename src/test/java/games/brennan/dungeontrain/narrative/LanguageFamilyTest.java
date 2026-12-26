@@ -77,4 +77,17 @@ final class LanguageFamilyTest {
         assertFalse(LanguageFamily.sameFamily("es_es", "en_us"));
         assertFalse(LanguageFamily.sameFamily("ja_jp", "fr_fr"));
     }
+
+    @Test
+    @DisplayName("Asking again gives the same answer, also once more locales were asked than are remembered")
+    void remembersAnswers() {
+        for (int round = 0; round < 2; round++) {
+            for (int i = 0; i < LanguageFamily.MAX_KNOWN + 50; i++) {
+                assertEquals("x" + i, LanguageFamily.of("x" + i + "_yy"));
+            }
+            assertEquals("en", LanguageFamily.of("lol_us"));
+            assertEquals("zh", LanguageFamily.of("lzh"));
+            assertEquals("en", LanguageFamily.of("!!!"));
+        }
+    }
 }
