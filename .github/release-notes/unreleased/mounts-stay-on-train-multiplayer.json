@@ -1,0 +1,17 @@
+{
+  "id": "mounts-stay-on-train-multiplayer",
+  "version": "0.2885.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "multiplayer",
+    "mobs"
+  ],
+  "title": "Mounts stay on the train in multiplayer",
+  "summary": "In multiplayer, the horse, donkey or mule you're riding no longer gets left behind when it stands against the back wall of a carriage.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
