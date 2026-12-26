@@ -1,0 +1,17 @@
+{
+  "id": "socials-bilibili",
+  "version": "0.2858.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Bilibili in /socials",
+  "summary": "/socials now includes our Bilibili. Type /socials bilibili to share just that one.",
+  "highlights": [],
+  "pr": 3785,
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
