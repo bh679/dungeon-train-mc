@@ -1,0 +1,17 @@
+{
+  "id": "sable-mount-fix-mod",
+  "version": "0.2855.0",
+  "type": "refactor",
+  "tags": [
+    "compatibility",
+    "mobs",
+    "internal"
+  ],
+  "title": "Mount riding fix is its own mod",
+  "summary": "Riding saddled animals on the train now comes from Sable Mount Fix, a small mod of ours built into Dungeon Train, so players of other mods that use Sable can have it too.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
