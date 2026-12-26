@@ -782,10 +782,9 @@ public final class CarriagePlacer {
      * re-anchors the entity from it every tick.
      */
     private static Consumer<Entity> contentsMark(ServerLevel level, int carriageIndex) {
-        String tag = CarriageContentsPlacer.contentsTagFor(carriageIndex);
         long tick = level.getGameTime();
         return entity -> {
-            entity.addTag(tag);
+            CarriageContentsPlacer.setContentsTag(entity, carriageIndex);
             CompoundTag data = entity.getPersistentData();
             data.putDouble(CarriageContentsPlacer.NBT_SPAWN_SHIPYARD_X, entity.getX());
             data.putDouble(CarriageContentsPlacer.NBT_SPAWN_SHIPYARD_Y, entity.getY());
