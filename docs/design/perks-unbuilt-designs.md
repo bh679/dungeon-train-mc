@@ -455,6 +455,18 @@ Chance, which became tier 2 (still Coming soon). The ladder below is unchanged.
 
 ---
 
+### Veinminer (tier 2, id `veinminer`) — BUILT 2026-12-26 (replaces Own Carriage Return)
+
+Takes Own Carriage Return's star, tier and links. Code: `trainperks/builder/Veinminer*`, `train/CarriageFloorCells`.
+
+- Mining a block while sneaking also breaks 3 × points blocks of the same kind joined to it (faces, edges
+  and corners), nearest first: 4 at once at 1 point, 31 at 10 points. No cap; 32 extras per tick.
+- Each extra is broken as if mined by hand: own drop, tool wear, hunger and protection check. The extras
+  stop before the tool would break. Not in Creative.
+- Never the bottom layer of a train carriage (nor of its copy beside a dimensional carriage), and never a
+  block that holds something. Those break one at a time.
+- Card: `Blocks at once 4 → 7`.
+
 ## Warlock
 
 Settled 2026-11-26. Standless Brewing left Warlock for the new Alchemist class (`perks-alchemist.md`),

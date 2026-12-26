@@ -594,10 +594,10 @@
    "tier": 2
   },
   {
-   "id": "own-carriage-return",
+   "id": "veinminer",
    "cls": "cbuilder",
-   "name": "Own Carriage Return",
-   "desc": "Carriages you built come back around to you more often",
+   "name": "Veinminer",
+   "desc": "Sneak while you mine to break matching blocks joined to it: 3 more per rank. Doesn't work on train carriage floors.",
    "x": 237.3,
    "y": 491.9,
    "at3d": [
@@ -1053,7 +1053,7 @@
   },
   {
    "a": "bonus-blocks",
-   "b": "own-carriage-return",
+   "b": "veinminer",
    "kind": "req",
    "oneWay": false
   },
@@ -1064,7 +1064,7 @@
    "oneWay": false
   },
   {
-   "a": "own-carriage-return",
+   "a": "veinminer",
    "b": "drift-reach",
    "kind": "req",
    "oneWay": false
@@ -1124,7 +1124,7 @@
    "oneWay": false
   },
   {
-   "a": "own-carriage-return",
+   "a": "veinminer",
    "b": "keep-carriage",
    "kind": "req",
    "oneWay": true

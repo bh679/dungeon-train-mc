@@ -53784,6 +53784,170 @@
       "released": true,
       "released_in": "v0.2876.0",
       "released_at": "2026-12-26T11:28:12Z"
+    },
+    {
+      "id": "debuff-aura-blindness",
+      "version": "0.2878.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Debuff Aura: Blindness",
+      "summary": "Debuff Aura has a new debuff to choose, Blindness: a blind mob only goes after what is within 3 blocks of it. Blindness and Glowing reach 3 blocks further than your other debuffs. From 15 points a fifth debuff can be on, so you can have all of them at once, and levels start at 21 points.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "deep-mob-effect-variety",
+      "version": "0.2880.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "More variety in deep mobs",
+      "summary": "Far down the train, mobs with the same effects can now be much weaker or stronger than each other. The further you go, the fewer mobs are missing an effect.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "more-to-find-in-dimensional-carriages",
+      "version": "0.2879.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train",
+        "loot"
+      ],
+      "title": "More to find in dimensional carriages",
+      "summary": "Some dimensional carriages now have something worth looking for. Take a good look around.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "warden-room-second-warden",
+      "version": "0.2877.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "mobs",
+        "balance"
+      ],
+      "title": "Warden carriage",
+      "summary": "The Warden's carriage now holds a single Warden, until you get very far down the line. Out there, it might have company.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "sky-fix-2026-12-26",
+      "version": "0.2882.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Sky fix",
+      "summary": "Sky fix.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2882.0",
+      "released_at": "2026-12-26T13:27:33Z"
+    },
+    {
+      "id": "veinminer-perk",
+      "version": "0.2881.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "New Builder perk: Veinminer",
+      "summary": "Sneak while you mine to break the matching blocks joined to it as well: 3 more per rank, so 4 at once at rank 1 and 31 at rank 10. It doesn't work on train carriage floors.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2882.0",
+      "released_at": "2026-12-26T13:27:33Z"
+    },
+    {
+      "id": "carriage-fire-animates",
+      "version": "0.2884.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "train"
+      ],
+      "title": "Fire on the train keeps moving",
+      "summary": "Fire and other animated blocks on carriages now keep animating.",
+      "highlights": [],
+      "pr": 3810,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2886.0",
+      "released_at": "2026-12-26T15:43:09Z"
+    },
+    {
+      "id": "dungeon-chest-help-tip",
+      "version": "0.2885.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "The Dungeon Chest says what it is for",
+      "summary": "The Dungeon Chest has a small \"?\" next to its name. Hover it to see what the chest does: store items for your next run.",
+      "highlights": [],
+      "pr": 3812,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2886.0",
+      "released_at": "2026-12-26T15:43:09Z"
+    },
+    {
+      "id": "mounts-stay-on-train-multiplayer",
+      "version": "0.2886.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "multiplayer",
+        "mobs"
+      ],
+      "title": "Mounts stay on the train in multiplayer",
+      "summary": "In multiplayer, the horse, donkey or mule you're riding now stays on the train, even up against the back wall of a carriage.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2886.0",
+      "released_at": "2026-12-26T15:43:09Z"
+    },
+    {
+      "id": "tribute-visit-record-kept",
+      "version": "0.2883.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room save fix",
+      "summary": "Tribute rooms are safer after a crash.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2886.0",
+      "released_at": "2026-12-26T15:43:09Z"
     }
   ]
 }
