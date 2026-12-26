@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.client.loadingnews.ChangelogStats;
 import games.brennan.dungeontrain.client.loadingnews.LoadingChangelog;
-import games.brennan.dungeontrain.client.loadingnews.LoadingTextSpeed;
+import games.brennan.dungeontrain.client.loadingnews.LoadingTextClock;
 import games.brennan.dungeontrain.client.loadingnews.StoryReads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -22,8 +22,8 @@ import java.util.stream.IntStream;
  * {@code narratives/random_books/musings_of_faulthurst.json}), picked once
  * per login from those this computer has shown the fewest times ({@link StoryReads}). Lines advance one at a time, each held on screen for a duration
  * proportional to its length — driven by the shared
- * {@link LoadingSequenceProgress} clock, not by load progress, so the story
- * keeps reading at a steady pace regardless of how fast the world loads, and
+ * {@link LoadingTextClock}, not by load progress, so the story
+ * keeps reading at the player's pace regardless of how fast the world loads, and
  * continues uninterrupted across the handoff between the two screens.
  *
  * <p>With the Loading Changelog setting on, {@link LoadingChangelog} takes this line over and the
@@ -146,8 +146,7 @@ public final class LoadingStories {
     }
 
     private static long storyElapsedMs() {
-        long elapsedMs = LoadingSequenceProgress.animNanos() / 1_000_000L;
-        return Math.max(0L, elapsedMs - LoadingChangelog.storyOffsetMs());
+        return Math.max(0L, LoadingTextClock.nowMs() - LoadingChangelog.storyOffsetMs());
     }
 
     private static void ensurePicked() {
@@ -156,7 +155,7 @@ public final class LoadingStories {
         cumulativeMs = new long[pickedKeys.size()];
         long running = 0;
         for (int i = 0; i < pickedKeys.size(); i++) {
-            running += LoadingTextSpeed.scale(lineMs(lineText(pickedKeys.get(i)).getString()));
+            running += lineMs(lineText(pickedKeys.get(i)).getString());
             cumulativeMs[i] = running;
         }
         totalMs = running;

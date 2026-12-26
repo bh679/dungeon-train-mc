@@ -39,6 +39,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.slf4j.Logger;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -188,13 +189,24 @@ public final class DifficultyApplier {
         HolderLookup.Provider registries = serverLevel != null ? serverLevel.registryAccess() : null;
 
         if (armorOk) {
+            List<EquipmentSlot> emptySlots = emptySlots(mob);
             applyArmor(mob, armorLevel(tierIndex, mob.isBaby()), statScaling, registries, rng, lucky);
             applyWeaponSlot(mob, SpearUsers.weaponsFor(mob, tier.weapon().mainhand(), tierIndex), tier.weapon().chance(), tier.enchant(), registries, rng, statScalingTier, heldBowStatTier, tierIndex, lucky);
             applyToolSlot(mob, tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
+            // Only the pieces rolled above: an echo's own gear keeps the wear its player died with.
+            if (mob instanceof PlayerMobEntity) {
+                emptySlots.forEach(slot -> GearWear.applyRandom(mob.getItemBySlot(slot), rng));
+            }
         }
 
         mob.addTag(APPLIED_TAG);
         return true;
+    }
+
+    private static List<EquipmentSlot> emptySlots(Mob mob) {
+        return Arrays.stream(EquipmentSlot.values())
+                .filter(slot -> mob.getItemBySlot(slot).isEmpty())
+                .toList();
     }
 
     private static int statScalingTier(StatScaling statScaling, int level) {
