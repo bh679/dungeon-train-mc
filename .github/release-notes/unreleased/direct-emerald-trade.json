@@ -1,0 +1,16 @@
+{
+  "id": "direct-emerald-trade",
+  "version": "0.2893.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Straight to emeralds",
+  "summary": "When a villager would give you goods it buys straight back for emeralds, it now gives you the emeralds. One slime block at a leatherworker gets you 1 emerald instead of 6 leather.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
