@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.net.TrainCrawlEntryPacket;
 import games.brennan.dungeontrain.ship.sable.SubLevelPoseFit;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlEntry;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
+import games.brennan.dungeontrain.ship.sable.TrainSprintStart;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Pose;
@@ -36,7 +37,7 @@ public final class TrainCrawlEntryClient {
     private static final double DEFLATE = 1.0E-7;
 
     private static long tick = 0;
-    private static long lastSprintTick = Long.MIN_VALUE / 2;
+    private static TrainSprintStart sprintStart = TrainSprintStart.NONE;
     private static long sprintBeganTick = -1;
     /** Where the player stood when the sprint began. */
     private static Vec3 sprintBeganOffset = null;
@@ -93,22 +94,17 @@ public final class TrainCrawlEntryClient {
     }
 
     private static void noteSprint(LocalPlayer player, SubLevel train) {
-        if (!player.isSprinting() && !wantsToSprint(player)) return;
-        if (TrainCrawlEntry.isNewSprint(tick, lastSprintTick)) {
-            sprintBeganTick = tick;
-            sprintBeganOffset = offsetFrom(train, player);
-            sprintBeganRiding = train != null;
-        }
-        lastSprintTick = tick;
+        sprintStart = sprintStart.next(keys(player));
+        if (!sprintStart.began()) return;
+        sprintBeganTick = tick;
+        sprintBeganOffset = offsetFrom(train, player);
+        sprintBeganRiding = train != null;
     }
 
-    /**
-     * Holding sprint and forward. A player touching the block never gets to sprint, the game
-     * stops a sprint the tick it runs into something, so the keys count as well as the sprint.
-     */
-    private static boolean wantsToSprint(LocalPlayer player) {
+    private static TrainSprintStart.Keys keys(LocalPlayer player) {
         boolean fed = player.getFoodData().getFoodLevel() > 6 || player.getAbilities().mayfly;
-        return fed && player.input.hasForwardImpulse() && Minecraft.getInstance().options.keySprint.isDown();
+        return new TrainSprintStart.Keys(player.input.hasForwardImpulse(),
+                Minecraft.getInstance().options.keySprint.isDown(), player.isSprinting(), fed);
     }
 
     /** Where the player is, measured from the train they ride, or over the ground when off it. */
@@ -147,6 +143,7 @@ public final class TrainCrawlEntryClient {
     private static void reset() {
         setActive(false);
         reported = false;
+        sprintStart = TrainSprintStart.NONE;
         sprintBeganTick = -1;
         sprintBeganOffset = null;
     }
