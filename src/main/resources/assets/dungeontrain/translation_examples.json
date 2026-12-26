@@ -21013,6 +21013,18 @@
   "gui.dungeontrain.archive.firsts.item_list": {
     "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
   },
+  "gui.dungeontrain.archive.firsts.fate.used": {
+    "1": { "label": "name of the player who used the item up", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.fate.burned": {
+    "1": { "label": "name of the player who let the item burn", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.fate.lost": {
+    "1": { "label": "name of the player who lost the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.fate.destroyed": {
+    "1": { "label": "name of the player who destroyed the item", "examples": ["Ada", "Grace"] }
+  },
   "gui.dungeontrain.archive.firsts.number_one": {
     "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
   },

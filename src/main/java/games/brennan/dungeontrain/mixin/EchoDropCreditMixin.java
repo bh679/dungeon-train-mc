@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.echo.EchoDropClaims;
 import games.brennan.dungeontrain.echo.EchoDropCredit;
 import games.brennan.dungeontrain.compat.PlayerMobDrops;
 import games.brennan.playermob.entity.PlayerMobEntity;
+import games.brennan.dungeontrain.loot.VaultFindFates;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -45,6 +46,7 @@ public abstract class EchoDropCreditMixin {
                                                CallbackInfoReturnable<ItemEntity> cir) {
         if ((Object) this instanceof PlayerMobEntity) {
             PlayerMobDrops.end();
+            VaultFindFates.onEchoDrop(cir.getReturnValue());
         }
     }
 }

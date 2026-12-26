@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.archivebot;
 
 import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
 import games.brennan.dungeontrain.archivebot.archive.WorldFirsts;
+import games.brennan.dungeontrain.loot.VaultFindFate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 
@@ -90,6 +91,12 @@ final class ArchiveFirstsViews {
         return row.name().isEmpty() ? ArchiveCanvas.tr(K + "hidden") : label(row.name());
     }
 
+    /** Who holds a number 1 item, or once it is destroyed how it went: "Burned by Ada". */
+    static String held(ArchiveState.Row row) {
+        String fate = VaultFindFate.wireOf(row.place());
+        return fate.isEmpty() ? row.extra() : ArchiveCanvas.tr(K + "fate." + fate, row.extra());
+    }
+
     /** Whether an advancement row has no first yet. */
     static boolean unclaimed(ArchiveState.Board b, ArchiveState.Row row) {
         return WorldFirsts.ADVANCEMENTS.equals(b.id()) && row.extra().isEmpty();
@@ -136,7 +143,7 @@ final class ArchiveFirstsViews {
             return;
         }
         if (unfound(b, row)) {
-            columns(c, x, y, w, scale, ArchiveCanvas.DIM, name(b, row), NONE, NONE);
+            columns(c, x, y, w, scale, ArchiveCanvas.DIM, name(b, row), NONE, ArchiveCanvas.DIM, NONE);
             return;
         }
         if (WorldFirsts.ITEMS.equals(b.id())) {
@@ -144,7 +151,7 @@ final class ArchiveFirstsViews {
             if (!row.you() && c.hovered(x, y - 1, w, rh)) c.fill(x, y - 1, w, rh, ArchiveCanvas.SHADOW);
             int colour = paint(c, x, y, w, rh, row, false);
             c.click(x, y - 1, w, rh, () -> open.accept(itemBoard(row)));
-            columns(c, x, y, w, scale, colour, name(b, row), row.score(), row.extra());
+            columns(c, x, y, w, scale, colour, name(b, row), row.score(), row.place() == VaultFindFate.NONE ? colour : ArchiveCanvas.DIM, held(row));
             return;
         }
         boolean none = unclaimed(b, row);
@@ -177,13 +184,14 @@ final class ArchiveFirstsViews {
 
     /** Item, finder, holder: the item takes the widest column, the holder is set against the right edge. */
     private static void columns(ArchiveCanvas c, int x, int y, int w, float scale, int colour,
-                                String item, String found, String held) {
-        int itemW = w * 2 / 5;
-        int nameW = (w - itemW) / 2;
+                                String item, String found, int heldColour, String held) {
+        int itemW = w * 36 / 100;
+        int nameW = w * 26 / 100;
+        int heldW = w - itemW - nameW;
         c.fitted(item, x + 1, y, scale, itemW - 4, colour);
         c.fitted(found, x + itemW, y, scale, nameW - 4, colour);
-        float s = c.fitScale(held, scale, nameW - 2);
-        c.text(held, x + w - 1 - c.width(held, s), y, s, colour);
+        float s = c.fitScale(held, scale, heldW - 2);
+        c.text(held, x + w - 1 - c.width(held, s), y, s, heldColour);
     }
 
     /** Number, finder, vault kind, date: the date is set against the right edge. */
@@ -217,7 +225,7 @@ final class ArchiveFirstsViews {
         }
         if (items) {
             columns(c, x, y + TOP_BOX, w, 0.7f, ArchiveCanvas.DIM, ArchiveCanvas.tr(K + "item"),
-                ArchiveCanvas.tr(K + "found_by"), ArchiveCanvas.tr(K + "held_by"));
+                ArchiveCanvas.tr(K + "found_by"), ArchiveCanvas.DIM, ArchiveCanvas.tr(K + "held_by"));
         }
     }
 }

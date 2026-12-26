@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.net.relay;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.loot.VaultFindFateQueue;
 import org.slf4j.Logger;
 
 import java.net.URI;
@@ -13,11 +14,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * The relay's two record books, read for the Archive Bot's world firsts boards
  * ({@code GET /advancements/firsts}, {@code GET /vault-finds/firsts}), and the report that a player
- * was seen carrying a number 1 vault find ({@code POST /vault-finds/holder}). All off-thread; a failure
+ * was seen carrying a number 1 vault find ({@code POST /vault-finds/holder}) or destroyed it ({@code POST /vault-finds/fate}). All off-thread; a failure
  * or an older relay's 404 is dropped, so a board simply stays as it was.
  */
 public final class WorldFirstsClient {
@@ -94,6 +96,45 @@ public final class WorldFirstsClient {
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] vault-find holder request failed to start: {}", t.toString());
         }
+    }
+
+    /**
+     * The number 1 of {@code loss}'s item is gone ({@code POST /vault-finds/fate}). {@code done} gets the
+     * HTTP status on the HTTP thread, or 0 when there was no answer.
+     */
+    public static void reportFate(VaultFindFateQueue.Loss loss, long now, IntConsumer done) {
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/vault-finds/fate"))
+                    .timeout(REQUEST_TIMEOUT)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(fateBody(loss, now).toString(), StandardCharsets.UTF_8))
+                    .build();
+            HTTP.sendAsync(req, HttpResponse.BodyHandlers.discarding())
+                    .whenComplete((resp, err) -> {
+                        int status = err != null ? 0 : resp.statusCode();
+                        if (status / 100 != 2) {
+                            LOGGER.debug("[DungeonTrain] vault-find fate failed: {}", err != null ? err.toString() : "HTTP " + status);
+                        }
+                        done.accept(status);
+                    });
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] vault-find fate request failed to start: {}", t.toString());
+            done.accept(0);
+        }
+    }
+
+    static JsonObject fateBody(VaultFindFateQueue.Loss loss, long now) {
+        JsonObject body = new JsonObject();
+        body.addProperty("itemId", loss.itemId());
+        body.addProperty("serial", 1);
+        body.addProperty("fate", loss.fate().wire());
+        body.addProperty("agoMs", Math.max(0L, now - loss.at()));
+        if (loss.claim() != null) body.addProperty("claimId", loss.claim().toString());
+        if (loss.who() != null) {
+            body.addProperty("uuid", loss.who().toString());
+            body.addProperty("name", loss.name());
+        }
+        return body;
     }
 
     static JsonObject holderBody(UUID player, String name, String itemId) {

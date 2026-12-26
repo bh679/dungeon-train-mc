@@ -124,6 +124,14 @@ public final class VaultFinds {
         return Optional.of(find.getUUID(TAG_CLAIM));
     }
 
+    /** The claim {@code stack} was numbered under; empty on anything but a vault find. */
+    static Optional<UUID> claimOf(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null || !data.contains(TAG)) return Optional.empty();
+        CompoundTag find = data.copyTag().getCompound(TAG);
+        return find.hasUUID(TAG_CLAIM) ? Optional.of(find.getUUID(TAG_CLAIM)) : Optional.empty();
+    }
+
     /** Write {@code serial} onto {@code stack}, where the Shift tooltip reads it. */
     static void stamp(ItemStack stack, int serial) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {

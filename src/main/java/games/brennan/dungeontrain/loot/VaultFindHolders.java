@@ -66,6 +66,11 @@ public final class VaultFindHolders {
         REPORTED.clear();
     }
 
+    /** The number 1 of {@code itemId} is gone: whoever turns up with it next is reported, even the same player. */
+    static void forget(String itemId) {
+        REPORTED.remove(itemId);
+    }
+
     /** A carrier is reported unless they are the one already reported for that item. */
     static boolean shouldReport(UUID lastReported, UUID carrier) {
         return !carrier.equals(lastReported);

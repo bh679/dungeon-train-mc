@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import games.brennan.dungeontrain.loot.VaultFindFate;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -42,8 +44,21 @@ public final class WorldFirsts {
     /** An advancement that can be a first: {@code title} is its translation key, or its plain text. */
     public record Adv(String id, String title, boolean hidden) {}
 
-    /** A number 1 vault find: who pulled it, and the last player seen carrying it. */
-    public record ItemFirst(String itemId, String foundUuid, String foundBy, String heldUuid, String heldBy) {}
+    /**
+     * A number 1 vault find: who pulled it, and the last player seen carrying it. Once destroyed,
+     * {@code fate} is how ({@link VaultFindFate#code}, else {@link VaultFindFate#NONE}) and {@code fateBy} by whom.
+     */
+    public record ItemFirst(String itemId, String foundUuid, String foundBy, String heldUuid, String heldBy,
+                            int fate, String fateBy) {
+
+        public ItemFirst(String itemId, String foundUuid, String foundBy, String heldUuid, String heldBy) {
+            this(itemId, foundUuid, foundBy, heldUuid, heldBy, VaultFindFate.NONE, "");
+        }
+
+        boolean gone() {
+            return fate != VaultFindFate.NONE;
+        }
+    }
 
     /** One numbered find of an item: who pulled it, from which kind of vault, and when. */
     public record ItemFind(int serial, String uuid, String name, String vault, long ts) {}
@@ -88,7 +103,8 @@ public final class WorldFirsts {
                 String id = text(o, "itemId");
                 if (id.isEmpty()) continue;
                 out.add(new ItemFirst(id, normUuid(text(o, "foundUuid")), text(o, "foundBy"),
-                    normUuid(text(o, "heldUuid")), text(o, "heldBy")));
+                    normUuid(text(o, "heldUuid")), text(o, "heldBy"),
+                    VaultFindFate.codeOf(text(o, "fate")), text(o, "fateBy")));
             }
             return List.copyOf(out);
         });
@@ -215,7 +231,8 @@ public final class WorldFirsts {
     /**
      * Every rare item: the found ones oldest first, then one nameless row for each of {@code rare} nobody
      * has found, which the screen draws as "????" (its name never leaves the server). A found row's name
-     * is the item ({@code label} of its id), its score the finder, its extra the holder. {@code yourRank}
+     * is the item ({@code label} of its id), its score the finder, its extra the holder, or
+     * who destroyed it when its place carries a {@link VaultFindFate} code. {@code yourRank}
      * is how many the reader holds, {@code count} how many are found, {@code total} how many there are.
      */
     public static ArchiveState.Board items(List<ItemFirst> items, List<String> rare, Function<String, String> label,
@@ -225,9 +242,10 @@ public final class WorldFirsts {
         int yours = 0;
         for (ItemFirst i : items) {
             if (!found.add(i.itemId())) continue;
-            boolean you = !viewer.isEmpty() && i.heldUuid().equals(viewer);
+            boolean you = !i.gone() && !viewer.isEmpty() && i.heldUuid().equals(viewer);
             if (you) yours++;
-            rows.add(new ArchiveState.Row(0, label.apply(i.itemId()), i.foundBy(), you, i.heldBy()));
+            rows.add(new ArchiveState.Row(i.fate(), label.apply(i.itemId()), i.foundBy(), you,
+                i.gone() ? i.fateBy() : i.heldBy()));
         }
         int known = rows.size();
         for (String id : rare) {
