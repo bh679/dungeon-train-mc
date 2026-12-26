@@ -1,0 +1,55 @@
+// Splits the test suite, so several machines (or several workers here) can share it.
+//
+//   -PtestShard=2/4     run only the second quarter of the test classes (GitHub, tests.yml)
+//   -PtestWorkers=3     run this many test workers side by side on this machine
+//
+// Every class lands in exactly one shard: the slow ones named in test-weights.properties are dealt out
+// longest first to the emptiest shard, the rest by a hash of their name. scripts/ci/check-test-shards.py
+// then compares what ran with the test sources, so a class that no shard ran, or two did, fails the run.
+
+import java.util.zip.CRC32
+
+def weightsFile = file('gradle/test-weights.properties')
+
+// Top-level class name -> shard number (1-based) for the slow classes.
+def slowClassShards = { int count ->
+    def weights = new Properties()
+    weightsFile.withInputStream { weights.load(it) }
+    def filled = new double[count]
+    weights.collect { name, seconds -> [name as String, (seconds as String) as double] }
+            .sort { a, b -> b[1] <=> a[1] ?: a[0] <=> b[0] }
+            .collectEntries { name, seconds ->
+                int emptiest = (0..<count).min { filled[it] }
+                filled[emptiest] += seconds
+                [(name): emptiest + 1]
+            }
+}
+
+def hashShard = { String name, int count ->
+    def crc = new CRC32()
+    crc.update(name.getBytes('UTF-8'))
+    (int) (crc.value % count) + 1
+}
+
+tasks.named('test', Test).configure {
+    def shard = project.findProperty('testShard')
+    if (shard) {
+        def parts = (shard as String) =~ /^([1-9]\d?)\/([1-9]\d?)$/
+        if (!parts.matches() || (parts.group(1) as int) > (parts.group(2) as int)) {
+            throw new GradleException("-PtestShard=${shard}: expected <number>/<count>, such as 2/4")
+        }
+        int mine = parts.group(1) as int
+        int count = parts.group(2) as int
+        def slow = slowClassShards(count)
+        inputs.property 'testShard', shard
+        inputs.file weightsFile
+        exclude { element ->
+            if (element.directory || !element.path.endsWith('.class')) return false
+            // Nested classes go with the class they sit in.
+            def name = element.path.substring(0, element.path.length() - '.class'.length()).split(/\$/)[0].replace('/', '.')
+            (slow[name] ?: hashShard(name, count)) != mine
+        }
+    }
+    def workers = project.findProperty('testWorkers')
+    if (workers) maxParallelForks = Math.max(1, workers as int)
+}

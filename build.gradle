@@ -1062,6 +1062,8 @@ tasks.named('test', Test).configure {
     }
 }
 
+apply from: 'gradle/test-shards.gradle'
+
 // Resolve the current git branch at configuration time so it can be baked into
 // the jar via processResources. Falls back to the short SHA on detached HEAD.
 //
