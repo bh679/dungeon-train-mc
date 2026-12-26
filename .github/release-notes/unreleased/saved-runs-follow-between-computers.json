@@ -1,0 +1,19 @@
+{
+  "id": "saved-runs-follow-between-computers",
+  "version": "0.2893.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Saved runs follow you between computers",
+  "summary": "A run you save in a bed now waits for you on any computer you sign in on. Open the game somewhere else and Reboard picks it up where you left it.",
+  "highlights": [
+    "A lost save file comes back by itself the next time you are online",
+    "A saved run can only be continued on one computer at a time"
+  ],
+  "pr": 3829,
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
