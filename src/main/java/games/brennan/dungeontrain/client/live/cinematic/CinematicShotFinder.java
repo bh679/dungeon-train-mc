@@ -43,7 +43,7 @@ public final class CinematicShotFinder {
 
     /** A camera spot, in the carriage's own frame so it rides with the train. */
     public record Plan(Place place, ClientSubLevel carriage, Vector3d cameraLocal, Vector3d anchorLocal,
-                       int side, double distance) {}
+                       int side, double distance, boolean wide) {}
 
     /** What the block scan found around the player. */
     record Scan(Place place, boolean leftOpen, boolean rightOpen) {
@@ -53,6 +53,10 @@ public final class CinematicShotFinder {
     private static final double[] FLATBED_DISTANCES = {18, 14, 10};
     private static final double[] ROOF_DISTANCES = {10, 7};
     private static final double[] OPEN_WALL_DISTANCES = {7, 5};
+    /** Wide shots: about twice as far out, so the train sits in the landscape. */
+    private static final double[] WIDE_FLATBED_DISTANCES = {32, 24};
+    private static final double[] WIDE_ROOF_DISTANCES = {24, 18};
+    private static final double[] WIDE_OPEN_WALL_DISTANCES = {14, 10};
 
     /** A camera with less clear air than this between it and the player is no shot. */
     static final double MIN_CLEAR = 4.0;
@@ -71,6 +75,20 @@ public final class CinematicShotFinder {
     private static final int DECK_SCAN = 6;
 
     private CinematicShotFinder() {}
+
+    /** Dev probe only: above zero, every wide shot is tried at exactly this distance. */
+    static volatile double probeWideDistance;
+
+    static double[] distancesFor(Place place, boolean wide) {
+        if (!wide) return distancesFor(place);
+        if (probeWideDistance > 0 && place != Place.NONE) return new double[] {probeWideDistance};
+        return switch (place) {
+            case FLATBED -> WIDE_FLATBED_DISTANCES;
+            case ROOF_OR_PAD -> WIDE_ROOF_DISTANCES;
+            case OPEN_WALL -> WIDE_OPEN_WALL_DISTANCES;
+            case NONE -> new double[0];
+        };
+    }
 
     static double[] distancesFor(Place place) {
         return switch (place) {
@@ -125,10 +143,11 @@ public final class CinematicShotFinder {
 
     /**
      * Tick time: a camera spot with clear air to the player, or null. {@code preferSide} (-1 or 1) is
-     * tried first where both sides are open, so shots alternate sides.
+     * tried first where both sides are open, so shots alternate sides. {@code wide} asks for the far
+     * distances only: the caller falls back to a close shot when the land allows none.
      */
     @Nullable
-    public static Plan find(ClientLevel level, LocalPlayer player, int preferSide) {
+    public static Plan find(ClientLevel level, LocalPlayer player, int preferSide, boolean wide) {
         ClientSubLevel carriage = carriageUnder(level, player);
         if (carriage == null) return null;
         Scan scan = scan(carriage, player);
@@ -139,15 +158,15 @@ public final class CinematicShotFinder {
         int first = preferSide >= 0 ? 1 : -1;
         for (int side : new int[] {first, -first}) {
             if (side < 0 ? !scan.leftOpen() : !scan.rightOpen()) continue;
-            for (double distance : distancesFor(scan.place())) {
-                Vector3d wantLocal = cameraLocal(scan.place(), feet, side, distance);
+            for (double distance : distancesFor(scan.place(), wide)) {
+                Vector3d wantLocal = cameraLocal(scan.place(), feet, side, distance, wide);
                 Vec3 want = toWorld(carriage, wantLocal);
                 Vec3 clear = SnapshotCamera.clipTowardOpenAir(level, player, chest, want);
                 double reach = clear.distanceTo(chest);
                 if (reach < Math.max(MIN_CLEAR, distance * KEEP_SHARE)) continue;
                 if (!pathClear(level, player, carriage, clear)) continue;
                 Vector3d cameraLocal = toLocal(carriage, clear);
-                return new Plan(scan.place(), carriage, cameraLocal, new Vector3d(feet), side, reach);
+                return new Plan(scan.place(), carriage, cameraLocal, new Vector3d(feet), side, reach, wide);
             }
         }
         return null;
@@ -181,6 +200,15 @@ public final class CinematicShotFinder {
      * Where the camera goes for a place: out to the side, a little behind the player along the train
      * and above them. Beside an open wall it stays near eye level, to see in under the roof.
      */
+    static Vector3d cameraLocal(Place place, Vector3d feet, int side, double distance, boolean wide) {
+        if (!wide) return cameraLocal(place, feet, side, distance);
+        // Wide: higher and further behind along the train, so several carriages are in frame.
+        if (place == Place.OPEN_WALL) {
+            return new Vector3d(feet.x - distance * 0.4, feet.y + 2.0, feet.z + side * distance);
+        }
+        return new Vector3d(feet.x - distance * 0.5, feet.y + 3.0 + distance * 0.25, feet.z + side * distance);
+    }
+
     static Vector3d cameraLocal(Place place, Vector3d feet, int side, double distance) {
         if (place == Place.OPEN_WALL) {
             return new Vector3d(feet.x - distance * 0.2, feet.y + 1.4, feet.z + side * distance);

@@ -66,6 +66,7 @@ public final class CinematicShotDirector {
     private static int lastFps;
     private static double lastTps;
     private static int preferSide = 1;
+    private static boolean nextWide;
     private static boolean shotOnPassedCarriage;
     @Nullable private static CinematicShotFinder.Plan plan;
     @Nullable private static CinematicShotCamera camera;
@@ -102,6 +103,8 @@ public final class CinematicShotDirector {
             if (plan != null) cut(Cut.STOPPED);
             loadOkStreak = 0;
             status = mode == CinematicShots.OFF ? "off" : "not live";
+            // The first shot of a stream is a close one.
+            if (!LiveStreamController.get().broadcastingLive()) nextWide = false;
             return;
         }
         CombatWatch.tick(player);
@@ -130,7 +133,11 @@ public final class CinematicShotDirector {
             return;
         }
         if (tick % FIND_EVERY != 0) return;
-        CinematicShotFinder.Plan found = CinematicShotFinder.find(level, player, preferSide);
+        // Every second shot is a wide one; where the land allows none, that turn is a close shot.
+        boolean probing = CinematicShotFinder.probeWideDistance > 0;
+        CinematicShotFinder.Plan found = nextWide || probing
+            ? CinematicShotFinder.find(level, player, preferSide, true) : null;
+        if (found == null && !probing) found = CinematicShotFinder.find(level, player, preferSide, false);
         if (found == null) {
             status = "waiting: no visible spot";
             return;
@@ -144,15 +151,18 @@ public final class CinematicShotDirector {
         shotOnPassedCarriage = onPassedCarriage();
         shotEndTick = tick + CinematicShotRules.shotTicks(mode, shotOnPassedCarriage);
         preferSide = -found.side();
+        nextWide = !found.wide();
         CinematicStreamPass.arm(LiveStreamController.get().outsideSink(), camera);
         status = "shot: " + found.place();
-        log("[DungeonTrain] cinematic shot: {} at {} blocks, side {}, {} carriage, up to {} s", found.place(),
+        log("[DungeonTrain] cinematic shot: {} {} at {} blocks, side {}, {} carriage, up to {} s",
+            found.wide() ? "wide" : "close", found.place(),
             Math.round(found.distance()), found.side(), shotOnPassedCarriage ? "passed" : "new",
             (shotEndTick - tick) / 20);
     }
 
     private static void cut(Cut reason) {
         int frames = CinematicStreamPass.drawn();
+        long drawNanos = CinematicStreamPass.lastDrawNanos();
         CinematicStreamPass.disarm();
         plan = null;
         camera = null;
@@ -160,8 +170,8 @@ public final class CinematicShotDirector {
         nextShotTick = tick + CinematicShotRules.waitTicks(mode, onPassedCarriage(), reason);
         if (reason == Cut.LOAD) loadOkStreak = 0;
         status = "waiting: after " + reason;
-        log("[DungeonTrain] cinematic shot cut: {}, {} frames, next in {} s", reason, frames,
-            (nextShotTick - tick) / 20);
+        log("[DungeonTrain] cinematic shot cut: {}, {} frames, last draw {} ms, next in {} s", reason, frames,
+            Math.round(drawNanos / 10_000.0) / 100.0, (nextShotTick - tick) / 20);
     }
 
     /** What stops any shot, running or not; null when nothing does. */

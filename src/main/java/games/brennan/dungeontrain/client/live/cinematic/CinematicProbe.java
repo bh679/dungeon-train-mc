@@ -72,6 +72,8 @@ public final class CinematicProbe {
     private static double walkStartY = 80;
     private static boolean keepMobs;
     private static final int LANDING_TIMEOUT = 14000;
+    private static final boolean VARIETY = "variety".equals(System.getProperty(PROPERTY));
+    private static final double[] VARIETY_DISTANCES = {11, 22, 33, 44, 60};
     private static final boolean FIRST_BOOT_WEAK = System.getProperty("dungeontrain.cinematicPretendWeak") != null;
     private static String wantShot;
     private static int strides;
@@ -88,6 +90,29 @@ public final class CinematicProbe {
         Minecraft mc = Minecraft.getInstance();
         LiveStreamController live = LiveStreamController.get();
         List<Step> s = new ArrayList<>();
+        if (VARIETY) {
+            // One wide shot at each distance, on the pad and then on the roof, for comparing pictures.
+            s.add(new Step("live", () -> {
+                LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF);
+                command("item replace entity @s armor.head with dungeontrain:live_headpiece");
+            }, live::broadcastingLive, 2400));
+            for (String where : new String[] {"pad", "roof"}) {
+                if (where.equals("roof")) s.add(new Step("to-roof", () -> command("tp @s ~ ~6 ~"), () -> true, 20));
+                for (double distance : VARIETY_DISTANCES) {
+                    String name = where + "-" + Math.round(distance);
+                    // Off for a moment first: the director only cuts a running shot when it sees Off on a tick.
+                    s.add(new Step(name + "-off", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF),
+                        () -> !CinematicShotDirector.shooting(), 40));
+                    s.add(wait(name + "-gap", 10));
+                    s.add(new Step(name + "-starts", () -> {
+                        CinematicShotFinder.probeWideDistance = distance;
+                        LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+                    }, CinematicShotDirector::shooting, 500));
+                    s.add(wait(name + "-mid", 80));
+                }
+            }
+            return s;
+        }
         if (FIRST_BOOT_WEAK) {
             // A launch that pretends the computer is weak: only the row the first boot left behind.
             s.add(new Step("first-boot-weak-row", () -> {

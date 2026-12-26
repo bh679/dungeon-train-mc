@@ -64,4 +64,22 @@ class CinematicShotPlaceTest {
         assertTrue(wall.y - feet.y < 2.0, "level enough to see in under the roof");
         assertTrue(right.y > wall.y);
     }
+
+    @Test
+    @DisplayName("a wide shot is further out, higher and further behind than the close one")
+    void wideShotsSitFurtherOut() {
+        for (Place place : new Place[] {Place.FLATBED, Place.ROOF_OR_PAD, Place.OPEN_WALL}) {
+            double[] close = CinematicShotFinder.distancesFor(place, false);
+            double[] wide = CinematicShotFinder.distancesFor(place, true);
+            assertTrue(wide.length > 0);
+            for (double w : wide) assertTrue(w > close[0], place + " wide " + w + " is not past the close " + close[0]);
+            Vector3d feet = new Vector3d(4, 1, 0);
+            Vector3d near = CinematicShotFinder.cameraLocal(place, feet, 1, close[0], false);
+            Vector3d far = CinematicShotFinder.cameraLocal(place, feet, 1, wide[0], true);
+            assertTrue(far.z > near.z);
+            assertTrue(far.y > near.y);
+            assertTrue(far.x < near.x);
+        }
+        assertEquals(0, CinematicShotFinder.distancesFor(Place.NONE, true).length);
+    }
 }
