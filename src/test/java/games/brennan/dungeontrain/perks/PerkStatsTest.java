@@ -36,8 +36,8 @@ class PerkStatsTest {
     @DisplayName("Tank, Speedster and Builder chips read their effects' numbers")
     void lastFourClassChips() {
         assertEquals(2.0, at("armour", "armour", 1), 1e-9);
-        assertEquals(3.0, at("hunger", "stack", 1), 1e-9);
-        assertEquals(5.0, at("hunger", "stack", 2), 1e-9);
+        assertEquals(5.0, at("hunger", "stack", 1), 1e-9);
+        assertEquals(10.0, at("hunger", "stack", 2), 1e-9);
         assertEquals(60.0, at("healing", "heals_every", 1), 1e-9);
         assertEquals(5.0, at("healing", "heals_every", 10), 1e-9);
         assertEquals(1.0, at("healing", "heals_every", 20), 1e-9);
