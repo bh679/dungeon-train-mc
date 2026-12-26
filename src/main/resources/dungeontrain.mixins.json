@@ -238,6 +238,7 @@
     "EntityOnPosNoSyncLoadMixin",
     "EvokerFangCarriageFloorMixin",
     "MoveControlCarriageWalkableMixin",
+    "GroundPathNavigationJoinTargetMixin",
     "WalkNodeEvaluatorObeliskMixin",
     "StructureManagerNoSyncLoadMixin",
     "LivingEntityClimbPushMixin",
