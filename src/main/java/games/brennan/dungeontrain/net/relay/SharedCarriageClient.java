@@ -8,7 +8,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import games.brennan.dungeontrain.builder.relay.SubmitNote;
+import games.brennan.dungeontrain.editor.review.ReviewRow;
+import games.brennan.dungeontrain.editor.review.ReviewVote;
 import games.brennan.dungeontrain.editor.TemplateLootPrefabs;
 import org.slf4j.Logger;
 
@@ -323,19 +326,34 @@ public final class SharedCarriageClient {
      *                   The relay only ever lists these to their owner (and leaves them out of every
      *                   count), so the flag exists for the owner's own screen to say why the tile
      *                   is not a build. False from a relay that predates the fingerprint table.
+     * @param reviews    what other players voted and said while it waits for approval. Only
+     *                   {@code /carriages/mine} answers it; empty everywhere else.
      */
     public record ProfileBuild(int id, String kind, String subKind, String buildName, String visibility,
                                String source, String stage, String flag, String review, int l, int h, int w,
                                int changeCount, long updatedTs,
                                boolean favourite, String ownerUuid, String ownerName,
                                boolean templateCopy, SubmitNote note, String reviewComment,
-                               String reviewVersion, String reviewVersionOp, long blocksChars) {
+                               String reviewVersion, String reviewVersionOp, long blocksChars,
+                               ReviewTally reviews) {
         public ProfileBuild {
+            reviews = reviews == null ? ReviewTally.EMPTY : reviews;
             note = note == null ? SubmitNote.EMPTY : note;
             reviewComment = reviewComment == null ? "" : reviewComment;
             reviewVersion = reviewVersion == null ? "" : reviewVersion;
             reviewVersionOp = reviewVersionOp == null ? "" : reviewVersionOp;
             blocksChars = Math.max(0L, blocksChars);
+        }
+
+        /** A row nobody has reviewed: every listing before Review Builds, and every one but a profile's. */
+        public ProfileBuild(int id, String kind, String subKind, String buildName, String visibility,
+                            String source, String stage, String flag, String review, int l, int h, int w,
+                            int changeCount, long updatedTs, boolean favourite, String ownerUuid,
+                            String ownerName, boolean templateCopy, SubmitNote note, String reviewComment,
+                            String reviewVersion, String reviewVersionOp, long blocksChars) {
+            this(id, kind, subKind, buildName, visibility, source, stage, flag, review, l, h, w, changeCount,
+                    updatedTs, favourite, ownerUuid, ownerName, templateCopy, note, reviewComment,
+                    reviewVersion, reviewVersionOp, blocksChars, ReviewTally.EMPTY);
         }
 
         /** A row without its stored size — what every listing carried before {@code blocksChars} was read. */
@@ -525,7 +543,7 @@ public final class SharedCarriageClient {
                         && r.get("templateCopy").getAsJsonPrimitive().isBoolean()
                         && r.get("templateCopy").getAsBoolean(),
                 noteOf(r), str(r, "reviewComment"), str(r, "reviewVersion"), str(r, "reviewVersionOp"),
-                longOf(r, "blocksChars"));
+                longOf(r, "blocksChars"), CarriageReviewJson.tally(r));
     }
 
     /**
@@ -1218,6 +1236,112 @@ public final class SharedCarriageClient {
                     }
                     return parseFetch(last.resp());
                 });
+    }
+
+    // ---- Review Builds (players voting on builds that await approval) ----
+
+    /**
+     * How the relay took a Review Builds call. {@link #NOT_AVAILABLE} is a relay without the routes yet,
+     * which is "come back later" rather than a fault; {@link #REFUSED} comes with a reason.
+     */
+    public enum ReviewStatus { OK, REFUSED, NOT_AVAILABLE, ERROR }
+
+    /** The builds a player may review, in the relay's order, and how many Super Stars they have left today. */
+    public record ReviewQueue(ReviewStatus status, int superLeft, List<ReviewRow> rows) {}
+
+    /** The answer to a vote. {@code superLeft} is -1 when the relay did not say. */
+    public record ReviewVoteResult(ReviewStatus status, String reason, int superLeft) {}
+
+    /** The answer to a comment: {@code state} is {@code approved}, {@code pending}, or empty when removed. */
+    public record ReviewCommentResult(ReviewStatus status, String reason, String state) {}
+
+    /** The relay's reason for a build that has left the queue: decided, withdrawn or changed hands. */
+    public static final String REASON_NOT_IN_REVIEW = "not_in_review";
+
+    /** Every build awaiting approval that {@code uuid} may review; null when the relay could not be reached. */
+    public static CompletableFuture<ReviewQueue> reviewQueue(String uuid, boolean kidSafe, String baseUrl) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid);
+        body.addProperty("kidSafe", kidSafe);
+        return post(baseUrl, "/carriages/review-queue", body).thenApply(SharedCarriageClient::parseReviewQueue);
+    }
+
+    static ReviewQueue parseReviewQueue(HttpResponse<String> resp) {
+        if (resp == null) return null;
+        ReviewStatus status = reviewStatus(resp);
+        List<ReviewRow> rows = status == ReviewStatus.OK ? CarriageReviewJson.rows(asObject(resp)) : null;
+        if (rows != null) return new ReviewQueue(status, CarriageReviewJson.integer(asObject(resp), "superLeft"), rows);
+        logFailure("/carriages/review-queue", resp);
+        return new ReviewQueue(status == ReviewStatus.OK ? ReviewStatus.ERROR : status, 0, List.of());
+    }
+
+    /**
+     * A queued build's blocks, asked for by its id alone: the relay never tells the mod whose build it is
+     * and never hands over a secret here. {@link CallStatus#FORBIDDEN} means it has left the queue.
+     */
+    public static CompletableFuture<FetchResult> reviewFetch(String uuid, int id, String baseUrl) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid);
+        body.addProperty("id", id);
+        FetchPatience p = FetchPatience.PATIENT;
+        return RelayRetry.run(p.budgets, p.pause, budget -> postAttempt(baseUrl, "/carriages/review-fetch", body, budget))
+                .thenApply(outcome -> {
+                    RelayRetry.Transport last = outcome.last();
+                    if (last.answered()) return parseReviewFetch(last.resp());
+                    return FetchResult.failed(last.timedOut() ? CallStatus.TIMEOUT : CallStatus.ERROR);
+                });
+    }
+
+    static FetchResult parseReviewFetch(HttpResponse<String> resp) {
+        if (REASON_NOT_IN_REVIEW.equals(CarriageReviewJson.string(asObject(resp), "reason"))) {
+            return FetchResult.failed(CallStatus.FORBIDDEN);
+        }
+        return parseFetch(resp);
+    }
+
+    /** Cast or change a vote. Null when the relay could not be reached. */
+    public static CompletableFuture<ReviewVoteResult> reviewVote(String uuid, String name, int id, ReviewVote vote,
+                                                                 String baseUrl) {
+        JsonObject body = reviewBody(uuid, name, id);
+        body.addProperty("vote", vote.id());
+        return post(baseUrl, "/carriages/review-vote", body).thenApply(SharedCarriageClient::parseReviewVote);
+    }
+
+    static ReviewVoteResult parseReviewVote(HttpResponse<String> resp) {
+        if (resp == null) return null;
+        JsonObject o = asObject(resp);
+        int superLeft = o != null && o.has("superLeft") ? CarriageReviewJson.integer(o, "superLeft") : -1;
+        return new ReviewVoteResult(reviewStatus(resp), CarriageReviewJson.string(o, "reason"), superLeft);
+    }
+
+    /** Save, replace, or with an empty {@code text} remove, a comment. Null when unreachable. */
+    public static CompletableFuture<ReviewCommentResult> reviewComment(String uuid, String name, int id, String text,
+                                                                       String baseUrl) {
+        JsonObject body = reviewBody(uuid, name, id);
+        body.addProperty("text", text);
+        return post(baseUrl, "/carriages/review-comment", body).thenApply(SharedCarriageClient::parseReviewComment);
+    }
+
+    static ReviewCommentResult parseReviewComment(HttpResponse<String> resp) {
+        if (resp == null) return null;
+        JsonObject o = asObject(resp);
+        return new ReviewCommentResult(reviewStatus(resp), CarriageReviewJson.string(o, "reason"),
+                CarriageReviewJson.string(o, "state"));
+    }
+
+    private static JsonObject reviewBody(String uuid, String name, int id) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid);
+        body.addProperty("name", name == null ? "" : name);
+        body.addProperty("id", id);
+        return body;
+    }
+
+    private static ReviewStatus reviewStatus(HttpResponse<String> resp) {
+        if (okJson(resp) != null) return ReviewStatus.OK;
+        // A reason beats the HTTP code: a refusal is a refusal whichever status it travelled under.
+        if (!CarriageReviewJson.string(asObject(resp), "reason").isEmpty()) return ReviewStatus.REFUSED;
+        return resp.statusCode() == 404 ? ReviewStatus.NOT_AVAILABLE : ReviewStatus.ERROR;
     }
 
     /** Read a fetch response into a result — the HTTP status first, then the body's shape. */

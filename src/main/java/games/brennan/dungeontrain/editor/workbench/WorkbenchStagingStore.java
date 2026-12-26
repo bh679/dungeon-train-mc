@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.UserContentPaths;
+import games.brennan.dungeontrain.editor.review.ReviewShelf;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -82,12 +83,23 @@ public final class WorkbenchStagingStore {
         scanned = false;
     }
 
-    /** Every staged build, oldest first. */
+    /**
+     * Every staged build, oldest first. A build shelved for the length of a review ({@link ReviewShelf})
+     * is left out: it is somebody else's, on loan, and the Workbench must never lay it out, count it or
+     * offer to commit it. {@link #find} still answers for one, which is how its test reads it.
+     */
     public static synchronized List<WorkbenchStagedBuild> list() {
         ensureScanned();
         List<WorkbenchStagedBuild> out = new ArrayList<>(CACHE.values());
+        out.removeIf(build -> ReviewShelf.isReviewId(build.stagedId()));
         out.sort(Comparator.comparingLong(WorkbenchStagedBuild::stagedAt).thenComparing(WorkbenchStagedBuild::stagedId));
         return List.copyOf(out);
+    }
+
+    /** The ids of every build on loan for a review, including any a crash left behind. */
+    public static synchronized List<String> reviewIds() {
+        ensureScanned();
+        return CACHE.values().stream().map(WorkbenchStagedBuild::stagedId).filter(ReviewShelf::isReviewId).toList();
     }
 
     /** The staged build called {@code stagedId}, if one is here. */

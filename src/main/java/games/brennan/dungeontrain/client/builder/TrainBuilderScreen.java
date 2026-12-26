@@ -209,11 +209,15 @@ public final class TrainBuilderScreen extends Screen {
             case EDITOR_WORLD -> {
                 EditorCategory category = BuilderModeCategory.of(mode);
                 LOGGER.info("TrainBuilder: '{}' selected — launching editor world on category '{}'",
-                        mode.id(), category.id());
+                        mode.id(), category == null ? "none" : category.id());
                 // Same one-shot the builder path uses: force source-tree write-through on for this
                 // session so anything saved lands in the working tree on a dev checkout.
                 EditorDevMode.queueOnForNextStart();
-                EditorAutoOpenHandler.queueAutoOpen(category);
+                if (category == null) {
+                    EditorAutoOpenHandler.queueReview();
+                } else {
+                    EditorAutoOpenHandler.queueAutoOpen(category);
+                }
                 DevQuickWorldHandler.launchEditorWorld(this.lastScreen);
             }
             case NEW_BUILDER_WORLD -> {

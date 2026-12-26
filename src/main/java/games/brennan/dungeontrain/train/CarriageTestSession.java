@@ -56,10 +56,19 @@ public final class CarriageTestSession {
      * @param shellSeed    what the carriage rolled on — its pick for contents, its block variants
      * @param contentsSeed what the contents rolled on — their pick, member and block variants; kept
      *                     apart so a focused reseed can re-roll one and leave the other standing
+     * @param train        the train standing on the line in a {@link Kind#TRACKS} test, pads included;
+     *                     null for every other kind, where the copy is the train
      */
     public record Session(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch,
                           GameType previousGameType, Kind kind, String templateId,
-                          BoundingBox box, long shellSeed, long contentsSeed) {}
+                          BoundingBox box, long shellSeed, long contentsSeed,
+                          @org.jetbrains.annotations.Nullable BoundingBox train) {
+        /** A test whose copy is the train itself. */
+        public Session(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch, GameType previousGameType,
+                       Kind kind, String templateId, BoundingBox box, long shellSeed, long contentsSeed) {
+            this(dimension, pos, yaw, pitch, previousGameType, kind, templateId, box, shellSeed, contentsSeed, null);
+        }
+    }
 
     /**
      * The carriage index every test copy is rolled at.

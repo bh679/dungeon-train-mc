@@ -16,7 +16,6 @@ import games.brennan.dungeontrain.editor.WorkbenchEditor;
 import games.brennan.dungeontrain.editor.workbench.WorkbenchStagedBuild;
 import games.brennan.dungeontrain.editor.workbench.WorkbenchStagingStore;
 import games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch;
-import games.brennan.dungeontrain.train.CarriageTestSession;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -159,15 +158,7 @@ final class WorkbenchCommand {
             return 0;
         }
         WorkbenchTestScratch.Installed in = result.installed();
-        String scratchId = in.scratchId();
-        int ran = switch (in.scene()) {
-            case CARRIAGE -> CarriageTestCommand.runTest(source, CarriageTestSession.Kind.CARRIAGE, scratchId, false);
-            case CONTENTS -> CarriageTestCommand.runTest(source, CarriageTestSession.Kind.CONTENTS, scratchId, false);
-            case WHOLE_GROUP -> CarriageTestCommand.runTest(source, CarriageTestSession.Kind.WHOLE_GROUP, scratchId, false);
-            case TRACK -> in.trackModelId()
-                .map(model -> CarriageTestCommand.runTrackCommand(source, model, scratchId)).orElse(0);
-            case PORTAL_ROOM -> PortalTestCommand.runTest(source, scratchId, false);
-        };
+        int ran = ScratchTests.run(source, in);
         // A refused test leaves the scratch unnamed; the sweep takes it down within the second.
         if (ran != 0 && in.prefabsMissing() > 0) {
             source.sendSuccess(() -> Component.translatable("chat.dungeontrain.workbench.test_prefabs_missing",

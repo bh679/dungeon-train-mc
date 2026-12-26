@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.builder.BuilderMode;
+import games.brennan.dungeontrain.editor.BuilderModeCategory;
 import games.brennan.dungeontrain.editor.EditorCategory;
 import games.brennan.dungeontrain.net.BuilderSetupPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
@@ -56,9 +57,10 @@ public final class EditorAutoOpenHandler {
     /**
      * What to do once the world is up. A {@code null} {@code builderMode} means the technical
      * editor, and {@code category} says which of its categories to open; any other value means
-     * set that builder mode's world up, and {@code category} is unused.
+     * set that builder mode's world up, and {@code category} is unused. {@code thenReview} goes on into
+     * Review Builds once the category is open.
      */
-    private record PendingAction(BuilderMode builderMode, EditorCategory category) {
+    private record PendingAction(BuilderMode builderMode, EditorCategory category, boolean thenReview) {
         boolean isEditor() {
             return builderMode == null;
         }
@@ -83,12 +85,20 @@ public final class EditorAutoOpenHandler {
      * {@link #queueBuilderSetup(BuilderMode)} has to carry its mode across the load.</p>
      */
     public static void queueAutoOpen(EditorCategory category) {
-        arm(new PendingAction(null, category), "editor:" + category.id());
+        arm(new PendingAction(null, category, false), "editor:" + category.id());
+    }
+
+    /**
+     * Open the editor on its default category and go straight on into Review Builds. The category comes
+     * first because a review returns the player to where they were, and a fresh world has nowhere to be.
+     */
+    public static void queueReview() {
+        arm(new PendingAction(null, EditorCategory.CARRIAGES, true), "editor:review");
     }
 
     /** Arm the world-setup request for a Train Builder mode, to fire once its world has loaded. */
     public static void queueBuilderSetup(BuilderMode mode) {
-        arm(new PendingAction(mode, null), "builder:" + mode.id());
+        arm(new PendingAction(mode, null, false), "builder:" + mode.id());
     }
 
     private static void arm(PendingAction action, String describe) {
@@ -139,6 +149,7 @@ public final class EditorAutoOpenHandler {
 
         if (action.isEditor()) {
             dispatchEditor(mc, action.category());
+            if (action.thenReview()) mc.player.connection.sendCommand(BuilderModeCategory.REVIEW_COMMAND);
         } else {
             dispatchBuilderSetup(action.builderMode());
         }

@@ -444,6 +444,10 @@ public final class DungeonTrainNet {
         registrar.playToServer(BuilderFavouritePacket.TYPE, BuilderFavouritePacket.STREAM_CODEC, BuilderFavouritePacket::handle);
         registrar.playToServer(BuilderFavouritesRequestPacket.TYPE, BuilderFavouritesRequestPacket.STREAM_CODEC, BuilderFavouritesRequestPacket::handle);
         registrar.playToClient(BuilderFavouritesPacket.TYPE, BuilderFavouritesPacket.STREAM_CODEC, BuilderFavouritesPacket::handle);
+        // Review Builds: the whole state after every change, and the one button that carries free text.
+        // Every other button is a /dungeontrain editor review command.
+        registrar.playToClient(ReviewStatePacket.TYPE, ReviewStatePacket.STREAM_CODEC, ReviewStatePacket::handle);
+        registrar.playToServer(ReviewCommentPacket.TYPE, ReviewCommentPacket.STREAM_CODEC, ReviewCommentPacket::handle);
 
         // Remote-echo encounter screenshot: server → player at first eye-contact to frame + capture the
         // echo; client → server with the resulting PNG, buffered on the encounter journal for its story embed.

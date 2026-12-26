@@ -3,8 +3,11 @@ package games.brennan.dungeontrain.net.relay;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.builder.relay.BuilderProfileCap;
+import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -63,6 +66,24 @@ final class SharedCarriageMineParseTest {
         assertEquals("More light.", mine.builds().get(0).reviewComment());
         assertEquals("", mine.builds().get(1).reviewComment(), "null is nothing said");
         assertEquals("", mine.builds().get(2).reviewComment(), "an older relay sends no field");
+    }
+
+    @Test
+    @DisplayName("a row's review votes and comments are read; a relay without them reads as none")
+    void reviewTally() {
+        SharedCarriageClient.Mine mine = SharedCarriageClient.parseMine(json(
+                "{\"ok\":true,\"cap\":10,\"carriages\":[{\"id\":7,\"reviewUp\":4,\"reviewDown\":1,\"reviewStars\":2,"
+                + "\"reviewComments\":[{\"name\":\"Alex\",\"text\":\"Nice \u00a7cdoors\",\"ts\":5},{\"name\":\"Sam\"},3]},"
+                + "{\"id\":8,\"reviewUp\":null,\"reviewComments\":\"none\"},{\"id\":9}]}"));
+        assertNotNull(mine);
+        ReviewTally tally = mine.builds().get(0).reviews();
+        assertEquals(4, tally.up());
+        assertEquals(1, tally.down());
+        assertEquals(2, tally.stars());
+        assertEquals(List.of(new ReviewTally.Comment("Alex", "Nice cdoors", 5L)), tally.comments(),
+                "formatting codes are taken out, and a comment with no words is no comment");
+        assertEquals(ReviewTally.EMPTY, mine.builds().get(1).reviews());
+        assertEquals(ReviewTally.EMPTY, mine.builds().get(2).reviews());
     }
 
     @Test

@@ -2,13 +2,16 @@ package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.builder.relay.BuilderReviewState;
+import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import games.brennan.dungeontrain.builder.relay.SubmitNote;
 import games.brennan.dungeontrain.client.builder.BuilderProfileState;
+import games.brennan.dungeontrain.event.ContentModeMirror;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
@@ -91,13 +94,16 @@ public record BuilderProfilePacket(Status status, List<Entry> builds, String own
      * @param w          its width, as {@code l}
      * @param blocksChars how long the stored blocks blob is, in characters — what the build costs to
      *                   bring down. 0 from a relay that did not say
+     * @param reviews    what other players voted and said while the build waits for approval. Only a
+     *                   profile listing carries it, like {@code note}
      */
     public record Entry(int relayId, String kind, String subKind, String buildName, boolean published,
                         String flag, String review, String stage, int changes,
                         boolean favourite, String ownerUuid, String ownerName, boolean templateCopy,
                         SubmitNote note, String reviewComment, String reviewVersion, String reviewVersionOp,
-                        int l, int h, int w, long blocksChars) {
+                        int l, int h, int w, long blocksChars, ReviewTally reviews) {
         public Entry {
+            reviews = reviews == null ? ReviewTally.EMPTY : reviews;
             note = note == null ? SubmitNote.EMPTY : note;
             reviewComment = reviewComment == null ? "" : reviewComment;
             reviewVersion = reviewVersion == null ? "" : reviewVersion;
@@ -106,6 +112,24 @@ public record BuilderProfilePacket(Status status, List<Entry> builds, String own
             h = Math.max(0, h);
             w = Math.max(0, w);
             blocksChars = Math.max(0L, blocksChars);
+        }
+
+        /** This entry with the votes on it but none of the comments: what a Kid account is shown. */
+        Entry withoutReviewComments() {
+            return new Entry(relayId, kind, subKind, buildName, published, flag, review, stage, changes, favourite,
+                    ownerUuid, ownerName, templateCopy, note, reviewComment, reviewVersion, reviewVersionOp,
+                    l, h, w, blocksChars, new ReviewTally(reviews.up(), reviews.down(), reviews.stars(), List.of()));
+        }
+
+        /** An entry nobody has reviewed. */
+        public Entry(int relayId, String kind, String subKind, String buildName, boolean published,
+                     String flag, String review, String stage, int changes,
+                     boolean favourite, String ownerUuid, String ownerName, boolean templateCopy,
+                     SubmitNote note, String reviewComment, String reviewVersion, String reviewVersionOp,
+                     int l, int h, int w, long blocksChars) {
+            this(relayId, kind, subKind, buildName, published, flag, review, stage, changes, favourite,
+                    ownerUuid, ownerName, templateCopy, note, reviewComment, reviewVersion, reviewVersionOp,
+                    l, h, w, blocksChars, ReviewTally.EMPTY);
         }
 
         /** An entry with no size — the shape from before the relay's dims and blob length rode along. */
@@ -140,7 +164,7 @@ public record BuilderProfilePacket(Status status, List<Entry> builds, String own
         public Entry withReview(String newReview, String newComment, String newVersion, String newOp) {
             return new Entry(relayId, kind, subKind, buildName, published, flag, newReview, stage, changes,
                     favourite, ownerUuid, ownerName, templateCopy, note, newComment, newVersion, newOp,
-                    l, h, w, blocksChars);
+                    l, h, w, blocksChars, reviews);
         }
 
         /** An entry with no submission answers — every listing but a profile's. */
@@ -158,6 +182,8 @@ public record BuilderProfilePacket(Status status, List<Entry> builds, String own
     /** Bound generously above any real id/name, and low enough that a hostile packet can't allocate wildly. */
     private static final int MAX_STRING = 64;
     private static final int MAX_ENTRIES = 512;
+    /** Review comments one listing carries, over all its builds: well inside what one packet may hold. */
+    private static final int MAX_COMMENTS = 1000;
 
     public static final StreamCodec<FriendlyByteBuf, BuilderProfilePacket> STREAM_CODEC =
         StreamCodec.of(
@@ -214,6 +240,7 @@ public record BuilderProfilePacket(Status status, List<Entry> builds, String own
             buf.writeVarInt(e.h());
             buf.writeVarInt(e.w());
             buf.writeVarLong(e.blocksChars());
+            writeReviews(buf, e.reviews());
         }
     }
 
@@ -230,9 +257,34 @@ public record BuilderProfilePacket(Status status, List<Entry> builds, String own
                         buf.readUtf(BuilderProfileActionPacket.NOTE_MAX),
                         buf.readUtf(BuilderProfileActionPacket.NOTE_MAX)),
                     buf.readUtf(BuilderProfileActionPacket.NOTE_MAX), buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING),
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong()));
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), readReviews(buf)));
         }
         return List.copyOf(out);
+    }
+
+    private static void writeReviews(FriendlyByteBuf buf, ReviewTally reviews) {
+        buf.writeVarInt(reviews.up());
+        buf.writeVarInt(reviews.down());
+        buf.writeVarInt(reviews.stars());
+        buf.writeVarInt(reviews.comments().size());
+        for (ReviewTally.Comment c : reviews.comments()) {
+            buf.writeUtf(c.name(), ReviewTally.NAME_MAX);
+            buf.writeUtf(c.text(), ReviewTally.COMMENT_MAX);
+            buf.writeVarLong(c.ts());
+        }
+    }
+
+    private static ReviewTally readReviews(FriendlyByteBuf buf) {
+        int up = buf.readVarInt();
+        int down = buf.readVarInt();
+        int stars = buf.readVarInt();
+        int n = Math.min(buf.readVarInt(), ReviewTally.MAX_COMMENTS);
+        List<ReviewTally.Comment> comments = new ArrayList<>(Math.max(0, n));
+        for (int i = 0; i < n; i++) {
+            comments.add(new ReviewTally.Comment(buf.readUtf(ReviewTally.NAME_MAX),
+                    buf.readUtf(ReviewTally.COMMENT_MAX), buf.readVarLong()));
+        }
+        return new ReviewTally(up, down, stars, comments);
     }
 
     public static BuilderProfilePacket of(Status status, String ownerUuid, String ownerName, boolean mine) {
@@ -243,11 +295,20 @@ public record BuilderProfilePacket(Status status, List<Entry> builds, String own
     public static BuilderProfilePacket of(List<SharedCarriageClient.ProfileBuild> rows,
                                           String ownerUuid, String ownerName, boolean mine) {
         List<Entry> out = new ArrayList<>(Math.min(rows.size(), MAX_ENTRIES));
+        int comments = 0;
         for (SharedCarriageClient.ProfileBuild r : rows) {
             if (out.size() >= MAX_ENTRIES) break;
-            out.add(entryOf(r));
+            comments += r.reviews().comments().size();
+            out.add(comments > MAX_COMMENTS ? entryOf(r).withoutReviewComments() : entryOf(r));
         }
         return new BuilderProfilePacket(Status.OK, List.copyOf(out), ownerUuid, ownerName, mine);
+    }
+
+    /** This listing as {@code player} may see it: a Kid account reads no comments, on its own builds either. */
+    BuilderProfilePacket shownTo(ServerPlayer player) {
+        if (!ContentModeMirror.isKid(player)) return this;
+        return new BuilderProfilePacket(status, builds.stream().map(Entry::withoutReviewComments).toList(),
+                ownerUuid, ownerName, mine);
     }
 
     /**
@@ -259,7 +320,7 @@ public record BuilderProfilePacket(Status status, List<Entry> builds, String own
                 "published".equals(r.visibility()), r.flag(), BuilderReviewState.of(r.review()),
                 r.stage(), r.changeCount(), r.favourite(), r.ownerUuid(), r.ownerName(),
                 r.templateCopy(), r.note(), r.reviewComment(), r.reviewVersion(), r.reviewVersionOp(),
-                r.l(), r.h(), r.w(), r.blocksChars());
+                r.l(), r.h(), r.w(), r.blocksChars(), r.reviews());
     }
 
     /** How many entries a listing packet will carry — shared with {@link BuilderFavouritesPacket}. */

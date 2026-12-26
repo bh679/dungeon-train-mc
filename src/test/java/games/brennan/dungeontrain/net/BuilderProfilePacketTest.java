@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.builder.relay.BuilderReviewState;
+import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -23,6 +24,27 @@ final class BuilderProfilePacketTest {
 
     /** Whose profile these replies are about — the owner fields ride along on every one. */
     private static final String MINE = "11111111-1111-4111-8111-111111111111";
+
+    @Test
+    @DisplayName("what reviewers voted and said survives the wire, and a build after it is still read right")
+    void reviewsRoundTrip() {
+        ReviewTally tally = new ReviewTally(5, 2, 1, List.of(
+                new ReviewTally.Comment("Alex", "Great doors.", 1_766_700_000_000L),
+                new ReviewTally.Comment("Sam", "A bit dark.", 1_766_600_000_000L)));
+        BuilderProfilePacket.Entry reviewed = new BuilderProfilePacket.Entry(46, "carriage", "", "lantern_car", true,
+                "approved", BuilderReviewState.SUBMITTED, "stone", 2, false, MINE, "Brennan", false,
+                games.brennan.dungeontrain.builder.relay.SubmitNote.EMPTY, "", "", "", 9, 7, 7, 1234L, tally);
+        BuilderProfilePacket.Entry after = new BuilderProfilePacket.Entry(47, "carriage", "", "quiet_car", true,
+                "approved", BuilderReviewState.NONE, "stone", 0, false, MINE, "Brennan", false);
+        BuilderProfilePacket original = new BuilderProfilePacket(BuilderProfilePacket.Status.OK,
+                List.of(reviewed, after), MINE, "Brennan", true);
+        BuilderProfilePacket back = roundTrip(original);
+        assertEquals(original, back);
+        assertEquals(tally, back.builds().get(0).reviews());
+        assertTrue(back.builds().get(1).reviews().isEmpty());
+        ReviewTally kid = reviewed.withoutReviewComments().reviews();
+        assertEquals(new ReviewTally(5, 2, 1, List.of()), kid, "a Kid account sees votes, not words");
+    }
 
     @Test
     @DisplayName("the author's submission answers survive the wire")

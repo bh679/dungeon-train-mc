@@ -240,6 +240,16 @@ public final class WorkbenchEditor {
      */
     public static void stampAt(ServerLevel overworld, WorkbenchStagedBuild build, BlockPos origin) {
         Vec3i size = build.size();
+        stampFramed(overworld, build, origin);
+        DungeonTrainWorldData.get(overworld).recordWorkbenchPlotBox(build.stagedId(), record(build, origin));
+        EditorPlotSnapshots.capture(snapshotKey(build.stagedId()), overworld, origin, size.getX(), size.getY(), size.getZ());
+    }
+
+    /**
+     * The blocks half of {@link #stampAt}: frame erased, caged, shell and build placed, nothing recorded.
+     * What {@link ReviewBuildPlot} stands a build up with, whose plot is not the Workbench's.
+     */
+    static void stampFramed(ServerLevel overworld, WorkbenchStagedBuild build, BlockPos origin) {
         Optional<CompoundTag> blocks = WorkbenchStagingStore.readBlocks(build.stagedId());
         CarriageDims dims = DungeonTrainWorldData.get(overworld).dims();
         Optional<CarriageVariant> shell = shellFor(build, dims);
@@ -259,8 +269,6 @@ public final class WorkbenchEditor {
                 LOGGER.warn("[DungeonTrain] Workbench: '{}' has no blocks file — stamping an empty plot", build.stagedId());
             }
         });
-        DungeonTrainWorldData.get(overworld).recordWorkbenchPlotBox(build.stagedId(), record(build, origin));
-        EditorPlotSnapshots.capture(snapshotKey(build.stagedId()), overworld, origin, size.getX(), size.getY(), size.getZ());
     }
 
     /**

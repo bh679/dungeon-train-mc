@@ -391,10 +391,12 @@ public final class CarriageTestCommand {
             corner.getX(), corner.getY() - 1, corner.getZ() + TrackTestLayout.minZ(),
             corner.getX() + layout.sceneLength() - 1, corner.getY() + layout.topY(),
             corner.getZ() + layout.maxZ());
+        BlockPos trainOrigin = corner.offset(layout.backPadX(piece), TrackTestLayout.trainY(), 0);
         GameType previous = player.gameMode.getGameModeForPlayer();
         CarriageTestSession.put(player.getUUID(), new CarriageTestSession.Session(
             player.level().dimension(), player.position(), player.getYRot(), player.getXRot(),
-            previous, CarriageTestSession.Kind.TRACKS, id, box, testSeed, sceneSeed));
+            previous, CarriageTestSession.Kind.TRACKS, id, box, testSeed, sceneSeed,
+            spanBox(trainOrigin, layout.trainLength(), dims.height(), dims.width())));
 
         CarriageStampGuard.run(() -> {
             TrackTestScene.stampStretch(overworld, corner, dims, layout,
@@ -403,10 +405,9 @@ public final class CarriageTestCommand {
                 new TrackTestScene.Roll(piece, name, nextRoll(testSeed), nextRoll(sceneSeed), band, forcedGroup));
         });
         // The train stands on the section under test, so arriving on its back pad starts the author there.
-        BlockPos backPad = corner.offset(layout.backPadX(piece), TrackTestLayout.trainY(), 0);
         stampCarriageOnTrack(overworld, corner, layout, piece, dims, shell, contents, sceneSeed);
 
-        arrive(overworld, player, backPad, new Vec3i(layout.halfPad(), dims.height(), dims.width()), previous, name);
+        arrive(overworld, player, trainOrigin, new Vec3i(layout.halfPad(), dims.height(), dims.width()), previous, name);
 
         String contentsId = contents == null ? "none" : contents.id();
         LOGGER.info("[DungeonTrain] track test: stamped {} '{}' at {} for {} — carriage {} (contents={}), "

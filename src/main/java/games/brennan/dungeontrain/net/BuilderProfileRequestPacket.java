@@ -133,7 +133,7 @@ public record BuilderProfileRequestPacket(String ownerUuid, boolean live, boolea
                     if (player.hasDisconnected()) return;
                     DungeonTrainNet.sendTo(player, rows == null
                             ? BuilderProfilePacket.of(BuilderProfilePacket.Status.UNAVAILABLE, owner, name, mine)
-                            : BuilderProfilePacket.of(rows, owner, name, mine));
+                            : BuilderProfilePacket.of(rows, owner, name, mine).shownTo(player));
                 });
             });
         });
@@ -182,7 +182,7 @@ public record BuilderProfileRequestPacket(String ownerUuid, boolean live, boolea
                 if (player.hasDisconnected()) return;
                 DungeonTrainNet.sendTo(player, rows == null
                         ? BuilderProfilePacket.of(BuilderProfilePacket.Status.UNAVAILABLE, ALL, "", false)
-                        : BuilderProfilePacket.of(rows, ALL, "", false));
+                        : BuilderProfilePacket.of(rows, ALL, "", false).shownTo(player));
             });
         });
     }
@@ -216,7 +216,7 @@ public record BuilderProfileRequestPacket(String ownerUuid, boolean live, boolea
      * <p>Order within the refusal: the server's own switch is named first, because when profiles are
      * off the player's consent is moot and pointing them at their own setting would be a dead end.</p>
      */
-    static BuilderProfilePacket.Status blockedReason(ServerPlayer player) {
+    public static BuilderProfilePacket.Status blockedReason(ServerPlayer player) {
         if (BuilderRelayUpload.canUpload(player)) return null;
         if (!DungeonTrainConfig.isBuilderProfileEnabled()) {
             return BuilderProfilePacket.Status.DISABLED;

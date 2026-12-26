@@ -5,7 +5,6 @@ import games.brennan.dungeontrain.client.builder.BuilderTileArt;
 import games.brennan.dungeontrain.client.menu.MenuRowPainter;
 import games.brennan.dungeontrain.config.EditorScreenTheme;
 import games.brennan.dungeontrain.editor.BuilderModeCategory;
-import games.brennan.dungeontrain.editor.EditorCategory;
 import games.brennan.dungeontrain.editor.PlotCategory;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -144,8 +143,7 @@ final class EditorNavPane {
 
     /** The command Go here runs once confirmed — the same in-world switch Enter makes. */
     static String switchCommand(BuilderMode mode) {
-        EditorCategory category = BuilderModeCategory.of(mode);
-        return "dungeontrain editor " + category.id();
+        return BuilderModeCategory.openCommand(mode);
     }
 
     void render(GuiGraphics g, Font font, EditorScreenTheme theme, InventoryEditorLayout layout,

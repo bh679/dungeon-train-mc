@@ -44,6 +44,10 @@ public final class NavTiles {
         int tileW = Math.max(1, w);
         int bigH = Math.max(1, Math.min(tileW * 9 / 16, (int) ((h - gaps) / units)));
         int smallH = Math.max(Math.min(MIN_SMALL_H, bigH), (int) Math.round(bigH * SMALL_SHARE));
+        if (big > 0 && big * bigH + small * smallH + gaps > h) {
+            // The short tiles are at their floor and no longer give way, so the big ones make the room.
+            bigH = Math.max(smallH, (h - gaps - small * smallH) / big);
+        }
         int total = big * bigH + small * smallH + gaps;
         int cursor = y + Math.max(0, (h - total) / 2);
         List<Cell> out = new ArrayList<>(order.size());

@@ -638,6 +638,7 @@ public final class EditorCommand {
             .then(ChunkFrameCommand.build())
             .then(BuildingCommand.build())
             .then(WorkbenchCommand.build())
+            .then(ReviewCommand.build())
             .then(PoolMoveCommand.build())
             .then(Commands.literal("architecture")
                 .executes(ctx -> runEnterCategory(ctx.getSource(), EditorCategory.ARCHITECTURE)))

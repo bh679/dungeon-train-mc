@@ -47,16 +47,22 @@ public enum BuilderMode {
     /**
      * The Workbench — the editor's staging category, where relay builds of any kind are loaded to test,
      * edit and commit. Editor-only like Buildings, and offered only in a dev checkout: it is the
-     * reviewer's bench, not a place a player builds. Declared last so saved ordinals keep their meaning.
+     * reviewer's bench, not a place a player builds. Declared late so saved ordinals keep their meaning.
      */
-    WORKBENCH("workbench", 0);
+    WORKBENCH("workbench", 0),
+    /**
+     * Review Builds: walk through other players' builds that await approval, and vote on them. A Nav tile
+     * only. It enters no editor category, because the plots the player came from must still be standing when
+     * they leave. Declared last so saved ordinals keep their meaning.
+     */
+    REVIEW("review", 0);
 
     /**
-     * The picker's tile order — the two big tiles first, then the short "advanced" ones, Buildings last.
+     * The picker's tile order — the two big tiles first, then the short "advanced" ones, Review Builds last.
      * Separate from declaration order, which the builder world's mode strip and saved state keep.
      */
     public static final java.util.List<BuilderMode> NAV_ORDER = java.util.List.of(
-        WHOLE_CARRIAGES, TRAIN_DIMENSIONS, TRAIN_OUTSIDE, INSIDE_CARRIAGE, TRACKS_TUNNELS, BUILDINGS);
+        WHOLE_CARRIAGES, TRAIN_DIMENSIONS, TRAIN_OUTSIDE, INSIDE_CARRIAGE, TRACKS_TUNNELS, BUILDINGS, REVIEW);
 
     /** The picker's order for this build — see {@link #navOrder(boolean)}. */
     public static java.util.List<BuilderMode> navOrder() {
@@ -108,7 +114,7 @@ public enum BuilderMode {
 
     /** Whether a Train Builder world can be made in this mode. Buildings are authored in the editor only. */
     public boolean hasBuilderWorld() {
-        return this != BUILDINGS && this != WORKBENCH;
+        return this != BUILDINGS && this != WORKBENCH && this != REVIEW;
     }
 
     /** Stable lower-case token — used in world names, logs, and (later) commands. */

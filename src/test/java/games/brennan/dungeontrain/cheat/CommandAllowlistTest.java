@@ -144,6 +144,7 @@ class CommandAllowlistTest {
     void editorDevSubsTaint() {
         assertTrue(CommandAllowlist.taints("dungeontrain editor"));
         assertTrue(CommandAllowlist.taints("dungeontrain editor enter cargo"));
+        assertTrue(CommandAllowlist.taints("dungeontrain editor review"), "a review hands out creative");
         assertTrue(CommandAllowlist.taints("dungeontrain save default"));
         assertTrue(CommandAllowlist.taints("dungeontrain reset"));
         assertTrue(CommandAllowlist.taints("dungeontrain package list"));

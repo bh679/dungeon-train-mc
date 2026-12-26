@@ -29,12 +29,15 @@ final class BuilderModeTest {
             assertTrue(keys.add(mode.labelKey()), "duplicate label key: " + mode.labelKey());
             assertTrue(textures.add(mode.texturePath()), "duplicate texture: " + mode.texturePath());
         }
-        assertEquals(7, ids.size(), "six public tiles plus the dev-only Workbench");
+        assertEquals(8, ids.size(), "seven public tiles plus the dev-only Workbench");
         assertEquals(BuilderMode.WHOLE_CARRIAGES, BuilderMode.values()[0], "Whole leads, as in the editor's row");
-        // The picker's order: the two big tiles, then the advanced three, Buildings last.
+        // The picker's order: the two big tiles, then the advanced three, Buildings, Review Builds last.
         assertEquals(java.util.List.of(BuilderMode.WHOLE_CARRIAGES, BuilderMode.TRAIN_DIMENSIONS,
-            BuilderMode.TRAIN_OUTSIDE, BuilderMode.INSIDE_CARRIAGE, BuilderMode.TRACKS_TUNNELS, BuilderMode.BUILDINGS),
-            BuilderMode.NAV_ORDER);
+            BuilderMode.TRAIN_OUTSIDE, BuilderMode.INSIDE_CARRIAGE, BuilderMode.TRACKS_TUNNELS, BuilderMode.BUILDINGS,
+            BuilderMode.REVIEW), BuilderMode.NAV_ORDER);
+        // Saved ordinals: a new mode only ever goes on the end.
+        assertEquals(BuilderMode.REVIEW, BuilderMode.values()[BuilderMode.values().length - 1]);
+        assertFalse(BuilderMode.REVIEW.hasBuilderWorld() || BuilderMode.REVIEW.devOnly() || BuilderMode.REVIEW.primary());
         java.util.Set<BuilderMode> publicModes = new java.util.HashSet<>(java.util.Arrays.asList(BuilderMode.values()));
         publicModes.remove(BuilderMode.WORKBENCH);
         assertEquals(publicModes, java.util.Set.copyOf(BuilderMode.NAV_ORDER), "every public mode has a tile");

@@ -71,27 +71,14 @@ public final class BuilderRelayStage {
                         already.stagedId(), build.subKind());
             }
         }
-        CompoundTag snapshot;
-        try {
-            snapshot = BuilderRelayDownload.decodeAndFold(build);
-        } catch (Throwable t) {
-            LOGGER.warn("[DungeonTrain] Workbench: relay id={} would not decode: {}", build.id(), t.toString());
-            return BuilderRelayDownload.Result.of(BuilderRelayDownload.Outcome.FAILED);
-        }
-        Vec3i size = sizeOf(snapshot, build);
-        if (size.getY() > MAX_HEIGHT) {
+        String stagedId = WorkbenchStagingStore.freeId(build.buildName(), build.id());
+        Shelved shelved = shelve(build, stagedId, fetched.owner(), ownerName, fetched.mine(), live);
+        if (shelved.failure() == BuilderRelayDownload.Outcome.TOO_TALL) {
             return new BuilderRelayDownload.Result(BuilderRelayDownload.Outcome.TOO_TALL, kind, build.buildName(), build.subKind());
         }
-        String stagedId = WorkbenchStagingStore.freeId(build.buildName(), build.id());
-        WorkbenchStagedBuild staged = new WorkbenchStagedBuild(stagedId, build.id(), build.kind(), build.subKind(),
-                build.buildName(), build.stage(), fetched.owner(), ownerName == null ? "" : ownerName, fetched.mine(),
-                size, build.sidecars(), build.lootPrefabs(), System.currentTimeMillis(), live);
-        try {
-            WorkbenchStagingStore.write(staged, snapshot);
-        } catch (Exception e) {
-            LOGGER.error("[DungeonTrain] Workbench: could not shelve relay id={}", build.id(), e);
-            return BuilderRelayDownload.Result.of(BuilderRelayDownload.Outcome.FAILED);
-        }
+        if (shelved.failure() != null) return BuilderRelayDownload.Result.of(shelved.failure());
+        WorkbenchStagedBuild staged = shelved.build();
+        Vec3i size = staged.size();
         ServerLevel overworld = level.getServer().overworld();
         if (!EditorStampedCategoryState.isActive(EditorCategory.WORKBENCH)) {
             LOGGER.info("[DungeonTrain] Workbench: staged '{}' (relay id={}); the Workbench is not resident",
@@ -105,6 +92,45 @@ public final class BuilderRelayStage {
         EditorPlotArrival.land(player, overworld, origin, size, true, EditorPlotArrival.Inside.FRONT_DOOR, null);
         LOGGER.info("[DungeonTrain] Workbench: staged '{}' (relay id={}) at {}", stagedId, build.id(), origin);
         return new BuilderRelayDownload.Result(BuilderRelayDownload.Outcome.STAGED, kind, stagedId, build.subKind());
+    }
+
+    /** A build put on the shelf, or why it was not. */
+    private record Shelved(WorkbenchStagedBuild build, BuilderRelayDownload.Outcome failure) {}
+
+    /** Decode, fold, measure and write {@code build} to the shelf as {@code stagedId}. Stamps nothing. */
+    private static Shelved shelve(SharedCarriageClient.BuildFetch build, String stagedId, String owner,
+                                  String ownerName, boolean mine, boolean live) {
+        CompoundTag snapshot;
+        try {
+            snapshot = BuilderRelayDownload.decodeAndFold(build);
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] Workbench: relay id={} would not decode: {}", build.id(), t.toString());
+            return new Shelved(null, BuilderRelayDownload.Outcome.FAILED);
+        }
+        Vec3i size = sizeOf(snapshot, build);
+        if (size.getY() > MAX_HEIGHT) return new Shelved(null, BuilderRelayDownload.Outcome.TOO_TALL);
+        WorkbenchStagedBuild staged = new WorkbenchStagedBuild(stagedId, build.id(), build.kind(), build.subKind(),
+                build.buildName(), build.stage(), owner, ownerName == null ? "" : ownerName, mine,
+                size, build.sidecars(), build.lootPrefabs(), System.currentTimeMillis(), live);
+        try {
+            WorkbenchStagingStore.write(staged, snapshot);
+        } catch (Exception e) {
+            LOGGER.error("[DungeonTrain] Workbench: could not shelve relay id={}", build.id(), e);
+            return new Shelved(null, BuilderRelayDownload.Outcome.FAILED);
+        }
+        return new Shelved(staged, null);
+    }
+
+    /**
+     * Put a build that is being reviewed on the shelf at {@code stagedId}, replacing what is there. The
+     * review half of {@link #stageFetched}: nothing is stamped and nobody is moved, whichever category is
+     * resident. The owner's uuid is left blank because the relay does not say whose build it is.
+     *
+     * @return whether it is on the shelf; false for a kind this build does not know, or blocks it cannot read
+     */
+    public static boolean shelveForReview(SharedCarriageClient.BuildFetch build, String stagedId, String ownerName) {
+        if (BuilderRelayKinds.kindOf(build.kind()) == null) return false;
+        return shelve(build, stagedId, "", ownerName, false, false).failure() == null;
     }
 
     /** The snapshot's own {@code l/h/w}, falling back to the relay row's when the tag lacks them. */
