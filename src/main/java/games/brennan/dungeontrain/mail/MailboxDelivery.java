@@ -265,6 +265,8 @@ public final class MailboxDelivery {
         net.minecraft.world.phys.Vec3 at = games.brennan.dungeontrain.ship.PlotWorldPositions.worldCenter(level, pos);
         player.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_BELL, SoundSource.BLOCKS,
             at.x, at.y, at.z, 0.6F, 1.2F, level.random.nextLong()));
+        LOGGER.debug("[DT-Mailbox] bell for {} from the mailbox at {}, player at {}",
+            player.getGameProfile().getName(), at, player.position());
     }
 
     /** Is the player inside the one carriage the mailbox at {@code pos} is in? Measured in the plot's own frame. */
