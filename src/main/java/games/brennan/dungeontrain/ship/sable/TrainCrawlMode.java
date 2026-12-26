@@ -12,7 +12,8 @@ public enum TrainCrawlMode {
     /** The player stays standing whenever they fit. */
     OFF,
     /**
-     * Everything {@link #ON} does, and more places to crawl: a sprint started beside a low gap in
+     * Crawls only by pressing forward, never by a hit or the train's own motion, and in more
+     * places than {@link #ON}: a sprint started beside a low gap in
      * the train crawls under it from any side, on the train or off it ({@link TrainCrawlEntry}).
      */
     FIXED;
