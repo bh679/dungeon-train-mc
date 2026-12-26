@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
 import games.brennan.dungeontrain.compat.photo.PhotoFrameBlockPlacer;
 import games.brennan.dungeontrain.item.CosmicAppleEnderChestRefusal;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
+import games.brennan.dungeontrain.net.PortalRoomBorderAlertPacket;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomGuestBlocks;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomPedestals;
@@ -29,10 +30,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ArmorStandItem;
+import net.minecraft.world.item.HangingEntityItem;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -46,6 +52,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * What a tribute room lets you do to it, and where.
@@ -62,6 +69,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *       visitor's block comes out by its placer's hand or the owner's ({@link TributeRoomGuestBlocks}).</li>
  *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the room's own TV stays —
  *       it is the room's anchor, and a room without one cannot be saved. TVs the visitor put up are theirs. Explosions take nothing.</li>
+ *   <li><b>Past the room's edge</b>, for its owner in either: build freely, but only the room's box is saved, so its border turns
+ *       red for them ({@link #pastEdge}, {@link PortalRoomBorderAlertPacket}).</li>
  *   <li><b>In the editor</b>: nothing here applies; the Portals plot is in neither set.</li>
  * </ul>
  */
@@ -145,6 +154,22 @@ public final class TributeRoomGuard {
         return live(level, pos) || othersVisit(player, pos);
     }
 
+    /**
+     * Whether what is placed there would be lost: outside the box that is saved. Pure. {@code visiting}: the
+     * player is on their own death visit, where all there is to build on is the room, its passages and the air
+     * around them. {@code overOwnRoom}: over the top of their room on the train ({@link TributeRoomRegistry#below}).
+     */
+    static boolean pastEdge(boolean visiting, boolean inVisitRoom, boolean overOwnRoom) {
+        return visiting ? !inVisitRoom : overOwnRoom;
+    }
+
+    private static boolean pastEdge(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        TributeRoomVisitSessions.Session own = level.dimension() == Level.OVERWORLD
+            ? TributeRoomVisitSessions.get(player.getUUID()) : null;
+        if (own != null) return pastEdge(true, own.room().isInside(pos), false);
+        return pastEdge(false, false, owns(level, player, TributeRoomRegistry.below(level, pos)));
+    }
+
     private static void refuse(Player player, BlockPos pos, boolean isTv) {
         ServerLevel level = (ServerLevel) player.level();
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
@@ -222,6 +247,24 @@ public final class TributeRoomGuard {
             event.setCanceled(true);
             TributeRoomPedestals.resend(level, player, cell.getPos().below());
             refuse(player, cell.getPos(), false);
+            return;
+        }
+    }
+
+    private static void turnBorderRed(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, PortalRoomBorderAlertPacket.INSTANCE);
+    }
+
+    /** A block, door or bed that went down past the edge of the player's own room: the border turns red, as it won't be saved. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onPlacedPastEdge(BlockEvent.EntityPlaceEvent event) {
+        if (event.isCanceled() || quiet() || !(event.getLevel() instanceof ServerLevel level)
+                || !(event.getEntity() instanceof ServerPlayer player)) return;
+        java.util.List<net.neoforged.neoforge.common.util.BlockSnapshot> cells = event instanceof BlockEvent.EntityMultiPlaceEvent multi
+            ? multi.getReplacedBlockSnapshots() : java.util.List.of(event.getBlockSnapshot());
+        for (net.neoforged.neoforge.common.util.BlockSnapshot cell : cells) {
+            if (!pastEdge(level, player, cell.getPos())) continue;
+            turnBorderRed(player);
             return;
         }
     }
@@ -355,7 +398,12 @@ public final class TributeRoomGuard {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
         BlockPos pos = event.getPos();
-        if (!lookOnly(level, player, pos)) return;
+        if (!lookOnly(level, player, pos)) {
+            // Not a block, so onPlacedPastEdge never sees it: stood or hung past the edge, it is lost all the same.
+            if (placesDecor(event.getItemStack()) && event.getFace() != null
+                && pastEdge(level, player, pos.relative(event.getFace()))) turnBorderRed(player);
+            return;
+        }
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof PhotographFrameBlock) return; // onUseFrame
         ItemStack held = event.getItemStack();
@@ -387,6 +435,12 @@ public final class TributeRoomGuard {
         else CosmicAppleEnderChestRefusal.say(player);
     }
 
+    /** What a room keeps that is hung or stood rather than placed: item frames, paintings, photo frames, armour stands. */
+    private static boolean placesDecor(ItemStack held) {
+        return held.getItem() instanceof HangingEntityItem || held.getItem() instanceof ArmorStandItem
+            || held.getItem() instanceof PhotographFrameItem;
+    }
+
     /** Pouring a bucket into the room: the block it would land in is in the room. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onBucket(PlayerInteractEvent.RightClickItem event) {
@@ -395,7 +449,13 @@ public final class TributeRoomGuard {
         HitResult hit = player.pick(5.0, 0f, true);
         if (!(hit instanceof BlockHitResult block) || hit.getType() == HitResult.Type.MISS) return;
         BlockPos target = block.getBlockPos().relative(block.getDirection());
-        if (!lookOnly(level, player, target) && !lookOnly(level, player, block.getBlockPos())) return;
+        if (!lookOnly(level, player, target) && !lookOnly(level, player, block.getBlockPos())) {
+            // An empty bucket only takes, and a block that holds water keeps it in its own cell.
+            boolean pours = !event.getItemStack().is(Items.BUCKET)
+                && !(level.getBlockState(block.getBlockPos()).getBlock() instanceof LiquidBlockContainer);
+            if (pours && pastEdge(level, player, target)) turnBorderRed(player);
+            return;
+        }
         event.setCanceled(true);
         refuse(player, target, false);
     }
