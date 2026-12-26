@@ -59,7 +59,20 @@ public final class DistantHorizonsSuppression {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /**
+     * The Distant Horizons performance setting has stopped distant drawing ({@code client.dhperf}).
+     * Done here, a frame at a time, and not through DH's own rendering switch: DH 3.3.3 copies an API
+     * override of that switch into the player's settings file (its quick-toggle listener sets the real
+     * value), so the override would outlive the session.
+     */
+    private static volatile boolean performanceHidden;
+
     private DistantHorizonsSuppression() {}
+
+    /** Stop, or resume, all distant drawing for the performance setting. Nothing is saved anywhere. */
+    public static void setPerformanceHidden(boolean hidden) {
+        performanceHidden = hidden;
+    }
 
     /**
      * Bind the suppression to DH's before-render event. Call once, on the client, only when DH is
@@ -83,12 +96,12 @@ public final class DistantHorizonsSuppression {
     }
 
     /**
-     * Whether DH is being kept from drawing where the camera is right now. For code that measures
-     * what DH costs: a frame in here says nothing about it.
+     * Whether DH is hidden because of where the camera is (a band or a room), whatever the performance
+     * setting says. For code that measures what DH costs: a frame in such a place says nothing about it.
      */
-    public static boolean hidingNow() {
+    public static boolean hidingForPlace() {
         try {
-            return hideThisFrame();
+            return hiddenByPlace();
         } catch (Throwable t) {
             return false;
         }
@@ -99,6 +112,10 @@ public final class DistantHorizonsSuppression {
      * has loaded, and to "draw" when there is no camera yet.
      */
     private static boolean hideThisFrame() {
+        return performanceHidden || hiddenByPlace();
+    }
+
+    private static boolean hiddenByPlace() {
         if (!ClientDisplayConfig.isLoaded()) return false;
 
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();

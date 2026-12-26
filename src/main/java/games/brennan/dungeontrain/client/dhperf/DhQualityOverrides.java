@@ -9,6 +9,7 @@ import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfig;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfigValue;
 import com.seibel.distanthorizons.api.interfaces.config.client.IDhApiGraphicsConfig;
 import games.brennan.dungeontrain.client.DistantHorizonsGenerationOverride;
+import games.brennan.dungeontrain.client.DistantHorizonsSuppression;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -27,7 +28,11 @@ import java.util.Objects;
  * <p><b>What a change costs.</b> Detail, transparency and resolution each make DH throw away its
  * built distant terrain and build it again, two seconds after the change (DH's
  * {@code ReloadLodsConfigEventHandler}); several changed together cost one rebuild. Draw distance,
- * ambient occlusion, threads, drawing and building do not. So a step is always applied in one go.</p>
+ * ambient occlusion, threads and building do not. So a step is always applied in one go.</p>
+ *
+ * <p><b>Drawing is the exception to the overrides.</b> DH 3.3.3 copies an API override of its
+ * rendering switch into the player's settings file, so stopping drawing goes through
+ * {@link DistantHorizonsSuppression}, which skips DH's frames and saves nothing.</p>
  *
  * <p>The two lower quality levels are DH's own LOW and MINIMUM quality presets, with a shorter draw
  * distance. DT only overrides a setting no other mod holds, and only clears overrides it set.</p>
@@ -40,7 +45,7 @@ final class DhQualityOverrides {
     /** Draw distance, in chunks, at each quality level; index 0 is "leave it alone". */
     private static final int[] DRAW_DISTANCE_CHUNKS = {0, 128, 64};
 
-    private enum Key { DISTANCE, HORIZONTAL, VERTICAL, RESOLUTION, TRANSPARENCY, OCCLUSION, THREADS, RENDERING }
+    private enum Key { DISTANCE, HORIZONTAL, VERTICAL, RESOLUTION, TRANSPARENCY, OCCLUSION, THREADS }
 
     private static final EnumSet<Key> OWNED = EnumSet.noneOf(Key.class);
 
@@ -87,21 +92,6 @@ final class DhQualityOverrides {
         return !Objects.equals(value.getTrueValue(), value.getDefaultValue());
     }
 
-    /** Tell {@code onChange} whenever one of the covered settings is set, by anyone. Call once. */
-    static void listen(Runnable onChange) {
-        IDhApiConfig c = DhApi.Delayed.configs;
-        if (c == null) return;
-        IDhApiGraphicsConfig g = c.graphics();
-        g.chunkRenderDistance().addChangeListener(v -> onChange.run());
-        g.horizontalQuality().addChangeListener(v -> onChange.run());
-        g.verticalQuality().addChangeListener(v -> onChange.run());
-        g.maxHorizontalResolution().addChangeListener(v -> onChange.run());
-        g.transparency().addChangeListener(v -> onChange.run());
-        g.ambientOcclusion().enabled().addChangeListener(v -> onChange.run());
-        g.renderingEnabled().addChangeListener(v -> onChange.run());
-        c.worldGenerator().enableDistantWorldGeneration().addChangeListener(v -> onChange.run());
-    }
-
     /** Make DH match {@code state}. May throw whatever DH throws; the caller logs it. */
     static void apply(DhPerformanceLadder.State state) {
         IDhApiConfig c = DhApi.Delayed.configs;
@@ -119,7 +109,8 @@ final class DhQualityOverrides {
         want(Key.OCCLUSION, g.ambientOcclusion().enabled(), q == 0 ? null : Boolean.FALSE);
         IDhApiConfigValue<Integer> threads = c.multiThreading().threadCount();
         want(Key.THREADS, threads, q < 2 ? null : halved(threads));
-        want(Key.RENDERING, g.renderingEnabled(), state.drawing() ? null : Boolean.FALSE);
+        // Never DH's own rendering switch: DH writes an override of it into the player's file.
+        DistantHorizonsSuppression.setPerformanceHidden(!state.drawing());
 
         if (state.building()) {
             DistantHorizonsGenerationOverride.release(DistantHorizonsGenerationOverride.Reason.PERFORMANCE);
@@ -136,6 +127,7 @@ final class DhQualityOverrides {
     /** Forget what was overridden without touching DH, after DH failed. */
     static void abandon() {
         OWNED.clear();
+        DistantHorizonsSuppression.setPerformanceHidden(false);
     }
 
     /** {@code value}'s override becomes {@code target}; null hands the setting back. */

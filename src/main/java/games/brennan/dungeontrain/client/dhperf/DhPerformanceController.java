@@ -36,7 +36,7 @@ import org.slf4j.Logger;
  * Horizons from drawing or building.</p>
  *
  * <p><b>Customized settings win.</b> On AUTO, if the player's own Distant Horizons settings differ
- * from its defaults (when the world opens, or the moment they change one), the setting flips itself to
+ * from its defaults (when the world opens, or within a second of changing one), the setting flips itself to
  * ON and stays there: a player who tuned Distant Horizons has made their choice.</p>
  *
  * <p><b>Nothing persists in Distant Horizons.</b> Every change is an in-memory API override, cleared
@@ -60,11 +60,15 @@ public final class DhPerformanceController {
     private static final long SETTLE_NS = 10_000_000_000L;
     /** {@code Options#framerateLimit} at its top step means no limit. */
     private static final int UNLIMITED_FRAMERATE = 260;
+    /** How often AUTO re-reads the player's own Distant Horizons settings, in client ticks. */
+    private static final int CUSTOM_CHECK_TICKS = 20;
 
     /** Dev builds only: count this machine as weak ({@code -Ddungeontrain.dhperf.forceWeak=true}). */
     private static final String FORCE_WEAK_PROPERTY = "dungeontrain.dhperf.forceWeak";
     /** Dev builds only: report this median frame rate instead of the measured one. */
     private static final String FORCE_FPS_PROPERTY = "dungeontrain.dhperf.forceFps";
+    /** Dev builds only: report this average server tick, in milliseconds, instead of the measured one. */
+    private static final String FORCE_TICK_MS_PROPERTY = "dungeontrain.dhperf.forceTickMs";
     /** Dev builds only: the window length in seconds. */
     private static final String WINDOW_SECONDS_PROPERTY = "dungeontrain.dhperf.windowSeconds";
 
@@ -72,14 +76,14 @@ public final class DhPerformanceController {
 
     /** Whether this world's starting state has been applied. */
     private static boolean started;
-    private static boolean listening;
     /** Set after the first Distant Horizons failure: stop for the rest of the session. */
     private static boolean broken;
     private static DhPerformanceMode appliedMode;
     private static DhPerformanceLadder.State state = DhPerformanceLadder.State.UNTOUCHED;
     private static String why = "";
-    /** A covered Distant Horizons setting was set; re-check for customization next tick. */
-    private static volatile boolean settingsTouched;
+    private static int ticksSinceCustomCheck;
+    /** The chat line is owed and waits for the player to be looking at the world. */
+    private static boolean tellPending;
     private static long lastFrameNs;
     /** No frames are sampled before this time. */
     private static long sampleFromNs;
@@ -114,6 +118,7 @@ public final class DhPerformanceController {
     private static void leaveWorld() {
         if (!started) return;
         started = false;
+        tellPending = false;
         appliedMode = null;
         lastFrameNs = 0;
         sampler.reset();
@@ -133,10 +138,6 @@ public final class DhPerformanceController {
 
     private static void tick(Minecraft mc) {
         if (!DhQualityOverrides.ready()) return;
-        if (!listening) {
-            listening = true;
-            DhQualityOverrides.listen(() -> settingsTouched = true);
-        }
         DhPerformanceMode mode = ClientDisplayConfig.getDistantHorizonsPerformance();
         if (!started || mode != appliedMode) {
             start(mc, mode);
@@ -144,23 +145,24 @@ public final class DhPerformanceController {
         }
         if (mode != DhPerformanceMode.AUTO) return;
 
-        if (settingsTouched) {
-            settingsTouched = false;
+        tellWhenSeen(mc);
+        // Asked once a second, not through DH's change listeners: those did not fire when DH's own
+        // value was set while a world was open (seen in a real client on DH 3.3.3).
+        if (++ticksSinceCustomCheck >= CUSTOM_CHECK_TICKS) {
+            ticksSinceCustomCheck = 0;
             if (handOverIfCustomized()) return;
         }
         IntegratedServer server = mc.getSingleplayerServer();
         if (server != null && !mc.isPaused()) {
-            sampler.tick(server.getAverageTickTimeNanos() / 1_000_000.0);
+            Double forcedTick = DungeonTrain.isDevBuild() ? forced(FORCE_TICK_MS_PROPERTY) : null;
+            sampler.tick(forcedTick != null ? forcedTick : server.getAverageTickTimeNanos() / 1_000_000.0);
         }
         if (!sampler.ready()) return;
 
         DhPerformanceLadder.Sample sample = sampler.drain(fpsCap(mc));
-        if (DungeonTrain.isDevBuild()) {
-            String forced = System.getProperty(FORCE_FPS_PROPERTY);
-            if (forced != null) {
-                sample = new DhPerformanceLadder.Sample(Double.parseDouble(forced), sample.fpsCap(),
-                    sample.avgTickMs(), sample.slowTickWindows());
-            }
+        Double forcedFps = DungeonTrain.isDevBuild() ? forced(FORCE_FPS_PROPERTY) : null;
+        if (forcedFps != null) {
+            sample = new DhPerformanceLadder.Sample(forcedFps, sample.fpsCap(), sample.avgTickMs(), sample.slowTickWindows());
         }
         DhPerformanceLadder.State next = DhPerformanceLadder.next(state, sample);
         LOGGER.info("[DungeonTrain] Distant Horizons performance window: {} fps median (cap {}), tick {} ms, step {} -> {}",
@@ -177,8 +179,9 @@ public final class DhPerformanceController {
     /** Apply the starting state for {@code mode} in this world. */
     private static void start(Minecraft mc, DhPerformanceMode mode) {
         started = true;
+        tellPending = false;
         appliedMode = mode;
-        settingsTouched = false;
+        ticksSinceCustomCheck = 0;
         sampler.reset();
         sampleFromNs = System.nanoTime() + WARM_UP_NS;
         switch (mode) {
@@ -227,11 +230,21 @@ public final class DhPerformanceController {
         }
     }
 
-    /** The one chat line, the first time Distant Horizons is lowered on this machine. */
+    /**
+     * The one chat line, the first time Distant Horizons is lowered on this machine. Only asked for
+     * here: a weak machine is lowered while the loading screen is still up, where a chat line would
+     * fade unread, so {@link #tellWhenSeen} says it once the player is looking at the world.
+     */
     private static void tellOnce(Minecraft mc) {
-        if (alreadyTold()) return;
+        if (!alreadyTold()) tellPending = true;
+    }
+
+    private static void tellWhenSeen(Minecraft mc) {
+        if (!tellPending || mc.player == null || mc.screen != null) return;
+        if (CinematicCameraController.isActive() || CinematicPreloadGate.isActive()) return;
+        tellPending = false;
+        if (alreadyTold() || !state.lowered()) return;
         save(true);
-        if (mc.player == null) return;
         MutableComponent leave = Component.translatable("chat.dungeontrain.dh_performance.leave_alone")
             .withStyle(s -> s.withColor(ChatFormatting.AQUA).withUnderlined(true)
                 .withClickEvent(ChatClick.event(CLICK_ACTION, CLICK_LEAVE_ALONE)));
@@ -265,11 +278,14 @@ public final class DhPerformanceController {
 
     /** Whether this frame says something about what Distant Horizons costs. */
     private static boolean realPlay(Minecraft mc) {
-        if (mc.level == null || mc.isPaused() || mc.screen != null || !mc.isWindowActive()) return false;
+        if (mc.level == null || mc.isPaused() || mc.screen != null) return false;
+        // An unattended test window is never focused; a forced frame rate stands in for that too.
+        boolean unattendedTest = DungeonTrain.isDevBuild() && forced(FORCE_FPS_PROPERTY) != null;
+        if (!mc.isWindowActive() && !unattendedTest) return false;
         if (CinematicCameraController.isActive() || CinematicPreloadGate.isActive()) return false;
         // Where Distant Horizons is hidden it is not what a slow frame is paying for; once drawing is
         // off there is nothing left to lower either.
-        return !state.drawing() || !DistantHorizonsSuppression.hidingNow();
+        return !state.drawing() || !DistantHorizonsSuppression.hidingForPlace();
     }
 
     /** The most frames this client can show in a second; 0 when nothing caps it. */
@@ -318,6 +334,17 @@ public final class DhPerformanceController {
         String dh = ModList.get().getModContainerById("distanthorizons")
             .map(c -> c.getModInfo().getVersion().toString()).orElse("?");
         return (renderer() + "@" + dh).replace('|', '/');
+    }
+
+    /** A dev seam's number, or null when it is unset or not a number. */
+    private static Double forced(String property) {
+        String text = System.getProperty(property);
+        if (text == null) return null;
+        try {
+            return Double.parseDouble(text.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static String oneDecimal(double v) {
