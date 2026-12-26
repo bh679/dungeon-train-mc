@@ -3103,7 +3103,6 @@
   "gui.dungeontrain.dungeon_chest.help": "Guarda objetos para la próxima partida",
   "block.dungeontrain.engine_star": "Estrella de la Locomotora",
   "block.dungeontrain.mailbox": "Buzón",
-  "chat.dungeontrain.mailbox.arrived": "Te ha llegado algo más adelante.",
   "chat.dungeontrain.mailbox.not_yours": "Este buzón es de %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Combustible para %s mundo más",
   "gui.dungeontrain.engine_block.worlds.other": "Combustible para %s mundos más",
