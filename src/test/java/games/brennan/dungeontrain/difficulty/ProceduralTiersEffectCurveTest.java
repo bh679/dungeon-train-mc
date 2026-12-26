@@ -53,7 +53,7 @@ final class ProceduralTiersEffectCurveTest {
         int[] climb = switch (id) {
             case "speed" -> new int[] {550, 200};
             case "strength", "regeneration", "haste" -> new int[] {450, 300};
-            case "jump_boost", "absorption" -> new int[] {200, 150};
+            case "absorption" -> new int[] {200, 150};
             default -> null;
         };
         if (climb == null || level < climb[0]) return 0;
@@ -69,7 +69,8 @@ final class ProceduralTiersEffectCurveTest {
                 String id = spec.id().getPath();
                 String at = id + " at level " + level;
                 Expected e = EFFECTS.get(id);
-                double miss = (1.0 - e.chance()) * Math.pow(0.5, Math.max(0, level - 100) / 150.0);
+                double halvings = id.equals("jump_boost") ? 0 : Math.max(0, level - 100) / 150.0;
+                double miss = (1.0 - e.chance()) * Math.pow(0.5, halvings);
                 double ramp = Math.min(1.0, (double) (level - e.start()) / e.ramp());
                 assertEquals(expectedCap(id, e, level), spec.amplifier(), at);
                 assertEquals(expectedMin(id, spec.amplifier(), level), spec.minAmplifier(), at);
@@ -106,8 +107,17 @@ final class ProceduralTiersEffectCurveTest {
         assertEquals(miss, 1.0 - spec("speed", level).chance(), EPS);
     }
 
+    @Test
+    @DisplayName("Jump Boost stays a random roll: 60% of mobs, any level from I up to its cap")
+    void jumpBoostNeverGuaranteed() {
+        for (int level = 100; level <= MAX_LEVEL; level++) {
+            assertEquals(0.60, spec("jump_boost", level).chance(), EPS, "level " + level);
+            assertEquals(0, spec("jump_boost", level).minAmplifier(), "level " + level);
+        }
+    }
+
     @ParameterizedTest(name = "level {0}: minimums add up to {1}")
-    @CsvSource({"100, 8", "200, 11", "250, 11", "350, 13", "450, 16", "650, 21", "1000, 30"})
+    @CsvSource({"100, 8", "200, 10", "250, 10", "350, 11", "450, 14", "650, 17", "1000, 24"})
     @DisplayName("the total of every effect's lowest level climbs slowly")
     void totalMinimumClimbs(int level, int total) {
         assertEquals(total, ProceduralTiers.effectsFor(level).stream().mapToInt(s -> s.minAmplifier() + 1).sum());

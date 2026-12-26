@@ -95,7 +95,8 @@ public final class ProceduralTiers {
 
     /**
      * Up to this level each effect's chance tops out at its own {@code maxChance}. Past it, the chance
-     * of missing the effect halves every {@link #MISS_HALVES_EVERY_LEVELS} and never reaches 0.
+     * of missing the effect halves every {@link #MISS_HALVES_EVERY_LEVELS} and never reaches 0. Jump
+     * Boost is left out: it stays a roll of the dice at every level.
      */
     static final int MISS_SHRINK_FROM_LEVEL = 100;
 
@@ -116,13 +117,13 @@ public final class ProceduralTiers {
      * {@code everyLevels}. It climbs far slower than the cap, so weak rolls stay possible.
      */
     enum Minimum {
-        /** Resistance: almost every deep mob has it, so a climbing minimum would block far too much damage. */
+        /** Always level I. Resistance needs this: a climbing minimum would block far too much damage. */
         NONE(TOP, 1),
         /** Speed: the slowest, so slow mobs still turn up deep down. */
         SPEED(550, 200),
         /** Strength, Regeneration and Haste. */
         STANDARD(450, 300),
-        /** Jump Boost and Absorption. */
+        /** Absorption. */
         FAST(200, 150);
 
         private final int startLevel;
@@ -161,15 +162,16 @@ public final class ProceduralTiers {
      * between amplifier-cap increments (or {@link #TOP} to lock at amp 0).
      * {@code chanceRampLevels} = how many levels to climb from 0 to the
      * {@link #topChance}, which is {@code maxChance} until the miss chance
-     * starts to shrink. {@code minimum} = how its lowest amplifier climbs.
+     * starts to shrink; {@code missShrinks} false keeps {@code maxChance} for good.
+     * {@code minimum} = how its lowest amplifier climbs.
      * {@code slowAmpFrom} / {@code slowAmpEvery} = the level
      * past which the cap climbs at a slower pace ({@link #TOP} = never).
      */
     private record EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
-                               Minimum minimum, int slowAmpFrom, int slowAmpEvery) {
+                               Minimum minimum, boolean missShrinks, int slowAmpFrom, int slowAmpEvery) {
         EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
                     Minimum minimum) {
-            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, minimum, TOP, TOP);
+            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, minimum, true, TOP, TOP);
         }
         int minAmplifier(int level) {
             return minimum.amplifier(level, amplifier(level));
@@ -185,7 +187,7 @@ public final class ProceduralTiers {
             return Math.min(1.0, progress) * topChance(level);
         }
         private double topChance(int level) {
-            if (level <= MISS_SHRINK_FROM_LEVEL) return maxChance;
+            if (!missShrinks || level <= MISS_SHRINK_FROM_LEVEL) return maxChance;
             double halvings = (double) (level - MISS_SHRINK_FROM_LEVEL) / MISS_HALVES_EVERY_LEVELS;
             return 1.0 - (1.0 - maxChance) * Math.pow(0.5, halvings);
         }
@@ -200,11 +202,11 @@ public final class ProceduralTiers {
     private static final List<EffectCurve> EFFECTS = List.of(
         new EffectCurve("minecraft:speed",           15, AMP_EVERY_LEVELS, 15, 0.80, Minimum.SPEED),
         new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90, Minimum.STANDARD),
-        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Minimum.NONE,
+        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Minimum.NONE, true,
             RESISTANCE_SLOWS_AT_LEVEL, RESISTANCE_SLOW_AMP_EVERY_LEVELS),
         new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70, Minimum.NONE),
         new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Minimum.STANDARD),
-        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Minimum.FAST),
+        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Minimum.NONE, false, TOP, TOP),
         new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Minimum.FAST),
         new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50, Minimum.NONE),
         new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60, Minimum.STANDARD)
