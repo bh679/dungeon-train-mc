@@ -53500,6 +53500,203 @@
       "released": true,
       "released_in": "v0.2858.0",
       "released_at": "2026-12-26T06:44:40Z"
+    },
+    {
+      "id": "brewmaster-luck-potions",
+      "version": "0.2867.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "balance"
+      ],
+      "title": "Brewmaster and luck potions",
+      "summary": "Brewmaster leaves luck potions at their own level. Every other potion you brew still comes out stronger.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "chest-sense-start-6",
+      "version": "0.2868.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Chest Sense reaches further",
+      "summary": "Chest Sense now reaches 6 blocks from your first point, and still grows by 1 block with every point after that.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "loading-speed-hover",
+      "version": "0.2861.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Change text speed while loading",
+      "summary": "Move your mouse over the story or update on the loading screen to speed it up or slow it down. Click plus or minus, or scroll.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "perks-icon-top-four",
+      "version": "0.2864.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Perks icon shows your top perks",
+      "summary": "The Perks effect icon is now made of the four perks you've put the most points into, instead of a cosmic apple.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "playermob-random-durability",
+      "version": "0.2866.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "loot",
+        "balance"
+      ],
+      "title": "PlayerMob gear has random durability",
+      "summary": "The weapons, tools and armour PlayerMobs carry now come with random durability, from nearly broken to brand new. Echoes still carry their player's own gear.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "sable-mount-fix-mod",
+      "version": "0.2860.0",
+      "type": "refactor",
+      "tags": [
+        "compatibility",
+        "mobs",
+        "internal"
+      ],
+      "title": "Mount riding fix is its own mod",
+      "summary": "Riding saddled animals on the train now comes from Sable Mount Fix, a small mod of ours built into Dungeon Train, so players of other mods that use Sable can have it too.",
+      "highlights": [],
+      "pr": 3787,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "stacking-perks-five-per-rank",
+      "version": "0.2865.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Stacking perks stack higher",
+      "summary": "Stack Stew, Stack Potions and Stackable Book and Quill now go up by 5 per rank: 5, 10, 15 and so on, up to 50 at rank 10.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "tribute-room-edge-red",
+      "version": "0.2869.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room edge",
+      "summary": "The borders of your tribute room turn red when you build past its edge, where nothing is saved.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "tribute-room-save-fix-mode-change",
+      "version": "0.2862.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room save fix",
+      "summary": "Your tribute room is kept in more situations.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "tribute-vault-tweak",
+      "version": "0.2859.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Tribute Vault tweak",
+      "summary": "Tribute Vaults on the train hand out their rewards a little differently.",
+      "highlights": [],
+      "pr": 3786,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2869.0",
+      "released_at": "2026-12-26T10:01:07Z"
+    },
+    {
+      "id": "bonus-blocks-new-kinds",
+      "version": "0.2870.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "Bonus Blocks brings new blocks",
+      "summary": "The Bonus Blocks chest now holds building blocks the drifting carriage doesn't have yet. The further you've travelled, the wider the mix.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2871.0",
+      "released_at": "2026-12-26T10:29:51Z"
+    },
+    {
+      "id": "debuff-aura-ranged",
+      "version": "0.2871.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Debuff Aura weakens ranged attacks",
+      "summary": "Mobs weakened by your Debuff Aura now do less damage with arrows, fireballs and other ranged attacks, just as they do up close.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2871.0",
+      "released_at": "2026-12-26T10:29:51Z"
     }
   ]
 }
