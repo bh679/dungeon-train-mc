@@ -483,6 +483,7 @@ public final class SharedCarriageEvents {
                     // The fingerprint of what this upload actually carries — recorded only once the POST
                     // lands, so a failed upload is re-tried rather than mistaken for "the relay already
                     // has these entities".
+                    inst.mobPlaced().stripFrom(cap.tag(), inst.shipyardOrigin);
                     return blobOf(ship, inst, cap);
                 } catch (Throwable tErr) {
                     LOGGER.debug("[DungeonTrain] shared-carriage delta capture failed for pIdx={}: {}", inst.pIdx, tErr.toString());
@@ -498,6 +499,7 @@ public final class SharedCarriageEvents {
             CarriageBlockSnapshot.Captured cap =
                     CarriageBlockSnapshot.capture(ship, inst.level, inst.shipyardOrigin, inst.dims,
                             DungeonTrainConfig.getSharedCarriageMaxEntities());
+            inst.mobPlaced().stripFrom(cap.tag(), inst.shipyardOrigin);
             return blobOf(ship, inst, cap);
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] shared-carriage full capture failed for pIdx={}: {}", inst.pIdx, t.toString());

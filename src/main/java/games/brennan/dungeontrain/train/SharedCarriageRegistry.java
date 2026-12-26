@@ -270,6 +270,11 @@ public final class SharedCarriageRegistry {
          */
         private final Set<BlockPos> heldMobBreaks = ConcurrentHashMap.newKeySet();
 
+        /** Cells a mob built in, in shipyard space; left out of every upload. */
+        private final MobPlacedCells mobPlaced = new MobPlacedCells();
+
+        public MobPlacedCells mobPlaced() { return mobPlaced; }
+
         /** Hold a mob-broken cell back from upload until a real edit lands (no-op once culled). */
         public void holdMobBreak(BlockPos pos) { if (!culled) heldMobBreaks.add(pos.immutable()); }
 

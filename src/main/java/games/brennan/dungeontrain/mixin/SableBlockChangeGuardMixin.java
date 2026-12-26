@@ -119,6 +119,15 @@ public abstract class SableBlockChangeGuardMixin {
         if (games.brennan.dungeontrain.trainperks.builder.BonusBlocksContext.skipsUpload(subLevelId, x, y, z)) return;
         SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.resolve(subLevelId, x, y, z);
         if (inst == null || inst.isCulled()) return;
+        // A block a mob builds with never becomes part of the build: every upload reads its cell as empty.
+        if (MobBreakContext.isPlacing()) {
+            if (newState.isAir()) inst.mobPlaced().remove(new BlockPos(x, y, z));
+            else inst.mobPlaced().add(new BlockPos(x, y, z));
+            return;
+        }
+        // Clearing one away puts the build back as it was: nothing to upload.
+        if (oldState.getBlock() != newState.getBlock() && inst.mobPlaced().remove(new BlockPos(x, y, z))
+                && newState.isAir()) return;
         // Not every block change is a BUILD change — flipping a transient property (a plate powering, a
         // door swinging) leaves the build untouched, and so does breaking a loot container on a carriage
         // not yet on the relay. On one already there, that break must drain the relay copy.

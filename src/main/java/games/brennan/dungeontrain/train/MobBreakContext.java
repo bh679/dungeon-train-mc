@@ -16,6 +16,23 @@ public final class MobBreakContext {
         return ACTIVE.get();
     }
 
+    private static final ThreadLocal<Boolean> PLACING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** Whether the block change being handled right now is a mob placing a block ({@code combat.MobBuildGoal}). */
+    public static boolean isPlacing() {
+        return PLACING.get();
+    }
+
+    /** Run {@code placeAction} as a mob placing a block; returns what it returns. */
+    public static boolean runPlacing(java.util.function.BooleanSupplier placeAction) {
+        PLACING.set(Boolean.TRUE);
+        try {
+            return placeAction.getAsBoolean();
+        } finally {
+            PLACING.set(Boolean.FALSE);
+        }
+    }
+
     /** Run {@code breakAction} as a mob's dig; returns what it returns. */
     public static boolean run(java.util.function.BooleanSupplier breakAction) {
         ACTIVE.set(Boolean.TRUE);

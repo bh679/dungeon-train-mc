@@ -141,6 +141,11 @@ public final class SharedRoomRegistry {
                 && authorUuid.equals(playerId.toString().replace("-", ""));
         }
 
+        /** Cells a mob built in, as room-local offsets; left out of every upload. */
+        private final MobPlacedCells mobPlaced = new MobPlacedCells();
+
+        public MobPlacedCells mobPlaced() { return mobPlaced; }
+
         public void markBlockEdited() { this.blockEditedThisSession = true; }
         public boolean isBlockEditedThisSession() { return blockEditedThisSession; }
 

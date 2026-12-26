@@ -258,7 +258,7 @@ public final class MobDigGoal extends Goal {
             approaching = false;
             return true;
         }
-        if (hasWalkablePath(target)) {
+        if (hasWalkablePath(mob, target)) {
             // A mob that has not moved at all all window is wedged, not fighting.
             boolean wedged = mob.position().distanceTo(windowStart) < WEDGED_DISTANCE;
             if (wedged) failedApproaches++;
@@ -445,11 +445,11 @@ public final class MobDigGoal extends Goal {
     }
 
     /**
-     * Whether the navigator can find a walkable path all the way to {@code target}: one that reaches it,
+     * Whether {@code mob}'s navigator can find a walkable path all the way to {@code target}: one that reaches it,
      * or ends in its column within a block of its feet (a carriage deck reads a hair off the block grid).
      * A live path the navigator already holds answers yes with no search ({@link DigRecheck#heldPathWalkable}).
      */
-    private boolean hasWalkablePath(LivingEntity target) {
+    static boolean hasWalkablePath(Mob mob, LivingEntity target) {
         BlockPos at = target.blockPosition();
         Path held = mob.getNavigation().getPath();
         if (held != null) {
