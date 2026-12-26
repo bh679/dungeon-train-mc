@@ -22,7 +22,7 @@ import java.util.List;
  *
  * <p>Above level 50 the gear pools stay pinned to netherite. Additional
  * potion effects layer in at progressively higher levels, and the effect
- * amplifier cap ticks up every 25 levels — keeping post-cap progression
+ * amplifier cap ticks up every 25 levels (28 past level 100) — keeping post-cap progression
  * meaningful well beyond level 100. Each mob rolls its amplifier between a slowly
  * climbing {@link Minimum} and that cap, so a deep mob can still be slow or weak
  * in any one buff. How often a mob gets each buff at all climbs too
@@ -120,11 +120,11 @@ public final class ProceduralTiers {
         /** Always level I. Resistance needs this: a climbing minimum would block far too much damage. */
         NONE(TOP, 1),
         /** Speed: the slowest, so slow mobs still turn up deep down. */
-        SPEED(550, 200),
+        SPEED(450, 150),
         /** Strength, Regeneration and Haste. */
-        STANDARD(450, 300),
+        STANDARD(350, 150),
         /** Absorption. */
-        FAST(200, 150);
+        FAST(200, 100);
 
         private final int startLevel;
         private final int everyLevels;
@@ -141,8 +141,13 @@ public final class ProceduralTiers {
         }
     }
 
-    /** Levels between amplifier-cap increments for the levelled buffs. */
+    /** Levels between amplifier-cap increments for the levelled buffs, up to {@link #AMP_SLOWS_AT_LEVEL}. */
     private static final int AMP_EVERY_LEVELS = 25;
+
+    /** Past this level the levelled buffs' caps climb every {@link #SLOW_AMP_EVERY_LEVELS} instead. */
+    static final int AMP_SLOWS_AT_LEVEL = 100;
+
+    static final int SLOW_AMP_EVERY_LEVELS = 28;
 
     /**
      * Haste only matters on mobs that dig, so it holds off until well after the first
@@ -150,7 +155,7 @@ public final class ProceduralTiers {
      */
     static final int HASTE_START_LEVEL = 120;
 
-    /** Haste's amplifier climbs at 1/10 the rate of the other buffs. */
+    /** Haste's amplifier climbs at 1/10 the early rate of the other buffs, and never slows further. */
     static final int HASTE_AMP_EVERY_LEVELS = AMP_EVERY_LEVELS * 10;
 
     /** Golden gear stays at a constant low weight at every level — flavor sprinkle. */
@@ -171,7 +176,16 @@ public final class ProceduralTiers {
                                Minimum minimum, boolean missShrinks, int slowAmpFrom, int slowAmpEvery) {
         EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
                     Minimum minimum) {
-            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, minimum, true, TOP, TOP);
+            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, minimum, true);
+        }
+        EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
+                    Minimum minimum, boolean missShrinks) {
+            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, minimum, missShrinks,
+                ampEveryLevels == AMP_EVERY_LEVELS ? lastFastStep(startLevel) : TOP, SLOW_AMP_EVERY_LEVELS);
+        }
+        /** The effect's last cap increment by {@link #AMP_SLOWS_AT_LEVEL}, so the slower pace carries on from it. */
+        private static int lastFastStep(int startLevel) {
+            return AMP_SLOWS_AT_LEVEL - (AMP_SLOWS_AT_LEVEL - startLevel) % AMP_EVERY_LEVELS;
         }
         int minAmplifier(int level) {
             return minimum.amplifier(level, amplifier(level));
@@ -206,7 +220,7 @@ public final class ProceduralTiers {
             RESISTANCE_SLOWS_AT_LEVEL, RESISTANCE_SLOW_AMP_EVERY_LEVELS),
         new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70, Minimum.NONE),
         new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Minimum.STANDARD),
-        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Minimum.NONE, false, TOP, TOP),
+        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Minimum.NONE, false),
         new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Minimum.FAST),
         new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50, Minimum.NONE),
         new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60, Minimum.STANDARD)

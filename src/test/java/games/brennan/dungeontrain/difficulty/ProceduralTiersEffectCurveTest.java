@@ -45,15 +45,17 @@ final class ProceduralTiersEffectCurveTest {
     private static int expectedCap(String id, Expected e, int level) {
         if (e.capEvery() == 0) return 0;
         if (id.equals("resistance") && level > 250) return 8 + (level - 250) / 100;
-        return (level - e.start()) / e.capEvery();
+        if (level <= 100 || e.capEvery() != 25 || id.equals("resistance")) return (level - e.start()) / e.capEvery();
+        int stepsBy100 = (100 - e.start()) / 25;
+        return stepsBy100 + (level - e.start() - 25 * stepsBy100) / 28;
     }
 
     /** Lowest amplifier: level II at {@code from}, then one more every {@code every} levels, within the cap. */
     private static int expectedMin(String id, int cap, int level) {
         int[] climb = switch (id) {
-            case "speed" -> new int[] {550, 200};
-            case "strength", "regeneration", "haste" -> new int[] {450, 300};
-            case "absorption" -> new int[] {200, 150};
+            case "speed" -> new int[] {450, 150};
+            case "strength", "regeneration", "haste" -> new int[] {350, 150};
+            case "absorption" -> new int[] {200, 100};
             default -> null;
         };
         if (climb == null || level < climb[0]) return 0;
@@ -117,7 +119,7 @@ final class ProceduralTiersEffectCurveTest {
     }
 
     @ParameterizedTest(name = "level {0}: minimums add up to {1}")
-    @CsvSource({"100, 8", "200, 10", "250, 10", "350, 11", "450, 14", "650, 17", "1000, 24"})
+    @CsvSource({"100, 8", "200, 10", "250, 10", "350, 13", "450, 16", "650, 24", "1000, 35"})
     @DisplayName("the total of every effect's lowest level climbs slowly")
     void totalMinimumClimbs(int level, int total) {
         assertEquals(total, ProceduralTiers.effectsFor(level).stream().mapToInt(s -> s.minAmplifier() + 1).sum());
@@ -130,6 +132,13 @@ final class ProceduralTiersEffectCurveTest {
             int slowEnough = (level - 250) / 100;
             assertTrue(spec("speed", level).minAmplifier() + 1 <= slowEnough, "level " + level);
         }
+    }
+
+    @ParameterizedTest(name = "level {0}: Speed amplifier {1}")
+    @CsvSource({"89, 2", "90, 3", "100, 3", "117, 3", "118, 4", "145, 4", "146, 5", "650, 23", "1000, 35"})
+    @DisplayName("a cap slows to +1 per 28 levels past 100, with no jump")
+    void capSlows(int level, int amplifier) {
+        assertEquals(amplifier, spec("speed", level).amplifier());
     }
 
     @ParameterizedTest(name = "level {0}: Resistance amplifier {1}")
