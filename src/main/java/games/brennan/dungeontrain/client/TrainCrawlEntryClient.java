@@ -60,7 +60,7 @@ public final class TrainCrawlEntryClient {
         // Being thrown at a hole is not choosing to go under it: only a press after this counts.
         sprintBeganTick = -1;
         if (active && !underBlock()) setActive(false);
-        SubLevelPoseFit.setLocalKnocked(true);
+        SubLevelPoseFit.setLocalStaysUp(true);
     }
 
     @SubscribeEvent
@@ -79,7 +79,7 @@ public final class TrainCrawlEntryClient {
             return;
         }
         tick++;
-        SubLevelPoseFit.setLocalKnocked(RecentKnock.counts(tick, knockTick));
+        SubLevelPoseFit.setLocalStaysUp(!player.input.hasForwardImpulse() || RecentKnock.counts(tick, knockTick));
         try {
             step(player);
         } catch (RuntimeException e) {
@@ -168,7 +168,7 @@ public final class TrainCrawlEntryClient {
         sprintBeganTick = -1;
         sprintBeganOffset = null;
         knockTick = RecentKnock.NEVER;
-        SubLevelPoseFit.setLocalKnocked(false);
+        SubLevelPoseFit.setLocalStaysUp(false);
     }
 
     private static void setActive(boolean value) {
