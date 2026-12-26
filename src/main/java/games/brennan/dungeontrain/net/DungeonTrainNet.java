@@ -164,6 +164,7 @@ public final class DungeonTrainNet {
         // A World Border room's walls, as a box: the client draws the border on them and decides
         // red or blue from the player each frame. See client/PortalRoomBorderRenderer.
         registrar.playToClient(PortalRoomBorderPacket.TYPE, PortalRoomBorderPacket.STREAM_CODEC, PortalRoomBorderPacket::handle);
+        registrar.playToClient(PortalRoomBorderAlertPacket.TYPE, PortalRoomBorderAlertPacket.STREAM_CODEC, PortalRoomBorderAlertPacket::handle);
         // …and the same region trick again for the lightmap: a room whose template asked to be lit as
         // though it stood outdoors is named to the client as a box, and the client lifts its own
         // lightmap inside it. See client/ClientPortalRoomSky.

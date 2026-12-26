@@ -1,0 +1,15 @@
+{
+  "id": "tribute-room-edge-red",
+  "version": "0.2869.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Tribute room edge",
+  "summary": "The borders of your tribute room turn red when you build past its edge, where nothing is saved.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
