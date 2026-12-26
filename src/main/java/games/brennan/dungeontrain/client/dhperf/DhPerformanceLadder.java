@@ -20,6 +20,9 @@ package games.brennan.dungeontrain.client.dhperf;
  * <p><b>Climbing back.</b> Only quality climbs, one level per comfortable window, and never back to a
  * level a measurement already failed ({@link State#failedQuality()}). That keeps a machine from
  * swinging between two levels, each swing costing a rebuild of Distant Horizons' distant terrain.
+ * A climb is a trial ({@link State#trial()}): the next window must be comfortable too, or the machine
+ * goes back down and the tried level counts as failed. So a machine only keeps a raise it runs at the
+ * high bar, and never settles on a higher level at a middling frame rate.
  * Building and drawing are only ever switched off by a measurement, so they stay off until the player
  * picks Auto again, which starts fresh.</p>
  *
@@ -52,8 +55,10 @@ public final class DhPerformanceLadder {
      * @param drawing       whether it may draw
      * @param failedQuality the highest-quality level a measurement found too slow (so climbing stops
      *                      one above it), or -1 when none has failed
+     * @param trial         whether this quality was just climbed to and the next window decides if it
+     *                      is kept
      */
-    public record State(int quality, boolean building, boolean drawing, int failedQuality) {
+    public record State(int quality, boolean building, boolean drawing, int failedQuality, boolean trial) {
 
         public static final State UNTOUCHED = new State(0, true, true, -1);
         /** Where a machine the hardware guess calls weak starts. */
@@ -64,6 +69,11 @@ public final class DhPerformanceLadder {
         public State {
             quality = Math.max(0, Math.min(MAX_QUALITY_LEVEL, quality));
             failedQuality = Math.max(-1, Math.min(MAX_QUALITY_LEVEL, failedQuality));
+        }
+
+        /** A settled state: not on trial. */
+        public State(int quality, boolean building, boolean drawing, int failedQuality) {
+            this(quality, building, drawing, failedQuality, false);
         }
 
         /** The step the player reads: 0 untouched, 4 nothing drawn. */
@@ -77,19 +87,21 @@ public final class DhPerformanceLadder {
             return step() > 0;
         }
 
-        /** {@code quality,building,drawing,failedQuality}, for the settings file. */
+        /** {@code quality,building,drawing,failedQuality,trial}, for the settings file. */
         public String encode() {
-            return quality + "," + (building ? 1 : 0) + "," + (drawing ? 1 : 0) + "," + failedQuality;
+            return quality + "," + (building ? 1 : 0) + "," + (drawing ? 1 : 0) + "," + failedQuality
+                + "," + (trial ? 1 : 0);
         }
 
         /** Reads {@link #encode()}; null when the text is not one. */
         public static State decode(String text) {
             if (text == null) return null;
             String[] parts = text.trim().split(",");
-            if (parts.length != 4) return null;
+            // Four parts is the text saved before trials existed: a settled state.
+            if (parts.length != 4 && parts.length != 5) return null;
             try {
                 return new State(Integer.parseInt(parts[0]), !"0".equals(parts[1]), !"0".equals(parts[2]),
-                    Integer.parseInt(parts[3]));
+                    Integer.parseInt(parts[3]), parts.length == 5 && "1".equals(parts[4]));
             } catch (NumberFormatException e) {
                 return null;
             }
@@ -151,11 +163,18 @@ public final class DhPerformanceLadder {
             }
             return now.building() ? new State(now.quality(), false, now.drawing(), now.failedQuality()) : now;
         }
-        boolean serverComfortable = !slowTick(sample.avgTickMs());
-        if (highFps(sample) && serverComfortable && now.drawing() && now.building()
-                && now.quality() - 1 > now.failedQuality()) {
-            return new State(now.quality() - 1, true, true, now.failedQuality());
+        boolean comfortable = highFps(sample) && !slowTick(sample.avgTickMs());
+        if (now.trial() && !comfortable) {
+            // The raise did not hold the high bar: back down, and never try that level again.
+            return new State(now.quality() + 1, now.building(), now.drawing(),
+                Math.max(now.failedQuality(), now.quality()));
         }
-        return now;
+        if (comfortable && now.drawing() && now.building() && now.quality() - 1 > now.failedQuality()) {
+            return new State(now.quality() - 1, true, true, now.failedQuality(), true);
+        }
+        // A trial that held with nowhere higher to go is kept.
+        return now.trial()
+            ? new State(now.quality(), now.building(), now.drawing(), now.failedQuality())
+            : now;
     }
 }

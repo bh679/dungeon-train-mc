@@ -22,7 +22,7 @@ public final class DhPerformanceStatus {
 
     /** {@code AUTO, step 2 of 4 (hardware guess: INTEGRATED_GRAPHICS)}. */
     static String format(DhPerformanceMode mode, DhPerformanceLadder.State state, String why) {
-        String base = mode + ", step " + state.step() + " of 4";
+        String base = mode + ", step " + state.step() + " of 4" + (state.trial() ? ", trying a raise" : "");
         return why == null || why.isEmpty() ? base : base + " (" + why + ")";
     }
 }

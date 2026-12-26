@@ -58,9 +58,36 @@ class DhPerformanceLadderTest {
     void climbsOneStepAtATimeWhenThereIsRoom() {
         State s = DhPerformanceLadder.next(State.WEAK_START, fps(90));
         assertEquals(1, s.step());
+        assertTrue(s.trial(), "a climb is a trial");
         s = DhPerformanceLadder.next(s, fps(90));
         assertEquals(0, s.step());
+        assertTrue(s.trial());
+        s = DhPerformanceLadder.next(s, fps(90));
+        assertEquals(new State(0, true, true, -1), s, "the raise held, so it is kept and settled");
         assertEquals(s, DhPerformanceLadder.next(s, fps(90)));
+    }
+
+    @Test
+    void aRaiseThatDoesNotHoldTheHighBarIsUndoneForGood() {
+        State s = DhPerformanceLadder.next(State.WEAK_START, fps(90));   // 2 -> 1, on trial
+        s = DhPerformanceLadder.next(s, fps(45));                        // playable, but not the high bar
+        assertEquals(new State(2, true, true, 1), s, "back down, level 1 marked failed, settled");
+        assertEquals(s, DhPerformanceLadder.next(s, fps(90)), "never tried again");
+        assertEquals(s, DhPerformanceLadder.next(s, fps(45)), "and a middling frame rate leaves it be");
+    }
+
+    @Test
+    void aRaiseWithASlowServerIsUndone() {
+        State s = DhPerformanceLadder.next(State.WEAK_START, tick(90, 20, 0));
+        assertTrue(s.trial());
+        s = DhPerformanceLadder.next(s, tick(90, 60, 1));                // one slow window is enough in a trial
+        assertEquals(new State(2, true, true, 1), s);
+    }
+
+    @Test
+    void aSettledMachineIsNotLoweredByAMiddlingFrameRate() {
+        State kept = new State(0, true, true, -1);
+        assertEquals(kept, DhPerformanceLadder.next(kept, fps(45)), "only a trial needs the high bar");
     }
 
     @Test
@@ -95,9 +122,11 @@ class DhPerformanceLadderTest {
 
     @Test
     void stateSurvivesSavingAndBadTextIsRejected() {
-        for (State s : new State[] {State.UNTOUCHED, State.WEAK_START, State.ALL_OFF, new State(2, false, true, 1)}) {
+        for (State s : new State[] {State.UNTOUCHED, State.WEAK_START, State.ALL_OFF, new State(2, false, true, 1),
+                new State(1, true, true, -1, true)}) {
             assertEquals(s, State.decode(s.encode()));
         }
+        assertEquals(new State(2, true, true, 1), State.decode("2,1,1,1"), "text saved before trials existed");
         assertNull(State.decode(null));
         assertNull(State.decode(""));
         assertNull(State.decode("2,1,1"));

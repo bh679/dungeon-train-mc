@@ -171,7 +171,8 @@ public final class DhPerformanceController {
         if (next.equals(state)) return;
         boolean wasLowered = state.lowered();
         move(next, DhPerformanceLadder.lowFps(sample) ? "low frame rate"
-            : next.step() > state.step() ? "low tick rate" : "room to climb");
+            : next.step() > state.step() ? (state.trial() ? "raise did not hold" : "low tick rate")
+            : next.step() < state.step() ? "room to climb" : "raise held");
         save(false);
         if (!wasLowered && state.lowered()) tellOnce(mc);
     }
