@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.function.LongFunction;
 
 /**
  * The Indev floating band's world, tiled out of finite {@link IndevFloatingLevel}s: the XZ plane is cut
@@ -42,6 +43,7 @@ public final class IndevLevels {
 
     private final long seed;
     private final Executor prefetchExecutor;
+    private final LongFunction<IndevFloatingLevel> builder;
     private final Object lock = new Object();
     private final LinkedHashMap<Long, CompletableFuture<IndevFloatingLevel>> tiles =
             new LinkedHashMap<>(16, 0.75f, true);
@@ -49,8 +51,14 @@ public final class IndevLevels {
     private final Set<Long> demanded = new HashSet<>();
 
     public IndevLevels(long seed, Executor prefetchExecutor) {
+        this(seed, prefetchExecutor, IndevFloatingLevel::new);
+    }
+
+    /** {@code builder} makes the level for a tile seed; tests that only count tiles pass a cheap one. */
+    IndevLevels(long seed, Executor prefetchExecutor, LongFunction<IndevFloatingLevel> builder) {
         this.seed = seed;
         this.prefetchExecutor = prefetchExecutor;
+        this.builder = builder;
     }
 
     public long seed() {
@@ -114,7 +122,7 @@ public final class IndevLevels {
         if (build) {
             try {
                 long t0 = System.nanoTime();
-                future.complete(new IndevFloatingLevel(tileSeed(seed, tileX, tileZ)));
+                future.complete(builder.apply(tileSeed(seed, tileX, tileZ)));
                 LOGGER.debug("[DungeonTrain] indev floating level ({}, {}) built in {} ms",
                         tileX, tileZ, (System.nanoTime() - t0) / 1_000_000L);
             } catch (Throwable t) {
