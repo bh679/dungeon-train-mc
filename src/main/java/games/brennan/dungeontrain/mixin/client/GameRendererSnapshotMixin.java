@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import games.brennan.dungeontrain.client.live.cinematic.CinematicStreamPass;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotCapture;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -31,6 +32,8 @@ public abstract class GameRendererSnapshotMixin {
     @Inject(method = "renderLevel(Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"))
     private void dungeontrain$rideSnapshot(DeltaTracker deltaTracker, CallbackInfo ci) {
         RideSnapshotCapture.beginNestedCapture((GameRenderer) (Object) this, deltaTracker);
+        // The stream's outside shot: the same extra pass, once per stream frame while a shot runs.
+        CinematicStreamPass.run((GameRenderer) (Object) this, deltaTracker);
     }
 
     /**
@@ -50,7 +53,7 @@ public abstract class GameRendererSnapshotMixin {
         )
     )
     private double dungeontrain$snapshotAtOwnFov(double fov) {
-        if (!RideSnapshotCapture.isCapturing()) return fov;
+        if (!RideSnapshotCapture.isCapturing() && !CinematicStreamPass.isCapturing()) return fov;
         return Minecraft.getInstance().options.fov().get();
     }
 }

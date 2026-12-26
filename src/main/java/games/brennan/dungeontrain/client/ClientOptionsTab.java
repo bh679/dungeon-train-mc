@@ -299,6 +299,11 @@ public enum ClientOptionsTab {
         STREAM_SIZE("gui.dungeontrain.options.stream_size"),
         /** Slower, smaller encoding: less upload for frame rate. Off by default; also on Performance. */
         STREAM_SAVE_BANDWIDTH("gui.dungeontrain.options.stream_save_bandwidth"),
+        /**
+         * Outside camera shots on the stream: Auto (while the game runs well), High or Off. Auto by
+         * default; a weak computer is set to Off once, at first boot. Also on Performance.
+         */
+        STREAM_CINEMATIC("gui.dungeontrain.options.stream_cinematic"),
         /** Whether the tab shows its viewer preview; off also stops the preview's frame copies. On by default. */
         STREAM_PREVIEW("gui.dungeontrain.options.stream_preview"),
         /** Whether the live feed is pinned top-right at all: the same switch as the Live Viewer hotkey. */
@@ -574,6 +579,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.STREAM_SECTION_PICTURE);
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
+                rows.add(Row.STREAM_CINEMATIC);
                 rows.add(Row.STREAM_PREVIEW);
                 rows.add(Row.STREAM_SECTION_CHAT);
                 rows.add(Row.LIVE_CHAT);
@@ -643,6 +649,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.LIVESTREAM);
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
+                rows.add(Row.STREAM_CINEMATIC);
                 rows.add(Row.STREAM_POPUPS_OVER_TAG);
                 // Conditional (absent on a multiplayer client), so it comes after every paired row:
                 // only the perks-on row and the tips, which are not paired, follow it.

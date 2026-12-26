@@ -408,6 +408,13 @@ neoForge {
             // one pack be measured per shell command instead of by hand. See client/ShaderSweep and
             // docs/shaders/compat-matrix.md. Property rather than env var for the same daemon-
             // environment reason as relayBaseUrl above.
+            // Outside shots on the stream, end to end: ./gradlew runClient -PquickWorld="<save>"
+            // -PrelayBaseUrl=http://127.0.0.1:<port>/dev -PcinematicProbe rides the train, starts a real
+            // stream against scripts/live/stub-relay.py and walks every case, logging each step
+            // (client/live/cinematic/CinematicProbe). Dev builds only.
+            if (project.hasProperty('cinematicProbe')) {
+                systemProperty 'dungeontrain.cinematicProbe', 'true'
+            }
             if (project.hasProperty('shaderSweep')) {
                 systemProperty 'dungeontrain.shader_sweep', project.property('shaderSweep').toString()
             }

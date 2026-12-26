@@ -1036,6 +1036,32 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case STREAM_SAVE_BANDWIDTH -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.saveBandwidth(),
                     LiveFeedClientConfig::setSaveBandwidth), key + ".tip");
 
+            // Outside camera shots for viewers. The line under the name says what the chosen value does,
+            // so a change rebuilds the row. Turned off by the first-boot check, it says so until the
+            // player picks a value themselves.
+            case STREAM_CINEMATIC -> {
+                boolean hardwareOff = LiveFeedClientConfig.cinematicOffForHardware();
+                LiveFeedClientConfig.CinematicShots shots = LiveFeedClientConfig.cinematicShots();
+                CycleButton<LiveFeedClientConfig.CinematicShots> cinematic =
+                        CycleButton.<LiveFeedClientConfig.CinematicShots>builder(v -> Component.translatable(
+                                        key + "." + v.name().toLowerCase(java.util.Locale.ROOT)))
+                                .withValues(LiveFeedClientConfig.CinematicShots.values())
+                                .withInitialValue(shots)
+                                .displayOnlyValue()
+                                .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key), (btn, v) -> {
+                                    LiveFeedClientConfig.setCinematicShots(v);
+                                    rebuildKeepingScroll();
+                                });
+                Component hint = hardwareOff
+                        ? Component.translatable(key + ".hint.hardware").withStyle(ChatFormatting.GOLD)
+                        : Component.translatable(switch (shots) {
+                            case AUTO -> key + ".hint";
+                            case HIGH -> key + ".hint.high";
+                            case OFF -> key + ".hint.off";
+                        });
+                yield new Setting(cinematic, Component.translatable(hardwareOff ? key + ".tip.hardware" : key + ".tip"), hint);
+            }
+
             // The viewer preview under the rows. Off hides it and gives the list the room; a hidden
             // preview never asks StreamPreview for frames, so the copies stop too.
             case STREAM_PREVIEW -> Setting.of(

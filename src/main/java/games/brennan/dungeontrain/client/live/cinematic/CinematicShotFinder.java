@@ -1,0 +1,255 @@
+package games.brennan.dungeontrain.client.live.cinematic;
+
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
+import games.brennan.dungeontrain.client.snapshot.SnapshotCamera;
+import games.brennan.dungeontrain.ship.CarriageDeck;
+import games.brennan.dungeontrain.wind.TrainExposure;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
+
+import javax.annotation.Nullable;
+
+/**
+ * Where can an outside camera stand and see the player on the train?
+ *
+ * <p>Three kinds of place qualify, each with its own camera distances: a whole flatbed (no walls
+ * along it, so the camera pulls far back), a roof or coupling pad, and the inside of a carriage
+ * beside an open wall (close, and only from the open side). The carriage's own blocks decide, read
+ * from its plot as {@link TrainExposure} does, so nothing has to be sent by the server. The train
+ * runs along the carriage's local X and its walls are across local Z.</p>
+ *
+ * <p>A place only says a camera could see the player. {@link #find} then tries each distance on each
+ * open side against the terrain, and {@link CinematicShotCamera} checks the carriages themselves
+ * every few frames while the shot runs.</p>
+ */
+public final class CinematicShotFinder {
+
+    /** What kind of visible spot the player is standing in. */
+    public enum Place {
+        NONE,
+        /** Inside a carriage, one side wall open. */
+        OPEN_WALL,
+        /** On a roof or a coupling pad. */
+        ROOF_OR_PAD,
+        /** On a flatbed with nothing standing along it. */
+        FLATBED
+    }
+
+    /** A camera spot, in the carriage's own frame so it rides with the train. */
+    public record Plan(Place place, ClientSubLevel carriage, Vector3d cameraLocal, Vector3d anchorLocal,
+                       int side, double distance) {}
+
+    /** What the block scan found around the player. */
+    record Scan(Place place, boolean leftOpen, boolean rightOpen) {
+        static final Scan NONE = new Scan(Place.NONE, false, false);
+    }
+
+    private static final double[] FLATBED_DISTANCES = {18, 14, 10};
+    private static final double[] ROOF_DISTANCES = {10, 7};
+    private static final double[] OPEN_WALL_DISTANCES = {7, 5};
+
+    /** A camera with less clear air than this between it and the player is no shot. */
+    static final double MIN_CLEAR = 4.0;
+    /** Terrain may shorten a distance to this share of what was asked before the next one is tried. */
+    private static final double KEEP_SHARE = 0.75;
+    /** How far the camera's path along the track is checked for terrain (3 s at train speed). */
+    static final double LOOK_AHEAD = 6.0;
+
+    /** How far across the carriage a wall is looked for, as {@code TrainExposure.WALL_SCAN}. */
+    private static final int WALL_SCAN = 8;
+    /** Chest and eye height: a low railing does not hide the player, a wall does. */
+    private static final double[] SIDE_ROWS = {1.0, 1.7};
+    /** A flatbed is clear this far along the train each way from the player, sampled every other block. */
+    private static final int ALONG_REACH = 6;
+    private static final int ALONG_STEP = 2;
+    private static final int DECK_SCAN = 6;
+
+    private CinematicShotFinder() {}
+
+    static double[] distancesFor(Place place) {
+        return switch (place) {
+            case FLATBED -> FLATBED_DISTANCES;
+            case ROOF_OR_PAD -> ROOF_DISTANCES;
+            case OPEN_WALL -> OPEN_WALL_DISTANCES;
+            case NONE -> new double[0];
+        };
+    }
+
+    /**
+     * The kind of place, from what the blocks say.
+     *
+     * @param onTrain    standing over the carriage's deck
+     * @param covered    between both walls or under a roof ({@code TrainExposure.Result.UNDER_COVER})
+     * @param leftOpen   no wall on the local -Z side at chest and eye height
+     * @param rightOpen  the same on the +Z side
+     * @param clearAlong both sides stay open, over a deck, along the train from here
+     * @param roomBelow  there is a room under the deck (so this is a roof, not a flatbed)
+     */
+    static Place place(boolean onTrain, boolean covered, boolean leftOpen, boolean rightOpen,
+                       boolean clearAlong, boolean roomBelow) {
+        if (!onTrain || (!leftOpen && !rightOpen)) return Place.NONE;
+        if (covered) return Place.OPEN_WALL;
+        if (clearAlong && leftOpen && rightOpen && !roomBelow) return Place.FLATBED;
+        return Place.ROOF_OR_PAD;
+    }
+
+    /** The carriage under the player, or null. Tick time. */
+    @Nullable
+    static ClientSubLevel carriageUnder(ClientLevel level, LocalPlayer player) {
+        SubLevel sub = TrainExposure.subLevelUnder(level, player);
+        return sub instanceof ClientSubLevel client && !client.isRemoved() ? client : null;
+    }
+
+    /** Tick time: what kind of place the player is in on {@code carriage}. */
+    static Scan scan(ClientSubLevel carriage, LocalPlayer player) {
+        LevelPlot plot = carriage.getPlot();
+        if (plot == null) return Scan.NONE;
+        TrainExposure.Result cover = TrainExposure.classifyCover(carriage, player);
+        if (cover == TrainExposure.Result.NOT_ON_TRAIN) return Scan.NONE;
+        // Tunnels, bridges and overhangs: no room for a camera, and nothing to see.
+        if (TrainExposure.underTerrain(player)) return Scan.NONE;
+        Vector3d feet = feetLocal(carriage, player);
+        boolean left = sideOpen(plot, feet.x, feet.y, feet.z, -1);
+        boolean right = sideOpen(plot, feet.x, feet.y, feet.z, 1);
+        boolean covered = cover == TrainExposure.Result.UNDER_COVER;
+        boolean along = !covered && clearAlong(plot, feet);
+        boolean room = !covered && roomBelow(plot, feet);
+        return new Scan(place(true, covered, left, right, along, room), left, right);
+    }
+
+    /**
+     * Tick time: a camera spot with clear air to the player, or null. {@code preferSide} (-1 or 1) is
+     * tried first where both sides are open, so shots alternate sides.
+     */
+    @Nullable
+    public static Plan find(ClientLevel level, LocalPlayer player, int preferSide) {
+        ClientSubLevel carriage = carriageUnder(level, player);
+        if (carriage == null) return null;
+        Scan scan = scan(carriage, player);
+        if (scan.place() == Place.NONE) return null;
+        Vector3d feet = feetLocal(carriage, player);
+        Vec3 chest = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getBbHeight() * 0.6, feet.z));
+
+        int first = preferSide >= 0 ? 1 : -1;
+        for (int side : new int[] {first, -first}) {
+            if (side < 0 ? !scan.leftOpen() : !scan.rightOpen()) continue;
+            for (double distance : distancesFor(scan.place())) {
+                Vector3d wantLocal = cameraLocal(scan.place(), feet, side, distance);
+                Vec3 want = toWorld(carriage, wantLocal);
+                Vec3 clear = SnapshotCamera.clipTowardOpenAir(level, player, chest, want);
+                double reach = clear.distanceTo(chest);
+                if (reach < Math.max(MIN_CLEAR, distance * KEEP_SHARE)) continue;
+                if (!pathClear(level, player, carriage, clear)) continue;
+                Vector3d cameraLocal = toLocal(carriage, clear);
+                return new Plan(scan.place(), carriage, cameraLocal, new Vector3d(feet), side, reach);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Tick time: nothing in the terrain between the camera and the player, nor on the camera's path
+     * for the next few seconds. The camera rides with the train, so the land comes at it.
+     */
+    static boolean viewClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vector3d cameraLocal) {
+        Vector3d feet = feetLocal(carriage, player);
+        Vec3 chest = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getBbHeight() * 0.6, feet.z));
+        Vec3 camera = toWorld(carriage, cameraLocal);
+        if (!unblocked(level, player, chest, camera)) return false;
+        return pathClear(level, player, carriage, camera);
+    }
+
+    private static boolean pathClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vec3 camera) {
+        // The train's own forward: local +X turned into the world.
+        Vector3d origin = carriage.logicalPose().transformPosition(new Vector3d(0, 0, 0));
+        Vector3d ahead = carriage.logicalPose().transformPosition(new Vector3d(1, 0, 0));
+        Vec3 forward = new Vec3(ahead.x - origin.x, ahead.y - origin.y, ahead.z - origin.z).normalize();
+        return unblocked(level, player, camera, camera.add(forward.scale(LOOK_AHEAD)));
+    }
+
+    private static boolean unblocked(ClientLevel level, LocalPlayer player, Vec3 from, Vec3 to) {
+        return SnapshotCamera.clipTowardOpenAir(level, player, from, to).distanceToSqr(to) < 1.0e-4;
+    }
+
+    /**
+     * Where the camera goes for a place: out to the side, a little behind the player along the train
+     * and above them. Beside an open wall it stays near eye level, to see in under the roof.
+     */
+    static Vector3d cameraLocal(Place place, Vector3d feet, int side, double distance) {
+        if (place == Place.OPEN_WALL) {
+            return new Vector3d(feet.x - distance * 0.2, feet.y + 1.4, feet.z + side * distance);
+        }
+        return new Vector3d(feet.x - distance * 0.35, feet.y + 2.0 + distance * 0.15, feet.z + side * distance);
+    }
+
+    static Vector3d feetLocal(SubLevel carriage, LocalPlayer player) {
+        return carriage.logicalPose().transformPositionInverse(
+            new Vector3d(player.getX(), player.getY() + 0.05, player.getZ()));
+    }
+
+    private static Vec3 toWorld(SubLevel carriage, Vector3d local) {
+        Vector3d w = carriage.logicalPose().transformPosition(new Vector3d(local));
+        return new Vec3(w.x, w.y, w.z);
+    }
+
+    private static Vector3d toLocal(SubLevel carriage, Vec3 world) {
+        return carriage.logicalPose().transformPositionInverse(new Vector3d(world.x, world.y, world.z));
+    }
+
+    /** No wall towards {@code side} at chest and eye height. */
+    private static boolean sideOpen(LevelPlot plot, double x, double y, double z, int side) {
+        for (double rise : SIDE_ROWS) {
+            for (int step = 1; step <= WALL_SCAN; step++) {
+                if (solid(plot, BlockPos.containing(x, y + rise, z + side * step))) return false;
+            }
+        }
+        return true;
+    }
+
+    /** Along the train from the player: a deck underfoot and both sides open, at nearly every sample. */
+    private static boolean clearAlong(LevelPlot plot, Vector3d feet) {
+        int samples = 0;
+        int clear = 0;
+        for (int dx = -ALONG_REACH; dx <= ALONG_REACH; dx += ALONG_STEP) {
+            double x = feet.x + dx;
+            if (!deckUnder(plot, x, feet.y, feet.z)) continue; // past the end of the carriage
+            samples++;
+            if (sideOpen(plot, x, feet.y, feet.z, -1) && sideOpen(plot, x, feet.y, feet.z, 1)
+                && !solid(plot, BlockPos.containing(x, feet.y + 1.7, feet.z))) {
+                clear++;
+            }
+        }
+        return samples >= 3 && clear == samples;
+    }
+
+    private static boolean deckUnder(LevelPlot plot, double x, double y, double z) {
+        BlockPos column = BlockPos.containing(x, y, z);
+        for (int dy = 0; dy <= 3; dy++) {
+            if (solid(plot, column.below(dy))) return true;
+        }
+        return false;
+    }
+
+    /** Under the deck the player stands on: two or more blocks of air, then a floor. A roof, not a flatbed. */
+    private static boolean roomBelow(LevelPlot plot, Vector3d feet) {
+        BlockPos.MutableBlockPos pos = BlockPos.containing(feet.x, feet.y, feet.z).mutable();
+        int dy = 0;
+        while (dy <= 3 && !solid(plot, pos)) { pos.move(0, -1, 0); dy++; }
+        if (!solid(plot, pos)) return false;
+        while (dy <= DECK_SCAN && solid(plot, pos)) { pos.move(0, -1, 0); dy++; }
+        int air = 0;
+        while (dy <= DECK_SCAN + 4 && !solid(plot, pos)) { pos.move(0, -1, 0); dy++; air++; }
+        return air >= 2 && solid(plot, pos);
+    }
+
+    private static boolean solid(LevelPlot plot, BlockPos local) {
+        BlockState s = CarriageDeck.blockInPlot(plot, local);
+        return !s.isAir() && s.blocksMotion();
+    }
+}
