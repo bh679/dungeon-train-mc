@@ -53143,6 +53143,292 @@
       "released": true,
       "released_in": "v0.2836.0",
       "released_at": "2026-12-25T13:05:27Z"
+    },
+    {
+      "id": "2026-12-25-fair-play-update",
+      "version": "0.2841.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "bug-report-backpack-items",
+      "version": "0.2839.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Add backpack items to a bug report",
+      "summary": "When you pick the items a bug report is about, your backpack slots are now there next to your inventory.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "button-lever-all-surfaces",
+      "version": "0.2840.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Buttons and levers on every surface",
+      "summary": "In the block variant menu, buttons, levers and grindstones can now go on floors, walls and roofs. Pick one side, or tick several and let the train choose.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "dead-mobs-harmless",
+      "version": "0.2851.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Dead mobs fix",
+      "summary": "Dead mobs can't hurt you.",
+      "highlights": [],
+      "pr": 3775,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "dimensional-carriage-blasts",
+      "version": "0.2847.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Explosions in dimensional carriages",
+      "summary": "Blow up a dimensional carriage and the whole carriage now shows the damage.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "drift-engine-full-length",
+      "version": "0.2843.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Drifting Engine fix",
+      "summary": "A Drifting Engine now works in full-length carriages too. Place one anywhere inside and the whole carriage drifts.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "drifting-floor-edits",
+      "version": "0.2837.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Drifting carriages stay quiet while you edit the floor",
+      "summary": "Drifting carriages now announce themselves only when you really come aboard, however much of the floor you change. The Drifting effect stays on while you build too.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "engine-backpack-slots",
+      "version": "0.2842.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train",
+        "ui"
+      ],
+      "title": "Backpack at the Drifting Engine",
+      "summary": "Your backpack now shows beside the Drifting Engine, so you can fuel it with coal straight from your backpack.",
+      "highlights": [],
+      "pr": 3768,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "live-eye-tweak",
+      "version": "0.2838.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Live Eye tweak",
+      "summary": "A small behind the scenes tweak to the Live Eye.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "mobs-stay-in-the-room",
+      "version": "0.2844.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Mobs stay in the room",
+      "summary": "Mobs on the train now stay inside when you knock them into a wall, or when they run into one at high speed.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "multiplayer-fixes-1225",
+      "version": "0.2846.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Multiplayer fixes",
+      "summary": "Playing together on servers is more reliable.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "piglin-brute-charge",
+      "version": "0.2851.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Piglin brute charge",
+      "summary": "Charging piglin brutes are shown closer to where they really are.",
+      "highlights": [],
+      "pr": 3775,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "ride-mounts-on-the-train",
+      "version": "0.2852.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Ride your horse on the train",
+      "summary": "Saddled horses, donkeys and mules now move properly when you ride them on the train.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "stacking-perks-shift-click",
+      "version": "0.2854.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Stacking perks fill your stacks first",
+      "summary": "With a stacking perk on, books and quills, potions and soups you shift-click out of a chest go straight onto the stack you already hold. Books you pick up off the ground do too.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "sweep-spares-own-pets",
+      "version": "0.2853.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Sweeps miss your pets",
+      "summary": "With Protect My Pets on, sword sweeps now pass your own pets by completely, with no knockback and no fire from Fire Aspect.",
+      "highlights": [],
+      "pr": 3777,
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "tribute-room-improvement",
+      "version": "0.2850.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room improvement",
+      "summary": "Your tribute room is better protected.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "tribute-room-save-fix",
+      "version": "0.2848.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room save fix",
+      "summary": "What you build in your tribute room is kept more reliably.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "tribute-room-save-fix-sizes",
+      "version": "0.2849.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute room save fix",
+      "summary": "Your tribute room is kept in more worlds.",
+      "highlights": [],
+      "date": "2026-12-25",
+      "released": true,
+      "released_in": "v0.2854.0",
+      "released_at": "2026-12-26T05:26:46Z"
     }
   ]
 }
