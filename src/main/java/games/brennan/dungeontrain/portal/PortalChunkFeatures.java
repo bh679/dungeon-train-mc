@@ -534,6 +534,24 @@ final class PortalChunkFeatures {
     }
 
     /**
+     * The boxes of every structure piece started in {@code chunks} that reaches {@code window}, moved
+     * so the window's own corner is the origin: the coordinates of the slice cut from it.
+     */
+    static List<BoundingBox> pieceBoxes(List<ProtoChunk> chunks, BoundingBox window) {
+        List<BoundingBox> out = new ArrayList<>();
+        for (ProtoChunk chunk : chunks) {
+            for (StructureStart start : chunk.getAllStarts().values()) {
+                if (!start.isValid()) continue;
+                for (StructurePiece piece : start.getPieces()) {
+                    BoundingBox box = piece.getBoundingBox();
+                    if (box.intersects(window)) out.add(box.moved(-window.minX(), -window.minY(), -window.minZ()));
+                }
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /**
      * The box a start's pieces actually occupy, computed rather than read off the start.
      *
      * <p>{@link StructureStart#getBoundingBox()} memoises, and these pieces get moved — so asking it

@@ -528,7 +528,7 @@ public final class PortalChunkTerrain {
                 sample.chunk(), sample.workspace(), sample.window(), sample.level().getSeed(),
                 pairKey, sample.source());
             PortalChunkSlice decorated = sample.read();
-            publishDecorated(pairKey, roomName, roll, decorated);
+            publishDecorated(pairKey, roomName, roll, decorated, sample.structures());
             // The first number is what a portal carriage waits out before it can cross at all,
             // so it is the one worth watching; the second is only how long the room takes to
             // grow afterwards. The biome too: it is what says whether a WWOO, BoP or Better room
@@ -632,11 +632,15 @@ public final class PortalChunkTerrain {
      * Publish a multi-chunk sample's decorated cube, unless the pair has since moved on (re-rolled,
      * another room filed under its key, or the cache cleared): then it is nobody's ground and is
      * dropped.
+     *
+     * @param structures the room-local boxes of the structure pieces it was decorated with
      */
-    static void publishDecorated(int pairKey, String roomName, int roll, PortalChunkSlice slice) {
+    static void publishDecorated(int pairKey, String roomName, int roll, PortalChunkSlice slice,
+                                 List<BoundingBox> structures) {
         Cached current = READY.peek(pairKey);
         if (current == null || !sameRoom(current.roomName(), roomName) || current.roll() != roll) return;
-        publish(pairKey, new Cached(roomName, roll, PortalChunkDecorationDiff.attach(current.slice(), slice), true));
+        PortalChunkSlice hiding = PortalChunkHidden.plan(slice, current.slice(), structures, cacheSeed, pairKey, roll);
+        publish(pairKey, new Cached(roomName, roll, PortalChunkDecorationDiff.attach(current.slice(), hiding), true));
         DECORATED.add(pairKey);
     }
 
@@ -721,6 +725,11 @@ public final class PortalChunkTerrain {
         /** The cube as the chunk currently stands — called once per generation pass. */
         PortalChunkSlice read() {
             return readSlice(level, source, chunk, pos, anchor, minY, maxY, surfaceRow, sea);
+        }
+
+        /** The pieces of the chunk's structures that reach the room, in its own coordinates. */
+        List<BoundingBox> structures() {
+            return PortalChunkFeatures.pieceBoxes(List.of(chunk), window());
         }
 
         /** The rows of the chunk the room will show, in world coordinates. */
