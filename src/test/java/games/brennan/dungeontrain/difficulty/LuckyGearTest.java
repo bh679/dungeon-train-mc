@@ -76,10 +76,12 @@ final class LuckyGearTest {
     @Test
     @DisplayName("an effect counts at its cap with chance / range size")
     void atCapProbability() {
-        var spec = new DifficultyTier.EffectSpec(null, 3, -1, 0.8);
+        var spec = new DifficultyTier.EffectSpec(null, 0, 3, -1, 0.8);
         assertEquals(0.2, LuckyGear.atCapProbability(spec), EPS);
-        var fixed = new DifficultyTier.EffectSpec(null, 0, -1, 0.7);
+        var fixed = new DifficultyTier.EffectSpec(null, 0, 0, -1, 0.7);
         assertEquals(0.7, LuckyGear.atCapProbability(fixed), EPS);
+        var floored = new DifficultyTier.EffectSpec(null, 2, 3, -1, 0.6);
+        assertEquals(0.3, LuckyGear.atCapProbability(floored), EPS);
     }
 
     @Test
@@ -94,7 +96,7 @@ final class LuckyGearTest {
                 int atCap = 0;
                 for (DifficultyTier.EffectSpec spec : specs) {
                     if (rng.nextDouble() >= spec.chance()) continue;
-                    int amp = DifficultyApplier.rollAmplifier(spec.amplifier(), rng);
+                    int amp = DifficultyApplier.rollAmplifier(spec.minAmplifier(), spec.amplifier(), rng);
                     if (LuckyGear.isAtCap(amp, spec)) atCap++;
                 }
                 if (rng.nextDouble() < LuckyGear.luckyChance(level, atCap)) lucky++;

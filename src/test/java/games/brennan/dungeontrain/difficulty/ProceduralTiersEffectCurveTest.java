@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for the potion-effect curve in {@link ProceduralTiers}: how often a mob gets each effect and
- * the highest amplifier it can roll. Amplifier 0 is level I.
+ * the lowest and highest amplifier it can roll. Amplifier 0 is level I.
  */
 final class ProceduralTiersEffectCurveTest {
 
@@ -48,8 +48,20 @@ final class ProceduralTiersEffectCurveTest {
         return (level - e.start()) / e.capEvery();
     }
 
+    /** Lowest amplifier: level II at {@code from}, then one more every {@code every} levels, within the cap. */
+    private static int expectedMin(String id, int cap, int level) {
+        int[] climb = switch (id) {
+            case "speed" -> new int[] {550, 200};
+            case "strength", "regeneration", "haste" -> new int[] {450, 300};
+            case "jump_boost", "absorption" -> new int[] {200, 150};
+            default -> null;
+        };
+        if (climb == null || level < climb[0]) return 0;
+        return Math.min(cap, 1 + (level - climb[0]) / climb[1]);
+    }
+
     @Test
-    @DisplayName("every effect has its cap and chance at every level")
+    @DisplayName("every effect has its minimum, cap and chance at every level")
     void everyEffectAtEveryLevel() {
         for (int level = 1; level <= MAX_LEVEL; level++) {
             Set<String> seen = new HashSet<>();
@@ -60,6 +72,7 @@ final class ProceduralTiersEffectCurveTest {
                 double miss = (1.0 - e.chance()) * Math.pow(0.5, Math.max(0, level - 100) / 150.0);
                 double ramp = Math.min(1.0, (double) (level - e.start()) / e.ramp());
                 assertEquals(expectedCap(id, e, level), spec.amplifier(), at);
+                assertEquals(expectedMin(id, spec.amplifier(), level), spec.minAmplifier(), at);
                 assertEquals(ramp * (1.0 - miss), spec.chance(), EPS, at);
                 seen.add(id);
             }
@@ -70,7 +83,7 @@ final class ProceduralTiersEffectCurveTest {
     }
 
     @Test
-    @DisplayName("chances and caps never fall, and no effect ever becomes certain")
+    @DisplayName("chances, minimums and caps never fall, and no effect ever becomes certain")
     void neverFallsNeverCertain() {
         Map<String, DifficultyTier.EffectSpec> previous = new HashMap<>();
         for (int level = 1; level <= MAX_LEVEL; level++) {
@@ -80,6 +93,7 @@ final class ProceduralTiersEffectCurveTest {
                 DifficultyTier.EffectSpec before = previous.put(spec.id().getPath(), spec);
                 if (before == null) continue;
                 assertTrue(spec.chance() >= before.chance(), at);
+                assertTrue(spec.minAmplifier() >= before.minAmplifier(), at);
                 assertTrue(spec.amplifier() >= before.amplifier(), at);
             }
         }
@@ -90,6 +104,22 @@ final class ProceduralTiersEffectCurveTest {
     @DisplayName("the chance of missing an effect halves every 150 levels past 100")
     void missHalves(int level, double miss) {
         assertEquals(miss, 1.0 - spec("speed", level).chance(), EPS);
+    }
+
+    @ParameterizedTest(name = "level {0}: minimums add up to {1}")
+    @CsvSource({"100, 8", "200, 11", "250, 11", "350, 13", "450, 16", "650, 21", "1000, 30"})
+    @DisplayName("the total of every effect's lowest level climbs slowly")
+    void totalMinimumClimbs(int level, int total) {
+        assertEquals(total, ProceduralTiers.effectsFor(level).stream().mapToInt(s -> s.minAmplifier() + 1).sum());
+    }
+
+    @Test
+    @DisplayName("a mob can always roll Speed slow enough to be one that places blocks")
+    void slowMobsStayPossible() {
+        for (int level = 350; level <= MAX_LEVEL; level++) {
+            int slowEnough = (level - 250) / 100;
+            assertTrue(spec("speed", level).minAmplifier() + 1 <= slowEnough, "level " + level);
+        }
     }
 
     @ParameterizedTest(name = "level {0}: Resistance amplifier {1}")

@@ -23,9 +23,9 @@ import java.util.List;
  * <p>Above level 50 the gear pools stay pinned to netherite. Additional
  * potion effects layer in at progressively higher levels, and the effect
  * amplifier cap ticks up every 25 levels — keeping post-cap progression
- * meaningful well beyond level 100. Each mob rolls its amplifier from level I
- * up to that cap, so a deep mob can still be slow or weak in any one buff. What
- * climbs instead is how often a mob gets each buff at all
+ * meaningful well beyond level 100. Each mob rolls its amplifier between a slowly
+ * climbing {@link Minimum} and that cap, so a deep mob can still be slow or weak
+ * in any one buff. How often a mob gets each buff at all climbs too
  * ({@link #MISS_SHRINK_FROM_LEVEL}). See {@link EffectSoftCaps} for how Speed,
  * Resistance and Regeneration behave above level IV.</p>
  */
@@ -110,6 +110,36 @@ public final class ProceduralTiers {
 
     static final int RESISTANCE_SLOW_AMP_EVERY_LEVELS = 100;
 
+    /**
+     * How a buff's minimum (the lowest amplifier a mob may roll) climbs. It becomes level II at
+     * {@code startLevel}, a difficulty level after {@link MobEffectOffsets}, then gains one every
+     * {@code everyLevels}. It climbs far slower than the cap, so weak rolls stay possible.
+     */
+    enum Minimum {
+        /** Resistance: almost every deep mob has it, so a climbing minimum would block far too much damage. */
+        NONE(TOP, 1),
+        /** Speed: the slowest, so slow mobs still turn up deep down. */
+        SPEED(550, 200),
+        /** Strength, Regeneration and Haste. */
+        STANDARD(450, 300),
+        /** Jump Boost and Absorption. */
+        FAST(200, 150);
+
+        private final int startLevel;
+        private final int everyLevels;
+
+        Minimum(int startLevel, int everyLevels) {
+            this.startLevel = startLevel;
+            this.everyLevels = everyLevels;
+        }
+
+        /** The minimum at {@code level}, never above {@code cap}. */
+        private int amplifier(int level, int cap) {
+            int climbed = level < startLevel ? 0 : 1 + (level - startLevel) / everyLevels;
+            return Math.min(cap, climbed);
+        }
+    }
+
     /** Levels between amplifier-cap increments for the levelled buffs. */
     private static final int AMP_EVERY_LEVELS = 25;
 
@@ -131,13 +161,18 @@ public final class ProceduralTiers {
      * between amplifier-cap increments (or {@link #TOP} to lock at amp 0).
      * {@code chanceRampLevels} = how many levels to climb from 0 to the
      * {@link #topChance}, which is {@code maxChance} until the miss chance
-     * starts to shrink. {@code slowAmpFrom} / {@code slowAmpEvery} = the level
+     * starts to shrink. {@code minimum} = how its lowest amplifier climbs.
+     * {@code slowAmpFrom} / {@code slowAmpEvery} = the level
      * past which the cap climbs at a slower pace ({@link #TOP} = never).
      */
     private record EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
-                               int slowAmpFrom, int slowAmpEvery) {
-        EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance) {
-            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, TOP, TOP);
+                               Minimum minimum, int slowAmpFrom, int slowAmpEvery) {
+        EffectCurve(String id, int startLevel, int ampEveryLevels, int chanceRampLevels, double maxChance,
+                    Minimum minimum) {
+            this(id, startLevel, ampEveryLevels, chanceRampLevels, maxChance, minimum, TOP, TOP);
+        }
+        int minAmplifier(int level) {
+            return minimum.amplifier(level, amplifier(level));
         }
         int amplifier(int level) {
             if (ampEveryLevels == TOP) return 0;
@@ -163,16 +198,16 @@ public final class ProceduralTiers {
      * thresholds halved from the original 100-level scale.
      */
     private static final List<EffectCurve> EFFECTS = List.of(
-        new EffectCurve("minecraft:speed",           15, AMP_EVERY_LEVELS, 15, 0.80),
-        new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90),
-        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80,
+        new EffectCurve("minecraft:speed",           15, AMP_EVERY_LEVELS, 15, 0.80, Minimum.SPEED),
+        new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90, Minimum.STANDARD),
+        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Minimum.NONE,
             RESISTANCE_SLOWS_AT_LEVEL, RESISTANCE_SLOW_AMP_EVERY_LEVELS),
-        new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70),
-        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70),
-        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60),
-        new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70),
-        new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50),
-        new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60)
+        new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70, Minimum.NONE),
+        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Minimum.STANDARD),
+        new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Minimum.FAST),
+        new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Minimum.FAST),
+        new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50, Minimum.NONE),
+        new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60, Minimum.STANDARD)
     );
 
     private ProceduralTiers() {}
@@ -343,6 +378,7 @@ public final class ProceduralTiers {
             if (chance <= 0) continue;
             out.add(new DifficultyTier.EffectSpec(
                 ResourceLocation.parse(ec.id()),
+                ec.minAmplifier(level),
                 ec.amplifier(level),
                 -1, // infinite duration
                 chance

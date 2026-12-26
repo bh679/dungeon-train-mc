@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p><b>Who.</b> At an effect level the number of effects at their top level follows a fixed
  * distribution (each effect is there with its chance, and at the top of its range with
- * {@code 1 / (cap + 1)}). The {@link Cutoff} picks every mob with at least {@code count}
+ * {@code 1 / (cap - floor + 1)}). The {@link Cutoff} picks every mob with at least {@code count}
  * and part of those with {@code count - 1}, so exactly {@link #LUCKY_SHARE} of mobs are lucky. Where a
  * level has no effects every mob counts 0 and the same rule picks a flat {@link #LUCKY_SHARE}. Mobs
  * that never get the effect pass (creepers; PlayerMobs and echoes, which roll gear only) are never
@@ -78,7 +78,7 @@ public final class LuckyGear {
 
     /**
      * Pure: {@code dist[k]} = probability that exactly {@code k} of {@code specs} are rolled and at their
-     * top level. An effect is rolled with its chance; its amplifier is uniform over [0, cap].
+     * top level. An effect is rolled with its chance; its amplifier is uniform over [floor, cap].
      */
     static double[] maxEffectDistribution(List<DifficultyTier.EffectSpec> specs) {
         double[] dist = {1.0};
@@ -97,8 +97,9 @@ public final class LuckyGear {
     /** Pure: chance an effect is rolled at all and lands on the top of its range. */
     static double atCapProbability(DifficultyTier.EffectSpec spec) {
         int cap = Math.max(0, spec.amplifier());
+        int floor = Math.max(0, Math.min(spec.minAmplifier(), cap));
         double chance = Math.max(0.0, Math.min(1.0, spec.chance()));
-        return chance / (cap + 1);
+        return chance / (cap - floor + 1);
     }
 
     /** Pure: the cutoff that makes exactly {@link #LUCKY_SHARE} of a {@code dist} population lucky. */
