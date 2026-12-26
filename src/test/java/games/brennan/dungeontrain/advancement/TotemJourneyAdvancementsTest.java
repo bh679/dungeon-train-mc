@@ -73,7 +73,7 @@ class TotemJourneyAdvancementsTest {
     @DisplayName("Nine Lives is earned by crafting with Dungeon Totems' Holy Senity recipe, which exists")
     void nineLivesNeedsTheHolySenityRecipe() throws Exception {
         JsonObject nineLives = json("/data/dungeontrain/advancement/dungeon_train/nine_lives.json");
-        assertEquals("dungeontrain:dungeon_train/not_quite_undying", nineLives.get("parent").getAsString());
+        assertEquals("dungeontrain:dungeon_train/totem_pole", nineLives.get("parent").getAsString());
         JsonObject crafted = nineLives.getAsJsonObject("criteria").getAsJsonObject("crafted");
         assertEquals("minecraft:recipe_crafted", crafted.get("trigger").getAsString());
         ResourceLocation recipe = ResourceLocation.parse(

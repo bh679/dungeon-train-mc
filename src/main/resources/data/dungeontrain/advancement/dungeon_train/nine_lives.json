@@ -1,5 +1,5 @@
 {
-  "parent": "dungeontrain:dungeon_train/not_quite_undying",
+  "parent": "dungeontrain:dungeon_train/totem_pole",
   "display": {
     "icon": {
       "id": "dungeontotems:holy_senity_totem"
