@@ -1,9 +1,11 @@
 package games.brennan.dungeontrain.portal;
 
 import games.brennan.dungeontrain.editor.ChiseledBookshelfSync;
+import games.brennan.dungeontrain.editor.ContainerContentsPlacement;
 import games.brennan.dungeontrain.editor.ContainerContentsPool;
 import games.brennan.dungeontrain.editor.ContainerContentsRoller;
 import games.brennan.dungeontrain.editor.ContainerContentsStore;
+import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.track.variant.TrackKind;
 import games.brennan.dungeontrain.track.variant.TrackVariantBlocks;
 import net.minecraft.core.BlockPos;
@@ -93,11 +95,13 @@ final class PortalRoomPools {
         BlockEntity be = level.getBlockEntity(world);
         if (be == null) return;
         CompoundTag baseNbt = be.saveWithFullMetadata(level.registryAccess());
-        CompoundTag rolled = ContainerContentsRoller.roll(pool, state, local, worldSeed, variantIndex,
+        CompoundTag rolled = ContainerContentsRoller.roll(
+            ContainerContentsPlacement.poolToPlace(pool, state, pairKey), state, local, worldSeed, variantIndex,
             /*diffIndex*/ pairKey, baseNbt, level.registryAccess(), level);
         if (rolled == null) return;
         be.loadCustomOnly(rolled, level.registryAccess());
         be.setChanged();
         ChiseledBookshelfSync.syncIfNeeded(level, world);
+        VaultLoot.syncState(level, world);
     }
 }
