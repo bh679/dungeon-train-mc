@@ -154,7 +154,7 @@ final class MailboxDebugCommand {
     private static int place(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         MailboxDelivery.remove(player);
-        boolean ok = MailboxDelivery.deliver(player, true);
+        boolean ok = MailboxDelivery.deliver(player);
         if (ok) source.sendSuccess(() -> Component.literal("Mailbox delivered."), false);
         else source.sendFailure(Component.literal("No mailbox: not on a carriage, or no room nearby."));
         return ok ? 1 : 0;
