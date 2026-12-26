@@ -1,0 +1,16 @@
+{
+  "id": "new-totem-advancement",
+  "version": "0.2874.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "advancements"
+  ],
+  "title": "New totem advancement",
+  "summary": "There is a new advancement for the most dedicated totem collectors.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
