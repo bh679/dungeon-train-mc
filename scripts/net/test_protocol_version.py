@@ -266,6 +266,13 @@ class StripCommentsTest(unittest.TestCase):
         self.assertIn("// not a comment", stripped)
         self.assertNotIn("gone", stripped)
 
+    def test_literal_that_never_closes_ends_at_its_line(self):
+        self.assertEqual("char c = '\nint x; \n", pv.strip_comments("char c = '\nint x; // gone\n"))
+        self.assertEqual("s = \"abc // kept\nint x;", pv.strip_comments("s = \"abc // kept\nint x;"))
+
+    def test_source_ending_in_a_backslash(self):
+        self.assertEqual('"abc\\', pv.strip_comments('"abc\\'))
+
     def test_unterminated_block_comment(self):
         self.assertEqual("int a;", pv.normalise("int a; /* never closed"))
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Decide whether the release build may skip the unit tests: yes only when build.yml (which runs the full
-# `./gradlew build`, tests included) already passed on the same code.
+# Decide whether the release build may skip the unit tests: yes only when build.yml (which builds the
+# mod and, in its `tests` jobs, runs the whole suite) already passed on the same code.
 #
 #   find-green-ci.sh <release-sha>
 #

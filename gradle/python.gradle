@@ -1,0 +1,29 @@
+// The generator scripts need Python 3.10 or newer. macOS's own python3 is 3.9, and a shell with a bare
+// PATH finds that one first: a build used to run for minutes and then die on a syntax error. This picks
+// the first python3 that is new enough, or stops with a message that says what to install.
+
+def tooOld = []
+def found = null
+ext.pythonCommand = { ->
+    if (found != null) return found
+    def onPath = (System.getenv('PATH') ?: '').split(File.pathSeparator).collect { new File(it, 'python3') }
+    def usual = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3'].collect { new File(it) }
+    found = (onPath + usual).findAll { it.canExecute() }*.absolutePath.unique().find { path ->
+        def check = [path, '-c', 'import sys; sys.exit(sys.version_info < (3, 10))'].execute()
+        check.waitForOrKill(30_000)
+        if (check.exitValue() == 0) return true
+        tooOld << path
+        return false
+    }
+    // Windows and unusual set-ups: let the plain name resolve as it always did.
+    if (found == null && tooOld.isEmpty()) found = 'python3'
+    if (found == null) {
+        throw new GradleException("This build needs Python 3.10 or newer; found only ${tooOld.join(', ')}. "
+                + 'On a Mac: brew install python')
+    }
+    found
+}
+
+tasks.withType(Exec).configureEach { task ->
+    doFirst { if (task.executable == 'python3') task.executable = pythonCommand() }
+}

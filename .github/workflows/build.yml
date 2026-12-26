@@ -31,7 +31,9 @@ jobs:
         with:
           cache-cleanup: on-success
 
-      - run: ./gradlew build --no-daemon
+      # Everything but running the tests, which the `tests` job below does on four machines at once.
+      # testClasses compiles them here too, so main's run leaves them in the cache the test jobs read.
+      - run: ./gradlew build testClasses -x test --no-daemon
 
       # The release fingerprints every shipped template for the relay with this task, in a step that
       # may fail without failing the release. It ran broken for 8 releases (Dec 2026) because only the
@@ -47,6 +49,10 @@ jobs:
           path: build/libs/dungeontrain-*.jar
           if-no-files-found: error
           retention-days: 14
+
+  # The whole Java test suite, split over four machines, plus the check that every class ran once.
+  tests:
+    uses: ./.github/workflows/tests.yml
 
   # Installs the server pack with its own installer (modpack/server/Install.java) and boots a real
   # NeoForge dedicated server on this build's jar: the only automated proof that the set of mods a

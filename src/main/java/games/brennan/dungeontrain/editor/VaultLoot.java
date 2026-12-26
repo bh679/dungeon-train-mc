@@ -87,6 +87,9 @@ public final class VaultLoot {
      */
     public static final int GREEN_CARRIAGE_BONUS = 2000;
 
+    /** The most Dungeon Trial (green) keys one opening of a green vault gives, Luck's extra rolls included. */
+    public static final int GREEN_KEY_LIMIT = 2;
+
     /** Sub-compound of the block entity's {@code NeoForgeData} holding the pool and its roll frame. */
     static final String TAG_VAULT = "dungeontrain_vault";
     private static final String NBT_NEOFORGE_DATA = "NeoForgeData";
@@ -354,6 +357,28 @@ public final class VaultLoot {
     public static List<ItemStack> ejectOrder(List<ItemStack> reward) {
         List<ItemStack> out = new java.util.ArrayList<>(reward);
         java.util.Collections.reverse(out);
+        return List.copyOf(out);
+    }
+
+    /** A green vault's whole {@code reward} with at most {@link #GREEN_KEY_LIMIT} green keys in it. */
+    public static List<ItemStack> limitGreenKeys(List<ItemStack> reward) {
+        Item key = ContainerContentsRoller.resolveItem(ResourceLocation.parse(GREEN_KEY));
+        return key == null || key == Items.AIR ? reward : limitItem(reward, key, GREEN_KEY_LIMIT);
+    }
+
+    /** {@code reward} with at most {@code limit} of {@code item}: the first ones stay, the rest are left out. */
+    static List<ItemStack> limitItem(List<ItemStack> reward, Item item, int limit) {
+        List<ItemStack> out = new java.util.ArrayList<>(reward.size());
+        int left = limit;
+        for (ItemStack stack : reward) {
+            if (!stack.is(item)) {
+                out.add(stack);
+                continue;
+            }
+            int kept = Math.min(left, stack.getCount());
+            if (kept > 0) out.add(stack.copyWithCount(kept));
+            left -= kept;
+        }
         return List.copyOf(out);
     }
 

@@ -1,0 +1,173 @@
+// A queue for this machine: many agent sessions build in their own worktrees at once, and past a few
+// builds each one only slows the others (Dec 2026: a 3 minute build took 54). So at most 3 builds and
+// 4 worktrees with a game open run at the same time; the rest wait their turn and say who they wait for.
+//
+// - Only for builds an agent shell starts (CLAUDECODE / AI_AGENT). A build Brennan starts never waits.
+//   GitHub is never queued. -PnoQueue skips it once; -PbuildPlaces=N / -PgamePlaces=N change the limits.
+// - A place is a system file lock held by the Gradle process, so it is free again the moment that
+//   process ends, however it ends. Nothing to clean up.
+// - First come, first served: each waiter holds a numbered ticket.
+// - A build takes its place at its first heavy task that really runs: an up-to-date build never waits.
+// - runClient / runServer hand the build place back and take a game place. A worktree that has a game
+//   open already needs no second place (a server and the client that joins it).
+
+import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
+import java.nio.channels.OverlappingFileLockException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption
+import org.gradle.api.provider.Property
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+
+abstract class MachineQueue implements BuildService<MachineQueue.Params>, AutoCloseable {
+    interface Params extends BuildServiceParameters {
+        Property<String> getDirectory()
+        Property<String> getWorktree()
+    }
+
+    static final long POLL_MS = 2000
+    static final long REPORT_MS = 60_000
+
+    private final Map<String, FileChannel> held = [:]
+
+    synchronized void take(String kind, int places) {
+        if (held.containsKey(kind)) return
+        Path dir = Path.of(parameters.directory.get())
+        Files.createDirectories(dir)
+        if (kind == 'game' && holders(dir, kind).any { it.startsWith(parameters.worktree.get() + ' ') }) return
+        Path ticket = dir.resolve(String.format('%s-ticket-%015d-%d', kind, System.currentTimeMillis(), ProcessHandle.current().pid()))
+        FileChannel ticketLock = lock(ticket)
+        try {
+            long started = System.currentTimeMillis()
+            long reported = 0
+            while (true) {
+                int ahead = ticketsAhead(dir, kind, ticket)
+                FileChannel place = ahead < places ? freePlace(dir, kind, places) : null
+                if (place != null) {
+                    describe(place)
+                    held[kind] = place
+                    long waited = (System.currentTimeMillis() - started).intdiv(1000)
+                    if (waited > 5) println "[queue] got a ${kind} place after ${waited} s"
+                    return
+                }
+                if (System.currentTimeMillis() - reported >= REPORT_MS) {
+                    reported = System.currentTimeMillis()
+                    println "[queue] waiting for a ${kind} place: ${places} at once on this machine, ${ahead} ahead of this one. In use by:"
+                    holders(dir, kind).each { println "[queue]   ${it}" }
+                }
+                Thread.sleep(POLL_MS)
+            }
+        } finally {
+            Files.deleteIfExists(ticket)
+            ticketLock?.close()
+        }
+    }
+
+    synchronized void giveBack(String kind) {
+        FileChannel place = held.remove(kind)
+        if (place != null) {
+            place.truncate(0)
+            place.close()
+        }
+    }
+
+    @Override
+    synchronized void close() {
+        new ArrayList<String>(held.keySet()).each { giveBack(it) }
+    }
+
+    private void describe(FileChannel place) {
+        String text = "${parameters.worktree.get()} (process ${ProcessHandle.current().pid()}, since ${new Date().format('HH:mm')})"
+        place.truncate(0)
+        place.write(java.nio.ByteBuffer.wrap(text.getBytes('UTF-8')), 0)
+    }
+
+    private static FileChannel freePlace(Path dir, String kind, int places) {
+        for (int i = 1; i <= places; i++) {
+            FileChannel channel = lock(dir.resolve("${kind}-${i}.lock"))
+            if (channel != null) return channel
+        }
+        return null
+    }
+
+    /** Who holds each place, from the text in its lock file; a file nobody locks holds nothing. */
+    private static List<String> holders(Path dir, String kind) {
+        files(dir, kind + '-').findAll { it.fileName.toString().endsWith('.lock') }.collect { path ->
+            FileChannel free = lock(path)
+            if (free != null) { free.close(); return null }
+            return Files.readString(path)
+        }.findAll { it }
+    }
+
+    /** Live tickets older than this one. A ticket its owner no longer locks is a dead build's: removed. */
+    private static int ticketsAhead(Path dir, String kind, Path mine) {
+        files(dir, kind + '-ticket-').count { path ->
+            if (path.fileName.toString() >= mine.fileName.toString()) return false
+            FileChannel dead = lock(path)
+            if (dead == null) return Files.exists(path)
+            Files.deleteIfExists(path)
+            dead.close()
+            return false
+        } as int
+    }
+
+    private static List<Path> files(Path dir, String prefix) {
+        Files.list(dir).withCloseable { all -> all.filter { it.fileName.toString().startsWith(prefix) }.toList() }
+    }
+
+    /** The open, locked file, or null when another process (or another build in this one) holds it. */
+    private static FileChannel lock(Path path) {
+        FileChannel channel = FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE)
+        FileLock lock = null
+        try {
+            lock = channel.tryLock()
+        } catch (OverlappingFileLockException ignored) {
+            // Held by another build inside this same Gradle process: as taken as any other.
+        } finally {
+            if (lock == null) channel.close()
+        }
+        return lock == null ? null : channel
+    }
+}
+
+def places = { String property, int normal ->
+    def asked = project.findProperty(property)
+    if (asked == null) return normal
+    if (!((asked as String) ==~ /[1-9]\d?/)) throw new GradleException("-P${property}=${asked}: expected a number from 1 to 99")
+    asked as int
+}
+def buildPlaces = places('buildPlaces', 3)
+def gamePlaces = places('gamePlaces', 4)
+def agentShell = System.getenv('CLAUDECODE') || System.getenv('AI_AGENT')
+def queued = agentShell && !System.getenv('CI') && !project.hasProperty('noQueue')
+
+if (queued) {
+    def queue = gradle.sharedServices.registerIfAbsent('machineQueue', MachineQueue) {
+        parameters.directory = project.findProperty('queueDir')?.toString()
+                ?: "${System.getProperty('user.home')}/.cache/dungeontrain-build-queue"
+        parameters.worktree = project.projectDir.absolutePath
+    }
+    def heavy = ['createMinecraftArtifacts', 'compileJava', 'compileTestJava', 'jar', 'test', 'bundledFingerprints'] as Set
+    tasks.matching { it.name in heavy }.configureEach {
+        usesService(queue)
+        doFirst { queue.get().take('build', buildPlaces) }
+    }
+    tasks.matching { it.name in ['runClient', 'runServer', 'runGameTestServer'] }.configureEach {
+        usesService(queue)
+        doFirst {
+            queue.get().giveBack('build')
+            queue.get().take('game', gamePlaces)
+        }
+    }
+}
+
+// A game an agent opened and forgot keeps 2 to 4 GB. It closes by itself after this long; -PkeepOpen
+// leaves it open, and a game Brennan starts has no limit.
+def forgottenGameHours = 2
+if (agentShell && !project.hasProperty('keepOpen')) {
+    tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+        timeout = java.time.Duration.ofHours(forgottenGameHours)
+    }
+}
