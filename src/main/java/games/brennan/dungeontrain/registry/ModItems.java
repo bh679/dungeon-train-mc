@@ -341,11 +341,12 @@ public final class ModItems {
 
     /**
      * The Riding Trader (consignment trader) spawn egg. A trader spawned from it rolls its own name and
-     * coat from its UUID, like one seated by the train. Shown in the vanilla Spawn Eggs tab.
+     * coat from its UUID, like one seated by the train. Shown in the vanilla Spawn Eggs tab. Its
+     * picture is drawn (VanillaBackport's egg style), so both tint colours are white to leave it as is.
      */
     public static final DeferredItem<Item> RIDING_TRADER_SPAWN_EGG = ITEMS.register(
         "riding_trader_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.BROKER, 0x2E2340, 0xD8C07A, new Item.Properties())
+        () -> new DeferredSpawnEggItem(ModEntities.BROKER, 0xFFFFFF, 0xFFFFFF, new Item.Properties())
     );
 
     /** The Archive Bot spawn egg: how editors place one (bots never spawn on their own). */

@@ -15,6 +15,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 /**
  * The small "?" in the Tribute Chest screen's title row. Hovering it says where the chest's items go:
  * the train's Tribute Vaults pay out of it. Clicking does nothing; it is a tooltip anchor, not an action.
+ * The Dungeon Chest screen has one too, with its own tip ({@code client.dungeonchest.DungeonChestScreen}).
  *
  * <p>Drawn with {@link GuiGraphics#fill} as a raised button in vanilla's container greys, so it needs no
  * texture and sits in the chest frame like part of it. Dark green until this player has read the tip once
@@ -35,16 +36,25 @@ public final class TributeChestHelpButton extends AbstractWidget {
     /** Vanilla's hovered-button text colour. */
     private static final int GLYPH_HOVER = 0xFFFFFFA0;
 
-    private final ReadTimer timer = new ReadTimer(!SeenOnceMarker.tributeChestHelp().isFirstEver());
+    /** Remembers whether this button's tip has ever been read. */
+    private final SeenOnceMarker marker;
+    private final ReadTimer timer;
 
     public TributeChestHelpButton(int x, int y) {
-        super(x, y, SIZE, SIZE, Component.translatable(HELP_KEY));
-        setTooltip(Tooltip.create(Component.translatable(HELP_KEY)));
+        this(x, y, HELP_KEY, SeenOnceMarker.tributeChestHelp());
+    }
+
+    /** The same "?" on another chest's screen, with its own tip ({@code helpKey}) and its own {@code marker}. */
+    public TributeChestHelpButton(int x, int y, String helpKey, SeenOnceMarker marker) {
+        super(x, y, SIZE, SIZE, Component.translatable(helpKey));
+        this.marker = marker;
+        this.timer = new ReadTimer(!marker.isFirstEver());
+        setTooltip(Tooltip.create(Component.translatable(helpKey)));
     }
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (timer.update(tipShowing(), Util.getMillis())) SeenOnceMarker.tributeChestHelp().markSeen();
+        if (timer.update(tipShowing(), Util.getMillis())) marker.markSeen();
         draw(g, getX(), getY(), !timer.showsRead(), isHovered());
     }
 

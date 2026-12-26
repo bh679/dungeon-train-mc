@@ -31,8 +31,8 @@ final class TributeVisitWaitingRoom {
      * {@code NONE}: no room was waiting. {@code WRITTEN}: it is on disk now. {@code LANDED}: the file already
      * holds what the visit changed. {@code UNUSABLE}: the room it builds on is gone or damaged; the record is
      * kept aside. {@code OTHER_SIZE}: the room there is not the size of the one it changes, so it is left waiting
-     * for one that is. {@code FAILED}: it still does not save, the room it builds on is out of reach, or its record
-     * can't be taken away, and it still waits.
+     * for one that is. {@code FAILED}: it still does not save, the room it builds on or its record is out of reach,
+     * or its record can't be taken away, and it still waits.
      */
     enum Outcome {
         NONE, WRITTEN, LANDED, UNUSABLE, OTHER_SIZE, FAILED;
@@ -138,11 +138,15 @@ final class TributeVisitWaitingRoom {
         }
     }
 
-    /** The record of a room alone under {@code key}. A whole visit's is the login's to put back (TributeVisitRestore), never this. */
+    /**
+     * The record of a room alone under {@code key}. A whole visit's is the login's to put back (TributeVisitRestore),
+     * never this. Throws when it can't be read right now: it may be a room, so nothing is to be written ahead of it.
+     */
     @Nullable
     private static TributeVisitRecord waiting(TributeVisitRecordStore records, UUID player, String key) {
-        if (!records.has(player, key)) return null;
-        return records.read(player, key).filter(TributeVisitRecord::roomOnly).orElse(null);
+        TributeVisitRecordStore.Look there = records.look(player, key);
+        if (there.outOfReach()) throw new IllegalStateException("the record waiting there can't be read right now");
+        return there.found().filter(TributeVisitRecord::roomOnly).orElse(null);
     }
 
     private static Outcome put(TributeVisitRecordStore records, TributeVisitRecord record, Optional<TributeRoomBlob> saved, Rooms rooms) {

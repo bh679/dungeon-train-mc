@@ -114,7 +114,11 @@ final class ClassicLevelsTest {
     @Test
     @DisplayName("the cache stays bounded; an evicted level rebuilds identically")
     void bounded() {
-        ClassicLevels levels = noPrefetch();
+        // Tile (0,0) is really built, both times; the ones that only push it out are all one level.
+        long wanted = ClassicLevels.levelSeed(SEED, 0, 0);
+        ClassicLevel filler = ClassicTerrain.generate(ClassicLevels.levelSeed(SEED, 1, 0));
+        ClassicLevels levels = new ClassicLevels(SEED, r -> { },
+                tileSeed -> tileSeed == wanted ? ClassicTerrain.generate(tileSeed) : filler);
         byte[] before = levels.level(0, 0).chunk(5, 5);
         for (int t = 1; t <= ClassicLevels.MAX_LEVELS + 2; t++) levels.level(t, 0);
         assertTrue(levels.cachedCount() <= ClassicLevels.MAX_LEVELS);
