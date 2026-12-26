@@ -200,7 +200,8 @@ public final class PortalChunkArea {
                     grid::chunkAt, grid.minBlockX(), grid.minBlockZ(), grid.width(), grid.window(),
                     grid.level().getSeed(), pairKey);
                 PortalChunkSlice decorated = grid.read();
-                PortalChunkTerrain.publishDecorated(pairKey, roomName, roll, decorated);
+                PortalChunkTerrain.publishDecorated(pairKey, roomName, roll, decorated,
+                    PortalChunkFeatures.pieceBoxes(order, grid.window()));
                 LOGGER.info("[DungeonTrain] Chunk dimension pair {} ({}x{}) decorated in {} ms of work over {} ms, "
                         + "{} mob(s) generated with it", pairKey, grid.span(), grid.span(),
                     workedMs + System.currentTimeMillis() - stepStart, System.currentTimeMillis() - startedAt,
