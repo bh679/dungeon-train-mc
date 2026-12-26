@@ -3048,6 +3048,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "หยิบตอนนี้: มรกต %s เม็ด",
   "gui.dungeontrain.dungeon_chest.free_from": "ฟรีตั้งแต่ตู้ที่ %s",
   "gui.dungeontrain.dungeon_chest.no_limit": "(ไม่จำกัดจำนวน)",
+  "gui.dungeontrain.dungeon_chest.help": "เก็บไอเทมไว้ใช้ในรอบหน้า",
   "block.dungeontrain.engine_star": "ดาวหัวรถจักร",
   "block.dungeontrain.mailbox": "ตู้จดหมาย",
   "chat.dungeontrain.mailbox.arrived": "มีบางอย่างมาถึงคุณข้างหน้า",

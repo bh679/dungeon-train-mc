@@ -3152,6 +3152,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "Weź teraz, cena w szmaragdach: %s",
   "gui.dungeontrain.dungeon_chest.free_from": "Za darmo od wagonu %s",
   "gui.dungeontrain.dungeon_chest.no_limit": "(bez limitu ilości)",
+  "gui.dungeontrain.dungeon_chest.help": "Przechowaj przedmioty na następne podejście",
   "block.dungeontrain.engine_star": "Gwiazda Lokomotywy",
   "block.dungeontrain.mailbox": "Skrzynka pocztowa",
   "chat.dungeontrain.mailbox.arrived": "Coś do ciebie przyszło, trochę dalej.",

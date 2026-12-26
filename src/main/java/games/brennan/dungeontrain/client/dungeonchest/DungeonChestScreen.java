@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.dungeonchest;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.SeenOnceMarker;
+import games.brennan.dungeontrain.client.TributeChestHelpButton;
 import com.mojang.blaze3d.platform.InputConstants;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestEmeralds;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestLevels;
@@ -48,6 +49,9 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** The arrows either side of the page count, in the title band. */
     private static final int BACK_X = 98, FORWARD_X = 147, ARROW_Y = 3, COUNT_X = 134, TITLE_Y = 6;
     private static final int UNLOCK_Y = 16;
+    /** The "?" after the title: its gap from the text, its row, its gap from the window's right edge, and the last x clear of the back arrow. */
+    static final int HELP_GAP = 3, HELP_Y = 4, HELP_EDGE = 7, HELP_MAX_X = BACK_X - TributeChestHelpButton.SIZE - 1;
+    static final String HELP_KEY = "gui.dungeontrain.dungeon_chest.help";
     /** The question sits over the inventory, so a double-click on an item never lands on its buttons. */
     private static final int CONFIRM_Y = 64;
     protected static final int OFF_SCREEN = -1000;
@@ -66,6 +70,9 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     private PageButton back;
     private PageButton forward;
+    /** The "?" that says what the chest is for; null where {@link #showsHelp()} is false. */
+    @Nullable
+    private TributeChestHelpButton help;
     /** The question on screen before a dear item is taken, which takes every click and key while it is. */
     @Nullable
     private TakeConfirmation asking;
@@ -90,6 +97,9 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         place();
         back = addRenderableWidget(new PageButton(leftPos + BACK_X, topPos + ARROW_Y, false, b -> turnTo(menu.page() - 1), true));
         forward = addRenderableWidget(new PageButton(leftPos + FORWARD_X, topPos + ARROW_Y, true, b -> turnTo(menu.page() + 1), true));
+        help = showsHelp()
+            ? addRenderableWidget(new TributeChestHelpButton(leftPos, topPos + HELP_Y, HELP_KEY, SeenOnceMarker.dungeonChestHelp()))
+            : null;
         unlock = null;
         asking = null;
         updateButtons();
@@ -97,6 +107,25 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
 
     /** Somewhere other than the middle of the window: set {@code leftPos} and {@code topPos}. */
     protected void place() {}
+
+    /** Whether the title row has the "?" that says what the chest is for. */
+    protected boolean showsHelp() {
+        return true;
+    }
+
+    /** The title as drawn: the set's once there is more than one, else the chest's. */
+    private Component shownTitle() {
+        return menu.shownSets() > 1 ? Component.translatable(LANG + "set", menu.page() + 1) : title;
+    }
+
+    /**
+     * The "?"'s window x: just after a title {@code titleWidth} wide that starts at {@code titleX}. With
+     * {@code pages} it stays left of the back arrow, otherwise inside the window's right edge.
+     */
+    static int helpX(int titleX, int titleWidth, boolean pages, int windowWidth) {
+        int last = pages ? HELP_MAX_X : windowWidth - HELP_EDGE - TributeChestHelpButton.SIZE;
+        return Math.min(titleX + titleWidth + HELP_GAP, last);
+    }
 
     /** Every way of taking an item comes through here, so the question is asked for all of them. */
     @Override
@@ -179,6 +208,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
             saysNoLimit = false;
             SeenOnceMarker.dungeonChestStack().markSeen();
         }
+        if (help != null) help.setX(leftPos + helpX(titleLabelX, font.width(shownTitle()), menu.shownSets() > 1, imageWidth));
         back.visible = menu.page() > 0;
         forward.visible = menu.page() < menu.shownSets() - 1;
         // A clicked arrow keeps the focus, and with it the lit-up look.
@@ -202,8 +232,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         boolean pages = menu.shownSets() > 1;
-        graphics.drawString(font, pages ? Component.translatable(LANG + "set", menu.page() + 1) : title,
-            titleLabelX, titleLabelY, LABEL, false);
+        graphics.drawString(font, shownTitle(), titleLabelX, titleLabelY, LABEL, false);
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LABEL, false);
         if (!pages) return;
         String count = (menu.page() + 1) + " / " + menu.shownSets();

@@ -3100,6 +3100,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "Coger ahora: %s esmeraldas",
   "gui.dungeontrain.dungeon_chest.free_from": "Gratis desde el vagón %s",
   "gui.dungeontrain.dungeon_chest.no_limit": "(sin límite de cantidad)",
+  "gui.dungeontrain.dungeon_chest.help": "Guarda objetos para la próxima partida",
   "block.dungeontrain.engine_star": "Estrella de la Locomotora",
   "block.dungeontrain.mailbox": "Buzón",
   "chat.dungeontrain.mailbox.arrived": "Te ha llegado algo más adelante.",

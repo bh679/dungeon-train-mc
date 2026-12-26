@@ -3048,6 +3048,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "今すぐ取り出す：エメラルド%s個",
   "gui.dungeontrain.dungeon_chest.free_from": "%s号車から無料",
   "gui.dungeontrain.dungeon_chest.no_limit": "（個数制限なし）",
+  "gui.dungeontrain.dungeon_chest.help": "次のランのためにアイテムをしまっておけます",
   "block.dungeontrain.engine_star": "機関車の星",
   "block.dungeontrain.mailbox": "郵便受け",
   "chat.dungeontrain.mailbox.arrived": "この先に何かが届いている。",

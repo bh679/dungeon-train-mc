@@ -28,6 +28,7 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     static final String FIRST_PERK_ACTIVATION_FILE = "first-perk-activation.json";
     static final String FIRST_APPLE_EATEN_FILE = "first-apple-eaten.json";
     static final String TRIBUTE_CHEST_HELP_FILE = "tribute-chest-help-read.json";
+    static final String DUNGEON_CHEST_HELP_FILE = "dungeon-chest-help-read.json";
     static final String DUNGEON_CHEST_STACK_FILE = "dungeon-chest-stack-of-emeralds.json";
     static final String PERKS_LAUNCH_CARD_FILE = "perks-launch-card-seen.json";
 
@@ -37,6 +38,7 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     private static SeenOnceMarker firstPerkActivation;
     private static SeenOnceMarker firstAppleEaten;
     private static SeenOnceMarker tributeChestHelp;
+    private static SeenOnceMarker dungeonChestHelp;
     private static SeenOnceMarker dungeonChestStack;
     private static SeenOnceMarker perksLaunchCard;
 
@@ -105,6 +107,14 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
             tributeChestHelp = new SeenOnceMarker(PlayerDataPaths.root().resolve(TRIBUTE_CHEST_HELP_FILE));
         }
         return tributeChestHelp;
+    }
+
+    /** Whether this player has ever read the Dungeon Chest's "?" tip: it is green until they have. */
+    public static SeenOnceMarker dungeonChestHelp() {
+        if (dungeonChestHelp == null) {
+            dungeonChestHelp = new SeenOnceMarker(PlayerDataPaths.root().resolve(DUNGEON_CHEST_HELP_FILE));
+        }
+        return dungeonChestHelp;
     }
 
     /** Whether this player has ever banked a stack of emeralds: until then the slot's hover text says it has no limit. */

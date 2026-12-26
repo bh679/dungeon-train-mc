@@ -3048,6 +3048,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "Ambil sekarang: %s zamrud",
   "gui.dungeontrain.dungeon_chest.free_from": "Percuma dari gerabak %s",
   "gui.dungeontrain.dungeon_chest.no_limit": "(tiada had jumlah)",
+  "gui.dungeontrain.dungeon_chest.help": "Simpan item untuk larian seterusnya",
   "block.dungeontrain.engine_star": "Bintang Enjin",
   "block.dungeontrain.mailbox": "Peti Surat",
   "chat.dungeontrain.mailbox.arrived": "Ada sesuatu tiba untukmu di hadapan.",

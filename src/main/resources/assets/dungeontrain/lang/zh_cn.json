@@ -3048,6 +3048,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "现在取出：%s颗绿宝石",
   "gui.dungeontrain.dungeon_chest.free_from": "从第%s节车厢起免费",
   "gui.dungeontrain.dungeon_chest.no_limit": "（无数量上限）",
+  "gui.dungeontrain.dungeon_chest.help": "存放物品，留到下一局",
   "block.dungeontrain.engine_star": "机车之星",
   "block.dungeontrain.mailbox": "邮箱",
   "chat.dungeontrain.mailbox.arrived": "前方有你的东西到了。",

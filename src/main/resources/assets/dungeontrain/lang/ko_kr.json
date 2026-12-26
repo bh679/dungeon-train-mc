@@ -3048,6 +3048,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "지금 꺼내기: 에메랄드 %s개",
   "gui.dungeontrain.dungeon_chest.free_from": "객차 %s부터 무료",
   "gui.dungeontrain.dungeon_chest.no_limit": "(수량 제한 없음)",
+  "gui.dungeontrain.dungeon_chest.help": "다음 런을 위해 아이템을 보관하세요",
   "block.dungeontrain.engine_star": "기관차의 별",
   "block.dungeontrain.mailbox": "우편함",
   "chat.dungeontrain.mailbox.arrived": "앞쪽에 당신에게 무언가가 도착했다.",

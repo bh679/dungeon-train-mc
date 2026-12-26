@@ -3740,6 +3740,7 @@
   "gui.dungeontrain.dungeon_chest.take_now": "Ia acum, preț în smaralde: %s",
   "gui.dungeontrain.dungeon_chest.free_from": "Gratuit de la vagonul %s",
   "gui.dungeontrain.dungeon_chest.no_limit": "(fără limită de cantitate)",
+  "gui.dungeontrain.dungeon_chest.help": "Păstrează obiecte pentru tura următoare",
   "block.dungeontrain.engine_star": "Steaua Locomotivei",
   "block.dungeontrain.mailbox": "Cutie poștală",
   "chat.dungeontrain.mailbox.arrived": "A sosit ceva pentru tine, mai în față.",
