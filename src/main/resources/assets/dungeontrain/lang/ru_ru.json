@@ -3159,7 +3159,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(без ограничения количества)",
   "block.dungeontrain.engine_star": "Звезда Локомотива",
   "block.dungeontrain.mailbox": "Почтовый ящик",
-  "chat.dungeontrain.mailbox.arrived": "Впереди тебя кое-что ждёт.",
   "chat.dungeontrain.mailbox.not_yours": "Этот почтовый ящик для %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Топлива ещё на %s мир",
   "gui.dungeontrain.engine_block.worlds.few": "Топлива ещё на %s мира",

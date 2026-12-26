@@ -3102,7 +3102,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(keine Mengenbegrenzung)",
   "block.dungeontrain.engine_star": "Lokomotivstern",
   "block.dungeontrain.mailbox": "Briefkasten",
-  "chat.dungeontrain.mailbox.arrived": "Weiter vorne ist etwas für dich angekommen.",
   "chat.dungeontrain.mailbox.not_yours": "Dieser Briefkasten gehört %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Brennstoff für %s weitere Welt",
   "gui.dungeontrain.engine_block.worlds.other": "Brennstoff für %s weitere Welten",

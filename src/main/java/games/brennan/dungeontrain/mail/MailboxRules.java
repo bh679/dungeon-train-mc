@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.mail;
 
 /**
  * The mailbox's pure rules, kept apart from the world so they can be tested: what counts as three quick
- * presses, and what counts as standing in front of its face.
+ * presses, what counts as standing in front of its face, and what counts as being in its carriage.
  */
 public final class MailboxRules {
 
@@ -50,5 +50,18 @@ public final class MailboxRules {
         double along = dx * fx + dz * fz;
         double side = Math.abs(dx * fz - dz * fx);
         return along >= FRONT_MIN && along <= FRONT_MAX && side <= FRONT_HALF_WIDTH && dy >= -1.0 && dy <= 1.5;
+    }
+
+    /**
+     * Is a player whose feet are at ({@code x}, {@code y}, {@code z}) in the same single carriage as a mailbox
+     * at {@code mailboxX}? All measured in the group's own frame from its first carriage's back-wall,
+     * floor-row, near-side corner; the group is {@code carriages} carriages of these dimensions end to end
+     * along x. The flatbeds past either end, the roof and anywhere beside the train are in no carriage.
+     */
+    public static boolean sameCarriage(double x, double y, double z, int mailboxX,
+                                       int length, int width, int height, int carriages) {
+        if (y < 0 || y >= height || z < 0 || z >= width) return false;
+        int slot = (int) Math.floor(x / length);
+        return slot >= 0 && slot < carriages && slot == Math.floorDiv(mailboxX, length);
     }
 }

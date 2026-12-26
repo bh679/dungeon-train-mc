@@ -3102,7 +3102,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(geen limiet)",
   "block.dungeontrain.engine_star": "Locomotiefster",
   "block.dungeontrain.mailbox": "Brievenbus",
-  "chat.dungeontrain.mailbox.arrived": "Er is verderop iets voor je aangekomen.",
   "chat.dungeontrain.mailbox.not_yours": "Deze brievenbus is voor %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Brandstof voor nog %s wereld",
   "gui.dungeontrain.engine_block.worlds.other": "Brandstof voor nog %s werelden",

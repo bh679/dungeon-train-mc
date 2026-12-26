@@ -3050,7 +3050,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(ไม่จำกัดจำนวน)",
   "block.dungeontrain.engine_star": "ดาวหัวรถจักร",
   "block.dungeontrain.mailbox": "ตู้จดหมาย",
-  "chat.dungeontrain.mailbox.arrived": "มีบางอย่างมาถึงคุณข้างหน้า",
   "chat.dungeontrain.mailbox.not_yours": "ตู้จดหมายนี้เป็นของ %s",
   "gui.dungeontrain.engine_block.worlds.other": "เชื้อเพลิงพอสำหรับอีก %s โลก",
   "gui.dungeontrain.engine_block.empty": "ไม่มีเชื้อเพลิง สุดทางแล้ว",

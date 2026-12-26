@@ -3685,7 +3685,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(no size limit)",
   "block.dungeontrain.engine_star": "Engine Star",
   "block.dungeontrain.mailbox": "Mailbox",
-  "chat.dungeontrain.mailbox.arrived": "Something arrived for you up ahead.",
   "chat.dungeontrain.mailbox.not_yours": "This mailbox is for %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Fuel for %s more world",
   "gui.dungeontrain.engine_block.worlds.other": "Fuel for %s more worlds",

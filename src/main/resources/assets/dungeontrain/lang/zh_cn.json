@@ -3050,7 +3050,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "（无数量上限）",
   "block.dungeontrain.engine_star": "机车之星",
   "block.dungeontrain.mailbox": "邮箱",
-  "chat.dungeontrain.mailbox.arrived": "前方有你的东西到了。",
   "chat.dungeontrain.mailbox.not_yours": "这个邮箱是给 %s 的。",
   "gui.dungeontrain.engine_block.worlds.other": "燃料还够前往 %s 个世界",
   "gui.dungeontrain.engine_block.empty": "没有燃料，终点站",

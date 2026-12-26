@@ -3102,7 +3102,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(sans limite de taille)",
   "block.dungeontrain.engine_star": "Étoile de la Locomotive",
   "block.dungeontrain.mailbox": "Boîte aux lettres",
-  "chat.dungeontrain.mailbox.arrived": "Quelque chose est arrivé pour toi un peu plus loin.",
   "chat.dungeontrain.mailbox.not_yours": "Cette boîte aux lettres est pour %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Combustible pour %s monde de plus",
   "gui.dungeontrain.engine_block.worlds.other": "Combustible pour %s mondes de plus",

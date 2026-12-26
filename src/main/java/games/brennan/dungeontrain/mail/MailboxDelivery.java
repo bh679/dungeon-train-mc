@@ -20,10 +20,9 @@ import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.train.engine.EngineSpot;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -52,6 +51,9 @@ import java.util.UUID;
  * of theirs (theirs when none is), never a portal group or its twin ({@link #isPortal}), at a spot
  * {@link MailboxSpotFinder} picks: in place of a solid carriage block, its slot facing air. It goes into
  * that carriage's plot, so it rides with the train, and the block it replaced goes back when it goes. One per player, remembered in {@link ModDataAttachments#MAILBOX}.
+ *
+ * <p>Nothing is said when it arrives. Its bell waits until the owner is in the mailbox's own carriage, then
+ * rings once, from the block ({@link #ringIfInside}).</p>
  *
  * <p>Empty, it stays with its slot closed and opens again when more mail comes. It is taken away on
  * logout, death and dimension change; a carriage that is culled takes it along, and the next tick delivers
@@ -97,12 +99,13 @@ public final class MailboxDelivery {
         if (frame == null || frame.isRemoved()) return;
         long now = System.currentTimeMillis();
         if (BACKOFF.skip(player.getUUID(), frame.getUniqueId(), now)) return;
-        if (!deliver(player, true)) BACKOFF.failed(player.getUUID(), frame.getUniqueId(), now);
+        if (!deliver(player)) BACKOFF.failed(player.getUUID(), frame.getUniqueId(), now);
     }
 
     /**
      * A placed mailbox: still there? Forget it when it is not; light it again when new mail came, and put
-     * the lamp out when no letter is left for it and no burst is running (mail held some other way).
+     * the lamp out when no letter is left for it and no burst is running (mail held some other way). While
+     * lit, its waiting bell rings once the owner is in its carriage.
      */
     private static void keep(ServerPlayer player, MailboxSpot s) {
         ServerLevel level = player.serverLevel();
@@ -124,8 +127,13 @@ public final class MailboxDelivery {
         boolean lit = state.getValue(MailboxBlock.LIT);
         if (!lit && mail) { // new mail: slot opens
             level.setBlock(pos, state.setValue(MailboxBlock.LIT, true), Block.UPDATE_CLIENTS);
-            announce(player);
-        } else if (lit && !mail && !(level.getBlockEntity(pos) instanceof MailboxBlockEntity be && be.burst())) {
+            if (level.getBlockEntity(pos) instanceof MailboxBlockEntity be) {
+                be.setBellDue(true);
+                ringIfInside(player, level, pos, be);
+            }
+        } else if (lit && mail) {
+            if (level.getBlockEntity(pos) instanceof MailboxBlockEntity be) ringIfInside(player, level, pos, be);
+        } else if (lit && !(level.getBlockEntity(pos) instanceof MailboxBlockEntity be && be.burst())) {
             level.setBlock(pos, state.setValue(MailboxBlock.LIT, false), Block.UPDATE_CLIENTS);
             net.minecraft.world.phys.Vec3 at = games.brennan.dungeontrain.ship.PlotWorldPositions.worldCenter(level, pos);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.6F, 1.3F);
@@ -134,10 +142,10 @@ public final class MailboxDelivery {
 
     /**
      * Put a mailbox in for the player now (the tick, or {@code /dungeontrain debug mailbox place}). False
-     * when they are not on a carriage or no group near them has room. {@code announce}: the chat line.
+     * when they are not on a carriage or no group near them has room.
      * The tick backs off after a miss ({@link #BACKOFF}); a direct call (the debug command) always looks.
      */
-    public static boolean deliver(ServerPlayer player, boolean announce) {
+    public static boolean deliver(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         SubLevel frame = Sable.HELPER.getTrackingSubLevel(player);
         if (frame == null || frame.isRemoved()) return false;
@@ -157,7 +165,7 @@ public final class MailboxDelivery {
             BlockPos at = start(group).offset(found.get().x(), found.get().y(), found.get().z());
             LOGGER.debug("[DT-Mailbox] spot {} in group {} (dims {}, carriages {})", found.get(),
                 group.provider().getPIdx(), group.provider().dims(), group.provider().getGroupSize());
-            boolean ok = place(player, level, group, at, found.get().facing(), announce);
+            boolean ok = place(player, level, group, at, found.get().facing());
             if (ok) BACKOFF.clear(player.getUUID());
             return ok;
         }
@@ -232,7 +240,7 @@ public final class MailboxDelivery {
     }
 
     private static boolean place(ServerPlayer player, ServerLevel level, Trains.Carriage group, BlockPos at,
-                                 Direction facing, boolean announce) {
+                                 Direction facing) {
         BlockState replaced = level.getBlockState(at);
         BlockState state = ModBlocks.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FACING, facing)
             .setValue(MailboxBlock.FINISH, MailboxFinish.random(level.random));
@@ -240,20 +248,40 @@ public final class MailboxDelivery {
         if (level.getBlockEntity(at) instanceof MailboxBlockEntity be) {
             be.setOwner(player);
             be.setReplaced(replaced);
+            be.setBellDue(true);
         }
         player.setData(ModDataAttachments.MAILBOX.get(),
             MailboxSpot.at(level.dimension(), group.ship().subLevelId(), at.asLong()));
         LOGGER.info("[DT-Mailbox] mailbox for {} at {} in place of {} (group {}, facing {}, finish {})",
             player.getGameProfile().getName(), at, BuiltInRegistries.BLOCK.getKey(replaced.getBlock()),
             group.provider().getPIdx(), facing, state.getValue(MailboxBlock.FINISH).getSerializedName());
-        if (announce) announce(player);
         return true;
     }
 
-    private static void announce(ServerPlayer player) {
-        player.displayClientMessage(Component.translatable("chat.dungeontrain.mailbox.arrived")
-            .withStyle(ChatFormatting.GRAY), false);
-        player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.6F, 1.2F);
+    /** Ring the waiting bell, once, from the mailbox and to its owner alone, if they are in its carriage. */
+    private static void ringIfInside(ServerPlayer player, ServerLevel level, BlockPos pos, MailboxBlockEntity be) {
+        if (!be.bellDue() || !inMailboxCarriage(player, level, pos)) return;
+        be.setBellDue(false);
+        net.minecraft.world.phys.Vec3 at = games.brennan.dungeontrain.ship.PlotWorldPositions.worldCenter(level, pos);
+        player.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_BELL, SoundSource.BLOCKS,
+            at.x, at.y, at.z, 0.6F, 1.2F, level.random.nextLong()));
+    }
+
+    /** Is the player inside the one carriage the mailbox at {@code pos} is in? Measured in the plot's own frame. */
+    private static boolean inMailboxCarriage(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        UUID subLevel = spot(player).subLevel().orElse(null);
+        if (subLevel == null) return false;
+        for (Trains.Carriage group : Trains.allCarriages(level)) {
+            if (!group.ship().subLevelId().equals(subLevel)) continue;
+            BlockPos start = start(group);
+            CarriageDims dims = group.provider().dims();
+            Vector3d feet = new Vector3d(player.getX(), player.getY(), player.getZ());
+            group.ship().worldToShip(feet);
+            return MailboxRules.sameCarriage(feet.x - start.getX(), feet.y - start.getY(), feet.z - start.getZ(),
+                pos.getX() - start.getX(), dims.length(), dims.width(), dims.height(),
+                Math.max(1, group.provider().getGroupSize()));
+        }
+        return false;
     }
 
     static MailboxSpot spot(ServerPlayer player) {

@@ -3154,7 +3154,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(bez limitu ilości)",
   "block.dungeontrain.engine_star": "Gwiazda Lokomotywy",
   "block.dungeontrain.mailbox": "Skrzynka pocztowa",
-  "chat.dungeontrain.mailbox.arrived": "Coś do ciebie przyszło, trochę dalej.",
   "chat.dungeontrain.mailbox.not_yours": "Ta skrzynka pocztowa jest dla %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Paliwo na jeszcze %s świat",
   "gui.dungeontrain.engine_block.worlds.few": "Paliwo na jeszcze %s światy",

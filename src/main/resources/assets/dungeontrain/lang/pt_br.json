@@ -3102,7 +3102,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(sem limite de quantidade)",
   "block.dungeontrain.engine_star": "Estrela da Locomotiva",
   "block.dungeontrain.mailbox": "Caixa de correio",
-  "chat.dungeontrain.mailbox.arrived": "Chegou algo para você mais adiante.",
   "chat.dungeontrain.mailbox.not_yours": "Esta caixa de correio é de %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Combustível para mais %s mundo",
   "gui.dungeontrain.engine_block.worlds.other": "Combustível para mais %s mundos",

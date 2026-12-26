@@ -20,7 +20,7 @@ import java.util.UUID;
 /**
  * The mailbox's block entity. It holds no letters (the {@link games.brennan.dungeontrain.mail.MailSource}
  * does): only whose mailbox it is, the carriage block it stands in place of, the last two press times (to
- * spot a triple press), whether a burst is running, and whether redstone was already on. On the server it
+ * spot a triple press), whether a burst is running, whether its bell is still to ring, and whether redstone was already on. On the server it
  * puts its block back every {@link #CHECK_TICKS} once no online player's spot points at it, so one left by
  * a crash or in a reloaded carriage never stays behind.
  */
@@ -36,6 +36,7 @@ public class MailboxBlockEntity extends BlockEntity {
     private long olderPress = Long.MIN_VALUE;
     private long lastPress = Long.MIN_VALUE;
     private boolean burst;
+    private boolean bellDue;
     private BlockState replaced = Blocks.AIR.defaultBlockState();
     private boolean powered;
 
@@ -78,6 +79,15 @@ public class MailboxBlockEntity extends BlockEntity {
 
     public void setBurst(boolean on) {
         burst = on;
+    }
+
+    /** Mail came and the owner has not been in this carriage since: the bell is still to ring. Not saved. */
+    public boolean bellDue() {
+        return bellDue;
+    }
+
+    public void setBellDue(boolean due) {
+        bellDue = due;
     }
 
     /** The carriage block the mailbox took the place of: what goes back when it goes. */

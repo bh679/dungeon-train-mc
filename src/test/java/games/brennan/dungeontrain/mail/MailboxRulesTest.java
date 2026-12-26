@@ -40,4 +40,28 @@ class MailboxRulesTest {
         assertFalse(MailboxRules.inFront(0.0, 3.0, 1.0, 0, 1), "on the roof above");
         assertFalse(MailboxRules.inFront(0.0, 0.0, 1.0, 1, 0), "in front of a different face");
     }
+
+    /** Three 9 x 7 x 7 carriages, the mailbox in the middle one (x 9 to 18). */
+    private static boolean inMiddle(double x, double y, double z) {
+        return MailboxRules.sameCarriage(x, y, z, 12, 9, 7, 7, 3);
+    }
+
+    @Test
+    void bellRingsOnlyInTheMailboxsOwnCarriage() {
+        assertTrue(inMiddle(13.5, 1, 3.5));
+        assertTrue(inMiddle(9.0, 1, 3.5));
+        assertTrue(inMiddle(17.99, 1, 3.5));
+        assertFalse(inMiddle(8.99, 1, 3.5));
+        assertFalse(inMiddle(18.0, 1, 3.5));
+    }
+
+    @Test
+    void flatbedsRoofAndBesideTheTrainAreInNoCarriage() {
+        assertFalse(MailboxRules.sameCarriage(-0.5, 1, 3.5, 2, 9, 7, 7, 3));
+        assertFalse(MailboxRules.sameCarriage(27.0, 1, 3.5, 20, 9, 7, 7, 3));
+        assertFalse(inMiddle(13.5, 7, 3.5));
+        assertFalse(inMiddle(13.5, -1, 3.5));
+        assertFalse(inMiddle(13.5, 1, -0.5));
+        assertFalse(inMiddle(13.5, 1, 7.0));
+    }
 }

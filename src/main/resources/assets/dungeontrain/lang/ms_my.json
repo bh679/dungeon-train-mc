@@ -3050,7 +3050,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(tiada had jumlah)",
   "block.dungeontrain.engine_star": "Bintang Enjin",
   "block.dungeontrain.mailbox": "Peti Surat",
-  "chat.dungeontrain.mailbox.arrived": "Ada sesuatu tiba untukmu di hadapan.",
   "chat.dungeontrain.mailbox.not_yours": "Peti surat ini untuk %s.",
   "gui.dungeontrain.engine_block.worlds.other": "Bahan api untuk %s dunia lagi",
   "gui.dungeontrain.engine_block.empty": "Tiada bahan api, hujung perjalanan",

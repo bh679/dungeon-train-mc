@@ -3050,7 +3050,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(tanpa batas jumlah)",
   "block.dungeontrain.engine_star": "Bintang Lokomotif",
   "block.dungeontrain.mailbox": "Kotak Surat",
-  "chat.dungeontrain.mailbox.arrived": "Ada sesuatu untukmu di depan.",
   "chat.dungeontrain.mailbox.not_yours": "Kotak surat ini untuk %s.",
   "gui.dungeontrain.engine_block.worlds.other": "Bahan bakar untuk %s dunia lagi",
   "gui.dungeontrain.engine_block.empty": "Tanpa bahan bakar, akhir perjalanan",

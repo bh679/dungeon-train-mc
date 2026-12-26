@@ -3739,7 +3739,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(без обмеження кількості)",
   "block.dungeontrain.engine_star": "Зірка Локомотива",
   "block.dungeontrain.mailbox": "Поштова скринька",
-  "chat.dungeontrain.mailbox.arrived": "Попереду на тебе щось чекає.",
   "chat.dungeontrain.mailbox.not_yours": "Ця поштова скринька для %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Палива ще на %s світ",
   "gui.dungeontrain.engine_block.worlds.few": "Палива ще на %s світи",

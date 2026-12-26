@@ -3742,7 +3742,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(fără limită de cantitate)",
   "block.dungeontrain.engine_star": "Steaua Locomotivei",
   "block.dungeontrain.mailbox": "Cutie poștală",
-  "chat.dungeontrain.mailbox.arrived": "A sosit ceva pentru tine, mai în față.",
   "chat.dungeontrain.mailbox.not_yours": "Această cutie poștală este pentru %s.",
   "gui.dungeontrain.engine_block.worlds.one": "Combustibil pentru încă %s lume",
   "gui.dungeontrain.engine_block.worlds.few": "Combustibil pentru încă %s lumi",

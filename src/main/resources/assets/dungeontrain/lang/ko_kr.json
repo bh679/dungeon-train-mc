@@ -3050,7 +3050,6 @@
   "gui.dungeontrain.dungeon_chest.no_limit": "(수량 제한 없음)",
   "block.dungeontrain.engine_star": "기관차의 별",
   "block.dungeontrain.mailbox": "우편함",
-  "chat.dungeontrain.mailbox.arrived": "앞쪽에 당신에게 무언가가 도착했다.",
   "chat.dungeontrain.mailbox.not_yours": "이 우편함은 %s의 것이다.",
   "gui.dungeontrain.engine_block.worlds.other": "세계 %s곳을 더 갈 연료",
   "gui.dungeontrain.engine_block.empty": "연료 없음, 종착역",
