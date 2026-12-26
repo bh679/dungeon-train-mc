@@ -131,6 +131,9 @@ final class ArchiveFirstsViews {
 
     private static final int RIGHT_SHARE = 58;
     private static final String CUT_MARK = "..";
+    /** Most of a row, in percent, that a finder's name keeps when the holder's side needs the room. */
+    private static final int FOUND_SHARE = 18;
+    private static final int COLUMN_GAP = 4;
     /** Stands in a column of a rare item nobody has found. */
     private static final String NONE = "-";
 
@@ -182,16 +185,27 @@ final class ArchiveFirstsViews {
         return row.you() ? ArchiveCanvas.CRT : dim ? ArchiveCanvas.DIM : ArchiveCanvas.AMBER;
     }
 
-    /** Item, finder, holder: the item takes the widest column, the holder is set against the right edge. */
+    /**
+     * Item, finder, holder: the item takes the widest column, the holder is set against the right edge.
+     * How an item was destroyed needs more room than a name, so the finder's column gives way to it;
+     * what still does not fit is cut short.
+     */
     private static void columns(ArchiveCanvas c, int x, int y, int w, float scale, int colour,
                                 String item, String found, int heldColour, String held) {
-        int itemW = w * 36 / 100;
-        int nameW = w * 26 / 100;
-        int heldW = w - itemW - nameW;
-        c.fitted(item, x + 1, y, scale, itemW - 4, colour);
-        c.fitted(found, x + itemW, y, scale, nameW - 4, colour);
-        float s = c.fitScale(held, scale, heldW - 2);
-        c.text(held, x + w - 1 - c.width(held, s), y, s, heldColour);
+        int itemW = w * 2 / 5;
+        int room = w - itemW;
+        int foundLeast = Math.min(leastWidth(c, found, scale), w * FOUND_SHARE / 100) + COLUMN_GAP;
+        int foundW = Math.max(foundLeast, Math.min(room / 2, room - c.width(held, scale) - COLUMN_GAP));
+        c.fitted(clipped(c, item, scale, itemW - 4), x + 1, y, scale, itemW - 4, colour);
+        c.fitted(clipped(c, found, scale, foundW - COLUMN_GAP), x + itemW, y, scale, foundW - COLUMN_GAP, colour);
+        String right = clipped(c, held, scale, room - foundW - 2);
+        float s = c.fitScale(right, scale, room - foundW - 2);
+        c.text(right, x + w - 1 - c.width(right, s), y, s, heldColour);
+    }
+
+    /** The least room {@code s} can be drawn in without being cut. */
+    private static int leastWidth(ArchiveCanvas c, String s, float scale) {
+        return c.width(s, c.fitScale(s, scale, 1));
     }
 
     /** Number, finder, vault kind, date: the date is set against the right edge. */
