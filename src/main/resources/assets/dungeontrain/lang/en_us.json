@@ -1481,6 +1481,8 @@
   "effect.dungeontrain.windswept.description": "The wind is pushing you. Get behind a wall or sneak.",
   "effect.dungeontrain.gravity_well": "Gravity Well",
   "effect.dungeontrain.gravity_well.description": "Something nearby has its own gravity.",
+  "effect.dungeontrain.phantom_skies": "Phantom Skies",
+  "effect.dungeontrain.phantom_skies.description": "Phantoms hunt here, even if you've slept. Get under a roof.",
   "effect.dungeontrain.live": "Live",
   "effect.dungeontrain.live.description": "You're live. Viewers see what you see.",
   "effect.dungeontrain.live_open": "Live: Open",

@@ -1243,6 +1243,8 @@
   "effect.dungeontrain.windswept.description": "風に押されている。壁の陰に入るか、スニークしよう。",
   "effect.dungeontrain.gravity_well": "重力井戸",
   "effect.dungeontrain.gravity_well.description": "近くの何かが独自の重力を持っている。",
+  "effect.dungeontrain.phantom_skies": "ファントムの空",
+  "effect.dungeontrain.phantom_skies.description": "ここでは眠っていてもファントムに襲われる。屋根の下に入ろう。",
   "effect.dungeontrain.live": "配信中",
   "effect.dungeontrain.live.description": "配信中です。視聴者にはあなたの見ているものが見えます。",
   "effect.dungeontrain.live_open": "配信中：オープン",

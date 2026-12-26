@@ -1284,6 +1284,8 @@
   "effect.dungeontrain.windswept.description": "El viento te empuja. Ponte tras un muro o agáchate.",
   "effect.dungeontrain.gravity_well": "Pozo gravitatorio",
   "effect.dungeontrain.gravity_well.description": "Algo cercano tiene su propia gravedad.",
+  "effect.dungeontrain.phantom_skies": "Cielo de fantasmas",
+  "effect.dungeontrain.phantom_skies.description": "Aquí cazan los fantasmas, aunque hayas dormido. Ponte bajo techo.",
   "effect.dungeontrain.live": "En directo",
   "effect.dungeontrain.live.description": "Estás en directo. Los espectadores ven lo que ves.",
   "effect.dungeontrain.live_open": "En directo: Abierto",
