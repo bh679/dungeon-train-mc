@@ -1,0 +1,21 @@
+{
+  "id": "train-crawl-fixed-forward",
+  "version": "0.2876.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "train"
+  ],
+  "title": "Train Crawl: Fixed feels better",
+  "summary": "With Train Crawl set to Fixed, you crawl under a low gap in the train when you choose to, and stay on your feet the rest of the time.",
+  "highlights": [
+    "Sprint at a low gap to crawl under it, even from a standstill right against it",
+    "Only moving forward starts a crawl",
+    "Getting hit keeps you standing wherever there is room"
+  ],
+  "pr": 3802,
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

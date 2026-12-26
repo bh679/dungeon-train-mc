@@ -45,7 +45,7 @@
     "4,0,1": { "lockId": 2, "states": ["minecraft:light_gray_carpet", {"state": "minecraft:command_block[conditional=false,facing=north]", "rotation": {"mode": "lock", "dirs": ["north"]}}] },
     "1,0,2": { "lockId": 3, "states": ["minecraft:light_gray_carpet", {"state": "minecraft:command_block[conditional=false,facing=north]", "rotation": {"mode": "lock", "dirs": ["north"]}}] },
     "5,0,2": { "lockId": 3, "states": ["minecraft:light_gray_carpet", {"state": "minecraft:command_block[conditional=false,facing=north]", "rotation": {"mode": "lock", "dirs": ["north"]}}] },
-    "3,1,2": ["minecraft:command_block[conditional=false,facing=north]", {"entity": "minecraft:warden", "weight": 187}],
+    "3,1,2": [{"state": "minecraft:command_block[conditional=false,facing=north]", "weight": 4}, {"entity": "minecraft:warden", "difficulty": {"min": 150, "max": "all"}}],
     "2,1,2": [{"entity": "minecraft:warden", "weight": 156}, {"entity": "minecraft:evoker"}]
   }
 }

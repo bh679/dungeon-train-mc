@@ -108,6 +108,34 @@ public final class CarriageContentsPlacer {
     }
 
     /**
+     * Mark {@code entity} as contents of carriage {@code carriagePIdx}, dropping any carriage tag it
+     * already carries. A mob saved in the editor keeps the tag of the plot it stood in; with two tags
+     * {@link TrainMembership#carriageIndexOf} may read the old one, which made traders deep in the
+     * train spawn at the level of its start.
+     */
+    static void setContentsTag(Entity entity, int carriagePIdx) {
+        for (String old : List.copyOf(entity.getTags())) {
+            if (old.startsWith(DT_CONTENTS_TAG_PREFIX)) entity.removeTag(old);
+        }
+        entity.addTag(contentsTagFor(carriagePIdx));
+    }
+
+    /**
+     * The saved-NBT side of {@link #setContentsTag}: removes every carriage tag from
+     * {@code entityNbt} and its riders, leaving all other tags alone.
+     */
+    static void stripBakedContentsTags(CompoundTag entityNbt) {
+        if (entityNbt.contains("Tags", Tag.TAG_LIST)) {
+            ListTag tags = entityNbt.getList("Tags", Tag.TAG_STRING);
+            tags.removeIf(t -> t.getAsString().startsWith(DT_CONTENTS_TAG_PREFIX));
+            if (tags.isEmpty()) entityNbt.remove("Tags");
+        }
+        for (Tag rider : entityNbt.getList("Passengers", Tag.TAG_COMPOUND)) {
+            stripBakedContentsTags((CompoundTag) rider);
+        }
+    }
+
+    /**
      * NBT keys stamped on every spawned contents entity so the diagnostic
      * sampler can compare current position against original spawn pos.
      * All four are absolute world coords in shipyard space.
@@ -1106,6 +1134,8 @@ public final class CarriageContentsPlacer {
             // Persistent vanilla tag — survives save/load and chunk reload.
             // The CompoundTag "Tags" list is the NBT-side form of
             // {@code Entity.getTags()} and is read back by Entity.load.
+            // The editor's own carriage tag goes first, or the entity would claim two carriages.
+            stripBakedContentsTags(entityNbt);
             ListTag tagList = entityNbt.contains("Tags", Tag.TAG_LIST)
                 ? entityNbt.getList("Tags", Tag.TAG_STRING)
                 : new ListTag();
@@ -1476,7 +1506,7 @@ public final class CarriageContentsPlacer {
      * {@code PersistenceRequired} on mobs (vanilla distance despawn). Does not touch the UUID.
      */
     private static void stampContentsEntity(Entity entity, Vec3 pos, long spawnTick, int carriagePIdx) {
-        entity.addTag(contentsTagFor(carriagePIdx));
+        setContentsTag(entity, carriagePIdx);
         CompoundTag persistent = entity.getPersistentData();
         persistent.putDouble(NBT_SPAWN_SHIPYARD_X, pos.x);
         persistent.putDouble(NBT_SPAWN_SHIPYARD_Y, pos.y);
