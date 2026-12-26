@@ -121,7 +121,7 @@
    "id": "chest-sense",
    "cls": "c5",
    "name": "Chest Sense",
-   "desc": "Every 3 min (40 s at rank 10, 10 s at rank 40), unopened loot containers within 4 + rank blocks glow through walls for 15 s.",
+   "desc": "Every 3 min (40 s at rank 10, 10 s at rank 40), unopened loot containers within 5 + rank blocks glow through walls for 15 s.",
    "x": 231.4,
    "y": 335.0,
    "at3d": [
