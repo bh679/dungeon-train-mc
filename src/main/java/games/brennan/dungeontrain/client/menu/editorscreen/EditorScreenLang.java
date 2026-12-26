@@ -424,7 +424,7 @@ public final class EditorScreenLang {
     public static final String REVIEW_COMMENT_REJECTED = PREFIX + "review.comment.rejected";
     public static final String REVIEW_VOTES_LABEL = PREFIX + "review.votes_label";
     public static final String REVIEW_VOTES = PREFIX + "review.votes";
-    public static final String REVIEW_COMMENTS_LABEL = PREFIX + "review.comments_label";
+    public static final String REVIEW_PLAYERS_SAID = PREFIX + "review.players_said";
 
     private EditorScreenLang() {}
 

@@ -33,6 +33,7 @@ public final class ReviewClientState {
 
     public static void accept(ReviewStatePacket packet) {
         latest = packet;
+        ReviewDrafts.follow(packet);
         LISTENERS.forEach(listener -> listener.accept(packet));
     }
 

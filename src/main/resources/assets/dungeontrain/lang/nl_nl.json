@@ -2697,7 +2697,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Niet geaccepteerd. Probeer andere woorden.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Stemmen",
   "gui.dungeontrain.editor_screen.review.votes": "Omhoog %1$s, omlaag %2$s, Supersterren %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Reacties",
+  "gui.dungeontrain.editor_screen.review.players_said": "Wat spelers zeggen",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "De etappe die deze build volgt. Klik om er een te kiezen, of Aangepast om eigen niveaus en dimensies in te stellen.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Data",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Altijd",

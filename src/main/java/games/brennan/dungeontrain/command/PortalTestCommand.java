@@ -287,7 +287,7 @@ public final class PortalTestCommand {
             slice = games.brennan.dungeontrain.portal.PortalChunkTerrain.slice(
                 overworld, PortalTestSession.PAIR_KEY, roomName);
             if (slice == null) {
-                PortalTestPending.put(player.getUUID(), roomName, freshRoll, overworld.getGameTime());
+                PortalTestPending.put(player.getUUID(), roomName, freshRoll, isQuiet(source), overworld.getGameTime());
                 source.sendSuccess(() -> Component.translatable(
                     "chat.dungeontrain.portal.test_waiting_for_sample", roomName)
                     .withStyle(ChatFormatting.YELLOW), false);
@@ -523,8 +523,14 @@ public final class PortalTestCommand {
      * Finish a press that was waiting on its room's chunk sample — called by
      * {@code PortalTestTicker} the tick the sample lands, with what the press asked for.
      */
-    public static void runPending(ServerPlayer player, String roomName, boolean freshRoll) {
-        runTest(player.createCommandSourceStack(), roomName, freshRoll, false);
+    public static void runPending(ServerPlayer player, PortalTestPending.Pending pending) {
+        CommandSourceStack source = player.createCommandSourceStack();
+        runTest(pending.quiet() ? source.withSuppressedOutput() : source, pending.roomName(), pending.freshRoll(), false);
+    }
+
+    /** Whether {@code source} says nothing: a silent source is the one that silencing leaves as it is. */
+    private static boolean isQuiet(CommandSourceStack source) {
+        return source.withSuppressedOutput() == source;
     }
 
     /**

@@ -30,9 +30,10 @@ public final class PortalTestPending {
      *
      * @param roomName     the room to stamp once the sample lands
      * @param freshRoll    what the press asked of the contents roll, passed through unchanged
+     * @param quiet        whether the press asked for nothing to be said in chat
      * @param deadlineTick the overworld game time after which the press is abandoned
      */
-    public record Pending(String roomName, boolean freshRoll, long deadlineTick) {
+    public record Pending(String roomName, boolean freshRoll, boolean quiet, long deadlineTick) {
 
         public boolean expired(long nowTick) {
             return nowTick > deadlineTick;
@@ -44,8 +45,8 @@ public final class PortalTestPending {
     private PortalTestPending() {}
 
     /** File a press. A second press while one is waiting replaces it — one room, one stamp. */
-    public static void put(UUID player, String roomName, boolean freshRoll, long nowTick) {
-        PENDING.put(player, new Pending(roomName, freshRoll, nowTick + TIMEOUT_TICKS));
+    public static void put(UUID player, String roomName, boolean freshRoll, boolean quiet, long nowTick) {
+        PENDING.put(player, new Pending(roomName, freshRoll, quiet, nowTick + TIMEOUT_TICKS));
     }
 
     /** Every waiting press, for the ticker. */

@@ -226,6 +226,10 @@ public final class PortalTwinChunkHold {
         HELD.entrySet().removeIf(entry -> {
             if (!entry.getValue().equals(dim) || seen.contains(entry.getKey())) return false;
             PLACED.remove(entry.getKey());
+            // Before the move below, not by this removeIf: move asks isHeld, and a player going straight
+            // from one test copy to another is still in twin space, so the entry alone would answer yes
+            // and leave them with no tickets at all.
+            HELD.remove(entry.getKey());
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(entry.getKey());
             if (player != null && player.level() == level) {
                 LOGGER.debug("[DT-TwinChunks] {} released", player.getGameProfile().getName());

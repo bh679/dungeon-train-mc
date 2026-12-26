@@ -142,4 +142,18 @@ class EditorDetailPanePagesTest {
         // At most one answers page, whatever is asked for.
         assertEquals(3, DetailPages.of(0, 12, 1, 5).pageCount());
     }
+
+    @Test
+    @DisplayName("what players said comes after everything else, as many pages as it takes")
+    void said() {
+        DetailPages p = DetailPages.of(17, 12, 1, 1).withBlockPages(2).withSaidPages(3);
+        int first = p.firstSubmitPage() + 1;
+        assertEquals(first + 3, p.pageCount());
+        assertFalse(p.isSaidPage(first - 1));
+        for (int i = 0; i < 3; i++) {
+            assertTrue(p.isSaidPage(first + i));
+            assertEquals(i, p.saidIndex(first + i));
+        }
+        assertEquals(0, DetailPages.of(0, 12, 0, 0).withSaidPages(1).saidIndex(1));
+    }
 }

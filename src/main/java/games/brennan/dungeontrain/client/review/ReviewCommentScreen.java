@@ -17,8 +17,9 @@ import java.util.Optional;
 /**
  * What a reviewer has to say about the build they are in: one box, Cancel and Save.
  *
- * <p>Opens on the comment they already left, with where it stands. Saving an empty box takes the comment
- * back. Never opens in Kid mode, and shuts itself if that comes on, or the review ends, while it is up.</p>
+ * <p>Opens on the comment they already left, with where it stands, or on one that was refused. Saving an
+ * empty box takes the comment back. Never opens in Kid mode, and shuts itself if that comes on, or the review
+ * ends, while it is up.</p>
  */
 public final class ReviewCommentScreen extends Screen {
 
@@ -52,7 +53,7 @@ public final class ReviewCommentScreen extends Screen {
         super(Component.translatable(EditorScreenLang.REVIEW_COMMENT_TITLE));
         this.backScreen = backScreen;
         this.row = row;
-        this.comment = row.myComment();
+        this.comment = ReviewDrafts.textFor(row);
     }
 
     /** Open over whatever is up, for {@code row}, and return to it afterwards. */
@@ -100,7 +101,12 @@ public final class ReviewCommentScreen extends Screen {
     private void save() {
         // Built first, because the packet tidies the text: what it holds is what would be stored.
         ReviewCommentPacket packet = new ReviewCommentPacket(row.id(), comment);
-        if (!packet.text().equals(row.myComment())) DungeonTrainNet.sendToServer(packet);
+        if (packet.text().equals(row.myComment())) {
+            ReviewDrafts.forget(row.id());
+        } else {
+            ReviewDrafts.remember(row.id(), packet.text());
+            DungeonTrainNet.sendToServer(packet);
+        }
         onClose();
     }
 

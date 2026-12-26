@@ -3315,7 +3315,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Не прийнято. Спробуй інші слова.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Голоси",
   "gui.dungeontrain.editor_screen.review.votes": "За %1$s, проти %2$s, Суперзірки %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Коментарі",
+  "gui.dungeontrain.editor_screen.review.players_said": "Що кажуть гравці",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Пресет появи, якому слідує ця будівля. Клацни, щоб вибрати, або «Власний», щоб задати свої рівні та виміри.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Дати",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Будь-коли",

@@ -26,7 +26,7 @@ class PortalTestPendingTest {
     @Test
     @DisplayName("A press waits out its timeout and no longer")
     void pending_expiresAfterTimeout() {
-        PortalTestPending.put(AUTHOR, "chunk_dimension", false, 100L);
+        PortalTestPending.put(AUTHOR, "chunk_dimension", false, false, 100L);
         PortalTestPending.Pending pending = PortalTestPending.entries().iterator().next().getValue();
 
         assertFalse(pending.expired(100L + PortalTestPending.TIMEOUT_TICKS));
@@ -36,9 +36,9 @@ class PortalTestPendingTest {
     @Test
     @DisplayName("A second press replaces the first — one room, one stamp")
     void pending_secondPressReplacesFirst() {
-        PortalTestPending.put(AUTHOR, "chunk_dimension", false, 0L);
+        PortalTestPending.put(AUTHOR, "chunk_dimension", false, false, 0L);
         PortalTestPending.Pending first = PortalTestPending.entries().iterator().next().getValue();
-        PortalTestPending.put(AUTHOR, "chunk_dimension_nether", true, 5L);
+        PortalTestPending.put(AUTHOR, "chunk_dimension_nether", true, false, 5L);
 
         assertEquals(1, PortalTestPending.entries().size());
         // The ticker finishing the first press must not drop the second.
@@ -48,10 +48,19 @@ class PortalTestPendingTest {
     }
 
     @Test
+    @DisplayName("A press that asked for silence is still silent when its sample lands")
+    void pending_keepsItsSilence() {
+        PortalTestPending.put(AUTHOR, "chunk_dimension", false, true, 0L);
+        assertTrue(PortalTestPending.entries().iterator().next().getValue().quiet());
+        PortalTestPending.put(AUTHOR, "chunk_dimension", false, false, 0L);
+        assertFalse(PortalTestPending.entries().iterator().next().getValue().quiet());
+    }
+
+    @Test
     @DisplayName("Back withdraws a waiting press and says it did")
     void cancel_reportsWhetherAPressWasWaiting() {
         assertFalse(PortalTestPending.cancel(AUTHOR));
-        PortalTestPending.put(AUTHOR, "chunk_dimension", false, 0L);
+        PortalTestPending.put(AUTHOR, "chunk_dimension", false, false, 0L);
         assertTrue(PortalTestPending.cancel(AUTHOR));
         assertTrue(PortalTestPending.isEmpty());
     }

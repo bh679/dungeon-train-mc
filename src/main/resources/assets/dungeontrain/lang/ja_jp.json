@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "受け付けられませんでした。別の言葉でお試しください。",
   "gui.dungeontrain.editor_screen.review.votes_label": "投票",
   "gui.dungeontrain.editor_screen.review.votes": "高評価 %1$s、低評価 %2$s、スーパースター %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "コメント",
+  "gui.dungeontrain.editor_screen.review.players_said": "プレイヤーの声",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "このビルドが従うスポーンプリセット。クリックして選択するか、カスタムを選んで独自のレベルとディメンションを設定します。",
   "gui.dungeontrain.editor_screen.sheet.dates": "日付",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "いつでも",

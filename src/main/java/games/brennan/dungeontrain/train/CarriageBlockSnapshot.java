@@ -545,8 +545,7 @@ public final class CarriageBlockSnapshot {
                 }
             }
             // Ground truth: what does the level actually hold now? (Same helper the template path uses.)
-            CarriageDims dims = new CarriageDims(l, w, h);
-            java.util.Set<BlockPos> placed = CarriagePlacer.collectFootprint(level, worldOrigin, dims);
+            java.util.Set<BlockPos> placed = CarriagePlacer.collectFootprint(level, worldOrigin, new net.minecraft.core.Vec3i(l, h, w));
             if (wanted > 0 && placed.size() < wanted * MIN_PLACED_FRACTION) {
                 LOGGER.warn("[DungeonTrain] shared-carriage snapshot did NOT land at {}: wrote {} cells, world holds {} — falling back to a fresh carriage.",
                         worldOrigin, wanted, placed.size());

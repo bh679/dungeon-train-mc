@@ -21,6 +21,8 @@ record ReviewPaneLayout(Rect panel, Rect list, Rect preview, Rect side, List<But
     static final int VOTE_H = 20;
     static final int LINE_H = 10;
     static final int GAP = 2;
+    /** Kept clear either side of a button's word. */
+    static final int TEXT_PAD = 3;
     /** Title and maker, above the buttons. */
     static final int HEADING_H = LINE_H * 2 + GAP * 2;
     private static final double LIST_SHARE = 0.28;
@@ -30,8 +32,12 @@ record ReviewPaneLayout(Rect panel, Rect list, Rect preview, Rect side, List<But
     /** Each column is on a panel of its own, which reaches a pixel past it on every side. */
     private static final int COLUMN_GAP = InventoryEditorLayout.GAP + 2;
 
-    /** The view takes the tabs' row as well as the panel's, since it has no tabs. */
-    static ReviewPaneLayout of(int width, int height, boolean kid, boolean seeing) {
+    /**
+     * The view takes the tabs' row as well as the panel's, since it has no tabs.
+     *
+     * @param nextTextW how wide Next is written in this language, in font pixels
+     */
+    static ReviewPaneLayout of(int width, int height, boolean kid, boolean seeing, int nextTextW) {
         InventoryEditorLayout base = InventoryEditorLayout.of(width, height);
         Rect panel = new Rect(base.panel().x(), base.tabs().y(), base.panel().w(),
             Math.max(0, base.panel().bottom() - base.tabs().y()));
@@ -42,7 +48,7 @@ record ReviewPaneLayout(Rect panel, Rect list, Rect preview, Rect side, List<But
         Rect side = new Rect(inner.right() - sideW, inner.y(), sideW, inner.h());
         int middleX = list.right() + COLUMN_GAP;
         Rect preview = new Rect(middleX, inner.y(), Math.max(0, side.x() - COLUMN_GAP - middleX), inner.h());
-        List<Button> buttons = buttons(side, kid, seeing);
+        List<Button> buttons = buttons(side, kid, seeing, nextTextW);
         int statusTop = buttons.get(buttons.size() - 1).rect().bottom() + GAP * 2;
         Rect status = new Rect(side.x(), statusTop, side.w(), Math.max(0, side.bottom() - statusTop));
         return new ReviewPaneLayout(panel, list, preview, side, buttons, status);
@@ -52,21 +58,41 @@ record ReviewPaneLayout(Rect panel, Rect list, Rect preview, Rect side, List<But
         return Math.max(COLUMN_MIN_W, Math.min(COLUMN_MAX_W, (int) Math.round(width * share)));
     }
 
-    private static List<Button> buttons(Rect side, boolean kid, boolean seeing) {
+    private static List<Button> buttons(Rect side, boolean kid, boolean seeing, int nextTextW) {
         List<Button> out = new ArrayList<>();
         int y = side.y() + HEADING_H;
-        for (List<ReviewAction> row : ReviewControls.rows(kid, seeing)) {
-            int h = row.stream().anyMatch(ReviewAction::isVote) ? VOTE_H : ROW_H;
-            int cell = (side.w() - GAP * (row.size() - 1)) / row.size();
+        for (List<ReviewAction> row : rows(side.w(), kid, seeing, nextTextW)) {
+            int votes = (int) row.stream().filter(ReviewAction::isVote).count();
+            int h = votes > 0 ? VOTE_H : ROW_H;
+            int words = row.size() - votes;
+            int cell = words == 0 ? 0 : (side.w() - votes * VOTE_H - GAP * (row.size() - 1)) / words;
+            int x = side.x();
             for (int i = 0; i < row.size(); i++) {
-                int x = side.x() + i * (cell + GAP);
-                // The last takes what the division left over, so every row ends on the same edge.
-                int w = i == row.size() - 1 ? side.right() - x : cell;
+                boolean vote = row.get(i).isVote();
+                // The last word takes what the division left over, so every row of them ends on the same edge.
+                int w = vote ? VOTE_H : i == row.size() - 1 ? side.right() - x : cell;
                 out.add(new Button(row.get(i), new Rect(x, y, w, h)));
+                x += w + GAP;
             }
             y += h + GAP;
         }
         return List.copyOf(out);
+    }
+
+    /** The rows of buttons, with Next on one of its own under the votes where it is too long to stand beside them. */
+    private static List<List<ReviewAction>> rows(int width, boolean kid, boolean seeing, int nextTextW) {
+        List<List<ReviewAction>> out = new ArrayList<>();
+        for (List<ReviewAction> row : ReviewControls.rows(kid, seeing)) {
+            List<ReviewAction> votes = row.stream().filter(ReviewAction::isVote).toList();
+            int left = width - votes.size() * (VOTE_H + GAP) - TEXT_PAD * 2;
+            if (votes.isEmpty() || nextTextW <= left) {
+                out.add(row);
+            } else {
+                out.add(votes);
+                out.add(row.stream().filter(action -> !action.isVote()).toList());
+            }
+        }
+        return out;
     }
 
     /** How many builds the list shows at once. */

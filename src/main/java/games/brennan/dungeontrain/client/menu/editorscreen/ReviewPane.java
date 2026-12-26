@@ -31,7 +31,7 @@ final class ReviewPane implements EditorPane {
 
     private static final int ICON = 16;
     private static final int LIST_ICON = 10;
-    private static final int TEXT_PAD = 3;
+    private static final int TEXT_PAD = ReviewPaneLayout.TEXT_PAD;
     private static final int DISABLED_TEXT = 0x60FFFFFF;
     private static final float DISABLED_ALPHA = 0.35F;
 
@@ -48,7 +48,8 @@ final class ReviewPane implements EditorPane {
     void render(GuiGraphics g, Font font, EditorScreenTheme theme, int width, int height, float yaw,
                 int mouseX, int mouseY) {
         ReviewStatePacket state = ReviewClientState.snapshot();
-        layout = ReviewPaneLayout.of(width, height, state.kid(), state.phase() == ReviewPhase.SEEING_BUILD);
+        layout = ReviewPaneLayout.of(width, height, state.kid(), state.phase() == ReviewPhase.SEEING_BUILD,
+            font.width(EditorScreenLang.text(EditorScreenLang.REVIEW_NEXT)));
         followCurrent(state);
         EditorPanelFrame.draw(g, layout.panel(), theme);
         List.of(layout.list(), layout.preview(), layout.side())

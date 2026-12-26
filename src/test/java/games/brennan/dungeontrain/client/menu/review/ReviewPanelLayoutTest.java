@@ -79,4 +79,28 @@ final class ReviewPanelLayoutTest {
         assertEquals(ReviewPanelLayout.Hit.BACKDROP,
             ReviewPanelLayout.hitFor(l, 0, (reroll.y1() + reroll.y2()) / 2));
     }
+
+    @Test
+    @DisplayName("the votes are square and Next takes the rest of their row")
+    void votesAndNext() {
+        for (ReviewPanelLayout.Button b : layout(false, List.of()).buttons()) {
+            if (b.action().isVote()) assertEquals(ReviewPanelLayout.ROW, b.x2() - b.x1(), 1.0e-9);
+            if (b.action() == ReviewAction.NEXT) {
+                assertEquals(ReviewPanelLayout.HALF_W - ReviewPanelLayout.PAD, b.x2(), 1.0e-9);
+                assertTrue(b.x2() - b.x1() > ReviewPanelLayout.ROW * 3);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("a spent Super Star is greyed but still answers, so it can say why")
+    void spentSuperStar() {
+        ReviewPanelLayout.Layout l = ReviewPanelLayout.build(ReviewFixtures.state(ReviewPhase.TESTING,
+            ReviewFixtures.row(1, ReviewVote.NONE, false), 0, false), false, List.of());
+        ReviewPanelLayout.Button star = l.buttons().stream()
+            .filter(b -> b.action() == ReviewAction.SUPER).findFirst().orElseThrow();
+        assertFalse(star.enabled());
+        assertEquals(Optional.of(ReviewAction.SUPER),
+            ReviewPanelLayout.hitFor(l, (star.x1() + star.x2()) / 2, (star.y1() + star.y2()) / 2).action());
+    }
 }

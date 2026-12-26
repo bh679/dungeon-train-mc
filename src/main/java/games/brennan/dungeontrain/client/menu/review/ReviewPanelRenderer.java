@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.review;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import games.brennan.dungeontrain.DungeonTrain;
@@ -75,9 +76,26 @@ public final class ReviewPanelRenderer {
         Vec3 eye = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
         for (ReviewPanelPlacement panel : ReviewPanels.placements()) {
-            if (panel.readableFrom(eye, RANGE)) drawPanel(event.getPoseStack(), buffer, mc.font, panel, eye);
+            if (!panel.readableFrom(eye, RANGE)) continue;
+            if (panel.throughBlocks(eye)) {
+                drawThroughBlocks(buffer, () -> drawPanel(event.getPoseStack(), buffer, mc.font, panel, eye));
+            } else {
+                drawPanel(event.getPoseStack(), buffer, mc.font, panel, eye);
+            }
         }
         buffer.endBatch();
+    }
+
+    /**
+     * Run {@code draw} with the depth test off. The see-through render types only leave the test as they find
+     * it, and after the translucent blocks it is on, so without this the panel is hidden like any other.
+     */
+    private static void drawThroughBlocks(MultiBufferSource.BufferSource buffer, Runnable draw) {
+        buffer.endBatch();
+        RenderSystem.disableDepthTest();
+        draw.run();
+        buffer.endBatch();
+        RenderSystem.enableDepthTest();
     }
 
     private static void drawPanel(PoseStack ps, MultiBufferSource buffer, Font font, ReviewPanelPlacement panel, Vec3 eye) {
@@ -94,7 +112,7 @@ public final class ReviewPanelRenderer {
             (float) normal.x, (float) normal.y, (float) normal.z)));
         ps.scale(scale, scale, scale);
         ReviewPanels.Hover hover = ReviewPanels.hovered();
-        draw(new Brush(ps, buffer, font, panel.covered()), layout(panel.isSeeBuild()),
+        draw(new Brush(ps, buffer, font, panel.throughBlocks(eye)), layout(panel.isSeeBuild()),
             hover.spot() == panel.anchor().spot() ? hover.hit() : ReviewPanelLayout.Hit.NONE);
         ps.popPose();
     }
@@ -131,7 +149,7 @@ public final class ReviewPanelRenderer {
         double cx = (b.x1() + b.x2()) / 2;
         double cy = (b.y1() + b.y2()) / 2;
         if (b.action().isVote()) {
-            WorldSprites.draw(brush.ps(), brush.buffer(), ReviewSprites.of(b.action().vote(), b.selected(), hot),
+            WorldSprites.draw(brush.ps(), brush.buffer(), ReviewSprites.of(b.action().vote(), b.selected(), hot && b.enabled()),
                 cx, cy, ICON_SIZE, LIFT, b.enabled() ? WHITE : DISABLED_INK, brush.covered());
             return;
         }

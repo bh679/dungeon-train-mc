@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "ไม่ผ่าน ลองใช้คำอื่น",
   "gui.dungeontrain.editor_screen.review.votes_label": "โหวต",
   "gui.dungeontrain.editor_screen.review.votes": "ถูกใจ %1$s, ไม่ถูกใจ %2$s, ซูเปอร์สตาร์ %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "ความคิดเห็น",
+  "gui.dungeontrain.editor_screen.review.players_said": "ผู้เล่นพูดว่าอย่างไร",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "ชุดการเกิดที่บิลด์นี้ใช้ คลิกเพื่อเลือก หรือเลือก \"กำหนดเอง\" เพื่อกำหนดระดับและมิติของตัวเอง",
   "gui.dungeontrain.editor_screen.sheet.dates": "วันที่",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "ได้ทุกเมื่อ",

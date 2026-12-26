@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Hindi tinanggap. Subukan ang ibang salita.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Mga boto",
   "gui.dungeontrain.editor_screen.review.votes": "Up %1$s, down %2$s, Super Star %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Mga komento",
+  "gui.dungeontrain.editor_screen.review.players_said": "Ang sabi ng mga manlalaro",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Ang spawn preset na sinusunod ng build na ito. I-click para pumili, o piliin ang Custom para itakda ang sarili nitong mga antas at dimensyon.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Mga Petsa",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Kahit kailan",

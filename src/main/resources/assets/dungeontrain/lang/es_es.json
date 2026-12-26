@@ -2697,7 +2697,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "No aceptado. Prueba con otras palabras.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Votos",
   "gui.dungeontrain.editor_screen.review.votes": "A favor %1$s, en contra %2$s, Superestrellas %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Comentarios",
+  "gui.dungeontrain.editor_screen.review.players_said": "Lo que dicen los jugadores",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "El tramo que sigue esta construcción. Haz clic para elegir uno, o Personalizado para establecer sus propios niveles y dimensiones.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Fechas",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "En cualquier momento",

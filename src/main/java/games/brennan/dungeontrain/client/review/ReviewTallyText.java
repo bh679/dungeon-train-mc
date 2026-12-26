@@ -3,8 +3,8 @@ package games.brennan.dungeontrain.client.review;
 import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import games.brennan.dungeontrain.client.menu.editorscreen.EditorScreenLang;
 
+import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /** How other players' votes and comments read to the player whose build it is. */
 public final class ReviewTallyText {
@@ -17,11 +17,10 @@ public final class ReviewTallyText {
         return Optional.of(EditorScreenLang.text(EditorScreenLang.REVIEW_VOTES, tally.up(), tally.down(), tally.stars()));
     }
 
-    /** Every comment on a line of its own, newest first. Empty when there are none, as in Kid mode. */
-    public static Optional<String> comments(ReviewTally tally) {
-        if (tally.comments().isEmpty()) return Optional.empty();
-        return Optional.of(tally.comments().stream()
+    /** Each comment behind the name of who left it, newest first. Empty when there are none, as in Kid mode. */
+    public static List<String> comments(ReviewTally tally) {
+        return tally.comments().stream()
             .map(c -> c.name().isBlank() ? c.text() : c.name() + ": " + c.text())
-            .collect(Collectors.joining("\n")));
+            .toList();
     }
 }

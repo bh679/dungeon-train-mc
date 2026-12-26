@@ -2697,7 +2697,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Nicht angenommen. Versuch es mit anderen Worten.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Stimmen",
   "gui.dungeontrain.editor_screen.review.votes": "Hoch %1$s, runter %2$s, Supersterne %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Kommentare",
+  "gui.dungeontrain.editor_screen.review.players_said": "Das sagen andere Spieler",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Der Abschnitt, dem dieser Bau folgt. Klicke, um einen auszuwählen, oder wähle Benutzerdefiniert, um eigene Stufen und Dimensionen festzulegen.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Daten",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Jederzeit",

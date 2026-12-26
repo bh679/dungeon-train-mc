@@ -66,6 +66,10 @@ final class ReviewControlsTest {
         assertTrue(ReviewControls.enabled(ReviewAction.SUPER, testing(false)));
         assertFalse(ReviewControls.enabled(ReviewAction.SUPER,
             state(ReviewPhase.TESTING, row(1, ReviewVote.UP, false), 0, false)));
+        assertTrue(ReviewControls.answers(ReviewAction.SUPER,
+            state(ReviewPhase.TESTING, row(1, ReviewVote.UP, false), 0, false)), "a press says why");
+        assertFalse(ReviewControls.answers(ReviewAction.SUPER,
+            state(ReviewPhase.LOADING, row(1, ReviewVote.NONE, false), 0, false)));
         ReviewStatePacket given = state(ReviewPhase.TESTING, row(1, ReviewVote.SUPER, false), 0, false);
         assertTrue(ReviewControls.enabled(ReviewAction.SUPER, given));
         assertTrue(ReviewControls.selected(ReviewAction.SUPER, given));
@@ -98,8 +102,8 @@ final class ReviewControlsTest {
         ReviewTally tally = new ReviewTally(3, 1, 2, List.of(
             new ReviewTally.Comment("Sam", "Nice", 2L), new ReviewTally.Comment("", "Dark", 1L)));
         assertEquals(Optional.of("Up 3, down 1, Super Stars 2"), ReviewTallyText.votes(tally));
-        assertEquals(Optional.of("Sam: Nice\nDark"), ReviewTallyText.comments(tally));
+        assertEquals(List.of("Sam: Nice", "Dark"), ReviewTallyText.comments(tally));
         assertEquals(Optional.empty(), ReviewTallyText.votes(ReviewTally.EMPTY));
-        assertEquals(Optional.empty(), ReviewTallyText.comments(ReviewTally.EMPTY));
+        assertEquals(List.of(), ReviewTallyText.comments(ReviewTally.EMPTY));
     }
 }

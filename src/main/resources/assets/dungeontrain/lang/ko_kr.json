@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "받아들여지지 않았습니다. 다른 표현을 써 보세요.",
   "gui.dungeontrain.editor_screen.review.votes_label": "투표",
   "gui.dungeontrain.editor_screen.review.votes": "좋아요 %1$s, 싫어요 %2$s, 슈퍼 스타 %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "댓글",
+  "gui.dungeontrain.editor_screen.review.players_said": "플레이어들의 의견",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "이 빌드가 따르는 스폰 프리셋입니다. 클릭하여 선택하거나, 커스텀을 선택해 자체 레벨과 차원을 설정하세요.",
   "gui.dungeontrain.editor_screen.sheet.dates": "날짜",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "언제든지",

@@ -47,6 +47,14 @@ public final class ReviewControls {
         };
     }
 
+    /**
+     * Whether a press on {@code action} is worth sending. A spent Super Star is, though it is greyed out: the
+     * server says it is spent, or takes it if a new day has begun since the list was fetched.
+     */
+    public static boolean answers(ReviewAction action, ReviewStatePacket state) {
+        return enabled(action, state) || action == ReviewAction.SUPER && enabled(ReviewAction.UP, state);
+    }
+
     /** Whether today's Super Star has gone to some other build. */
     public static boolean superSpent(ReviewStatePacket state) {
         return state.superLeft() <= 0

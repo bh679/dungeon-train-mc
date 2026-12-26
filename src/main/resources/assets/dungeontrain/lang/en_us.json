@@ -3257,7 +3257,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Not accepted. Try different words.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Votes",
   "gui.dungeontrain.editor_screen.review.votes": "Up %1$s, down %2$s, Super Stars %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Comments",
+  "gui.dungeontrain.editor_screen.review.players_said": "What players said",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "The spawn preset this build follows. Click to pick one, or Custom to set its own levels and dimensions.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Dates",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Any time",

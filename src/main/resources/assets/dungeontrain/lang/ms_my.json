@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Tidak diterima. Cuba perkataan lain.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Undian",
   "gui.dungeontrain.editor_screen.review.votes": "Suka %1$s, tidak suka %2$s, Bintang Super %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Komen",
+  "gui.dungeontrain.editor_screen.review.players_said": "Kata para pemain",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Praset kemunculan yang diikuti oleh binaan ini. Klik untuk memilih satu, atau Tersuai untuk menetapkan tahap dan dimensi sendiri.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Tarikh",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Bila-bila masa",

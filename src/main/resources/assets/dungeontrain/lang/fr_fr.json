@@ -2697,7 +2697,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Non accepté. Essaie d'autres mots.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Votes",
   "gui.dungeontrain.editor_screen.review.votes": "Pour %1$s, contre %2$s, Super étoiles %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Commentaires",
+  "gui.dungeontrain.editor_screen.review.players_said": "Ce qu'en disent les joueurs",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Le tronçon que suit cette construction. Cliquez pour en choisir un, ou Personnalisé pour définir ses propres niveaux et dimensions.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Dates",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "N'importe quand",

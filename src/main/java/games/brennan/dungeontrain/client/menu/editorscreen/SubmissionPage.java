@@ -117,14 +117,13 @@ final class SubmissionPage {
         return out;
     }
 
-    /** As above, with what other players made of the build last: their votes, then their comments. */
+    /** As above, with other players' votes first, where a small window still shows them. What they wrote has {@link PlayerCommentPages} to itself. */
     static List<Section> sections(SubmitNote note, SubmitHints.Hints hints, String reviewComment,
                                   String reviewVersion, String reviewVersionOp, ReviewTally reviews) {
-        List<Section> out = new ArrayList<>(sections(note, hints, reviewComment, reviewVersion, reviewVersionOp));
+        List<Section> out = new ArrayList<>();
         ReviewTallyText.votes(reviews).ifPresent(votes ->
             out.add(new Section(EditorScreenLang.REVIEW_VOTES_LABEL, votes)));
-        ReviewTallyText.comments(reviews).ifPresent(comments ->
-            out.add(new Section(EditorScreenLang.REVIEW_COMMENTS_LABEL, comments)));
+        out.addAll(sections(note, hints, reviewComment, reviewVersion, reviewVersionOp));
         return List.copyOf(out);
     }
 
@@ -167,7 +166,8 @@ final class SubmissionPage {
         y += LINE_H + SECTION_GAP;
         questions:
         for (Section section : sections(note, hints, reviewComment, reviewVersion, reviewVersionOp, reviews)) {
-            if (y + LINE_H > bottom) break;
+            // A heading over an answer there is no room for would read as an empty answer.
+            if (y + (section.answered() ? 2 * LINE_H : LINE_H) > bottom) break;
             g.drawString(font, font.plainSubstrByWidth(Component.translatable(section.labelKey()).getString(),
                     width), x, y, MenuRowPainter.TEXT_HEADER, false);
             y += LINE_H;

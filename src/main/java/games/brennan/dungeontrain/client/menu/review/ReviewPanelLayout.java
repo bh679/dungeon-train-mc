@@ -16,7 +16,7 @@ import java.util.Optional;
  *  Cozyroom
  *  by SharkishBlue
  *  [        Reroll Seed        ]
- *  [ up ][ down ][ star ][Next ]
+ *  [up][down][star][   Next   ]
  *  [          Comment          ]     not in Kid mode
  *  [  See Build  ][   Exit     ]
  *  Vote saved.
@@ -27,9 +27,9 @@ import java.util.Optional;
  */
 public final class ReviewPanelLayout {
 
-    /** One button and where it is. */
+    /** One button and where it is. {@code answers} is whether a press on it does or says anything. */
     public record Button(ReviewAction action, double x1, double y1, double x2, double y2,
-                         boolean enabled, boolean selected) {
+                         boolean enabled, boolean answers, boolean selected) {
         boolean contains(double x, double y) {
             return x >= x1 && x <= x2 && y >= y1 && y <= y2;
         }
@@ -86,26 +86,28 @@ public final class ReviewPanelLayout {
         return new Layout(-HALF_W, bottom, HALF_W, top, titleY, ownerY, List.copyOf(buttons), statusY, List.copyOf(status));
     }
 
-    /** One row of equal buttons, its top edge at {@code top}. */
+    /** One row, its top edge at {@code top}: square votes, and whatever else is in it sharing the rest. */
     private static List<Button> rowOf(List<ReviewAction> actions, double top, ReviewStatePacket state) {
         double left = -HALF_W + PAD;
         double width = (HALF_W - PAD) * 2;
-        double cell = (width - GAP * (actions.size() - 1)) / actions.size();
+        long votes = actions.stream().filter(ReviewAction::isVote).count();
+        double word = (width - votes * ROW - GAP * (actions.size() - 1)) / Math.max(1, actions.size() - votes);
         List<Button> out = new ArrayList<>();
-        for (int i = 0; i < actions.size(); i++) {
-            ReviewAction action = actions.get(i);
-            double x = left + i * (cell + GAP);
-            out.add(new Button(action, x, top - ROW, x + cell, top,
-                ReviewControls.enabled(action, state), ReviewControls.selected(action, state)));
+        double x = left;
+        for (ReviewAction action : actions) {
+            double w = action.isVote() ? ROW : word;
+            out.add(new Button(action, x, top - ROW, x + w, top, ReviewControls.enabled(action, state),
+                ReviewControls.answers(action, state), ReviewControls.selected(action, state)));
+            x += w + GAP;
         }
         return out;
     }
 
-    /** What is under panel-local ({@code x}, {@code y}). A button that cannot be pressed is only panel. */
+    /** What is under panel-local ({@code x}, {@code y}). A button with nothing to say to a press is only panel. */
     static Hit hitFor(Layout layout, double x, double y) {
         if (x < layout.x1() || x > layout.x2() || y < layout.y1() || y > layout.y2()) return Hit.NONE;
         return layout.buttons().stream()
-            .filter(button -> button.enabled() && button.contains(x, y))
+            .filter(button -> button.answers() && button.contains(x, y))
             .findFirst()
             .map(button -> new Hit(true, Optional.of(button.action())))
             .orElse(Hit.BACKDROP);

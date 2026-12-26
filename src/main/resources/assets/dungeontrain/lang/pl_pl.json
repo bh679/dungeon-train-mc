@@ -2749,7 +2749,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Nie przyjęto. Spróbuj innych słów.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Głosy",
   "gui.dungeontrain.editor_screen.review.votes": "W górę %1$s, w dół %2$s, Super Gwiazdy %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Komentarze",
+  "gui.dungeontrain.editor_screen.review.players_said": "Co mówią gracze",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Etap, do którego przypisana jest ta budowla. Kliknij, aby go wybrać, lub Własny, aby ustawić własne poziomy i wymiary.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Daty",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "W dowolnym czasie",

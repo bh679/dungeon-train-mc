@@ -2754,7 +2754,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Не принято. Попробуйте другие слова.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Голоса",
   "gui.dungeontrain.editor_screen.review.votes": "За %1$s, против %2$s, Суперзвёзды %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Комментарии",
+  "gui.dungeontrain.editor_screen.review.players_said": "Что говорят игроки",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Пресет появления, которому следует эта постройка. Нажмите, чтобы выбрать, или выберите «Свой», чтобы задать собственные уровни и измерения.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Даты",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "В любое время",

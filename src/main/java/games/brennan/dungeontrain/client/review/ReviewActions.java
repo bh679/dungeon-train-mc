@@ -14,7 +14,7 @@ public final class ReviewActions {
     /** Do what {@code action} does. False, and nothing sent, when it cannot be pressed right now. */
     public static boolean press(ReviewAction action) {
         ReviewStatePacket state = ReviewClientState.snapshot();
-        if (!ReviewControls.enabled(action, state)) return false;
+        if (!ReviewControls.answers(action, state)) return false;
         clickSound();
         if (action == ReviewAction.COMMENT) {
             ReviewControls.current(state).ifPresent(ReviewCommentScreen::open);

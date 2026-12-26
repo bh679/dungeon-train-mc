@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.builder.relay.BuilderReviewState;
 import games.brennan.dungeontrain.client.builder.RelayBuildPreviews;
 import games.brennan.dungeontrain.client.builder.TemplateSummary;
 import games.brennan.dungeontrain.client.menu.MenuRowPainter;
+import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import games.brennan.dungeontrain.client.review.ReviewTallyText;
 import games.brennan.dungeontrain.config.EditorScreenTheme;
 import games.brennan.dungeontrain.editor.PlotCategory;
@@ -71,10 +72,12 @@ public final class EditorCreatorPane {
 
     /**
      * The sheet's pages: 0 is who made it and what happened to it, 1 is the build's Submit for Review
-     * questions and what its author answered — there for every build, answered or not.
+     * questions and what its author answered — there for every build, answered or not. What players said
+     * comes after those {@link #OWN_PAGES}.
      */
     private int sheetPage;
     private int sheetPageCount = 1;
+    private static final int OWN_PAGES = 2;
     /** Which build {@link #sheetPage} belongs to; a new pick starts back on the first page. */
     private int sheetPageFor;
     private InventoryEditorLayout.Rect sheetRect;
@@ -113,8 +116,6 @@ public final class EditorCreatorPane {
         int relayId = entry == null ? 0 : entry.relayId();
         if (relayId != sheetPageFor) sheetPage = 0;
         sheetPageFor = relayId;
-        sheetPageCount = entry == null ? 1 : 2;
-        sheetPage = Math.min(sheetPage, sheetPageCount - 1);
         submitAnswer = entry == null ? BuilderSubmitHintsRequests.Answer.UNKNOWN
             : BuilderSubmitHintsRequests.peek(entry.relayId(), EditorCreatorBuilds.ownerOf(entry),
                 BuilderProfileState.live());
@@ -124,22 +125,39 @@ public final class EditorCreatorPane {
         pagerRect = entry != null ? new InventoryEditorLayout.Rect(s.x(), s.bottom() - LINE_H - 2, s.w(), LINE_H + 2) : null;
         InventoryEditorLayout.Rect body = pagerRect == null ? s
             : new InventoryEditorLayout.Rect(s.x(), s.y(), s.w(), Math.max(0, pagerRect.y() - s.y()));
-        if (sheetPage == 1) {
+        List<List<FormattedCharSequence>> said = entry == null ? List.of()
+            : PlayerCommentPages.of(font, entry.reviews(), body);
+        sheetPageCount = entry == null ? 1 : OWN_PAGES + said.size();
+        sheetPage = Math.min(sheetPage, sheetPageCount - 1);
+        if (sheetPage >= OWN_PAGES) {
+            PlayerCommentPages.draw(g, font, body, said.get(sheetPage - OWN_PAGES));
+        } else if (sheetPage == 1) {
+            // Without the votes: the first page has them.
             sheetButtons = SubmissionPage.draw(g, font, body, entry.note(), submitAnswer.hints(),
                 submitAnswer.canEdit(), submitAnswer.canReview(), entry.review(), entry.reviewComment(),
-                entry.reviewVersion(), entry.reviewVersionOp(), entry.reviews(), mouseX, mouseY);
+                entry.reviewVersion(), entry.reviewVersionOp(), ReviewTally.EMPTY, mouseX, mouseY);
             editNoteRect = sheetButtons.edit();
         } else {
             int y = body.y();
             List<String[]> rows = lines(entry, seq);
             int labelW = labelColumn(font, rows, body.w());
+            String votesLabel = EditorScreenLang.text(EditorScreenLang.REVIEW_VOTES_LABEL);
             for (String[] line : rows) {
                 if (y + LINE_H > body.bottom()) break;
                 g.drawString(font, font.plainSubstrByWidth(line[0], labelW - 4), body.x() + 2, y,
                     MenuRowPainter.TEXT_HEADER, false);
-                g.drawString(font, font.plainSubstrByWidth(line[1], body.w() - labelW - 6),
-                    body.x() + labelW, y, 0xFFFFFFFF, false);
-                y += LINE_H;
+                int valueW = body.w() - labelW - 6;
+                if (!line[0].equals(votesLabel)) {
+                    g.drawString(font, font.plainSubstrByWidth(line[1], valueW), body.x() + labelW, y, 0xFFFFFFFF, false);
+                    y += LINE_H;
+                    continue;
+                }
+                // Wrapped, not clipped: cut short, the Super Stars would be the part that is missing.
+                for (FormattedCharSequence row : font.split(Component.literal(line[1]), valueW)) {
+                    if (y + LINE_H > body.bottom()) break;
+                    g.drawString(font, row, body.x() + labelW, y, 0xFFFFFFFF, false);
+                    y += LINE_H;
+                }
             }
         }
         if (pagerRect != null) {
@@ -441,6 +459,9 @@ public final class EditorCreatorPane {
     static List<String[]> lines(BuilderProfilePacket.Entry entry, int seq) {
         List<String[]> out = new ArrayList<>();
         if (entry == null) return out;
+        // First, because a small window cuts this list from the bottom.
+        ReviewTallyText.votes(entry.reviews()).ifPresent(votes ->
+            out.add(new String[] {EditorScreenLang.text(EditorScreenLang.REVIEW_VOTES_LABEL), votes}));
         out.add(new String[] {EditorScreenLang.text(EditorScreenLang.CREATOR_BY),
             entry.ownerName().isEmpty() ? EditorCreatorBuilds.viewedName() : entry.ownerName()});
         out.add(new String[] {EditorScreenLang.text(EditorScreenLang.CREATOR_KIND),
@@ -465,8 +486,6 @@ public final class EditorCreatorPane {
             Integer.toString(entry.changes())});
         out.add(new String[] {EditorScreenLang.text(EditorScreenLang.CREATOR_STATUS),
             EditorScreenLang.text(EditorCreatorBuilds.reviewKey(entry.review()))});
-        ReviewTallyText.votes(entry.reviews()).ifPresent(votes ->
-            out.add(new String[] {EditorScreenLang.text(EditorScreenLang.REVIEW_VOTES_LABEL), votes}));
         return out;
     }
 

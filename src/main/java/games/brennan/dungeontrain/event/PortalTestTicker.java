@@ -126,20 +126,20 @@ public final class PortalTestTicker {
             String room = pending.roomName();
             if (PortalChunkTerrain.failed(PortalTestSession.PAIR_KEY, room)) {
                 PortalTestPending.remove(id, pending);
-                player.sendSystemMessage(Component.translatable(
+                if (!pending.quiet()) player.sendSystemMessage(Component.translatable(
                     "chat.dungeontrain.portal.test_sample_failed", room).withStyle(ChatFormatting.RED));
                 continue;
             }
             if (PortalChunkTerrain.slice(level, PortalTestSession.PAIR_KEY, room) != null) {
                 PortalTestPending.remove(id, pending);
-                PortalTestCommand.runPending(player, room, pending.freshRoll());
+                PortalTestCommand.runPending(player, pending);
                 continue;
             }
             if (pending.expired(now)) {
                 PortalTestPending.remove(id, pending);
                 LOGGER.warn("[DungeonTrain] portal test: gave up waiting on the chunk sample for '{}' ({})",
                     room, player.getName().getString());
-                player.sendSystemMessage(Component.translatable(
+                if (!pending.quiet()) player.sendSystemMessage(Component.translatable(
                     "chat.dungeontrain.portal.test_sample_timed_out", room).withStyle(ChatFormatting.RED));
             }
         }

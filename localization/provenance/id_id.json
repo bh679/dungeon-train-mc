@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "9f2748c71c914b0e"},
   "gui.dungeontrain.editor_screen.review.votes_label": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "cd8e974be23868e1"},
   "gui.dungeontrain.editor_screen.review.votes": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "604610d70b99111d"},
-  "gui.dungeontrain.editor_screen.review.comments_label": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "355f79f29d7d3c2d"},
+  "gui.dungeontrain.editor_screen.review.players_said": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "ab48b581529485f9"},
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "709952305f5a97b4"},
   "gui.dungeontrain.editor_screen.sheet.dates": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "78963905f399ce6f"},
   "gui.dungeontrain.editor_screen.sheet.dates_any": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5e7de49a40c3d754"},

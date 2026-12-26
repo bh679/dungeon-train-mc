@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Không được chấp nhận. Hãy thử từ khác.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Phiếu",
   "gui.dungeontrain.editor_screen.review.votes": "Thích %1$s, không thích %2$s, Siêu Sao %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Bình luận",
+  "gui.dungeontrain.editor_screen.review.players_said": "Người chơi nói gì",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Bộ xuất hiện định sẵn mà công trình này tuân theo. Nhấp để chọn, hoặc chọn Tùy chỉnh để tự đặt cấp độ và chiều không gian riêng.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Ngày",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Bất cứ lúc nào",

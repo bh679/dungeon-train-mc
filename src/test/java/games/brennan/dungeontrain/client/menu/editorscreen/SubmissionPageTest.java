@@ -63,9 +63,9 @@ class SubmissionPageTest {
     }
 
     @Test
-    void votesAndCommentsComeLastAndOnlyWhenThereAreAny() {
+    void votesComeFirstAndOnlyWhenThereAreAny() {
         ReviewTally tally = new ReviewTally(2, 0, 1, List.of(new ReviewTally.Comment("Sam", "Nice", 1L)));
-        assertEquals(List.of(NOTES, EditorScreenLang.REVIEW_VOTES_LABEL, EditorScreenLang.REVIEW_COMMENTS_LABEL),
+        assertEquals(List.of(EditorScreenLang.REVIEW_VOTES_LABEL, NOTES),
                 SubmissionPage.sections(SubmitNote.EMPTY, SubmitHints.Hints.NONE, "", "", "", tally)
                         .stream().map(SubmissionPage.Section::labelKey).toList());
         assertEquals(1, SubmissionPage.sections(SubmitNote.EMPTY, SubmitHints.Hints.NONE, "", "", "",

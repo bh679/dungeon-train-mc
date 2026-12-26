@@ -2043,10 +2043,15 @@ public final class CarriagePlacer {
     }
 
     public static Set<BlockPos> collectFootprint(ServerLevel level, BlockPos origin, CarriageDims dims) {
+        return collectFootprint(level, origin, new Vec3i(dims.length(), dims.height(), dims.width()));
+    }
+
+    /** As above for a box of any size: a track tile is lower than the lowest carriage. */
+    static Set<BlockPos> collectFootprint(ServerLevel level, BlockPos origin, Vec3i size) {
         Set<BlockPos> placed = new HashSet<>();
-        for (int dx = 0; dx < dims.length(); dx++) {
-            for (int dz = 0; dz < dims.width(); dz++) {
-                for (int dy = 0; dy < dims.height(); dy++) {
+        for (int dx = 0; dx < size.getX(); dx++) {
+            for (int dz = 0; dz < size.getZ(); dz++) {
+                for (int dy = 0; dy < size.getY(); dy++) {
                     BlockPos pos = origin.offset(dx, dy, dz);
                     if (!level.getBlockState(pos).isAir()) {
                         placed.add(pos.immutable());

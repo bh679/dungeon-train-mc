@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Tidak diterima. Coba kata-kata lain.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Suara",
   "gui.dungeontrain.editor_screen.review.votes": "Suka %1$s, tidak suka %2$s, Bintang Super %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Komentar",
+  "gui.dungeontrain.editor_screen.review.players_said": "Kata para pemain",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Preset kemunculan yang diikuti build ini. Klik untuk memilih salah satu, atau Kustom untuk menetapkan level dan dimensi sendiri.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Tanggal",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Kapan saja",

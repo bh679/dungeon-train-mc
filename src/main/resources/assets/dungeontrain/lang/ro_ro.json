@@ -3318,7 +3318,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "Neacceptat. Încearcă alte cuvinte.",
   "gui.dungeontrain.editor_screen.review.votes_label": "Voturi",
   "gui.dungeontrain.editor_screen.review.votes": "Pro %1$s, contra %2$s, Super Stele %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "Comentarii",
+  "gui.dungeontrain.editor_screen.review.players_said": "Ce spun jucătorii",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "Etapa pe care o urmează această construcție. Fă clic pentru a alege una, sau Personalizat pentru a-ți seta propriile niveluri și dimensiuni.",
   "gui.dungeontrain.editor_screen.sheet.dates": "Date",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "Oricând",

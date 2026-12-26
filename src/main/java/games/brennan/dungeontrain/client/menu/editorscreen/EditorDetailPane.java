@@ -17,7 +17,9 @@ import games.brennan.dungeontrain.config.EditorScreenTheme;
 import games.brennan.dungeontrain.editor.PlotCategory;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.EditorRosterPacket;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -81,6 +83,8 @@ public final class EditorDetailPane {
     private String reviewVersionOp = "";
     /** What other players voted and said while it waits for approval. */
     private ReviewTally reviews = ReviewTally.EMPTY;
+    /** The pages of what they said. */
+    private List<List<FormattedCharSequence>> said = List.of();
     /**
      * The relay row behind a staged Workbench build, when it is somebody else's: the verdict row on
      * the Submitted answers page reviews this. Null for the player's own build and for anything that
@@ -244,11 +248,12 @@ public final class EditorDetailPane {
             : other != null ? BuilderSubmitHintsRequests.peek(relayId, EditorCreatorBuilds.ownerOf(other), reviewLive)
             : BuilderSubmitHintsRequests.Answer.UNKNOWN;
         int submitPages = shownEntry == null ? 0 : 1;
+        said = PlayerCommentPages.of(Minecraft.getInstance().font, reviews, rowArea());
         int perBlockPage = LootGrid.of(lootGridArea(), 0).capacity();
         int blockPages = blockEntries.isEmpty() || perBlockPage <= 0 ? 0
             : (blockEntries.size() + perBlockPage - 1) / perBlockPage;
         pages = DetailPages.of(rows.size(), Math.max(0, body().h() / ROW_H), lootPages, submitPages)
-            .withBlockPages(blockPages);
+            .withBlockPages(blockPages).withSaidPages(said.size());
         page = pages.clamp(page);
     }
 
@@ -563,6 +568,7 @@ public final class EditorDetailPane {
                     reviewVersionOp, reviews, mouseX, mouseY);
                 editNoteRect = reviewButtons.edit();
             }
+            else if (pages.isSaidPage(page)) PlayerCommentPages.draw(g, font, rowArea(), said.get(pages.saidIndex(page)));
             else drawRows(g, font, theme);
         }
         if (pages.hasPager()) drawPager(g, font);

@@ -2645,7 +2645,7 @@
   "gui.dungeontrain.editor_screen.review.comment.rejected": "未被接受，请换个说法。",
   "gui.dungeontrain.editor_screen.review.votes_label": "投票",
   "gui.dungeontrain.editor_screen.review.votes": "赞 %1$s，踩 %2$s，超级星星 %3$s",
-  "gui.dungeontrain.editor_screen.review.comments_label": "评论",
+  "gui.dungeontrain.editor_screen.review.players_said": "玩家怎么说",
   "gui.dungeontrain.editor_screen.sheet.stage_tooltip": "此建筑遵循的生成预设。点击选择,或选择“自定义”以设置自己的等级和维度。",
   "gui.dungeontrain.editor_screen.sheet.dates": "日期",
   "gui.dungeontrain.editor_screen.sheet.dates_any": "任何时间",
