@@ -168,11 +168,12 @@ public final class TributeRoomGuard {
         return pastEdge(false, false, owns(level, player, TributeRoomRegistry.below(level, pos)));
     }
 
-    private static void refusePastEdge(Player player) {
-        // The client has already spent what it tried to place: put its inventory back to what is really held.
+    /**
+     * The client has already spent what it tried to place: put its inventory back to what is really held.
+     * Says nothing: that it won't go down is the whole answer.
+     */
+    private static void giveBack(Player player) {
         player.inventoryMenu.sendAllDataToRemote();
-        player.displayClientMessage(Component.translatable("chat.dungeontrain.tribute_room.room_ends")
-            .withStyle(ChatFormatting.GRAY), true);
     }
 
     private static void refuse(Player player, BlockPos pos, boolean isTv) {
@@ -240,7 +241,7 @@ public final class TributeRoomGuard {
         if (!placeDenied(level, player, event.getPos(), event.getBlockSnapshot().getState(), event.getPlacedBlock())) {
             if (!pastEdge(level, player, event.getPos())) return;
             event.setCanceled(true);
-            refusePastEdge(player);
+            giveBack(player);
             return;
         }
         event.setCanceled(true);
@@ -256,7 +257,7 @@ public final class TributeRoomGuard {
             if (!placeDenied(level, player, cell.getPos(), cell.getState(), level.getBlockState(cell.getPos()))) {
                 if (!pastEdge(level, player, cell.getPos())) continue;
                 event.setCanceled(true);
-                refusePastEdge(player);
+                giveBack(player);
                 return;
             }
             event.setCanceled(true);
@@ -400,7 +401,7 @@ public final class TributeRoomGuard {
             if (!placesDecor(event.getItemStack()) || event.getFace() == null
                 || !pastEdge(level, player, pos.relative(event.getFace()))) return;
             event.setUseItem(TriState.FALSE);
-            refusePastEdge(player);
+            giveBack(player);
             return;
         }
         BlockState state = level.getBlockState(pos);
@@ -454,7 +455,7 @@ public final class TributeRoomGuard {
                 && !(level.getBlockState(block.getBlockPos()).getBlock() instanceof LiquidBlockContainer);
             if (!pours || !pastEdge(level, player, target)) return;
             event.setCanceled(true);
-            refusePastEdge(player);
+            giveBack(player);
             return;
         }
         event.setCanceled(true);

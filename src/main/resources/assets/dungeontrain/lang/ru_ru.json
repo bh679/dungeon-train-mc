@@ -7591,7 +7591,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Чья-то комната памяти. Смотри, но оставь всё как было.",
   "chat.dungeontrain.tribute_room.guest_block": "Это не твоя комната. Блоки, которые ты здесь поставишь, не сохранятся.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Твоя комната. Ставь блоки, но убрать можно только те, что поставил ты.",
-  "chat.dungeontrain.tribute_room.room_ends": "Ваша комната памяти заканчивается здесь. Всё, что дальше, не сохраняется.",
   "chat.dungeontrain.tribute_room.not_saved": "Не удалось сохранить вашу комнату памяти. Игра попробует снова при следующем входе.",
   "chat.dungeontrain.tribute_room.banner": "Эта комната — дань памяти игроку %s и его рук дело",
   "gui.dungeontrain.broker.take_all": "Забрать всё",

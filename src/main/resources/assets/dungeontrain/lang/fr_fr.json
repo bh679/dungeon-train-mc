@@ -7514,7 +7514,6 @@
   "chat.dungeontrain.tribute_room.view_only": "La salle d'hommage de quelqu'un. Regardez, mais laissez tout comme vous l'avez trouvé.",
   "chat.dungeontrain.tribute_room.guest_block": "Ce n'est pas ta salle. Les blocs que tu poses ici ne sont pas sauvegardés.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Ta salle. Ajoute des blocs, mais seuls ceux que tu as posés peuvent être retirés.",
-  "chat.dungeontrain.tribute_room.room_ends": "Votre salle d'hommage s'arrête ici. Rien n'est enregistré au-delà.",
   "chat.dungeontrain.tribute_room.not_saved": "Votre salle d'hommage n'a pas pu être enregistrée. Le jeu réessaiera à votre prochaine connexion.",
   "chat.dungeontrain.tribute_room.banner": "Cette salle est un hommage à %s, et de sa main",
   "gui.dungeontrain.broker.take_all": "Tout prendre",

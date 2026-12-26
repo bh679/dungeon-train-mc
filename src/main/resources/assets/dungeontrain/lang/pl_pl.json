@@ -7591,7 +7591,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Czyjś pokój hołdu. Rozejrzyj się, ale zostaw wszystko tak, jak zastałeś.",
   "chat.dungeontrain.tribute_room.guest_block": "To nie twój pokój. Bloki, które tu postawisz, nie zostaną zapisane.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Twój pokój. Dodawaj bloki, ale usunąć możesz tylko te, które sam postawiłeś.",
-  "chat.dungeontrain.tribute_room.room_ends": "Twój pokój hołdu kończy się tutaj. Nic poza tym miejscem nie jest zapisywane.",
   "chat.dungeontrain.tribute_room.not_saved": "Nie udało się zapisać twojego pokoju hołdu. Gra spróbuje ponownie, gdy następnym razem dołączysz.",
   "chat.dungeontrain.tribute_room.banner": "Ten pokój to hołd dla gracza %s i jego dzieło",
   "gui.dungeontrain.broker.take_all": "Weź wszystko",

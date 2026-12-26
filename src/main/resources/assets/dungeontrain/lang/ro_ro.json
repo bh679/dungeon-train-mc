@@ -7591,7 +7591,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Camera de tribut a cuiva. Privește, dar las-o așa cum ai găsit-o.",
   "chat.dungeontrain.tribute_room.guest_block": "Nu e camera ta. Blocurile pe care le pui aici nu se salvează.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Camera ta. Adaugă blocuri, dar doar cele puse de tine pot fi scoase.",
-  "chat.dungeontrain.tribute_room.room_ends": "Camera ta de tribut se termină aici. Nimic dincolo de acest punct nu se salvează.",
   "chat.dungeontrain.tribute_room.not_saved": "Camera ta de tribut nu a putut fi salvată. Jocul va încerca din nou data viitoare când intri.",
   "chat.dungeontrain.tribute_room.banner": "Această cameră este un tribut pentru și de la %s",
   "gui.dungeontrain.broker.take_all": "Ia tot",
