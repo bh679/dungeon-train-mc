@@ -334,6 +334,7 @@
   "gui.dungeontrain.live.end_stream": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ee288ef2bd8567b3"},
   "gui.dungeontrain.live.takeover": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "4b33876f2712c5a4"},
   "gui.dungeontrain.live.takeover.tip": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "9f86ca9da0ff866b"},
+  "gui.dungeontrain.live.offline_prompt": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "47af00b5124bded7"},
   "gui.dungeontrain.live.mic_on": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "c0673f4405b7ccb6"},
   "gui.dungeontrain.live.mic_off": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "003aaf9e0a0e6b9f"},
   "gui.dungeontrain.live.mic_tip_off": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "2e9a31da5bb3d64d"},

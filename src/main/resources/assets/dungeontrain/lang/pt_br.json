@@ -340,6 +340,7 @@
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mic ligado: segure Apertar para Falar para ser ouvido. Clique para silenciar",
   "gui.dungeontrain.live.takeover": "Pegar o Olho ao Vivo",
   "gui.dungeontrain.live.takeover.tip": "Abra o chat ou o inventário para clicar. Quem clicar primeiro entra ao vivo; sua TV vira um Olho ao Vivo.",
+  "gui.dungeontrain.live.offline_prompt": "Assuma o controle\ncom um Olho ao Vivo",
   "chat.dungeontrain.live.takeover.offer": "%s morreu ao vivo. A transmissão está livre: %s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s tirou o Olho ao Vivo. A transmissão está livre: %s",
   "chat.dungeontrain.live.takeover.button": "Pegar o Olho ao Vivo",

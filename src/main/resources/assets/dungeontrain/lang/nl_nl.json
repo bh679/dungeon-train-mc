@@ -334,6 +334,7 @@
   "gui.dungeontrain.live.end_stream": "Stream stoppen",
   "gui.dungeontrain.live.takeover": "Live-oog pakken",
   "gui.dungeontrain.live.takeover.tip": "Open de chat of je inventaris om te klikken. Wie het eerst klikt, gaat live; je tv wordt een Live-oog.",
+  "gui.dungeontrain.live.offline_prompt": "Neem het over\nmet een Live-oog",
   "gui.dungeontrain.live.mic_on": "Mic aan",
   "gui.dungeontrain.live.mic_off": "Mic uit",
   "gui.dungeontrain.live.mic_tip_off": "Mic uit. Klik om tegen je kijkers te praten",

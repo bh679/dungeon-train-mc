@@ -311,6 +311,7 @@
   "gui.dungeontrain.live.end_stream": "Akhiri Siaran",
   "gui.dungeontrain.live.takeover": "Ambil Live Eye",
   "gui.dungeontrain.live.takeover.tip": "Buka chat atau inventaris untuk mengklik. Yang pertama mengklik akan live; TV-mu menjadi Live Eye.",
+  "gui.dungeontrain.live.offline_prompt": "Ambil alih\ndengan Live Eye",
   "gui.dungeontrain.live.mic_on": "Mik aktif",
   "gui.dungeontrain.live.mic_off": "Mik mati",
   "gui.dungeontrain.live.mic_tip_off": "Mik mati. Klik untuk bicara dengan penonton",

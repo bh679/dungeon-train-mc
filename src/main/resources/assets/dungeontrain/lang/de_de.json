@@ -340,6 +340,7 @@
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mikro an: Halte die Sprechtaste gedrückt, um gehört zu werden. Klicke zum Stummschalten",
   "gui.dungeontrain.live.takeover": "Live-Auge nehmen",
   "gui.dungeontrain.live.takeover.tip": "Öffne den Chat oder dein Inventar, um zu klicken. Wer zuerst klickt, geht live; dein Fernseher wird zum Live-Auge.",
+  "gui.dungeontrain.live.offline_prompt": "Übernimm\nmit einem Live-Auge",
   "chat.dungeontrain.live.takeover.offer": "%s ist live gestorben. Der Stream ist zu haben: %s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s hat das Live-Auge abgenommen. Der Stream ist zu haben: %s",
   "chat.dungeontrain.live.takeover.button": "Live-Auge nehmen",

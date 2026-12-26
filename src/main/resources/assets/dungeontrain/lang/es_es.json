@@ -340,6 +340,7 @@
   "gui.dungeontrain.live.mic_tip_on_ptt": "Micro activado: mantén Pulsar para hablar para que te oigan. Haz clic para silenciar",
   "gui.dungeontrain.live.takeover": "Coger el Ojo en directo",
   "gui.dungeontrain.live.takeover.tip": "Abre el chat o tu inventario para hacer clic. Quien haga clic primero sale en directo; tu tele se convierte en un Ojo en directo.",
+  "gui.dungeontrain.live.offline_prompt": "Toma el control\ncon un Ojo en directo",
   "chat.dungeontrain.live.takeover.offer": "%s ha muerto en directo. Su emisión está libre: %s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s se ha quitado el Ojo en directo. Su emisión está libre: %s",
   "chat.dungeontrain.live.takeover.button": "Coger el Ojo en directo",
