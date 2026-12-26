@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import games.brennan.dungeontrain.block.VaultGreen;
 import games.brennan.dungeontrain.difficulty.VaultStatBoost;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.editor.VaultLuck;
@@ -119,6 +120,8 @@ public abstract class VaultServerMixin {
         // A tribute vault hands back the player's own items as they were stored: no luck, boost or finds.
         if (TributeVaultOpen.isTributeVault(state)) return rewards;
         List<ItemStack> all = withLuckyRolls(rewards, level, config, pos, player);
+        // Counted over the whole reward, so neither several key drops nor Luck's extra rolls beat the limit.
+        if (VaultGreen.isGreen(state)) all = VaultLoot.limitGreenKeys(all);
         // Vanilla ejects from the list's end: a pool vault's list is reversed so Basic comes out first, Best last.
         if (VaultLoot.hasPool(level.getBlockEntity(pos))) all = VaultLoot.ejectOrder(all);
         List<ItemStack> boosted = VaultStatBoost.boosted(all, VaultStatBoost.tierOf(state));
