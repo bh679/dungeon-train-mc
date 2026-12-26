@@ -89,13 +89,13 @@ public final class TributeVisitCheckpoints {
 
     /**
      * Put {@code next} on disk in place of {@code last}, the visit's record before it (null for its first). Under
-     * a key this visit was not recorded under yet, an earlier visit's room may be waiting to be saved: it is moved
-     * out of the way, never written over. False when {@code next} could not be written.
+     * a key this visit was not recorded under yet, an earlier visit's record may be waiting: it is moved out of the
+     * way, never written over. False when {@code next} could not be written; the next checkpoint tries again.
      */
     static boolean record(TributeVisitRecordStore store, @org.jetbrains.annotations.Nullable TributeVisitRecord last,
                           TributeVisitRecord next) {
         boolean sameKey = last != null && last.key().equals(next.key());
-        if (!sameKey) store.makeWay(next.player(), next.key());
+        if (!sameKey && !store.makeWay(next)) return false;
         if (!store.write(next)) return false;
         // Turned Free Play mid-visit: their chest was swapped with it, so the old record is of another life.
         if (last != null && !sameKey) store.delete(last.player(), last.key());
@@ -171,11 +171,8 @@ public final class TributeVisitCheckpoints {
         try {
             if (save != null && save.failed()) {
                 String key = save.room().difficulty();
-                // Only when an earlier visit's room still does not save either: its record is never written over.
-                if (store.has(player, key) && store.read(player, key).filter(TributeVisitRecord::roomOnly).isPresent()) {
-                    store.setAside(player, key, "another visit's room is to wait in its place");
-                }
-                boolean kept = store.write(TributeVisitRecord.roomOnly(player, key, TributeVisitRoom.encode(save.base(), save.room())));
+                TributeVisitRecord room = TributeVisitRecord.roomOnly(player, key, TributeVisitRoom.encode(save.base(), save.room()));
+                boolean kept = clear(store, last, room) && store.write(room);
                 LOGGER.warn("[DungeonTrain] tribute visit: {}'s room did not save; {}", save.room().ownerName(),
                     kept ? "it is kept in a record for their next login" : "and no record of it could be written either");
                 if (kept && last != null && last.key().equals(key)) return;
@@ -184,6 +181,17 @@ public final class TributeVisitCheckpoints {
             LOGGER.warn("[DungeonTrain] tribute visit: could not keep a room that did not save", e);
         }
         if (last != null) store.delete(last.player(), last.key());
+    }
+
+    /** Room for {@code room}'s record: only the ended visit's own ({@code last}) is written over. False when there is none. */
+    private static boolean clear(TributeVisitRecordStore store, @org.jetbrains.annotations.Nullable TributeVisitRecord last,
+                                 TributeVisitRecord room) {
+        TributeVisitRecordStore.Look there = store.look(room.player(), room.key());
+        boolean whole = there.found().filter(r -> !r.roomOnly()).isPresent();
+        if (whole) return last != null && there.record().sameVisit(last) || store.makeWay(room);
+        // An earlier visit's room that still does not save either, or a record that can't be read to tell.
+        if (store.has(room.player(), room.key())) store.setAside(room.player(), room.key(), "another visit's room is to wait in its place");
+        return !store.has(room.player(), room.key());
     }
 
     /** Stop watching {@code player}; their record stays on disk. */
