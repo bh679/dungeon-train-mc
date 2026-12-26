@@ -81,6 +81,12 @@ public final class TributeStashScreen extends DungeonChestScreen {
         return height - 2 * EDGE - TITLE_H - TITLE_GAP;
     }
 
+    /** The note under the chest already says what it is for. */
+    @Override
+    protected boolean showsHelp() {
+        return false;
+    }
+
     @Override
     protected void place() {
         leftW = leftWidth(width);
