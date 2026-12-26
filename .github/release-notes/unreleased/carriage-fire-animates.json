@@ -1,0 +1,18 @@
+{
+  "id": "carriage-fire-animates",
+  "version": "0.2883.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility",
+    "train"
+  ],
+  "title": "Fire on the train keeps moving",
+  "summary": "Fire and other animated blocks on carriages now keep animating.",
+  "highlights": [],
+  "pr": 3810,
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
