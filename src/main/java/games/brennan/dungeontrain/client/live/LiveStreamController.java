@@ -18,7 +18,6 @@ import games.brennan.dungeontrain.client.VersionInfo;
 import games.brennan.dungeontrain.client.twitch.TwitchAccountState;
 import games.brennan.dungeontrain.client.twitch.TwitchHandleCapture;
 import games.brennan.dungeontrain.registry.ModItems;
-import games.brennan.dungeontrain.registry.ModMobEffects;
 import games.brennan.dungeontrain.client.social.SocialSwitches;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.relay.LatestReleaseCache;
@@ -562,9 +561,7 @@ public final class LiveStreamController {
             VersionInfo.LAST_UPDATE_DATE, LocalDate.now(ZoneOffset.UTC),
             LiveFeedClientConfig.liveChat(), ClientDisplayConfig.isKidMode());
         // Off the record: Free Play or Test mode.
-        boolean freePlay = mc.player != null
-            && (mc.player.hasEffect(ModMobEffects.FREE_PLAY) || mc.player.hasEffect(ModMobEffects.TEST_MODE)
-                || mc.player.hasEffect(ModMobEffects.SERVER_TEST));
+        boolean freePlay = mc.player != null && LiveLife.offRecord(mc.player);
         LiveFeedClient.Life life = new LiveFeedClient.Life(LiveLife.current(), freePlay, VersionInfo.VERSION);
         CompletableFuture<Boolean> aac = LiveFeedClientConfig.streamAudio()
             ? FfmpegSupport.aacEncoder() : CompletableFuture.completedFuture(false);

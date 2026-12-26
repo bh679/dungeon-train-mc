@@ -29,6 +29,9 @@ public final class DeathNoteSigning {
     /** CUSTOM_MODEL_DATA value selecting the black book model (assets/minecraft/models/item/written_book.json). */
     public static final int BLACK_BOOK_MODEL_DATA = NoteKind.DEATH.modelData();
 
+    /** Chat line for a note signed after this life's one note (either kind) is already written. */
+    public static final String ALREADY_WRITTEN_KEY = "chat.dungeontrain.note.already";
+
     private DeathNoteSigning() {}
 
     /**
@@ -85,15 +88,13 @@ public final class DeathNoteSigning {
             ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, selfTargetActionId(kind));
         }
 
-        // One note per target per life. The pending list holds exactly the notes signed since the
-        // author last died, so a name already in it has already been noted this life — the book still
-        // burns (it was written and signed), but a second echo is not armed for the same player.
+        // One note per life, Love or Death. The pending list holds exactly the notes signed since the
+        // author last died, so any note of theirs in it is this life's note: the book still burns (it
+        // was written and signed), but no second echo is armed.
         PendingDeathNotes pending = PendingDeathNotes.get(player.serverLevel());
-        if (pending.hasPendingFor(player.getUUID(), targetName, kind)) {
-            player.sendSystemMessage(
-                Component.translatable(chatKey(kind, "already"),
-                        Component.literal(targetName).withStyle(nameStyle(kind)))
-                    .withStyle(bodyStyle(kind)));
+        if (pending.hasPendingBy(player.getUUID())) {
+            player.sendSystemMessage(Component.translatable(ALREADY_WRITTEN_KEY)
+                .withStyle(bodyStyle(kind)));
             return;
         }
 

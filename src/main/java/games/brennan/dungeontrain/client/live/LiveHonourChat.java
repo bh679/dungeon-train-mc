@@ -138,7 +138,7 @@ public final class LiveHonourChat {
         String key = BuiltInRegistries.BLOCK.get(flower).getDescriptionId();
         String english = LiveDeathAnnounce.inEnglish(mc, Component.translatable(key));
         LiveFeedClient.chatHonour(LiveChatBridge.currentBase(), mc.getUser().getProfileId(), mc.getUser().getName(),
-                death.name(), death.seq(), english, key, LiveChatBridge.room())
+                death.name(), death.seq(), english, key, LiveChatBridge.room(), LiveLife.ranked())
             .thenAcceptAsync(r -> {
                 if (r.ok() && "true".equals(r.str("posted"))) {
                     DEATHS.remove(death.seq());
