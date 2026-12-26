@@ -8,11 +8,12 @@
     "ui"
   ],
   "title": "Steady stream upload",
-  "summary": "Live Eye streams now upload at a steady rate, even when the picture is still. Kick asks for this. It uses a bit more upload, and you can turn it off.",
+  "summary": "Live Eye streams now upload at a steady rate, even when the picture is still. Kick asks for this. It uses more upload while the picture is still, and you can turn it off.",
   "highlights": [
     "Turn it off with Steady stream upload in Dungeon Train's options, on the Stream or Performance tab",
     "Changes take effect from your next stream"
   ],
+  "pr": 3831,
   "date": "2026-12-26",
   "released": false,
   "released_in": null,
