@@ -1,0 +1,15 @@
+{
+  "id": "echo-tweak",
+  "version": "0.2890.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Echo tweak",
+  "summary": "A small behind the scenes tweak to echoes.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
