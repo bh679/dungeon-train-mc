@@ -1,0 +1,16 @@
+{
+  "id": "bonus-blocks-new-kinds",
+  "version": "0.2870.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Bonus Blocks brings new blocks",
+  "summary": "The Bonus Blocks chest now holds building blocks the drifting carriage doesn't have yet. The further you've travelled, the wider the mix.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
