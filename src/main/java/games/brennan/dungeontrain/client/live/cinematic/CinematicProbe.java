@@ -67,6 +67,7 @@ public final class CinematicProbe {
     private static int timer;
     private static int settle;
     private static int mobClock;
+    private static volatile boolean aliveOnServer;
     private static int walkDir = -1;
     private static double walkStartY = 80;
     private static boolean keepMobs;
@@ -216,11 +217,12 @@ public final class CinematicProbe {
                 if (timer > 600) CinematicCameraController.forceStop();
                 return;
             }
-            if (!mc.player.isAlive()) {
-                // A save left with a dead player: /dtp refuses until they respawn.
-                if (timer % 20 == 0) mc.player.respawn();
+            // A save left with a dead player: /dtp refuses until the server has them alive again.
+            if (!aliveOnServer) {
+                if (timer % 40 == 0) reviveOnServer();
                 return;
             }
+            if (!mc.player.isAlive() || mc.player.getHealth() <= 0) return;
             command("dtp " + OPEN_TRACK_X);
             command("time set 1000");
             command("gamemode creative");
@@ -270,6 +272,24 @@ public final class CinematicProbe {
             return;
         }
         STEPS.get(index).start().run();
+    }
+
+    private static void reviveOnServer() {
+        Minecraft mc = Minecraft.getInstance();
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        java.util.UUID id = mc.player.getUUID();
+        server.execute(() -> {
+            ServerPlayer sp = server.getPlayerList().getPlayer(id);
+            if (sp == null) return;
+            if (sp.isDeadOrDying()) {
+                LOGGER.info("[DungeonTrain] CINEMATIC PROBE reviving a dead player");
+                sp.connection.player = server.getPlayerList().respawn(sp, false,
+                    net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            } else {
+                aliveOnServer = true;
+            }
+        });
     }
 
     private static boolean onFlatbed(Minecraft mc) {
