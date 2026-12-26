@@ -55,6 +55,7 @@ Stdlib only. Exit 0 = ok, 1 = check failed, 2 = bad input.
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import re
 import sys
@@ -100,37 +101,31 @@ STATIC_ACCESS = re.compile(
 HANDLER_HEAD = re.compile(
     r"\([^()]*\b" + HANDLER_CONTEXT + r"\b[^()]*\)\s*(?:throws\s+[\w.,\s]+?)?\s*\{"
 )
+# One pass over the source instead of a loop over its characters: this runs before every compile, on
+# millions of characters. A literal that never closes ends at its line (a text block at the file's end).
+TEXT_BLOCK = '"""'
+_LITERAL = (
+    r'"""(?s:.*?)(?:(?P<text>""")|\Z)'
+    r'|"(?:\\(?s:.)?|[^"\\\n])*(?P<string>")?'
+    r"|'(?:\\(?s:.)?|[^'\\\n])*(?P<char>')?"
+)
+LITERAL = re.compile(_LITERAL)
+LITERAL_OR_COMMENT = re.compile(_LITERAL + r"|//[^\n]*|/\*(?s:.*?)(?:\*/|\Z)")
+NOT_NEWLINE = re.compile(r"[^\n]")
 BRACKETS = {")": "(", "]": "[", "}": "{"}
 
 
+@functools.cache
 def strip_comments(source: str) -> str:
     """Java source without // and /* */ comments. String, char and text-block literals are kept whole."""
-    out: list[str] = []
-    i, n = 0, len(source)
-    while i < n:
-        two = source[i:i + 2]
-        if source.startswith('"""', i):
-            end = source.find('"""', i + 3)
-            end = n if end < 0 else end + 3
-            out.append(source[i:end])
-            i = end
-        elif source[i] in "\"'":
-            quote, j = source[i], i + 1
-            while j < n and source[j] != quote and source[j] != "\n":
-                j += 2 if source[j] == "\\" else 1
-            out.append(source[i:j + 1])
-            i = j + 1
-        elif two == "//":
-            end = source.find("\n", i)
-            i = n if end < 0 else end
-        elif two == "/*":
-            end = source.find("*/", i + 2)
-            out.append(" ")
-            i = n if end < 0 else end + 2
-        else:
-            out.append(source[i])
-            i += 1
-    return "".join(out)
+    return LITERAL_OR_COMMENT.sub(_without_comment, source)
+
+
+def _without_comment(match: re.Match[str]) -> str:
+    token = match.group()
+    if token.startswith("//"):
+        return ""
+    return " " if token.startswith("/*") else token
 
 
 def normalise(source: str) -> str:
@@ -143,32 +138,19 @@ def squeeze(stripped: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
+@functools.cache
 def mask_literals(stripped: str) -> str:
     """Comment-free source, same length, with string/char/text-block contents blanked: brackets and
     keywords inside a literal must not be read as code."""
-    out = list(stripped)
-    i, n = 0, len(stripped)
+    return LITERAL.sub(_blanked, stripped)
 
-    def blank(start: int, end: int) -> None:
-        for k in range(start, min(end, n)):
-            if out[k] != "\n":
-                out[k] = " "
 
-    while i < n:
-        if stripped.startswith('"""', i):
-            end = stripped.find('"""', i + 3)
-            end = n if end < 0 else end
-            blank(i + 3, end)
-            i = end + 3
-        elif stripped[i] in "\"'":
-            quote, j = stripped[i], i + 1
-            while j < n and stripped[j] != quote and stripped[j] != "\n":
-                j += 2 if stripped[j] == "\\" else 1
-            blank(i + 1, j)
-            i = j + 1
-        else:
-            i += 1
-    return "".join(out)
+def _blanked(match: re.Match[str]) -> str:
+    token = match.group()
+    quotes = 3 if token.startswith(TEXT_BLOCK) else 1
+    closed = match.lastgroup is not None
+    end = len(token) - quotes if closed else len(token)
+    return token[:quotes] + NOT_NEWLINE.sub(" ", token[quotes:end]) + token[end:]
 
 
 def brackets_balance(masked: str) -> bool:
@@ -217,6 +199,7 @@ def handler_bodies(masked: str) -> list[tuple[int, int]]:
         pos = close + 1
 
 
+@functools.cache
 def wire_text(source: str, keep_handlers: bool = False) -> tuple[str, int]:
     """(what the hash sees of one file, how many handler bodies were left out).
 
