@@ -216,11 +216,7 @@ public final class ContainerContentsPlacement {
         if (brushable && pool.isEmpty()) {
             return ContainerContentsRoller.stampArchaeologyLoot(state, baseBeNbt, localPos, worldSeed, carriageIndex);
         }
-        // A vault with no loot of its own takes vanilla's trial reward, always: an empty vault
-        // would just refuse the key. So does a tribute vault that tributeAllowed turns down.
-        if ((pool.isEmpty() || !tributeAllowed(pool, diffIndex)) && VaultLoot.isVault(state)) {
-            pool = VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
-        }
+        pool = poolToPlace(pool, state, diffIndex);
         if (pool.isEmpty()) {
             pool = BlockLootDefaults.resolveDefaultPool(state, localPos, worldSeed, carriageIndex)
                 .orElse(ContainerContentsPool.empty());
@@ -228,6 +224,17 @@ public final class ContainerContentsPlacement {
         if (pool.isEmpty()) return baseBeNbt;
         return ContainerContentsRoller.roll(pool, state, localPos, worldSeed, carriageIndex,
             diffIndex, baseBeNbt, registryLevel.registryAccess(), rollLevel);
+    }
+
+    /**
+     * The pool a container {@code diffIndex} carriages from spawn is really stamped with: {@code pool}, unless
+     * {@code state} is a vault with no loot of its own (it would just refuse the key) or a tribute vault that
+     * {@link #tributeAllowed} turns down. Both take vanilla's trial reward. Every pass that rolls an authored
+     * pool into a placed block asks this, the ones for blocks built into a template included.
+     */
+    public static ContainerContentsPool poolToPlace(ContainerContentsPool pool, BlockState state, int diffIndex) {
+        if (!VaultLoot.isVault(state) || !pool.isEmpty() && tributeAllowed(pool, diffIndex)) return pool;
+        return VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
     }
 
     /**
