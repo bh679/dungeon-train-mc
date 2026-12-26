@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.editorscreen;
 
+import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import games.brennan.dungeontrain.builder.relay.SubmitNote;
 import games.brennan.dungeontrain.editor.SubmitHints;
 import net.minecraft.SharedConstants;
@@ -59,5 +60,15 @@ class SubmissionPageTest {
         assertFalse(SubmissionPage.hasAnswers(new SubmitNote("  ", "\n", "")));
         assertFalse(SubmissionPage.hasAnswers(null));
         assertTrue(SubmissionPage.hasAnswers(SubmitNote.of("x")));
+    }
+
+    @Test
+    void votesAndCommentsComeLastAndOnlyWhenThereAreAny() {
+        ReviewTally tally = new ReviewTally(2, 0, 1, List.of(new ReviewTally.Comment("Sam", "Nice", 1L)));
+        assertEquals(List.of(NOTES, EditorScreenLang.REVIEW_VOTES_LABEL, EditorScreenLang.REVIEW_COMMENTS_LABEL),
+                SubmissionPage.sections(SubmitNote.EMPTY, SubmitHints.Hints.NONE, "", "", "", tally)
+                        .stream().map(SubmissionPage.Section::labelKey).toList());
+        assertEquals(1, SubmissionPage.sections(SubmitNote.EMPTY, SubmitHints.Hints.NONE, "", "", "",
+                ReviewTally.EMPTY).size());
     }
 }

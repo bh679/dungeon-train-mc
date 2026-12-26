@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.menu;
 
 import games.brennan.dungeontrain.client.PortalTestSessionState;
+import games.brennan.dungeontrain.client.review.ReviewClientState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +33,8 @@ public final class MainMenuScreen implements MenuScreen {
         // here rather than on the editor panel: a test structure is stamped under the world, not in
         // an editor plot, so EditorStatusHudOverlay is inactive and that panel is not on screen at
         // all. First row, because it is the only thing anybody down there wants.
-        if (PortalTestSessionState.active()) {
+        // During a review the way out is the review's own Exit, which this would skip.
+        if (PortalTestSessionState.active() && !ReviewClientState.active()) {
             List<CommandMenuEntry> out = new ArrayList<>(entriesBase());
             out.add(0, new CommandMenuEntry.Run(
                 MenuLang.t("main.back_from", labelFor(PortalTestSessionState.roomName())),

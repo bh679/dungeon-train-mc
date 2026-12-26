@@ -6,6 +6,9 @@ import games.brennan.dungeontrain.client.menu.CommandMenuState;
 import games.brennan.dungeontrain.client.menu.CommandRunner;
 import games.brennan.dungeontrain.client.menu.MenuScreen;
 import games.brennan.dungeontrain.client.menu.editorscreen.EditorScreenActions;
+import games.brennan.dungeontrain.client.review.ReviewAction;
+import games.brennan.dungeontrain.client.review.ReviewActions;
+import games.brennan.dungeontrain.client.review.ReviewClientState;
 import games.brennan.dungeontrain.editor.PlotCategory;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -159,7 +162,9 @@ public final class EditorUndoHotkeyClient {
                 CommandRunner.run("dungeontrain editor redo");
             }
             while (RESEED.consumeClick()) {
-                if (PortalTestSessionState.active()) {
+                if (ReviewClientState.active()) {
+                    ReviewActions.press(ReviewAction.REROLL);
+                } else if (PortalTestSessionState.active()) {
                     CommandRunner.run(EditorScreenActions.reseedNowCommand());
                 } else {
                     enterTestHere();

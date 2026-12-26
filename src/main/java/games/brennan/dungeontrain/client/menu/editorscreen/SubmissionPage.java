@@ -2,8 +2,10 @@ package games.brennan.dungeontrain.client.menu.editorscreen;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.builder.relay.BuilderReviewState;
+import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import games.brennan.dungeontrain.builder.relay.SubmitNote;
 import games.brennan.dungeontrain.client.menu.MenuRowPainter;
+import games.brennan.dungeontrain.client.review.ReviewTallyText;
 import games.brennan.dungeontrain.editor.SubmitHints;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -115,6 +117,17 @@ final class SubmissionPage {
         return out;
     }
 
+    /** As above, with what other players made of the build last: their votes, then their comments. */
+    static List<Section> sections(SubmitNote note, SubmitHints.Hints hints, String reviewComment,
+                                  String reviewVersion, String reviewVersionOp, ReviewTally reviews) {
+        List<Section> out = new ArrayList<>(sections(note, hints, reviewComment, reviewVersion, reviewVersionOp));
+        ReviewTallyText.votes(reviews).ifPresent(votes ->
+            out.add(new Section(EditorScreenLang.REVIEW_VOTES_LABEL, votes)));
+        ReviewTallyText.comments(reviews).ifPresent(comments ->
+            out.add(new Section(EditorScreenLang.REVIEW_COMMENTS_LABEL, comments)));
+        return List.copyOf(out);
+    }
+
     /**
      * Draw the page into {@code r}: a header, each question with its answer (wrapped) or a dim "not
      * answered yet", and — when {@code canEdit} — an Edit answers button along the bottom. What runs past
@@ -124,7 +137,8 @@ final class SubmissionPage {
      */
     static InventoryEditorLayout.Rect draw(GuiGraphics g, Font font, InventoryEditorLayout.Rect r, SubmitNote note,
                                            SubmitHints.Hints hints, boolean canEdit, int mouseX, int mouseY) {
-        return draw(g, font, r, note, hints, canEdit, false, BuilderReviewState.NONE, "", "", "", mouseX, mouseY).edit();
+        return draw(g, font, r, note, hints, canEdit, false, BuilderReviewState.NONE, "", "", "",
+            ReviewTally.EMPTY, mouseX, mouseY).edit();
     }
 
     /**
@@ -135,7 +149,8 @@ final class SubmissionPage {
      */
     static Buttons draw(GuiGraphics g, Font font, InventoryEditorLayout.Rect r, SubmitNote note,
                         SubmitHints.Hints hints, boolean canEdit, boolean canReview, String review,
-                        String reviewComment, String reviewVersion, String reviewVersionOp, int mouseX, int mouseY) {
+                        String reviewComment, String reviewVersion, String reviewVersionOp,
+                        ReviewTally reviews, int mouseX, int mouseY) {
         int width = Math.max(10, r.w() - 4);
         boolean showEdit = canEdit && !canReview;
         InventoryEditorLayout.Rect button = showEdit
@@ -151,7 +166,7 @@ final class SubmissionPage {
                 TemplateDataSheet.LABEL, false);
         y += LINE_H + SECTION_GAP;
         questions:
-        for (Section section : sections(note, hints, reviewComment, reviewVersion, reviewVersionOp)) {
+        for (Section section : sections(note, hints, reviewComment, reviewVersion, reviewVersionOp, reviews)) {
             if (y + LINE_H > bottom) break;
             g.drawString(font, font.plainSubstrByWidth(Component.translatable(section.labelKey()).getString(),
                     width), x, y, MenuRowPainter.TEXT_HEADER, false);

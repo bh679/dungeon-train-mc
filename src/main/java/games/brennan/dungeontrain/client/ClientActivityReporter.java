@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.menu.editorscreen.ReviewScreen;
 import games.brennan.dungeontrain.mixin.client.BookViewScreenAccessor;
 import games.brennan.dungeontrain.net.BurritoScreenTimePacket;
 import games.brennan.dungeontrain.client.menu.CommandMenuGuiScreen;
@@ -255,7 +256,7 @@ public final class ClientActivityReporter {
     /** Tell the server when the X menu opens or closes: time in it is building time. */
     private static void reportEditorMenu(@Nullable Screen screen) {
         boolean menuShowing = CommandMenuState.isOpen()
-            || screen instanceof EditorGuiScreen || screen instanceof CommandMenuGuiScreen;
+            || screen instanceof EditorGuiScreen || screen instanceof ReviewScreen || screen instanceof CommandMenuGuiScreen;
         inEditorMenu = inEditorMenu(inEditorMenu, menuShowing, screen != null);
         if (inEditorMenu == reportedEditorMenu) return;
         reportedEditorMenu = inEditorMenu;

@@ -19,6 +19,7 @@ import games.brennan.dungeontrain.client.menu.EditorSaveStatus;
 import games.brennan.dungeontrain.client.menu.HotbarPassthrough;
 import games.brennan.dungeontrain.client.menu.MenuClickModifiers;
 import games.brennan.dungeontrain.client.menu.MenuRowPainter;
+import games.brennan.dungeontrain.client.review.ReviewClientState;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.EditorScreenTheme;
 import games.brennan.dungeontrain.net.BuilderProfileRequestPacket;
@@ -210,6 +211,11 @@ public final class EditorGuiScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        // A review began while this was open: the X menu is the review's now.
+        if (ReviewClientState.active()) {
+            ReviewScreen.open();
+            return;
+        }
         search.tick();
         creator.tick();
         if (refreshTicks > 0 && --refreshTicks == 0) {
@@ -360,13 +366,7 @@ public final class EditorGuiScreen extends Screen {
     }
 
     private void drawPanel(GuiGraphics g, EditorScreenTheme theme) {
-        InventoryEditorLayout.Rect p = layout.panel();
-        g.fill(p.x() - 1, p.y() - 1, p.right() + 1, p.bottom() + 1, theme.outline());
-        g.fill(p.x(), p.y(), p.right(), p.bottom(), theme.panel());
-        g.fill(p.x(), p.y(), p.right(), p.y() + 2, theme.bevelLight());
-        g.fill(p.x(), p.y(), p.x() + 2, p.bottom(), theme.bevelLight());
-        g.fill(p.x(), p.bottom() - 2, p.right(), p.bottom(), theme.bevelDark());
-        g.fill(p.right() - 2, p.y(), p.right(), p.bottom(), theme.bevelDark());
+        EditorPanelFrame.draw(g, layout.panel(), theme);
         // Dark sub-panels behind the grid and the right pane, so rows read as they do everywhere.
         if (onNav()) {
             // Nav splits the pane its own way (a narrow tile list, a wide preview), so the two
@@ -1054,6 +1054,11 @@ public final class EditorGuiScreen extends Screen {
             case GO_HERE -> {
                 BuilderMode mode = EditorNavPane.selected(EditorRosterClient.index());
                 if (!EditorNavPane.canGo(mode, EditorRosterClient.index())) return;
+                // Reviewing leaves every plot standing, so there is nothing to warn about.
+                if (mode == BuilderMode.REVIEW) {
+                    modal.runAndClose(EditorNavPane.switchCommand(mode));
+                    return;
+                }
                 String name = Component.translatable(mode.labelKey()).getString();
                 modal.open(new ConfirmScreen(EditorScreenLang.text(EditorScreenLang.NAV_CONFIRM, name),
                     EditorNavPane.switchCommand(mode)));

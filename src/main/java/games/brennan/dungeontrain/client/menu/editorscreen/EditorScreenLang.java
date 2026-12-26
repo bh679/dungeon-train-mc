@@ -402,6 +402,29 @@ public final class EditorScreenLang {
     public static final String STAGE_CUSTOM = PREFIX + "stage_custom";
     public static final String STAGE_LINKED = PREFIX + "stage_linked";
     public static final String CONTENTS_ALLOW = PREFIX + "contents_allow";
+    public static final String REVIEW_TITLE = PREFIX + "review.title";
+    public static final String REVIEW_GO_TIP = PREFIX + "review.go_tip";
+    public static final String REVIEW_BY = PREFIX + "review.by";
+    public static final String REVIEW_REROLL = PREFIX + "review.reroll";
+    public static final String REVIEW_VOTE_UP = PREFIX + "review.vote_up";
+    public static final String REVIEW_VOTE_DOWN = PREFIX + "review.vote_down";
+    public static final String REVIEW_VOTE_SUPER = PREFIX + "review.vote_super";
+    public static final String REVIEW_NEXT = PREFIX + "review.next";
+    public static final String REVIEW_COMMENT = PREFIX + "review.comment";
+    public static final String REVIEW_SEE = PREFIX + "review.see";
+    public static final String REVIEW_BACK = PREFIX + "review.back";
+    public static final String REVIEW_EXIT = PREFIX + "review.exit";
+    public static final String REVIEW_LOADING = PREFIX + "review.loading";
+    public static final String REVIEW_NO_MODEL = PREFIX + "review.no_model";
+    public static final String REVIEW_COMMENT_TITLE = PREFIX + "review.comment.title";
+    public static final String REVIEW_COMMENT_HINT = PREFIX + "review.comment.hint";
+    public static final String REVIEW_COMMENT_SAVE = PREFIX + "review.comment.save";
+    public static final String REVIEW_COMMENT_PENDING = PREFIX + "review.comment.pending";
+    public static final String REVIEW_COMMENT_APPROVED = PREFIX + "review.comment.approved";
+    public static final String REVIEW_COMMENT_REJECTED = PREFIX + "review.comment.rejected";
+    public static final String REVIEW_VOTES_LABEL = PREFIX + "review.votes_label";
+    public static final String REVIEW_VOTES = PREFIX + "review.votes";
+    public static final String REVIEW_COMMENTS_LABEL = PREFIX + "review.comments_label";
 
     private EditorScreenLang() {}
 

@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.client.menu;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.EditorStatusHudOverlay;
+import games.brennan.dungeontrain.client.menu.editorscreen.ReviewScreen;
+import games.brennan.dungeontrain.client.review.ReviewClientState;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.EditorMenuSpace;
 import net.minecraft.client.Minecraft;
@@ -175,6 +177,12 @@ public final class CommandMenuState {
      * screen based on whether the player is in an editor plot.
      */
     public static void open() {
+        // During a review X is the review's menu, wherever the player stands and whichever space the
+        // menu is set to, so this comes before the gate below.
+        if (ReviewClientState.active()) {
+            ReviewScreen.open();
+            return;
+        }
         // Anywhere in the editor world — or inside a plot elsewhere — with the X menu in screen
         // space, the inventory-style editor screen takes the whole surface; it is a Screen of its
         // own and never touches this stack. World-space, and screen-space outside the editor, keep

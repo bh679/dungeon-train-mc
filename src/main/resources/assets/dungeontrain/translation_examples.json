@@ -5713,6 +5713,38 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_screen.review.by": {
+    "1": {
+      "label": "the name of the player who made the build",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_screen.review.votes": {
+    "1": {
+      "label": "how many players voted thumbs up",
+      "examples": [
+        "3",
+        "12"
+      ]
+    },
+    "2": {
+      "label": "how many players voted thumbs down",
+      "examples": [
+        "1",
+        "0"
+      ]
+    },
+    "3": {
+      "label": "how many players gave a Super Star",
+      "examples": [
+        "2",
+        "0"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_screen.standing_in": {
     "1": {
       "label": "the name of the editor plot the player is currently standing in",

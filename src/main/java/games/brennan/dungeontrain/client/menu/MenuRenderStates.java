@@ -33,6 +33,15 @@ public final class MenuRenderStates extends RenderStateShard {
      * <p>Each renderer passes its own name so they stay separate batches in the buffer source.</p>
      */
     public static RenderType translucentQuad(String name) {
+        return quad(name, DEPTH_LEQUAL);
+    }
+
+    /** As {@link #translucentQuad}, drawn over whatever stands in front of it. */
+    public static RenderType seeThroughQuad(String name) {
+        return quad(name, NO_DEPTH_TEST);
+    }
+
+    private static RenderType quad(String name, DepthTestStateShard depth) {
         return RenderType.create(
             name,
             DefaultVertexFormat.POSITION_COLOR,
@@ -41,7 +50,7 @@ public final class MenuRenderStates extends RenderStateShard {
                 .setShaderState(SHADER_POSITION_COLOR)
                 .setTransparencyState(TRANSPARENCY_TRANSLUCENT)
                 .setCullState(CULL_DISABLED)
-                .setDepthTestState(DEPTH_LEQUAL)
+                .setDepthTestState(depth)
                 .setWriteMaskState(WRITE_COLOR_ONLY)
                 .createCompositeState(false)
         );

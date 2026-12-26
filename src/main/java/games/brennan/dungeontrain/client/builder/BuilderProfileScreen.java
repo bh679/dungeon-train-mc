@@ -12,6 +12,7 @@ import games.brennan.dungeontrain.client.EditorStatusHudOverlay;
 import games.brennan.dungeontrain.client.menu.CommandRunner;
 import games.brennan.dungeontrain.client.menu.EditorTemplateJump;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.review.ReviewTallyText;
 import games.brennan.dungeontrain.net.BuilderCreatorResultsPacket;
 import games.brennan.dungeontrain.net.BuilderOpenPacket;
 import games.brennan.dungeontrain.net.BuilderFavouritePacket;
@@ -37,6 +38,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -439,7 +441,7 @@ public final class BuilderProfileScreen extends Screen {
         // the reviewer's comment after it can need two, and the grid gives up the extra row rather
         // than the line sitting on a button — the comment is the one thing the author came to read.
         Component noteNow = statusNote();
-        int noteLines = noteNow == null ? 1 : Math.min(STATUS_MAX_LINES, this.font.split(noteNow, this.width - 32).size());
+        int noteLines = noteNow == null ? 1 : Math.min(noteMaxLines(), this.font.split(noteNow, this.width - 32).size());
         int gridBottom = this.height - BACK_BUTTON_BOTTOM_MARGIN - STATUS_GAP - 24
                 - (noteLines - 1) * this.font.lineHeight;
         this.statusTop = gridBottom + 4 + 20 + 2;
@@ -964,9 +966,9 @@ public final class BuilderProfileScreen extends Screen {
         if (note != null) {
             // Wrapped and bottom-anchored: a verdict with the reviewer's comment after it is the one
             // line here that can run past the screen, and a cut sentence is the reviewer's point lost.
-            // Two lines at most — past that it is the comment that is too long, not the screen.
+            // Two lines at most, and one for the votes — past that it is the comment that is too long, not the screen.
             List<net.minecraft.util.FormattedCharSequence> rows = this.font.split(note, this.width - 32);
-            int shown = Math.min(rows.size(), STATUS_MAX_LINES);
+            int shown = Math.min(rows.size(), noteMaxLines());
             // From the top the layout left for it (rebuild() lifted the action row for a second line).
             for (int i = 0; i < shown; i++) {
                 net.minecraft.util.FormattedCharSequence row = rows.get(i);
@@ -1092,6 +1094,31 @@ public final class BuilderProfileScreen extends Screen {
      * the whole point — a blanket "it's off" sends someone to a setting that isn't the problem.
      */
     private Component statusNote() {
+        return withVotes(buildNote());
+    }
+
+    /**
+     * {@code line} under how other players voted on the selected build, when it is this player's own. The
+     * votes go first because a reviewer's comment can be long enough to push whatever follows it off.
+     */
+    private Component withVotes(Component line) {
+        Optional<Component> votes = selectedVotes();
+        if (votes.isEmpty()) return line;
+        return line == null ? votes.get() : votes.get().copy().append("\n").append(line);
+    }
+
+    private Optional<Component> selectedVotes() {
+        BuilderProfilePacket.Entry entry = viewingOther() ? null : selectedBuild();
+        return entry == null ? Optional.empty() : ReviewTallyText.votes(entry.reviews()).map(Component::literal);
+    }
+
+    /** The most rows the note may take: the votes' own row comes on top of what a verdict is given. */
+    private int noteMaxLines() {
+        return STATUS_MAX_LINES + (selectedVotes().isPresent() ? 1 : 0);
+    }
+
+    /** {@link #statusNote} without the votes, or null when there is nothing else to say. */
+    private Component buildNote() {
         if (fetchStartedMs > 0L && System.currentTimeMillis() - fetchStartedMs > SLOW_FETCH_HINT_MS) {
             return Component.translatable("gui.dungeontrain.builder.profile.downloading_slow");
         }

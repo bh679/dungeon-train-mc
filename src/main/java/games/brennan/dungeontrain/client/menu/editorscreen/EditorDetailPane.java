@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.editorscreen;
 
+import games.brennan.dungeontrain.builder.relay.ReviewTally;
 import games.brennan.dungeontrain.net.BuilderProfilePacket;
 import games.brennan.dungeontrain.client.builder.BuilderProfileState;
 import games.brennan.dungeontrain.client.builder.BuilderSubmitNoteScreen;
@@ -78,6 +79,8 @@ public final class EditorDetailPane {
     private String reviewComment = "";
     private String reviewVersion = "";
     private String reviewVersionOp = "";
+    /** What other players voted and said while it waits for approval. */
+    private ReviewTally reviews = ReviewTally.EMPTY;
     /**
      * The relay row behind a staged Workbench build, when it is somebody else's: the verdict row on
      * the Submitted answers page reviews this. Null for the player's own build and for anything that
@@ -236,6 +239,7 @@ public final class EditorDetailPane {
         reviewComment = shownEntry == null ? "" : shownEntry.reviewComment();
         reviewVersion = shownEntry == null ? "" : shownEntry.reviewVersion();
         reviewVersionOp = shownEntry == null ? "" : shownEntry.reviewVersionOp();
+        reviews = shownEntry == null ? ReviewTally.EMPTY : shownEntry.reviews();
         submitAnswer = own != null ? BuilderSubmitHintsRequests.peek(ownRelayId, "", false)
             : other != null ? BuilderSubmitHintsRequests.peek(relayId, EditorCreatorBuilds.ownerOf(other), reviewLive)
             : BuilderSubmitHintsRequests.Answer.UNKNOWN;
@@ -556,7 +560,7 @@ public final class EditorDetailPane {
             else if (onSubmitPage()) {
                 reviewButtons = SubmissionPage.draw(g, font, rowArea(), submitNote,
                     submitAnswer.hints(), submitAnswer.canEdit(), canReview(), review, reviewComment, reviewVersion,
-                    reviewVersionOp, mouseX, mouseY);
+                    reviewVersionOp, reviews, mouseX, mouseY);
                 editNoteRect = reviewButtons.edit();
             }
             else drawRows(g, font, theme);

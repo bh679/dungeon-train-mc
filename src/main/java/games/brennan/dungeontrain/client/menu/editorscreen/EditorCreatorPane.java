@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.builder.relay.BuilderReviewState;
 import games.brennan.dungeontrain.client.builder.RelayBuildPreviews;
 import games.brennan.dungeontrain.client.builder.TemplateSummary;
 import games.brennan.dungeontrain.client.menu.MenuRowPainter;
+import games.brennan.dungeontrain.client.review.ReviewTallyText;
 import games.brennan.dungeontrain.config.EditorScreenTheme;
 import games.brennan.dungeontrain.editor.PlotCategory;
 import games.brennan.dungeontrain.net.BuilderProfilePacket;
@@ -126,7 +127,7 @@ public final class EditorCreatorPane {
         if (sheetPage == 1) {
             sheetButtons = SubmissionPage.draw(g, font, body, entry.note(), submitAnswer.hints(),
                 submitAnswer.canEdit(), submitAnswer.canReview(), entry.review(), entry.reviewComment(),
-                entry.reviewVersion(), entry.reviewVersionOp(), mouseX, mouseY);
+                entry.reviewVersion(), entry.reviewVersionOp(), entry.reviews(), mouseX, mouseY);
             editNoteRect = sheetButtons.edit();
         } else {
             int y = body.y();
@@ -464,6 +465,8 @@ public final class EditorCreatorPane {
             Integer.toString(entry.changes())});
         out.add(new String[] {EditorScreenLang.text(EditorScreenLang.CREATOR_STATUS),
             EditorScreenLang.text(EditorCreatorBuilds.reviewKey(entry.review()))});
+        ReviewTallyText.votes(entry.reviews()).ifPresent(votes ->
+            out.add(new String[] {EditorScreenLang.text(EditorScreenLang.REVIEW_VOTES_LABEL), votes}));
         return out;
     }
 
@@ -478,7 +481,7 @@ public final class EditorCreatorPane {
         return Math.max(LABEL_W, Math.min(widest + 8, bodyWidth / 2));
     }
 
-    private static String dims(int l, int h, int w) {
+    static String dims(int l, int h, int w) {
         return l + " × " + h + " × " + w;
     }
 

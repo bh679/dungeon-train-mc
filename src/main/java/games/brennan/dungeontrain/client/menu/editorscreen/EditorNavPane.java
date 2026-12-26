@@ -236,6 +236,8 @@ final class EditorNavPane {
     List<String> tooltipAt(double mouseX, double mouseY, EditorRosterIndex index) {
         if (goRect == null || !goRect.contains(mouseX, mouseY)) return List.of();
         BuilderMode selected = selected(index);
+        // Reviewing leaves every plot standing, so the warning the other areas need is not true of it.
+        if (selected == BuilderMode.REVIEW) return List.of(EditorScreenLang.text(EditorScreenLang.REVIEW_GO_TIP));
         String name = Component.translatable(selected.labelKey()).getString();
         return goEnabled
             ? List.of(EditorScreenLang.text(EditorScreenLang.NAV_GO_HERE_TIP, name))

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.menu;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.review.ReviewClientState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
@@ -68,7 +69,8 @@ public final class CommandMenuToggleHandler {
             // Creative only. Survival, adventure and spectator get nothing —
             // closing above stays mode-independent so an already-open menu can
             // always be dismissed.
-            if (mc.player == null || !mc.player.isCreative()) continue;
+            // A review is the exception: its menu is the way out, and a player may try a build in survival.
+            if (mc.player == null || !(mc.player.isCreative() || ReviewClientState.active())) continue;
             tryOpen(mc);
         }
 
