@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
+import java.util.function.LongFunction;
 
 /**
  * How the Classic band lays finite Classic levels over an endless world, and the per-seed cache of them.
@@ -37,13 +38,20 @@ public final class ClassicLevels {
 
     private final long seed;
     private final Executor prefetchExecutor;
+    private final LongFunction<ClassicLevel> builder;
     private final ConcurrentHashMap<Long, CompletableFuture<ClassicLevel>> levels = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<Long> order = new ConcurrentLinkedQueue<>();
     private final java.util.Set<Long> demanded = ConcurrentHashMap.newKeySet();
 
     public ClassicLevels(long seed, Executor prefetchExecutor) {
+        this(seed, prefetchExecutor, ClassicTerrain::generate);
+    }
+
+    /** {@code builder} makes the level for a tile seed; tests that only count tiles pass a cheap one. */
+    ClassicLevels(long seed, Executor prefetchExecutor, LongFunction<ClassicLevel> builder) {
         this.seed = seed;
         this.prefetchExecutor = prefetchExecutor;
+        this.builder = builder;
     }
 
     public long seed() {
@@ -109,7 +117,7 @@ public final class ClassicLevels {
         order.add(key);
         evictOverflow();
         try {
-            mine.complete(ClassicTerrain.generate(levelSeed(seed, tileX, tileZ)));
+            mine.complete(builder.apply(levelSeed(seed, tileX, tileZ)));
         } catch (Throwable t) {
             levels.remove(key, mine);
             mine.completeExceptionally(t);
