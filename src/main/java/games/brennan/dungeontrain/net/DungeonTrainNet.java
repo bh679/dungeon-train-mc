@@ -23,7 +23,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * NeoForge can only refuse with a table of channel ids, so it is always let through and
  * {@link games.brennan.dungeontrain.net.handshake.VersionHandshake} compares
  * {@code PROTOCOL_VERSION} instead, where the refusal can name both mod versions and say who
- * should update. Never register a payload on {@code PROTOCOL_VERSION}; CI checks it.</p>
+ * should update. Never register a payload on {@code PROTOCOL_VERSION}; CI checks it, and that
+ * only the two hello packets are required ones.</p>
  *
  * <p>The hash cannot see a layout that lives in a file with no stream codec, or in another mod. When
  * one of those changes what a packet writes, change that packet's file too.</p>
@@ -45,16 +46,21 @@ public final class DungeonTrainNet {
      */
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(DungeonTrain.MOD_ID).versioned(WIRE_VERSION);
+        PayloadRegistrar handshake = event.registrar(DungeonTrain.MOD_ID).versioned(WIRE_VERSION);
 
         // The version handshake (login phase): the host says what it runs, the joiner answers, and
         // only an equal PROTOCOL_VERSION gets in. Both layouts are frozen. See handshake/VersionHandshake.
-        registrar.configurationToClient(games.brennan.dungeontrain.net.handshake.HelloPacket.TYPE,
+        handshake.configurationToClient(games.brennan.dungeontrain.net.handshake.HelloPacket.TYPE,
             games.brennan.dungeontrain.net.handshake.HelloPacket.STREAM_CODEC,
             games.brennan.dungeontrain.net.handshake.HelloPacket::handle);
-        registrar.configurationToServer(games.brennan.dungeontrain.net.handshake.HelloReplyPacket.TYPE,
+        handshake.configurationToServer(games.brennan.dungeontrain.net.handshake.HelloReplyPacket.TYPE,
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket.STREAM_CODEC,
             games.brennan.dungeontrain.net.handshake.HelloReplyPacket::handle);
+
+        // Everything else is optional to NeoForge. A required type that only one side has makes NeoForge
+        // refuse the join itself, with no version named, before the handshake runs. It is not optional
+        // to play: VersionHandshake lets in only an equal PROTOCOL_VERSION, so both sides have them all.
+        PayloadRegistrar registrar = handshake.optional();
 
         // The join handshake, before the world: what this server is, and the client's answer (net/join).
         registrar.configurationToClient(games.brennan.dungeontrain.net.join.ServerProfilePacket.TYPE,
@@ -345,6 +351,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(LifeDisqualifiedPacket.TYPE, LifeDisqualifiedPacket.STREAM_CODEC, LifeDisqualifiedPacket::handle);
         registrar.playToClient(ChallengesLockedPacket.TYPE, ChallengesLockedPacket.STREAM_CODEC, ChallengesLockedPacket::handle);
         registrar.playToClient(EnderChestTributeHintPacket.TYPE, EnderChestTributeHintPacket.STREAM_CODEC, EnderChestTributeHintPacket::handle);
+        registrar.playToClient(OtherDifficultyChestHintPacket.TYPE, OtherDifficultyChestHintPacket.STREAM_CODEC, OtherDifficultyChestHintPacket::handle);
         registrar.playToClient(EarnedPhotoPacket.TYPE, EarnedPhotoPacket.STREAM_CODEC, EarnedPhotoPacket::handle);
         registrar.playToClient(PhotoSetResetPacket.TYPE, PhotoSetResetPacket.STREAM_CODEC, PhotoSetResetPacket::handle);
         registrar.playToClient(PhotoBiomesPacket.TYPE, PhotoBiomesPacket.STREAM_CODEC, PhotoBiomesPacket::handle);

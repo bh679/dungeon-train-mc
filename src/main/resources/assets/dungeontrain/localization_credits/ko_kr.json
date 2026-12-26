@@ -2,8 +2,8 @@
   "locale": "ko_kr",
   "name": "인간 검수 없는 AI",
   "human_reviewed": false,
-  "total_keys": 7651,
-  "ai_authored": 7650,
-  "ai_unreviewed": 7650,
-  "counted_keys": 5563
+  "total_keys": 7665,
+  "ai_authored": 7664,
+  "ai_unreviewed": 7664,
+  "counted_keys": 5577
 }

@@ -202,10 +202,13 @@ public final class TributeRoomVisitService {
         JOBS.put(id, job);
         // A room an earlier visit could not save is written first, on the thread the file is read on, so
         // this visit is stood from it. Otherwise this visit's own record and save would take its place.
-        java.util.function.Predicate<TributeRoomBlob> fits = blob -> blob.matches(roomSize);
         TributeRoomStore.supplyIo(() -> {
             TributeVisitWaitingRoom.Outcome waiting = TributeVisitWaitingRoom.write(TributeVisitRecordStore.DEFAULT,
-                id, key, fits, TributeVisitWaitingRoom.ON_IO);
+                id, key, TributeVisitWaitingRoom.ON_IO);
+            // This visit's own record is about to take that one's place.
+            if (waiting == TributeVisitWaitingRoom.Outcome.OTHER_SIZE) {
+                TributeVisitRecordStore.DEFAULT.setAside(id, key, "the room saved now is another size");
+            }
             if (waiting != TributeVisitWaitingRoom.Outcome.NONE) {
                 LOGGER.info("[DungeonTrain] tribute room: {}'s room under '{}' was waiting to be saved since an earlier visit: {}",
                     job.playerName, key, waiting);
@@ -813,7 +816,7 @@ public final class TributeRoomVisitService {
     static java.util.concurrent.CompletableFuture<TributeVisitSave> captureAndSave(ServerLevel overworld, ServerPlayer player, TributeRoomVisitSessions.Session session) {
         TributeRoomBlob saving = captureRoom(overworld, player, session).orElse(null);
         if (saving == null) return java.util.concurrent.CompletableFuture.completedFuture(TributeVisitSave.NOTHING);
-        return TributeRoomStore.saveAsync(saving).thenApply(ok -> TributeVisitSave.of(ok, session.blob(), saving));
+        return TributeRoomWrites.LIVE.visitAsync(session.blob(), saving).thenApply(ok -> TributeVisitSave.of(ok, session.blob(), saving));
     }
 
     /** The room as it stands, as its next save would hold it. Server thread. Empty when its TV is gone or the read fails. */

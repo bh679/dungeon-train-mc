@@ -54,7 +54,7 @@ public final class TributeRoomStore {
     /** How long when a block came out, or there is no later: the owner died or left, the room goes, the server stops. */
     static final Duration LAST_WAIT = Duration.ofSeconds(FLUSH_TIMEOUT_SECONDS);
     /** The waits between tries of a save that did not land: one more try than there are waits. */
-    private static final long[] SAVE_RETRY_PAUSES_MS = {100L, 400L, 1000L};
+    static final long[] SAVE_RETRY_PAUSES_MS = {100L, 400L, 1000L};
     /** How often a file that could not be opened is read before it counts as one that does not read. */
     private static final int READ_TRIES = 3;
     private static final long READ_RETRY_PAUSE_MS = 50L;
@@ -246,6 +246,25 @@ public final class TributeRoomStore {
         }
     }
 
+    /**
+     * Whether no room is to be had from {@code file}, nor from the un-keyed {@code legacy} one under {@code key}: it
+     * is gone or damaged. False for a file that is only out of reach now, or that reads after all: asked again, it may.
+     */
+    static boolean lost(Path file, Path legacy, String key) {
+        return lost(file, blob -> true) && lost(legacy, blob -> key.equals(blob.difficulty()));
+    }
+
+    private static boolean lost(Path file, java.util.function.Predicate<TributeRoomBlob> counts) {
+        // Not the same as "no regular file there": that is also the answer for a folder that can't be looked into.
+        if (Files.notExists(file)) return true;
+        try {
+            TributeRoomBlob blob = TributeRoomBlob.decode(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()));
+            return blob == null || !counts.test(blob);
+        } catch (IOException | RuntimeException e) {
+            return !worthAnotherRead(e);
+        }
+    }
+
     /** Whether {@code e} is the file being out of reach, not what is in it being wrong. */
     static boolean worthAnotherRead(Exception e) {
         return e instanceof IOException && !(e instanceof java.util.zip.ZipException)
@@ -264,17 +283,10 @@ public final class TributeRoomStore {
     }
 
     /**
-     * Queue {@code blob} to be written as its owner's room under its key ({@code difficulty}), and return
-     * at once. Reads see it from this moment on. Completes on the IO thread with whether it landed.
+     * Queue {@code blob} to be written to {@code file}, and return at once. Reads see it from this moment on.
+     * Completes on the IO thread with whether it landed. Like every write below, only for {@link TributeRoomWrites},
+     * which puts a room still waiting to be saved there first.
      */
-    public static CompletableFuture<Boolean> saveAsync(TributeRoomBlob blob) {
-        if (!TributeRoomKeys.isKey(blob.difficulty())) {
-            LOGGER.warn("[DungeonTrain] tribute room: {}'s room has no key to save under ('{}')", blob.ownerName(), blob.difficulty());
-            return CompletableFuture.completedFuture(false);
-        }
-        return saveAsync(fileFor(blob.owner(), blob.difficulty()), blob);
-    }
-
     static CompletableFuture<Boolean> saveAsync(Path file, TributeRoomBlob blob) {
         return saveAsync(file, blob, SAVE_RETRY_PAUSES_MS);
     }
@@ -289,13 +301,35 @@ public final class TributeRoomStore {
      */
     static CompletableFuture<Boolean> saveAsync(Path file, TributeRoomBlob blob, long[] pauses,
                                                 java.util.function.BiPredicate<Path, TributeRoomBlob> writer) {
+        return saveAsync(file, blob, pauses, writer, () -> blob);
+    }
+
+    /** @param onTurn asked on the IO thread as the save's turn comes: the room to write for {@code blob}, or null not to */
+    static CompletableFuture<Boolean> saveAsync(Path file, TributeRoomBlob blob, long[] pauses,
+                                                java.util.function.BiPredicate<Path, TributeRoomBlob> writer,
+                                                java.util.function.Supplier<TributeRoomBlob> onTurn) {
         PENDING.put(file, blob);
-        return CompletableFuture.supplyAsync(() -> saveQueued(file, blob, pauses, writer), IO);
+        return CompletableFuture.supplyAsync(() -> {
+            // A newer save of this file is queued behind this one; that one decides what it holds.
+            if (PENDING.get(file) != blob) return true;
+            TributeRoomBlob now = null;
+            try {
+                now = onTurn.get();
+            } catch (Throwable t) {
+                LOGGER.warn("[DungeonTrain] tribute room: could not save {}'s room: {}", blob.ownerName(), t.toString());
+            }
+            if (now == null) {
+                PENDING.remove(file, blob);
+                return false;
+            }
+            return now != blob && !PENDING.replace(file, blob, now) || saveQueued(file, now, pauses, writer);
+        }, IO);
     }
 
     /**
      * {@link #saveAsync} for a caller already on the IO thread, which waiting on that would never see land:
-     * kept first, tried again, and on disk (or not) before this returns.
+     * kept first, tried again, and on disk (or not) before this returns. For the waiting room itself
+     * ({@link TributeVisitWaitingRoom}); anything else goes through {@link TributeRoomWrites}.
      */
     static boolean saveOnIo(TributeRoomBlob blob) {
         if (!TributeRoomKeys.isKey(blob.difficulty())) return false;
@@ -314,24 +348,7 @@ public final class TributeRoomStore {
         try {
             // A newer save of this file is queued behind this one; that one decides what it holds.
             if (PENDING.get(file) != blob) return true;
-            if (!keptBeforeFirstSave(file, blob, System.currentTimeMillis())) {
-                LOGGER.warn("[DungeonTrain] tribute room: {}'s room is not saved: the file already there could not be kept first", blob.ownerName());
-                return false;
-            }
-            long started = System.nanoTime();
-            for (int tries = 1; ; tries++) {
-                if (writer.test(file, blob)) {
-                    LOGGER.debug("[DungeonTrain] tribute room: wrote {} in {} ms, try {}", file.getFileName(), (System.nanoTime() - started) / 1_000_000L, tries);
-                    tellBackups(file);
-                    return true;
-                }
-                if (tries > pauses.length) {
-                    LOGGER.warn("[DungeonTrain] tribute room: {}'s room did not save in {} tries", blob.ownerName(), tries);
-                    return false;
-                }
-                if (!pause(pauses[tries - 1])) return false;
-                if (PENDING.get(file) != blob) return true;
-            }
+            return writeFirst(file, blob, pauses, writer, () -> PENDING.get(file) != blob);
         } catch (Throwable t) {
             // Never let one bad room take the IO thread, or everything queued behind it, down.
             LOGGER.warn("[DungeonTrain] tribute room: could not save {}'s room: {}", blob.ownerName(), t.toString());
@@ -339,6 +356,39 @@ public final class TributeRoomStore {
         } finally {
             PENDING.remove(file, blob);
         }
+    }
+
+    /**
+     * Write {@code blob} now: what it replaces kept first ({@link #keptBeforeFirstSave}), and tried again. IO thread.
+     *
+     * @param overtaken whether a newer save is to decide instead, asked before each further try: then true
+     */
+    static boolean writeFirst(Path file, TributeRoomBlob blob, long[] pauses, java.util.function.BiPredicate<Path, TributeRoomBlob> writer,
+                              java.util.function.BooleanSupplier overtaken) {
+        if (!keptBeforeFirstSave(file, blob, System.currentTimeMillis())) {
+            LOGGER.warn("[DungeonTrain] tribute room: {}'s room is not saved: the file already there could not be kept first", blob.ownerName());
+            return false;
+        }
+        long started = System.nanoTime();
+        for (int tries = 1; ; tries++) {
+            if (writeAndTell(file, blob, writer)) {
+                LOGGER.debug("[DungeonTrain] tribute room: wrote {} in {} ms, try {}", file.getFileName(), (System.nanoTime() - started) / 1_000_000L, tries);
+                return true;
+            }
+            if (tries > pauses.length) {
+                LOGGER.warn("[DungeonTrain] tribute room: {}'s room did not save in {} tries", blob.ownerName(), tries);
+                return false;
+            }
+            if (!pause(pauses[tries - 1])) return false;
+            if (overtaken.getAsBoolean()) return true;
+        }
+    }
+
+    /** Write {@code blob} once, and tell the backups when it landed. IO thread. */
+    static boolean writeAndTell(Path file, TributeRoomBlob blob, java.util.function.BiPredicate<Path, TributeRoomBlob> writer) {
+        if (!writer.test(file, blob)) return false;
+        tellBackups(file);
+        return true;
     }
 
     /** Run {@code task} on the room files' IO thread, in order with every read and write queued so far. */
@@ -378,15 +428,28 @@ public final class TributeRoomStore {
      * kept, and then nothing may replace it. The bytes as they are, so one that doesn't read is kept too. IO thread.
      */
     static boolean putAside(Path rooms, String owner, String key, long nowMs) {
-        Path file = rooms.resolve(owner + "." + key + ".nbt");
-        Path legacy = rooms.resolve(owner + ".nbt");
-        if (!Files.exists(file) && read(legacy).filter(b -> key.equals(b.difficulty())).isPresent()) file = legacy;
-        if (!Files.exists(file)) return true;
-        return copyAside(file, rooms.resolve(REPLACED_DIR).resolve(owner + "." + key + "." + nowMs + ".nbt"));
+        Path file = roomFile(rooms, owner, key);
+        return !Files.exists(file) || copyAside(file, rooms.resolve(REPLACED_DIR), owner + "." + key, nowMs);
     }
 
     /**
-     * {@link #putAside} for a first save: {@code blob} was built on the default, so whatever {@code file} holds is
+     * {@link #putAside} ahead of a save that may fail and be tried again, any number of times: a room already kept
+     * exactly as it is now is not kept again.
+     */
+    static boolean putAsideOnce(Path rooms, String owner, String key, long nowMs) {
+        Path file = roomFile(rooms, owner, key);
+        return !Files.exists(file) || copyAsideOnce(file, rooms.resolve(REPLACED_DIR), owner + "." + key, nowMs);
+    }
+
+    /** The file {@code owner}'s room under {@code key} is in: the keyed one, or the un-keyed one from before. */
+    private static Path roomFile(Path rooms, String owner, String key) {
+        Path file = rooms.resolve(owner + "." + key + ".nbt");
+        Path legacy = rooms.resolve(owner + ".nbt");
+        return !Files.exists(file) && read(legacy).filter(b -> key.equals(b.difficulty())).isPresent() ? legacy : file;
+    }
+
+    /**
+     * {@link #putAsideOnce} for a first save: {@code blob} was built on the default, so whatever {@code file} holds is
      * not in it. That is a room that did not read, or one of another size than the template's, and never nothing:
      * with no file there the default is all there was. True when there is nothing to keep. IO thread.
      */
@@ -395,27 +458,43 @@ public final class TributeRoomStore {
         String name = file.getFileName().toString();
         String stem = name.endsWith(".nbt") ? name.substring(0, name.length() - 4) : name;
         LOGGER.warn("[DungeonTrain] tribute room: {}'s first save is about to replace {}, which it was not built on", blob.ownerName(), name);
-        return copyAside(file, file.resolveSibling(REPLACED_DIR).resolve(stem + "." + nowMs + ".nbt"));
+        return copyAsideOnce(file, file.resolveSibling(REPLACED_DIR), stem, nowMs);
     }
 
-    private static boolean copyAside(Path file, Path to) {
-        try {
-            Files.createDirectories(to.getParent());
-            Files.copy(file, to);
-            LOGGER.info("[DungeonTrain] tribute room: {} kept as {}/{}", file.getFileName(), REPLACED_DIR, to.getFileName());
-            return true;
+    private static boolean copyAsideOnce(Path file, Path keptDir, String stem, long nowMs) {
+        return isKept(file, keptDir, stem) || copyAside(file, keptDir, stem, nowMs);
+    }
+
+    /** Whether one of the copies kept as {@code stem} is {@code file}, byte for byte. */
+    private static boolean isKept(Path file, Path keptDir, String stem) {
+        if (!Files.isDirectory(keptDir)) return false;
+        try (Stream<Path> kept = Files.list(keptDir)) {
+            for (Path copy : kept.toList()) {
+                String name = copy.getFileName().toString();
+                if (name.startsWith(stem + ".") && name.endsWith(".nbt") && Files.mismatch(file, copy) == -1L) return true;
+            }
+            return false;
         } catch (IOException e) {
-            LOGGER.warn("[DungeonTrain] tribute room: could not put {} aside: {}", file, e.toString());
+            LOGGER.warn("[DungeonTrain] tribute room: could not tell whether {} is kept already; keeping it again: {}", file, e.toString());
             return false;
         }
     }
 
-    /** Write {@code blob} as its owner's room now. IO thread, so in order with every save queued before it. */
-    static boolean saveNow(TributeRoomBlob blob) {
-        Path file = fileFor(blob.owner(), blob.difficulty());
-        if (!TributeRoomKeys.isKey(blob.difficulty()) || !write(file, blob)) return false;
-        tellBackups(file);
-        return true;
+    /** Copied under another name first, so a copy cut short never passes for one that is kept. */
+    private static boolean copyAside(Path file, Path keptDir, String stem, long nowMs) {
+        Path to = keptDir.resolve(stem + "." + nowMs + ".nbt");
+        Path tmp = keptDir.resolve(to.getFileName() + ".tmp");
+        try {
+            Files.createDirectories(keptDir);
+            Files.copy(file, tmp, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(tmp, to);
+            LOGGER.info("[DungeonTrain] tribute room: {} kept as {}/{}", file.getFileName(), REPLACED_DIR, to.getFileName());
+            return true;
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] tribute room: could not put {} aside: {}", file, e.toString());
+            tmp.toFile().delete();
+            return false;
+        }
     }
 
     /**
@@ -462,11 +541,12 @@ public final class TributeRoomStore {
      * written over it afterwards. False, and nothing written, when another room was queued since {@code base} was
      * read: {@code blob} lacks it, and must be folded again.
      */
-    static boolean saveOver(TributeRoomBlob base, TributeRoomBlob blob) {
-        return TributeRoomKeys.isKey(blob.difficulty()) && saveOver(fileFor(blob.owner(), blob.difficulty()), base, blob);
+    static boolean saveOver(Path file, TributeRoomBlob base, TributeRoomBlob blob) {
+        return saveOver(file, base, blob, TributeRoomStore::write);
     }
 
-    static boolean saveOver(Path file, TributeRoomBlob base, TributeRoomBlob blob) {
+    static boolean saveOver(Path file, TributeRoomBlob base, TributeRoomBlob blob,
+                            java.util.function.BiPredicate<Path, TributeRoomBlob> writer) {
         TributeRoomBlob queued = PENDING.get(file);
         if (PENDING.compute(file, (f, now) -> now == null || now == base ? blob : now) != blob) {
             LOGGER.info("[DungeonTrain] tribute room: {} has a newer save queued; this one is tried again on top of it", file.getFileName());
@@ -474,7 +554,7 @@ public final class TributeRoomStore {
         }
         boolean ok = false;
         try {
-            ok = write(file, blob);
+            ok = writer.test(file, blob);
             if (ok) BASES.wrote(file, blob);
         } finally {
             PENDING.remove(file, blob);

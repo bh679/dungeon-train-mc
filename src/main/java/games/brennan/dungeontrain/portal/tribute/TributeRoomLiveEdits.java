@@ -18,7 +18,6 @@ import org.slf4j.Logger;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -361,18 +360,10 @@ public final class TributeRoomLiveEdits {
         String owner = standing.owner(), key = standing.key();
         int count = cells.size();
         return TributeRoomStore.await(() -> {
-            Optional<TributeRoomBlob> stored = TributeRoomStore.loadToEdit(owner, key);
-            if (stored.isEmpty()) {
-                LOGGER.warn("[DungeonTrain] tribute room: {} built in their room on the train, but it has no save under '{}' to add to",
-                    name, key);
-                return false;
-            }
-            TributeRoomBlob base = stored.get();
-            TributeRoomBlob next = base.saved(fold(base.snapshot(), delta),
-                name.isBlank() ? base.ownerName() : name, System.currentTimeMillis(), key);
-            if (!TributeRoomStore.saveOver(base, next)) return false;
-            LOGGER.info("[DungeonTrain] tribute room: {}'s {} edit(s) on the train saved (rev {})", next.ownerName(), count, next.revision());
-            return true;
+            boolean saved = TributeRoomWrites.LIVE.edit(owner, key, base -> base.saved(fold(base.snapshot(), delta),
+                name.isBlank() ? base.ownerName() : name, System.currentTimeMillis(), key));
+            if (saved) LOGGER.info("[DungeonTrain] tribute room: {}'s {} edit(s) on the train saved", name, count);
+            return saved;
         }, wait);
     }
 
