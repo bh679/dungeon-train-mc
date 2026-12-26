@@ -1,0 +1,17 @@
+{
+  "id": "dungeon-chest-help-tip",
+  "version": "0.2885.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The Dungeon Chest says what it is for",
+  "summary": "The Dungeon Chest has a small \"?\" next to its name. Hover it to see what the chest does: store items for your next run.",
+  "highlights": [],
+  "pr": 3812,
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
