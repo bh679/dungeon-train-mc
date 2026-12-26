@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 final class BakedContentsTagStripTest {
 
-    private static final Path CONTENTS = Path.of("src/main/resources/data/dungeontrain/contents");
+    private static final String CONTENTS_REL = "src/main/resources/data/dungeontrain/contents";
     private static final String OLD_EDITOR_TAG = CarriageContentsPlacer.contentsTagFor(-1);
     private static final String EDITOR_TAG =
         CarriageContentsPlacer.contentsTagFor(CarriageContentsPlacer.EDITOR_SENTINEL_PIDX);
@@ -100,7 +100,7 @@ final class BakedContentsTagStripTest {
     @Test
     void noBundledRoomStacksVillagers() throws IOException {
         List<String> stacked = new ArrayList<>();
-        try (Stream<Path> files = Files.list(CONTENTS)) {
+        try (Stream<Path> files = Files.list(contentsDir())) {
             for (Path file : files.filter(f -> f.toString().endsWith(".nbt")).toList()) {
                 Set<String> spots = new HashSet<>();
                 for (CompoundTag entry : villagers(file)) {
@@ -113,7 +113,16 @@ final class BakedContentsTagStripTest {
 
     @Test
     void theFarmRoomHasOneVillager() throws IOException {
-        assertEquals(1, villagers(CONTENTS.resolve("farmy.nbt")).size());
+        assertEquals(1, villagers(contentsDir().resolve("farmy.nbt")).size());
+    }
+
+    /** Tests run from a folder below the project root, so look upwards for the rooms. */
+    private static Path contentsDir() {
+        for (Path dir = Path.of("").toAbsolutePath(); dir != null; dir = dir.getParent()) {
+            Path candidate = dir.resolve(CONTENTS_REL);
+            if (Files.isDirectory(candidate)) return candidate;
+        }
+        throw new IllegalStateException(CONTENTS_REL + " not found above " + Path.of("").toAbsolutePath());
     }
 
     private static List<CompoundTag> villagers(Path file) throws IOException {
