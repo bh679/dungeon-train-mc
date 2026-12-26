@@ -132,6 +132,18 @@ class LiveEncoderArgsTest {
     }
 
     @Test
+    void switchedOffTheBitrateIsOnlyCapped() {
+        Path dir = Path.of("/tmp/live/abc");
+        for (boolean save : new boolean[] {false, true}) {
+            List<String> a = Arrays.asList(LiveEncoder.encodeArgs(1280, 720, 20, 2500, LiveEncoder.Cadence.of(10), dir, 0, false, save, null, true, false));
+            assertFalse(a.contains("-minrate"));
+            assertFalse(a.contains("-x264-params"));
+            assertEquals("2500k", a.get(a.indexOf("-maxrate") + 1));
+            assertEquals("5000k", a.get(a.indexOf("-bufsize") + 1));
+        }
+    }
+
+    @Test
     void aSegmentTooBigForTheRelayIsNotPadded() {
         assertTrue(LiveEncoder.constantBitrate(6000, 10));
         assertFalse(LiveEncoder.constantBitrate(6001, 10));

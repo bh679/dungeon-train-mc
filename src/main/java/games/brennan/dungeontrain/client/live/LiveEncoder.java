@@ -83,6 +83,7 @@ public final class LiveEncoder implements AutoCloseable {
     private final Thread writer;
     private final int fps;
     private final boolean saveBandwidth;
+    private final boolean constantBitrate;
     private final int videoKbps;
     private volatile boolean running = true;
     private volatile boolean died;
@@ -103,18 +104,20 @@ public final class LiveEncoder implements AutoCloseable {
      */
     public LiveEncoder(FFmpeg ffmpeg, LiveFrameGrabber grabber, Path dir, int fps, int videoKbps, Cadence cadence,
                        int audioPort, boolean saveBandwidth, @Nullable Resume resume) throws IOException {
-        this(ffmpeg, grabber, dir, fps, videoKbps, cadence, audioPort, false, saveBandwidth, resume);
+        this(ffmpeg, grabber, dir, fps, videoKbps, cadence, audioPort, false, saveBandwidth, true, resume);
     }
 
-    /** {@code micTrack}: the sound input is the pump's four-channel frame, written as two audio tracks. */
+    /** {@code micTrack}: the sound input is the pump's four-channel frame, written as two audio tracks. {@code constantBitrate}: see {@link #constantBitrate(int, int)}. */
     public LiveEncoder(FFmpeg ffmpeg, LiveFrameGrabber grabber, Path dir, int fps, int videoKbps, Cadence cadence,
-                       int audioPort, boolean micTrack, boolean saveBandwidth, @Nullable Resume resume) throws IOException {
+                       int audioPort, boolean micTrack, boolean saveBandwidth, boolean constantBitrate,
+                       @Nullable Resume resume) throws IOException {
         this.grabber = grabber;
         this.fps = fps;
         this.saveBandwidth = saveBandwidth;
+        this.constantBitrate = constantBitrate;
         this.videoKbps = videoKbps;
         this.process = ffmpeg.runFFmpeg(encodeArgs(grabber.width(), grabber.height(), fps, videoKbps, cadence, dir,
-            audioPort, micTrack, saveBandwidth, resume, FfmpegSupport.inputQueueOption()));
+            audioPort, micTrack, saveBandwidth, resume, FfmpegSupport.inputQueueOption(), constantBitrate));
         FfmpegSupport.drain(process.getErrorStream(), "encoder");
         FfmpegSupport.drain(process.getInputStream(), "encoder-out");
         this.writer = new Thread(this::writeLoop, "dt-live-encoder");
@@ -208,6 +211,13 @@ public final class LiveEncoder implements AutoCloseable {
      */
     static String[] encodeArgs(int w, int h, int fps, int kbps, Cadence cadence, Path dir, int audioPort,
                                boolean micTrack, boolean saveBandwidth, @Nullable Resume resume, boolean inputQueue) {
+        return encodeArgs(w, h, fps, kbps, cadence, dir, audioPort, micTrack, saveBandwidth, resume, inputQueue, true);
+    }
+
+    /** {@code constantBitrate}: the player's switch; a segment too big to pad ignores it ({@link #constantBitrate(int, int)}). */
+    static String[] encodeArgs(int w, int h, int fps, int kbps, Cadence cadence, Path dir, int audioPort,
+                               boolean micTrack, boolean saveBandwidth, @Nullable Resume resume, boolean inputQueue,
+                               boolean constantBitrate) {
         int gop = fps * cadence.keyframeSeconds();
         boolean audio = audioPort > 0;
         boolean mic = audio && micTrack;
@@ -230,7 +240,7 @@ public final class LiveEncoder implements AutoCloseable {
             "-pix_fmt", "yuv420p",
             "-threads", String.valueOf(saveBandwidth ? SAVE_BANDWIDTH_THREADS : ENCODER_THREADS),
             "-b:v", kbps + "k", "-maxrate", kbps + "k"));
-        a.addAll(rateControlArgs(kbps, cadence.segmentSeconds()));
+        a.addAll(rateControlArgs(kbps, constantBitrate && constantBitrate(kbps, cadence.segmentSeconds())));
         a.addAll(List.of(
             "-g", String.valueOf(gop), "-keyint_min", String.valueOf(gop), "-sc_threshold", "0",
             "-force_key_frames", "expr:gte(t,n_forced*" + cadence.keyframeSeconds() + ")"));
@@ -261,8 +271,8 @@ public final class LiveEncoder implements AutoCloseable {
     }
 
     /** Constant: a floor at the bitrate and a one second buffer. Else only the cap, over two seconds. */
-    private static List<String> rateControlArgs(int kbps, int segmentSeconds) {
-        if (!constantBitrate(kbps, segmentSeconds)) return List.of("-bufsize", (kbps * 2) + "k");
+    private static List<String> rateControlArgs(int kbps, boolean constant) {
+        if (!constant) return List.of("-bufsize", (kbps * 2) + "k");
         return List.of("-minrate", kbps + "k", "-bufsize", kbps + "k", "-x264-params", CONSTANT_BITRATE_X264_PARAMS);
     }
 
@@ -290,6 +300,11 @@ public final class LiveEncoder implements AutoCloseable {
     /** Whether this encoder runs in save-bandwidth mode; a restart keeps the mode it started in. */
     public boolean saveBandwidth() {
         return saveBandwidth;
+    }
+
+    /** Whether this encoder was asked for a constant bitrate; a restart keeps it. */
+    public boolean constantBitrate() {
+        return constantBitrate;
     }
 
     /** The ffmpeg process, for the {@code [live]} perf line's CPU sample. */

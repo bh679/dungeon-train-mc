@@ -698,6 +698,7 @@ public final class LiveStreamController {
             int bitrate = LiveHdVideo.kbps(LiveFeedClientConfig.bitrateKbps(), c.video(), hd);
             LiveEncoder.Cadence cadence = cadenceOf(c);
             boolean save = LiveFeedClientConfig.saveBandwidth();
+            boolean steady = LiveFeedClientConfig.constantBitrate();
             // Off, not possible here, or an unapproved mod loaded (it could play anything):
             // the stream goes out without sound, as before.
             audio = LiveFeedClientConfig.streamAudio() && soundAllowedByMods(true) ? LiveAudioPump.open(aac, micAllowed) : null;
@@ -719,7 +720,7 @@ public final class LiveStreamController {
                 LOGGER.info("[DungeonTrain] live quality: starting at {}x{} {} kbit/s (set {} kbit/s) for the {} kbit/s upload measured last stream",
                     w, h, kbps, ceiling, learned);
             }
-            CompletableFuture.supplyAsync(() -> spawnEncoder(ffmpeg, grab, d, fps, kbps, cadence, audioPort, micTrack, save, null), STARTER)
+            CompletableFuture.supplyAsync(() -> spawnEncoder(ffmpeg, grab, d, fps, kbps, cadence, audioPort, micTrack, save, steady, null), STARTER)
                 .whenCompleteAsync((enc, err) -> adoptEncoder(gen, enc, err, fps), mc);
         } catch (Exception e) {
             failStart(e);
@@ -749,7 +750,7 @@ public final class LiveStreamController {
         LiveEncoder.Cadence cadence = cadenceOf(c);
         LOGGER.info("[DungeonTrain] live stream started: session {} {}x{} @ {} fps, {} kbit/s{}{}{}, {} s segments x{}, {} s keyframes, playlist {}",
             c.session(), grabber == null ? 0 : grabber.width(), grabber == null ? 0 : grabber.height(),
-            fps, enc.videoKbps(), governor != null ? " (adaptive)" : "", audio == null ? "" : LiveMic.enabled() ? " with sound and a mic track" : " with sound", enc.saveBandwidth() ? ", saving bandwidth" : "",
+            fps, enc.videoKbps(), governor != null ? " (adaptive)" : "", audio == null ? "" : LiveMic.enabled() ? " with sound and a mic track" : " with sound", (enc.saveBandwidth() ? ", saving bandwidth" : "") + (enc.constantBitrate() ? ", constant bitrate" : ""),
             cadence.segmentSeconds(), cadence.listSize(), cadence.keyframeSeconds(), c.playlistUrl());
         announcedLive = false;
         announcedTikTok = false;
@@ -771,9 +772,9 @@ public final class LiveStreamController {
     /** {@link #STARTER} thread: spawning ffmpeg can take a while, so never on the render thread. {@code videoKbps} is sent as it is. */
     private static LiveEncoder spawnEncoder(FFmpeg ffmpeg, LiveFrameGrabber grab, Path d, int fps, int videoKbps,
                                             LiveEncoder.Cadence cadence, int audioPort, boolean micTrack, boolean saveBandwidth,
-                                            @Nullable LiveEncoder.Resume resume) {
+                                            boolean constantBitrate, @Nullable LiveEncoder.Resume resume) {
         try {
-            return new LiveEncoder(ffmpeg, grab, d, fps, videoKbps, cadence, audioPort, micTrack, saveBandwidth, resume);
+            return new LiveEncoder(ffmpeg, grab, d, fps, videoKbps, cadence, audioPort, micTrack, saveBandwidth, constantBitrate, resume);
         } catch (IOException e) {
             throw new CompletionException(e);
         }
@@ -813,10 +814,11 @@ public final class LiveStreamController {
         int kbps = old.videoKbps();
         LiveEncoder.Cadence cadence = cadenceOf(claim);
         boolean save = old.saveBandwidth();
+        boolean steady = old.constantBitrate();
         CompletableFuture.supplyAsync(() -> {
             snd.close();
             old.close();
-            return spawnEncoder(ffmpeg, grab, d, fps, kbps, cadence, 0, false, save, null);
+            return spawnEncoder(ffmpeg, grab, d, fps, kbps, cadence, 0, false, save, steady, null);
         }, STARTER).whenCompleteAsync((enc, err) -> {
             if (gen != generation || state != State.STREAMING) {
                 if (enc != null) closeEncoderAsync(enc);
@@ -892,6 +894,7 @@ public final class LiveStreamController {
         int from = old.videoKbps();
         int fps = LiveFeedClientConfig.captureFps();
         boolean save = old.saveBandwidth();
+        boolean steady = old.constantBitrate();
         LiveEncoder.Cadence cadence = cadenceOf(c);
         switching = true;
         encoder = null;
@@ -916,7 +919,7 @@ public final class LiveStreamController {
             boolean micTrack = pump != null && pump.withMic();
             if (!micTrack) LiveMic.endStream();
             boolean micAdded = addMic && micTrack;
-            CompletableFuture.supplyAsync(() -> spawnEncoder(ffmpeg, grab, d, fps, kbps, cadence, port, micTrack, save,
+            CompletableFuture.supplyAsync(() -> spawnEncoder(ffmpeg, grab, d, fps, kbps, cadence, port, micTrack, save, steady,
                     new LiveEncoder.Resume(offset)), STARTER)
                 .whenCompleteAsync((enc, err2) -> adoptSwitched(gen, enc, err2, pump, offset, from, fps, micAdded), mc);
         }, mc);
