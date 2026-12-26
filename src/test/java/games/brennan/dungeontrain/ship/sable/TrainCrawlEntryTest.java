@@ -43,14 +43,6 @@ class TrainCrawlEntryTest {
     }
 
     @Test
-    void aSprintThatStopsAndRestartsAgainstTheBlockIsNotNew() {
-        // Holding sprint against a block turns sprinting off and on every tick.
-        assertFalse(TrainCrawlEntry.isNewSprint(100, 99));
-        assertFalse(TrainCrawlEntry.isNewSprint(100, 100 - TrainCrawlEntry.SPRINT_REST_TICKS));
-        assertTrue(TrainCrawlEntry.isNewSprint(100, 100 - TrainCrawlEntry.SPRINT_REST_TICKS - 1));
-    }
-
-    @Test
     void aFullWallOrATallDoorwayDoesNothing() {
         TrainCrawlEntry.Facts wall = new TrainCrawlEntry.Facts(true, true, true, true, 2, 0.2, true, false, false);
         TrainCrawlEntry.Facts doorway = new TrainCrawlEntry.Facts(true, true, true, true, 2, 0.2, false, true, false);

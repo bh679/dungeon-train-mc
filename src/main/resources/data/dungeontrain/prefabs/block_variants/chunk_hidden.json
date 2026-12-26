@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "states": [
+    {"state": "minecraft:chest[facing=north,type=single,waterlogged=false]", "lootPrefab": "loot"},
+    {"state": "minecraft:chest[facing=north,type=single,waterlogged=false]", "weight": 10, "lootPrefab": "loot_irongold"},
+    {"state": "minecraft:decorated_pot[cracked=false,facing=north,waterlogged=false]", "weight": 5, "lootPrefab": "pot"}
+  ]
+}

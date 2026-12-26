@@ -53697,6 +53697,160 @@
       "released": true,
       "released_in": "v0.2871.0",
       "released_at": "2026-12-26T10:29:51Z"
+    },
+    {
+      "id": "farm-room-one-farmer",
+      "version": "0.2873.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "A calmer farm, better traders",
+      "summary": "The farm carriage now has a single farmer, and villagers on the train offer trades that fit how far you've travelled.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2876.0",
+      "released_at": "2026-12-26T11:28:12Z"
+    },
+    {
+      "id": "new-totem-advancement",
+      "version": "0.2874.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "New totem advancement",
+      "summary": "There is a new advancement for the most dedicated totem collectors.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2876.0",
+      "released_at": "2026-12-26T11:28:12Z"
+    },
+    {
+      "id": "phantom-skies-effect",
+      "version": "0.2872.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "ui",
+        "balance"
+      ],
+      "title": "Phantom Skies",
+      "summary": "A new effect icon warns you when phantoms are out hunting far down the line. Get inside a carriage and they'll stop coming for you.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2876.0",
+      "released_at": "2026-12-26T11:28:12Z"
+    },
+    {
+      "id": "thrown-things-reach-train",
+      "version": "0.2875.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Ender pearls reach the train",
+      "summary": "Ender pearls, tridents, arrows and anything else you throw or shoot at the train now fly all the way to it.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2876.0",
+      "released_at": "2026-12-26T11:28:12Z"
+    },
+    {
+      "id": "train-crawl-fixed-forward",
+      "version": "0.2876.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train"
+      ],
+      "title": "Train Crawl: Fixed feels better",
+      "summary": "With Train Crawl set to Fixed, you crawl under a low gap in the train when you choose to, and stay on your feet the rest of the time.",
+      "highlights": [
+        "Sprint at a low gap to crawl under it, even from a standstill right against it",
+        "Only moving forward starts a crawl",
+        "Getting hit keeps you standing wherever there is room"
+      ],
+      "pr": 3802,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2876.0",
+      "released_at": "2026-12-26T11:28:12Z"
+    },
+    {
+      "id": "debuff-aura-blindness",
+      "version": "0.2878.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Debuff Aura: Blindness",
+      "summary": "Debuff Aura has a new debuff to choose, Blindness: a blind mob only goes after what is within 3 blocks of it. Blindness and Glowing reach 3 blocks further than your other debuffs. From 15 points a fifth debuff can be on, so you can have all of them at once, and levels start at 21 points.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "deep-mob-effect-variety",
+      "version": "0.2880.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "More variety in deep mobs",
+      "summary": "Far down the train, mobs with the same effects can now be much weaker or stronger than each other. The further you go, the fewer mobs are missing an effect.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "more-to-find-in-dimensional-carriages",
+      "version": "0.2879.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train",
+        "loot"
+      ],
+      "title": "More to find in dimensional carriages",
+      "summary": "Some dimensional carriages now have something worth looking for. Take a good look around.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "warden-room-second-warden",
+      "version": "0.2877.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "mobs",
+        "balance"
+      ],
+      "title": "Warden carriage",
+      "summary": "The Warden's carriage now holds a single Warden, until you get very far down the line. Out there, it might have company.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
     }
   ]
 }

@@ -71,6 +71,7 @@ dungeontrain:dungeon_train/murderous_intent
 dungeontrain:dungeon_train/naked_and_afraid
 dungeontrain:dungeon_train/naked_and_unafraid
 dungeontrain:dungeon_train/name_your_price
+dungeontrain:dungeon_train/nine_lives
 dungeontrain:dungeon_train/no_break_100
 dungeontrain:dungeon_train/no_break_1000
 dungeontrain:dungeon_train/no_container_100

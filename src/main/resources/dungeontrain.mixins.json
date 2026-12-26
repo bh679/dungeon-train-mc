@@ -378,6 +378,7 @@
     "client.AdvancementNodeAccessor",
     "client.DeathScreenMoveTextMixin",
     "client.ClientPacketListenerInstantRespawnMixin",
+    "client.ClientPacketListenerKnockMixin",
     "client.SoundOptionsScreenTrainVolumeMixin",
     "client.CameraCinematicMixin",
     "client.GameRendererDeathTiltMixin",

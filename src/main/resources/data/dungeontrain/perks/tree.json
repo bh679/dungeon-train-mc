@@ -527,7 +527,7 @@
    "id": "debuff-aura",
    "cls": "c9",
    "name": "Debuff Aura",
-   "desc": "Hostiles near you get the debuffs you choose (Weakness, Slowness, Glowing, and Harm: Poison, Wither or Healing, whichever hurts): one at a time at 2 blocks growing to 3 by rank 2, a second from rank 3, more at once and more range with rank. Turning one on when no more fit turns the oldest off.",
+   "desc": "Hostiles near you get the debuffs you choose (Weakness, Slowness, Blindness, Glowing, and Harm: Poison, Wither or Healing, whichever hurts): one at a time at 2 blocks growing to 3 by rank 2, a second from rank 3, more at once and more range with rank. Blindness and Glowing reach 3 blocks further. Turning one on when no more fit turns the oldest off.",
    "x": 597.7,
    "y": 432.6,
    "at3d": [
@@ -594,10 +594,10 @@
    "tier": 2
   },
   {
-   "id": "own-carriage-return",
+   "id": "veinminer",
    "cls": "cbuilder",
-   "name": "Own Carriage Return",
-   "desc": "Carriages you built come back around to you more often",
+   "name": "Veinminer",
+   "desc": "Sneak while you mine to break matching blocks joined to it: 3 more per rank. Doesn't work on train carriage floors.",
    "x": 237.3,
    "y": 491.9,
    "at3d": [
@@ -1053,7 +1053,7 @@
   },
   {
    "a": "bonus-blocks",
-   "b": "own-carriage-return",
+   "b": "veinminer",
    "kind": "req",
    "oneWay": false
   },
@@ -1064,7 +1064,7 @@
    "oneWay": false
   },
   {
-   "a": "own-carriage-return",
+   "a": "veinminer",
    "b": "drift-reach",
    "kind": "req",
    "oneWay": false
@@ -1124,7 +1124,7 @@
    "oneWay": false
   },
   {
-   "a": "own-carriage-return",
+   "a": "veinminer",
    "b": "keep-carriage",
    "kind": "req",
    "oneWay": true
