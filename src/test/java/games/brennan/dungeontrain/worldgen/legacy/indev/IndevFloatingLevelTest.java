@@ -108,7 +108,10 @@ final class IndevFloatingLevelTest {
     @Test
     @DisplayName("tile cache: one build per tile, chunks map to their tile, LRU stays capped")
     void tileCache() {
-        IndevLevels levels = new IndevLevels(0x1D5EEDL, r -> { });
+        // Tile (3,-2) is really built; the ones that only fill the cache are this class's level again.
+        long wanted = IndevLevels.tileSeed(0x1D5EEDL, 3, -2);
+        IndevLevels levels = new IndevLevels(0x1D5EEDL, r -> { },
+                tileSeed -> tileSeed == wanted ? new IndevFloatingLevel(tileSeed) : level);
         IndevFloatingLevel a = levels.level(3, -2);
         assertSame(a, levels.level(3, -2));
         // Tile (3,-2) spans chunk X 48..63 and, shifted half a tile in Z, chunk Z -40..-25.
