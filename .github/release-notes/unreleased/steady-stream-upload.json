@@ -1,0 +1,20 @@
+{
+  "id": "steady-stream-upload",
+  "version": "0.2894.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "ui"
+  ],
+  "title": "Steady stream upload",
+  "summary": "Live Eye streams now upload at a steady rate, even when the picture is still. Kick asks for this. It uses a bit more upload, and you can turn it off.",
+  "highlights": [
+    "Turn it off with Steady stream upload in Dungeon Train's options, on the Stream or Performance tab",
+    "Changes take effect from your next stream"
+  ],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
