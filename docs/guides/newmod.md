@@ -100,7 +100,7 @@ SPDX id for it, so it needs both `license_id` and `license_url` as above. `live_
 upload: leave them in place, as that is how a later caption edit finds the image.
 
 `LISTING.md` holds the page text and nothing else. A good shape is: first section, what it does,
-what it doesn't do, setup. See `LISTING.md` in `bh679/dtmodverify-mc` for the tone.
+setup. See `LISTING.md` in `bh679/dtmodverify-mc` for the tone.
 
 Read the mod's code before claiming anything it does. Also say plainly if it sends anything over
 the network: store reviewers and players both look for that.

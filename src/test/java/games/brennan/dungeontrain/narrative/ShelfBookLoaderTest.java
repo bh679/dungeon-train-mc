@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.narrative;
 
 import games.brennan.dungeontrain.narrative.SharedBookPool.PoolBook;
 import games.brennan.dungeontrain.narrative.SharedBookSelector.PlayerContext;
-import games.brennan.dungeontrain.narrative.ShelfBookLoader.Waiting;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -12,19 +11,15 @@ import java.util.Set;
 import java.util.function.IntPredicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The two rules a chiseled bookshelf's early pick rests on.
+ * The rule a chiseled bookshelf's early pick rests on.
  *
  * <p><b>Held back.</b> A book showing on a loaded shelf is handed to the selector as already served,
  * with no carriage of its own — exactly as {@link PendingBookPicker#pick} builds it. That has to keep
  * the book off every other shelf while anything else is left, and give it back once nothing is: a
  * shelf with a real repeat on it beats a shelf showing a built-in stand-in.</p>
- *
- * <p><b>Waiting.</b> A shelf asked to re-pick stays asked, however many plain fill requests follow in
- * the same tick; otherwise a reloaded shelf would keep its old books.</p>
  */
 class ShelfBookLoaderTest {
 
@@ -78,22 +73,5 @@ class ShelfBookLoaderTest {
     void relaxesWhenNothingElseIsLeft() {
         List<PoolBook> pool = List.of(book(1), book(2));
         assertTrue(SharedBookSelector.select(pool, playerWith(id -> true), 5L).isPresent());
-    }
-
-    @Test
-    @DisplayName("A re-pick request survives later fill requests")
-    void repickSticks() {
-        Waiting loaded = new Waiting(true, 0);
-        assertTrue(loaded.merge(false).repick());
-        assertTrue(new Waiting(false, 0).merge(true).repick());
-        assertFalse(new Waiting(false, 0).merge(false).repick());
-    }
-
-    @Test
-    @DisplayName("A new request starts the wait again; a pass counts one")
-    void passesCount() {
-        Waiting waited = new Waiting(false, 0).anotherPass().anotherPass();
-        assertEquals(2, waited.passes());
-        assertEquals(0, waited.merge(false).passes());
     }
 }

@@ -83,6 +83,8 @@ public final class TributeVisitRestore {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         boolean inVisit = strandedAtSite(player);
+        // Moved out of the way of a visit the game did not see end.
+        TributeVisitRecordStore.DEFAULT.bringBack(player.getUUID());
         if (inVisit || TributeVisitRecordStore.DEFAULT.hasAny(player.getUUID())) {
             WAITING.put(player.getUUID(), new Arrival(TributeVisitChest.file(player.getUUID()), inVisit));
         }
@@ -257,6 +259,7 @@ public final class TributeVisitRestore {
         CarriedPhotos.lend(player);
         MarketSave.now(player);
         TributeVisitRecordStore.DEFAULT.markRestored(record);
+        TributeVisitRecordStore.DEFAULT.bringBack(player.getUUID());
         LOGGER.info("[DungeonTrain] tribute visit: {}'s last visit was cut short; put back its room, {} carried stack(s) ({} past the chests) and the chests",
             player.getName().getString(), owned.size(), filled.overflow().size());
     }
