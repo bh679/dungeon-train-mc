@@ -115,6 +115,20 @@ esac
 CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
 
 
+# Dungeon Train: a shell with no JDK (macOS's /usr/bin/java is only a stub that asks to install one)
+# uses the JDK 21 Gradle has already downloaded, instead of failing.
+if [ -z "$JAVA_HOME" ] && ! java -version >/dev/null 2>&1 ; then
+    for dt_java in "${GRADLE_USER_HOME:-$HOME/.gradle}"/jdks/*21*/bin/java \
+                   "${GRADLE_USER_HOME:-$HOME/.gradle}"/jdks/*21*/*/bin/java \
+                   "${GRADLE_USER_HOME:-$HOME/.gradle}"/jdks/*21*/*/Contents/Home/bin/java ; do
+        if [ -x "$dt_java" ] ; then
+            JAVA_HOME=${dt_java%/bin/java}
+            export JAVA_HOME
+            break
+        fi
+    done
+fi
+
 # Determine the Java command to use to start the JVM.
 if [ -n "$JAVA_HOME" ] ; then
     if [ -x "$JAVA_HOME/jre/sh/java" ] ; then

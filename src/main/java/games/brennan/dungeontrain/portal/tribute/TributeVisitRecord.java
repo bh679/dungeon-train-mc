@@ -209,6 +209,28 @@ public record TributeVisitRecord(CompoundTag tag) {
             || tag.contains("target", Tag.TAG_LIST) && onDisk.equals(tag.getList("target", Tag.TAG_COMPOUND));
     }
 
+    /** Whether {@code other} is of this very visit, as one stood again after a crash is: same world, same death. */
+    boolean sameVisit(TributeVisitRecord other) {
+        if (roomOnly() || other.roomOnly()) return false;
+        Visit mine = visit();
+        Visit theirs = other.visit();
+        return mine.world().equals(theirs.world())
+            && mine.x() == theirs.x() && mine.y() == theirs.y() && mine.z() == theirs.z();
+    }
+
+    /** This record, noting that it was moved out of a later visit's way ({@link TributeVisitRecordStore#makeWay}). */
+    TributeVisitRecord withWaited(boolean waited) {
+        CompoundTag next = tag.copy();
+        if (waited) next.putBoolean("waited", true);
+        else next.remove("waited");
+        return new TributeVisitRecord(next);
+    }
+
+    /** Whether a later visit was recorded under this record's key since: the Tribute Chest may have moved on. */
+    boolean waited() {
+        return tag.getBoolean("waited");
+    }
+
     /** Whether {@code other} holds exactly the same state, so writing it again would save nothing. */
     public boolean sameState(@Nullable TributeVisitRecord other) {
         return other != null && content(tag).equals(content(other.tag));

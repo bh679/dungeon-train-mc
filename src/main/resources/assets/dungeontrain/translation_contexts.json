@@ -551,9 +551,6 @@
  "chat.dungeontrain.book_burns_author.copy": [
   "tooltip"
  ],
- "chat.dungeontrain.mailbox.arrived": [
-  "chat"
- ],
  "chat.dungeontrain.mailbox.not_yours": [
   "chat"
  ],
