@@ -120,7 +120,7 @@ public final class ChatReactionTracker {
     }
 
     /**
-     * This player's own chat line, Live seq {@code seq} with text {@code content}, shows {@code flags} before its text,
+     * This player's own chat line, Live seq {@code seq} with text {@code content}, shows {@code flags} after its text,
      * redrawn in place with its reaction chips kept. That line is printed by vanilla chat, not as a Live line, so the
      * first call finds it among the recent ones. A separate key from {@code live:}, so Live reactions stay off it. One
      * printed as a Live line (sent from the website, linked to this player) keeps its {@code live:} key. False when it
@@ -131,13 +131,7 @@ public final class ChatReactionTracker {
         if (line == null) line = bindOwn(seq, content);
         if (line == null) return false;
         line.ownFlags = flags;
-        return drawOwn(line, content, content);
-    }
-
-    /** Line {@code seq} of this player's own, {@link #flagOwn flagged}: reads {@code shown} now, its flags kept. */
-    public static void showOwn(long seq, String content, String shown) {
-        Line line = ownLine(seq);
-        if (line != null && line.ownFlags != null) drawOwn(line, content, shown);
+        return drawOwn(line, content);
     }
 
     @Nullable
@@ -146,10 +140,10 @@ public final class ChatReactionTracker {
         return own != null ? own : LINES.get("live:" + seq);
     }
 
-    private static boolean drawOwn(Line line, String content, String shown) {
-        Component body = Component.empty().append(line.ownFlags).append(" ").append(Component.literal(shown));
+    private static boolean drawOwn(Line line, String content) {
+        Component body = Component.empty().append(Component.literal(content)).append(" ").append(line.ownFlags);
         Component swapped = ChatBodySwap.withBody(line.printed, content, body);
-        // A line reformatted past recognising keeps its words: the flags go after them, and a hover changes nothing.
+        // A line reformatted past recognising: the flags go at its very end.
         line.source = swapped != null ? swapped : Component.empty().append(line.printed).append(" ").append(line.ownFlags);
         return redraw(line) >= 0;
     }
