@@ -53784,6 +53784,73 @@
       "released": true,
       "released_in": "v0.2876.0",
       "released_at": "2026-12-26T11:28:12Z"
+    },
+    {
+      "id": "debuff-aura-blindness",
+      "version": "0.2878.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Debuff Aura: Blindness",
+      "summary": "Debuff Aura has a new debuff to choose, Blindness: a blind mob only goes after what is within 3 blocks of it. Blindness and Glowing reach 3 blocks further than your other debuffs. From 15 points a fifth debuff can be on, so you can have all of them at once, and levels start at 21 points.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "deep-mob-effect-variety",
+      "version": "0.2880.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "More variety in deep mobs",
+      "summary": "Far down the train, mobs with the same effects can now be much weaker or stronger than each other. The further you go, the fewer mobs are missing an effect.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "more-to-find-in-dimensional-carriages",
+      "version": "0.2879.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train",
+        "loot"
+      ],
+      "title": "More to find in dimensional carriages",
+      "summary": "Some dimensional carriages now have something worth looking for. Take a good look around.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
+    },
+    {
+      "id": "warden-room-second-warden",
+      "version": "0.2877.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "mobs",
+        "balance"
+      ],
+      "title": "Warden carriage",
+      "summary": "The Warden's carriage now holds a single Warden, until you get very far down the line. Out there, it might have company.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2880.0",
+      "released_at": "2026-12-26T12:56:20Z"
     }
   ]
 }
