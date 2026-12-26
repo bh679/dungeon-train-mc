@@ -114,17 +114,20 @@ public final class ProceduralTiers {
     /**
      * How a buff's minimum (the lowest amplifier a mob may roll) climbs. It becomes level II at
      * {@code startLevel}, a difficulty level after {@link MobEffectOffsets}, then gains one every
-     * {@code everyLevels}. It climbs far slower than the cap, so weak rolls stay possible.
+     * {@code everyLevels}. It climbs slower than the cap, so weak rolls stay possible. The
+     * starts are staggered so that no two minimums ever go up at the same level.
      */
     enum Minimum {
-        /** Always level I. Resistance needs this: a climbing minimum would block far too much damage. */
+        /** Always level I. */
         NONE(TOP, 1),
-        /** Speed: the slowest, so slow mobs still turn up deep down. */
+        ABSORPTION(225, 150),
+        STRENGTH(275, 150),
+        REGENERATION(325, 150),
+        RESISTANCE(400, 150),
+        /** No earlier or faster than this: slow mobs must still turn up at every level. */
         SPEED(450, 150),
-        /** Strength, Regeneration and Haste. */
-        STANDARD(350, 150),
-        /** Absorption. */
-        FAST(200, 100);
+        /** Slower than the rest, or it would catch Haste's own cap ({@link #HASTE_AMP_EVERY_LEVELS}). */
+        HASTE(500, 300);
 
         private final int startLevel;
         private final int everyLevels;
@@ -215,15 +218,15 @@ public final class ProceduralTiers {
      */
     private static final List<EffectCurve> EFFECTS = List.of(
         new EffectCurve("minecraft:speed",           15, AMP_EVERY_LEVELS, 15, 0.80, Minimum.SPEED),
-        new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90, Minimum.STANDARD),
-        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Minimum.NONE, true,
+        new EffectCurve("minecraft:strength",        25, AMP_EVERY_LEVELS, 20, 0.90, Minimum.STRENGTH),
+        new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Minimum.RESISTANCE, true,
             RESISTANCE_SLOWS_AT_LEVEL, RESISTANCE_SLOW_AMP_EVERY_LEVELS),
         new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70, Minimum.NONE),
-        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Minimum.STANDARD),
+        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Minimum.REGENERATION),
         new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Minimum.NONE, false),
-        new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Minimum.FAST),
+        new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Minimum.ABSORPTION),
         new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50, Minimum.NONE),
-        new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60, Minimum.STANDARD)
+        new EffectCurve("minecraft:haste", HASTE_START_LEVEL, HASTE_AMP_EVERY_LEVELS, 25, 0.60, Minimum.HASTE)
     );
 
     private ProceduralTiers() {}

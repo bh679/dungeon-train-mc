@@ -53,9 +53,12 @@ final class ProceduralTiersEffectCurveTest {
     /** Lowest amplifier: level II at {@code from}, then one more every {@code every} levels, within the cap. */
     private static int expectedMin(String id, int cap, int level) {
         int[] climb = switch (id) {
+            case "absorption" -> new int[] {225, 150};
+            case "strength" -> new int[] {275, 150};
+            case "regeneration" -> new int[] {325, 150};
+            case "resistance" -> new int[] {400, 150};
             case "speed" -> new int[] {450, 150};
-            case "strength", "regeneration", "haste" -> new int[] {350, 150};
-            case "absorption" -> new int[] {200, 100};
+            case "haste" -> new int[] {500, 300};
             default -> null;
         };
         if (climb == null || level < climb[0]) return 0;
@@ -119,10 +122,24 @@ final class ProceduralTiersEffectCurveTest {
     }
 
     @ParameterizedTest(name = "level {0}: minimums add up to {1}")
-    @CsvSource({"100, 8", "200, 10", "250, 10", "350, 13", "450, 16", "650, 24", "1000, 35"})
+    @CsvSource({"100, 8", "200, 9", "250, 10", "350, 12", "450, 16", "650, 23", "1000, 36"})
     @DisplayName("the total of every effect's lowest level climbs slowly")
     void totalMinimumClimbs(int level, int total) {
         assertEquals(total, ProceduralTiers.effectsFor(level).stream().mapToInt(s -> s.minAmplifier() + 1).sum());
+    }
+
+    @Test
+    @DisplayName("no two minimums ever go up at the same level")
+    void minimumsGoUpOneAtATime() {
+        Map<String, Integer> previous = new HashMap<>();
+        for (int level = 1; level <= MAX_LEVEL; level++) {
+            Set<String> climbed = new HashSet<>();
+            for (DifficultyTier.EffectSpec spec : ProceduralTiers.effectsFor(level)) {
+                Integer before = previous.put(spec.id().getPath(), spec.minAmplifier());
+                if (before != null && spec.minAmplifier() > before) climbed.add(spec.id().getPath());
+            }
+            assertTrue(climbed.size() <= 1, climbed + " at level " + level);
+        }
     }
 
     @Test
