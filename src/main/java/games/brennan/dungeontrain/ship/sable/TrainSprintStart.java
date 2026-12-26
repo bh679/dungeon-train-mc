@@ -14,7 +14,7 @@ package games.brennan.dungeontrain.ship.sable;
  * @param keysHeld          sprint and forward were held together last tick
  * @param sprinting         the player was sprinting last tick
  * @param sinceForwardPress ticks since forward was last pressed
- * @param sinceSprint       ticks since the player last sprinted or held the keys to
+ * @param sinceSprint       ticks since the player last sprinted, held the keys to or double-tapped
  * @param began             whether a new sprint began on the tick last fed in
  */
 public record TrainSprintStart(boolean forward, boolean keysHeld, boolean sprinting,
@@ -54,7 +54,7 @@ public record TrainSprintStart(boolean forward, boolean keysHeld, boolean sprint
         boolean starts = !sprinting && (byKeys || byDoubleTap || byItself);
 
         return new TrainSprintStart(keys.forward(), held, keys.sprinting(), pressed ? 0 : forwardAgo,
-                keys.sprinting() || held ? 0 : sprintAgo, starts);
+                keys.sprinting() || held || starts ? 0 : sprintAgo, starts);
     }
 
     private static int older(int ticks) {
