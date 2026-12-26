@@ -1284,6 +1284,8 @@
   "effect.dungeontrain.windswept.description": "Der Wind drückt dich weg. Geh hinter eine Wand oder schleiche.",
   "effect.dungeontrain.gravity_well": "Gravitationsfeld",
   "effect.dungeontrain.gravity_well.description": "Etwas in der Nähe hat seine eigene Schwerkraft.",
+  "effect.dungeontrain.phantom_skies": "Phantomhimmel",
+  "effect.dungeontrain.phantom_skies.description": "Hier jagen Phantome, selbst wenn du geschlafen hast. Geh unter ein Dach.",
   "effect.dungeontrain.live": "Live",
   "effect.dungeontrain.live.description": "Du bist live. Zuschauer sehen, was du siehst.",
   "effect.dungeontrain.live_open": "Live: Offen",

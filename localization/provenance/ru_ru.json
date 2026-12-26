@@ -1330,6 +1330,8 @@
   "effect.dungeontrain.windswept.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c1b44558eba8ded2"},
   "effect.dungeontrain.gravity_well": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d9a0c8f9ca038dc3"},
   "effect.dungeontrain.gravity_well.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "137064e36c8e351c"},
+  "effect.dungeontrain.phantom_skies": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "1d61af1b77e399a7"},
+  "effect.dungeontrain.phantom_skies.description": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "d2397f52fceaa000"},
   "effect.dungeontrain.live": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "b64ac05f17e64d03"},
   "effect.dungeontrain.live.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "28549ca1e2b8ed2b"},
   "effect.dungeontrain.live_open": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "98749bfcaff08d7a"},

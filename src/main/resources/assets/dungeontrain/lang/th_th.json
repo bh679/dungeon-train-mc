@@ -1243,6 +1243,8 @@
   "effect.dungeontrain.windswept.description": "ลมกำลังผลักคุณ หลบหลังกำแพงหรือย่อตัว",
   "effect.dungeontrain.gravity_well": "บ่อแรงโน้มถ่วง",
   "effect.dungeontrain.gravity_well.description": "บางอย่างใกล้ ๆ มีแรงโน้มถ่วงของตัวเอง",
+  "effect.dungeontrain.phantom_skies": "ท้องฟ้าแฟนท่อม",
+  "effect.dungeontrain.phantom_skies.description": "แฟนท่อมออกล่าที่นี่ แม้คุณจะนอนแล้วก็ตาม เข้าไปอยู่ใต้หลังคา",
   "effect.dungeontrain.live": "ถ่ายทอดสด",
   "effect.dungeontrain.live.description": "คุณกำลังถ่ายทอดสด ผู้ชมเห็นสิ่งที่คุณเห็น",
   "effect.dungeontrain.live_open": "ถ่ายทอดสด: เปิด",
