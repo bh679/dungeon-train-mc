@@ -63,6 +63,10 @@ public final class LiveEncoder implements AutoCloseable {
     static final double SAVE_BANDWIDTH_BITRATE_FACTOR = 0.55;
     /** The lowest bitrate save-bandwidth mode goes to, matching the config's own floor. */
     static final int MIN_BITRATE_KBPS = 500;
+    /** The most video, in kbit, a segment is padded to: with two sound tracks it stays under the relay's 8 MiB cap. */
+    static final int MAX_CONSTANT_SEGMENT_KBIT = 60_000;
+    /** x264 pads calm pictures with filler up to the bitrate, and says so in the stream: a constant bitrate. */
+    static final String CONSTANT_BITRATE_X264_PARAMS = "nal-hrd=cbr:force-cfr=1";
     /** Stream audio bitrate: AAC stereo, plenty for game sound. */
     static final int AUDIO_KBPS = 96;
     /** Channels the pump sends with a mic track: the mix's pair, then the game's. */
@@ -225,7 +229,9 @@ public final class LiveEncoder implements AutoCloseable {
         a.addAll(List.of(
             "-pix_fmt", "yuv420p",
             "-threads", String.valueOf(saveBandwidth ? SAVE_BANDWIDTH_THREADS : ENCODER_THREADS),
-            "-b:v", kbps + "k", "-maxrate", kbps + "k", "-bufsize", (kbps * 2) + "k",
+            "-b:v", kbps + "k", "-maxrate", kbps + "k"));
+        a.addAll(rateControlArgs(kbps, cadence.segmentSeconds()));
+        a.addAll(List.of(
             "-g", String.valueOf(gop), "-keyint_min", String.valueOf(gop), "-sc_threshold", "0",
             "-force_key_frames", "expr:gte(t,n_forced*" + cadence.keyframeSeconds() + ")"));
         if (mic) {
@@ -243,6 +249,21 @@ public final class LiveEncoder implements AutoCloseable {
             "-hls_segment_filename", dir.resolve("seg%05d.ts").toString(),
             dir.resolve(LivePlaylist.FILE_NAME).toString()));
         return a.toArray(new String[0]);
+    }
+
+    /**
+     * Whether the stream holds its bitrate through calm pictures too (Kick takes a constant bitrate only).
+     * Not when a padded segment would pass the relay's size cap: it would be refused every time, where
+     * an unpadded one only is in a busy scene.
+     */
+    static boolean constantBitrate(int kbps, int segmentSeconds) {
+        return (long) kbps * segmentSeconds <= MAX_CONSTANT_SEGMENT_KBIT;
+    }
+
+    /** Constant: a floor at the bitrate and a one second buffer. Else only the cap, over two seconds. */
+    private static List<String> rateControlArgs(int kbps, int segmentSeconds) {
+        if (!constantBitrate(kbps, segmentSeconds)) return List.of("-bufsize", (kbps * 2) + "k");
+        return List.of("-minrate", kbps + "k", "-bufsize", kbps + "k", "-x264-params", CONSTANT_BITRATE_X264_PARAMS);
     }
 
     /** The video bitrate actually sent: {@code bitrateKbps}, or its save-bandwidth share (never under {@value #MIN_BITRATE_KBPS}). */
