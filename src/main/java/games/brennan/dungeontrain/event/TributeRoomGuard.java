@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
 import games.brennan.dungeontrain.compat.photo.PhotoFrameBlockPlacer;
 import games.brennan.dungeontrain.item.CosmicAppleEnderChestRefusal;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomEdgeNotice;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomGuestBlocks;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomPedestals;
@@ -67,8 +68,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *       visitor's block comes out by its placer's hand or the owner's ({@link TributeRoomGuestBlocks}).</li>
  *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the room's own TV stays —
  *       it is the room's anchor, and a room without one cannot be saved. TVs the visitor put up are theirs. Explosions take nothing.</li>
- *   <li><b>Past the room's edge</b>, for its owner in either: nothing goes down, since only the room's box is saved
- *       ({@link #pastEdge}).</li>
+ *   <li><b>Past the room's edge</b>, for its owner in either: build freely, but only the room's box is saved, so they are told
+ *       ({@link #pastEdge}, {@link TributeRoomEdgeNotice}).</li>
  *   <li><b>In the editor</b>: nothing here applies; the Portals plot is in neither set.</li>
  * </ul>
  */
@@ -168,14 +169,6 @@ public final class TributeRoomGuard {
         return pastEdge(false, false, owns(level, player, TributeRoomRegistry.below(level, pos)));
     }
 
-    /**
-     * The client has already spent what it tried to place: put its inventory back to what is really held.
-     * Says nothing: that it won't go down is the whole answer.
-     */
-    private static void giveBack(Player player) {
-        player.inventoryMenu.sendAllDataToRemote();
-    }
-
     private static void refuse(Player player, BlockPos pos, boolean isTv) {
         ServerLevel level = (ServerLevel) player.level();
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
@@ -238,12 +231,7 @@ public final class TributeRoomGuard {
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (event instanceof BlockEvent.EntityMultiPlaceEvent) return; // judged whole, below
         if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!placeDenied(level, player, event.getPos(), event.getBlockSnapshot().getState(), event.getPlacedBlock())) {
-            if (!pastEdge(level, player, event.getPos())) return;
-            event.setCanceled(true);
-            giveBack(player);
-            return;
-        }
+        if (!placeDenied(level, player, event.getPos(), event.getBlockSnapshot().getState(), event.getPlacedBlock())) return;
         event.setCanceled(true);
         TributeRoomPedestals.resend(level, player, event.getPos().below());
         refuse(player, event.getPos(), false);
@@ -254,15 +242,24 @@ public final class TributeRoomGuard {
     public static void onMultiPlace(BlockEvent.EntityMultiPlaceEvent event) {
         if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
         for (net.neoforged.neoforge.common.util.BlockSnapshot cell : event.getReplacedBlockSnapshots()) {
-            if (!placeDenied(level, player, cell.getPos(), cell.getState(), level.getBlockState(cell.getPos()))) {
-                if (!pastEdge(level, player, cell.getPos())) continue;
-                event.setCanceled(true);
-                giveBack(player);
-                return;
-            }
+            if (!placeDenied(level, player, cell.getPos(), cell.getState(), level.getBlockState(cell.getPos()))) continue;
             event.setCanceled(true);
             TributeRoomPedestals.resend(level, player, cell.getPos().below());
             refuse(player, cell.getPos(), false);
+            return;
+        }
+    }
+
+    /** A block, door or bed that went down past the edge of the player's own room: tell them it won't be saved. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onPlacedPastEdge(BlockEvent.EntityPlaceEvent event) {
+        if (event.isCanceled() || quiet() || !(event.getLevel() instanceof ServerLevel level)
+                || !(event.getEntity() instanceof ServerPlayer player)) return;
+        java.util.List<net.neoforged.neoforge.common.util.BlockSnapshot> cells = event instanceof BlockEvent.EntityMultiPlaceEvent multi
+            ? multi.getReplacedBlockSnapshots() : java.util.List.of(event.getBlockSnapshot());
+        for (net.neoforged.neoforge.common.util.BlockSnapshot cell : cells) {
+            if (!pastEdge(level, player, cell.getPos())) continue;
+            TributeRoomEdgeNotice.say(player);
             return;
         }
     }
@@ -397,11 +394,9 @@ public final class TributeRoomGuard {
         if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
         BlockPos pos = event.getPos();
         if (!lookOnly(level, player, pos)) {
-            // Not a block, so the place rules never see it: stood or hung past the edge, it is lost all the same.
-            if (!placesDecor(event.getItemStack()) || event.getFace() == null
-                || !pastEdge(level, player, pos.relative(event.getFace()))) return;
-            event.setUseItem(TriState.FALSE);
-            giveBack(player);
+            // Not a block, so onPlacedPastEdge never sees it: stood or hung past the edge, it is lost all the same.
+            if (placesDecor(event.getItemStack()) && event.getFace() != null
+                && pastEdge(level, player, pos.relative(event.getFace()))) TributeRoomEdgeNotice.say(player);
             return;
         }
         BlockState state = level.getBlockState(pos);
@@ -453,9 +448,7 @@ public final class TributeRoomGuard {
             // An empty bucket only takes, and a block that holds water keeps it in its own cell.
             boolean pours = !event.getItemStack().is(Items.BUCKET)
                 && !(level.getBlockState(block.getBlockPos()).getBlock() instanceof LiquidBlockContainer);
-            if (!pours || !pastEdge(level, player, target)) return;
-            event.setCanceled(true);
-            giveBack(player);
+            if (pours && pastEdge(level, player, target)) TributeRoomEdgeNotice.say(player);
             return;
         }
         event.setCanceled(true);

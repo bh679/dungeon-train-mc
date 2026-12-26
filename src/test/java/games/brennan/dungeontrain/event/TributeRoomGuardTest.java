@@ -49,7 +49,7 @@ class TributeRoomGuardTest {
     }
 
     @Test
-    void nothingGoesDownPastTheEdgeOfYourOwnRoom() {
+    void knowsWhatIsPastTheEdgeOfYourOwnRoom() {
         assertFalse(TributeRoomGuard.pastEdge(true, true, false), "inside the room on a visit");
         assertTrue(TributeRoomGuard.pastEdge(true, false, false), "above it, beside it or in its passages");
         assertTrue(TributeRoomGuard.pastEdge(false, false, true), "over your own room on the train");
