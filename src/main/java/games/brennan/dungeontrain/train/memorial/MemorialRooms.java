@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 /**
  * The memorial rooms on the trains. A player who died in the Live chat, and everyone who planted a flower for them, is
@@ -104,13 +105,24 @@ public final class MemorialRooms {
             MemorialRoom.Site site = new MemorialRoom.Site(train, carriage, origin.immutable(), variant, dims, config, groupAnchorWorldX);
             ContentsFlip.Flip flip = new ContentsFlip.Flip(COURSES.get(player.getUUID()).dir() < 0, false, false);
             MemorialRoom room = new MemorialRoom(site, book, flip, MemorialRoomDresser.remember(level, site.floor()),
-                Map.of(player.getUUID(), COURSES.get(player.getUUID()).distanceTo(carriage)), false, false);
+                everyoneFor(level, book, train, carriage), false, false);
             ROOMS.put(GlobalPos.of(level.dimension(), site.origin()), room);
-            LOGGER.info("[DungeonTrain] Memorial for {} ({} flowers) goes in carriage {}, for {}",
-                book.name(), book.flowers().size(), carriage, player.getGameProfile().getName());
+            LOGGER.info("[DungeonTrain] Memorial for {} ({} flowers) goes in carriage {}, for {} and {} more",
+                book.name(), book.flowers().size(), carriage, player.getGameProfile().getName(), room.owed().size() - 1);
             return true;
         }
         return false;
+    }
+
+    /**
+     * Every rider heading for {@code carriage} who is owed this memorial and has none yet, and how far off they are.
+     * Settled here because the rest of the carriages in the group are built before the next {@link #join}.
+     */
+    private static Map<UUID, Integer> everyoneFor(ServerLevel level, FlowerTributePool.Book book, UUID train, int carriage) {
+        return level.players().stream()
+            .filter(p -> headedFor(p, train, carriage) && !isPromised(p.getUUID(), book)
+                && FlowerTributePool.waiting(p.getUUID()).stream().anyMatch(b -> b.latch().equals(book.latch())))
+            .collect(Collectors.toMap(ServerPlayer::getUUID, p -> COURSES.get(p.getUUID()).distanceTo(carriage)));
     }
 
     /** Finish the memorial at {@code origin} once its template is in. A failure frees it, so it is owed again. */
