@@ -277,10 +277,10 @@
    "lift": -20.6,
    "at3d": null
   },
-  "own-carriage-return": {
-   "x": 233.4,
-   "y": 412.1,
-   "lift": -31.7,
+  "veinminer": {
+   "x": 250.4,
+   "y": 410.8,
+   "lift": 18.5,
    "at3d": null
   },
   "drift-reach": {
