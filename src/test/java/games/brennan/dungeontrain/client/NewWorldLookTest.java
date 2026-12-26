@@ -74,6 +74,44 @@ class NewWorldLookTest {
     }
 
     @Test
+    void aRunFromAnotherComputerSaysSoOnReboardWithItsDate() {
+        NewWorldLook look = NewWorldLook.of(true, State.ONLINE, Reason.NONE, 1_766_534_400_000L);
+        assertEquals(NewWorldLook.REBOARD_KEY, look.labelKey());
+        assertEquals(NewWorldLook.ARRIVED_KEY, look.tooltipKey());
+        assertEquals(1_766_534_400_000L, look.tooltipDateMs());
+        assertNotEquals(look, NewWorldLook.of(true, State.ONLINE, Reason.NONE, 1_766_620_800_000L), "another day is another look");
+    }
+
+    @Test
+    void aRunSavedHereSaysNothing() {
+        NewWorldLook look = NewWorldLook.of(true, State.ONLINE, Reason.NONE, 0L);
+        assertNull(look.tooltipKey());
+        assertEquals(look, NewWorldLook.of(true, State.ONLINE, Reason.NONE));
+    }
+
+    @Test
+    void notBeingConnectedIsExplainedFirst() {
+        NewWorldLook look = NewWorldLook.of(true, State.OFFLINE, Reason.NO_INTERNET, 1_766_534_400_000L);
+        assertEquals(NewWorldLook.REBOARD_OFFLINE_KEY, look.labelKey());
+        assertEquals("gui.dungeontrain.new_world.reason.no_internet", look.tooltipKey());
+        assertEquals(0L, look.tooltipDateMs());
+    }
+
+    @Test
+    void newWorldNeverCarriesTheArrivedLine() {
+        assertNull(NewWorldLook.of(false, State.ONLINE, Reason.NONE, 1_766_534_400_000L).tooltipKey());
+    }
+
+    @Test
+    void theArrivedLineIsInTheLangFileWithOneArgument() throws IOException {
+        try (InputStream in = NewWorldLookTest.class.getResourceAsStream("/assets/dungeontrain/lang/en_us.json")) {
+            assertNotNull(in);
+            JsonObject lang = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("%s run from another computer", lang.get(NewWorldLook.ARRIVED_KEY).getAsString());
+        }
+    }
+
+    @Test
     void aReasonChangeIsADifferentLook() {
         assertNotEquals(NewWorldLook.of(false, State.OFFLINE, Reason.SERVER),
                 NewWorldLook.of(false, State.OFFLINE, Reason.RECONNECTING));

@@ -3,8 +3,12 @@ package games.brennan.dungeontrain.client.crash;
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.config.DiscordPresenceClientConfig;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.backup.PlayerBackupSpool;
+import games.brennan.dungeontrain.client.DevQuickWorldHandler;
+import games.brennan.dungeontrain.data.InstallTag;
 import games.brennan.dungeontrain.nap.NapRestore;
 import games.brennan.dungeontrain.nap.NapStore;
+import games.brennan.dungeontrain.net.relay.NapFollowClient;
 import games.brennan.dungeontrain.net.relay.NapRestoreClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -19,8 +23,12 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Puts back a nap an admin chose to restore (relay {@code nap-restores.js}): at the first title screen of
@@ -30,11 +38,18 @@ import java.util.UUID;
  *
  * <p>Asked once per launch: a restore queued while the game is open arrives at the next launch. The card
  * waits for a title screen with nothing else on top (the crash and data prompts open first).</p>
+ *
+ * <p>The same visit asks which saved run belongs on this computer ({@link NapFollowClient}): a run saved
+ * elsewhere is put here the same way, with no card (the Reboard button says where it came from), and a run
+ * that another computer has taken stops waiting here.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class NapRestorePromptHandler {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** How long the waiting naps' uploads get before the relay is asked: it leaves alone a slot whose nap it has no copy of. */
+    static final long FOLLOW_DELAY_MS = 3000;
 
     private static boolean askedThisLaunch = false;
     /** A nap written and waiting for its card: {savedAtMs, carriage}, or null. Client thread only. */
@@ -50,6 +65,53 @@ public final class NapRestorePromptHandler {
         UUID player = Minecraft.getInstance().getUser().getProfileId();
         if (player == null) return;
         NapRestoreClient.fetch(player, offer -> Minecraft.getInstance().execute(() -> handle(player, offer)));
+        follow(player);
+    }
+
+    /** Send the waiting naps' copies first, then ask the relay which saved run belongs here. */
+    private static void follow(UUID player) {
+        Optional<String> tag = InstallTag.get();
+        if (tag.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            PlayerBackupSpool.naps().drain();
+        } catch (RuntimeException e) {
+            LOGGER.debug("[DungeonTrain] Nap follow: uploads not started: {}", e.toString());
+        }
+        CompletableFuture.delayedExecutor(FOLLOW_DELAY_MS, TimeUnit.MILLISECONDS).execute(() -> mc.execute(() -> {
+            List<NapFollowClient.Waiting> waiting = waitingHere(NapStore.local(), player);
+            NapFollowClient.sync(player, tag.get(), waiting, result -> mc.execute(() -> followed(player, result)));
+        }));
+    }
+
+    /** The naps that can wake here as saved. One changed outside the game is left out: the relay's copy replaces it. */
+    static List<NapFollowClient.Waiting> waitingHere(NapStore store, UUID player) {
+        return store.pending(player).stream().filter(p -> !p.tampered())
+            .map(p -> new NapFollowClient.Waiting(p.slot(), p.nap().napId())).toList();
+    }
+
+    /** Client thread: naps another computer took stop waiting here, then the relay's nap is put here. */
+    private static void followed(UUID player, NapFollowClient.Result result) {
+        NapStore store = NapStore.local();
+        if (voidMoved(store, player, result.moved()) > 0) DevQuickWorldHandler.napsChanged();
+        if (result.offer() != null) handle(player, result.offer());
+    }
+
+    /** Voids each waiting nap in {@code moved}; one already waking in a world is a life in progress and stays. */
+    static int voidMoved(NapStore store, UUID player, java.util.Set<UUID> moved) {
+        int count = 0;
+        for (NapStore.Pending p : store.pending(player)) {
+            if (!moved.contains(p.nap().napId()) || p.nap().bound()) continue;
+            try {
+                store.voidMoved(player, p.slot(), p.nap().napId());
+                count++;
+                LOGGER.info("[DungeonTrain] Nap {} in {} was continued on another computer; it no longer waits here.",
+                    p.nap().napId(), p.slot());
+            } catch (IOException | RuntimeException e) {
+                LOGGER.warn("[DungeonTrain] Nap {} moved to another computer but could not be removed here", p.nap().napId(), e);
+            }
+        }
+        return count;
     }
 
     @SubscribeEvent
@@ -67,7 +129,7 @@ public final class NapRestorePromptHandler {
         Minecraft mc = Minecraft.getInstance();
         NapStore store = NapStore.local();
         NapRestore.Outcome out = NapRestore.prepare(store, player, offer.slot(), offer.napId(), offer.freePlay(),
-            offer.file(), offer.sha256(), NapRestorePromptHandler::worldOnDisk);
+            offer.file(), offer.sha256(), NapRestorePromptHandler::worldOnDisk, offer.auto());
         if (out.refusal() != null) {
             LOGGER.warn("[DungeonTrain] Nap restore {} refused: {}", offer.id(), out.refusal().code());
             NapRestoreClient.ack(player, offer.id(), false, out.refusal().code());
@@ -88,8 +150,22 @@ public final class NapRestorePromptHandler {
             LOGGER.info("[DungeonTrain] Nap {} restored into {} (restore {}).", out.prepared().nap().napId(),
                 out.prepared().slot(), offer.id());
             NapRestoreClient.ack(player, offer.id(), true, null);
-            cardWaiting = new long[] {out.prepared().nap().savedAtEpochMs(), out.prepared().nap().carriage()};
+            if (!offer.auto()) {
+                cardWaiting = new long[] {out.prepared().nap().savedAtEpochMs(), out.prepared().nap().carriage()};
+                return;
+            }
+            // No card for a run that followed the player here: the Reboard button says it.
+            if (offer.fromOther()) noteArrived(store, out.prepared());
+            DevQuickWorldHandler.napsChanged();
         }));
+    }
+
+    private static void noteArrived(NapStore store, NapRestore.Prepared p) {
+        try {
+            store.noteArrived(p.player(), p.slot(), p.nap().napId());
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap {}: could not note that it came from another computer", p.nap().napId(), e);
+        }
     }
 
     private static boolean worldOnDisk(String levelId) {
@@ -101,7 +177,7 @@ public final class NapRestorePromptHandler {
     }
 
     /** "3 Dec" in the game's language. */
-    static String napDate(long epochMs) {
+    public static String napDate(long epochMs) {
         Locale locale = Locale.ROOT;
         try {
             locale = Locale.forLanguageTag(Minecraft.getInstance().getLanguageManager().getSelected().replace('_', '-'));

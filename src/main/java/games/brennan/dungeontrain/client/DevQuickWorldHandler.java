@@ -149,10 +149,14 @@ public final class DevQuickWorldHandler {
      * Whether each New World button wakes a waiting nap, and whether the tribute room is offered beside the
      * survival one ({@link TributeRoomMenuAccess}): reads configs and files, so asked once per visit.
      */
-    private record WaitingNaps(boolean creative, boolean survival, boolean tributeRoom) {
+    private record WaitingNaps(boolean creative, boolean survival, boolean tributeRoom,
+                               long creativeArrived, long survivalArrived) {
         static WaitingNaps look() {
-            boolean survival = NextRunNap.waitingSlot(false).isPresent();
-            return new WaitingNaps(NextRunNap.waitingSlot(true).isPresent(), survival, TributeRoomMenuAccess.look(survival));
+            var survival = NextRunNap.waiting(false);
+            var creative = NextRunNap.waiting(true);
+            return new WaitingNaps(creative.isPresent(), survival.isPresent(), TributeRoomMenuAccess.look(survival.isPresent()),
+                creative.map(NextRunNap.Waiting::arrivedSavedAtMs).orElse(0L),
+                survival.map(NextRunNap.Waiting::arrivedSavedAtMs).orElse(0L));
         }
     }
 
@@ -192,6 +196,7 @@ public final class DevQuickWorldHandler {
         if (waitingNaps == null || screenRef.get() != titleScreen) waitingNaps = WaitingNaps.look();
         NewWorldButton creativeNewWorld = new NewWorldButton(waitingNaps.creative(), spX, spY, wideW, spH,
                 b -> launchCreativeWorld(titleScreen));
+        creativeNewWorld.setReboard(waitingNaps.creative(), waitingNaps.creativeArrived());
 
         Button perfNewWorld = Button.builder(PERF_ICON_LABEL,
                         b -> launchPerfWorld(titleScreen))
@@ -200,6 +205,7 @@ public final class DevQuickWorldHandler {
 
         NewWorldButton survivalNewWorld = new NewWorldButton(waitingNaps.survival(), survivalX, spY, survivalW, spH,
                 b -> launchSurvivalWorld(titleScreen));
+        survivalNewWorld.setReboard(waitingNaps.survival(), waitingNaps.survivalArrived());
 
         CustomContentToggleButton contentToggle = hasBuilds ? buildContentToggle(spX, spY, iconW) : null;
 
@@ -249,8 +255,14 @@ public final class DevQuickWorldHandler {
         waitingNaps = WaitingNaps.look();
         NewWorldButton creative = creativeNewWorldRef.get();
         NewWorldButton survival = survivalNewWorldRef.get();
-        if (creative != null) creative.setReboard(waitingNaps.creative());
-        if (survival != null) survival.setReboard(waitingNaps.survival());
+        if (creative != null) creative.setReboard(waitingNaps.creative(), waitingNaps.creativeArrived());
+        if (survival != null) survival.setReboard(waitingNaps.survival(), waitingNaps.survivalArrived());
+    }
+
+    /** The waiting naps changed while the title screen stayed up (a run arrived from, or left for, another computer). */
+    public static void napsChanged() {
+        if (screenRef.get() != null && net.minecraft.client.Minecraft.getInstance().screen == screenRef.get()) refreshNewWorldButtons();
+        else waitingNaps = null;
     }
 
     @SubscribeEvent

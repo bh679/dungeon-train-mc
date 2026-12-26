@@ -20,6 +20,10 @@ import java.util.function.Predicate;
  *
  * <p>Refused, before anything is written: a file that isn't the signed one, a nap that already woke here,
  * a slot that holds a nap, or a nap whose own world is still on disk (its life is still there).</p>
+ *
+ * <p>A nap the relay hands over by itself ({@code net.relay.NapFollowClient}) may replace the slot's waiting
+ * nap: the relay's copy is the player's saved run, and it only offers one once it holds a copy of the nap
+ * waiting here.</p>
  */
 public final class NapRestore {
 
@@ -53,6 +57,12 @@ public final class NapRestore {
      */
     public static Outcome prepare(NapStore store, UUID player, String slot, UUID napId, boolean freePlay,
                                   byte[] file, String sha256, Predicate<String> worldExists) {
+        return prepare(store, player, slot, napId, freePlay, file, sha256, worldExists, false);
+    }
+
+    /** As above; {@code replace} lets the nap take a slot that holds another waiting nap. */
+    public static Outcome prepare(NapStore store, UUID player, String slot, UUID napId, boolean freePlay,
+                                  byte[] file, String sha256, Predicate<String> worldExists, boolean replace) {
         if (file == null || sha256 == null || !sha256(file).equalsIgnoreCase(sha256)) {
             return Outcome.refused(Refusal.SHA_MISMATCH);
         }
@@ -71,8 +81,12 @@ public final class NapRestore {
         } catch (IOException e) {
             return Outcome.refused(Refusal.BAD_FILE);
         }
-        if (store.hasFile(player, target) && !holdsSameUnwakeableNap(store, player, target, nap.napId())) {
+        if (!replace && store.hasFile(player, target) && !holdsSameUnwakeableNap(store, player, target, nap.napId())) {
             return Outcome.refused(Refusal.SLOT_TAKEN);
+        }
+        // A nap already waking in a world is a life in progress there: nothing replaces it.
+        if (replace && store.loadChecked(player, target).filter(l -> l.nap().bound()).isPresent()) {
+            return Outcome.refused(Refusal.RUN_IN_PROGRESS);
         }
         if (!nap.levelId().isEmpty() && worldExists.test(nap.levelId())) return Outcome.refused(Refusal.RUN_IN_PROGRESS);
         return new Outcome(new Prepared(player, target, nap), null);

@@ -39,6 +39,17 @@ public final class NextRunNap {
      * @param creative the world starts in creative (the dev row), which is Free Play on its own
      */
     public static Optional<String> waitingSlot(boolean creative) {
+        return waiting(creative).map(Waiting::slot);
+    }
+
+    /**
+     * The nap a New World pressed now would wake. {@code arrivedSavedAtMs}: when it was saved, if the Dungeon
+     * Train server handed it over from another computer ({@code NapStore#arrived}); 0 for one saved here.
+     */
+    public record Waiting(String slot, long arrivedSavedAtMs) {}
+
+    /** {@link #waitingSlot} with where the nap came from. */
+    public static Optional<Waiting> waiting(boolean creative) {
         try {
             UUID player = Minecraft.getInstance().getUser().getProfileId();
             if (player == null) return Optional.empty();
@@ -51,7 +62,8 @@ public final class NextRunNap {
             return store.loadChecked(player, slot)
                 .filter(loaded -> NapSlot.matches(slot, loaded.nap(), !loaded.tampered()))
                 .filter(loaded -> waits(loaded.nap(), player))
-                .map(loaded -> slot);
+                .map(loaded -> new Waiting(slot,
+                    store.arrived(player, slot, loaded.nap().napId()) ? loaded.nap().savedAtEpochMs() : 0L));
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Could not work out which nap the next run wakes; showing New World.", e);
             return Optional.empty();

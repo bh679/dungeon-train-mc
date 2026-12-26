@@ -1,7 +1,7 @@
 # Run saves on the server (multiplayer saving)
 
-Design agreed with Brennan on 2026-12-26. Nothing is built yet. Step 1's design is settled but its
-Gate 1 plan must be redone (the plan approved earlier that day still had popup cards).
+Design agreed with Brennan on 2026-12-26. Step 1 is built on `dev/server-saves-that-wake` (mod) and
+`dev/nap-follow` (relay); steps 2 to 4 are not started.
 
 ## Why
 
@@ -80,9 +80,18 @@ The only new text is a tooltip on the Reboard button: **"24 Dec run from another
 - The tooltip goes beside the button's existing online status lines (`client/NewWorldLook`,
   `gui.dungeontrain.new_world.reason.*`).
 
-**Still to confirm with Brennan before Gate 1:** that in the "different run was saved here" case the
-server's save always wins. He chose a tooltip over a popup and dropped the "replaced" line, which
-implies it, but he has not said it outright.
+**Confirmed by Brennan 2026-12-26:** the server's save always wins over a different run saved here.
+
+**As built (differences from the first plan)**
+- The computer's tag is its own random file (`dungeontrain/.install-tag`), not a hash of the install
+  key: asking for a tag at the title screen must never create the install key.
+- A save that moved away leaves this computer's nap list but is not marked "woke", so the same save
+  can be handed back later.
+- Saves uploaded by older game versions have no known holder. They are adopted by the computer that
+  still has them waiting and never move by themselves before that.
+- Only a save with no admin warning moves. A death in any run since the save counts as a warning, so
+  a player who died on another difficulty after saving keeps that save on its own computer.
+- The hover line shows only for a save that came from another computer, not for a lost file put back.
 
 ## What exists already
 

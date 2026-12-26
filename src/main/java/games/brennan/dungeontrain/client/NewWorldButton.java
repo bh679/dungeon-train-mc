@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 final class NewWorldButton extends PauseMenuActionButton {
 
     private boolean reboard;
+    private long arrivedSavedAtMs;
     private NewWorldLook shown;
 
     NewWorldButton(boolean reboard, int x, int y, int w, int h, OnPress onPress) {
@@ -25,17 +26,29 @@ final class NewWorldButton extends PauseMenuActionButton {
 
     /** Whether the run it starts wakes a waiting nap. */
     void setReboard(boolean waits) {
+        setReboard(waits, 0L);
+    }
+
+    /** @param arrivedSavedAtMs when the waiting run was saved, if it came from another computer; else 0 */
+    void setReboard(boolean waits, long arrivedSavedAtMs) {
         reboard = waits;
+        this.arrivedSavedAtMs = arrivedSavedAtMs;
         refresh();
     }
 
     /** Take the current look; the label and tooltip are only rebuilt when it changed. */
     private void refresh() {
-        NewWorldLook next = NewWorldLook.of(reboard, RelayReachPoller.state(), RelayReachPoller.reason());
+        NewWorldLook next = NewWorldLook.of(reboard, RelayReachPoller.state(), RelayReachPoller.reason(), arrivedSavedAtMs);
         if (next.equals(shown)) return;
         shown = next;
         setMessage(Component.translatable(next.labelKey()));
-        setTooltip(next.tooltipKey() == null ? null : Tooltip.create(Component.translatable(next.tooltipKey())));
+        setTooltip(next.tooltipKey() == null ? null : Tooltip.create(tooltip(next)));
+    }
+
+    private static Component tooltip(NewWorldLook look) {
+        if (look.tooltipDateMs() <= 0) return Component.translatable(look.tooltipKey());
+        return Component.translatable(look.tooltipKey(),
+            games.brennan.dungeontrain.client.crash.NapRestorePromptHandler.napDate(look.tooltipDateMs()));
     }
 
     @Override
