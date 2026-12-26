@@ -1,0 +1,16 @@
+{
+  "id": "stacking-perks-five-per-rank",
+  "version": "0.2864.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Stacking perks stack higher",
+  "summary": "Stack Stew, Stack Potions and Stackable Book and Quill now go up by 5 per rank: 5, 10, 15 and so on, up to 50 at rank 10.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
