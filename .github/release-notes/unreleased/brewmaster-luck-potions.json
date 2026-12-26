@@ -1,0 +1,16 @@
+{
+  "id": "brewmaster-luck-potions",
+  "version": "0.2864.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Brewmaster and luck potions",
+  "summary": "Brewmaster leaves luck potions at their own level. Every other potion you brew still comes out stronger.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
