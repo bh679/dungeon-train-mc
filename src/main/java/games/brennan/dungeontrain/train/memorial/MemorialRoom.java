@@ -27,7 +27,7 @@ record MemorialRoom(Site site, FlowerTributePool.Book book, ContentsFlip.Flip fl
 
     /** The carriage, with what its contents were rolled from. */
     record Site(UUID train, int carriage, BlockPos origin, CarriageVariant variant, CarriageDims dims,
-                CarriageGenerationConfig config, int groupAnchorWorldX) {
+                CarriageGenerationConfig config, int groupAnchorWorldX, boolean withoutEnemies) {
 
         int anchor() {
             return Math.floorDiv(carriage, config.groupSize()) * config.groupSize();

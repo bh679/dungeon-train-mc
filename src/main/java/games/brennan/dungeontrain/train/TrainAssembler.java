@@ -629,6 +629,9 @@ public final class TrainAssembler {
         }
 
         CarriageGenerationConfig genCfg = DungeonTrainWorldData.get(level).getGenerationConfig();
+        // Asked here, once: the contents may go in next tick and the mobs much later (EnemyContentsGate).
+        final boolean withoutEnemies = EnemyContentsGate.withoutEnemies(
+            level, trainId, anchorPIdx, groupSize, origin.getX(), subLevelLength);
 
         // Attribute any lease this group takes to the host player. SharedCarriageEvents' prefetch tick
         // also caches this, but the world-load spawn runs before that tick has fired — leases taken here
@@ -1020,13 +1023,13 @@ public final class TrainAssembler {
                     }
                     if (slot == 0) {
                         CarriagePlacer.applyContentsBlocksAt(level, carriageShipyardOrigin, fullPick.shell(), dims,
-                            genCfg, carriagePIdx, groupAnchorWorldX);
+                            genCfg, carriagePIdx, groupAnchorWorldX, withoutEnemies);
                         if (appleOwed) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, groupSize, genCfg, anchorPIdx);
                         if (!groupDrifts) {
                             appleBoxes.add(appleBox(carriageShipyardOrigin, dims, groupSize, anchorPIdx));
                         }
                         pendingEntities[slot] = new PendingContentsEntitySpawn(
-                            carriageShipyardOrigin, fullPick.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX);
+                            carriageShipyardOrigin, fullPick.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX, withoutEnemies);
                         pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
                             carriageShipyardOrigin, fullPick.template(), carriagePIdx, groupSize);
                         if (groupDrifts) {
@@ -1063,7 +1066,7 @@ public final class TrainAssembler {
                         try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair =
                                  HalfCarriageSelection.pairScope(genCfg.seed(), anchorPIdx, groupSize)) {
                             CarriagePlacer.applyContentsBlocksAt(level, halfShipyardOrigin, half.shell(), dims,
-                                genCfg, carriagePIdx, groupAnchorWorldX);
+                                genCfg, carriagePIdx, groupAnchorWorldX, withoutEnemies);
                         }
                         // The drawn half first; a first half with no free container hands it to the second.
                         boolean firstHalf = appleSlot < (groupSize + 1) / 2;
@@ -1077,7 +1080,7 @@ public final class TrainAssembler {
                                 1, genCfg, anchorPIdx);
                         }
                         pendingEntities[slot] = new PendingContentsEntitySpawn(
-                            halfShipyardOrigin, half.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX, anchorPIdx);
+                            halfShipyardOrigin, half.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX, anchorPIdx, withoutEnemies);
                         pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
                             halfShipyardOrigin, half.template(), carriagePIdx, 1);
                     }
@@ -1105,7 +1108,7 @@ public final class TrainAssembler {
                     continue;
                 }
                 MemorialRooms.whileBuilding(trainId, () -> CarriagePlacer.applyContentsBlocksAt(
-                    level, carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX));
+                    level, carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX, withoutEnemies));
                 boolean memorial = MemorialRooms.isAt(level, carriageShipyardOrigin);
                 if (appleOwed && !memorial && slot >= appleSlot) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, 1, genCfg, carriagePIdx);
                 // Stash for the appender's tick handler to fire once the
@@ -1115,7 +1118,7 @@ public final class TrainAssembler {
                 // record for the group) keeps the model trivially correct if
                 // groupSize ever moves to mixed-variant groups.
                 pendingEntities[slot] = new PendingContentsEntitySpawn(
-                    carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
+                    carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX, withoutEnemies);
                 // One player's memorial never drifts, and its barrel holds their flowers and nothing else.
                 if (memorial) continue;
                 // Fresh shared carriage (NEW path): register it so a real edit later queues a delta and
@@ -1322,8 +1325,9 @@ public final class TrainAssembler {
 
     private static void furnish(ServerLevel level, BlockPos origin, CarriageVariant variant, CarriageDims dims,
                                 CarriageGenerationConfig genCfg, int carriagePIdx, int groupAnchorWorldX) {
-        CarriagePlacer.applyContentsBlocksAt(level, origin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
-        CarriagePlacer.applyContentsEntitiesAt(level, origin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
+        final boolean withoutEnemies = false; // a rebuild stands at no place in a run
+        CarriagePlacer.applyContentsBlocksAt(level, origin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX, withoutEnemies);
+        CarriagePlacer.applyContentsEntitiesAt(level, origin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX, withoutEnemies);
     }
 
     /**

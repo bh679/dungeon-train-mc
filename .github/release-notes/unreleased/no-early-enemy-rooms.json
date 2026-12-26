@@ -1,0 +1,18 @@
+{
+  "id": "no-early-enemy-rooms",
+  "version": "0.2897.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train",
+    "mobs"
+  ],
+  "title": "Enemy rooms start when the enemies do",
+  "summary": "The first carriages of a run now hold other rooms. Enemy rooms join in once slimes can spawn.",
+  "highlights": [],
+  "pr": 3828,
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

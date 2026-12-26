@@ -84,6 +84,11 @@ final class VaultRollDebug {
                 ? VaultLoot.rollTiers(pool.withBest(null), BlockPos.ZERO, seed, 0, 0, 0,
                     source.getLevel().registryAccess()).size()
                 : reward.size();
+            // The key limit counts from the front, so the Basic part shortens by what it lost there.
+            if (VaultLoot.GREEN_KEY.equals(key)) {
+                bestFrom = VaultLoot.limitGreenKeys(reward.subList(0, bestFrom)).size();
+                reward = VaultLoot.limitGreenKeys(reward);
+            }
             StringBuilder line = new StringBuilder();
             for (int s = 0; s < reward.size(); s++) {
                 ItemStack stack = reward.get(s);

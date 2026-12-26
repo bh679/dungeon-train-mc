@@ -44,7 +44,7 @@ final class MemorialRoomTest {
         FlowerTributePool.Book book = new FlowerTributePool.Book(1, 2L, "Steve", "Steve died", null,
             List.of(new Honour("Alex", "Steve", "Poppy", "block.minecraft.poppy", 0, 0)));
         MemorialRoom.Site site = new MemorialRoom.Site(A, -7, BlockPos.ZERO, CarriageVariant.custom("pen"),
-            new CarriageDims(9, 7, 7), new CarriageGenerationConfig(CarriageGenerationMode.values()[0], 3, 1L), 0);
+            new CarriageDims(9, 7, 7), new CarriageGenerationConfig(CarriageGenerationMode.values()[0], 3, 1L), 0, false);
         return new MemorialRoom(site, book, ContentsFlip.Flip.NONE, null, Map.of(A, 10), false, false);
     }
 

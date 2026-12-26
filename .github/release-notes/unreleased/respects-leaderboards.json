@@ -1,0 +1,20 @@
+{
+  "id": "respects-leaderboards",
+  "version": "0.2892.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "books"
+  ],
+  "title": "Leaderboards for paying respects",
+  "summary": "Two new leaderboard books: Most Respected ranks whose death was given the most flowers in the Live chat, and Most Respects Paid ranks who has planted the most for others. Each comes for a single life and for all your lives.",
+  "highlights": [
+    "Flowers you already planted count towards All Lives",
+    "Flowers from people watching the stream count for the player who died"
+  ],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -93,7 +93,8 @@ public final class MemorialRooms {
      * its contents not yet. Whether it did.
      */
     public static boolean claim(ServerLevel level, BlockPos origin, CarriageVariant variant, CarriageDims dims,
-                                CarriageGenerationConfig config, int carriage, int groupAnchorWorldX) {
+                                CarriageGenerationConfig config, int carriage, int groupAnchorWorldX,
+                                boolean withoutEnemies) {
         UUID train = building;
         if (train == null || !VARIANT_ID.equals(variant.id()) || !fits(dims)) return false;
         for (ServerPlayer player : level.players()) {
@@ -102,7 +103,8 @@ public final class MemorialRooms {
                 .filter(b -> !isPromised(player.getUUID(), b)).findFirst().orElse(null);
             if (book == null) continue;
             if (CarriageContentsRegistry.find(CONTENTS_ID).isEmpty()) return false;
-            MemorialRoom.Site site = new MemorialRoom.Site(train, carriage, origin.immutable(), variant, dims, config, groupAnchorWorldX);
+            MemorialRoom.Site site = new MemorialRoom.Site(train, carriage, origin.immutable(), variant, dims, config,
+                groupAnchorWorldX, withoutEnemies);
             ContentsFlip.Flip flip = new ContentsFlip.Flip(COURSES.get(player.getUUID()).dir() < 0, false, false);
             MemorialRoom room = new MemorialRoom(site, book, flip, MemorialRoomDresser.remember(level, site.floor()),
                 everyoneFor(level, book, train, carriage), false, false);
@@ -252,13 +254,15 @@ public final class MemorialRooms {
         try {
             StructureTemplate before = room.before();
             MemorialRoomDresser.undress(level, s.floor(), before);
-            CarriagePlacer.applyContentsBlocksAt(level, s.origin(), s.variant(), s.dims(), s.config(), s.carriage(), s.groupAnchorWorldX());
+            CarriagePlacer.applyContentsBlocksAt(level, s.origin(), s.variant(), s.dims(), s.config(), s.carriage(),
+                s.groupAnchorWorldX(), s.withoutEnemies());
             DifficultyWorldLootEvents.fingerprintCarriage(level, group.ship());
             // Its mobs come the way a new carriage's do, when someone is near. A group still waiting for its first
             // ones has this carriage among them already.
             if (!group.provider().hasPendingContentsEntitySpawns()) {
                 group.provider().setPendingContentsEntitySpawns(new PendingContentsEntitySpawn[] {
-                    new PendingContentsEntitySpawn(s.origin(), s.variant(), s.dims(), s.config(), s.carriage(), s.groupAnchorWorldX())});
+                    new PendingContentsEntitySpawn(s.origin(), s.variant(), s.dims(), s.config(), s.carriage(),
+                        s.groupAnchorWorldX(), s.withoutEnemies())});
             }
             LOGGER.info("[DungeonTrain] Memorial for {} taken out of carriage {}; it has a pen's own contents again",
                 room.book().name(), s.carriage());

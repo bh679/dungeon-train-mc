@@ -62,9 +62,9 @@ public final class EchoEncounterEvents {
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel level)) return;
         // A knock into the void or lava still credits whoever struck (see KillCredit).
-        RemoteEchoEncounters.onEntityDeath(level, event.getEntity(),
-                KillCredit.resolveKiller(event.getEntity(), event.getSource()).orElse(null),
-                event.getSource().getWeaponItem());
+        Entity killer = KillCredit.resolveKiller(event.getEntity(), event.getSource()).orElse(null);
+        RemoteEchoEncounters.onEntityDeath(level, event.getEntity(), killer, event.getSource().getWeaponItem());
+        LocalEchoDrops.onDeath(event.getEntity(), killer);
     }
 
     @SubscribeEvent
@@ -80,6 +80,7 @@ public final class EchoEncounterEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         HackedDropClaims.tick(event.getServer());
         EchoDropClaims.tick(event.getServer());
+        LocalEchoDrops.tick();
     }
 
     @SubscribeEvent
@@ -87,5 +88,6 @@ public final class EchoEncounterEvents {
         RemoteEchoEncounters.clearAll();
         HackedDropClaims.clearAll();
         EchoDropClaims.settleAll(event.getServer());
+        LocalEchoDrops.clearAll();
     }
 }
