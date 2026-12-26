@@ -1,0 +1,16 @@
+{
+  "id": "debuff-aura-ranged",
+  "version": "0.2871.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Debuff Aura weakens ranged attacks",
+  "summary": "Mobs weakened by your Debuff Aura now do less damage with arrows, fireballs and other ranged attacks, just as they do up close.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
