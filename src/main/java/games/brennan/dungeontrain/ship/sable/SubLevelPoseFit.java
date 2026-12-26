@@ -42,8 +42,9 @@ import java.util.function.Function;
  * shaved off each side. Height is never shaved: a gap too low to stand in still refuses standing.
  * With the option on (the default) this has no say: Sable decides, as it always has.</p>
  *
- * <p>FIXED ({@link TrainCrawlMode#FIXED}, on trial) only ever adds to ON: Sable still decides
- * every case it does there, and on top of that a crawl entry ({@link TrainCrawlEntry}) refuses the
+ * <p>FIXED ({@link TrainCrawlMode#FIXED}, on trial) adds to ON: Sable still decides every case it
+ * does there, except just after a knock ({@link RecentKnock}), when the player is judged as with
+ * the option off so that no hit throws them into a crawl. On top of that a crawl entry ({@link TrainCrawlEntry}) refuses the
  * upright poses while it is on, so the player drops into a crawl. The server follows the crawl its
  * client reports until the player is upright again.</p>
  */
@@ -60,6 +61,8 @@ public final class SubLevelPoseFit {
     private static volatile TrainCrawlMode localCrawlMode = TrainCrawlMode.ON;
     /** Whether the local player's crawl entry is on; the client keeps it current. */
     private static volatile boolean localCrawlEntry = false;
+    /** Whether the local player was hit or shoved a moment ago; the client keeps it current. */
+    private static volatile boolean localKnocked = false;
 
     private SubLevelPoseFit() {}
 
@@ -73,6 +76,11 @@ public final class SubLevelPoseFit {
         localCrawlEntry = active;
     }
 
+    /** Called by the client when the local player is knocked about, and once that no longer counts. */
+    public static void setLocalKnocked(boolean knocked) {
+        localKnocked = knocked;
+    }
+
     /**
      * Whether {@code pose} fits, or null to leave the answer to vanilla and Sable: the player's
      * choice is ON, or no train is within reach, or (FIXED) Sable still decides this case.
@@ -84,7 +92,7 @@ public final class SubLevelPoseFit {
         if (mode == TrainCrawlMode.OFF) return judge(player, pose);
         if (player instanceof ServerPlayer) return serverEntryFits(player, pose);
         if (localCrawlEntry) return isUpright(pose) ? Boolean.FALSE : null;
-        return null;
+        return localKnocked ? judge(player, pose) : null;
     }
 
     private static boolean isUpright(Pose pose) {
@@ -99,7 +107,7 @@ public final class SubLevelPoseFit {
     @Nullable
     private static Boolean serverEntryFits(Player player, Pose pose) {
         TrainCrawlMirror.Entry entry = TrainCrawlMirror.entry(player);
-        if (entry == TrainCrawlMirror.Entry.OFF) return null;
+        if (entry == TrainCrawlMirror.Entry.OFF) return TrainCrawlMirror.knocked(player) ? judge(player, pose) : null;
         if (entry == TrainCrawlMirror.Entry.RECOVERING && player.getPose() != Pose.SWIMMING) {
             TrainCrawlMirror.entryRecovered(player);
             return null;

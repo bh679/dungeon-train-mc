@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.TrainCrawlEntryPacket;
+import games.brennan.dungeontrain.ship.sable.RecentKnock;
 import games.brennan.dungeontrain.ship.sable.SubLevelPoseFit;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlEntry;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
@@ -43,12 +44,23 @@ public final class TrainCrawlEntryClient {
     private static Vec3 sprintBeganOffset = null;
     /** Whether that place was measured from a train (riding) or over the ground. */
     private static boolean sprintBeganRiding = false;
+    private static long knockTick = RecentKnock.NEVER;
     private static boolean active = false;
     private static int ticksActive = 0;
     /** What the server was last told: crawling on a train, until the player is upright again. */
     private static boolean reported = false;
 
     private TrainCrawlEntryClient() {}
+
+    /** The server pushed the local player: a hit, a shove or a blast. */
+    public static void onPushed(double x, double y, double z) {
+        if (!RecentKnock.isKnock(x, y, z)) return;
+        if (ClientDisplayConfig.getTrainCrawlMode() != TrainCrawlMode.FIXED) return;
+        knockTick = tick;
+        // Being thrown at a hole is not choosing to go under it: only a press after this counts.
+        sprintBeganTick = -1;
+        SubLevelPoseFit.setLocalKnocked(true);
+    }
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -66,6 +78,7 @@ public final class TrainCrawlEntryClient {
             return;
         }
         tick++;
+        SubLevelPoseFit.setLocalKnocked(RecentKnock.counts(tick, knockTick));
         try {
             step(player);
         } catch (RuntimeException e) {
@@ -146,6 +159,8 @@ public final class TrainCrawlEntryClient {
         sprintStart = TrainSprintStart.NONE;
         sprintBeganTick = -1;
         sprintBeganOffset = null;
+        knockTick = RecentKnock.NEVER;
+        SubLevelPoseFit.setLocalKnocked(false);
     }
 
     private static void setActive(boolean value) {
