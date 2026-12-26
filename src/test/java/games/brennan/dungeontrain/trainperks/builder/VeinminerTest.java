@@ -32,7 +32,7 @@ class VeinminerTest {
         List<BlockPos> wall = Veinminer.joined(START, 8, p -> p.getZ() == 10);
         assertEquals(8, wall.size());
         assertFalse(wall.contains(START));
-        assertTrue(wall.stream().allMatch(p -> p.distChessboard(START) == 1), "the ring round the mined block first");
+        assertTrue(wall.stream().allMatch(p -> Math.max(Math.abs(p.getX() - START.getX()), Math.abs(p.getY() - START.getY())) == 1), "the ring round the mined block first");
         assertEquals(Set.of(START.above(), START.below(), START.east(), START.west()), Set.copyOf(wall.subList(0, 4)));
     }
 
