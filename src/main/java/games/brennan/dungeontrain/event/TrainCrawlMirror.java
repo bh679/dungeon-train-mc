@@ -31,7 +31,7 @@ public final class TrainCrawlMirror {
 
     /** Where a player's crawl entry stands on the server. */
     public enum Entry {
-        /** No entry: the pose is picked as it always was. */
+        /** The client is not crawling by a train: the player stays upright wherever they fit. */
         OFF,
         /** The client reported it is crawling under a train block: upright poses are refused. */
         ON,
