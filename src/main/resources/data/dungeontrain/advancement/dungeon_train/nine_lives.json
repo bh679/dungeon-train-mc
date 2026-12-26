@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/not_quite_undying",
+  "display": {
+    "icon": {
+      "id": "dungeontotems:holy_senity_totem"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.nine_lives.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.nine_lives.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "crafted": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dungeontotems:holy_senity_totem"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "crafted"
+    ]
+  ]
+}
