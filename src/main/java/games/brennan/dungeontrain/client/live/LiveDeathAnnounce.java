@@ -77,7 +77,7 @@ public final class LiveDeathAnnounce {
         JsonObject json = toJson(mc, LiveChatTexts.plain(message));
         LOGGER.info("[DungeonTrain] live chat: telling the room {} died ({})", name, text);
         LiveFeedClient.chatDied(LiveChatBridge.base(false), mc.getUser().getProfileId(), name, text, json,
-                LiveChatBridge.room())
+                LiveChatBridge.room(), LiveLife.ranked())
             .thenAccept(r -> {
                 if (r.ok() || r.status() == 404 || r.status() == 409 || failureLogged) return;
                 failureLogged = true;
