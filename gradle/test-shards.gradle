@@ -3,7 +3,8 @@
 //   -PtestShard=2/4     run only the second quarter of the test classes (GitHub, tests.yml)
 //
 // Several test workers on one machine were tried instead and gained nothing: each one starts Minecraft
-// for itself (GitHub, 4 cores, Dec 2026: 6m00 with one worker, 6m01 with three).
+// for itself (GitHub, 4 cores, Dec 2026: 6m00 with one worker, 6m01 with three). They also share one
+// folder of config files, and a second worker reading one half written stopped a run.
 //
 // Every class lands in exactly one shard: the slow ones named in test-weights.properties are dealt out
 // longest first to the emptiest shard, the rest by a hash of their name. scripts/ci/check-test-shards.py
