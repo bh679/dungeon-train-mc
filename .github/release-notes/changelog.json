@@ -53429,6 +53429,77 @@
       "released": true,
       "released_in": "v0.2854.0",
       "released_at": "2026-12-26T05:26:46Z"
+    },
+    {
+      "id": "bookshelf-room-freeze",
+      "version": "0.2857.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "books"
+      ],
+      "title": "No more freeze in rooms full of bookshelves",
+      "summary": "Rooms packed with bookshelves no longer freeze the game when you walk in. Shelves fill with their books over a few seconds instead.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2858.0",
+      "released_at": "2026-12-26T06:44:40Z",
+      "pr": 3784
+    },
+    {
+      "id": "breach-curve-past-four",
+      "version": "0.2856.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Breach keeps getting stronger",
+      "summary": "Every Breach level past IV cuts through a little more armour, but heavy armour always blocks some of the hit.",
+      "highlights": [],
+      "pr": 3783,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2858.0",
+      "released_at": "2026-12-26T06:44:40Z"
+    },
+    {
+      "id": "mob-chase-on-train",
+      "version": "0.2855.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Mob pathing fix",
+      "summary": "Mobs follow you better on the train.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2858.0",
+      "released_at": "2026-12-26T06:44:40Z"
+    },
+    {
+      "id": "socials-bilibili",
+      "version": "0.2858.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Bilibili in /socials",
+      "summary": "/socials now includes our Bilibili. Type /socials bilibili to share just that one.",
+      "highlights": [],
+      "pr": 3785,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2858.0",
+      "released_at": "2026-12-26T06:44:40Z"
     }
   ]
 }

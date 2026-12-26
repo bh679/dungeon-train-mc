@@ -25,16 +25,16 @@ final class TributeVaultPlacementTest {
     private static final Path DATA = RepoPaths.root().resolve("src/main/resources/data/dungeontrain");
 
     @Test
-    @DisplayName("a room built around a tribute vault keeps it with nothing stored")
-    void ownCellKeepsItWhenEmpty() {
-        assertTrue(ContainerContentsPlacement.placesTribute(true, true, () -> false));
+    @DisplayName("a tribute vault stands only where it could pay someone")
+    void needsSomethingToGive() {
+        assertFalse(ContainerContentsPlacement.placesTribute(true, false, () -> false));
+        assertTrue(ContainerContentsPlacement.placesTribute(true, false, () -> true));
     }
 
     @Test
-    @DisplayName("a tribute vault that is one option among several needs something stored")
-    void optionNeedsTribute() {
-        assertFalse(ContainerContentsPlacement.placesTribute(true, false, () -> false));
-        assertTrue(ContainerContentsPlacement.placesTribute(true, false, () -> true));
+    @DisplayName("an editor preview keeps it whatever is stored")
+    void editorPreviewKeepsIt() {
+        assertTrue(ContainerContentsPlacement.placesTribute(true, true, () -> false));
     }
 
     @Test

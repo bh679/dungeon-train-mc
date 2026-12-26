@@ -8,19 +8,21 @@ import games.brennan.dungeontrain.player.KeptChestFile;
 import games.brennan.dungeontrain.player.StoredChestFile;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -44,6 +46,8 @@ public final class TributeChestStore {
     public static final int SIZE = 27;
     public static final String TAG_ITEMS = "Items";
     static final String TAG_SLOT = "Slot";
+    private static final String FILE_EXT = ".dat";
+    private static final String OWED_EXT = ".owed";
 
     public static final TributeChestStore DEFAULT = new TributeChestStore(null);
 
@@ -143,17 +147,27 @@ public final class TributeChestStore {
         return StoredChestFile.read(file(uuid), files);
     }
 
-    /** Whether any player's file holds something under {@code key}. Reads every file: call rarely. */
-    public boolean anyHasItems(String key) {
+    /** Every player with a chest file, or with a chest waiting to be written ({@link #owe}). */
+    public Set<UUID> players() {
         Path dir = dir();
-        if (!Files.isDirectory(dir)) return false;
-        try (Stream<Path> files = Files.list(dir)) {
-            return files.filter(p -> p.getFileName().toString().endsWith(".dat"))
-                .map(TributeChestStore::readQuietly)
-                .anyMatch(root -> !itemsIn(root, key).isEmpty());
-        } catch (IOException e) {
+        if (!Files.isDirectory(dir)) return Set.of();
+        try (Stream<Path> found = Files.list(dir)) {
+            return found.map(p -> playerOf(p.getFileName().toString())).flatMap(Optional::stream)
+                .collect(Collectors.toUnmodifiableSet());
+        } catch (IOException | UncheckedIOException e) {
             LOGGER.warn("[DungeonTrain] could not list Tribute Chests in {}: {}", dir, e.toString());
-            return false;
+            return Set.of();
+        }
+    }
+
+    /** Whose chest file {@code name} is; empty for any other file. */
+    private static Optional<UUID> playerOf(String name) {
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || !(name.endsWith(FILE_EXT) || name.endsWith(OWED_EXT))) return Optional.empty();
+        try {
+            return Optional.of(UUID.fromString(name.substring(0, dot)));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
         }
     }
 
@@ -203,12 +217,12 @@ public final class TributeChestStore {
     }
 
     Path file(UUID uuid) {
-        return dir().resolve(uuid + ".dat");
+        return dir().resolve(uuid + FILE_EXT);
     }
 
-    /** Not a {@code .dat}: {@link #anyHasItems} and backups read only the chests themselves. */
+    /** Not a {@code .dat}: backups read only the chests themselves. */
     Path owedFile(UUID uuid) {
-        return dir().resolve(uuid + ".owed");
+        return dir().resolve(uuid + OWED_EXT);
     }
 
     private Path dir() {
@@ -248,14 +262,6 @@ public final class TributeChestStore {
         LOGGER.info("[DungeonTrain] Tribute Chest {}: {} chest(s) that could not be written earlier are stored now",
             file(uuid), owed.getAllKeys().size());
         return next;
-    }
-
-    private static CompoundTag readQuietly(Path path) {
-        try {
-            return NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
-        } catch (IOException | RuntimeException e) {
-            return new CompoundTag();
-        }
     }
 
     /** Write beside the file and move over it, so a crash mid-write can't cost the player their chest. */

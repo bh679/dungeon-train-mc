@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.client.loadingnews;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.client.LoadingSequenceProgress;
 import games.brennan.dungeontrain.client.LoadingStories;
 import games.brennan.dungeontrain.client.version.compare.FullSemver;
 import games.brennan.dungeontrain.client.version.compare.InstalledVersion;
@@ -195,7 +194,7 @@ public final class LoadingChangelog {
         }
         pages = List.copyOf(allPages);
         entryOfPage = owners.stream().mapToInt(Integer::intValue).toArray();
-        long[] durations = pages.stream().mapToLong(page -> LoadingTextSpeed.scale(ChangelogTimeline.lineMs(page))).toArray();
+        long[] durations = pages.stream().mapToLong(page -> ChangelogTimeline.lineMs(page)).toArray();
         timeline = new ChangelogTimeline(durations, pick.loop());
         player = new ChangelogPlayer(timeline, pick.loop());
         LOGGER.info("[DungeonTrain] Loading changelog: showing {} of {} changes{}", shown.size(),
@@ -203,7 +202,7 @@ public final class LoadingChangelog {
     }
 
     private static long nowMs() {
-        return LoadingSequenceProgress.animNanos() / 1_000_000L;
+        return LoadingTextClock.nowMs();
     }
 
     /** How often each story has been shown on this computer. */
