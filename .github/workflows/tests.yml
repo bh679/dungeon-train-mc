@@ -57,7 +57,7 @@ jobs:
             read -ra names <<<"$FILTER"
             for name in "${names[@]}"; do args+=(--tests "$name"); done
           else
-            args+=("-PtestShard=$SHARD/$SHARDS" -PtestWorkers=2)
+            args+=("-PtestShard=$SHARD/$SHARDS")
           fi
           ./gradlew test --no-daemon "${args[@]}"
 
