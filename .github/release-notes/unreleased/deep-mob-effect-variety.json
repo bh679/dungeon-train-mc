@@ -1,0 +1,17 @@
+{
+  "id": "deep-mob-effect-variety",
+  "version": "0.2873.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "More variety in deep mobs",
+  "summary": "Far down the train, mobs with the same effects can now be much weaker or stronger than each other. The further you go, the fewer mobs are missing an effect.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
