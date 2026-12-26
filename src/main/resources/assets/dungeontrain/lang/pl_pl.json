@@ -4627,6 +4627,8 @@
   "dungeontrain.leaderboard.live_stream_time.header": "Kto najdłużej nosił Oko na żywo?",
   "dungeontrain.leaderboard.live_view_time.header": "Kto najdłużej oglądał transmisje w telewizorze?",
   "dungeontrain.leaderboard.live_gifts.header": "Kto najczęściej oddawał Oko na żywo?",
+  "dungeontrain.leaderboard.respects_received.header": "Czyjej śmierci najczęściej oddawano cześć?",
+  "dungeontrain.leaderboard.respects_paid.header": "Kto najczęściej oddawał cześć zmarłym?",
   "dungeontrain.leaderboard.builds_approved.header": "Czyje budowle trafiły na najwięcej pociągów?",
   "dungeontrain.leaderboard.templates_built.header": "Czyje budowle jeżdżą każdym pociągiem?",
   "dungeontrain.leaderboard.books_praised.header": "Czyje książki pociąg kocha najbardziej?",

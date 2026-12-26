@@ -4507,6 +4507,8 @@
   "dungeontrain.leaderboard.live_stream_time.header": "Siapa yang paling lama memakai Live Eye?",
   "dungeontrain.leaderboard.live_view_time.header": "Siapa yang paling lama menonton siaran di TV?",
   "dungeontrain.leaderboard.live_gifts.header": "Siapa yang paling sering mewariskan Live Eye?",
+  "dungeontrain.leaderboard.respects_received.header": "Kematian siapa yang paling banyak mendapat penghormatan?",
+  "dungeontrain.leaderboard.respects_paid.header": "Siapa yang paling sering memberi penghormatan kepada yang gugur?",
   "dungeontrain.leaderboard.builds_approved.header": "Bangunan siapa yang paling banyak masuk ke kereta?",
   "dungeontrain.leaderboard.templates_built.header": "Bangunan siapa yang ikut di setiap kereta?",
   "dungeontrain.leaderboard.books_praised.header": "Buku siapa yang paling disukai kereta?",

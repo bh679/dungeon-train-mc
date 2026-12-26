@@ -5446,6 +5446,8 @@
   "dungeontrain.leaderboard.live_stream_time.header": "Cine a purtat cel mai mult Ochiul Live?",
   "dungeontrain.leaderboard.live_view_time.header": "Cine a urmărit cel mai mult transmisiuni la televizor?",
   "dungeontrain.leaderboard.live_gifts.header": "Cine a dăruit cel mai des Ochiul Live?",
+  "dungeontrain.leaderboard.respects_received.header": "A cui moarte a primit cele mai multe omagii?",
+  "dungeontrain.leaderboard.respects_paid.header": "Cine a adus cele mai multe omagii celor morți?",
   "dungeontrain.leaderboard.builds_approved.header": "Ale cui construcții au ajuns pe cele mai multe trenuri?",
   "dungeontrain.leaderboard.templates_built.header": "Ale cui construcții călătoresc cu fiecare tren?",
   "dungeontrain.leaderboard.books_praised.header": "Ale cui cărți le iubește trenul cel mai mult?",
