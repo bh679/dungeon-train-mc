@@ -344,11 +344,28 @@ final class VaultLootTest {
     @DisplayName("the green vault keeps the heavy core and mace at their per-opening odds, and the spawn eggs at their weights")
     void greenVaultRaritiesKeepTheirOdds() {
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
-        assertEquals(9897, green.totalWeight()); // 2026-12-03 editor passes: key and three shulkers added, books 20% per vault, weights retuned with the Best tier; carrot, crossbow, golden backpack, random totem and flow banner back at half weight; plus 400 for the Zombification and Morphing potions (200 each, 2026-12-04)
+        assertEquals(10082, green.totalWeight()); // 2026-12-26: plus 185 for the Riding Trader egg; 2026-12-03 editor passes: key and three shulkers added, books 20% per vault, weights retuned with the Best tier; carrot, crossbow, golden backpack, random totem and flow banner back at half weight; plus 400 for the Zombification and Morphing potions (200 each, 2026-12-04)
         assertEquals(10, entry(green, "minecraft", "heavy_core").weight());
         assertEquals(5, entry(green, "minecraft", "mace").weight());
-        assertEquals(22, green.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))
-            .mapToInt(ContainerContentsEntry::weight).sum());
+        assertEquals(22, otherEggWeight(green));
+    }
+
+    @Test
+    @DisplayName("the Riding Trader egg is five times the mace, heavy core and every other egg together, in both green tiers")
+    void greenVaultRidingTraderEggOdds() {
+        ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
+        for (ContainerContentsPool tier : List.of(green, green.best())) {
+            int others = entry(tier, "minecraft", "mace").weight() + entry(tier, "minecraft", "heavy_core").weight()
+                + otherEggWeight(tier);
+            assertEquals(5 * others, entry(tier, "dungeontrain", "riding_trader_spawn_egg").weight());
+        }
+    }
+
+    /** The weight of every spawn egg in {@code pool} but the Riding Trader's. */
+    private static int otherEggWeight(ContainerContentsPool pool) {
+        return pool.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))
+            .filter(e -> !e.itemId().getPath().equals("riding_trader_spawn_egg"))
+            .mapToInt(ContainerContentsEntry::weight).sum();
     }
 
     @Test
