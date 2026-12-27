@@ -225,7 +225,8 @@ public final class BuilderRelayPreview {
             throws java.io.IOException {
         CompoundTag snapshot = BuilderRelayDownload.decodeAndFold(build);
         HolderGetter<Block> blocks = level.registryAccess().lookupOrThrow(Registries.BLOCK);
-        return CarriageSnapshotTemplate.toTemplate(snapshot, blocks);
+        return CarriageSnapshotTemplate.toTemplate(snapshot, blocks,
+                BuilderRelayKinds.decorRule(BuilderRelayKinds.kindOf(build.kind())));
     }
 
     /** Decode, fold, convert and measure — everything the install path does before it writes. */

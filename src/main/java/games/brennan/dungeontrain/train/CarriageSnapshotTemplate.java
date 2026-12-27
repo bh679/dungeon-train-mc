@@ -41,7 +41,8 @@ import java.util.Map;
  * restored room carried every empty cell of its volume, about four times the data.</p>
  *
  * <p><b>What a local save would keep comes across; nothing else does.</b> A v2 blob's {@code ents}
- * list becomes the template's {@code entities}, filtered through {@link TemplateDecor#carries} —
+ * list becomes the template's {@code entities}, filtered through {@link TemplateDecor#carries} under the
+ * {@link TemplateDecor.Rule} the build's kind saves by (a dimensional room keeps its boats) —
  * the same rule {@code TemplateDecor.keepOnlyDecor} applies as a template is written. Dropping them entirely would produce a template
  * unlike anything a save writes: a picture the author hung, and saved, and uploaded, absent on the
  * way back. Keeping the rest would be the same mistake in the other direction, because a local save
@@ -82,6 +83,11 @@ public final class CarriageSnapshotTemplate {
      * cell means one lost block, and refusing the download over it would lose the other thousands.</p>
      */
     public static CompoundTag toTemplateTag(CompoundTag snapshot) {
+        return toTemplateTag(snapshot, TemplateDecor.Rule.CARRIAGE);
+    }
+
+    /** {@link #toTemplateTag} under an explicit {@link TemplateDecor.Rule}: ROOM for a dimensional room. */
+    public static CompoundTag toTemplateTag(CompoundTag snapshot, TemplateDecor.Rule rule) {
         int l = snapshot.getInt("l");
         int h = snapshot.getInt("h");
         int w = snapshot.getInt("w");
@@ -122,7 +128,7 @@ public final class CarriageSnapshotTemplate {
         out.put("blocks", blocks);
         // Empty rather than omitted when the blob carries no entities, so the tag is shaped exactly
         // like one vanilla saves.
-        out.put("entities", entities(snapshot));
+        out.put("entities", entities(snapshot, rule));
         return out;
     }
 
@@ -136,7 +142,7 @@ public final class CarriageSnapshotTemplate {
      * whoever next stamps the template. Anything that is not decor is skipped too, so the list
      * matches what a local save writes.</p>
      */
-    private static ListTag entities(CompoundTag snapshot) {
+    private static ListTag entities(CompoundTag snapshot, TemplateDecor.Rule rule) {
         ListTag out = new ListTag();
         ListTag ents = snapshot.getList("ents", Tag.TAG_COMPOUND);
         for (int i = 0; i < ents.size(); i++) {
@@ -144,10 +150,8 @@ public final class CarriageSnapshotTemplate {
             if (!ent.contains("n", Tag.TAG_COMPOUND)) continue;
             CompoundTag nbt = ent.getCompound("n");
             if (!nbt.contains("id", Tag.TAG_STRING)) continue;
-            // What a local save would have kept — see the class javadoc. A mob here is not a build's
-            // decoration, it is a mob somebody left standing in the plot, and no stamp path puts one
-            // back.
-            if (!TemplateDecor.carries(nbt)) continue;
+            // What a local save would have kept — see the class javadoc.
+            if (!TemplateDecor.carries(nbt, rule)) continue;
             ListTag p = ent.getList("p", Tag.TAG_DOUBLE);
             if (p.size() != 3) continue;
             double x = p.getDouble(0), y = p.getDouble(1), z = p.getDouble(2);
@@ -174,13 +178,19 @@ public final class CarriageSnapshotTemplate {
 
     /** As {@link #toTemplateTag}, loaded into a live {@link StructureTemplate}. */
     public static StructureTemplate toTemplate(CompoundTag snapshot, HolderGetter<Block> blocks) {
+        return toTemplate(snapshot, blocks, TemplateDecor.Rule.CARRIAGE);
+    }
+
+    /** {@link #toTemplate} under an explicit {@link TemplateDecor.Rule}. */
+    public static StructureTemplate toTemplate(CompoundTag snapshot, HolderGetter<Block> blocks,
+                                               TemplateDecor.Rule rule) {
         StructureTemplate template = new StructureTemplate();
-        template.load(blocks, toTemplateTag(snapshot));
+        template.load(blocks, toTemplateTag(snapshot, rule));
         return template;
     }
 
     /**
-     * Reshape template NBT back into a snapshot tag — the exact inverse of {@link #toTemplateTag}.
+     * Reshape template NBT back into a snapshot tag — the inverse of {@link #toTemplateTag} for blocks.
      *
      * <p>This is the seam that lets a build go <em>back up</em> without being placed in a world.
      * {@link CarriageBlockSnapshot#captureLevel} reads a live volume, which is right after a save and
@@ -189,10 +199,10 @@ public final class CarriageSnapshotTemplate {
      * {@code s} came from is written straight back, and a block entry's {@code nbt} is the {@code b}
      * it was.</p>
      *
-     * <p>Emitted at {@code v:2} with no {@code ents} key, which is byte-for-byte the shape
-     * {@code captureLevel} produces, so a re-upload is indistinguishable on the wire from the upload
-     * the save would have made. Entities are not invented from the template's {@code entities} list:
-     * every local template is written with {@code withEntities = false}, so there is nothing there.</p>
+     * <p>Emitted at {@code v:2} with no {@code ents} key: blocks only, whatever the template's
+     * {@code entities} list holds. Shipped templates are recognised by the hash of exactly this output
+     * ({@code BundledFingerprints}) and tribute rooms start from it, so it must not grow. A restore,
+     * which does send a build's entities, adds them with {@link TemplateEntityUpload}.</p>
      *
      * <p>Forgiving cell by cell, exactly as {@link #toTemplateTag} is, and for the same reason: one
      * unreadable block entry costs one block, and refusing over it would lose the build.</p>
@@ -281,12 +291,25 @@ public final class CarriageSnapshotTemplate {
      * re-upload the same coverage a first upload had. A build's signs and books must not reach the
      * relay unscreened just because they took the other road up.</p>
      *
+     * <p>The blob's {@code ents} are read too, straight from their NBT: a mob's name and the book it
+     * carries need no registries. {@code registries} may therefore be null, as it is at the title screen;
+     * the entities' text still goes out, the block entities' cannot.</p>
+     *
      * <p>Best-effort per cell, like every other scan on this path: a block entity that will not load
      * contributes nothing rather than failing the upload.</p>
      */
     public static String textOf(CompoundTag snapshot, HolderLookup.Provider registries) {
-        HolderGetter<Block> blocks = registries.lookupOrThrow(Registries.BLOCK);
         StringBuilder text = new StringBuilder();
+        if (registries != null) appendBlockText(snapshot, registries, text);
+        ListTag ents = snapshot.getList("ents", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ents.size(); i++) {
+            CarriageTextScan.appendEntityTag(ents.getCompound(i).getCompound("n"), text);
+        }
+        return text.toString();
+    }
+
+    private static void appendBlockText(CompoundTag snapshot, HolderLookup.Provider registries, StringBuilder text) {
+        HolderGetter<Block> blocks = registries.lookupOrThrow(Registries.BLOCK);
         ListTag cells = snapshot.getList("cells", Tag.TAG_COMPOUND);
         for (int i = 0; i < cells.size(); i++) {
             CompoundTag cell = cells.getCompound(i);
@@ -299,7 +322,6 @@ public final class CarriageSnapshotTemplate {
                 // One unreadable block entity is one unscanned sign, not a lost build.
             }
         }
-        return text.toString();
     }
 
     /**

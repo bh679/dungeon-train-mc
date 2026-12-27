@@ -352,26 +352,48 @@ public final class CarriageEntitySnapshot {
         if (!entity.saveAsPassenger(nbt)) return null;
         // Position and motion are re-derived at spawn: a stale world Pos would drop the entity where this
         // world's train happened to be, and a minutes-old velocity makes it lurch on arrival.
-        nbt.remove("Pos");
-        nbt.remove("Motion");
-        stripIds(nbt);
-        stripPlayerMobWorldData(nbt);
-        if (nbt.toString().length() > MAX_ENTITY_TAG_BYTES) {
+        clean(nbt);
+        if (tooLarge(nbt)) {
             LOGGER.debug("[DungeonTrain] shared-carriage entity {} too large to capture — skipping.", typeId(entity));
             return null;
         }
 
+        return entry(typeId(entity), offset, entity.getYRot(), entity.getBbWidth(), entity.getBbHeight(),
+                entity.getCustomName() == null ? null : entity.getCustomName().getString(), nbt);
+    }
+
+    /** {@code saved}, a copy, without what {@link #encodeEntity} never sends. */
+    static CompoundTag cleaned(CompoundTag saved) {
+        CompoundTag nbt = saved.copy();
+        clean(nbt);
+        return nbt;
+    }
+
+    private static void clean(CompoundTag nbt) {
+        nbt.remove("Pos");
+        nbt.remove("Motion");
+        stripIds(nbt);
+        stripPlayerMobWorldData(nbt);
+    }
+
+    static boolean tooLarge(CompoundTag nbt) {
+        return nbt.toString().length() > MAX_ENTITY_TAG_BYTES;
+    }
+
+    /** The blob entry {@link #encodeEntity} describes, from its parts. {@code name} may be null or empty. */
+    static CompoundTag entry(String typeId, double[] offset, float yaw, float width, float height,
+                             String name, CompoundTag nbt) {
         CompoundTag entry = new CompoundTag();
-        entry.putString("id", typeId(entity));
+        entry.putString("id", typeId);
         ListTag pos = new ListTag();
         for (double v : offset) pos.add(DoubleTag.valueOf(v));
         entry.put("p", pos);
-        entry.putFloat("y", entity.getYRot());
+        entry.putFloat("y", yaw);
         ListTag bb = new ListTag();
-        bb.add(FloatTag.valueOf(entity.getBbWidth()));
-        bb.add(FloatTag.valueOf(entity.getBbHeight()));
+        bb.add(FloatTag.valueOf(width));
+        bb.add(FloatTag.valueOf(height));
         entry.put("bb", bb);
-        if (entity.getCustomName() != null) entry.putString("dn", entity.getCustomName().getString());
+        if (name != null && !name.isEmpty()) entry.putString("dn", name);
         entry.put("n", nbt);
         return entry;
     }

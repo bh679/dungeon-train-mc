@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.builder.relay;
 
 import games.brennan.dungeontrain.builder.BuilderMode;
 import games.brennan.dungeontrain.builder.BuilderPhotoPaths;
+import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.editor.PlotCategory;
 import games.brennan.dungeontrain.track.variant.TrackKind;
 
@@ -59,6 +60,11 @@ public final class BuilderRelayKinds {
             case BUILDING -> BUILDING;
             case LOST_CITY -> LOST_CITY;
         };
+    }
+
+    /** Which entities a saved build of this kind holds: only a dimensional room keeps boats. */
+    public static TemplateDecor.Rule decorRule(BuilderPhotoPaths.Kind kind) {
+        return kind == BuilderPhotoPaths.Kind.PORTAL_ROOM ? TemplateDecor.Rule.ROOM : TemplateDecor.Rule.CARRIAGE;
     }
 
     /**

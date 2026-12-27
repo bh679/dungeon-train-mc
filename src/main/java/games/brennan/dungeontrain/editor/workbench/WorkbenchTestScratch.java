@@ -255,7 +255,7 @@ public final class WorkbenchTestScratch {
         StructureTemplate template;
         try {
             template = CarriageSnapshotTemplate.toTemplate(blocks.get(),
-                level.registryAccess().lookupOrThrow(Registries.BLOCK));
+                level.registryAccess().lookupOrThrow(Registries.BLOCK), BuilderRelayKinds.decorRule(kind));
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Workbench test: '{}' would not convert: {}", stagedId, t.toString());
             return Result.fail("chat.dungeontrain.workbench.failed", t.toString());

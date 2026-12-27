@@ -130,7 +130,7 @@ public final class WorkbenchCommit {
         StructureTemplate template;
         try {
             HolderGetter<Block> lookup = level.registryAccess().lookupOrThrow(Registries.BLOCK);
-            template = CarriageSnapshotTemplate.toTemplate(blocks.get(), lookup);
+            template = CarriageSnapshotTemplate.toTemplate(blocks.get(), lookup, BuilderRelayKinds.decorRule(kind));
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Workbench commit: '{}' would not convert: {}", staged.stagedId(), t.toString());
             return BuilderRelayDownload.Result.of(BuilderRelayDownload.Outcome.FAILED);
