@@ -1285,8 +1285,21 @@ public final class TrainCarriageAppender {
     private static void fireAllPendingEntitySpawns(ServerLevel level, TrainTransformProvider provider,
                                                    ManagedShip ship) {
         firePendingRelayEntitySpawns(level, provider, ship); // leased builds' own entities, same settle point
-        firePendingWholeDecorSpawns(level, provider);   // whole rooms'/groups' own decor, likewise
+        // whole rooms'/groups' own decor, likewise
+        PendingWholeDecorSpawn[] whole = firePendingWholeDecorSpawns(level, provider);
         PendingContentsEntitySpawn[] pending = provider.takePendingContentsEntitySpawns();
+        fireContentsSpawns(level, provider, pending);
+        // After every room's own mobs, so it sees which rooms really came out without a hostile.
+        ExtraHostileSpawner.spawnForGroup(level, provider, ship, pending, whole);
+
+        // Fires once per group at the same settle point (the pending array has
+        // already been atomically taken, so this can't double-spawn). Gated by
+        // a 1-in-N config roll inside the spawner.
+        if (pending != null) PlayerMobGroupSpawner.maybeSpawnForGroup(level, provider, pending);
+    }
+
+    private static void fireContentsSpawns(ServerLevel level, TrainTransformProvider provider,
+                                           PendingContentsEntitySpawn[] pending) {
         if (pending == null) return;
         int fired = 0;
         for (PendingContentsEntitySpawn p : pending) {
@@ -1305,11 +1318,6 @@ public final class TrainCarriageAppender {
         }
         LOGGER.info("[DungeonTrain] Placement tracker: fired deferred contents-entity spawn for group anchorPIdx={} ({} of {} slots had pending entities)",
             provider.getPIdx(), fired, pending.length);
-
-        // Fires once per group at the same settle point (the pending array has
-        // already been atomically taken, so this can't double-spawn). Gated by
-        // a 1-in-N config roll inside the spawner.
-        PlayerMobGroupSpawner.maybeSpawnForGroup(level, provider, pending);
     }
 
     /**
@@ -1361,10 +1369,12 @@ public final class TrainCarriageAppender {
      * <p>A whole slot whose template carries no entities still gets a record; the spawn simply places
      * nothing. Failures are logged and skipped, exactly as the relay pass does: the blocks are already
      * down, and a room missing an armor stand beats a group that never finishes spawning.</p>
+     *
+     * @return the records it took, or {@code null} if there were none
      */
-    private static void firePendingWholeDecorSpawns(ServerLevel level, TrainTransformProvider provider) {
+    private static PendingWholeDecorSpawn[] firePendingWholeDecorSpawns(ServerLevel level, TrainTransformProvider provider) {
         PendingWholeDecorSpawn[] pending = provider.takePendingWholeDecorSpawns();
-        if (pending == null) return;
+        if (pending == null) return null;
         int slots = 0;
         for (PendingWholeDecorSpawn p : pending) {
             if (p == null) continue;
@@ -1381,6 +1391,7 @@ public final class TrainCarriageAppender {
             LOGGER.info("[DungeonTrain] Placement tracker: fired whole-decor spawn for {} slot(s) in group anchorPIdx={}",
                 slots, provider.getPIdx());
         }
+        return pending;
     }
 
     /**
