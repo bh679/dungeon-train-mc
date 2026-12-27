@@ -8,6 +8,7 @@ import games.brennan.dungeontrain.player.ServerLiveStatus;
 import games.brennan.dungeontrain.train.SharedCarriageLookup;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import games.brennan.dungeontrain.trader.WanderingTraderStock;
+import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +26,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -83,17 +85,30 @@ public final class LiveEyeContainerEvents {
 
     /**
      * A pending Live Eye landing on the ground is decided before anyone sees it. One a PlayerMob or Echo
-     * drops, pending or real (an Echo carries its fallen player's own), lands as a TV for a player who
-     * already holds a Live Eye ({@link LiveEyeLootResolver#mobDropBlocked}).
+     * spills while alive, pending or real (an Echo carries its fallen player's own), lands as a TV for a
+     * player who already holds a Live Eye ({@link LiveEyeLootResolver#mobDropBlocked}).
      */
     @SubscribeEvent
     public static void onItemSpawn(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (!(event.getEntity() instanceof ItemEntity item)) return;
+        if (event.getEntity() instanceof ItemEntity item) land(level, item, PlayerMobDrops.inProgress());
+    }
+
+    /**
+     * A PlayerMob's or Echo's death loot, settled the same way. Death loot is collected first and only
+     * joins the level after this event, so {@link PlayerMobDrops} is no longer set when it lands.
+     */
+    @SubscribeEvent
+    public static void onMobDrops(LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof PlayerMobEntity mob) || !(mob.level() instanceof ServerLevel level)) return;
+        for (ItemEntity drop : event.getDrops()) land(level, drop, true);
+    }
+
+    /** Decide {@code item} for the nearest player. {@code mobDrop}: a PlayerMob or Echo is the one dropping it. */
+    private static void land(ServerLevel level, ItemEntity item, boolean mobDrop) {
         ItemStack stack = item.getItem();
         boolean pending = LiveHeadpiecePendingTag.isPending(stack);
-        boolean mobDrop = PlayerMobDrops.inProgress() && (pending || LiveEyeHoldings.count(stack) > 0);
-        if (!pending && !mobDrop) return;
+        if (!pending && !(mobDrop && LiveEyeHoldings.count(stack) > 0)) return;
         // A spill aboard the train starts out in its carriage's plot, far from every player.
         Vec3 at = Sable.HELPER.projectOutOfSubLevel(level, item.position());
         if (!(level.getNearestPlayer(at.x, at.y, at.z, -1, false) instanceof ServerPlayer player)) return;
