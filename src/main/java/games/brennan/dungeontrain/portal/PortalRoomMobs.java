@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.VariantState;
 import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.train.CarriageContentsPlacer;
+import games.brennan.dungeontrain.train.CarriagePets;
 import games.brennan.dungeontrain.train.TrainMembership;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -14,11 +15,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The mobs a portal room's variant sidecar asks for — spawning them, and taking them away again.
@@ -66,6 +69,9 @@ public final class PortalRoomMobs {
      */
     private static final String NBT_TILE_X = "DungeonTrainPortalTileX";
     private static final String NBT_TILE_Z = "DungeonTrainPortalTileZ";
+
+    /** On a pet the room's template placed, owner and all: it belongs to the room, not to that player. */
+    private static final String NBT_ROOMS_PET = "DungeonTrainPortalRoomsPet";
 
     /** How far past its structure a room's own mob is still looked for: a vex flies through the walls. */
     private static final double STRAY_REACH = 32.0;
@@ -155,11 +161,13 @@ public final class PortalRoomMobs {
      * <p>Pictures are exempt on purpose: they are inert, they do not path, and a room's decoration
      * disappearing at the far edge of the window is a visible hole in somebody's build.</p>
      *
-     * @param liveCount authored mobs this pair already holds — {@link #liveCount}'s answer
+     * @param liveCount  authored mobs this pair already holds — {@link #liveCount}'s answer
+     * @param petsBefore {@link #petsIn} from just before a template was laid, so an owned pet that is not
+     *                   among them is the template's; null when what was laid is a room as a player left it
      * @return how many were marked
      */
     public static int markDecor(ServerLevel level, BlockPos origin, Vec3i size, int pairKey,
-                                PortalRoomTiling.Tile tile, int liveCount) {
+                                PortalRoomTiling.Tile tile, int liveCount, @Nullable Set<UUID> petsBefore) {
         AABB box = new AABB(
             origin.getX(), origin.getY(), origin.getZ(),
             origin.getX() + size.getX(), origin.getY() + size.getY(), origin.getZ() + size.getZ());
@@ -177,6 +185,9 @@ public final class PortalRoomMobs {
                 live++;
             }
             mark(entity.getPersistentData(), pairKey, tile);
+            if (petsBefore != null && CarriagePets.ownerOf(entity) != null && !petsBefore.contains(entity.getUUID())) {
+                entity.getPersistentData().putBoolean(NBT_ROOMS_PET, true);
+            }
             marked++;
         }
         if (refused > 0) {
@@ -208,6 +219,9 @@ public final class PortalRoomMobs {
      * level offers; membership is then decided on the entity's own position, so a sweep takes only
      * what is really in the volume that is going.</p>
      *
+     * <p><b>No pet is lost.</b> One the copy was saved with goes, and comes back with the copy. Any other
+     * goes to its owner ({@link #leaving}).</p>
+     *
      * <p><b>Players are never swept</b>, nor is anything in a stack a player is part of — the horse
      * they are riding, the boat they are in. A copy is only retired once nobody is within the tiling
      * window of it ({@code PortalRoomTiler#tick}), so this should never fire under anyone's feet;
@@ -215,11 +229,18 @@ public final class PortalRoomMobs {
      *
      * @param what a short name for the retiring volume, for the log — the caller knows whether it is
      *             a room copy or a corridor
+     * @param saved ids of the entities the volume was saved with, empty when it was not
      * @return how many were removed
      */
-    public static int sweepVolume(ServerLevel level, BoundingBox box, int pairKey, String what) {
+    public static int sweepVolume(ServerLevel level, BoundingBox box, int pairKey, String what, Set<UUID> saved) {
+        List<Entity> standing = level.getEntities((Entity) null, AABB.of(box),
+            e -> inside(box, e.getX(), e.getY(), e.getZ()));
+        for (Entity entity : standing) {
+            if (leavingOf(entity, saved) == Leaving.HOME) CarriagePets.sendHomeOrHold(level, entity, "a retiring " + what);
+        }
+        // Asked again: a pet that has left its boat is no longer a reason to keep the boat.
         List<Entity> doomed = level.getEntities((Entity) null, AABB.of(box),
-            entity -> sweepable(entity, box));
+            e -> inside(box, e.getX(), e.getY(), e.getZ()) && leavingOf(e, saved) == Leaving.SWEPT);
         for (Entity entity : doomed) {
             entity.discard();
         }
@@ -292,7 +313,7 @@ public final class PortalRoomMobs {
      */
     static boolean goesWithPlayer(Entity entity) {
         return hasPlayer(entity)
-            || games.brennan.dungeontrain.train.CarriagePets.isStandingPet(entity)
+            || CarriagePets.isStandingPet(entity) && !isRoomsOwnPet(entity)
             || games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents.isConverted(entity);
     }
 
@@ -300,11 +321,66 @@ public final class PortalRoomMobs {
         return entity.getRootVehicle().getSelfAndPassengers().anyMatch(part -> part instanceof Player);
     }
 
-    /** True when a retiring volume should take {@code entity} with it. */
-    private static boolean sweepable(Entity entity, BoundingBox box) {
-        if (games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(entity)) return false; // it teleports to its owner
-        if (hasPlayer(entity)) return false;
-        return inside(box, entity.getX(), entity.getY(), entity.getZ());
+    /** What becomes of something standing in a volume that retires. */
+    enum Leaving {
+        /** Left alone: it is with a player, or finds its own way to one. */
+        SPARED,
+        /** Sent to its owner, or kept for them. */
+        HOME,
+        /** Taken with the volume. */
+        SWEPT
+    }
+
+    /**
+     * {@link Leaving}, on plain facts.
+     *
+     * @param follower a minion or a converted mob
+     * @param pet      owned by a player, and not placed by the room itself
+     * @param saved    the save holds it, so it comes back with the copy
+     */
+    static Leaving leaving(boolean withPlayer, boolean follower, boolean pet, boolean saved) {
+        if (withPlayer || follower) return Leaving.SPARED;
+        return pet && !saved ? Leaving.HOME : Leaving.SWEPT;
+    }
+
+    private static Leaving leavingOf(Entity entity, Set<UUID> saved) {
+        return leaving(hasPlayer(entity),
+            games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(entity)
+                || games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents.isConverted(entity),
+            CarriagePets.ownerOf(entity) != null && !isRoomsOwnPet(entity),
+            saved.contains(entity.getRootVehicle().getUUID())); // a rider is saved inside what it rides
+    }
+
+    private static boolean isRoomsOwnPet(Entity entity) {
+        return entity.getPersistentData().getBoolean(NBT_ROOMS_PET);
+    }
+
+    /** The owned pets standing in a room box, for {@link #markDecor}. */
+    static Set<UUID> petsIn(ServerLevel level, BlockPos origin, Vec3i size) {
+        return level.getEntities((Entity) null, AABB.encapsulatingFullBlocks(origin, origin.offset(size)),
+                e -> CarriagePets.ownerOf(e) != null)
+            .stream().map(Entity::getUUID).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    /**
+     * Send home the pets in a volume that is about to be saved and erased, and that no save can hold: the
+     * ones not sitting. Before the save, because a boat with one aboard is not saved either.
+     */
+    public static void sendStandingPetsHome(ServerLevel level, BoundingBox box, String what) {
+        sendPetsHome(level, box, what, pet -> !CarriagePets.isSitting(pet));
+    }
+
+    /** Send home every pet still standing in a volume whose saved entities have already been taken out. */
+    public static void sendPetsHome(ServerLevel level, BoundingBox box, String what) {
+        sendPetsHome(level, box, what, pet -> true);
+    }
+
+    private static void sendPetsHome(ServerLevel level, BoundingBox box, String what, Predicate<Entity> which) {
+        for (Entity pet : level.getEntities((Entity) null, AABB.of(box),
+                e -> e.isAlive() && inside(box, e.getX(), e.getY(), e.getZ()) && !TrainMembership.isOnTrain(e)
+                    && leavingOf(e, Set.of()) == Leaving.HOME && which.test(e))) {
+            CarriagePets.sendHomeOrHold(level, pet, what);
+        }
     }
 
     /**

@@ -65,6 +65,36 @@ class PortalRoomMobsTest {
     }
 
     @Test
+    @DisplayName("A pet the copy was not saved with goes to its owner, whether it sits or stands")
+    void unsavedPetsGoHome() {
+        assertEquals(PortalRoomMobs.Leaving.HOME, PortalRoomMobs.leaving(false, false, true, false));
+    }
+
+    @Test
+    @DisplayName("A pet saved with the copy goes with it, or there would be two when it comes back")
+    void savedPetsGoWithTheCopy() {
+        assertEquals(PortalRoomMobs.Leaving.SWEPT, PortalRoomMobs.leaving(false, false, true, true));
+    }
+
+    @Test
+    @DisplayName("Minions, converted mobs and whatever a player rides are left alone, saved or not")
+    void followersAndMountsAreSpared() {
+        for (boolean pet : new boolean[]{false, true}) {
+            for (boolean saved : new boolean[]{false, true}) {
+                assertEquals(PortalRoomMobs.Leaving.SPARED, PortalRoomMobs.leaving(true, false, pet, saved));
+                assertEquals(PortalRoomMobs.Leaving.SPARED, PortalRoomMobs.leaving(false, true, pet, saved));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("A mob nobody owns still goes with its copy")
+    void wildMobsAreSwept() {
+        assertEquals(PortalRoomMobs.Leaving.SWEPT, PortalRoomMobs.leaving(false, false, false, false));
+        assertEquals(PortalRoomMobs.Leaving.SWEPT, PortalRoomMobs.leaving(false, false, false, true));
+    }
+
+    @Test
     @DisplayName("A relocation reaps every copy's mobs, and only this pair's")
     void relocationReapsThePairNotTheTile() {
         // reapPair's rule, at the tag level: the pair mark alone, whatever copy placed the mob. A

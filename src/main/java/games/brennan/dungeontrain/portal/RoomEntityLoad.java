@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.portal;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.mixin.EntitySectionManagerInvoker;
 import games.brennan.dungeontrain.mixin.ServerLevelEntityManagerAccessor;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
@@ -32,10 +34,13 @@ final class RoomEntityLoad {
         EntitySectionManagerInvoker manager =
             (EntitySectionManagerInvoker) ((ServerLevelEntityManagerAccessor) level).dungeontrain$entityManager();
         long started = System.nanoTime();
-        level.getServer().managedBlock(() -> {
+        // As a task of the server's own: outside one it stops running queued work once the tick has used
+        // up its time, and the entities being waited for arrive as queued work.
+        MinecraftServer server = level.getServer();
+        server.doRunTask(new TickTask(server.getTickCount(), () -> server.managedBlock(() -> {
             manager.dungeontrain$processPendingLoads();
             return allIn(level, chunks) || System.nanoTime() - started > MAX_WAIT_NANOS;
-        });
+        })));
         String took = PortalRoomMemory.ms(System.nanoTime() - started);
         if (allIn(level, chunks)) {
             LOGGER.info("[DungeonTrain] Waited {} ms for the entities of {}", took, what);
