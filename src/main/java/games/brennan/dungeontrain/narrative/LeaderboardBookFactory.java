@@ -20,10 +20,16 @@ import java.util.UUID;
  * whatever a five-figure score left over, so the great majority arrive intact rather than cut to
  * eleven characters.</p>
  *
- * <p>{@value #PAGES} pages of {@value #LINES_PER_PAGE} lines. Page one spends two of its lines on a
- * heading and one on the blank beneath it, so it carries ranks 1–{@value #FIRST_PAGE_ROWS} and the
- * rest carry {@value #ROWS_PER_PAGE} each — {@value #MAX_ROWS} in all when the board is deep enough
- * to fill them. A shorter board simply ends early rather than padding out blank pages.</p>
+ * <p>{@value #PAGES} pages. Page one opens with the heading and a blank line, so it carries ranks
+ * 1–{@value #FIRST_PAGE_ROWS} and the rest carry {@value #ROWS_PER_PAGE} each —
+ * {@value #MAX_ROWS} in all when the board is deep enough to fill them. A shorter board simply ends
+ * early rather than padding out blank pages.</p>
+ *
+ * <p>The heading wraps on the READER's client, in their language, and the server laying the book out
+ * cannot know how far. So page one keeps room for the longest heading any language has
+ * ({@value #HEADING_LINES} lines, or {@value #RETIRED_HEADING_LINES} with an era's name in it): a
+ * line too many pushes the last score off the page and leaves its name behind.
+ * {@code LeaderboardHeadingFitTest} holds every translation to those limits.</p>
  *
  * <h2>Localisation</h2>
  * <p>Pages are {@link Component}s so the heading and the closing line resolve on the reader's own
@@ -37,19 +43,31 @@ public final class LeaderboardBookFactory {
     /** Pages per book. */
     public static final int PAGES = 8;
 
-    /** Lines a written-book page fits at default font size. */
+    /** Lines the book screen draws on a page; anything past them is not shown at all. */
+    static final int VISIBLE_LINES = 14;
+
+    /** Lines a page of nothing but ranks is planned for, one short of {@link #VISIBLE_LINES}. */
     static final int LINES_PER_PAGE = 13;
+
+    /** The most lines a current board's heading may wrap to, in any language. */
+    static final int HEADING_LINES = 5;
+
+    /** The same for a retired board's heading, which also names its era. */
+    static final int RETIRED_HEADING_LINES = 7;
 
     /** Lines one ranked entry occupies: the name, then the score under it. */
     public static final int LINES_PER_ENTRY = 2;
 
-    /** Page one gives two lines to the heading and one to the blank beneath it. */
-    public static final int FIRST_PAGE_ROWS = (LINES_PER_PAGE - 3) / LINES_PER_ENTRY;
+    /** Ranks on page one: what fits under the longest heading and the blank beneath it. */
+    public static final int FIRST_PAGE_ROWS = (VISIBLE_LINES - HEADING_LINES - 1) / LINES_PER_ENTRY;
+
+    /** Ranks on page one of a retired board's book, whose heading runs longer. */
+    static final int RETIRED_FIRST_PAGE_ROWS = (VISIBLE_LINES - RETIRED_HEADING_LINES - 1) / LINES_PER_ENTRY;
 
     /** Ranks every page after the first carries. The odd leftover line stays blank. */
     public static final int ROWS_PER_PAGE = LINES_PER_PAGE / LINES_PER_ENTRY;
 
-    /** Ranks a full book holds. */
+    /** Ranks a full book holds. A retired board's holds one fewer. */
     public static final int MAX_ROWS = FIRST_PAGE_ROWS + (PAGES - 1) * ROWS_PER_PAGE;
 
     /** Credited author. Nobody wrote this; something counted it. */
@@ -179,9 +197,10 @@ public final class LeaderboardBookFactory {
         }
 
         List<Component> pages = new ArrayList<>();
+        int firstPageRows = retired ? RETIRED_FIRST_PAGE_ROWS : FIRST_PAGE_ROWS;
         int at = 0;
         for (int page = 0; page < PAGES && at < rows.size(); page++) {
-            int room = (page == 0 ? FIRST_PAGE_ROWS : ROWS_PER_PAGE) * LINES_PER_ENTRY;
+            int room = (page == 0 ? firstPageRows : ROWS_PER_PAGE) * LINES_PER_ENTRY;
             int end = Math.min(rows.size(), at + room);
             Component body = Component.literal(String.join("\n", rows.subList(at, end)));
             pages.add(page == 0 ? heading(category, era).append("\n\n").append(body) : body);
