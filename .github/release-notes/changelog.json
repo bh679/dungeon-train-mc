@@ -53948,6 +53948,201 @@
       "released": true,
       "released_in": "v0.2886.0",
       "released_at": "2026-12-26T15:43:09Z"
+    },
+    {
+      "id": "new-vault-reward-and-key-limit",
+      "version": "0.2888.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "New vault reward",
+      "summary": "The rarest vault can now hand out something new, and gives at most two of its own keys each time you open it.",
+      "highlights": [],
+      "pr": 3814,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2889.0",
+      "released_at": "2026-12-26T19:08:50Z"
+    },
+    {
+      "id": "tribute-tv-owner-run-only",
+      "version": "0.2889.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Tribute room TV fix",
+      "summary": "The TV in another player's tribute room now shows only their run.",
+      "highlights": [],
+      "pr": 3815,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2889.0",
+      "released_at": "2026-12-26T19:08:50Z"
+    },
+    {
+      "id": "chest-search-visible-slots",
+      "version": "0.2896.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "ui"
+      ],
+      "title": "Chest search tidy-up",
+      "summary": "Searching a chest or shulker box now only marks the slots you can see, so nothing is drawn beside the chest for backpack slots you haven't unlocked or have closed.",
+      "highlights": [],
+      "pr": 3825,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "echo-tweak",
+      "version": "0.2894.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Echo tweak",
+      "summary": "A small behind the scenes tweak to echoes.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "live-chat-flags-follow-message",
+      "version": "0.2898.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "ui"
+      ],
+      "title": "Live chat flags follow your message",
+      "summary": "When your Live chat message is translated, an arrow after it points to the flags of the languages it went out in. Hover a flag to read that translation. The website's Live chat does the same.",
+      "highlights": [],
+      "pr": 3826,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "live-eye-tv-take-over",
+      "version": "0.2895.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "TVs invite you to go live",
+      "summary": "When nobody is live, TVs now show a Live Eye and invite you to take over.",
+      "highlights": [],
+      "pr": 3830,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "mailbox-bell-in-carriage",
+      "version": "0.2891.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Mailbox bell",
+      "summary": "When mail arrives, your mailbox now rings its own bell once you step into its carriage. Listen for it, and follow the sound to your letters.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "no-early-enemy-rooms",
+      "version": "0.2897.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train",
+        "mobs"
+      ],
+      "title": "Enemy rooms start when the enemies do",
+      "summary": "The first carriages of a run now hold other rooms. Enemy rooms join in once slimes can spawn.",
+      "highlights": [],
+      "pr": 3828,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "one-note-per-life",
+      "version": "0.2893.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "books",
+        "balance"
+      ],
+      "title": "One Love or Death Note per life",
+      "summary": "You can now write only one Love Note or Death Note per life, so choose who gets it. Any others you sign that life just burn.",
+      "highlights": [],
+      "pr": 3819,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "respects-leaderboards",
+      "version": "0.2892.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books"
+      ],
+      "title": "Leaderboards for paying respects",
+      "summary": "Two new leaderboard books: Most Respected ranks whose death was given the most flowers in the Live chat, and Most Respects Paid ranks who has planted the most for others. Each comes for a single life and for all your lives.",
+      "highlights": [
+        "Flowers you already planted count towards All Lives",
+        "Flowers from people watching the stream count for the player who died"
+      ],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "steady-stream-upload",
+      "version": "0.2899.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Steady stream upload",
+      "summary": "Live Eye streams that go to Kick now upload at a steady rate, even when the picture is still, because Kick asks for this. It uses more upload while the picture is still, and you can turn it off.",
+      "highlights": [
+        "Turn it off with Steady stream upload in Dungeon Train's options, on the Stream or Performance tab",
+        "Changes take effect from your next stream"
+      ],
+      "pr": 3831,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2899.0",
+      "released_at": "2026-12-27T04:45:57Z"
     }
   ]
 }

@@ -205,6 +205,8 @@ public final class LiveFeedSource implements IVideoSource {
         LiveFeedSource d = delegate();
         Frame f = d.frame(videoAnimationTick, partialTick, paused, true);
         if (f.kind() == Kind.NO_FFMPEG) FfmpegHint.shown(tv.getBlockPos());
+        // Only over a screen that is fully on: the picture itself is still a growing dot until then.
+        OfflinePrompt.note(OfflinePrompt.showsOver(f) && switchAnim.getValue(partialTick) >= 1f);
         return d.screenConsumer(f, buffer, pixelEffectRes, videoAnimationTick, switchAnim, staticAnim);
     }
 
@@ -218,6 +220,7 @@ public final class LiveFeedSource implements IVideoSource {
         LiveFeedSource d = delegate();
         Frame f = d.frame(videoAnimationTick, partialTick, paused);
         if (f.kind() == Kind.NO_FFMPEG) FfmpegHint.shown(null);
+        OfflinePrompt.note(OfflinePrompt.showsOver(f));
         return d.screenConsumer(f, buffer, pixelEffectRes, videoAnimationTick, switchAnim, staticAnim);
     }
 
