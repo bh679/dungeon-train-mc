@@ -8,6 +8,8 @@ import games.brennan.dungeontrain.client.ClientOptionsTab;
 import games.brennan.dungeontrain.client.ClientLanguage;
 import games.brennan.dungeontrain.cheat.ApprovedModList;
 import games.brennan.dungeontrain.client.live.audio.AudioMirror;
+import games.brennan.dungeontrain.client.live.cinematic.CinematicPovInset;
+import games.brennan.dungeontrain.client.live.cinematic.CinematicStreamPass;
 import games.brennan.dungeontrain.client.live.audio.LiveAudioPump;
 import games.brennan.dungeontrain.client.live.audio.LiveMic;
 import games.brennan.dungeontrain.client.live.audio.MicCapture;
@@ -252,6 +254,11 @@ public final class LiveStreamController {
     public String streamToken() {
         Claim c = claim;
         return state == State.STREAMING && c != null ? c.token() : null;
+    }
+
+    /** The worn Live Eye's id: the same across a reconnect, new for another eye. Empty before the first stream. */
+    public String eyeId() {
+        return eyeId;
     }
 
     // ---- server packets -----------------------------------------------------------------------
@@ -1100,6 +1107,9 @@ public final class LiveStreamController {
         grabber = null;
         claim = null;
         dir = null;
+        // An outside shot ends with the stream; its corner picture's texture goes back now.
+        CinematicStreamPass.disarm();
+        CinematicPovInset.close();
 
         List<LiveTeardown.Step> steps = new ArrayList<>();
         // Sound first: ffmpeg finishes only once every input has ended.
@@ -1229,8 +1239,50 @@ public final class LiveStreamController {
             && !LinkCodeGuard.onHud();
     }
 
+    /**
+     * The picture is going out and is the player's to frame: streaming, the Live Eye on their head,
+     * and not the death screens. Outside shots ({@code cinematic.CinematicShotDirector}) run only then.
+     */
+    public boolean broadcastingLive() {
+        return state == State.STREAMING && grabber != null && !postMortem.active() && headpieceWorn();
+    }
+
+    /** Stream width over height, for framing an outside shot; 0 when not streaming. */
+    public float streamAspect() {
+        return grabber == null ? 0f : (float) grabber.width() / grabber.height();
+    }
+
+    /** An outside shot's frames go out through the stream's own grabber, on the stream's own clock. */
+    private final CinematicStreamPass.Sink outsideSink = new CinematicStreamPass.Sink() {
+        @Override
+        public boolean due() {
+            if (!broadcastingLive()) return false;
+            long period = 1_000_000_000L / Math.max(1, LiveFeedClientConfig.captureFps());
+            return System.nanoTime() - lastGrabNs >= period * 9 / 10;
+        }
+
+        @Override
+        public void grab(com.mojang.blaze3d.pipeline.RenderTarget main) {
+            if (grabber == null) return;
+            lastGrabNs = System.nanoTime();
+            grabber.grabOutside(main);
+        }
+    };
+
+    public CinematicStreamPass.Sink outsideSink() {
+        return outsideSink;
+    }
+
     private void grabFrame() {
         if (state != State.STREAMING || grabber == null) return;
+        // An outside shot owns the picture: its frames are read in CinematicStreamPass, and the
+        // player's own view must not slip in between them.
+        if (CinematicStreamPass.armed() && broadcastingLive()) {
+            // High: this is the point the stream would have read the player's view, so it is the
+            // picture viewers may see of it. Kept small for the corner of the next outside frame.
+            CinematicPovInset.capture(Minecraft.getInstance().getMainRenderTarget(), grabber.width(), grabber.height());
+            return;
+        }
         long now = System.nanoTime();
         long period = 1_000_000_000L / Math.max(1, LiveFeedClientConfig.captureFps());
         if (now - lastGrabNs < period * 9 / 10) return;

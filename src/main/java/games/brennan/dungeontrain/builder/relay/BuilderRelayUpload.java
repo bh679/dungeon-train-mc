@@ -208,9 +208,13 @@ public final class BuilderRelayUpload {
     }
 
     /**
-     * First upload of this template: create the profile entry and remember what came back.
+     * First upload of this template from this world: save onto the player's own earlier upload of it
+     * if there is one, else create the profile entry and remember what came back.
      *
-     * <p>Preceded by a check that there is room. A profile at the relay's cap does not reject the
+     * <p>The earlier upload matters because an editor world is new every launch, so a world with no
+     * record of a build is the normal case and not evidence that it was never uploaded.</p>
+     *
+     * <p>Creating is preceded by a check that there is room. A profile at the relay's cap does not reject the
      * next upload — it accepts it and deletes the author's oldest build to make room, silently. This
      * is the one path that adds a row, so it is the one place that can catch that before it happens
      * and let the player choose what goes instead. A save that stops here is still saved locally;
@@ -221,22 +225,68 @@ public final class BuilderRelayUpload {
         SharedCarriageClient.listMineWithCap(player.getUUID().toString(), player.getUUID().toString(),
                         RelayTarget.dev())
                 .thenAccept(mine -> onServer(level, () -> {
-                    // A failed listing is not evidence of a full profile. Upload rather than block —
-                    // the relay is the authority, and refusing a save because a check could not be
-                    // made would be the worse failure.
-                    if (mine != null && BuilderProfileCap.isFull(BuilderProfileCap.used(mine.builds()), mine.cap())) {
-                        tell(player, "gui.dungeontrain.builder.profile.full", ChatFormatting.YELLOW,
-                                mine.cap());
-                        settle(player, written, false, 0);
-                        releaseSubmit(level, key);
+                    SharedCarriageClient.ProfileBuild earlier = mine == null || !RelayOwnerProof.canProve(player)
+                            ? null : BuilderRelayBuilds.newestFiledUnder(mine.builds(), key);
+                    if (earlier != null) {
+                        saveOntoEarlier(player, level, key, earlier.id(), mine, blocks, text, extras, written, stageId);
                         return;
                     }
-                    submitNewNow(player, level, key, blocks, text, extras, written, stageId);
+                    submitIfRoom(player, level, key, mine, blocks, text, extras, written, stageId);
                 }))
                 .exceptionally(t -> {
                     releaseSubmit(level, key);
                     return failed(player, level, written, t);
                 });
+    }
+
+    /**
+     * Save onto a row the player uploaded from another world: recover its owner secret, remember it
+     * here, and write as the owner. Without the secret (an offline account, a row since deleted) the
+     * save is uploaded as a new build, as it would be with no earlier row.
+     */
+    private static void saveOntoEarlier(ServerPlayer player, ServerLevel level, String key, int earlierId,
+                                        SharedCarriageClient.Mine mine, String blocks, String text,
+                                        Extras extras, BuilderSave.Written written, String stageId) {
+        BuilderRelayUpload.<Void>adopt(player, earlierId, verdict -> {
+                    LOGGER.info("[DungeonTrain] Builder relay upload: '{}' is already build {}, but its key was not"
+                            + " recovered ({}); uploading as new.", written.id(), earlierId, verdict);
+                    onServer(level, () ->
+                            submitIfRoom(player, level, key, mine, blocks, text, extras, written, stageId));
+                    return null;
+                }, (adoptedKey, adopted, kind) -> {
+                    LOGGER.info("[DungeonTrain] Builder relay upload: '{}' saves onto earlier build {}.",
+                            written.id(), earlierId);
+                    onServer(level, () -> {
+                        DungeonTrainWorldData live = DungeonTrainWorldData.get(level);
+                        live.builderRelayBuilds().put(key, adopted);
+                        live.markBuilderRelayBuildsDirty();
+                        // Released only once this write is answered, so a save that waited lands after it.
+                        ownerSave(player, level, key, adopted, blocks, text, extras, written)
+                                .whenComplete((done, t) -> releaseSubmit(level, key));
+                    });
+                    return CompletableFuture.completedFuture(null);
+                })
+                .exceptionally(t -> {
+                    releaseSubmit(level, key);
+                    return failed(player, level, written, t);
+                });
+    }
+
+    /** Create a new row, if the profile has room for one. Server thread; {@code mine} may be null. */
+    private static void submitIfRoom(ServerPlayer player, ServerLevel level, String key,
+                                     SharedCarriageClient.Mine mine, String blocks, String text,
+                                     Extras extras, BuilderSave.Written written, String stageId) {
+        // A failed listing is not evidence of a full profile. Upload rather than block —
+        // the relay is the authority, and refusing a save because a check could not be
+        // made would be the worse failure.
+        if (mine != null && BuilderProfileCap.isFull(BuilderProfileCap.used(mine.builds()), mine.cap())) {
+            tell(player, "gui.dungeontrain.builder.profile.full", ChatFormatting.YELLOW,
+                    mine.cap());
+            settle(player, written, false, 0);
+            releaseSubmit(level, key);
+            return;
+        }
+        submitNewNow(player, level, key, blocks, text, extras, written, stageId);
     }
 
     /** The upload itself, once there is known to be room for it. */
@@ -326,11 +376,13 @@ public final class BuilderRelayUpload {
      * has one owner, and the {@code secret} the relay issued at submit is that ownership.</p>
      *
      * <p>Nobody is displaced: the relay writes the blob and leaves the rider's lease alone.</p>
+     *
+     * @return completes once the relay has answered this write
      */
-    private static void ownerSave(ServerPlayer player, ServerLevel level, String key,
-                                  BuilderRelayBuilds.Entry entry, String blocks, String text,
-                                  Extras extras, BuilderSave.Written written) {
-        SharedCarriageClient.ownerSave(entry.relayId(), entry.secret(), blocks, text, 0, extras.sidecars(), extras.lootPrefabs())
+    private static CompletableFuture<Void> ownerSave(ServerPlayer player, ServerLevel level, String key,
+                                                     BuilderRelayBuilds.Entry entry, String blocks, String text,
+                                                     Extras extras, BuilderSave.Written written) {
+        return SharedCarriageClient.ownerSave(entry.relayId(), entry.secret(), blocks, text, 0, extras.sidecars(), extras.lootPrefabs())
                 .thenAccept(status -> onServer(level, () -> {
                     if (status == SharedCarriageClient.CallStatus.OK) {
                         tell(player, "gui.dungeontrain.builder.profile.saved", ChatFormatting.GRAY, written.id());

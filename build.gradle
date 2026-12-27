@@ -331,6 +331,18 @@ neoForge {
             if (project.hasProperty('modReportExtra')) {
                 systemProperty 'dungeontrain.modReport.extra', project.property('modReportExtra').toString()
             }
+            // Distant Horizons performance setting seams (client/dhperf/DhPerformanceController), dev builds
+            // only: -PdhPerfForceWeak counts this machine as weak; -PdhPerfForceFps=20 and
+            // -PdhPerfForceTickMs=60 stand in for the measured numbers; -PdhPerfWindowSeconds=8 shortens
+            // the 30 s window. Distant Horizons itself loads only from run/mods.
+            if (project.hasProperty('dhPerfForceWeak')) {
+                systemProperty 'dungeontrain.dhperf.forceWeak', 'true'
+            }
+            ['dhPerfForceFps': 'forceFps', 'dhPerfForceTickMs': 'forceTickMs', 'dhPerfWindowSeconds': 'windowSeconds'].each { flag, name ->
+                if (project.hasProperty(flag)) {
+                    systemProperty "dungeontrain.dhperf.${name}", project.property(flag).toString()
+                }
+            }
             def permissions = project.findProperty('permissions')
             if (permissions != null) {
                 systemProperty 'dungeontrain.permissions', permissions.toString()
@@ -408,6 +420,19 @@ neoForge {
             // one pack be measured per shell command instead of by hand. See client/ShaderSweep and
             // docs/shaders/compat-matrix.md. Property rather than env var for the same daemon-
             // environment reason as relayBaseUrl above.
+            // Outside shots on the stream, end to end: ./gradlew runClient -PquickWorld="<save>"
+            // -PrelayBaseUrl=http://127.0.0.1:<port>/dev -PcinematicProbe rides the train, starts a real
+            // stream against scripts/live/stub-relay.py and walks every case, logging each step
+            // (client/live/cinematic/CinematicProbe). Dev builds only.
+            if (project.hasProperty('cinematicProbe')) {
+                // -PcinematicProbe=variety: only wide shots, one at each of several distances.
+                systemProperty 'dungeontrain.cinematicProbe', (project.property('cinematicProbe').toString() ?: 'true')
+            }
+            // With -PcinematicProbe: -PcinematicPretendWeak makes the first-boot hardware check find a weak
+            // computer, and the probe only pictures the settings row that leaves behind.
+            if (project.hasProperty('cinematicPretendWeak')) {
+                systemProperty 'dungeontrain.cinematicPretendWeak', 'true'
+            }
             if (project.hasProperty('shaderSweep')) {
                 systemProperty 'dungeontrain.shader_sweep', project.property('shaderSweep').toString()
             }

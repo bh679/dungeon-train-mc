@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.live;
 
+import games.brennan.dungeontrain.client.live.cinematic.CinematicPovInset;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -78,6 +79,20 @@ public final class LiveFrameGrabber implements AutoCloseable {
 
     /** Render thread: hand the newest finished read to the encoder, then start reading this frame. */
     public void grab(RenderTarget main) {
+        grab(main, false);
+    }
+
+    /**
+     * Render thread: read an outside shot ({@code cinematic.CinematicStreamPass}). The main target
+     * holds the world from the outside camera and nothing else, so the viewers' name tag is drawn
+     * and the popups are not copied back: the rectangles on record are last frame's, on a picture
+     * that is no longer there. In High mode the player's own view goes in the corner.
+     */
+    public void grabOutside(RenderTarget main) {
+        grab(main, true);
+    }
+
+    private void grab(RenderTarget main, boolean outside) {
         if (closed || main == null) return;
         long startNs = System.nanoTime();
         try {
@@ -88,7 +103,10 @@ public final class LiveFrameGrabber implements AutoCloseable {
             int[] crop = LiveAspect.cropRect(main.width, main.height, width, height);
             GL30C.glBlitFramebuffer(crop[0], crop[1], crop[2], crop[3], 0, 0, width, height,
                 GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_LINEAR);
-            if (broadcast) {
+            if (broadcast && outside) {
+                StreamNameTag.drawInto(target);
+                CinematicPovInset.drawInto(target); // High: the player's own view in the corner
+            } else if (broadcast) {
                 StreamNameTag.drawInto(target); // viewers' copy only — the main target is untouched
                 StreamTypingBar.drawInto(target); // likewise: the streamer never sees it
                 LiveToastRects.copyOver(main, target, crop); // popups back over the name tag
