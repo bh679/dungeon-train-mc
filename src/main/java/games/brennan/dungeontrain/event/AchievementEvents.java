@@ -1314,17 +1314,22 @@ public final class AchievementEvents {
         if (!StartAgainAdvancement.isSelfRevokeEverything(event.getParseResults().getReader().getString())) return;
         // Not a player who earned the burrito: vanilla revoke as usual.
         if (!StartAgainAdvancement.holdsBankedCapstone(player)) return;
-        // Any reset by one who did, the first or a later one: their perk points stay.
-        KeptAdvancements.beforeReset(player);
+        // A Free Play run changes nothing that is saved: the reset is this world's only, so the kept
+        // list, the burrito clock, the attempt number and the photo set (all profile-wide) stay as they are.
+        boolean worldOnly = RunIntegrity.isCheated(player);
+        // Any saved reset by one who did, the first or a later one: their perk points stay.
+        if (!worldOnly) KeptAdvancements.beforeReset(player);
         boolean earning = StartAgainAdvancement.armIfEligible(player);
         // Clear the tabs that count towards the burrito, not everything (see StartAgainAdvancement#wipe).
         event.setCanceled(true);
         // The burrito starts again, so its play-time clock does too. First: its attempt number is what
         // tells every other world of this profile, or this one after a crash, that its tree is out of date.
-        BurritoClock.reset(player);
-        int cleared = StartAgainAdvancement.wipe(player, !earning);
-        AdvancementProfiles.markCurrentAttempt(player);
-        PhotoAdvancementEvents.startNewSet(player);
+        if (!worldOnly) BurritoClock.reset(player);
+        int cleared = StartAgainAdvancement.wipe(player, !earning, worldOnly);
+        if (!worldOnly) {
+            AdvancementProfiles.markCurrentAttempt(player);
+            PhotoAdvancementEvents.startNewSet(player);
+        }
         if (!earning) StartAgainAdvancement.refreshCommandTree(player);
         event.getParseResults().getContext().getSource().sendSuccess(() -> Component.translatable(
                 "commands.advancement.revoke.many.to.one.success", cleared, player.getDisplayName()), true);
@@ -1383,8 +1388,11 @@ public final class AchievementEvents {
             // when the profile it stands on was seen earned here: progress absorbed from a world's
             // own advancement file, or read from an unsealed profile, is replayed but not vouched
             // for, and a forged file must not end as a Discord post or a relay first.
-            boolean record = !CompletionistAdvancement.isDerivedGrant(id)
-                    || CompletionistAdvancement.isVerifiedEarn(player);
+            // "It's Not That Simple" stands on the burrito its reset just cleared, so it is judged on
+            // what the profile held before the wipe (StartAgainAdvancement.Arm).
+            boolean unverifiedReset = StartAgainAdvancement.isUnverifiedEarn(id);
+            boolean record = !unverifiedReset && (!CompletionistAdvancement.isDerivedGrant(id)
+                    || CompletionistAdvancement.isVerifiedEarn(player));
             if (record) {
                 // The three milestone earns go to the public passenger log and ping Brennan —
                 // genuine earns only (this block), clean runs only (the reporter checks).
@@ -1401,7 +1409,8 @@ public final class AchievementEvents {
                 FirstEverAdvancements.onEarn(player, advancement, burrito, challengeTicks);
             } else {
                 // Not lost either: the relay keeps it for review, and hears that this profile needs a look.
-                FirstEverAdvancements.onUnverifiedEarn(player, advancement, CompletionistAdvancement.heldOnTrust(player));
+                FirstEverAdvancements.onUnverifiedEarn(player, advancement, unverifiedReset
+                        ? StartAgainAdvancement.onTrustAtReset() : CompletionistAdvancement.heldOnTrust(player));
             }
             // Re-evaluate the "Everything Burrito" capstone (every non-editor
             // advancement earned). Skip its own earn: the award inside

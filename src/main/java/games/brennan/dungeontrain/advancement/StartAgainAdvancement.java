@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -81,8 +82,24 @@ public final class StartAgainAdvancement {
     public static final ResourceLocation ID =
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dungeon_train/start_again");
 
+    /**
+     * What the profile looked like when a reset was armed, before the wipe struck it: could the burrito
+     * it stands on be vouched for ({@link CompletionistAdvancement#isVerifiedEarn}), and how many ids
+     * were held on trust. The reward is derived from that burrito, so it makes a record only if the
+     * burrito would have.
+     */
+    record Arm(boolean verified, int onTrust) {
+        /** Does this reset's reward make a record (Discord milestone, first-ever claim)? */
+        boolean makesRecord() {
+            return verified;
+        }
+    }
+
     /** Players whose in-flight command is a capstone-clearing revoke; drained on the next tick. */
-    private static final Set<UUID> ARMED = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Arm> ARMED = new ConcurrentHashMap<>();
+
+    /** The arm whose reward is being awarded right now ({@link #checkArmed}); server thread only. */
+    private static Arm awarding = null;
 
     private StartAgainAdvancement() {}
 
@@ -120,7 +137,9 @@ public final class StartAgainAdvancement {
                        banked.contains(CompletionistAdvancement.ID))) {
             return false;
         }
-        ARMED.add(player.getUUID());
+        // Read now: the wipe that follows strikes the very ids this judges.
+        ARMED.put(player.getUUID(), new Arm(CompletionistAdvancement.isVerifiedEarn(player),
+            CompletionistAdvancement.heldOnTrust(player)));
         return true;
     }
 
@@ -131,18 +150,24 @@ public final class StartAgainAdvancement {
      * the cross-world profile at once rather than at logout, so a crash can't bring them back. The tab
      * copies then follow their originals, so a cleared tab locks again.
      *
+     * <p>In a Free Play run the reset is this world's only ({@code worldOnly}): the tree is cleared and
+     * the saved profile is left exactly as it was, since nothing a Free Play run does may change it.</p>
+     *
      * @param keepSelf a later reset: this advancement was banked by an earlier one and stays earned
+     * @param worldOnly a Free Play run: clear this world's tree, never the saved profile
      * @return how many advancements lost at least one criterion
      */
-    public static int wipe(ServerPlayer player, boolean keepSelf) {
+    public static int wipe(ServerPlayer player, boolean keepSelf, boolean worldOnly) {
         MinecraftServer server = player.getServer();
         if (server == null) return 0;
         List<AdvancementHolder> targets = resetSet(server.getAdvancements()).stream()
             .filter(holder -> !(keepSelf && ID.equals(holder.id()))).toList();
-        int cleared = AdvancementProfiles.clearAndStrike(player, targets);
+        int cleared = worldOnly
+            ? AdvancementProfiles.clearWorldOnly(player, targets)
+            : AdvancementProfiles.clearAndStrike(player, targets);
         TabGateways.sync(player);
-        LOGGER.info("[DungeonTrain] Start-again wipe for {}: cleared {} advancement(s), kept the rest",
-            player.getName().getString(), cleared);
+        LOGGER.info("[DungeonTrain] Start-again wipe for {}: cleared {} advancement(s), kept the rest{}",
+            player.getName().getString(), cleared, worldOnly ? " (Free Play: this world only, profile untouched)" : "");
         return cleared;
     }
 
@@ -252,7 +277,8 @@ public final class StartAgainAdvancement {
      */
     public static void checkArmed(ServerPlayer player) {
         if (ARMED.isEmpty()) return;
-        if (!ARMED.remove(player.getUUID())) return;
+        Arm arm = ARMED.remove(player.getUUID());
+        if (arm == null) return;
         MinecraftServer server = player.getServer();
         if (server == null) return;
         ServerAdvancementManager mgr = server.getAdvancements();
@@ -265,10 +291,20 @@ public final class StartAgainAdvancement {
         // unbanked one left over from a /advancement grant is precisely what shouldArm ignores.
 
         boolean granted = false;
-        for (String key : self.value().criteria().keySet()) {
-            if (player.getAdvancements().award(self, key)) granted = true;
+        // The earn event fires inside award(): it asks isUnverifiedEarn whether to make a record.
+        awarding = arm;
+        try {
+            for (String key : self.value().criteria().keySet()) {
+                if (player.getAdvancements().award(self, key)) granted = true;
+            }
+        } finally {
+            awarding = null;
         }
         if (!granted) return;
+        if (!arm.makesRecord()) {
+            LOGGER.warn("[DungeonTrain] {}'s reset stood on a burrito that could not be vouched for "
+                + "({} advancement(s) on trust); the reward makes no record.", player.getName().getString(), arm.onTrust());
+        }
         // Bank it here rather than leaving it to the earn-event's persistence gate, which cannot
         // tell this apart from a laundered /advancement grant — but apply that gate's own answer,
         // so a Free Play run gets the toast and nothing more. See the class javadoc.
@@ -280,6 +316,20 @@ public final class StartAgainAdvancement {
         GlobalAchievementStore.append(player.getUUID(), AdvancementProfiles.currentKey(player), ID);
         LOGGER.info("[DungeonTrain] Granted start-again advancement (It's Not That Simple) to {} (banked)",
             player.getName().getString());
+    }
+
+    /**
+     * Is {@code id} this advancement, being awarded right now for a reset whose burrito could not be
+     * vouched for? Then the earn makes no record, as the burrito itself would not have. Asked by the
+     * earn event, which fires while {@link #checkArmed} awards.
+     */
+    public static boolean isUnverifiedEarn(ResourceLocation id) {
+        return ID.equals(id) && awarding != null && !awarding.makesRecord();
+    }
+
+    /** How many ids the profile held on trust when the reset being awarded was armed; 0 outside an award. */
+    public static int onTrustAtReset() {
+        return awarding == null ? 0 : awarding.onTrust();
     }
 
     /**

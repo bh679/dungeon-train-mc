@@ -617,6 +617,19 @@ public final class ModDataAttachments {
         );
 
     /**
+     * Advancements a Free Play reset cleared on this world's tree ({@code StartAgainAdvancement#wipe},
+     * world only). The saved profile still holds them, so the login replay leaves them cleared here and
+     * the logout clean-up leaves them in the profile ({@code AdvancementProfiles#keptOffThisWorld}).
+     */
+    public static final Supplier<AttachmentType<java.util.List<net.minecraft.resources.ResourceLocation>>> FREE_PLAY_RESET_ADVANCEMENTS =
+        TYPES.register("free_play_reset_advancements",
+            () -> AttachmentType.<java.util.List<net.minecraft.resources.ResourceLocation>>builder(() -> java.util.List.of())
+                .serialize(net.minecraft.resources.ResourceLocation.CODEC.listOf())
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
      * Which attempt of its profile this world's advancement tree belongs to ({@code BurritoClock#attempt}).
      * Lower than the profile's means the profile was reset since, here or in another world. 1 when absent:
      * a world from before resets were tracked holds first-attempt progress.

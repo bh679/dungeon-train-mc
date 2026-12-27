@@ -241,6 +241,44 @@ public final class AdvancementProfiles {
         return cleared;
     }
 
+    /**
+     * A Free Play reset: revoke {@code targets} on this world's tree only. The saved profile keeps every
+     * one of them, so each cleared id is remembered on the player in this world: the login replay leaves
+     * it cleared here and the logout clean-up leaves it in the profile.
+     *
+     * @return how many advancements lost at least one criterion
+     */
+    static int clearWorldOnly(ServerPlayer player, List<AdvancementHolder> targets) {
+        List<ResourceLocation> held = new ArrayList<>();
+        for (AdvancementHolder holder : targets) {
+            if (player.getAdvancements().getOrStartProgress(holder).hasProgress()) held.add(holder.id());
+        }
+        int cleared = revokeQuietly(player, targets);
+        List<ResourceLocation> before = worldReset(player);
+        List<ResourceLocation> after = withWorldReset(before, held);
+        if (after != before) player.setData(ModDataAttachments.FREE_PLAY_RESET_ADVANCEMENTS.get(), after);
+        return cleared;
+    }
+
+    /** What a Free Play reset cleared on this world's tree ({@link #clearWorldOnly}). */
+    static List<ResourceLocation> worldReset(ServerPlayer player) {
+        return player.getData(ModDataAttachments.FREE_PLAY_RESET_ADVANCEMENTS.get());
+    }
+
+    /** {@code noted} plus {@code cleared}, each id once; {@code noted} itself when nothing is new. Pure. */
+    static List<ResourceLocation> withWorldReset(List<ResourceLocation> noted, List<ResourceLocation> cleared) {
+        Set<ResourceLocation> next = new LinkedHashSet<>(noted);
+        if (!next.addAll(cleared)) return noted;
+        return List.copyOf(next);
+    }
+
+    /** {@code banked} without what a Free Play reset cleared here: what the replay may put back. Pure; a new set. */
+    static Set<ResourceLocation> withoutWorldReset(Set<ResourceLocation> banked, List<ResourceLocation> worldReset) {
+        Set<ResourceLocation> out = new LinkedHashSet<>(banked);
+        worldReset.forEach(out::remove);
+        return out;
+    }
+
     /** Revoke {@code targets} on the live tree without the criteria store hearing each one. */
     private static int revokeQuietly(ServerPlayer player, List<AdvancementHolder> targets) {
         boolean wasClearing = clearing;
@@ -308,8 +346,10 @@ public final class AdvancementProfiles {
      * way — see {@link #swap}.</p>
      */
     public static void replay(ServerPlayer player, String profileKey) {
-        Set<ResourceLocation> granted = new LinkedHashSet<>(GlobalAchievementStore.read(player.getUUID(), profileKey));
-        granted.addAll(GlobalAchievementStore.read(player.getUUID(), GlobalAchievementStore.SHARED));
+        Set<ResourceLocation> banked = new LinkedHashSet<>(GlobalAchievementStore.read(player.getUUID(), profileKey));
+        banked.addAll(GlobalAchievementStore.read(player.getUUID(), GlobalAchievementStore.SHARED));
+        // What a Free Play reset cleared in this world stays cleared here; the profile still holds it.
+        Set<ResourceLocation> granted = withoutWorldReset(banked, worldReset(player));
         if (granted.isEmpty()) return;
         MinecraftServer server = player.getServer();
         if (server == null) return;
@@ -357,10 +397,12 @@ public final class AdvancementProfiles {
 
     private static int reconcile(ServerPlayer player, ServerAdvancementManager mgr, String partitionKey) {
         UUID uuid = player.getUUID();
+        List<ResourceLocation> worldReset = worldReset(player);
         int removed = 0;
         for (ResourceLocation id : GlobalAchievementStore.read(uuid, partitionKey)) {
             AdvancementHolder holder = mgr.get(id);
             if (holder == null) continue; // removed mod/datapack — leave it (may return)
+            if (worldReset.contains(id)) continue; // cleared here by a Free Play reset: the profile keeps it
             if (player.getAdvancements().getOrStartProgress(holder).isDone()) continue;
             if (GlobalAchievementStore.remove(uuid, partitionKey, id)) removed++;
         }
@@ -456,6 +498,7 @@ public final class AdvancementProfiles {
         if (server == null) return;
         ServerAdvancementManager mgr = server.getAdvancements();
         UUID uuid = player.getUUID();
+        List<ResourceLocation> worldReset = worldReset(player);
         int[] replayed = {0};
         List<Runnable> finished = new ArrayList<>();
         silently(server, () -> {
@@ -463,6 +506,7 @@ public final class AdvancementProfiles {
                 for (Map.Entry<ResourceLocation, Set<String>> entry : GlobalCriteriaProgress.read(uuid, partition).entrySet()) {
                     AdvancementHolder holder = mgr.get(entry.getKey());
                     if (holder == null) continue; // removed mod/datapack: keep it, it may come back
+                    if (worldReset.contains(entry.getKey())) continue; // cleared here by a Free Play reset
                     for (String criterion : entry.getValue()) {
                         // A criterion the advancement no longer has is ignored by award().
                         if (player.getAdvancements().award(holder, criterion)) replayed[0]++;
