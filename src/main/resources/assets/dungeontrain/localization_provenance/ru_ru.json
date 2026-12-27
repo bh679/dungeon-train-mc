@@ -276,6 +276,8 @@
       "gui.dungeontrain.live.mic_hint",
       "gui.dungeontrain.live.mic_tip_on",
       "gui.dungeontrain.live.mic_tip_on_ptt",
+      "gui.dungeontrain.live.pause_offer.countdown",
+      "gui.dungeontrain.live.pause_offer.on_offer",
       "chat.dungeontrain.live.takeover.offer",
       "chat.dungeontrain.live.takeover.offer.removed",
       "chat.dungeontrain.live.takeover.button",
