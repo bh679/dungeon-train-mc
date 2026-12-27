@@ -322,6 +322,10 @@
     {
       "id": "theexit",
       "weight": 3
+    },
+    {
+      "id": "cozyroom",
+      "weight": 4
     }
   ]
 }

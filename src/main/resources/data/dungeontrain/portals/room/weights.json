@@ -225,6 +225,14 @@
       "name": "PouncingHen"
     }
   },
+  "cozyroom": {
+    "weight": 1,
+    "mode": "bedrock/exact/off/off/off/none/sealed/-2/0/2/0",
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    }
+  },
   "crma": 2,
   "cubes": {
     "weight": 1,
