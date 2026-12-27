@@ -1,0 +1,18 @@
+{
+  "id": "repairs-leaderboard",
+  "version": "0.2935.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "books"
+  ],
+  "title": "Most Repairs to the Train leaderboard",
+  "summary": "A new leaderboard book ranks the players whose reports have led to the most repairs. Thank you to everyone who sends them!",
+  "highlights": [],
+  "pr": 3864,
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
