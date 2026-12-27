@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.tools;
 
 import games.brennan.dungeontrain.builder.BuilderPhotoPaths;
 import games.brennan.dungeontrain.builder.relay.BuilderTemplateSource;
+import games.brennan.dungeontrain.building.BuildingUpload;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.train.CarriageSnapshotTemplate;
 import net.minecraft.nbt.CompoundTag;
@@ -110,7 +111,8 @@ public final class BundledFingerprints {
                 for (Path file : files.filter(f -> f.getFileName().toString().endsWith(".nbt")).sorted().toList()) {
                     String name = file.getFileName().toString();
                     name = name.substring(0, name.length() - ".nbt".length());
-                    out.add(new Fingerprint(hashOf(file), slug.kind().id(), slug.subKind(), name,
+                    String hash = slug.kind() == BuilderPhotoPaths.Kind.BUILDING ? hashOfBuilding(file) : hashOf(file);
+                    out.add(new Fingerprint(hash, slug.kind().id(), slug.subKind(), name,
                             root.relativize(file).toString()));
                 }
             }
@@ -120,12 +122,23 @@ public final class BundledFingerprints {
 
     /** The relay's hash of the blob this template would upload as. */
     public static String hashOf(Path nbt) throws IOException {
-        CompoundTag template;
+        return hashOf(CarriageSnapshotTemplate.fromTemplateTag(read(nbt)));
+    }
+
+    /** {@link #hashOf(Path)} for a building, whose upload carries its entities too ({@link BuildingUpload}). */
+    public static String hashOfBuilding(Path nbt) throws IOException {
+        return hashOf(BuildingUpload.of(read(nbt)).snapshot());
+    }
+
+    /** The relay's hash of an upload. */
+    public static String hashOf(CompoundTag snapshot) throws IOException {
+        return sha256Hex(CarriageBlockSnapshot.encode(snapshot));
+    }
+
+    public static CompoundTag read(Path nbt) throws IOException {
         try (InputStream in = Files.newInputStream(nbt)) {
-            template = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+            return NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
         }
-        String blocks = CarriageBlockSnapshot.encode(CarriageSnapshotTemplate.fromTemplateTag(template));
-        return sha256Hex(blocks);
     }
 
     static String sha256Hex(String s) {

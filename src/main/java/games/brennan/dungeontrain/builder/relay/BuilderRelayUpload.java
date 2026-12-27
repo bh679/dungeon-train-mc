@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.builder.relay;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.builder.BuilderSave;
+import games.brennan.dungeontrain.building.BuildingUpload;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.discord.BuildSubmitReporter;
 import games.brennan.dungeontrain.editor.TemplateLootPrefabs;
@@ -100,7 +101,7 @@ public final class BuilderRelayUpload {
      * that passes it: its file is not its plot — the save trims the empty margin and keeps the air
      * inside, which a world capture would undo — and the relay's hash of the upload has to be the
      * hash of that file, because that is what an accepted building is later recognised by
-     * ({@code BundledFingerprints.hashOf}).</p>
+     * ({@link BuildingUpload}).</p>
      */
     public static void afterSave(ServerPlayer player, ServerLevel level, BuilderSave.Written written,
                                  String stageId, CompoundTag template) {
@@ -117,9 +118,10 @@ public final class BuilderRelayUpload {
         int mobsLeftOut = 0;
         try {
             if (template != null) {
-                CompoundTag snapshot = CarriageSnapshotTemplate.fromTemplateTag(template);
-                blocks = CarriageBlockSnapshot.encode(snapshot);
-                text = CarriageSnapshotTemplate.textOf(snapshot);
+                BuildingUpload.Upload upload = BuildingUpload.of(template);
+                mobsLeftOut = upload.leftOut();
+                blocks = CarriageBlockSnapshot.encode(upload.snapshot());
+                text = CarriageSnapshotTemplate.textOf(upload.snapshot());
             } else {
                 CarriageBlockSnapshot.Captured captured = CarriageBlockSnapshot.captureLevel(
                         level, written.origin(), written.size(), level.registryAccess(),

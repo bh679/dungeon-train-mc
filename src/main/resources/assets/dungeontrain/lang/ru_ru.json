@@ -5546,6 +5546,7 @@
   "chat.dungeontrain.workbench.cleared": "Редактор: удалены все блоки постройки «%s» на Верстаке.",
   "chat.dungeontrain.workbench.removed": "Редактор: «%s» убрана с Верстака.",
   "chat.dungeontrain.workbench.saved": "Редактор: постройка «%s» на Верстаке сохранена.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Редактор: «%1$s» сохранена без части мобов (%2$s). Их нельзя загрузить.",
   "chat.dungeontrain.workbench.not_standing": "«%s» не стоит на Верстаке — сначала войдите на Верстак.",
   "chat.dungeontrain.workbench.failed": "Верстак: %s",
   "chat.dungeontrain.workbench.unknown": "На Верстаке нет постройки с именем «%s».",

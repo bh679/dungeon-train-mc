@@ -28,7 +28,7 @@ public final class WorkbenchTemplates {
 
         @Override
         public SaveResult save(ServerPlayer player, Template.Staged template) throws Exception {
-            boolean written = WorkbenchEditor.save(player.serverLevel().getServer().overworld(), template.stagedId());
+            boolean written = WorkbenchEditor.save(player, player.serverLevel().getServer().overworld(), template.stagedId());
             return written ? SaveResult.written() : SaveResult.skipped();
         }
 
