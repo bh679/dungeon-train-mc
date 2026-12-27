@@ -40,6 +40,11 @@
       "id": "gridpath",
       "weight": 1,
       "minLevel": 36
+    },
+    {
+      "id": "parkciv",
+      "weight": 2,
+      "minLevel": 30
     }
   ]
 }

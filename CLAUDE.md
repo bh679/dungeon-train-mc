@@ -121,21 +121,24 @@ Follow `~/.claude/playbooks/gates/gate-3-merge.md`, plus the Dungeon Train add-o
 ### Build & Run
 
 ```bash
-./gradlew build           # Compile and package the mod jar
+./gradlew build           # Compile and package the mod jar (from an agent shell: without the tests)
 ./gradlew runClient       # Launch dev Minecraft client with mod loaded
 ./gradlew runServer       # Launch dev dedicated server
-./gradlew test            # Run JUnit tests (if present)
+./gradlew test --tests '*SomeTest'  # A few test classes here; the whole suite runs on GitHub
 ./gradlew --stop          # Stop the gradle daemon if dev client hangs
 ./gradlew pullTradeValues # Refresh data/dungeontrain/trade_values.json from the relay (see below)
 scripts/ci/remote-test.sh ['*SomeTest' …]  # Run the tests of the pushed commit on GitHub (see below)
+scripts/ci/remote-jar.sh  # Fetch the jar GitHub built for this branch's pull request
 scripts/ci/run-local.sh   # Run the build.yml CI jobs locally before pushing (scripts/ci/README.md)
 python3 scripts/modpack/pull-approved-hashes.py  # Refresh src/main/whitelist/approved_hashes.json (see below)
 ```
 
 **Run tests on GitHub, not on this Mac:** commit, push, then `scripts/ci/remote-test.sh` (whole suite, or
-name the classes). Many sessions share the Mac, and a full local test run took up to 54 minutes there. A local
+name the classes). Many sessions share the Mac, and a full local test run took up to 54 minutes there. So from an
+agent shell `./gradlew test` stops, `./gradlew build` skips the tests and says so, and `--tests` runs up to 30
+classes (`gradle/local-test-guard.gradle`; `-PlocalTests` runs them anyway). A local
 `./gradlew build` or game may print `[queue] waiting…`: at most 3 agent builds and 4 worktrees with games run at
-once. It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
+once, and none start while the Mac's load is over 36 (10 minutes at most). It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
 with `-PkeepOpen`. Details: `scripts/ci/README.md`.
 
 **Bot launch:** an unattended client never stops at the internet-consent or update card
@@ -476,7 +479,7 @@ loads (Advancement Plaques needs Iceberg).
   Deptest Cases A (top-level present) and G (nested only) cover both layouts. Keep Trim is hybrid
   only because its Modrinth listing is still in review (it was fully external 0.863.0–0.908.0).
 - **Sable Mob Paths (`bh679/sablemobpaths-mc`):** jarJar'd into every DT jar, no listing, no modpack entry. It gives CurseForge players mob pathing across carriages, and villagers that work, sleep and raid on them, because Sable Pathfinder (All Rights Reserved) isn't listed there, and turns itself off when Sable Pathfinder is loaded. **It is clean-room: never open Sable Pathfinder's source or decompile its jar** (its `CLEANROOM.md`). Develop and test it with `-PnoSablePathfinder`. On a Sable bump, re-run its `scripts/verify-mixin-targets.sh`.
-- **Sable Mount Fix (`bh679/sable-mount-fix-mc`):** jarJar'd into every DT jar, no modpack entry (listings in review: CurseForge 1905192, Modrinth `tmx5FzJa`). Client part: lets players ride saddled mounts on the moving train. Server part: stops the server putting a mount back when the rider sees the train slightly behind, which left it behind in multiplayer. On a Sable bump, re-run its `scripts/verify-sable-targets.sh`, then ride a horse against a carriage's rear wall on a server with 100 ms of delay.
+- **Sable Mount Fix (`bh679/sable-mount-fix-mc`):** jarJar'd into every DT jar, no modpack entry (listings in review: CurseForge 1905192, Modrinth `tmx5FzJa`). Client part: lets players ride saddled mounts on the moving train. Also client: a boat or minecart nobody is steering stays on its spot on screen (it slid back and jumped forward every 3 seconds). Server part: stops the server putting a mount back when the rider sees the train slightly behind, which left it behind in multiplayer. On a Sable bump, re-run its `scripts/verify-sable-targets.sh`, then ride a horse against a carriage's rear wall on a server with 100 ms of delay, and park a boat on a carriage.
 - **Dungeon Totems (`bh679/dungeontotems-mc`):** a hybrid sibling: jarJar'd into every DT jar, and on CurseForge (1800270) also `dungeon-totems(required)` plus a `curseforge_only` modpack Include. Its Modrinth listing (`dungeontotems`) still awaits approval; when it lands, drop `curseforge_only` and add `dungeontotems(required)` to the Modrinth dependencies. `compat/DungeonTotemsBridge` lands a Void Totem save on the nearest front pad of the train. DT's loot carries `dungeontrain:random_totem` (weights in `data/dungeontrain/loot/random_totem.json`, `editor/RandomTotemTable`) wherever it had a vanilla Totem of Undying, except ominous vaults, which keep the vanilla one, and green vaults, which have both (`RandomTotemLootTest`). Evokers drop by the same weights (`compat/EvokerTotemLootModifier`, after Dungeon Totems' own modifier). No Void Totem anywhere before the first End band (`editor/VoidTotemGate`). Trade values follow the weights: the rarest is worth a quarter of a vanilla totem, heavier ones proportionally less (`TradeEverythingBridge#totemValue`). Audit: `modpack/audits/dungeontotems.md`.
 - **Sibling-mod floors:** AIN/AIS/PMOB/ECP/TE (+ hybrid KT/DB/SFF) each have TWO versions in `gradle.properties`.
   `<mod>_version` is what DT compiles/dev-runs against and the auto-release cascade bumps it every

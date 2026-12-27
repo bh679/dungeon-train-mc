@@ -7,9 +7,11 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.BugLogReporter;
 import games.brennan.dungeontrain.client.ChatClickActions;
 import games.brennan.dungeontrain.client.ClientLanguage;
+import games.brennan.dungeontrain.client.perf.help.PerfHelpClient;
 import games.brennan.dungeontrain.client.version.compare.Platform;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareState;
+import games.brennan.dungeontrain.perfhelp.PerfSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -112,7 +114,8 @@ public final class BugResponseChatNotifier {
         }
     }
 
-    private static boolean settled() {
+    /** Whether the modpack listings and changelog have arrived, or will not. */
+    static boolean settled() {
         return VersionCompareState.status(Platform.MODRINTH) != VersionCompareState.Status.LOADING
                 && VersionCompareState.status(Platform.CURSEFORGE) != VersionCompareState.Status.LOADING
                 && VersionCompareState.ledgerStatus() != VersionCompareState.Status.LOADING;
@@ -128,6 +131,7 @@ public final class BugResponseChatNotifier {
         if (p.crawlHint()) mc.player.displayClientMessage(CrawlReportHint.line(), false);
         later = m.later();
         laterInTicks = LATER_DELAY_TICKS;
+        if (p.issue() == BugIssue.LAG) PerfHelpClient.advised(PerfSource.LAG_REPORT_CHAT, r);
     }
 
     /** The comment typed into the open survey, or "" when it cannot be read. */

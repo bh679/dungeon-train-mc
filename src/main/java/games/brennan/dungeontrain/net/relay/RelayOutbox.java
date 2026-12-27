@@ -84,7 +84,7 @@ public final class RelayOutbox {
     private static final Set<String> BATCHABLE_PATHS = Set.of(
             "/telemetry/book-read", "/telemetry/run-summary", "/telemetry/death",
             "/telemetry/world-info", "/telemetry/death-equipment", "/telemetry/death-detail",
-            "/telemetry/death-inventory", "/telemetry/builder-time", "/telemetry/portal-stats");
+            "/telemetry/death-inventory", "/telemetry/builder-time", "/telemetry/portal-stats", "/telemetry/perf-help");
     /** Paths whose POST carries the player's proof when there is one ({@link RequestProof}), added as it is sent. */
     static final Set<String> PROOF_PATHS = Set.of(
             "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack", "/chest/change", "/telemetry/run-summary",

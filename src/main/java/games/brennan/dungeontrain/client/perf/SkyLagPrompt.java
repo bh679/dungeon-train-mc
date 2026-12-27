@@ -6,7 +6,10 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.chat.ChatClick;
 import games.brennan.dungeontrain.client.ChatClickActions;
 import games.brennan.dungeontrain.client.ChatClickTokens;
+import games.brennan.dungeontrain.client.perf.help.PerfHelpClient;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.perfhelp.PerfSource;
+import games.brennan.dungeontrain.perfhelp.PerfTip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -76,6 +79,7 @@ public final class SkyLagPrompt {
         offered = true;
         LOGGER.info("[DungeonTrain] The perk sky slowed the game: offering Faster sky");
         mc.gui.getChat().addMessage(offerLine());
+        PerfHelpClient.advised(PerfSource.FASTER_SKY, List.of(PerfTip.FASTER_SKY));
     }
 
     static Component offerLine() {
@@ -110,9 +114,11 @@ public final class SkyLagPrompt {
     /** Does what the button says, and returns the reply's key. */
     private static String answer(String step) {
         if (STEP_ON.equals(step)) {
+            PerfHelpClient.clicked(PerfTip.FASTER_SKY.id());
             ClientDisplayConfig.setFasterSky(true);
             return "turned_on";
         }
+        PerfHelpClient.declined(PerfSource.FASTER_SKY);
         ClientDisplayConfig.stopOfferingFasterSky();
         return "declined";
     }

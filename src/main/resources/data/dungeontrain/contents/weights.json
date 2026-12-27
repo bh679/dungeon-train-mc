@@ -213,6 +213,10 @@
     "weight": 0,
     "optIn": true
   },
+  "memorial": {
+    "weight": 0,
+    "optIn": true
+  },
   "mild_1": {
     "weight": 1,
     "name": "trap_chest",

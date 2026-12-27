@@ -91,7 +91,10 @@ public final class TributeRoomPedestals {
         pedestal.setItem(0, one.copy());
         TributeRoomLiveEdits.markItem(player, standing, pos, true);
         boolean kept = put(() -> MarketSave.now(player), () -> TributeRoomLiveEdits.saveCell(player, standing, pos));
-        if (kept) return true;
+        if (kept) {
+            games.brennan.dungeontrain.loot.VaultFindMoves.onRoomPedestal(player, one);
+            return true;
+        }
         pedestal.clearContent();
         TributeRoomLiveEdits.markItem(player, standing, pos, false);
         ItemStack held = player.getItemInHand(hand);

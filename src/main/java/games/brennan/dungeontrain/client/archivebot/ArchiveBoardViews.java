@@ -49,7 +49,7 @@ final class ArchiveBoardViews {
 
     /** As {@link #rowsPerPage(int)}, less the room a world firsts board keeps above its rows. */
     static int rowsPerPage(int h, ArchiveState.Board b) {
-        return Math.max(1, (h - LIST_HEAD - ArchiveFirstsViews.listHead(b) - PAGER_H) / LIST_ROW);
+        return Math.max(1, (h - LIST_HEAD - ArchiveFirstsViews.listHead(b) - ArchiveFirstsViews.listFoot(b) - PAGER_H) / LIST_ROW);
     }
 
     // ---- the grid -------------------------------------------------------------------------------
@@ -112,8 +112,8 @@ final class ArchiveBoardViews {
         int room = w - backW - 8;
         float s = c.fitScale(you, 0.7f, room);
         c.text(you, x + w - c.width(you, s), y + 2, s, ArchiveCanvas.DIM);
-        c.fitted(ArchiveFirstsViews.isItem(b) ? ArchiveFirstsViews.itemTitle(b) : title(b), x, y + 15, 0.85f, w, ArchiveCanvas.MID);
-        if (firsts) ArchiveFirstsViews.head(c, x, y + LIST_HEAD, w, b);
+        c.fitted(ArchiveFirstsViews.isItem(b) || ArchiveFirstsViews.isHistory(b) ? ArchiveFirstsViews.itemTitle(b) : title(b), x, y + 15, 0.85f, w, ArchiveCanvas.MID);
+        if (ArchiveFirstsViews.listHead(b) > 0) ArchiveFirstsViews.head(c, x, y + LIST_HEAD, w, b);
         int top = y + LIST_HEAD + ArchiveFirstsViews.listHead(b);
         int per = rowsPerPage(h, b);
         int pages = pages(b.top().size(), per);
@@ -122,6 +122,7 @@ final class ArchiveBoardViews {
             if (ranked) row(c, x, top + i * LIST_ROW, w, LIST_ROW, 0.8f, b.top().get(first + i));
             else ArchiveFirstsViews.listRow(c, x, top + i * LIST_ROW, w, LIST_ROW, 0.8f, b, b.top().get(first + i), open);
         }
+        if (ArchiveFirstsViews.isHistory(b)) ArchiveFirstsViews.foot(c, x, y + h - (pages > 1 ? PAGER_H : 0), w, b, open);
         pager(c, x, y + h, w, page, pages, turn);
     }
 

@@ -817,6 +817,7 @@ public final class TributeRoomVisitService {
     static java.util.concurrent.CompletableFuture<TributeVisitSave> captureAndSave(ServerLevel overworld, ServerPlayer player, TributeRoomVisitSessions.Session session) {
         TributeRoomBlob saving = captureRoom(overworld, player, session).orElse(null);
         if (saving == null) return java.util.concurrent.CompletableFuture.completedFuture(TributeVisitSave.NOTHING);
+        games.brennan.dungeontrain.loot.VaultFindMoves.onRoomSaved(player, session.blob().snapshot(), saving.snapshot());
         return TributeRoomWrites.LIVE.visitAsync(session.blob(), saving).thenApply(ok -> TributeVisitSave.of(ok, session.blob(), saving));
     }
 
