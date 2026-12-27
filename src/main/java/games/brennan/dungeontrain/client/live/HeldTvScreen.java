@@ -131,6 +131,7 @@ public final class HeldTvScreen {
         poseStack.translate(0, 0, FACE_Z);
         int glow = LightTexture.pack(15, LightTexture.sky(light));
         TvBlockEntityRenderer.addQuad(vc, poseStack, -HALF, -HALF, HALF, HALF, glow);
+        if (OfflinePrompt.take()) OfflinePrompt.drawInWorld(poseStack, buffer, 2 * HALF, 2 * HALF);
         poseStack.popPose();
     }
 }

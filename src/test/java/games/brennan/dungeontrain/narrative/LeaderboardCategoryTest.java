@@ -40,6 +40,7 @@ class LeaderboardCategoryTest {
         "tribute_biggest", "photos_passengers", "photos_hostile", "photos_animals",
         "photos_taken_run", "photos_tributed_run", "photos_passengers_run", "photos_hostile_run", "photos_animals_run",
         "live_stream_time", "live_view_time", "live_stream_run", "live_view_run",
+        "respects_received_total", "respects_received_run", "respects_paid_total", "respects_paid_run",
         "live_gifts", "burrito_fastest", "challenge_fastest", "emeralds_held");
 
     @Test

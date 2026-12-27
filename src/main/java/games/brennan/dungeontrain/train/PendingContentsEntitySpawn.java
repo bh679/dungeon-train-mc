@@ -32,6 +32,8 @@ import net.minecraft.core.BlockPos;
  *                       {@link games.brennan.dungeontrain.template.GateContext#forCarriageAtWorldX}.
  * @param lockIndex      The index this carriage's lock groups roll at: {@code carriageIndex}, except a
  *                       Half pair's second half, whose groups follow the first half's ({@code anchorPIdx}).
+ * @param withoutEnemies What the block pass was told by {@link EnemyContentsGate}, so this pass draws the
+ *                       same room.
  */
 public record PendingContentsEntitySpawn(
     BlockPos shipyardOrigin,
@@ -40,11 +42,13 @@ public record PendingContentsEntitySpawn(
     CarriageGenerationConfig config,
     int carriageIndex,
     int groupAnchorWorldX,
-    int lockIndex
+    int lockIndex,
+    boolean withoutEnemies
 ) {
     /** A carriage whose lock groups roll at its own index. */
     public PendingContentsEntitySpawn(BlockPos shipyardOrigin, CarriageVariant variant, CarriageDims dims,
-                                      CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX) {
-        this(shipyardOrigin, variant, dims, config, carriageIndex, groupAnchorWorldX, carriageIndex);
+                                      CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX,
+                                      boolean withoutEnemies) {
+        this(shipyardOrigin, variant, dims, config, carriageIndex, groupAnchorWorldX, carriageIndex, withoutEnemies);
     }
 }

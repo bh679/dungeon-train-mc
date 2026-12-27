@@ -1,0 +1,16 @@
+{
+  "id": "steady-held-items",
+  "version": "0.2903.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility"
+  ],
+  "title": "Held items sit still",
+  "summary": "Items in your hands no longer keep shaking.",
+  "highlights": [],
+  "date": "2026-12-26",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -1061,6 +1061,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                         });
                 yield new Setting(cinematic, Component.translatable(hardwareOff ? key + ".tip.hardware" : key + ".tip"), hint);
             }
+            // A constant bitrate; read when the next stream starts. On Performance too: off saves a little CPU.
+            case STREAM_STEADY_UPLOAD -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.constantBitrate(),
+                    LiveFeedClientConfig::setConstantBitrate), key + ".tip");
 
             // The viewer preview under the rows. Off hides it and gives the list the room; a hidden
             // preview never asks StreamPreview for frames, so the copies stop too.

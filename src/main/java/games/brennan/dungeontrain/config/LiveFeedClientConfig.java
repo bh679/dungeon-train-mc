@@ -46,6 +46,7 @@ public final class LiveFeedClientConfig {
     public static final ModConfigSpec.EnumValue<CinematicShots> CINEMATIC_SHOTS;
     public static final ModConfigSpec.BooleanValue CINEMATIC_HARDWARE_CHECKED;
     public static final ModConfigSpec.BooleanValue CINEMATIC_OFF_FOR_HARDWARE;
+    public static final ModConfigSpec.BooleanValue CONSTANT_BITRATE;
     public static final ModConfigSpec.EnumValue<PreviewPlacement> STREAM_PREVIEW_PLACEMENT;
     public static final ModConfigSpec.BooleanValue ADAPTIVE_QUALITY;
     public static final ModConfigSpec.IntValue LEARNED_UPLOAD_KBPS;
@@ -183,6 +184,9 @@ public final class LiveFeedClientConfig {
         CINEMATIC_OFF_FOR_HARDWARE = b
             .comment("Written by the game: cinematicShots is OFF because the first check found this computer weak. Cleared when you change the setting yourself.")
             .define("cinematicOffForHardware", false);
+        CONSTANT_BITRATE = b
+            .comment("Send the stream at a constant bitrate, even while the picture is still, as Kick asks. Only for a stream that goes to Kick. Off = a still picture uses less upload, and encoding costs a little less CPU. On by default; takes effect from your next stream.")
+            .define("constantBitrate", true);
         STREAM_PREVIEW_PLACEMENT = b
             .comment("Where the Options Stream tab shows its 'What viewers see' preview: PINNED_BELOW (fixed under the rows, which scroll), UNDER_LIST or ABOVE_LIST (inside the list, scrolling with it), or OFF (no preview, and no frame copies for it).")
             .defineEnum("streamPreviewPlacement", PreviewPlacement.PINNED_BELOW);
@@ -330,6 +334,8 @@ public final class LiveFeedClientConfig {
         CINEMATIC_HARDWARE_CHECKED.set(true);
         CINEMATIC_HARDWARE_CHECKED.save();
     }
+    /** Whether the encoder pads still pictures up to the bitrate. On unless the player turns it off. */
+    public static boolean constantBitrate() { return !loaded() || CONSTANT_BITRATE.get(); }
 
     /** Where the Options Stream tab shows its viewer preview. Pinned below by default. */
     public static PreviewPlacement streamPreviewPlacement() {
@@ -358,6 +364,12 @@ public final class LiveFeedClientConfig {
         if (!loaded() || SAVE_BANDWIDTH.get() == value) return;
         SAVE_BANDWIDTH.set(value);
         SAVE_BANDWIDTH.save();
+    }
+
+    public static void setConstantBitrate(boolean value) {
+        if (!loaded() || CONSTANT_BITRATE.get() == value) return;
+        CONSTANT_BITRATE.set(value);
+        CONSTANT_BITRATE.save();
     }
 
     public static void setStreamAudio(boolean value) {

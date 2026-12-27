@@ -92,7 +92,7 @@ final class ClientOptionsTabTest {
         // Stream is their home; Performance repeats them for players who came there to stop lag.
         Set<ClientOptionsTab.Row> sharedWithPerformance = Set.of(ClientOptionsTab.Row.LIVE_FEED_VIEWING,
                 ClientOptionsTab.Row.LIVESTREAM, ClientOptionsTab.Row.STREAM_SIZE, ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH,
-                ClientOptionsTab.Row.STREAM_CINEMATIC, ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG);
+                ClientOptionsTab.Row.STREAM_CINEMATIC, ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.STREAM_STEADY_UPLOAD);
         for (boolean chinese : BOOLS) {
             for (boolean translate : BOOLS) {
                 List<ClientOptionsTab.Row> seen = new ArrayList<>();
@@ -124,11 +124,11 @@ final class ClientOptionsTabTest {
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: one hundred and six rows (six repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: one hundred and eight rows (seven repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(106, rows.size());
+        assertEquals(108, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -207,7 +207,8 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.LIVE_FEED_VIEWING, ClientOptionsTab.Row.LIVESTREAM,
                         ClientOptionsTab.Row.STREAM_SIZE, ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH,
                         ClientOptionsTab.Row.STREAM_CINEMATIC,
-                        ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.DROP_UNTOUCHED_WORLD_GEN,
+                        ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.STREAM_STEADY_UPLOAD,
+                        ClientOptionsTab.Row.DROP_UNTOUCHED_WORLD_GEN,
                         ClientOptionsTab.Row.PERFORMANCE_TIPS),
                 ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, true));
         assertFalse(ClientOptionsTab.rowsFor(ClientOptionsTab.GENERAL, true, true, true)
@@ -265,9 +266,9 @@ final class ClientOptionsTabTest {
             rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
         }
 
-        // 98 rows (section titles and the perks-only Perk effects, Sky edge, Star layout and Faster sky included), five (the Live Feed's frame-rate costs) listed on
+        // 99 rows (section titles and the perks-only Perk effects, Sky edge, Star layout and Faster sky included), six (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(118, rows.size());
+        assertEquals(120, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -283,7 +284,7 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.MIC_MODE, ClientOptionsTab.Row.MIC_HINT,
                         ClientOptionsTab.Row.STREAM_SECTION_PICTURE, ClientOptionsTab.Row.STREAM_SIZE,
                         ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH, ClientOptionsTab.Row.STREAM_CINEMATIC,
-                        ClientOptionsTab.Row.STREAM_PREVIEW,
+                        ClientOptionsTab.Row.STREAM_STEADY_UPLOAD, ClientOptionsTab.Row.STREAM_PREVIEW,
                         ClientOptionsTab.Row.STREAM_SECTION_CHAT, ClientOptionsTab.Row.LIVE_CHAT,
                         ClientOptionsTab.Row.LIVE_CHAT_TRANSLATION, ClientOptionsTab.Row.LIVE_MOMENT_ADVANCEMENTS, ClientOptionsTab.Row.LIVE_MOMENT_PHOTOS,
                         ClientOptionsTab.Row.LIVE_MOMENT_BOOKS, ClientOptionsTab.Row.TWITCH_HINT,

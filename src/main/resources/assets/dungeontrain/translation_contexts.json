@@ -551,9 +551,6 @@
  "chat.dungeontrain.book_burns_author.copy": [
   "tooltip"
  ],
- "chat.dungeontrain.mailbox.arrived": [
-  "chat"
- ],
  "chat.dungeontrain.mailbox.not_yours": [
   "chat"
  ],
@@ -2266,16 +2263,13 @@
  "chat.dungeontrain.familiar_book.dur.s": [
   "chat"
  ],
- "chat.dungeontrain.deathnote.already": [
+ "chat.dungeontrain.note.already": [
   "chat"
  ],
  "chat.dungeontrain.deathnote.no_name": [
   "chat"
  ],
  "chat.dungeontrain.deathnote.taken": [
-  "chat"
- ],
- "chat.dungeontrain.lovenote.already": [
   "chat"
  ],
  "chat.dungeontrain.lovenote.no_name": [

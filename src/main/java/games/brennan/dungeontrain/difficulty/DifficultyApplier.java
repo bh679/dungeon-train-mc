@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.difficulty;
 import com.mojang.logging.LogUtils;
 import games.brennan.adventureitemnames.api.NameComposer;
 import games.brennan.adventureitemstats.api.StatsModifier;
+import games.brennan.dungeontrain.combat.MobBuildGoal;
 import games.brennan.dungeontrain.combat.MobDigGoal;
 import games.brennan.dungeontrain.debug.DebugFlags;
 import games.brennan.playermob.entity.PlayerMobEntity;
@@ -152,7 +153,15 @@ public final class DifficultyApplier {
         // carriageIndex here is always live player progress (maxTravelledCarriageIndex),
         // which already folds in the difficulty travelled-offset at its source — so a
         // plain tierForTravelled here picks up an admin offset without double-applying.
-        int tierIndex = DifficultyProgression.tierForTravelled(carriageIndex);
+        return applyAtLevel(mob, DifficultyProgression.tierForTravelled(carriageIndex), rng, applyEffects, statScaling);
+    }
+
+    /**
+     * As {@link #apply(Mob, int, RandomSource, boolean, StatScaling)} at difficulty level {@code tierIndex} instead
+     * of a distance travelled, for a mob that keeps its own level (a room's extra hostile).
+     */
+    public static boolean applyAtLevel(Mob mob, int tierIndex, RandomSource rng,
+                                       boolean applyEffects, StatScaling statScaling) {
         // Tier 0 = vanilla baseline; no equipment, effects, or enchantments.
         // Real progression starts at tier 1 once the player has actually
         // travelled `carriagesPerTier` carriages while boarded.
@@ -176,6 +185,7 @@ public final class DifficultyApplier {
         if (applyEffects && !(mob instanceof Creeper)) {
             int effectLevel = tierIndex - MobEffectOffsets.offsetFor(mob);
             int maxCount = rollEffectsAt(mob, effectLevel, tier.name(), rng);
+            if (canPlaceBlocks(mob) && BlockPlacers.roll(mob, effectLevel, rng)) MobBuildGoal.attach(mob);
             lucky = rng.nextDouble() < LuckyGear.luckyChance(effectLevel, maxCount);
             if (lucky) mob.addTag(LUCKY_TAG);
             if (lucky && DebugFlags.logLootRolls()) {
@@ -411,6 +421,11 @@ public final class DifficultyApplier {
         mob.setDropChance(slot, dropChance(lucky));
         mob.getPersistentData().putInt(DIG_TIER_KEY, digTier);
         MobDigGoal.attach(mob);
+    }
+
+    /** Mobs with hands, less Player Mobs: those build their own way. */
+    static boolean canPlaceBlocks(Mob mob) {
+        return canHoldTools(mob) && !(mob instanceof PlayerMobEntity);
     }
 
     /** Mobs with hands that show and swing a held tool. */

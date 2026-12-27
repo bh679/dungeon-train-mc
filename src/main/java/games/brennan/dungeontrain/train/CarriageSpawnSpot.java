@@ -4,7 +4,9 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 
@@ -31,6 +33,9 @@ public final class CarriageSpawnSpot {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /** A body that only reaches a block's face does not reach into the block. */
+    private static final double TOUCH_EPSILON = 1.0E-5;
+
     private CarriageSpawnSpot() {}
 
     /**
@@ -40,10 +45,30 @@ public final class CarriageSpawnSpot {
      */
     public static Optional<BlockPos> clearFloorIn(ServerLevel level, EntityType<?> type,
                                                   BlockPos carriageOrigin, CarriageDims dims) {
+        return clearFloorIn(level, type.getDimensions(), carriageOrigin, dims, level::noCollision);
+    }
+
+    /**
+     * {@link #clearFloorIn} for a body of the size {@code body} that may only stand in air: no block it
+     * touches may hold anything, so liquids, plants, webs and fire rule a spot out as well as solid blocks.
+     */
+    static Optional<BlockPos> airyFloorIn(ServerLevel level, EntityDimensions body,
+                                          BlockPos carriageOrigin, CarriageDims dims) {
+        return clearFloorIn(level, body, carriageOrigin, dims,
+            box -> onlyAir(level, box) && level.noCollision(box));
+    }
+
+    /** Whether every block {@code box} reaches into is air. */
+    static boolean onlyAir(BlockGetter level, AABB box) {
+        return BlockPos.betweenClosedStream(box.deflate(TOUCH_EPSILON)).allMatch(pos -> level.getBlockState(pos).isAir());
+    }
+
+    private static Optional<BlockPos> clearFloorIn(ServerLevel level, EntityDimensions body, BlockPos carriageOrigin,
+                                                   CarriageDims dims, Predicate<AABB> fits) {
         BlockPos interiorOrigin = carriageOrigin.offset(1, 1, 1);
         Vec3i size = CarriageContentsPlacer.interiorSize(dims);
         Optional<BlockPos> spot = find(interiorOrigin, size,
-            feet -> level.noCollision(boxAt(type, feet)),
+            feet -> fits.test(boxAt(body, feet)),
             cell -> !level.getBlockState(cell).getCollisionShape(level, cell).isEmpty());
         BlockPos centre = interiorOrigin.offset(size.getX() / 2, 0, size.getZ() / 2);
         if (spot.isEmpty() || !spot.get().equals(centre)) {
@@ -53,8 +78,8 @@ public final class CarriageSpawnSpot {
         return spot;
     }
 
-    private static AABB boxAt(EntityType<?> type, BlockPos feet) {
-        return type.getDimensions().makeBoundingBox(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+    private static AABB boxAt(EntityDimensions body, BlockPos feet) {
+        return body.makeBoundingBox(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
     }
 
     /**

@@ -30,6 +30,9 @@ server can be seen demoting exactly that streamer. Second-slot claims never carr
 --throttle-kbps N caps how fast PUT bodies are read, to play a streamer whose upload can't keep up;
 GET /ctl?throttle=N changes it while running (0 = no cap).
 
+--kick on|paused adds `outputs.kick` to every claim and heartbeat, as the relay does; GET /ctl?kick=paused changes
+it while running (a constant-bitrate stream then stops padding after a minute). Left out, the stub says nothing.
+
 POST /live/report plays the relay's report-a-streamer contract: 200 {ok, reportId, status: "open"} the first
 time a reporter reports a streamer, then 409 {error: "open_report", existing: {reportId, createdAt, streamerName}}
 until a resend carries abandon: true (the old report is abandoned and a new one opens). --report-status N
@@ -237,6 +240,8 @@ class Handler(BaseHTTPRequestHandler):
                     out["keyframeSeconds"] = seg if seg <= 4 else 1
             if ARGS.hd:
                 out["video"] = {"width": 1920, "kbps": 4500}  # HD Streams on (relay live.js videoAt)
+            if STATE.get("kick"):
+                out["outputs"] = {"kick": STATE["kick"]}
             print("[stub] claim -> session %s (%s)" % (session, "%d s quick" % ARGS.quick_seconds if ARGS.quick else "default cadence"), flush=True)
             return self._send(200, out)
         if path.endswith("/live/presign"):
@@ -256,7 +261,8 @@ class Handler(BaseHTTPRequestHandler):
                               "expiresAt": int(time.time() * 1000) + 120000}
             with LOCK:
                 STATE["presigns"].append(time.time())
-            return self._send(200, {"ok": True, "session": session, "urls": urls, "viewers": {"total": 1, "game": 1}})
+            outputs = {"outputs": {"kick": STATE["kick"]}} if STATE.get("kick") else {}
+            return self._send(200, {"ok": True, "session": session, "urls": urls, "viewers": {"total": 1, "game": 1}, **outputs})
         if path.endswith("/live/stop"):
             print("[stub] stop %s" % self._json().get("reason"), flush=True)
             return self._send(200, {"ok": True})
@@ -330,7 +336,11 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 STATE["throttle_kbps"] = int(m.group(1))
                 print("[stub] upload throttle now %d kbit/s" % STATE["throttle_kbps"], flush=True)
-            return self._send(200, {"throttleKbps": STATE["throttle_kbps"]})
+            m = re.search(r"(?:^|&)kick=(on|live|paused)", urlparse(self.path).query)
+            if m:
+                STATE["kick"] = m.group(1)
+                print("[stub] kick now %s" % STATE["kick"], flush=True)
+            return self._send(200, {"throttleKbps": STATE["throttle_kbps"], "kick": STATE.get("kick")})
         if path == "/harness.html":
             return self._send(200, HARNESS.encode(), "text/html")
         if path.startswith("/public/") and ARGS.relay_public:
@@ -400,8 +410,10 @@ def main():
     p.add_argument("--mic-barred", action="store_true", help="claim replies bar the streamer's mic (mic.allowed false)")
     p.add_argument("--report-status", type=int, default=0, help="answer every POST /live/report with this status (400/403/429)")
     p.add_argument("--report-error", default="", help="answer every POST /live/report with 400 and this error code")
+    p.add_argument("--kick", default="", choices=["", "on", "live", "paused"], help="what outputs.kick says; /ctl?kick=... changes it")
     p.add_argument("--throttle-kbps", type=int, default=0, help="cap PUT upload speed (kbit/s); /ctl?throttle=N changes it")
     ARGS = p.parse_args()
+    STATE["kick"] = ARGS.kick
     STATE["throttle_kbps"] = max(0, ARGS.throttle_kbps)
     STATE["segment_seconds"] = ARGS.quick_seconds if ARGS.quick else 10
     STATE["list_size"] = max(6, -(-60 // STATE["segment_seconds"]))

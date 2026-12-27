@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.train.MobBreakContext;
 import games.brennan.dungeontrain.train.SharedCarriageChangeFilter;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import net.minecraft.core.BlockPos;
@@ -62,6 +63,13 @@ public final class SharedRoomEditEvents {
         if (SharedRoomRegistry.isEmpty()) return; // the overwhelming majority of edits short-circuit here
         SharedRoomRegistry.Instance inst = SharedRoomRegistry.byWorldPos(level, pos);
         if (inst == null || inst.isCulled()) return;
+        if (MobBreakContext.isPlacing()) {
+            inst.mobPlaced().add(inst.offsetOf(pos));
+            return;
+        }
+        // Clearing one away puts the room back as it was: nothing to upload.
+        if (oldState.getBlock() != newState.getBlock() && inst.mobPlaced().remove(inst.offsetOf(pos))
+                && newState.isAir()) return;
         if (!SharedCarriageChangeFilter.isBuildChange(oldState, newState, inst.isOnRelay())) return;
         inst.enqueue(inst.offsetOf(pos));
         inst.markBlockEdited();
