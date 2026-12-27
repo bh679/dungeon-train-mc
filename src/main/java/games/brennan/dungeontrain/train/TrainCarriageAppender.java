@@ -1308,7 +1308,8 @@ public final class TrainCarriageAppender {
             try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair = games.brennan.dungeontrain.editor.LockRollKey.open()
                      .map(p.config().seed(), p.carriageIndex(), p.config().seed(), p.lockIndex())) {
                 CarriagePlacer.applyContentsEntitiesAt(level,
-                    p.shipyardOrigin(), p.variant(), p.dims(), p.config(), p.carriageIndex(), p.groupAnchorWorldX());
+                    p.shipyardOrigin(), p.variant(), p.dims(), p.config(), p.carriageIndex(), p.groupAnchorWorldX(),
+                    p.withoutEnemies());
                 fired++;
             } catch (Throwable t) {
                 LOGGER.warn("[DungeonTrain] Deferred contents-entity spawn failed for pIdx={} origin={}: {}",
