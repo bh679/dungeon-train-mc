@@ -195,7 +195,7 @@ public final class BuilderReconcileRunner {
                         build.id(), blocks.length(), MAX_BLOCKS_CHARS);
                 return false;
             }
-            String text = registries == null ? "" : CarriageSnapshotTemplate.textOf(snapshot, registries);
+            String text = CarriageSnapshotTemplate.textOf(snapshot, registries);
             return SharedCarriageClient.submitBuild(uuid, name, blocks, l, h, w, text, "", "normal",
                             BuilderRelayKinds.idOf(build.kind()), build.subKind(), build.id(), "profile",
                             // As the server-side reconcile does: a row restored without its sidecars
@@ -216,9 +216,9 @@ public final class BuilderReconcileRunner {
      * The registry lookup the text scrape needs.
      *
      * <p>Present at the title screen only once a resource reload has run, and absent while connecting.
-     * Null is handled rather than waited for: a build with no readable registries goes up with no
-     * scraped text, which the relay treats as a build that carries none — it is auto-approved, exactly
-     * as an empty-text build from a builder save is.</p>
+     * Null is handled rather than waited for: the text of a build's entities is still sent, but its
+     * signs and lecterns are not read. A build with no text is auto-approved by the relay, exactly as
+     * an empty-text build from a builder save is.</p>
      */
     private static HolderLookup.Provider registries() {
         try {

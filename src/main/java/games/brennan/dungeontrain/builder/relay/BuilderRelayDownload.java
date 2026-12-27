@@ -278,7 +278,7 @@ public final class BuilderRelayDownload {
         StructureTemplate template;
         try {
             HolderGetter<Block> blocks = level.registryAccess().lookupOrThrow(Registries.BLOCK);
-            template = CarriageSnapshotTemplate.toTemplate(snapshot, blocks);
+            template = CarriageSnapshotTemplate.toTemplate(snapshot, blocks, BuilderRelayKinds.decorRule(kind));
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Builder relay download: id={} would not convert: {}", build.id(), t.toString());
             return Result.of(Outcome.FAILED);
