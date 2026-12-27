@@ -2,13 +2,17 @@ package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.portal.PortalEditMirror;
+import games.brennan.dungeontrain.template.TemplateDecor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
@@ -66,6 +70,23 @@ public final class PortalEditEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         PortalCarriageEvents.markTouchedAt(level, event.getPos());
+    }
+
+    /** Getting into a boat or minecart, or opening its chest, counts too: it or its cargo can leave. */
+    @SubscribeEvent
+    public static void onUseVehicle(PlayerInteractEvent.EntityInteract event) {
+        markVehicleTouched(event.getLevel(), event.getTarget());
+    }
+
+    /** So does hitting one: broken from the next copy over, it must not be back on the next visit. */
+    @SubscribeEvent
+    public static void onHitVehicle(AttackEntityEvent event) {
+        markVehicleTouched(event.getEntity().level(), event.getTarget());
+    }
+
+    private static void markVehicleTouched(Level in, Entity target) {
+        if (!(in instanceof ServerLevel level) || !TemplateDecor.isVehicle(target, TemplateDecor.Rule.ROOM)) return;
+        PortalCarriageEvents.markTouchedAt(level, target.blockPosition());
     }
 
     /**

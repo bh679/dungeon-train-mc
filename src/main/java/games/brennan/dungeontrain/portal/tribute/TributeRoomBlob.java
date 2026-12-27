@@ -4,9 +4,12 @@ import games.brennan.dungeontrain.item.CosmicAppleNbtStrip;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Credits;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Deaths;
 import games.brennan.dungeontrain.portal.PortalRoomBlob;
+import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.train.LeaseSnapshots;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -109,9 +112,27 @@ public record TributeRoomBlob(String owner, String ownerName, CompoundTag snapsh
         return new TributeRoomBlob(owner, newOwnerName, newSnapshot, revision + 1, nowMs, newDifficulty, report, reportMessage, reportAtMs);
     }
 
-    /** What the portal stamp lays: no lease, no relay id. Its owner's build on the train is saved by {@link TributeRoomLiveEdits}. */
+    /**
+     * What the portal stamp lays: no lease, no relay id. Its owner's build on the train is saved by {@link TributeRoomLiveEdits}.
+     * No boats: one saved room is laid again in every world that shows it, so a chest boat would hand out its cargo each time.
+     */
     public PortalRoomBlob toPortalRoomBlob() {
-        return new PortalRoomBlob(snapshot, null, null, owner, Credits.EMPTY, Deaths.EMPTY, 0, false);
+        return new PortalRoomBlob(withoutBoats(snapshot), null, null, owner, Credits.EMPTY, Deaths.EMPTY, 0, false);
+    }
+
+    /** {@code snapshot} with its boats left out; the same tag when it holds none. Never changes the one it is given. */
+    private static CompoundTag withoutBoats(CompoundTag snapshot) {
+        ListTag ents = snapshot.getList("ents", Tag.TAG_COMPOUND);
+        ListTag kept = new ListTag();
+        for (int i = 0; i < ents.size(); i++) {
+            CompoundTag ent = ents.getCompound(i);
+            if (!TemplateDecor.BOAT_TYPES.contains(ent.getCompound("n").getString("id"))) kept.add(ent);
+        }
+        if (kept.size() == ents.size()) return snapshot;
+        CompoundTag out = new CompoundTag();
+        for (String key : snapshot.getAllKeys()) out.put(key, snapshot.get(key));
+        out.put("ents", kept);
+        return out;
     }
 
     // ---- codec (pure, unit-tested) --------------------------------------------

@@ -1956,6 +1956,20 @@ public final class CarriagePlacer {
     }
 
     /**
+     * {@link #stampTemplateAt} that leaves the entities {@code spared} accepts standing. For a room copy
+     * beside another one: a boat is wider than the block it stands on, so one moored at the seam
+     * overlaps this copy although it is the neighbour's.
+     *
+     * @param decorBox where the decoration may land, or null for no bound
+     */
+    public static void stampTemplateAt(ServerLevel level, BlockPos origin, StructureTemplate template,
+                                       StructureProcessor processor, boolean relight,
+                                       BoundingBox decorBox, TemplateDecor.Rule decorRule,
+                                       java.util.function.Predicate<net.minecraft.world.entity.Entity> spared) {
+        stampTemplate(level, origin, template, processor, relight, decorBox, decorRule, Mirror.NONE, spared);
+    }
+
+    /**
      * {@link #stampTemplateAt} mirrored: {@code mirror} is applied to the blocks and their decor
      * alike. {@link Mirror#FRONT_BACK} negates local X, so a caller stamping a template of length
      * {@code n} mirrored lands it over {@code [origin.x - n + 1, origin.x]} — pass the far corner as
@@ -1963,18 +1977,19 @@ public final class CarriagePlacer {
      */
     public static void stampTemplateMirroredAt(ServerLevel level, BlockPos origin, StructureTemplate template,
                                                Mirror mirror, boolean relight, TemplateDecor.Rule decorRule) {
-        stampTemplate(level, origin, template, null, relight, null, decorRule, mirror);
+        stampTemplate(level, origin, template, null, relight, null, decorRule, mirror, entity -> false);
     }
 
     private static void stampTemplate(ServerLevel level, BlockPos origin, StructureTemplate template,
                                       StructureProcessor processor, boolean relight,
                                       BoundingBox decorBox, TemplateDecor.Rule decorRule) {
-        stampTemplate(level, origin, template, processor, relight, decorBox, decorRule, Mirror.NONE);
+        stampTemplate(level, origin, template, processor, relight, decorBox, decorRule, Mirror.NONE, entity -> false);
     }
 
     private static void stampTemplate(ServerLevel level, BlockPos origin, StructureTemplate template,
                                       StructureProcessor processor, boolean relight,
-                                      BoundingBox decorBox, TemplateDecor.Rule decorRule, Mirror mirror) {
+                                      BoundingBox decorBox, TemplateDecor.Rule decorRule, Mirror mirror,
+                                      java.util.function.Predicate<net.minecraft.world.entity.Entity> spared) {
         StructurePlaceSettings settings = new StructurePlaceSettings().setIgnoreEntities(true).setMirror(mirror);
         if (processor != null) settings.addProcessor(processor);
         if (relight) {
@@ -1992,7 +2007,7 @@ public final class CarriagePlacer {
         if (relight) {
             StructurePlaceSettings decorSettings = new StructurePlaceSettings().setMirror(mirror);
             if (decorBox != null) decorSettings.setBoundingBox(decorBox);
-            TemplateDecor.replace(level, origin, template, decorSettings, /*mark*/ null, decorRule);
+            TemplateDecor.replace(level, origin, template, decorSettings, /*mark*/ null, decorRule, spared);
         }
     }
 

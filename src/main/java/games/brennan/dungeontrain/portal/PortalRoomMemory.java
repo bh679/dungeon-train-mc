@@ -14,6 +14,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
@@ -234,13 +235,14 @@ public final class PortalRoomMemory {
 
     /**
      * Remember the room box at {@code roomOrigin} as copy {@code tile} of pair {@code pairKey}'s room,
-     * then trim the copies. False when it could not be read — the copy then comes back from its template.
+     * then trim the copies. Returns the entities that were saved with it, to be read and not changed, or
+     * null when it could not be read — the copy then comes back from its template.
      *
      * <p>The read is the only part on the server thread, and it is taken whole within this call, so
      * nothing can change partway through it. Building the snapshot, compressing it and saving it all
      * happen on {@link PortalRoomMemoryWriter}'s thread.</p>
      */
-    public static boolean rememberTile(ServerLevel level, int pairKey, PortalRoomTiling.Tile tile,
+    public static ListTag rememberTile(ServerLevel level, int pairKey, PortalRoomTiling.Tile tile,
                                        String roomName, BlockPos roomOrigin, Vec3i size) {
         CarriageBlockSnapshot.LevelReading reading;
         try {
@@ -249,13 +251,13 @@ public final class PortalRoomMemory {
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Could not capture portal room at {} ({}) — it will be stamped from "
                 + "its template next time: {}", roomOrigin, size, t.toString());
-            return false;
+            return null;
         }
         String difficulty = DifficultyPartition.keyFor(level);
         PortalRoomMemoryWriter.write(tileFileFor(level, pairKey, tile),
             () -> new Entry(roomName, reading.toTag(), difficulty), MAX_REMEMBERED_TILES,
             describeTile(pairKey, tile));
-        return true;
+        return reading.ents();
     }
 
     /** Wait for every queued save to land. For the server stopping only: during play it is a hitch. */

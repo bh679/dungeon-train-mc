@@ -61,6 +61,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.Set;
 
 /**
@@ -2115,7 +2116,7 @@ public final class PortalCarriageBuilder {
         CarriageStampGuard.run(() -> {
             // What stampRoomAtGuarded does, in its order: the box, the intruders, the skin's liquids.
             PortalChunkStampTrim.lay(level, laid, roomOrigin.getY());
-            clearIntruders(level, roomOrigin, size);
+            clearIntruders(level, roomOrigin, size, nextDoor(keepFluid));
             plugFluidsAround(level, roomOrigin, size, keepFluid);
             PortalCopyTiming.mark(PortalCopyTiming.Phase.CLEAR);
             applyRoomPasses(level, roomOrigin, roomName, size, PortalCorridorMask.NONE, variantIndex,
@@ -2513,7 +2514,8 @@ public final class PortalCarriageBuilder {
         // deliberately: an ENDLESS_OPEN tile still needs its interior emptied, it just does not
         // want anything put back into it.
         clearRoomBox(level, roomOrigin, size, clearMask, relight);
-        clearIntruders(level, roomOrigin, size);
+        Predicate<Entity> nextDoor = nextDoor(keepFluid);
+        clearIntruders(level, roomOrigin, size, nextDoor);
         plugFluidsAround(level, roomOrigin, size, keepFluid);
         PortalCopyTiming.mark(PortalCopyTiming.Phase.CLEAR);
 
@@ -2525,7 +2527,8 @@ public final class PortalCarriageBuilder {
 
         if (stored.get().getSize().equals(size)) {
             CarriagePlacer.stampTemplateAt(level, roomOrigin, stored.get(),
-                writeMask.isEmpty() ? null : writeMask.asProcessor(), relight, TemplateDecor.Rule.ROOM);
+                writeMask.isEmpty() ? null : writeMask.asProcessor(), relight, /*decorBox*/ null,
+                TemplateDecor.Rule.ROOM, nextDoor);
             return;
         }
 
@@ -2548,7 +2551,8 @@ public final class PortalCarriageBuilder {
         warnSizeMismatch(roomName, size, stored.get().getSize());
         stampRoomBuiltIn(level, roomOrigin, size, relight, writeMask);
         CarriagePlacer.stampTemplateAt(level, roomOrigin, stored.get(),
-            clipTo(roomOrigin, size, writeMask), relight, boxOf(roomOrigin, size), TemplateDecor.Rule.ROOM);
+            clipTo(roomOrigin, size, writeMask), relight, boxOf(roomOrigin, size), TemplateDecor.Rule.ROOM,
+            nextDoor);
     }
 
     /**
@@ -2558,10 +2562,11 @@ public final class PortalCarriageBuilder {
      * <p>The raw stamp and nothing after it. {@code applyRoomContents}, {@code applyRoomVariants}
      * and the librarian's registration all re-roll or refill what the author placed, and what stands
      * in a drifted room is what its last visitor left: their chests, their signs, their walls. The
-     * blob's hung decoration comes back through the template's own decor pass
-     * ({@code TemplateDecor.Rule.ROOM}, as any room stamp); its mobs do not — a mob is not part of a
-     * build, and no stamp path puts one back. {@link PortalRoomMobs#markDecor} then claims the
-     * pictures so a retiring copy's reap scopes them, exactly as a template stamp does.</p>
+     * blob's entities come back through the template's own decor pass, under the rule any room stamp
+     * uses ({@code TemplateDecor.Rule.ROOM}): pictures, mobs, minecarts and boats. A saved tribute
+     * room hands its blob over without boats ({@code TributeRoomBlob#toPortalRoomBlob}).
+     * {@link PortalRoomMobs#markDecor} then claims them so a retiring copy's reap scopes them,
+     * exactly as a template stamp does.</p>
      *
      * <p>Clears, sweeps intruders and plugs the skin's liquids first, as every room stamp does: a
      * snapshot only writes its own cells, and the box lands in rock.</p>
@@ -2570,10 +2575,11 @@ public final class PortalCarriageBuilder {
                                          PortalRoomBlob blob, int pairKey) {
         CarriageStampGuard.run(() -> {
             clearRoomBox(level, roomOrigin, size, PortalCorridorMask.NONE, /*relight*/ true);
-            clearIntruders(level, roomOrigin, size);
+            clearIntruders(level, roomOrigin, size, entity -> false);
             plugFluidsAround(level, roomOrigin, size, PLUG_EVERY_FLUID);
             StructureTemplate template = games.brennan.dungeontrain.train.CarriageSnapshotTemplate.toTemplate(
-                blob.snapshot(), level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK));
+                blob.snapshot(), level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK),
+                TemplateDecor.Rule.ROOM);
             if (!template.getSize().equals(size)) {
                 // Should not happen — the planner refuses a mismatched lease — but a clipped stamp is
                 // a room with a wall missing, and the built-in shell underneath is what keeps a player
@@ -2620,7 +2626,7 @@ public final class PortalCarriageBuilder {
      * <p>{@link #stampRoomFromBlob} for a copy, made through the copy's own masks: a copy on the
      * corridor row stands around the twin corridors, and the snapshot captured their cells too, so an
      * unclipped stamp would lay a stale corridor over the live one. Like that path it rolls no loot
-     * and spawns no mobs — what stands in the copy is what its last visitor left.</p>
+     * and no new mobs — what stands in the copy, boats included, is what its last visitor left.</p>
      */
     public static void stampTileFromBlob(ServerLevel level, BlockPos origin, Vec3i size,
                                          PortalRoomBlob blob, PortalCorridorMask clearMask,
@@ -2629,16 +2635,18 @@ public final class PortalCarriageBuilder {
                                          int pairKey, PortalRoomTiling.Tile tile) {
         CarriageStampGuard.run(() -> {
             clearRoomBox(level, origin, size, clearMask, /*relight*/ true);
-            clearIntruders(level, origin, size);
+            Predicate<Entity> nextDoor = nextDoor(keepFluid);
+            clearIntruders(level, origin, size, nextDoor);
             plugFluidsAround(level, origin, size, keepFluid);
             PortalCopyTiming.mark(PortalCopyTiming.Phase.CLEAR);
             StructureTemplate template = games.brennan.dungeontrain.train.CarriageSnapshotTemplate.toTemplate(
-                blob.snapshot(), level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK));
+                blob.snapshot(), level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK),
+                TemplateDecor.Rule.ROOM);
             if (!template.getSize().equals(size)) {
                 warnSizeMismatch("<remembered copy>", size, template.getSize());
             }
             CarriagePlacer.stampTemplateAt(level, origin, template, clipTo(origin, size, writeMask),
-                /*relight*/ true, boxOf(origin, size), TemplateDecor.Rule.ROOM);
+                /*relight*/ true, boxOf(origin, size), TemplateDecor.Rule.ROOM, nextDoor);
             PortalCopyTiming.mark(PortalCopyTiming.Phase.TEMPLATE);
             PortalRoomMobs.markDecor(level, origin, size, pairKey, tile, 0);
             resolveRestoredFrames(level, origin, size, pairKey, tile, writeMask);
@@ -2683,7 +2691,7 @@ public final class PortalCarriageBuilder {
         // Guarded for the same reason as stampRoomAt.
         CarriageStampGuard.run(() -> {
             clearRoomBox(level, roomOrigin, size, PortalCorridorMask.NONE, relight);
-            clearIntruders(level, roomOrigin, size);
+            clearIntruders(level, roomOrigin, size, entity -> false);
             plugFluidsAround(level, roomOrigin, size, PLUG_EVERY_FLUID);
 
             stampRoomBuiltIn(level, roomOrigin, size, relight, blank);
@@ -2758,16 +2766,31 @@ public final class PortalCarriageBuilder {
      * copy they stand in, which — since a copy is re-stamped every time the window slides back over
      * it — is most of them, most of the time. "Whatever was standing here" has to mean whatever
      * arrived on its own.</p>
+     *
+     * @param nextDoor what to leave although it overlaps the box: {@link #nextDoor}
      */
-    private static void clearIntruders(ServerLevel level, BlockPos origin, Vec3i size) {
+    private static void clearIntruders(ServerLevel level, BlockPos origin, Vec3i size, Predicate<Entity> nextDoor) {
         AABB box = new AABB(
             origin.getX(), origin.getY(), origin.getZ(),
             origin.getX() + size.getX(), origin.getY() + size.getY(), origin.getZ() + size.getZ());
         for (Entity entity : level.getEntities((Entity) null, box,
                 e -> !(e instanceof Player) && !TrainMembership.isOnTrain(e)
-                    && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(e))) {
+                    && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(e)
+                    && !nextDoor.test(e))) {
             entity.discard();
         }
+    }
+
+    /**
+     * The boats and minecarts that belong to a copy already standing beside the one being laid: they
+     * overlap its box from across the seam, but what they stand in is the neighbour, which will
+     * not be laid again to put them back.
+     *
+     * @param standingCopy the tiler's test for a cell of a copy that stands ({@code keepFluid})
+     */
+    private static Predicate<Entity> nextDoor(Predicate<BlockPos> standingCopy) {
+        return entity -> TemplateDecor.isVehicle(entity, TemplateDecor.Rule.ROOM)
+            && standingCopy.test(entity.blockPosition());
     }
 
     /**
