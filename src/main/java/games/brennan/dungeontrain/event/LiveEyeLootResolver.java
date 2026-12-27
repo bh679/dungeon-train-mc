@@ -35,6 +35,8 @@ import java.util.Set;
  *   <li>a slot baked while the Live Eye boost was on, seen after it ended, stays a Live Eye only
  *       {@link LiveEyeBoost#SPARE_KEEP_CHANCE} of the time ({@link LiveEyeBoost}).</li>
  * </ul>
+ * A Live Eye a PlayerMob or Echo drops, real or pending, is a TV for a player who already holds one
+ * ({@link #mobDropBlocked}).
  * The first real Live Eye granted here ends the boost.
  * A granted eye stays {@link LiveHeadpiecePendingTag#isUnclaimed unclaimed} until a player takes it, and
  * is checked again on every sighting: anyone already holding a Live Eye sees it become a TV. A player
@@ -104,6 +106,15 @@ public final class LiveEyeLootResolver {
         if (boostedSpare && !LiveEyeBoost.keepBoostedSpare(roll)) return Outcome.TV;
         if (anyoneLive && roll >= liveKeepChance) return Outcome.TV;
         return Outcome.LIVE_EYE;
+    }
+
+    /**
+     * Whether a Live Eye a PlayerMob or Echo drops becomes a TV for the player it lands by: they already
+     * hold one, unless a second player is in the world and Two Streams is on, so the spare has somewhere
+     * to go ({@link LiveEyeContainerEvents#onItemSpawn}).
+     */
+    public static boolean mobDropBlocked(boolean holdsLiveEye, int playersInWorld, boolean twoStreamsOn) {
+        return holdsLiveEye && !(playersInWorld >= 2 && twoStreamsOn);
     }
 
     /** True while a seen-at stamp is within the cooldown. A clock that ran backwards expires it. */

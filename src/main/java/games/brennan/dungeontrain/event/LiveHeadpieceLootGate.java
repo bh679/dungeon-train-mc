@@ -32,7 +32,8 @@ import java.util.function.IntSupplier;
  *
  * <p>It also holds every player to one Live Eye, counting the ender chest, the backpack and anything
  * packed in a shulker box: picking a second one up off the ground swaps it for the one they had (that one
- * becomes a TV), unless they are wearing theirs or are live, when it stays on the ground. Any that arrives
+ * becomes a TV), unless they are wearing theirs or are live, when it stays on the ground. (One a PlayerMob
+ * or Echo drops has already landed as a TV for them: {@link LiveEyeContainerEvents#onItemSpawn}.) Any that arrives
  * another way (out of a chest, say) becomes a TV, and the worn one is the one kept. Creative players are exempt.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)

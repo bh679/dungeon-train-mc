@@ -98,6 +98,14 @@ public final class LiveEyeHoldings {
     }
 
     /**
+     * {@code stack} with every real Live Eye, itself or packed inside it, turned into {@code tv}. The same
+     * instance when it held none, else a new copy.
+     */
+    public static ItemStack withoutEyes(ItemStack stack, Supplier<ItemStack> tv) {
+        return cap(stack, new int[] {0}, tv, new int[] {0}, 0);
+    }
+
+    /**
      * {@code stack} with the first item {@code which} picks, itself or packed inside it, swapped for
      * {@code with} (empty takes it out). The same instance when nothing matched, else a new copy.
      */
