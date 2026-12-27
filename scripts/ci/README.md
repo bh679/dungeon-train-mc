@@ -43,7 +43,11 @@ Builds an agent session starts share 3 places, and worktrees with a game open sh
 (`gradle/build-queue.gradle`). A build with nothing free waits, says who it waits for, and goes on by
 itself: do not kill it or start a second one. A place frees itself when its Gradle process ends.
 Builds Brennan starts never wait. `-PnoQueue` skips the queue; `-PbuildPlaces=N` and `-PgamePlaces=N`
-change it. A game an agent opened closes after 2 hours unless it was launched with `-PkeepOpen`.
+change it. A place is also only given while the Mac's 1 minute load is under 36 (`-PmaxLoad=N`), one
+every 30 s; after 10 minutes of waiting on the load alone (`-PmaxLoadWait=MIN`) a build goes anyway.
+`[queue] waiting for the Mac to calm down` is that wait. `./gradlew queueSelfTest` takes and returns a
+build place without compiling (`-PqueueDir`, `-PqueueLoadFile=<file holding a number>` to test it).
+A game an agent opened closes after 2 hours unless it was launched with `-PkeepOpen`.
 
 ## Keeping it in sync
 
