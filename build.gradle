@@ -1560,6 +1560,11 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    // When Gradle itself runs on another JDK than the toolchain's 21 (the shared Mac: 23), javac runs in
+    // a forked worker whose heap is Gradle's 512 MB default, not org.gradle.jvmargs. A full compile of
+    // this many files ran out of memory there. A ceiling, not a reservation. GitHub runs Gradle on 21,
+    // compiles inside the daemon and never reads this.
+    options.forkOptions.memoryMaximumSize = '4g'
 }
 
 idea {
