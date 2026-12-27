@@ -121,7 +121,7 @@ public final class BuilderRelayUpload {
                 BuildingUpload.Upload upload = BuildingUpload.of(template);
                 mobsLeftOut = upload.leftOut();
                 blocks = CarriageBlockSnapshot.encode(upload.snapshot());
-                text = CarriageSnapshotTemplate.textOf(upload.snapshot(), level.registryAccess());
+                text = CarriageSnapshotTemplate.textOf(upload.snapshot());
             } else {
                 CarriageBlockSnapshot.Captured captured = CarriageBlockSnapshot.captureLevel(
                         level, written.origin(), written.size(), level.registryAccess(),

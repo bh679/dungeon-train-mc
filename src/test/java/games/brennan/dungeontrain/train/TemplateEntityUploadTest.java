@@ -114,7 +114,7 @@ final class TemplateEntityUploadTest {
                 + "\"minecraft:writable_book_content\":{pages:[{raw:\"Draft page\"}]}}}],"
                 + "Passengers:[{id:\"minecraft:villager\",Health:20f,CustomName:'not json {'}]}";
         String text = CarriageSnapshotTemplate.textOf(
-                BuilderRelayReconcile.snapshotForRestore(Kind.PORTAL_ROOM, template(GUARD, frame, cart)), null);
+                BuilderRelayReconcile.snapshotForRestore(Kind.PORTAL_ROOM, template(GUARD, frame, cart)));
         for (String said : List.of("Guard", "Gem", "My title", "Signed page", "Draft page", "not json {")) {
             assertTrue(text.contains(said), said + " in: " + text);
         }

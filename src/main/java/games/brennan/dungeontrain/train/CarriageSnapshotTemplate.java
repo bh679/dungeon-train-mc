@@ -1,10 +1,7 @@
 package games.brennan.dungeontrain.train;
 
 import games.brennan.dungeontrain.template.TemplateDecor;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.IntArrayTag;
@@ -14,8 +11,6 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 import java.util.HashMap;
@@ -66,8 +61,8 @@ import java.util.Map;
  * build ({@code BuilderRelayReconcile}). Keeping the pair in one file is what makes the round trip
  * testable, and is why neither drifts.</p>
  *
- * <p>Both reshapings are pure and take no registries, so they can be tested without a world;
- * {@link #toTemplate} and {@link #textOf} are the calls that need a lookup.</p>
+ * <p>Both reshapings and {@link #textOf} are pure and take no registries, so they can be tested
+ * without a world; {@link #toTemplate} is the call that needs a lookup.</p>
  */
 public final class CarriageSnapshotTemplate {
 
@@ -292,44 +287,25 @@ public final class CarriageSnapshotTemplate {
     }
 
     /**
-     * The authored text a snapshot's block entities carry — what moderation reads.
+     * The authored text a snapshot's block entities and entities carry: what moderation reads.
      *
-     * <p>{@link CarriageBlockSnapshot#captureLevel} scrapes this from the live block entities as it
-     * walks the volume. A re-upload has no world to walk, so each cell's stored {@code b} tag is
-     * loaded back into a block entity and handed to the same {@link CarriageTextScan}, giving a
-     * re-upload the same coverage a first upload had. A build's signs and books must not reach the
-     * relay unscreened just because they took the other road up.</p>
-     *
-     * <p>The blob's {@code ents} are read too, straight from their NBT: a mob's name and the book it
-     * carries need no registries. {@code registries} may therefore be null, as it is at the title screen;
-     * the entities' text still goes out, the block entities' cannot.</p>
-     *
-     * <p>Best-effort per cell, like every other scan on this path: a block entity that will not load
-     * contributes nothing rather than failing the upload.</p>
+     * <p>{@link CarriageBlockSnapshot#captureLevel} scrapes this from the live world as it walks the
+     * volume. An upload made from a file has no world to walk, so {@link CarriageTextScan#appendTag}
+     * reads each cell's stored {@code b} tag and each {@code ents} entry as saved. That needs no
+     * registries, so a restore at the title screen, where none are loaded, sends the same text as one
+     * made in a world. A build with no text is approved by the relay unread, so nothing may be left out
+     * here just because of where the upload started.</p>
      */
-    public static String textOf(CompoundTag snapshot, HolderLookup.Provider registries) {
+    public static String textOf(CompoundTag snapshot) {
         StringBuilder text = new StringBuilder();
-        if (registries != null) appendBlockText(snapshot, registries, text);
-        ListTag ents = snapshot.getList("ents", Tag.TAG_COMPOUND);
-        for (int i = 0; i < ents.size(); i++) {
-            CarriageTextScan.appendEntityTag(ents.getCompound(i).getCompound("n"), text);
-        }
+        appendEach(snapshot.getList("cells", Tag.TAG_COMPOUND), "b", text);
+        appendEach(snapshot.getList("ents", Tag.TAG_COMPOUND), "n", text);
         return text.toString();
     }
 
-    private static void appendBlockText(CompoundTag snapshot, HolderLookup.Provider registries, StringBuilder text) {
-        HolderGetter<Block> blocks = registries.lookupOrThrow(Registries.BLOCK);
-        ListTag cells = snapshot.getList("cells", Tag.TAG_COMPOUND);
-        for (int i = 0; i < cells.size(); i++) {
-            CompoundTag cell = cells.getCompound(i);
-            if (!cell.contains("b", Tag.TAG_COMPOUND) || !cell.contains("s", Tag.TAG_COMPOUND)) continue;
-            try {
-                BlockState state = NbtUtils.readBlockState(blocks, cell.getCompound("s"));
-                BlockEntity be = BlockEntity.loadStatic(BlockPos.ZERO, state, cell.getCompound("b"), registries);
-                CarriageTextScan.appendBlockEntity(be, text);
-            } catch (Throwable ignored) {
-                // One unreadable block entity is one unscanned sign, not a lost build.
-            }
+    private static void appendEach(ListTag entries, String key, StringBuilder text) {
+        for (int i = 0; i < entries.size(); i++) {
+            CarriageTextScan.appendTag(entries.getCompound(i).getCompound(key), text);
         }
     }
 
