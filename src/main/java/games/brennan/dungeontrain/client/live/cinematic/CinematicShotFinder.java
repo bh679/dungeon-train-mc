@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
+import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
 /**
@@ -53,10 +54,13 @@ public final class CinematicShotFinder {
     private static final double[] FLATBED_DISTANCES = {18, 14, 10};
     private static final double[] ROOF_DISTANCES = {10, 7};
     private static final double[] OPEN_WALL_DISTANCES = {7, 5};
-    /** Wide shots: about twice as far out, so the train sits in the landscape. */
-    private static final double[] WIDE_FLATBED_DISTANCES = {32, 24};
-    private static final double[] WIDE_ROOF_DISTANCES = {24, 18};
-    private static final double[] WIDE_OPEN_WALL_DISTANCES = {14, 10};
+    /**
+     * Far shots, furthest first: the train in its landscape. Each far shot starts at one of these,
+     * picked at random, and steps down the list when the land is in the way.
+     */
+    private static final double[] WIDE_FLATBED_DISTANCES = {45, 35, 25};
+    private static final double[] WIDE_ROOF_DISTANCES = {45, 35, 25};
+    private static final double[] WIDE_OPEN_WALL_DISTANCES = {25, 18};
 
     /** A camera with less clear air than this between it and the player is no shot. */
     static final double MIN_CLEAR = 4.0;
@@ -88,6 +92,13 @@ public final class CinematicShotFinder {
             case OPEN_WALL -> WIDE_OPEN_WALL_DISTANCES;
             case NONE -> new double[0];
         };
+    }
+
+    /** The far distances from entry {@code pick} down: the random start, then the nearer fallbacks. */
+    static double[] wideFrom(Place place, int pick) {
+        double[] all = distancesFor(place, true);
+        if (all.length == 0) return all;
+        return java.util.Arrays.copyOfRange(all, Math.floorMod(pick, all.length), all.length);
     }
 
     static double[] distancesFor(Place place) {
@@ -156,9 +167,12 @@ public final class CinematicShotFinder {
         Vec3 chest = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getBbHeight() * 0.6, feet.z));
 
         int first = preferSide >= 0 ? 1 : -1;
+        double[] distances = wide
+                ? wideFrom(scan.place(), ThreadLocalRandom.current().nextInt(8))
+                : distancesFor(scan.place());
         for (int side : new int[] {first, -first}) {
             if (side < 0 ? !scan.leftOpen() : !scan.rightOpen()) continue;
-            for (double distance : distancesFor(scan.place(), wide)) {
+            for (double distance : distances) {
                 Vector3d wantLocal = cameraLocal(scan.place(), feet, side, distance, wide);
                 Vec3 want = toWorld(carriage, wantLocal);
                 Vec3 clear = SnapshotCamera.clipTowardOpenAir(level, player, chest, want);

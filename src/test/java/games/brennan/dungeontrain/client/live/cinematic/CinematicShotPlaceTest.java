@@ -82,4 +82,18 @@ class CinematicShotPlaceTest {
         }
         assertEquals(0, CinematicShotFinder.distancesFor(Place.NONE, true).length);
     }
+
+    @Test
+    @DisplayName("a far shot starts at any of its distances and only steps nearer from there")
+    void farShotsStartAnywhereAndStepNearer() {
+        double[] all = CinematicShotFinder.distancesFor(Place.ROOF_OR_PAD, true);
+        assertEquals(45, all[0]);
+        assertEquals(25, all[all.length - 1]);
+        for (int pick = 0; pick < 8; pick++) {
+            double[] from = CinematicShotFinder.wideFrom(Place.ROOF_OR_PAD, pick);
+            assertEquals(all[pick % all.length], from[0]);
+            for (int i = 1; i < from.length; i++) assertTrue(from[i] < from[i - 1]);
+        }
+        assertEquals(0, CinematicShotFinder.wideFrom(Place.NONE, 3).length);
+    }
 }
