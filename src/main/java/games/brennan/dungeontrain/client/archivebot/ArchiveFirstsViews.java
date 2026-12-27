@@ -4,7 +4,6 @@ import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
 import games.brennan.dungeontrain.archivebot.archive.ItemPlace;
 import games.brennan.dungeontrain.archivebot.archive.WorldFirsts;
 import games.brennan.dungeontrain.loot.VaultFindEvent;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 
 import java.time.Instant;
@@ -132,15 +131,13 @@ final class ArchiveFirstsViews {
         return WorldFirsts.ADVANCEMENTS.equals(b.id()) && row.extra().isEmpty();
     }
 
-    /** "12 SEP 2026" in the player's language, or "" when {@code millis} is not a time. */
+    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd/MM/yy", Locale.ROOT);
+
+    /** "12/09/26", short enough for a narrow glass, or "" when {@code millis} is not a time. */
     static String date(String millis) {
         try {
             long ms = Long.parseLong(millis);
-            if (ms <= 0L) return "";
-            String lang = Minecraft.getInstance().getLanguageManager().getSelected();
-            Locale locale = Locale.forLanguageTag(lang.replace('_', '-'));
-            return DateTimeFormatter.ofPattern("d MMM yyyy", locale)
-                .format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())).toUpperCase(locale);
+            return ms <= 0L ? "" : SHORT_DATE.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()));
         } catch (RuntimeException e) {
             return "";
         }
