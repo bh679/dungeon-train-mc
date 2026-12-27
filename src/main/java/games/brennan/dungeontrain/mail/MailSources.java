@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 /**
  * The mailbox's {@link MailSource}s, read in a fixed order: first {@link NoteStoryMailSource} (the stories
  * of the player's own Death Notes and Love Notes), then {@link ReplyMailSource} (replies to the player's
- * books), then {@link FlowerTributeMailSource} (the flowers planted in the Live chat for the player). All are registered at every server start; in a dev build
+ * books). Both are registered at every server start; in a dev build
  * {@code /dungeontrain debug mailbox mail add} swaps {@link DevStubMailSource} into the reply slot until
  * the next start. Letter ids are each source's own and don't collide: held and in-transit marks go to
  * every slot and each ignores ids that are not its own.
@@ -28,7 +28,6 @@ public final class MailSources {
 
     private static volatile MailSource notes;
     private static volatile MailSource source;
-    private static volatile MailSource flowers;
 
     private MailSources() {}
 
@@ -44,12 +43,6 @@ public final class MailSources {
         LOGGER.info("[DT-Mailbox] note mail source: {}", mail == null ? "none" : mail.getClass().getSimpleName());
     }
 
-    /** The flower-book slot, read last. Replaces any earlier one. */
-    public static void registerFlowers(MailSource mail) {
-        flowers = mail;
-        LOGGER.info("[DT-Mailbox] flower mail source: {}", mail == null ? "none" : mail.getClass().getSimpleName());
-    }
-
     /** The reply slot's source. */
     public static Optional<MailSource> current() {
         return Optional.ofNullable(source);
@@ -57,7 +50,7 @@ public final class MailSources {
 
     /** Every slot, in reading order; absent ones left out. */
     private static List<MailSource> slots() {
-        return Stream.of(Optional.ofNullable(notes), Optional.ofNullable(source), Optional.ofNullable(flowers))
+        return Stream.of(Optional.ofNullable(notes), Optional.ofNullable(source))
             .flatMap(Optional::stream).toList();
     }
 
@@ -72,7 +65,7 @@ public final class MailSources {
         return false;
     }
 
-    /** The next unheld letter: a note story first, then the oldest reply, then the oldest flower book. */
+    /** The next unheld letter: a note story first, then the oldest reply. */
     public static Optional<MailSource.MailLetter> next(ServerPlayer player) {
         for (MailSource s : slots()) {
             Optional<MailSource.MailLetter> letter = first(s, player);

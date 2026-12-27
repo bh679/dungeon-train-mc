@@ -188,17 +188,17 @@ final class OrderedGroupRollTest {
     }
 
     @Test
-    @DisplayName("shipped crma.group.json: reception, then a hallway, then the warped hallway, then all open")
+    @DisplayName("shipped crma.group.json: reception, then a hallway or the labs, then the warped hallway, then all open")
     void shippedCmraOrder() throws java.io.IOException {
         List<TrackVariantGroup.Member> members = shippedCmra();
         assertEquals(Set.of("cmra_lobby"), shippedPool(members, Map.of()));
         assertEquals(Set.of("cmra_hallway_basic", "cmra_hallway_alcove_breakroom", "cmra_hallway_alcove_01",
-                "cmra_hallway_left"),
+                "cmra_hallway_left", "labs"),
             shippedPool(members, Map.of("cmra_lobby", 1)));
         assertEquals(Set.of("cmra_hallway_basic_warped"),
             shippedPool(members, Map.of("cmra_lobby", 1, "cmra_hallway_alcove_01", 1)));
         assertEquals(Set.of("cmra_lobby", "cmra_hallway_basic", "cmra_hallway_alcove_breakroom",
-                "cmra_hallway_alcove_01", "cmra_hallway_left", "cmra_hallway_basic_warped"),
+                "cmra_hallway_alcove_01", "cmra_hallway_left", "labs", "cmra_hallway_basic_warped"),
             shippedPool(members, Map.of("cmra_lobby", 1, "cmra_hallway_alcove_01", 1, "cmra_hallway_basic_warped", 1)));
     }
 
