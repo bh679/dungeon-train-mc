@@ -1,0 +1,17 @@
+{
+  "id": "performance-follow-ups",
+  "version": "0.2920.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Performance follow-ups in your Discord thread",
+  "summary": "When the game suggests performance settings, your Discord thread now shows what you changed and how the game runs since, so lag is easier to help with. Only if you allow internet use.",
+  "highlights": [],
+  "pr": 3848,
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
