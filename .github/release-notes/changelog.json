@@ -54776,6 +54776,61 @@
       "released": true,
       "released_in": "v0.2934.0",
       "released_at": "2026-12-27T14:50:38Z"
+    },
+    {
+      "id": "community-dimensional-carriages-dec27b",
+      "version": "0.2936.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "community",
+        "train"
+      ],
+      "title": "Nine new dimensional carriages",
+      "summary": "Nine new dimensional carriages from community builders are waiting to be found on the train: eight by itsfishyduh and one by SharkishBlue.",
+      "highlights": [
+        "Eight new community-built dimensional carriages by itsfishyduh",
+        "One new community-built dimensional carriage by SharkishBlue"
+      ],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2936.0",
+      "released_at": "2026-12-27T15:11:54Z"
+    },
+    {
+      "id": "dimensional-carriage-water-fix",
+      "version": "0.2935.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Water in dimensional carriages",
+      "summary": "Water built into a dimensional carriage now stays as its builder made it.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2936.0",
+      "released_at": "2026-12-27T15:11:54Z"
+    },
+    {
+      "id": "tribute-room-starting-looks",
+      "version": "0.2936.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Your first tribute room can look different",
+      "summary": "Tribute rooms no longer all start out the same. Your first one is now picked at random, with a new look built by SharkishBlue among them. After that it stays yours, just as you left it.",
+      "highlights": [
+        "A new community-built tribute room by SharkishBlue",
+        "Tribute rooms you already have stay as they are"
+      ],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2936.0",
+      "released_at": "2026-12-27T15:11:54Z"
     }
   ]
 }
