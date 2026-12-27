@@ -49,7 +49,7 @@ import java.util.concurrent.Executors;
 public final class DeathRecorder {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    static final int FPS = 30;
+    public static final int FPS = 30;
     static final int BOX_W = 1280;
     static final int BOX_H = 720;
     /** Seconds kept from before the death. */

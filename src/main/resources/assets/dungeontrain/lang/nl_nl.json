@@ -946,6 +946,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[Zip downloaden]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Map openen]",
   "chat.dungeontrain.live.viewer_died": "%s tijdens het kijken naar de stream",
+  "chat.dungeontrain.live.streamer_died": "%s tijdens het streamen",
   "book.dungeontrain.flower_tribute.cover": "Bloemen voor %s",
   "book.dungeontrain.flower_tribute.count.one": "Er is %s bloem geplant.",
   "book.dungeontrain.flower_tribute.count.other": "Er zijn %s bloemen geplant.",

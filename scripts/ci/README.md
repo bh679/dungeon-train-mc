@@ -67,6 +67,9 @@ every 30 s; after 10 minutes of waiting on the load alone (`-PmaxLoadWait=MIN`) 
 `[queue] waiting for the Mac to calm down` is that wait. `./gradlew queueSelfTest` takes and returns a
 build place without compiling (`-PqueueDir`, `-PqueueLoadFile=<file holding a number>` to test it).
 A game an agent opened closes after 2 hours unless it was launched with `-PkeepOpen`.
+It also draws at most 10 frames a second once nobody has touched it for a minute, unless the launch measures
+performance or takes pictures (`needsFrames` in `build.gradle`); `-PagentFps=false` turns that off and
+`-PagentFps=<n>` sets another number. Games Brennan starts are never capped.
 
 ## Keeping it in sync
 

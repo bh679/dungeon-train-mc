@@ -90,6 +90,14 @@ class FlowerTributeBookTest {
     }
 
     @Test
+    @DisplayName("a streamer's book says they were streaming, not watching")
+    void streamerBook() {
+        String answer = ANSWER.replace("\"id\":7,", "\"id\":7,\"streamer\":true,");
+        assertEquals("Flowers for Steve\n\nSteve was slain by Zombie while streaming\n\n3 flowers were planted.",
+            pages(FlowerTributePool.parse(answer).get(0)).get(0));
+    }
+
+    @Test
     @DisplayName("no click travels from the death message into the book")
     void noClicks() {
         for (Component page : FlowerTributeBook.pages(FlowerTributePool.parse(ANSWER).get(0), "en_us", RegistryAccess.EMPTY)) {
