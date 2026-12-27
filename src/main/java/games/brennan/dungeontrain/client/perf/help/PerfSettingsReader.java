@@ -45,7 +45,8 @@ final class PerfSettingsReader {
         }
         // A server setting: on someone else's server this client's copy says nothing.
         if (mc.getSingleplayerServer() != null) {
-            v.put(PerfSetting.CARRIAGES, String.valueOf(DungeonTrainConfig.getNumCarriages()));
+            int carriages = DungeonTrainConfig.getNumCarriages();
+            v.put(PerfSetting.CARRIAGES, carriages <= 0 ? "auto" : String.valueOf(carriages));
         }
         v.put(PerfSetting.LIVE_FEED, !LiveFeedClientConfig.viewingEnabled() ? "off"
             : LiveFeedClientConfig.tvsSpawnOn() ? "on" : "on, TVs start off");
