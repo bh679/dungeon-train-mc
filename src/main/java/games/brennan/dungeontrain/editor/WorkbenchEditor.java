@@ -316,12 +316,12 @@ public final class WorkbenchEditor {
                 net.minecraft.world.Clearable.tryClear(overworld.getBlockEntity(pos));
             }
             CarriagePlacer.placeAt(overworld, shellOrigin, shell.get(), dims);
-            // The shell's stamp takes frames and minecarts out of its whole box, so the build's go back too.
-            EditorPlotEntityClearer.discardNonPlayersIn(overworld, origin, size);
             kept.placeInWorld(overworld, origin, origin,
                 new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
                     .setIgnoreEntities(true),
                 overworld.getRandom(), CarriageStampGuard.STAMP_FLAGS);
+            // The shell's stamp takes frames and minecarts out of its whole box, so the build's go back too.
+            EditorPlotEntityClearer.discardNonPlayersIn(overworld, origin, size);
             TemplateDecor.spawn(overworld, origin, kept, null, null, TemplateDecor.Rule.ROOM);
         }
     }
