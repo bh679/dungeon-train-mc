@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.builder;
 
+import games.brennan.dungeontrain.builder.relay.BuilderRelayKinds;
 import games.brennan.dungeontrain.editor.TemplateCells;
 import games.brennan.dungeontrain.editor.TemplateLoot;
 import games.brennan.dungeontrain.editor.workbench.WorkbenchStagingStore;
@@ -91,7 +92,8 @@ public final class WorkbenchPreviews {
         Optional<CompoundTag> snapshot = WorkbenchStagingStore.readBlocks(stagedId);
         if (snapshot.isEmpty()) return new Entry(null, TemplateSummary.NONE, modified);
         try {
-            CompoundTag tag = CarriageSnapshotTemplate.toTemplateTag(snapshot.get());
+            CompoundTag tag = CarriageSnapshotTemplate.toTemplateTag(snapshot.get(), BuilderRelayKinds.decorRule(
+                WorkbenchStagingStore.find(stagedId).map(b -> BuilderRelayKinds.kindOf(b.relayKind())).orElse(null)));
             StructureTemplate template = new StructureTemplate();
             template.load(blocks, tag);
             Map<BlockPos, BlockState> cells = TemplateCells.of(template);

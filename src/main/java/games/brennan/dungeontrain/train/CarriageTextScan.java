@@ -1,7 +1,12 @@
 package games.brennan.dungeontrain.train;
 
 import games.brennan.dungeontrain.narrative.LetterLecternEvents;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CollectionTag;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.Container;
@@ -96,6 +101,57 @@ public final class CarriageTextScan {
             for (Entity passenger : entity.getPassengers()) appendEntity(passenger, sb);
         } catch (Throwable ignored) {
             // Best-effort: one weird entity must never break a whole carriage's capture.
+        }
+    }
+
+    /**
+     * Append the authored text in an entity's saved NBT: what {@link #appendEntity} reads off a live one,
+     * for a restore that has no level to load it into. Names, item names and books are found wherever they
+     * sit in the tag (hands, armour, a cart's chest, a backpack, a rider), so this reads at least as much
+     * as the live scan. Needs no registries.
+     */
+    static void appendEntityTag(Tag tag, StringBuilder sb) {
+        if (tag instanceof CollectionTag<?> list) {
+            for (Tag element : list) appendEntityTag(element, sb);
+            return;
+        }
+        if (!(tag instanceof CompoundTag compound)) return;
+        for (String key : compound.getAllKeys()) {
+            Tag value = compound.get(key);
+            switch (key) {
+                case "CustomName", "minecraft:custom_name" -> append(sb, componentText(value.getAsString()));
+                case "minecraft:written_book_content" -> {
+                    append(sb, rawText(compound.getCompound(key).get("title")));
+                    appendPages(compound.getCompound(key), true, sb);
+                }
+                case "minecraft:writable_book_content" -> appendPages(compound.getCompound(key), false, sb);
+                default -> appendEntityTag(value, sb);
+            }
+        }
+    }
+
+    private static void appendPages(CompoundTag book, boolean components, StringBuilder sb) {
+        if (!(book.get("pages") instanceof ListTag pages)) return;
+        for (Tag page : pages) {
+            String raw = rawText(page);
+            append(sb, components ? componentText(raw) : raw);
+        }
+    }
+
+    /** The unfiltered half of a saved {@link Filterable}, which may also be written as the bare value. */
+    private static String rawText(Tag filterable) {
+        if (filterable instanceof CompoundTag compound) return compound.getString("raw");
+        return filterable == null ? "" : filterable.getAsString();
+    }
+
+    /** A text component's words from its saved JSON; the JSON itself when it will not parse, never nothing. */
+    static String componentText(String json) {
+        if (json == null || json.isEmpty()) return "";
+        try {
+            Component parsed = Component.Serializer.fromJson(json, RegistryAccess.EMPTY);
+            return parsed == null ? json : parsed.getString();
+        } catch (RuntimeException e) {
+            return json;
         }
     }
 

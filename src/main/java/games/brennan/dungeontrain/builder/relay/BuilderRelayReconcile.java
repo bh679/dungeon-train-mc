@@ -2,12 +2,14 @@ package games.brennan.dungeontrain.builder.relay;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.builder.BuilderPhotoPaths;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.TemplateLootPrefabs;
 import games.brennan.dungeontrain.editor.TemplateSidecars;
 import games.brennan.dungeontrain.net.relay.RelayTarget;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.train.CarriageSnapshotTemplate;
+import games.brennan.dungeontrain.train.TemplateEntityUpload;
 import games.brennan.dungeontrain.train.CarriageWeights;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.core.HolderLookup;
@@ -289,7 +291,7 @@ public final class BuilderRelayReconcile {
 
     /**
      * The blob a restore uploads for one stored template: the file's cells, without air unless the
-     * kind is a building.
+     * kind is a building, and the entities an upload may carry ({@link TemplateEntityUpload}).
      *
      * <p>A restore exists to put back the row a save made, so it has to send what a save sends. Every
      * kind but a building is uploaded from a world capture, which stores no air, while rooms and
@@ -300,7 +302,11 @@ public final class BuilderRelayReconcile {
      */
     public static CompoundTag snapshotForRestore(BuilderPhotoPaths.Kind kind, CompoundTag template) {
         CompoundTag snapshot = CarriageSnapshotTemplate.fromTemplateTag(template);
-        return kind == BuilderPhotoPaths.Kind.BUILDING ? snapshot : CarriageSnapshotTemplate.withoutAir(snapshot);
+        if (kind == BuilderPhotoPaths.Kind.BUILDING) return snapshot;
+        CompoundTag out = CarriageSnapshotTemplate.withoutAir(snapshot);
+        out.put("ents", TemplateEntityUpload.entsOf(template, BuilderRelayKinds.decorRule(kind),
+                DungeonTrainConfig.getSharedCarriageMaxEntities()));
+        return out;
     }
 
     /** A build turned into the two things a submit carries: its blocks blob and its authored text. */
