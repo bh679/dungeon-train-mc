@@ -89,4 +89,15 @@ class PortalRoomGravesTest {
         assertEquals("b", order.at(base, right), "and moves nobody else's");
         assertEquals("a", order.at(far, right), "after the last death it starts again");
     }
+
+    @Test
+    @DisplayName("a head belongs to the grave closest to it, and to the first of two just as close")
+    void headTakesNearestGrave() {
+        BlockPos head = new BlockPos(4, 1, 12);
+        BlockPos behind = new BlockPos(3, 1, 12);
+        BlockPos above = new BlockPos(3, 2, 12);
+        assertEquals(behind, PortalRoomGravestones.nearest(head, List.of(above, new BlockPos(3, 1, 8), behind)));
+        BlockPos left = new BlockPos(4, 1, 10);
+        assertEquals(left, PortalRoomGravestones.nearest(head, List.of(left, new BlockPos(4, 1, 14))));
+    }
 }
