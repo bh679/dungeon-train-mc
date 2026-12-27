@@ -412,7 +412,7 @@
   },
   "graveyard": {
     "weight": 1,
-    "mode": "endless_repetition/dynamic/off/random:25:10/off/end/repeated/0/0/0/0/minecraft:bedrock/on/on/bottom/two_way/0/on"
+    "mode": "endless_repetition/dynamic/off/random:25:10/off/night/repeated/0/0/0/0/minecraft:bedrock/on/on/bottom/two_way/0/on"
   },
   "gravityfalls": 1,
   "gridpath": {
