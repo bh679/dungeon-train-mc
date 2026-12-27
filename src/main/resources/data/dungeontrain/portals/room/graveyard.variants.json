@@ -207,7 +207,9 @@
     "5,0,8": [{"state": "minecraft:grass_block[snowy=false]", "weight": 80}, "minecraft:dirt_path"],
     "8,0,11": [{"state": "minecraft:grass_block[snowy=false]", "weight": 80}, "minecraft:dirt_path"],
     "5,0,2": [{"state": "minecraft:grass_block[snowy=false]", "weight": 80}, "minecraft:dirt_path"],
-    "6,0,3": [{"state": "minecraft:dirt_path", "weight": 25}, "minecraft:grass_block[snowy=false]"],
-    "7,0,12": [{"state": "minecraft:dirt_path", "weight": 10}, "minecraft:grass_block[snowy=false]"]
+    "7,0,12": [{"state": "minecraft:dirt_path", "weight": 10}, "minecraft:grass_block[snowy=false]"],
+    "6,0,3": [{"state": "minecraft:dirt_path", "weight": 10}, "minecraft:grass_block[snowy=false]"],
+    "5,1,5": [{"state": "minecraft:short_grass", "weight": 30}, {"state": "dungeontrain:variant_placeholder", "weight": 250}, "minecraft:azure_bluet", "minecraft:oxeye_daisy", {"state": "minecraft:dead_bush", "weight": 35}, "minecraft:poppy", "minecraft:wither_rose", "minecraft:open_eyeblossom", "minecraft:closed_eyeblossom"],
+    "8,1,8": [{"state": "minecraft:short_grass", "weight": 30}, {"state": "dungeontrain:variant_placeholder", "weight": 250}, "minecraft:azure_bluet", "minecraft:oxeye_daisy", {"state": "minecraft:dead_bush", "weight": 35}, "minecraft:poppy", "minecraft:wither_rose", "minecraft:open_eyeblossom", "minecraft:closed_eyeblossom"]
   }
 }
