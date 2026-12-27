@@ -2,7 +2,9 @@ package games.brennan.dungeontrain.event;
 
 import dev.ryanhcode.sable.Sable;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.compat.PlayerMobDrops;
 import games.brennan.dungeontrain.item.LiveHeadpiecePendingTag;
+import games.brennan.dungeontrain.player.ServerLiveStatus;
 import games.brennan.dungeontrain.train.SharedCarriageLookup;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import games.brennan.dungeontrain.trader.WanderingTraderStock;
@@ -13,6 +15,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -78,15 +81,29 @@ public final class LiveEyeContainerEvents {
         if (event.getTarget() instanceof Container container) LiveEyeLootResolver.resolveContainer(player, container);
     }
 
-    /** A pending Live Eye landing on the ground is decided before anyone sees it. */
+    /**
+     * A pending Live Eye landing on the ground is decided before anyone sees it. One a PlayerMob or Echo
+     * drops, pending or real (an Echo carries its fallen player's own), lands as a TV for a player who
+     * already holds a Live Eye ({@link LiveEyeLootResolver#mobDropBlocked}).
+     */
     @SubscribeEvent
     public static void onItemSpawn(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (!(event.getEntity() instanceof ItemEntity item) || !LiveHeadpiecePendingTag.isPending(item.getItem())) return;
+        if (!(event.getEntity() instanceof ItemEntity item)) return;
+        ItemStack stack = item.getItem();
+        boolean pending = LiveHeadpiecePendingTag.isPending(stack);
+        boolean mobDrop = PlayerMobDrops.inProgress() && (pending || LiveEyeHoldings.count(stack) > 0);
+        if (!pending && !mobDrop) return;
         // A spill aboard the train starts out in its carriage's plot, far from every player.
         Vec3 at = Sable.HELPER.projectOutOfSubLevel(level, item.position());
         if (!(level.getNearestPlayer(at.x, at.y, at.z, -1, false) instanceof ServerPlayer player)) return;
-        item.setItem(LiveEyeLootResolver.resolve(player, item.getItem(), LiveHeadpieceLootGate.isWornOrLive(player)));
+        boolean blocked = mobDrop && !player.isCreative() && LiveEyeLootResolver.mobDropBlocked(
+            LiveEyeLootResolver.holdsLiveEye(player), level.getServer().getPlayerCount(), ServerLiveStatus.isTwoStreamsOn());
+        if (pending) {
+            item.setItem(LiveEyeLootResolver.resolve(player, stack, blocked || LiveHeadpieceLootGate.isWornOrLive(player)));
+        } else if (blocked) {
+            item.setItem(LiveEyeHoldings.withoutEyes(stack, LiveEyeLootResolver::tv));
+        }
     }
 
     /** Resolve the container at {@code pos} for {@code player}. Shared by the Jade plugin. */

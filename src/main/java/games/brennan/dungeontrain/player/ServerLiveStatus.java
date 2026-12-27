@@ -126,6 +126,11 @@ public final class ServerLiveStatus {
         return !isFresh(relaySecondLive, relayAtMs, nowMs);
     }
 
+    /** True while a fresh relay answer says the Two Streams reward is on, whether or not its second channel is taken. */
+    public static boolean isTwoStreamsOn() {
+        return isFresh(relayTwoStreams, relayAtMs, System.currentTimeMillis());
+    }
+
     /**
      * {@link #isAnyoneLive} as Live Eye loot sees it: a free second channel ({@link #isSecondChannelFree})
      * counts as nobody live. Read by {@code event/LiveEyeLootResolver} and {@code compat/vista/LiveTvWeighting}.
