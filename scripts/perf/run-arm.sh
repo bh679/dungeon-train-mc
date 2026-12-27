@@ -97,7 +97,7 @@ waitfor() { # waitfor <file> <regex> <timeout_s> <label>
 
 waitfor "$SLOG" 'Done \(' 600 "server ready" || exit 1
 say "client connecting"
-./gradlew runClient -PquickJoin="127.0.0.1:$PORT" --console=plain > "$CLOG" 2>&1 &
+./gradlew runClient -PquickJoin="127.0.0.1:$PORT" -PagentFps=false --console=plain > "$CLOG" 2>&1 &
 waitfor "$SLOG" 'joined the game' 600 "player joined" || exit 1
 PLAYER=$(/usr/bin/grep -oE '[A-Za-z0-9_]+ joined the game' "$SLOG" | head -1 | awk '{print $1}')
 say "player=$PLAYER; settling ${SETTLE_AFTER_JOIN}s"

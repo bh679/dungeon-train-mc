@@ -320,6 +320,23 @@ neoForge {
             if (botMode) {
                 systemProperty 'dungeontrain.bot', botMode
             }
+            // Agent frame cap (client/AgentFrameCap): a client launched from an agent shell draws at most 10
+            // frames a second once nobody has touched it for a minute, so games nobody watches stop using a
+            // quarter of a core each. -PagentFps=<n> sets the number (on any launch), -PagentFps=false
+            // turns it off. Never on by default for a launch that measures performance or takes pictures
+            // (needsFrames below), nor for one Brennan starts. Dev builds only; nothing is saved.
+            def needsFrames = ['perfTest', 'perfSeed', 'dhPerfForceWeak', 'dhPerfForceFps', 'dhPerfForceTickMs',
+                               'dhPerfWindowSeconds', 'dhFrameClear', 'dhQueuePause', 'clientFreeze', 'lagReportClick',
+                               'cinematicProbe', 'cinematicPretendWeak', 'shaderSweep', 'shaderSweepSites',
+                               'shaderPreview', 'tvPoseShots', 'tvPoseSwap', 'tradeValueIcons']
+                    .any { project.hasProperty(it) }
+            def agentFps = project.findProperty('agentFps')
+            def agentFpsValue = agentFps != null
+                    ? (agentFps.toString() == 'false' ? null : agentFps.toString())
+                    : ((agentShell && !needsFrames) ? '10' : null)
+            if (agentFpsValue) {
+                systemProperty 'dungeontrain.agentFps', agentFpsValue
+            }
 
             // -Ppermissions=save_list = act as if the relay allows this player those extras (comma list), without
             // asking it; client/PlayerPermissions. Dev builds only.

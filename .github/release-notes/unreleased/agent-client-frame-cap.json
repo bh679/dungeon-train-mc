@@ -1,0 +1,16 @@
+{
+  "id": "agent-client-frame-cap",
+  "version": "0.2921.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Lighter test games",
+  "summary": "Test copies of the game opened by our tools now use much less of the computer while nobody is looking at them. Nothing changes for players.",
+  "highlights": [],
+  "pr": 3849,
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
