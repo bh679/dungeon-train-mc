@@ -4960,6 +4960,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": "昼/夜",
   "gui.dungeontrain.editor_menu.portal.sky.nether": "ネザー",
   "gui.dungeontrain.editor_menu.portal.sky.end": "エンド",
+  "gui.dungeontrain.editor_menu.portal.sky.night": "夜",
   "gui.dungeontrain.editor_menu.common.back": "< 戻る",
   "gui.dungeontrain.editor_menu.phase.overworld": "オーバーワールド",
   "gui.dungeontrain.editor_menu.phase.nether": "ネザー",

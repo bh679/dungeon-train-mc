@@ -5021,6 +5021,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": "Dag/nacht",
   "gui.dungeontrain.editor_menu.portal.sky.nether": "Nether",
   "gui.dungeontrain.editor_menu.portal.sky.end": "End",
+  "gui.dungeontrain.editor_menu.portal.sky.night": "Nacht",
   "gui.dungeontrain.editor_menu.common.back": "< Terug",
   "gui.dungeontrain.editor_menu.phase.overworld": "Bovenwereld",
   "gui.dungeontrain.editor_menu.phase.nether": "Nether",

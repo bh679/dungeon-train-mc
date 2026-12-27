@@ -5923,6 +5923,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": "День/ніч",
   "gui.dungeontrain.editor_menu.portal.sky.nether": "Нижній світ",
   "gui.dungeontrain.editor_menu.portal.sky.end": "Край",
+  "gui.dungeontrain.editor_menu.portal.sky.night": "Ніч",
   "gui.dungeontrain.editor_menu.common.back": "< Назад",
   "gui.dungeontrain.editor_menu.phase.overworld": "Верхній світ",
   "gui.dungeontrain.editor_menu.phase.nether": "Нижній світ",

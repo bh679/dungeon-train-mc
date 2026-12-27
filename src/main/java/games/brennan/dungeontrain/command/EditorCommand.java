@@ -6473,7 +6473,7 @@ public final class EditorCommand {
             games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).withDoorWall(wanted));
     }
 
-    /** {@code /dt editor portals sky next} — step Off → Daylight → Day/Night → Nether → End. */
+    /** {@code /dt editor portals sky next} — step Off → Daylight → Day/Night → Nether → End → Night. */
     private static int runPortalRoomSkyCycle(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         String name = portalRoomOf(ctx);

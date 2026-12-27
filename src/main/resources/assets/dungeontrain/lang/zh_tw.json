@@ -4974,6 +4974,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": "日/夜",
   "gui.dungeontrain.editor_menu.portal.sky.nether": "地獄",
   "gui.dungeontrain.editor_menu.portal.sky.end": "終界",
+  "gui.dungeontrain.editor_menu.portal.sky.night": "夜晚",
   "gui.dungeontrain.editor_menu.common.back": "< 返回",
   "gui.dungeontrain.editor_menu.phase.overworld": "主世界",
   "gui.dungeontrain.editor_menu.phase.nether": "地獄",

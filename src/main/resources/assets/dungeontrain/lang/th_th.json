@@ -4960,6 +4960,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": "วัน/คืน",
   "gui.dungeontrain.editor_menu.portal.sky.nether": "เนเธอร์",
   "gui.dungeontrain.editor_menu.portal.sky.end": "ดิเอนด์",
+  "gui.dungeontrain.editor_menu.portal.sky.night": "กลางคืน",
   "gui.dungeontrain.editor_menu.common.back": "< ย้อนกลับ",
   "gui.dungeontrain.editor_menu.phase.overworld": "โอเวอร์เวิลด์",
   "gui.dungeontrain.editor_menu.phase.nether": "เนเธอร์",

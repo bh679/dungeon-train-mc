@@ -5860,6 +5860,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": "Day/Night",
   "gui.dungeontrain.editor_menu.portal.sky.nether": "Nether",
   "gui.dungeontrain.editor_menu.portal.sky.end": "End",
+  "gui.dungeontrain.editor_menu.portal.sky.night": "Night",
   "gui.dungeontrain.editor_menu.common.back": "< Back",
   "gui.dungeontrain.editor_menu.phase.overworld": "Overworld",
   "gui.dungeontrain.editor_menu.phase.nether": "Nether",

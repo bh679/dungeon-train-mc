@@ -401,6 +401,7 @@
     "client.DimensionAmbientLightBandMixin",
     "client.DimensionSpecialEffectsCloudHeightMixin",
     "client.ClientLevelBandSkyColorMixin",
+    "client.ClientLevelRoomNightMixin",
     "client.SablePoseLookupThreadGuardMixin",
     "client.LightTextureEndBandMixin",
     "client.ClockBandSpinMixin",

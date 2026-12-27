@@ -5082,6 +5082,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "045e5cadfeb91e19"},
   "gui.dungeontrain.editor_menu.portal.sky.nether": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "a5a292152531b7a1"},
   "gui.dungeontrain.editor_menu.portal.sky.end": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "f4db1e48476f6075"},
+  "gui.dungeontrain.editor_menu.portal.sky.night": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "4e9f8db8242b57e7"},
   "gui.dungeontrain.editor_menu.common.back": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "881f146bb98f111f"},
   "gui.dungeontrain.editor_menu.phase.overworld": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "243fb47abea8bc5b"},
   "gui.dungeontrain.editor_menu.phase.nether": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "a5a292152531b7a1"},

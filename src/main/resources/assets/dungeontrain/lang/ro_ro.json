@@ -5926,6 +5926,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": "Zi/Noapte",
   "gui.dungeontrain.editor_menu.portal.sky.nether": "Nether",
   "gui.dungeontrain.editor_menu.portal.sky.end": "End",
+  "gui.dungeontrain.editor_menu.portal.sky.night": "Noapte",
   "gui.dungeontrain.editor_menu.common.back": "< Înapoi",
   "gui.dungeontrain.editor_menu.phase.overworld": "Suprafață",
   "gui.dungeontrain.editor_menu.phase.nether": "Nether",

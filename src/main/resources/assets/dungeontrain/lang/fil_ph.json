@@ -4960,6 +4960,7 @@
   "gui.dungeontrain.editor_menu.portal.sky.cycle": "Araw/Gabi",
   "gui.dungeontrain.editor_menu.portal.sky.nether": "Nether",
   "gui.dungeontrain.editor_menu.portal.sky.end": "End",
+  "gui.dungeontrain.editor_menu.portal.sky.night": "Gabi",
   "gui.dungeontrain.editor_menu.common.back": "< Bumalik",
   "gui.dungeontrain.editor_menu.phase.overworld": "Overworld",
   "gui.dungeontrain.editor_menu.phase.nether": "Nether",
