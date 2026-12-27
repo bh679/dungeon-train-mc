@@ -255,7 +255,8 @@ public final class PortalRoomMobs {
      * next stamp lays the saved ones, so an original left standing is a second one, gear and all.
      * Only what was really saved goes: a standing pet, one a player sits in, or one too large or too
      * many to save, stays, and so does one the save holds but no stamp lays back (an end crystal).
-     * A mob riding one is set down, not taken.</p>
+     * Its riders are saved inside it and laid back in it, so they go with it; one that is not
+     * ({@link TemplateDecor#discardWithRiders}) is set down.</p>
      *
      * @return how many were removed
      */
@@ -265,7 +266,7 @@ public final class PortalRoomMobs {
             e -> TemplateDecor.carried(e, TemplateDecor.Rule.ROOM)
                 && !hasPlayer(e)
                 && saved.holds(e.getUUID(), e.getX(), e.getY(), e.getZ()));
-        for (Entity entity : doomed) entity.discard();
+        for (Entity entity : doomed) TemplateDecor.discardWithRiders(entity, TemplateDecor.Rule.ROOM);
         return doomed.size();
     }
 

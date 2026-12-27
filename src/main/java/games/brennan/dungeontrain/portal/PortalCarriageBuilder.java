@@ -2790,7 +2790,7 @@ public final class PortalCarriageBuilder {
      */
     private static Predicate<Entity> nextDoor(Predicate<BlockPos> standingCopy) {
         return entity -> TemplateDecor.carried(entity, TemplateDecor.Rule.ROOM)
-            && standingCopy.test(entity.blockPosition());
+            && standingCopy.test(entity.getRootVehicle().blockPosition());
     }
 
     /**

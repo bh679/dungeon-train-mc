@@ -108,6 +108,11 @@ public final class TemplateEntityUpload {
         return true;
     }
 
+    /** Whether this saved entity is a player's minion. */
+    public static boolean isMinion(CompoundTag nbt) {
+        return !nbt.getCompound(PERSISTENT_DATA).getCompound(MINION).isEmpty();
+    }
+
     /** {@code EchoIdentity}'s question, asked of saved NBT. */
     private static boolean isEcho(CompoundTag nbt) {
         return SourceProfileSkin.decode(nbt.getString(SKIN_TEXTURE_URL)).isPresent();
@@ -120,7 +125,7 @@ public final class TemplateEntityUpload {
     private static boolean followsAPlayer(CompoundTag nbt) {
         CompoundTag marks = nbt.getCompound(PERSISTENT_DATA);
         if (!marks.getCompound(CONVERTED).isEmpty()) return true;
-        boolean follower = !marks.getCompound(MINION).isEmpty()
+        boolean follower = isMinion(nbt)
                 || (nbt.contains("Owner") && nbt.contains("Sitting"));
         return follower && !nbt.getBoolean("Sitting");
     }

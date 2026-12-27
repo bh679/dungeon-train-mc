@@ -3547,6 +3547,8 @@ public final class PortalCarriageEvents {
             // time one was erased. Carrying them meant a world's worth of them followed the rooms
             // around forever; the erase discards them instead (see PortalClear).
             if (PortalClear.isLoose(entity)) continue;
+            // Its vehicle takes it along. Moved by itself as well, it would go twice as far.
+            if (entity.isPassenger()) continue;
 
             Vec3 velocity = entity.getDeltaMovement();
             entity.teleportTo(entity.getX() + dx, entity.getY() + dy, entity.getZ() + dz);
