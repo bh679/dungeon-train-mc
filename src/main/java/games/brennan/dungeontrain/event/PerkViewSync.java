@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * Keeps the Options screen's Perk view row and {@code /perks <view>} on one value: the player's perk file
- * on the server ({@link PerkDisplay}). The client only mirrors it.
+ * on the server ({@link PerkDisplay}). The client's half is {@code client/PerkViewClient}.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class PerkViewSync {
@@ -23,9 +23,6 @@ public final class PerkViewSync {
     /** The views the row offers. {@link PerkDisplayMode#AUTO} is left out: it is the sky. */
     public static final List<PerkDisplayMode> CHOICES =
         List.of(PerkDisplayMode.SKY, PerkDisplayMode.THREE_D, PerkDisplayMode.TWO_D);
-
-    /** CLIENT: the view the server last named. Each login sends it again, so it never outlives a world. */
-    private static volatile PerkDisplayMode clientView = PerkDisplayMode.SKY;
 
     private PerkViewSync() {}
 
@@ -45,26 +42,5 @@ public final class PerkViewSync {
             PerkDisplay.set(player, mode);
         }
         tell(player);
-    }
-
-    /** CLIENT: the server named the view. */
-    public static void receivedFromServer(PerkDisplayMode mode) {
-        clientView = shown(mode);
-    }
-
-    /** CLIENT: the view the row shows. */
-    public static PerkDisplayMode clientView() {
-        return clientView;
-    }
-
-    /** CLIENT: the player picked {@code mode} on the row. */
-    public static void pick(PerkDisplayMode mode) {
-        clientView = shown(mode);
-        DungeonTrainNet.sendToServer(new PerkViewPacket(mode));
-    }
-
-    /** {@code mode} as one of {@link #CHOICES}. */
-    static PerkDisplayMode shown(PerkDisplayMode mode) {
-        return CHOICES.contains(mode) ? mode : PerkDisplayMode.SKY;
     }
 }

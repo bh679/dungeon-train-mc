@@ -6,9 +6,11 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The Perk view packet's wire round-trip, and what the Options row makes of each view. */
+/** The Perk view packet's wire round-trip. */
 final class PerkViewPacketTest {
 
     private static PerkViewPacket decode(FriendlyByteBuf buf) {
@@ -34,10 +36,7 @@ final class PerkViewPacketTest {
     }
 
     @Test
-    void autoShowsAsSky() {
-        PerkViewSync.receivedFromServer(PerkDisplayMode.TWO_D);
-        assertEquals(PerkDisplayMode.TWO_D, PerkViewSync.clientView());
-        PerkViewSync.receivedFromServer(PerkDisplayMode.AUTO);
-        assertEquals(PerkDisplayMode.SKY, PerkViewSync.clientView());
+    void theRowOffersEveryViewButAuto() {
+        assertEquals(Set.of(PerkDisplayMode.SKY, PerkDisplayMode.THREE_D, PerkDisplayMode.TWO_D), Set.copyOf(PerkViewSync.CHOICES));
     }
 }

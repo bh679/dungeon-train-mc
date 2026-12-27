@@ -406,6 +406,10 @@ public final class ClientDisplayConfig {
     public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
     /** Draw the perk sky's edge as one still line instead of moving sparks — see {@link #isSolidSkyEdge()}. */
     public static final ModConfigSpec.BooleanValue SOLID_SKY_EDGE;
+    /** The perk view the server last named, or one picked since — see {@link #getPerkView()}. */
+    public static final ModConfigSpec.ConfigValue<String> PERK_VIEW;
+    /** Was {@link #PERK_VIEW} picked with no world open, and not told to a server yet? */
+    public static final ModConfigSpec.BooleanValue PERK_VIEW_WAITING;
     /** Let the perk sky's edge creep in 20 steps a second instead of every frame — see {@link #isFasterSky()}. */
     public static final ModConfigSpec.BooleanValue FASTER_SKY;
     /** May the sky offer {@link #FASTER_SKY} when it slows the game ({@code client/perf/SkyLagPrompt})? */
@@ -601,6 +605,8 @@ public final class ClientDisplayConfig {
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
         STAR_LAYOUT = pair.getLeft().starLayout;
         SOLID_SKY_EDGE = pair.getLeft().solidSkyEdge;
+        PERK_VIEW = pair.getLeft().perkView;
+        PERK_VIEW_WAITING = pair.getLeft().perkViewWaiting;
         FASTER_SKY = pair.getLeft().fasterSky;
         FASTER_SKY_OFFER = pair.getLeft().fasterSkyOffer;
         PERK_EFFECTS = pair.getLeft().perkEffects;
@@ -1241,6 +1247,13 @@ public final class ClientDisplayConfig {
                          "faster. Only changes your own view. Set in Options > Dungeon Train > Train (shown where",
                          "perks are on). Off by default.")
                 .define("solidSkyEdge", false);
+        ModConfigSpec.ConfigValue<String> perkView = b
+                .comment("How a cosmic apple shows your perks: sky | 3d | 2d. A copy: your perk file has the real choice.",
+                         "Set in Options > Dungeon Train > Train (shown where perks are on), or with /perks <view>.")
+                .define("view", "sky");
+        ModConfigSpec.BooleanValue perkViewWaiting = b
+                .comment("The view was picked with no world open, and is told to the next one you join.")
+                .define("viewWaiting", false);
         ModConfigSpec.BooleanValue fasterSky = b
                 .comment("Draw the perk sky with less work: its edge moves 20 times a second instead of every frame.",
                          "Only changes your own view. Set in Options > Dungeon Train > Performance (shown where perks",
@@ -1306,7 +1319,7 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, trainCrawlFixed, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, loadingTextSpeed, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
+                starLayout, solidSkyEdge, perkView, perkViewWaiting, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
@@ -2046,6 +2059,23 @@ public final class ClientDisplayConfig {
             PERK_EFFECTS.save();
         }
         setCreativeFlag(PERK_EFFECTS_EACH, false);
+    }
+
+    /** The id of the view a cosmic apple shows, as far as this client knows ({@code client/PerkViewClient}). */
+    public static String getPerkView() {
+        return isLoaded() ? PERK_VIEW.get() : "sky";
+    }
+
+    /** Does the server still have to be told {@link #getPerkView()}? */
+    public static boolean isPerkViewWaiting() {
+        return isLoaded() && PERK_VIEW_WAITING.get();
+    }
+
+    public static void setPerkView(String id, boolean waiting) {
+        if (!isLoaded()) return;
+        PERK_VIEW.set(id);
+        PERK_VIEW_WAITING.set(waiting);
+        PERK_VIEW.save();
     }
 
     /** Is the perk sky's edge one still line (faster), not moving sparks? Off until the config loads. */
@@ -3131,6 +3161,8 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
             ModConfigSpec.ConfigValue<String> starLayout,
             ModConfigSpec.BooleanValue solidSkyEdge,
+            ModConfigSpec.ConfigValue<String> perkView,
+            ModConfigSpec.BooleanValue perkViewWaiting,
             ModConfigSpec.BooleanValue fasterSky,
             ModConfigSpec.BooleanValue fasterSkyOffer,
             ModConfigSpec.ConfigValue<String> perkEffects,

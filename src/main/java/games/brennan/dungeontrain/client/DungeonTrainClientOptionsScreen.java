@@ -1445,10 +1445,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case PERK_VIEW -> Setting.of(
                     CycleButton.<PerkDisplayMode>builder(mode -> Component.translatable(key + "." + mode.id()))
                             .withValues(PerkViewSync.CHOICES)
-                            .withInitialValue(PerkViewSync.clientView())
+                            .withInitialValue(PerkViewClient.view())
                             .displayOnlyValue()
                             .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
-                                    (btn, mode) -> PerkViewSync.pick(mode)),
+                                    (btn, mode) -> PerkViewClient.pick(mode)),
                     key + ".tip");
 
             // The perk sky's edge, sparks or one still line: this client's view only, from the next frame.

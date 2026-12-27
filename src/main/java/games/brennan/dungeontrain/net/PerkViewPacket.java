@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeonperks.perks.PerkDisplayMode;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.PerkViewClient;
 import games.brennan.dungeontrain.event.PerkViewSync;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -47,7 +48,7 @@ public record PerkViewPacket(PerkDisplayMode mode) implements CustomPacketPayloa
             if (ctx.player() instanceof ServerPlayer player) {
                 PerkViewSync.pickedOnClient(player, packet.mode());
             } else {
-                PerkViewSync.receivedFromServer(packet.mode());
+                PerkViewClient.fromServer(packet.mode());
             }
         });
     }
