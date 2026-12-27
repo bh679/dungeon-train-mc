@@ -291,6 +291,51 @@
       "id": "normallookinghouse",
       "weight": 2,
       "minLevel": 60
+    },
+    {
+      "id": "fallendown",
+      "weight": 3
+    },
+    {
+      "id": "roaches313",
+      "weight": 3
+    },
+    {
+      "id": "weirdforests",
+      "weight": 3
+    },
+    {
+      "id": "endlessclinic",
+      "weight": 3,
+      "minLevel": 50
+    },
+    {
+      "id": "bigahhtree",
+      "weight": 3,
+      "minLevel": 7
+    },
+    {
+      "id": "aquatunel",
+      "weight": 3,
+      "minLevel": 15
+    },
+    {
+      "id": "theexit",
+      "weight": 3
+    },
+    {
+      "id": "cozyroom",
+      "weight": 4
+    },
+    {
+      "id": "arenayippe",
+      "weight": 3,
+      "minLevel": 150
+    },
+    {
+      "id": "trashcan",
+      "weight": 4,
+      "minLevel": 7
     }
   ]
 }

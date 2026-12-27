@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.train;
 
+import games.brennan.dungeontrain.template.TemplateDecor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.IntArrayTag;
@@ -124,6 +125,23 @@ final class CarriageSnapshotTemplateTest {
     }
 
     @Test
+    @DisplayName("an uploaded player mob comes back as its author left it")
+    void playerMobKeepsItsPersonality() {
+        CompoundTag snapshot = snapshot(4, 4, 4);
+        CompoundTag mob = ent("playermob:player_mob", 1.5, 1.0, 1.5);
+        mob.getCompound("n").putInt("Friendliness", 9);
+        mob.getCompound("n").putString("CustomName", "\"Guard\"");
+        mob.getCompound("n").putFloat("Health", 20f);
+        snapshot.put("ents", ents(mob));
+
+        ListTag entities = CarriageSnapshotTemplate.toTemplateTag(snapshot)
+                .getList("entities", Tag.TAG_COMPOUND);
+
+        assertEquals(1, entities.size());
+        assertEquals(mob.getCompound("n"), entities.getCompound(0).getCompound("nbt"));
+    }
+
+    @Test
     @DisplayName("a downloaded build holds what a local save holds — the mobs, not the litter")
     void carriesWhatALocalSaveWouldKeep() {
         // The same rule TemplateDecor.keepOnlyDecor applies as a template is written. A mob the
@@ -221,6 +239,32 @@ final class CarriageSnapshotTemplateTest {
         assertEquals(1, out.getList("cells", Tag.TAG_COMPOUND).size());
         assertEquals("minecraft:stone",
                 out.getList("cells", Tag.TAG_COMPOUND).getCompound(0).getCompound("s").getString("Name"));
+    }
+
+    @Test
+    @DisplayName("a room's boat comes back, a carriage's does not")
+    void boatsFollowTheRule() {
+        CompoundTag snapshot = snapshot(4, 4, 4);
+        snapshot.put("ents", ents(ent("minecraft:boat", 1.5, 1.0, 1.5)));
+
+        assertEquals(1, CarriageSnapshotTemplate.toTemplateTag(snapshot, TemplateDecor.Rule.ROOM)
+                .getList("entities", Tag.TAG_COMPOUND).size());
+        assertEquals(0, CarriageSnapshotTemplate.toTemplateTag(snapshot, TemplateDecor.Rule.CARRIAGE)
+                .getList("entities", Tag.TAG_COMPOUND).size());
+        assertEquals(0, CarriageSnapshotTemplate.toTemplateTag(snapshot)
+                .getList("entities", Tag.TAG_COMPOUND).size(), "carriages are the default");
+    }
+
+    @Test
+    @DisplayName("fromTemplateTag stays blocks only: shipped templates are recognised by its hash")
+    void templateHashIgnoresEntities() {
+        CompoundTag snapshot = snapshot(2, 2, 2, cell(0, 0, 0, "minecraft:stone", null));
+        CompoundTag bare = CarriageSnapshotTemplate.toTemplateTag(snapshot);
+        snapshot.put("ents", ents(ent("minecraft:parrot", 1.5, 1.0, 1.5)));
+        CompoundTag withMob = CarriageSnapshotTemplate.toTemplateTag(snapshot);
+
+        assertEquals(1, withMob.getList("entities", Tag.TAG_COMPOUND).size());
+        assertEquals(CarriageSnapshotTemplate.fromTemplateTag(bare), CarriageSnapshotTemplate.fromTemplateTag(withMob));
     }
 
     // ---- helpers ----

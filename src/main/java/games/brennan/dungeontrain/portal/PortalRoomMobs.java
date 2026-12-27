@@ -7,8 +7,11 @@ import games.brennan.dungeontrain.train.CarriageContentsPlacer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -221,6 +224,59 @@ public final class PortalRoomMobs {
             LOGGER.debug("[DungeonTrain] Portal pair {} {} retired — swept {} entities",
                 pairKey, what, doomed.size());
         }
+        return doomed.size();
+    }
+
+    /**
+     * The entities one room or copy was saved with, and the box they were saved from.
+     *
+     * @param ents       a snapshot's {@code ents}: {@code {id, p:[dx,dy,dz], ..}} from {@code origin}
+     * @param ownBoxOnly whether laying it back drops what stood outside the box. A capture reaches
+     *                   half a block past it; a copy is laid clipped, the base room is not
+     */
+    public record Saved(BlockPos origin, Vec3i size, ListTag ents, boolean ownBoxOnly) {
+
+        /** Whether laying this back spawns an entity of {@code type} at that position. */
+        boolean holds(String type, double x, double y, double z) {
+            if (ownBoxOnly && !inside(BoundingBox.fromCorners(origin,
+                    origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1)), x, y, z)) {
+                return false;
+            }
+            for (int i = 0; i < ents.size(); i++) {
+                CompoundTag ent = ents.getCompound(i);
+                if (!type.equals(ent.getString("id"))) continue;
+                ListTag at = ent.getList("p", Tag.TAG_DOUBLE);
+                if (at.size() == 3 && Math.abs(origin.getX() + at.getDouble(0) - x) < SAME_SPOT
+                        && Math.abs(origin.getY() + at.getDouble(1) - y) < SAME_SPOT
+                        && Math.abs(origin.getZ() + at.getDouble(2) - z) < SAME_SPOT) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** Float slack when a saved offset is turned back into the position it was read from. */
+    private static final double SAME_SPOT = 1.0e-3;
+
+    /**
+     * Take away the boats and minecarts {@code saved} will put back.
+     *
+     * <p>For a room that is saved and then left behind rather than carried: a structure being evicted,
+     * and every one still standing when the server stops, whose entities the world saves as well. The
+     * next stamp lays the saved ones, so an original left standing is a second one, cargo and all.
+     * Only what was really saved goes: one a player sits in, or one too large to save, stays.
+     * A mob riding one is set down, not taken.</p>
+     *
+     * @return how many were removed
+     */
+    public static int discardSaved(ServerLevel level, Saved saved) {
+        AABB reach = new AABB(saved.origin().getCenter(), saved.origin().offset(saved.size()).getCenter()).inflate(2.0);
+        List<Entity> doomed = level.getEntities((Entity) null, reach,
+            e -> TemplateDecor.isVehicle(e, TemplateDecor.Rule.ROOM)
+                && e.getRootVehicle().getSelfAndPassengers().noneMatch(part -> part instanceof Player)
+                && saved.holds(EntityType.getKey(e.getType()).toString(), e.getX(), e.getY(), e.getZ()));
+        for (Entity entity : doomed) entity.discard();
         return doomed.size();
     }
 

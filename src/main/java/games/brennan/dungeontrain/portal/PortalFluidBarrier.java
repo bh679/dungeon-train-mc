@@ -151,10 +151,7 @@ public final class PortalFluidBarrier {
         boolean contains(int x, int y, int z) {
             if (!bounds.isInside(x, y, z)) return false;
             if (corridors.covers(x, y, z)) return true;
-            if (y < roomY || y >= roomY + roomSize.getY()) return false;
-            return tiling.has(new PortalRoomTiling.Tile(
-                Math.floorDiv(x - roomX, roomSize.getX()),
-                Math.floorDiv(z - roomZ, roomSize.getZ())));
+            return tiling.covers(roomX, roomY, roomZ, roomSize, x, y, z);
         }
     }
 }

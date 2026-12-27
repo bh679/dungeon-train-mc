@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.net;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayDownload;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayInstall;
+import games.brennan.dungeontrain.builder.relay.BuilderRelayReload;
 import games.brennan.dungeontrain.builder.relay.BuilderRelaySubVariant;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Client → server: bring one of my relay builds down into this install's template library.
@@ -37,6 +39,9 @@ import java.util.Map;
  * installed — blank for a plain top-level load. Honoured for the kinds that have sub-variants
  * (contents, portal rooms) and ignored for the rest; see {@link BuilderRelaySubVariant}.</p>
  *
+ * <p>{@code seq} is the recorded version a {@link BuilderRelayInstall.Resolution#RELOAD} asks for, 0 for the
+ * build as it is now, and means nothing to any other resolution. See {@link BuilderRelayReload}.</p>
+ *
  * <p>The answer comes back as a {@link BuilderProfileDownloadResultPacket} once the relay has
  * answered, rather than from this handler — the fetch is a network call and the server thread does
  * not wait on one.</p>
@@ -45,7 +50,7 @@ public record BuilderProfileDownloadPacket(int relayId, BuilderRelayInstall.Reso
                                            String name, String ownerUuid, String ownerName,
                                            boolean live, boolean overwriteUnsaved, String parentId,
                                            boolean prefabsResolved, List<String> prefabOverwrite,
-                                           Map<String, String> prefabRenames)
+                                           Map<String, String> prefabRenames, int seq)
         implements CustomPacketPayload {
 
     /** As many prefabs as one build may carry — the guard on the wire (TemplateLootPrefabs.MAX_PER_BUILD). */
@@ -56,6 +61,7 @@ public record BuilderProfileDownloadPacket(int relayId, BuilderRelayInstall.Reso
         parentId = parentId == null ? "" : parentId;
         prefabOverwrite = prefabOverwrite == null ? List.of() : List.copyOf(prefabOverwrite);
         prefabRenames = prefabRenames == null ? Map.of() : Map.copyOf(prefabRenames);
+        seq = Math.max(0, seq);
     }
 
     /** As the canonical constructor, before the loot-prefab question has been asked. */
@@ -63,7 +69,7 @@ public record BuilderProfileDownloadPacket(int relayId, BuilderRelayInstall.Reso
                                         String name, String ownerUuid, String ownerName,
                                         boolean live, boolean overwriteUnsaved, String parentId) {
         this(relayId, resolution, name, ownerUuid, ownerName, live, overwriteUnsaved, parentId, false,
-                List.of(), Map.of());
+                List.of(), Map.of(), 0);
     }
 
     /**
@@ -80,7 +86,23 @@ public record BuilderProfileDownloadPacket(int relayId, BuilderRelayInstall.Reso
     public BuilderProfileDownloadPacket answeringPrefabs(java.util.Collection<String> overwrite,
                                                          Map<String, String> renames) {
         return new BuilderProfileDownloadPacket(relayId, resolution, name, ownerUuid, ownerName, live,
-                overwriteUnsaved, parentId, true, List.copyOf(overwrite), Map.copyOf(renames));
+                overwriteUnsaved, parentId, true, List.copyOf(overwrite), Map.copyOf(renames), seq);
+    }
+
+    /**
+     * Swap the copy of this build already here, {@code localName}, for version {@code seq} of it (0 for the
+     * build as it is now). The name is the template's own: a build loaded as a copy wears another than the relay's.
+     */
+    public static BuilderProfileDownloadPacket reload(int relayId, String localName, String ownerUuid,
+                                                      String ownerName, boolean live, int seq) {
+        return new BuilderProfileDownloadPacket(relayId, BuilderRelayInstall.Resolution.RELOAD, localName, ownerUuid,
+                ownerName, live, false, "", false, List.of(), Map.of(), seq);
+    }
+
+    /** This packet again, with the player's agreement to lose what they changed here. */
+    public BuilderProfileDownloadPacket confirmingOverwrite() {
+        return new BuilderProfileDownloadPacket(relayId, resolution, name, ownerUuid, ownerName, live,
+                true, parentId, prefabsResolved, prefabOverwrite, prefabRenames, seq);
     }
 
     /** As the canonical constructor, for a plain top-level load. */
@@ -132,6 +154,7 @@ public record BuilderProfileDownloadPacket(int relayId, BuilderRelayInstall.Reso
                 buf.writeMap(packet.prefabRenames.size() > MAX_PREFAB_IDS
                                 ? Map.of() : packet.prefabRenames,
                         (b, id) -> b.writeUtf(id, 32), (b, id) -> b.writeUtf(id, 32));
+                buf.writeVarInt(packet.seq);
             },
             buf -> new BuilderProfileDownloadPacket(buf.readVarInt(),
                     buf.readEnum(BuilderRelayInstall.Resolution.class), buf.readUtf(64), buf.readUtf(48),
@@ -140,7 +163,8 @@ public record BuilderProfileDownloadPacket(int relayId, BuilderRelayInstall.Reso
                     buf.readCollection(size -> new ArrayList<String>(Math.min(size, MAX_PREFAB_IDS)),
                             b -> b.readUtf(32)),
                     buf.readMap(size -> new LinkedHashMap<String, String>(Math.min(size, MAX_PREFAB_IDS)),
-                            b -> b.readUtf(32), b -> b.readUtf(32)))
+                            b -> b.readUtf(32), b -> b.readUtf(32)),
+                    buf.readVarInt())
         );
 
     @Override
@@ -158,9 +182,13 @@ public record BuilderProfileDownloadPacket(int relayId, BuilderRelayInstall.Reso
             BuilderRelayDownload.PrefabAnswer prefabs = packet.prefabsResolved
                     ? BuilderRelayDownload.PrefabAnswer.resolved(packet.prefabOverwrite, packet.prefabRenames)
                     : BuilderRelayDownload.PrefabAnswer.UNASKED;
-            BuilderRelayDownload.download(player, level, packet.relayId, packet.resolution, packet.name,
-                            owner, packet.ownerName, live, packet.overwriteUnsaved, packet.parentId, prefabs)
-                    .thenAccept(result -> player.getServer().execute(() -> {
+            CompletableFuture<BuilderRelayDownload.Result> answer =
+                    packet.resolution == BuilderRelayInstall.Resolution.RELOAD
+                    ? BuilderRelayReload.reload(player, level, packet.relayId, packet.name, owner, live, packet.seq,
+                            packet.overwriteUnsaved, prefabs)
+                    : BuilderRelayDownload.download(player, level, packet.relayId, packet.resolution, packet.name,
+                            owner, packet.ownerName, live, packet.overwriteUnsaved, packet.parentId, prefabs);
+            answer.thenAccept(result -> player.getServer().execute(() -> {
                         if (player.hasDisconnected()) return;
                         DungeonTrainNet.sendTo(player, BuilderProfileDownloadResultPacket.of(result, packet.relayId));
                     }));

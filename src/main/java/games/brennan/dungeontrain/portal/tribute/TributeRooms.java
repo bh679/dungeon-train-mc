@@ -10,15 +10,15 @@ import net.minecraft.server.level.ServerLevel;
  * A player's <b>tribute room</b>: the one dimensional room that is theirs, visited after every death and
  * kept between runs ({@link TributeRoomStore}).
  *
- * <p>It is an ordinary portal room on the inside — the bundled {@value #TEMPLATE} template is its
- * starting shape, at weight 0 so the room lottery never stamps the raw default — and the player's own
+ * <p>It is an ordinary portal room on the inside — the bundled {@value #TEMPLATE} template, or one
+ * of its group's members ({@link TributeRoomStarts}), is its starting shape — and the player's own
  * copy of it travels as a {@link games.brennan.dungeontrain.portal.PortalRoomBlob}, laid by the same
  * stamp a drifted (shared) room uses. One size for everyone: a blob is only ever laid into the box
  * the template was authored at, so every player's room is interchangeable with every other's.</p>
  */
 public final class TributeRooms {
 
-    /** The bundled room every tribute room starts as: {@code data/dungeontrain/portals/room/home.nbt}. */
+    /** The room every tribute room stands as, whichever of its group it started from. */
     public static final String TEMPLATE = "tribute";
 
     /**

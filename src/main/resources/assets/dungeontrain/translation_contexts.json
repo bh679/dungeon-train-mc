@@ -4690,6 +4690,9 @@
  "gui.dungeontrain.builder.profile.too_big": [
   "chat"
  ],
+ "gui.dungeontrain.builder.profile.mobs_left_out": [
+  "chat"
+ ],
  "gui.dungeontrain.builder.profile.sidecars_dropped": [
   "chat"
  ],
@@ -4840,6 +4843,15 @@
  ],
  "gui.dungeontrain.builder.profile.download_unsaved": [
   "screen"
+ ],
+ "gui.dungeontrain.builder.profile.reload.title": [
+  "screen"
+ ],
+ "gui.dungeontrain.builder.profile.reload.hint": [
+  "screen"
+ ],
+ "gui.dungeontrain.builder.profile.reload.replace": [
+  "button"
  ],
  "gui.dungeontrain.builder.profile.unsaved.title": [
   "screen"
@@ -5806,6 +5818,18 @@
   "screen"
  ],
  "gui.dungeontrain.editor_screen.creator.loaded_shift_hint": [
+  "screen"
+ ],
+ "gui.dungeontrain.editor_screen.creator.reload_version": [
+  "button"
+ ],
+ "gui.dungeontrain.editor_screen.creator.reload_newest": [
+  "button"
+ ],
+ "gui.dungeontrain.editor_screen.creator.reloaded_version": [
+  "screen"
+ ],
+ "gui.dungeontrain.editor_screen.creator.reloaded_newest": [
   "screen"
  ],
  "gui.dungeontrain.editor_screen.creator.load_sub_variant": [

@@ -45,6 +45,16 @@
       "id": "parkciv",
       "weight": 2,
       "minLevel": 30
+    },
+    {
+      "id": "upsidetownytom",
+      "weight": 1,
+      "minLevel": 40
+    },
+    {
+      "id": "poolrooms",
+      "weight": 1,
+      "minLevel": 8
     }
   ]
 }

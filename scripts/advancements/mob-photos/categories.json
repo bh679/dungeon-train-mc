@@ -28,7 +28,8 @@
   },
   "backported": {
     "_doc": "Ids in the minecraft namespace that VanillaBackport adds; Minecraft 1.21.1 itself has no such entity, so MobPhotoCategoriesTest cannot check them against the vanilla registry.",
-    "ids": ["minecraft:creaking", "minecraft:happy_ghast", "minecraft:sulfur_cube", "minecraft:cushion"]
+    "ids": ["minecraft:creaking", "minecraft:happy_ghast", "minecraft:sulfur_cube", "minecraft:cushion",
+            "minecraft:nautilus", "minecraft:zombie_nautilus"]
   },
   "families": {
     "_doc": "Advancement -> the mobs it asks for. A member joins once the train can spawn it, so an unplaced mob here is fine. A spawnable hostile with zombie, skeleton or creeper in its id must be in a family, or the build stops.",
@@ -168,6 +169,8 @@
     "minecraft:turtle": "animal",
     "minecraft:wolf": "animal",
     "minecraft:zombie_horse": "animal",
+    "minecraft:nautilus": "animal",
+    "minecraft:zombie_nautilus": "animal",
 
     "minecraft:villager": "skip",
     "minecraft:wandering_trader": "skip",

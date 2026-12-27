@@ -12,6 +12,7 @@ import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -36,6 +37,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * The hung decoration a builder puts on a template's walls — item frames, glow item frames and
@@ -160,6 +162,8 @@ public final class TemplateDecor {
         }
     }
 
+
+    private static final Predicate<Entity> NONE_SPARED = entity -> false;
 
     private TemplateDecor() {}
 
@@ -334,6 +338,13 @@ public final class TemplateDecor {
     public static int spawn(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
                             @Nullable StructurePlaceSettings settings, @Nullable Consumer<Entity> mark,
                             Rule rule) {
+        return spawn(level, origin, template, settings, mark, rule, entity -> true);
+    }
+
+    /** {@link #spawn} that adds only the entities {@code wanted} accepts, asked once each is in position. */
+    public static int spawn(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
+                            @Nullable StructurePlaceSettings settings, @Nullable Consumer<Entity> mark,
+                            Rule rule, Predicate<Entity> wanted) {
         List<CompoundTag> entries = entityEntries(template);
         if (entries.isEmpty()) return 0;
 
@@ -350,7 +361,7 @@ public final class TemplateDecor {
             CompoundTag entry = entries.get(i);
             if (!isDecor(entry, rule)) continue;
             try {
-                if (spawnOne(level, origin, entry, mirror, rotation, pivot, clip, mark)) spawned++;
+                if (spawnOne(level, origin, entry, mirror, rotation, pivot, clip, mark, wanted)) spawned++;
             } catch (Throwable t) {
                 LOGGER.warn("[DungeonTrain] template decor: spawn threw for id={} at origin={}: {}",
                     entry.getCompound("nbt").getString("id"), origin, t.toString());
@@ -393,7 +404,8 @@ public final class TemplateDecor {
 
     private static boolean spawnOne(ServerLevelAccessor level, BlockPos origin, CompoundTag entry,
                                     Mirror mirror, Rotation rotation, BlockPos pivot,
-                                    @Nullable BoundingBox clip, @Nullable Consumer<Entity> mark) {
+                                    @Nullable BoundingBox clip, @Nullable Consumer<Entity> mark,
+                                    Predicate<Entity> wanted) {
         if (!entry.contains("nbt", Tag.TAG_COMPOUND) || !entry.contains("pos", Tag.TAG_LIST)) return false;
         ListTag local = entry.getList("pos", Tag.TAG_DOUBLE);
         if (local.size() != 3) return false;
@@ -410,8 +422,11 @@ public final class TemplateDecor {
         CompoundTag stamped = rebase(entry, at, anchor);
         // A villager stamped from a template rolls its own pigman chance (rebase already copied).
         games.brennan.dungeontrain.compat.PigmanVillagersBridge.freshRoll(stamped);
-        CompoundTag nbt = games.brennan.dungeontrain.editor.FrozenMobs.prepareForSpawn(
-            stamped, level.getLevel(), BlockPos.containing(at));
+        // World generation is never editor space, and must not ask the level whether it is from its thread.
+        CompoundTag nbt = level instanceof WorldGenRegion
+            ? games.brennan.dungeontrain.editor.FrozenMobs.thaw(stamped)
+            : games.brennan.dungeontrain.editor.FrozenMobs.prepareForSpawn(
+                stamped, level.getLevel(), BlockPos.containing(at));
         Optional<Entity> created = EntityType.create(nbt, level.getLevel());
         if (created.isEmpty()) {
             LOGGER.debug("[DungeonTrain] template decor: could not create id={}", nbt.getString("id"));
@@ -434,6 +449,7 @@ public final class TemplateDecor {
             // TileX/Y/Z rebased above when the NBT loaded, so there is nothing left to move.
             entity.setYRot(yaw);
         }
+        if (!wanted.test(entity)) return false;
         // An authored mob must not wander off or despawn. A Mob created from NBT starts with
         // persistence off, so a parrot somebody placed in a room would vanish the first time a player
         // walked far enough away — indistinguishable, from the author's side, from it never having
@@ -527,7 +543,14 @@ public final class TemplateDecor {
     public static int replace(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
                               @Nullable StructurePlaceSettings settings, @Nullable Consumer<Entity> mark,
                               Rule rule) {
-        discard(level, origin, template, settings, rule);
+        return replace(level, origin, template, settings, mark, rule, NONE_SPARED);
+    }
+
+    /** {@link #replace} leaving everything {@code spared} accepts standing, although the stamp overlaps it. */
+    public static int replace(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
+                              @Nullable StructurePlaceSettings settings, @Nullable Consumer<Entity> mark,
+                              Rule rule, Predicate<Entity> spared) {
+        discard(level, origin, template, settings, rule, spared);
         return spawn(level, origin, template, settings, mark, rule);
     }
 
@@ -555,6 +578,11 @@ public final class TemplateDecor {
     /** {@link #discard} under an explicit {@link Rule}. */
     public static int discard(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
                               @Nullable StructurePlaceSettings settings, Rule rule) {
+        return discard(level, origin, template, settings, rule, NONE_SPARED);
+    }
+
+    private static int discard(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
+                               @Nullable StructurePlaceSettings settings, Rule rule, Predicate<Entity> spared) {
         Vec3i size = template.getSize();
         if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) return 0;
         Mirror mirror = settings == null ? Mirror.NONE : settings.getMirror();
@@ -581,7 +609,7 @@ public final class TemplateDecor {
             if (box.getXsize() <= 0 || box.getYsize() <= 0 || box.getZsize() <= 0) return 0;
         }
 
-        List<Entity> doomed = level.getEntities((Entity) null, box, e -> isRestamped(e, rule));
+        List<Entity> doomed = level.getEntities((Entity) null, box, e -> isRestamped(e, rule) && !spared.test(e));
         for (Entity entity : doomed) entity.discard();
         return doomed.size();
     }

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.cheat;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayKinds;
+import games.brennan.dungeontrain.building.BuildingUpload;
 import games.brennan.dungeontrain.building.Buildings;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
@@ -29,7 +30,7 @@ import java.util.function.BooleanSupplier;
  * a file whose hash is one of them is exempt from the scan, and so is the weight sidecar and picture
  * beside it.</p>
  *
- * <p><b>The hash is the relay's.</b> {@link BundledFingerprints#hashOf} gives a stored template the
+ * <p><b>The hash is the relay's.</b> {@link BundledFingerprints#hashOfBuilding} gives a stored template the
  * hash its upload had, and a building uploads as its file — so the file a save wrote, the file a
  * download wrote and the row the operator accepted all agree ({@code BuildingRelayTest}). Change one
  * block and the hash is a different one, the acceptance covers nothing, and the world is Free Play
@@ -66,6 +67,9 @@ public final class ApprovedBuildings {
      * a dedicated server, which has no player to ask and goes by its own config instead.
      */
     private static volatile BooleanSupplier clientConsent = null;
+
+    /** The hash of a file no acceptance can cover; never one the relay lists. */
+    private static final String NOT_RECOGNISED = "";
 
     /** One file's hash, remembered against its size and timestamp so a scan re-hashes only what changed. */
     private record Stamp(long size, long modified, String hash) {}
@@ -121,7 +125,9 @@ public final class ApprovedBuildings {
             long modified = Files.getLastModifiedTime(nbt).toMillis();
             Stamp stamp = HASHES.get(nbt);
             if (stamp != null && stamp.size() == size && stamp.modified() == modified) return stamp.hash();
-            String hash = BundledFingerprints.hashOf(nbt);
+            BuildingUpload.Upload upload = BuildingUpload.of(BundledFingerprints.read(nbt));
+            // The relay only ever saw the upload, so its hash says nothing about a file holding more.
+            String hash = upload.isWholeFile() ? BundledFingerprints.hashOf(upload.snapshot()) : NOT_RECOGNISED;
             HASHES.put(nbt, new Stamp(size, modified, hash));
             return hash;
         } catch (Exception e) {

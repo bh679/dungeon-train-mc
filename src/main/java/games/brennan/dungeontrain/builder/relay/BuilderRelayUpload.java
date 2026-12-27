@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.builder.relay;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.builder.BuilderSave;
+import games.brennan.dungeontrain.building.BuildingUpload;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.discord.BuildSubmitReporter;
 import games.brennan.dungeontrain.editor.TemplateLootPrefabs;
@@ -14,6 +15,7 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.relay.RelayTarget;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
+import games.brennan.dungeontrain.train.CarriageEntitySnapshot;
 import games.brennan.dungeontrain.train.CarriageSnapshotTemplate;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.ChatFormatting;
@@ -99,7 +101,7 @@ public final class BuilderRelayUpload {
      * that passes it: its file is not its plot — the save trims the empty margin and keeps the air
      * inside, which a world capture would undo — and the relay's hash of the upload has to be the
      * hash of that file, because that is what an accepted building is later recognised by
-     * ({@code BundledFingerprints.hashOf}).</p>
+     * ({@link BuildingUpload}).</p>
      */
     public static void afterSave(ServerPlayer player, ServerLevel level, BuilderSave.Written written,
                                  String stageId, CompoundTag template) {
@@ -113,15 +115,18 @@ public final class BuilderRelayUpload {
         }
         String blocks;
         String text;
+        int mobsLeftOut = 0;
         try {
             if (template != null) {
-                CompoundTag snapshot = CarriageSnapshotTemplate.fromTemplateTag(template);
-                blocks = CarriageBlockSnapshot.encode(snapshot);
-                text = CarriageSnapshotTemplate.textOf(snapshot, level.registryAccess());
+                BuildingUpload.Upload upload = BuildingUpload.of(template);
+                mobsLeftOut = upload.leftOut();
+                blocks = CarriageBlockSnapshot.encode(upload.snapshot());
+                text = CarriageSnapshotTemplate.textOf(upload.snapshot());
             } else {
                 CarriageBlockSnapshot.Captured captured = CarriageBlockSnapshot.captureLevel(
                         level, written.origin(), written.size(), level.registryAccess(),
-                        DungeonTrainConfig.getSharedCarriageMaxEntities());
+                        DungeonTrainConfig.getSharedCarriageMaxEntities(), CarriageEntitySnapshot.Rule.AUTHORED);
+                mobsLeftOut = captured.entities().leftOut();
                 blocks = CarriageBlockSnapshot.encode(captured.tag());
                 text = captured.text();
             }
@@ -161,6 +166,11 @@ public final class BuilderRelayUpload {
                             ? "gui.dungeontrain.builder.profile.sidecars_dropped_loot"
                             : "gui.dungeontrain.builder.profile.sidecars_dropped",
                     ChatFormatting.YELLOW, written.id());
+        }
+        if (mobsLeftOut > 0) {
+            // For the same reason: the save here keeps these mobs, so nothing else would say so.
+            tell(player, "gui.dungeontrain.builder.profile.mobs_left_out", ChatFormatting.YELLOW,
+                    written.id(), mobsLeftOut);
         }
         // And the loot prefabs those sidecars' chest links name — the ones this install authored.
         // Read from the same files, for the same reason; see TemplateLootPrefabs.
@@ -865,9 +875,9 @@ public final class BuilderRelayUpload {
         return null;
     }
 
-    private static void tell(ServerPlayer player, String key, ChatFormatting colour, Object arg) {
+    private static void tell(ServerPlayer player, String key, ChatFormatting colour, Object... args) {
         if (player == null) return;
-        player.sendSystemMessage(Component.translatable(key, arg).withStyle(colour));
+        player.sendSystemMessage(Component.translatable(key, args).withStyle(colour));
     }
 
     private static Component msg(String key, ChatFormatting colour) {

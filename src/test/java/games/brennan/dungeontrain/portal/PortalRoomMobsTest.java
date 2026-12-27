@@ -132,4 +132,40 @@ class PortalRoomMobsTest {
             assertEquals(1, mobCells, "distantenemies is authored with one mob cell");
         }
     }
+
+    /** A snapshot's {@code ents} holding one entity at {@code (dx,dy,dz)} from the room's corner. */
+    private static net.minecraft.nbt.ListTag savedAt(String id, double dx, double dy, double dz) {
+        net.minecraft.nbt.ListTag at = new net.minecraft.nbt.ListTag();
+        for (double v : new double[]{dx, dy, dz}) at.add(net.minecraft.nbt.DoubleTag.valueOf(v));
+        CompoundTag ent = new CompoundTag();
+        ent.putString("id", id);
+        ent.put("p", at);
+        net.minecraft.nbt.ListTag ents = new net.minecraft.nbt.ListTag();
+        ents.add(ent);
+        return ents;
+    }
+
+    private static PortalRoomMobs.Saved saved(net.minecraft.nbt.ListTag ents, boolean ownBoxOnly) {
+        return new PortalRoomMobs.Saved(new net.minecraft.core.BlockPos(5000, -14, -20),
+            new net.minecraft.core.Vec3i(11, 7, 11), ents, ownBoxOnly);
+    }
+
+    @Test
+    @DisplayName("Only the boat that was saved is taken from a room left behind")
+    void onlyWhatWasSavedGoes() {
+        PortalRoomMobs.Saved saved = saved(savedAt("minecraft:chest_boat", 3.25, 1.0, 4.75), true);
+        assertTrue(saved.holds("minecraft:chest_boat", 5003.25, -13.0, -15.25));
+        assertFalse(saved.holds("minecraft:boat", 5003.25, -13.0, -15.25), "another kind at the same spot");
+        assertFalse(saved.holds("minecraft:chest_boat", 5004.25, -13.0, -15.25), "one that was not saved");
+        assertFalse(saved(new net.minecraft.nbt.ListTag(), true).holds("minecraft:chest_boat", 5003.25, -13.0, -15.25),
+            "a save that kept nothing takes nothing");
+    }
+
+    @Test
+    @DisplayName("A copy does not take the boat its neighbour holds; the base room takes one in its doorway")
+    void theSeamBelongsToWhoeverLaysItBack() {
+        net.minecraft.nbt.ListTag pastTheEdge = savedAt("minecraft:boat", 5.0, 1.0, 11.3);
+        assertFalse(saved(pastTheEdge, true).holds("minecraft:boat", 5005.0, -13.0, -8.7));
+        assertTrue(saved(pastTheEdge, false).holds("minecraft:boat", 5005.0, -13.0, -8.7));
+    }
 }

@@ -1,7 +1,12 @@
 package games.brennan.dungeontrain.train;
 
 import games.brennan.dungeontrain.narrative.LetterLecternEvents;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CollectionTag;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.Container;
@@ -9,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.InventoryCarrier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -87,10 +93,72 @@ public final class CarriageTextScan {
                 int size = container.getContainerSize();
                 for (int i = 0; i < size; i++) appendItem(container.getItem(i), sb);
             }
+            // A PlayerMob's backpack: its books and named items travel with it.
+            if (entity instanceof InventoryCarrier carrier) {
+                for (ItemStack stack : carrier.getInventory().getItems()) appendItem(stack, sb);
+            }
             // A vehicle's riders are captured inside it, so their text belongs to the same carriage.
             for (Entity passenger : entity.getPassengers()) appendEntity(passenger, sb);
         } catch (Throwable ignored) {
             // Best-effort: one weird entity must never break a whole carriage's capture.
+        }
+    }
+
+    /**
+     * Append the authored text in the saved NBT of an entity or block entity: what {@link #appendEntity}
+     * and {@link #appendBlockEntity} read off a live one, for an upload made from a file. Sign lines, names,
+     * item names and books are found wherever they sit in the tag (hands, armour, a chest, a lectern, a
+     * backpack, a rider), so this reads at least as much as the live scans. Needs no registries.
+     */
+    static void appendTag(Tag tag, StringBuilder sb) {
+        if (tag instanceof CollectionTag<?> list) {
+            for (Tag element : list) appendTag(element, sb);
+            return;
+        }
+        if (!(tag instanceof CompoundTag compound)) return;
+        for (String key : compound.getAllKeys()) {
+            Tag value = compound.get(key);
+            switch (key) {
+                case "CustomName", "minecraft:custom_name" -> append(sb, componentText(value.getAsString()));
+                case "minecraft:written_book_content" -> {
+                    append(sb, rawText(compound.getCompound(key).get("title")));
+                    appendPages(compound.getCompound(key), true, sb);
+                }
+                case "minecraft:writable_book_content" -> appendPages(compound.getCompound(key), false, sb);
+                case "front_text", "back_text" -> appendSignSide(value, sb);
+                default -> appendTag(value, sb);
+            }
+        }
+    }
+
+    /** A saved sign side's own lines, not the filtered copies beside them: the lines the live scan reads. */
+    private static void appendSignSide(Tag side, StringBuilder sb) {
+        if (!(side instanceof CompoundTag compound) || !(compound.get("messages") instanceof ListTag lines)) return;
+        for (Tag line : lines) append(sb, componentText(line.getAsString()));
+    }
+
+    private static void appendPages(CompoundTag book, boolean components, StringBuilder sb) {
+        if (!(book.get("pages") instanceof ListTag pages)) return;
+        for (Tag page : pages) {
+            String raw = rawText(page);
+            append(sb, components ? componentText(raw) : raw);
+        }
+    }
+
+    /** The unfiltered half of a saved {@link Filterable}, which may also be written as the bare value. */
+    private static String rawText(Tag filterable) {
+        if (filterable instanceof CompoundTag compound) return compound.getString("raw");
+        return filterable == null ? "" : filterable.getAsString();
+    }
+
+    /** A text component's words from its saved JSON; the JSON itself when it will not parse, never nothing. */
+    static String componentText(String json) {
+        if (json == null || json.isEmpty()) return "";
+        try {
+            Component parsed = Component.Serializer.fromJson(json, RegistryAccess.EMPTY);
+            return parsed == null ? json : parsed.getString();
+        } catch (RuntimeException e) {
+            return json;
         }
     }
 
