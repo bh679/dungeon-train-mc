@@ -4686,6 +4686,7 @@
   "dungeontrain.leaderboard.burrito_fastest.header": "Qui a obtenu le Burrito de tout en passant le moins de temps à bord ?",
   "dungeontrain.leaderboard.challenge_fastest.header": "Qui a obtenu « Le Défi » le plus vite ?",
   "dungeontrain.leaderboard.emeralds_held.header": "Qui a le plus d'émeraudes dans son coffre du donjon ?",
+  "dungeontrain.leaderboard.bug_fixes.header": "Qui a le plus réparé le train grâce à ses rapports de bugs ?",
   "dungeontrain.leaderboard.live_stream_time.header": "Qui a porté l'Œil en direct le plus longtemps ?",
   "dungeontrain.leaderboard.live_view_time.header": "Qui a regardé des diffusions à la télé le plus longtemps ?",
   "dungeontrain.leaderboard.live_gifts.header": "Qui a offert l'Œil en direct le plus souvent ?",
