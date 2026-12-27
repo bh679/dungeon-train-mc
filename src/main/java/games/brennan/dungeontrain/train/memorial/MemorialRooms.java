@@ -133,7 +133,8 @@ public final class MemorialRooms {
         MemorialRoom room = ROOMS.get(key);
         if (room == null) return;
         try {
-            MemorialRoomDresser.dress(level, room.site().floor(), room.flip(), room.book(), readerLocale(level, room));
+            MemorialRoomDresser.dress(level, room.site().floor(), room.flip(), room.book(), readerLocale(level, room),
+                MemorialHeadstone.roll(room.book().id() * 31L + room.site().carriage()));
         } catch (RuntimeException e) {
             ROOMS.remove(key);
             LOGGER.warn("[DungeonTrain] Memorial in carriage {} could not be finished", room.site().carriage(), e);

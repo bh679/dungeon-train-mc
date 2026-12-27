@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 10,
+  "variants": {
+    "5,0,2": ["minecraft:mossy_stone_bricks", "minecraft:stone_bricks", "minecraft:cracked_stone_bricks", "minecraft:chiseled_stone_bricks", "minecraft:mossy_cobblestone", "minecraft:cobblestone", "minecraft:polished_andesite", "minecraft:deepslate_bricks"],
+    "3,0,2": ["minecraft:coarse_dirt", "minecraft:dirt", "minecraft:rooted_dirt", "minecraft:podzol[snowy=false]", "minecraft:dirt_path", "minecraft:moss_block", "minecraft:mud"],
+    "0,0,2": {"lockId": 1, "states": ["minecraft:dirt_path", "dungeontrain:variant_placeholder"]},
+    "1,0,2": {"lockId": 1, "states": ["minecraft:dirt_path", "dungeontrain:variant_placeholder"]}
+  }
+}

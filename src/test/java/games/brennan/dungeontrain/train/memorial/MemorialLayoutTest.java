@@ -37,6 +37,12 @@ final class MemorialLayoutTest {
         assertTrue(cells.stream().noneMatch(MemorialLayout.GRAVE::contains));
     }
 
+    @ParameterizedTest(name = "{0} flowers: path allowed {1}")
+    @CsvSource({"1,true", "28,true", "29,true", "30,false", "31,false", "32,false", "200,false"})
+    void pathOnlyWithoutFlowersOnIt(int flowers, boolean allowed) {
+        assertEquals(allowed, MemorialLayout.plan(flowers).walkClear());
+    }
+
     @Test
     @DisplayName("the first flowers stand beside the grave")
     void nearestFirst() {
