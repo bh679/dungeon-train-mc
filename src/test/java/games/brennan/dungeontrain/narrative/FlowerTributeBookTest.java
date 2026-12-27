@@ -93,7 +93,7 @@ class FlowerTributeBookTest {
     @DisplayName("a streamer's book says they were streaming, not watching")
     void streamerBook() {
         String answer = ANSWER.replace("\"id\":7,", "\"id\":7,\"streamer\":true,");
-        assertEquals("Flowers for Steve\n\nSteve was slain by Zombie while streaming\n\n3 flowers were planted for you.",
+        assertEquals("Flowers for Steve\n\nSteve was slain by Zombie while streaming\n\n3 flowers were planted.",
             pages(FlowerTributePool.parse(answer).get(0)).get(0));
     }
 
