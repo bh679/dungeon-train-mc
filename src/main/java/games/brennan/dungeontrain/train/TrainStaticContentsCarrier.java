@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 import org.slf4j.Logger;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -61,9 +62,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * tick from the same sub-level pose that draws the blocks — phase-locked, no shimmer.</p>
  *
  * <p><b>Membership.</b> The tracked set is a per-dimension {@code UUID -> shipyard-pos} map,
- * populated on {@link EntityJoinLevelEvent} (which fires both for the fresh spawn and on every
- * sub-level / chunk reload, giving free reload rehydration) and cleared on
- * {@link EntityLeaveLevelEvent}. Two things get tracked: DT's own contents entities (which carry a
+ * populated on {@link EntityJoinLevelEvent}, which fires both for the fresh spawn and whenever the
+ * entity is loaded from disk again. An entity whose chunk only goes to sleep (players moved away, the
+ * chunk is not unloaded yet) is different: it leaves with an {@link EntityLeaveLevelEvent} that has no
+ * removal reason, and wakes with no join event. It therefore stays registered, and an entry is only
+ * dropped once its entity has been removed ({@link #endsCarry}, {@link #isOver}). Two things get tracked: DT's own contents entities (which carry a
  * contents tag and a spawn anchor from {@link CarriageContentsPlacer}) and armor stands a
  * <i>player</i> places inside a carriage, adopted on the spot by {@link #adoptPlacedDecor}. Decor
  * placed in the plain world resolves to no carriage and is never touched.</p>
@@ -82,11 +85,21 @@ public final class TrainStaticContentsCarrier {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /**
-     * Per-dimension {@code UUID -> spawn shipyard position}. Keyed by dimension because entity
+     * Per-dimension {@code UUID -> carried entity}. Keyed by dimension because entity
      * UUIDs are unique per save but an entity lives in exactly one level at a time; keying keeps
      * {@link #onLevelTick} from probing another dimension's entities.
      */
-    private static final Map<ResourceKey<Level>, Map<UUID, Vector3d>> TRACKED = new ConcurrentHashMap<>();
+    private static final Map<ResourceKey<Level>, Map<UUID, Carried<Entity>>> TRACKED = new ConcurrentHashMap<>();
+
+    /**
+     * One carried entity and its constant plot coordinate. The link is weak so a world that has been
+     * closed is never kept in memory by this registry.
+     */
+    record Carried<T>(Vector3d plotPos, WeakReference<T> entity) {
+        Carried(Vector3d plotPos, T entity) {
+            this(plotPos, new WeakReference<>(entity));
+        }
+    }
 
     /**
      * Persistent marker written by {@link #adoptPlacedDecor} on a decoration a player hung inside a
@@ -130,7 +143,7 @@ public final class TrainStaticContentsCarrier {
      */
     public static boolean isCarriedCushion(Entity entity) {
         if (!isCushion(entity) || !(entity.level() instanceof ServerLevel level)) return false;
-        Map<UUID, Vector3d> byUuid = TRACKED.get(level.dimension());
+        Map<UUID, Carried<Entity>> byUuid = TRACKED.get(level.dimension());
         return byUuid != null && byUuid.containsKey(entity.getUUID());
     }
 
@@ -203,7 +216,7 @@ public final class TrainStaticContentsCarrier {
         }
 
         TRACKED.computeIfAbsent(level.dimension(), k -> new ConcurrentHashMap<>())
-            .put(entity.getUUID(), new Vector3d(x, y, z));
+            .put(entity.getUUID(), new Carried<>(new Vector3d(x, y, z), entity));
     }
 
     /**
@@ -296,10 +309,29 @@ public final class TrainStaticContentsCarrier {
     @SubscribeEvent
     public static void onEntityLeave(EntityLeaveLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        Map<UUID, Vector3d> byUuid = TRACKED.get(level.dimension());
-        if (byUuid != null) {
-            byUuid.remove(event.getEntity().getUUID());
-        }
+        Map<UUID, Carried<Entity>> byUuid = TRACKED.get(level.dimension());
+        if (byUuid == null) return;
+        Entity entity = event.getEntity();
+        byUuid.computeIfPresent(entity.getUUID(),
+            (id, carried) -> endsCarry(carried, entity, entity.getRemovalReason()) ? null : carried);
+    }
+
+    /**
+     * Whether {@code leaving}'s leave event ends the carry. Not when it has no removal reason: its chunk
+     * only went to sleep, and it wakes with no join event to register it again. Not when the entry
+     * belongs to another copy, loaded under the same UUID since.
+     */
+    static <T> boolean endsCarry(Carried<T> carried, T leaving, @Nullable Entity.RemovalReason reason) {
+        return reason != null && carried.entity().refersTo(leaving);
+    }
+
+    /**
+     * Whether an entry whose entity the level cannot find is finished. A sleeping entity that is then
+     * unloaded gets no second leave event, so this is where its entry goes.
+     */
+    private static boolean isOver(Carried<Entity> carried) {
+        Entity entity = carried.entity().get();
+        return entity == null || entity.isRemoved();
     }
 
     /**
@@ -312,10 +344,11 @@ public final class TrainStaticContentsCarrier {
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Entity target = event.getTarget();
-        Map<UUID, Vector3d> byUuid = TRACKED.get(player.level().dimension());
+        Map<UUID, Carried<Entity>> byUuid = TRACKED.get(player.level().dimension());
         if (byUuid == null) return;
-        Vector3d plotPos = byUuid.get(target.getUUID());
-        if (plotPos == null) return;
+        Carried<Entity> carried = byUuid.get(target.getUUID());
+        if (carried == null) return;
+        Vector3d plotPos = carried.plotPos();
         PacketDistributor.sendToPlayer(player,
             new CarriedStaticEntityPacket(target.getId(), plotPos.x, plotPos.y, plotPos.z));
     }
@@ -329,17 +362,18 @@ public final class TrainStaticContentsCarrier {
      * tracked entities.
      */
     public static void onLevelTick(ServerLevel level) {
-        Map<UUID, Vector3d> byUuid = TRACKED.get(level.dimension());
+        Map<UUID, Carried<Entity>> byUuid = TRACKED.get(level.dimension());
         if (byUuid == null || byUuid.isEmpty()) return;
 
-        for (Map.Entry<UUID, Vector3d> e : byUuid.entrySet()) {
+        for (Map.Entry<UUID, Carried<Entity>> e : byUuid.entrySet()) {
             Entity entity = level.getEntity(e.getKey());
             if (entity == null) {
-                // Momentarily absent (culled with its carriage). Keep the entry: EntityLeaveLevelEvent
-                // already removed genuinely-gone entities, and a cull re-fires join on reload.
+                // Asleep with its chunk: keep the entry, nothing registers it again when it wakes. Unloaded
+                // since: drop it, loading from disk fires join again.
+                if (isOver(e.getValue())) byUuid.remove(e.getKey(), e.getValue());
                 continue;
             }
-            Vector3d shipyardPos = e.getValue();
+            Vector3d shipyardPos = e.getValue().plotPos();
             // findAt takes the fixed shipyard coordinate and returns the carriage that owns it —
             // internally Sable's getContaining, the same lookup Sable uses for the entities it does
             // carry. Null when that carriage is culled/removed; leave the entity put until it reloads.

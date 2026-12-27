@@ -54330,6 +54330,361 @@
       "released": true,
       "released_in": "v0.2909.0",
       "released_at": "2026-12-27T06:16:32Z"
+    },
+    {
+      "id": "agent-client-frame-cap",
+      "version": "0.2922.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Lighter test games",
+      "summary": "Test copies of the game opened by our tools now use much less of the computer while nobody is looking at them. Nothing changes for players.",
+      "highlights": [],
+      "pr": 3849,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "agent-tests-on-github",
+      "version": "0.2918.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Development tooling update",
+      "summary": "Automated development sessions now run the full test suite on GitHub instead of the shared build machine.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "archive-bot-item-history",
+      "version": "0.2911.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "The story of every #1 item",
+      "summary": "Click a #1 item on the Archive Bot to see everyone who has held it, and how it reached them.",
+      "highlights": [
+        "The list now shows if an item is for sale, drifting, with an echo or destroyed",
+        "Histories start with this update"
+      ],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "boats-minecarts-on-train",
+      "version": "0.2915.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Boats and minecarts on the train",
+      "summary": "Boats and minecarts left on the train now stay where you put them.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "bug-report-tweak-2026-12-27",
+      "version": "0.2921.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Bug report tweak",
+      "summary": "A small behind-the-scenes improvement.",
+      "highlights": [],
+      "pr": 3848,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "carriage-loading-1227",
+      "version": "0.2919.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Carriage loading fix",
+      "summary": "Carriages load smoothly when you come back to them.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "community-dimensional-carriages-dec27",
+      "version": "0.2913.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "community",
+        "train"
+      ],
+      "title": "Two new dimensional carriages",
+      "summary": "Two new dimensional carriages built by SharkishBlue are waiting to be found on the train.",
+      "highlights": [
+        "Two new community-built dimensional carriages by SharkishBlue",
+        "The black carriage turns up a little less often"
+      ],
+      "pr": 3840,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "compiler-heap-full-compile",
+      "version": "0.2927.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Build tooling improvement",
+      "summary": "Internal build tooling change. Nothing changes in the game.",
+      "highlights": [],
+      "pr": 3852,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "fair-play-tweak-1227",
+      "version": "0.2910.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play tweak",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "flowers-for-the-streamer",
+      "version": "0.2923.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Flowers for a fallen streamer",
+      "summary": "When a streamer dies on the train, the Live chat now says so once viewers have seen it. Players and viewers can send flowers to pay their respects, and word of them finds the streamer later.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "live-eye-fix-2026-12-27",
+      "version": "0.2925.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Live Eye fix",
+      "summary": "A small fix for the Live Eye.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "memorial-rooms",
+      "version": "0.2912.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "train"
+      ],
+      "title": "A resting place on the train",
+      "summary": "Die while you are in the Live chat, and if anyone plants flowers for you, a memorial now waits further down the train. It has a grave, every flower you were given, and a book of the people who came to pay their respects.",
+      "highlights": [
+        "Everyone who planted a flower gets to visit too",
+        "Every memorial looks a little different"
+      ],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z",
+      "major": true,
+      "notable": true,
+      "bilibili": {
+        "title": {
+          "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u5217\u8f66\u4e0a\u7684\u5b89\u606f\u4e4b\u5730 | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+          "en": "Dungeon Train Update: A Resting Place on the Train | Minecraft Mod"
+        },
+        "description": {
+          "zh": "\u5982\u679c\u4f60\u5728\u5b9e\u65f6\u804a\u5929\u4e2d\u5012\u4e0b\uff0c\u53c8\u6709\u4eba\u4e3a\u4f60\u732e\u82b1\uff0c\u5217\u8f66\u524d\u65b9\u5c31\u4f1a\u6709\u4e00\u5904\u7eaa\u5ff5\u4e4b\u5730\u7b49\u7740\u4f60\u3002\u90a3\u91cc\u6709\u4e00\u5ea7\u5893\u3001\u4f60\u6536\u5230\u7684\u6bcf\u4e00\u6735\u82b1\uff0c\u8fd8\u6709\u4e00\u672c\u8bb0\u5f55\u7740\u524d\u6765\u60bc\u5ff5\u4e4b\u4eba\u7684\u4e66\u3002\u6bcf\u4f4d\u732e\u82b1\u7684\u4eba\u4e5f\u90fd\u80fd\u524d\u53bb\u770b\u770b\uff0c\u800c\u4e14\u6bcf\u4e00\u5904\u7eaa\u5ff5\u4e4b\u5730\u90fd\u7565\u6709\u4e0d\u540c\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+          "en": "Die while you are in the Live chat, and if anyone plants flowers for you, a memorial now waits further down the train. It has a grave, every flower you were given, and a book of the people who came to pay their respects. Everyone who planted a flower gets to visit too, and every memorial looks a little different.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "\u5730\u7262\u5217\u8f66",
+            "\u7eaa\u5ff5",
+            "\u732e\u82b1",
+            "\u751f\u5b58",
+            "\u6e38\u620f\u66f4\u65b0",
+            "NeoForge",
+            "MOD"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "memorial",
+            "flowers",
+            "survival",
+            "game update",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.6"
+      },
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/a-resting-place.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/a-resting-place.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/a-resting-place.loop.mp4",
+      "video_cover": 1.2,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/a-resting-place-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/a-resting-place-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/a-resting-place-tiktok.mp4"
+      }
+    },
+    {
+      "id": "player-mobs-smarter-fighters",
+      "version": "0.2917.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance",
+        "train"
+      ],
+      "title": "Smarter player mobs in a fight",
+      "summary": "Quick and skilled player mobs now make better use of what they carry.",
+      "highlights": [
+        "Quicker ones eat golden apples before a tough fight, or when they are losing",
+        "The best fighters punch through your armour if they carry a sword and a mace with Breach",
+        "They no longer freeze on the gap between carriages"
+      ],
+      "pr": 3836,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "queue-load-check",
+      "version": "0.2920.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Build tooling improvement",
+      "summary": "Internal build tooling change. Nothing changes in the game.",
+      "highlights": [],
+      "pr": 3847,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "settings-search-perk-view",
+      "version": "0.2924.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Search your settings, and pick your perk view",
+      "summary": "Options now has a Search tab that finds any Dungeon Train setting by its name, its group or a related word. A new Perk view setting picks how your perks are shown.",
+      "highlights": [
+        "Search finds settings as you type, and you can change them right there in the results.",
+        "Perk view shows your perks in the sky, as a 3D star or in a flat 2D menu."
+      ],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "sky-fix-2026-12-27",
+      "version": "0.2914.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Sky fix",
+      "summary": "The sky looks right in more places.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "totem-fix-2",
+      "version": "0.2928.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Totem fix",
+      "summary": "A small fix to morphing.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "trade-item-picks-trade",
+      "version": "0.2916.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot",
+        "ui"
+      ],
+      "title": "Trades follow the item you put in",
+      "summary": "Put any item in a trader's box and the trade it fits shows straight away, whichever trade you clicked before.",
+      "highlights": [],
+      "pr": 3843,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2929.0",
+      "released_at": "2026-12-27T10:54:30Z"
     }
   ]
 }
