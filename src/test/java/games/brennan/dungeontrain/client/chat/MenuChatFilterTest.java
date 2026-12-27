@@ -190,6 +190,11 @@ class MenuChatFilterTest {
     void reportEmbedsAreNotSurveys() {
         assertNull(MenuChatFilter.surveyEmbed(webhookEmbed("free", "🎮 Steve entered Free Play")));
         assertNull(MenuChatFilter.surveyEmbed(webhookEmbed("death", "💀 Steve")));
+        for (String title : List.of(games.brennan.dungeontrain.discord.PerformanceHelpReport.TITLE_ADVICE,
+                games.brennan.dungeontrain.discord.PerformanceHelpReport.TITLE_CHANGE,
+                games.brennan.dungeontrain.discord.PerformanceHelpReport.TITLE_FOLLOW_UP)) {
+            assertNull(MenuChatFilter.surveyEmbed(webhookEmbed("perf", title + "Steve")), title);
+        }
     }
 
     // --- display helpers --------------------------------------------------------

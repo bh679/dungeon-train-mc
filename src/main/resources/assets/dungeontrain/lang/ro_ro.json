@@ -1081,6 +1081,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[Descarcă zip]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Deschide folderul]",
   "chat.dungeontrain.live.viewer_died": "%s în timp ce urmărea transmisiunea",
+  "chat.dungeontrain.live.streamer_died": "%s în timp ce transmitea în direct",
   "book.dungeontrain.flower_tribute.cover": "Flori pentru %s",
   "book.dungeontrain.flower_tribute.count.one": "%s floare a fost plantată.",
   "book.dungeontrain.flower_tribute.count.few": "%s flori au fost plantate.",

@@ -44,7 +44,7 @@ public final class FlowerTributeBook {
         List<Component> pages = new ArrayList<>();
         pages.add(Component.empty()
             .append(Component.translatable(KEY + "cover", book.name())).append("\n\n")
-            .append(Component.translatable(LiveChatTexts.VIEWER_DIED_KEY, death(book, registries))).append("\n\n")
+            .append(Component.translatable(LiveChatTexts.diedKey(book.streamer()), death(book, registries))).append("\n\n")
             .append(PluralRules.clause(locale, KEY + "count", book.flowers().size())));
         pages.addAll(flowerPages(book.flowers()));
         pages.add(Component.translatable(KEY + "ending." + ending(book)));

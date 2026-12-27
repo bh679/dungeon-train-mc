@@ -560,6 +560,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(HackReportPacket.TYPE, HackReportPacket.STREAM_CODEC, HackReportPacket::handle);
         // The items picked for a /bug report, sent just ahead of its answer. See discord/BugReportItems.
         registrar.playToServer(BugReportItemsPacket.TYPE, BugReportItemsPacket.STREAM_CODEC, BugReportItemsPacket::handle);
+        // Performance advice shown, what the player changed after it, and how the game runs since. See discord/PerformanceHelpReport.
+        registrar.playToServer(PerformanceHelpPacket.TYPE, PerformanceHelpPacket.STREAM_CODEC, PerformanceHelpPacket::handle);
     }
 
     /** Convenience: send a payload to the server (client → server). */

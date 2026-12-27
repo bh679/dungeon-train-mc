@@ -1,0 +1,16 @@
+{
+  "id": "bug-report-tweak-2026-12-27",
+  "version": "0.2921.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Bug report tweak",
+  "summary": "A small behind-the-scenes improvement.",
+  "highlights": [],
+  "pr": 3848,
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -42,4 +42,30 @@ class LiveFeedClientDeathParseTest {
         assertNull(p.lines().get(3).death(), "not an object");
         assertEquals(new Death("Rook", null), p.lines().get(4).death(), "oversized message dropped, line kept");
     }
+
+    @Test
+    @DisplayName("the streamer's own death says so; this build tells the relay it can word it")
+    void streamerDeath() {
+        ChatPage p = parse("""
+            {"ok":true,"live":true,"seq":1,"messages":[
+              {"seq":1,"author":"Dungeon Train","content":"Ava died while streaming","source":"info","death":{"name":"Ava","streamer":true}}]}""");
+        assertEquals(new Death("Ava", null, true), p.lines().get(0).death());
+        assertEquals("/live/chat?streamerDeath=1", LiveFeedClient.withStreamerDeath(LiveFeedClient.chatPath(-1, null)));
+        assertEquals("/live/chat?since=4&streamerDeath=1", LiveFeedClient.withStreamerDeath(LiveFeedClient.chatPath(4, null)));
+    }
+
+    @Test
+    @DisplayName("a streamer's death carries how they died and the life that ended; without them, the token alone")
+    void markDiedBody() {
+        JsonObject message = JsonParser.parseString("{\"translate\":\"death.attack.drown\",\"with\":[\"Ava\"]}").getAsJsonObject();
+        LiveFeedClient.Life life = new LiveFeedClient.Life("a".repeat(32), false, "0.2910.0");
+        JsonObject body = LiveFeedClient.markDiedBody("tok", new LiveFeedClient.StreamerDeath("Ava drowned", message, life));
+        assertEquals("tok", body.get("token").getAsString());
+        assertEquals("Ava drowned", body.get("text").getAsString());
+        assertEquals(message, body.get("message"));
+        assertEquals("a".repeat(32), body.get("lifeId").getAsString());
+        assertEquals("{\"token\":\"tok\"}", LiveFeedClient.markDiedBody("tok", null).toString());
+        assertEquals("{\"token\":\"tok\",\"text\":\"Ava drowned\"}",
+            LiveFeedClient.markDiedBody("tok", new LiveFeedClient.StreamerDeath("Ava drowned", null, null)).toString());
+    }
 }
