@@ -99,6 +99,7 @@ final class ClientOptionsIcons {
             case FASTER_SKY -> Icon.item(Items.SUGAR);
             case DH_PERFORMANCE -> Icon.item(Items.SPYGLASS);
             case SKY_EDGE -> Icon.item(Items.WHITE_STAINED_GLASS_PANE);
+            case PERK_VIEW -> Icon.item(PerkItems.CELESTIAL_BITE.get());
             case PERK_EFFECTS -> Icon.item(PerkItems.COSMIC_APPLE.get());
 
             case LIVESTREAM -> Icon.item(ModItems.LIVE_HEADPIECE.get());

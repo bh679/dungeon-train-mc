@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The seven tabs {@link DungeonTrainClientOptionsScreen} files its rows under, and which one the
+ * The tabs {@link DungeonTrainClientOptionsScreen} files its rows under, and which one the
  * player is currently looking at.
  *
  * <p>Same split-by-subject shape as the editor menu's {@link games.brennan.dungeontrain.client.menu.EditorMenuTab},
@@ -31,6 +31,7 @@ import java.util.List;
  *   <li>{@link #PERFORMANCE} — the low-memory and low-storage warnings, the Live Feed switches that cost frame rate
  *       (watching, broadcasting, broadcast size — the Stream tab's own rows), then the lag tips the
  *       death screen's bug-report card offers, checked against this player's setup, each with a button to where the setting lives.</li>
+ *   <li>{@link #SEARCH} — last, and with no rows of its own: finds the other tabs' ({@code SettingsSearchTab}).</li>
  * </ul>
  *
  * <p>Kept free of Minecraft types on purpose. Three rows are conditional — {@link Row#POLITICAL_FILTER}
@@ -49,7 +50,11 @@ public enum ClientOptionsTab {
     STREAM("stream"),
     EDITOR("editor"),
     MODS("mods"),
-    PERFORMANCE("performance");
+    PERFORMANCE("performance"),
+    SEARCH("search");
+
+    /** How the lang key of a row's search tags ends. */
+    public static final String TAGS_SUFFIX = ".tags";
 
     private final String key;
 
@@ -233,6 +238,12 @@ public enum ClientOptionsTab {
          */
         STAR_LAYOUT("gui.dungeontrain.options.star_layout"),
         /**
+         * How a cosmic apple shows the perks: the sky, the 3D star or the 2D menu, the same choice as
+         * {@code /perks <view>} ({@code event/PerkViewSync}). Shown only in a world where perks are on, first
+         * of the perk rows.
+         */
+        PERK_VIEW("gui.dungeontrain.options.perk_view"),
+        /**
          * One Perks effect or one effect per perk ({@code client/perks/PerksEffectClient}): this player's
          * view only. Shown only in a world where perks are on, just before Star layout.
          */
@@ -385,6 +396,17 @@ public enum ClientOptionsTab {
          */
         public String captionKey() {
             return captionKey;
+        }
+
+        /**
+         * The lang key of this row's hidden search tags, comma separated: other words a player might look
+         * for it by. Null for a section title, and for the lag tips, which are found line by line.
+         */
+        @org.jetbrains.annotations.Nullable
+        public String tagsKey() {
+            if (this == PERFORMANCE_TIPS || isHeading(this)) return null;
+            String base = captionKey != null ? captionKey : "gui.dungeontrain.options.block." + name().toLowerCase(java.util.Locale.ROOT);
+            return base + TAGS_SUFFIX;
         }
     }
 
@@ -565,6 +587,7 @@ public enum ClientOptionsTab {
                 }
                 // Also conditional (perks-on worlds only), so also last, after the other one.
                 if (perksOn) {
+                    rows.add(Row.PERK_VIEW);
                     rows.add(Row.PERK_EFFECTS);
                     rows.add(Row.SKY_EDGE);
                     rows.add(Row.STAR_LAYOUT);
@@ -682,6 +705,8 @@ public enum ClientOptionsTab {
                 }
                 rows.add(Row.PERFORMANCE_TIPS);
             }
+            // Only finds the rows above.
+            case SEARCH -> { }
         }
         return List.copyOf(rows);
     }

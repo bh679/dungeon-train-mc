@@ -90,6 +90,11 @@ final class SocialPlatformRow extends SettingsRowList.Entry {
                 });
     }
 
+    @Override
+    String searchText() {
+        return name.getString() + "\n" + hint.getString();
+    }
+
     private static String columnKey(Kind kind) {
         return KEY + (kind == Kind.STREAM ? "streams" : "posts");
     }
