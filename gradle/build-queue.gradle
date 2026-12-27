@@ -10,6 +10,10 @@
 // - A build takes its place at its first heavy task that really runs: an up-to-date build never waits.
 // - runClient / runServer hand the build place back and take a game place. A worktree that has a game
 //   open already needs no second place (a server and the client that joins it).
+// - Places alone miss everything outside the queue (other repos' tests, apps, games already open), so a
+//   place is also only handed out while the machine's 1 minute load is under -PmaxLoad (36 = 3 x cores),
+//   and at most one every 30 s: the load takes about a minute to show what was just started. After
+//   -PmaxLoadWait minutes (10) of waiting on the load alone, a waiter goes anyway, so nothing starves.
 
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
@@ -25,10 +29,15 @@ abstract class MachineQueue implements BuildService<MachineQueue.Params>, AutoCl
     interface Params extends BuildServiceParameters {
         Property<String> getDirectory()
         Property<String> getWorktree()
+        Property<Integer> getMaxLoad()
+        Property<Long> getMaxLoadWaitMs()
+        /** Tests only: a file holding the load to believe in place of the machine's own. */
+        Property<String> getLoadFile()
     }
 
     static final long POLL_MS = 2000
     static final long REPORT_MS = 60_000
+    static final long GRANT_GAP_MS = 30_000
 
     private final Map<String, FileChannel> held = [:]
 
@@ -42,10 +51,27 @@ abstract class MachineQueue implements BuildService<MachineQueue.Params>, AutoCl
         try {
             long started = System.currentTimeMillis()
             long reported = 0
+            long loadBlockedSince = 0
             while (true) {
                 int ahead = ticketsAhead(dir, kind, ticket)
                 FileChannel place = ahead < places ? freePlace(dir, kind, places) : null
                 if (place != null) {
+                    long now = System.currentTimeMillis()
+                    if (loadBlockedSince == 0) loadBlockedSince = now
+                    double load = load()
+                    boolean waitedOut = now - loadBlockedSince >= parameters.maxLoadWaitMs.get()
+                    boolean calm = load < parameters.maxLoad.get() || waitedOut
+                    if (!calm || !claimGrant(dir)) {
+                        place.close()
+                        if (!calm && now - reported >= REPORT_MS) {
+                            reported = now
+                            long leftMin = Math.max(1L, (parameters.maxLoadWaitMs.get() - (now - loadBlockedSince) + 59_999).intdiv(60_000))
+                            println "[queue] waiting for the Mac to calm down: load ${Math.round(load)}, starts under ${parameters.maxLoad.get()} (or in ${leftMin} min)"
+                        }
+                        Thread.sleep(POLL_MS)
+                        continue
+                    }
+                    if (load >= parameters.maxLoad.get()) println "[queue] load still ${Math.round(load)}, going anyway after the longest wait"
                     describe(place)
                     held[kind] = place
                     long waited = (System.currentTimeMillis() - started).intdiv(1000)
@@ -76,6 +102,34 @@ abstract class MachineQueue implements BuildService<MachineQueue.Params>, AutoCl
     @Override
     synchronized void close() {
         new ArrayList<String>(held.keySet()).each { giveBack(it) }
+    }
+
+    /** The 1 minute load average; 0 when the system cannot say. */
+    private double load() {
+        if (parameters.loadFile.isPresent()) {
+            try {
+                return Files.readString(Path.of(parameters.loadFile.get())).trim() as double
+            } catch (IOException | NumberFormatException e) {
+                throw new org.gradle.api.GradleException("-PqueueLoadFile=${parameters.loadFile.get()}: expected a file holding a number (${e.message})")
+            }
+        }
+        double load = java.lang.management.ManagementFactory.operatingSystemMXBean.systemLoadAverage
+        return load < 0 ? 0 : load
+    }
+
+    /** True, and the time noted, when no place was handed out on this machine in the last GRANT_GAP_MS. */
+    private static boolean claimGrant(Path dir) {
+        FileChannel guard = lock(dir.resolve('grant.lock'))
+        if (guard == null) return false
+        try {
+            Path last = dir.resolve('last-grant')
+            long now = System.currentTimeMillis()
+            if (Files.exists(last) && now - Files.getLastModifiedTime(last).toMillis() < GRANT_GAP_MS) return false
+            Files.writeString(last, String.valueOf(now))
+            return true
+        } finally {
+            guard.close()
+        }
     }
 
     private void describe(FileChannel place) {
@@ -138,6 +192,14 @@ def places = { String property, int normal ->
     if (!((asked as String) ==~ /[1-9]\d?/)) throw new GradleException("-P${property}=${asked}: expected a number from 1 to 99")
     asked as int
 }
+def number = { String property, int normal, int most ->
+    def asked = project.findProperty(property)
+    if (asked == null) return normal
+    if (!((asked as String) ==~ /\d{1,4}/) || (asked as int) > most) throw new GradleException("-P${property}=${asked}: expected a number from 0 to ${most}")
+    asked as int
+}
+def maxLoad = number('maxLoad', 3 * Runtime.runtime.availableProcessors(), 9999)
+def maxLoadWaitMinutes = number('maxLoadWait', 10, 600)
 def buildPlaces = places('buildPlaces', 3)
 def gamePlaces = places('gamePlaces', 4)
 def agentShell = System.getenv('CLAUDECODE') || System.getenv('AI_AGENT')
@@ -148,6 +210,20 @@ if (queued) {
         parameters.directory = project.findProperty('queueDir')?.toString()
                 ?: "${System.getProperty('user.home')}/.cache/dungeontrain-build-queue"
         parameters.worktree = project.projectDir.absolutePath
+        parameters.maxLoad = maxLoad
+        parameters.maxLoadWaitMs = maxLoadWaitMinutes * 60_000L
+        if (project.hasProperty('queueLoadFile')) parameters.loadFile = project.property('queueLoadFile').toString()
+    }
+    // Takes a build place and hands it back, with no compiling: how the queue itself is tested.
+    tasks.register('queueSelfTest') {
+        usesService(queue)
+        def holdSeconds = number('queueSelfTestHold', 0, 600)
+        doLast {
+            queue.get().take('build', buildPlaces)
+            println "[queue] self test: got a build place"
+            Thread.sleep(holdSeconds * 1000L)
+            queue.get().giveBack('build')
+        }
     }
     def heavy = ['createMinecraftArtifacts', 'compileJava', 'compileTestJava', 'jar', 'test', 'bundledFingerprints'] as Set
     tasks.matching { it.name in heavy }.configureEach {
@@ -160,6 +236,10 @@ if (queued) {
             queue.get().giveBack('build')
             queue.get().take('game', gamePlaces)
         }
+    }
+} else {
+    tasks.register('queueSelfTest') {
+        doLast { println "[queue] self test: not queued here (not an agent shell, CI, or -PnoQueue)" }
     }
 }
 
