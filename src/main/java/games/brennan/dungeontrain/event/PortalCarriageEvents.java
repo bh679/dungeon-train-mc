@@ -1904,6 +1904,9 @@ public final class PortalCarriageEvents {
         for (ServerPlayer player : players) {
             UUID id = player.getUUID();
             if (stillSkied.contains(id)) continue;
+            // An editor plot's sky is EditorPlotSky's to take back. Clearing it here undid that send
+            // every tick, so a plot never kept its Sky long enough to fade in.
+            if (games.brennan.dungeontrain.portal.PlayerSkyRegions.holdsEditor(id)) continue;
             games.brennan.dungeontrain.portal.PlayerSkyRegions.clear(player);
         }
         // A player who left the world entirely never gets the message, which is exactly why the
