@@ -1,0 +1,16 @@
+{
+  "id": "carriage-loading-1227",
+  "version": "0.2919.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Carriage loading fix",
+  "summary": "Carriages load smoothly when you come back to them.",
+  "highlights": [],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

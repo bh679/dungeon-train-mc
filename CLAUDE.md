@@ -121,19 +121,22 @@ Follow `~/.claude/playbooks/gates/gate-3-merge.md`, plus the Dungeon Train add-o
 ### Build & Run
 
 ```bash
-./gradlew build           # Compile and package the mod jar
+./gradlew build           # Compile and package the mod jar (from an agent shell: without the tests)
 ./gradlew runClient       # Launch dev Minecraft client with mod loaded
 ./gradlew runServer       # Launch dev dedicated server
-./gradlew test            # Run JUnit tests (if present)
+./gradlew test --tests '*SomeTest'  # A few test classes here; the whole suite runs on GitHub
 ./gradlew --stop          # Stop the gradle daemon if dev client hangs
 ./gradlew pullTradeValues # Refresh data/dungeontrain/trade_values.json from the relay (see below)
 scripts/ci/remote-test.sh ['*SomeTest' …]  # Run the tests of the pushed commit on GitHub (see below)
+scripts/ci/remote-jar.sh  # Fetch the jar GitHub built for this branch's pull request
 scripts/ci/run-local.sh   # Run the build.yml CI jobs locally before pushing (scripts/ci/README.md)
 python3 scripts/modpack/pull-approved-hashes.py  # Refresh src/main/whitelist/approved_hashes.json (see below)
 ```
 
 **Run tests on GitHub, not on this Mac:** commit, push, then `scripts/ci/remote-test.sh` (whole suite, or
-name the classes). Many sessions share the Mac, and a full local test run took up to 54 minutes there. A local
+name the classes). Many sessions share the Mac, and a full local test run took up to 54 minutes there. So from an
+agent shell `./gradlew test` stops, `./gradlew build` skips the tests and says so, and `--tests` runs up to 30
+classes (`gradle/local-test-guard.gradle`; `-PlocalTests` runs them anyway). A local
 `./gradlew build` or game may print `[queue] waiting…`: at most 3 agent builds and 4 worktrees with games run at
 once. It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
 with `-PkeepOpen`. Details: `scripts/ci/README.md`.
