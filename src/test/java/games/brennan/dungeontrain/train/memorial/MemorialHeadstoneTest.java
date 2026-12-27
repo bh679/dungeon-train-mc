@@ -95,7 +95,7 @@ final class MemorialHeadstoneTest {
             paths.add(path.get(0));
         }
         assertEquals(16, stones.size());
-        assertEquals(7, graves.size());
+        assertEquals(6, graves.size());
         assertEquals(2, paths.size());
         assertTrue(paths.contains(Blocks.DIRT_PATH.defaultBlockState()));
     }

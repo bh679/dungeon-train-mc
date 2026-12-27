@@ -19,7 +19,8 @@ HEADSTONES = ['mossy_stone_bricks', 'stone_bricks', 'cracked_stone_bricks', 'chi
 THIN = ['cobblestone_wall', 'mossy_cobblestone_wall', 'stone_brick_wall', 'mossy_stone_brick_wall', 'deepslate_brick_wall',
         'dark_oak_fence', 'spruce_fence', 'nether_brick_fence']
 FULL_WEIGHT = 2
-GRAVES = ['coarse_dirt', 'dirt', 'rooted_dirt', 'podzol[snowy=false]', 'dirt_path', 'moss_block', 'mud']
+# Not plain dirt: the grass around it would grow over the grave.
+GRAVES = ['coarse_dirt', 'rooted_dirt', 'podzol[snowy=false]', 'dirt_path', 'moss_block', 'mud']
 NO_PATH = 'dungeontrain:variant_placeholder'
 BLOCKS = [
     ((0, 0, 2), 'minecraft:dirt_path', None, None),
