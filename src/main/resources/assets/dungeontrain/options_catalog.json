@@ -107,6 +107,10 @@
               "name": "Public name"
             },
             {
+              "id": "bug-fix-messages",
+              "name": "Bug fix messages"
+            },
+            {
               "id": "discord-status",
               "name": "Discord status"
             },

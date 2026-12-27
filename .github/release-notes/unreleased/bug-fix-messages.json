@@ -1,0 +1,21 @@
+{
+  "id": "bug-fix-messages",
+  "version": "0.2931.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "ui"
+  ],
+  "title": "Hear when your bug is fixed",
+  "summary": "Report a bug, and you get a message in game once it is fixed.",
+  "highlights": [
+    "The message shows what you wrote and links to the update with the fix.",
+    "On by default. Turn it off in Options, Dungeon Train, Account, Bug fix messages."
+  ],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3861
+}

@@ -19,6 +19,7 @@ import games.brennan.dungeontrain.client.credits.PublicNameSwitch;
 import games.brennan.dungeontrain.client.twitch.TwitchAccountState;
 import games.brennan.dungeontrain.client.twitch.TwitchLinkClient;
 import games.brennan.dungeontrain.client.twitch.TwitchLinkRow;
+import games.brennan.dungeontrain.client.bugresponse.BugFixNotesState;
 import games.brennan.dungeontrain.client.credits.DonationPrefsClient;
 import games.brennan.dungeontrain.client.credits.DonationPrefsState;
 import games.brennan.dungeontrain.client.display.DisplayScaleOption;
@@ -174,6 +175,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
      */
     @Nullable private Runnable onReturn;
     private boolean donationPrefsRequested = false;
+    private boolean bugFixNotesRequested = false;
     /**
      * The row a chat link asked to show, kept until the player clicks, scrolls or presses a key:
      * the Account tab's relay answer rebuilds every list, which would otherwise scroll away from it.
@@ -494,7 +496,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 return addStarLayout(list, row);
             }
             // Discord is 13+: no Discord status in Kid mode, like the Twitch block.
-            case DISCORD_STATUS -> {
+            case DISCORD_STATUS, BUG_FIX_MESSAGES -> {
                 if (ClientDisplayConfig.isKidMode()) return null;
                 return addSettingRow(list, row);
             }
@@ -1323,6 +1325,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 yield Setting.of(change, online ? key + ".tip" : "gui.dungeontrain.credits.rename.no_consent");
             }
 
+            case BUG_FIX_MESSAGES -> bugFixMessages(key);
+
             // Offered only where it is a live concern (Chinese-language clients), so the row is absent
             // rather than merely inert for everyone else. Translated; see the class javadoc.
             case POLITICAL_FILTER -> Setting.of(onOff(Component.translatable(key), PoliticalFilterPrefs.isEnabled(), PoliticalFilterPrefs::answer),
@@ -1779,6 +1783,38 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case ON -> CommonComponents.OPTION_ON;
             case OFF -> CommonComponents.OPTION_OFF;
             case FIXED -> Component.translatable("gui.dungeontrain.options.train_crawl.fixed");
+        };
+    }
+
+    /**
+     * "Bug fix messages": the relay writes them into the developer's thread with the player and keeps the
+     * choice, so the row greys out while Developer chat is off and has no value until the relay answers.
+     */
+    private Setting bugFixMessages(String key) {
+        if (!games.brennan.dungeontrain.client.chat.RelayChatClient.canConnect()) {
+            CycleButton<Boolean> off = onOff(Component.translatable(key), false, on -> {});
+            off.active = false;
+            return Setting.of(off, key + ".off_tip");
+        }
+        if (!this.bugFixNotesRequested) {
+            this.bugFixNotesRequested = true;
+            BugFixNotesState.refresh(this::rebuildIfShown);
+        }
+        return switch (BugFixNotesState.phase()) {
+            case LOADING -> {
+                Button waiting = Button.builder(Component.literal("..."), b -> {}).bounds(0, 0, CONTROL_W, ROW_H).build();
+                waiting.active = false;
+                yield Setting.of(waiting, key + ".tip");
+            }
+            case FAILED -> new Setting(Button.builder(Component.translatable("gui.dungeontrain.options.account.retry"), b -> {
+                        BugFixNotesState.refresh(this::rebuildIfShown);
+                        rebuildIfShown();
+                    }).bounds(0, 0, CONTROL_W, ROW_H).build(),
+                    Component.translatable(key + ".tip"), Component.translatable(key + ".failed"));
+            case READY -> new Setting(onOff(Component.translatable(key), BugFixNotesState.notes(),
+                            on -> BugFixNotesState.set(on, this::rebuildIfShown)),
+                    Component.translatable(key + ".tip"),
+                    BugFixNotesState.saveFailed() ? Component.translatable("gui.dungeontrain.options.account.toggle_failed") : null);
         };
     }
 

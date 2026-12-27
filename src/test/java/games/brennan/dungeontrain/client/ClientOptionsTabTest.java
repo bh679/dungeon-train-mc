@@ -125,11 +125,11 @@ final class ClientOptionsTabTest {
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: one hundred and eight rows (seven repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: one hundred and nine rows (seven repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(108, rows.size());
+        assertEquals(109, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -145,7 +145,8 @@ final class ClientOptionsTabTest {
     @DisplayName("The Tribute webhook closes the Account tab, under its own heading")
     void tributeWebhookClosesAccount() {
         List<ClientOptionsTab.Row> account = ClientOptionsTab.rowsFor(ClientOptionsTab.ACCOUNT, false, false, true);
-        assertEquals(List.of(ClientOptionsTab.Row.SHOW_NAME, ClientOptionsTab.Row.CREDITED_NAME, ClientOptionsTab.Row.DISCORD_ACCOUNT, ClientOptionsTab.Row.DISCORD_STATUS,
+        assertEquals(List.of(ClientOptionsTab.Row.SHOW_NAME, ClientOptionsTab.Row.CREDITED_NAME, ClientOptionsTab.Row.BUG_FIX_MESSAGES,
+                ClientOptionsTab.Row.DISCORD_ACCOUNT, ClientOptionsTab.Row.DISCORD_STATUS,
                 ClientOptionsTab.Row.TWITCH_ACCOUNT, ClientOptionsTab.Row.ACCOUNT_SECTION_SOCIALS, ClientOptionsTab.Row.PUBLIC_POSTS,
                 ClientOptionsTab.Row.SOCIAL_PLATFORMS, ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD,
                 ClientOptionsTab.Row.TRIBUTE_WEBHOOK), account);
@@ -270,7 +271,7 @@ final class ClientOptionsTabTest {
         // 100 rows (section titles, the perks-only Perk view, Perk effects, Sky edge, Star layout and Faster sky, and the
         // Distant Horizons row included), six (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(122, rows.size());
+        assertEquals(123, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
