@@ -1,6 +1,6 @@
 {
   "id": "compiler-heap-full-compile",
-  "version": "0.2924.0",
+  "version": "0.2927.0",
   "type": "chore",
   "tags": [
     "internal"
