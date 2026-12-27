@@ -120,6 +120,8 @@ public enum ClientOptionsTab {
         SHOW_NAME("gui.dungeontrain.options.show_name"),
         /** Opens Credits with the Edit dialog up on the player's own line (CreditsScreen#openingOwnEdit). */
         CREDITED_NAME("gui.dungeontrain.options.credited_name"),
+        /** A message when a bug the player reported is fixed; the relay keeps the choice ({@code BugFixNotesState}). */
+        BUG_FIX_MESSAGES("gui.dungeontrain.options.bug_fix_messages"),
         /** Chinese-language clients only — absent, not merely inert, everywhere else. */
         POLITICAL_FILTER("gui.dungeontrain.political_filter.option"),
         BOOK_AUTHOR_CHAT("gui.dungeontrain.options.book_author_chat"),
@@ -548,6 +550,7 @@ public enum ClientOptionsTab {
                 // not, and must not wait on the Discord status check.
                 rows.add(Row.SHOW_NAME);
                 rows.add(Row.CREDITED_NAME);
+                rows.add(Row.BUG_FIX_MESSAGES);
                 rows.add(Row.DISCORD_ACCOUNT);
                 rows.add(Row.DISCORD_STATUS);
                 rows.add(Row.TWITCH_ACCOUNT);

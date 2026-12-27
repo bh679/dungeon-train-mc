@@ -1,4 +1,4 @@
-<!-- gate: gate-3-merge (Dungeon Train add-on) | version: 2.4.0 -->
+<!-- gate: gate-3-merge (Dungeon Train add-on) | version: 2.5.0 -->
 # Gate 3 — Merge Approval (Dungeon Train add-on)
 
 **Follow `~/.claude/playbooks/gates/gate-3-merge.md` first.** This file only adds the Dungeon Train
@@ -25,6 +25,11 @@ never edit `changelog.json` by hand. The shipped version is computed automatical
   report offers — lag, or the train vanishing / derailing / duplicating — pass
   `--addresses lag` and/or `--addresses train_vanished`. Players who report that issue on an
   older version are then told this release addresses it.
+
+- **Player bug reports:** if the change fixes a bug a player reported, list the report ids in the Gate 3
+  report. After the merge run `scripts/relay/link-bug-fix.sh <entry id> <pr> <report id>…`: each reporter
+  gets a note when the fix ships, and it counts for them on the dashboard's Bug reporters page. For an exploit,
+  hack or anti-cheat fix use `--silent`, and never name the report id in the PR.
 
 **B. Modpack whitelist check** — if the diff adds an entry to `modpack/modpack.config.json`
 (`optional_mods[]`), or changes an entry's `mod_ids` / pin: every mod the modpack ships is
