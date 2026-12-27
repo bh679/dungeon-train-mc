@@ -1,0 +1,20 @@
+{
+  "id": "memorial-rooms",
+  "version": "0.2910.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "train"
+  ],
+  "title": "A resting place on the train",
+  "summary": "Die while you are in the Live chat, and if anyone plants flowers for you, a memorial now waits further down the train. It has a grave, every flower you were given, and a book of the people who came to pay their respects.",
+  "highlights": [
+    "Everyone who planted a flower gets to visit too",
+    "Every memorial looks a little different"
+  ],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
