@@ -321,6 +321,7 @@ public final class EditorGuiScreen extends Screen {
             BuilderProfilePacket.Entry picked = EditorCreatorLoadController.selected();
             creator.trackVersionsOf(picked == null ? 0 : picked.relayId(),
                 EditorCreatorBuilds.ownerOf(picked));
+            creatorPane.reloading(creator.reloading());
             creatorPane.workbenchTab(EditorScreenState.onWorkbenchTab(), browser.creatorTiles().size());
             creatorPane.render(g, this.font, layout, theme, picked, orbit.yaw(),
                 creator.note(), creator.loadAsCopy(), EditorCreatorBuilds.here(index, picked), creator.going(),
@@ -900,6 +901,7 @@ public final class EditorGuiScreen extends Screen {
                 case OLDER -> creator.pageVersion(true);
                 case NEWER -> creator.pageVersion(false);
                 case LOAD -> creator.loadSelected();
+                case RELOAD -> creator.reloadSelected();
                 case PARENT -> creator.pickLoadParent();
                 case WORKBENCH -> creator.stageSelected();
                 case AUTOLOAD -> creator.autoloadWorkbench(browser.creatorTiles());

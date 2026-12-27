@@ -375,6 +375,8 @@ public final class BuilderRelayDownload {
         if (!wholeRoom && !parentId.isBlank() && BuilderRelaySubVariant.supports(kind)) {
             BuilderRelaySubVariant.join(level, kind, installedAs, parentId, template);
         }
+        // What a later reload compares against to know whether anybody has worked on this copy since.
+        if (!wholeRoom) LocalCopyMarks.mark(kind, build.subKind(), installedAs);
         return new Result(Outcome.INSTALLED, kind, installedAs, build.subKind());
     }
 
@@ -417,7 +419,7 @@ public final class BuilderRelayDownload {
      * group — and for a template nobody has stamped this session, which is what a name this install
      * has never held looks like.</p>
      */
-    private static boolean hasUnsavedEdits(ServerLevel level, BuilderPhotoPaths.Kind kind,
+    static boolean hasUnsavedEdits(ServerLevel level, BuilderPhotoPaths.Kind kind,
                                            String subKind, String id) {
         String categoryId = BuilderRelayKinds.categoryIdFor(kind, subKind);
         String modelId = EditorDirtyCheck.dirtyKeyFor(kind, subKind, id);

@@ -79,6 +79,25 @@ final class BuilderProfileDownloadPacketTest {
                 "null normalises to blank so the codec never sees it");
     }
 
+    @Test
+    @DisplayName("a reload carries the local name and the version, and asks before it replaces work")
+    void reloadRoundTrip() {
+        BuilderProfileDownloadPacket original = BuilderProfileDownloadPacket.reload(
+                4271, "trashcan_2", "owner-uuid", "Alex", true, 29);
+        BuilderProfileDownloadPacket back = roundTrip(original);
+        assertEquals(original, back);
+        assertEquals(BuilderRelayInstall.Resolution.RELOAD, back.resolution());
+        assertEquals("trashcan_2", back.name(), "a copy goes by its name here, not the relay's");
+        assertEquals(29, back.seq());
+        assertFalse(back.overwriteUnsaved());
+
+        BuilderProfileDownloadPacket confirmed = roundTrip(original.confirmingOverwrite());
+        assertTrue(confirmed.overwriteUnsaved());
+        assertEquals(29, confirmed.seq(), "the yes must not turn into a reload of the newest version");
+        assertEquals("trashcan_2", confirmed.name());
+        assertEquals(0, new BuilderProfileDownloadPacket(4271).seq(), "a plain load is the newest");
+    }
+
     private static BuilderProfileDownloadPacket roundTrip(BuilderProfileDownloadPacket packet) {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         BuilderProfileDownloadPacket.STREAM_CODEC.encode(buf, packet);

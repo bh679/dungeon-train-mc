@@ -1,0 +1,16 @@
+{
+  "id": "editor-build-tools-tweak",
+  "version": "0.2939.0",
+  "type": "chore",
+  "tags": [
+    "editor",
+    "internal"
+  ],
+  "title": "Editor tools improvement",
+  "summary": "A small improvement to the tools used to look after builds.",
+  "highlights": [],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

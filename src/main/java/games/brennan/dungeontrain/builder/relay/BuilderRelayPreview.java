@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.builder.relay;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.builder.BuilderPhotoPaths;
 import games.brennan.dungeontrain.net.relay.RelayTarget;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
@@ -198,16 +199,8 @@ public final class BuilderRelayPreview {
     private static Attempt convertFrame(ServerLevel level, int relayId, SharedCarriageClient.HistoryFrame frame) {
         CompoundTag tag;
         try {
-            // One budget for the frame's base and its deltas, as a lease fold has.
-            games.brennan.dungeontrain.train.RelayBlobLimits.FoldBudget budget =
-                    new games.brennan.dungeontrain.train.RelayBlobLimits.FoldBudget();
-            games.brennan.dungeontrain.train.RelayBlobLimits.checkDeltaCount(frame.deltas().size());
-            CompoundTag folded = CarriageBlockSnapshot.decode(frame.base(), budget);
-            for (String cells : frame.deltas()) {
-                folded = CarriageBlockSnapshot.applyDeltaCells(folded, CarriageBlockSnapshot.decode(cells, budget));
-            }
-            HolderGetter<Block> blocks = level.registryAccess().lookupOrThrow(Registries.BLOCK);
-            tag = CarriageSnapshotTemplate.toTemplate(folded, blocks).save(new CompoundTag());
+            // The picture is of blocks, and a preview is not told the kind.
+            tag = templateOf(level.registryAccess().lookupOrThrow(Registries.BLOCK), frame, null).save(new CompoundTag());
         } catch (Throwable t) {
             LOGGER.info("[DungeonTrain] Builder relay preview: id={} seq={} would not convert: {}",
                 relayId, frame.seq(), t.toString());
@@ -215,6 +208,24 @@ public final class BuilderRelayPreview {
         }
         byte[] bytes = previewBytes(level, tag, relayId, "seq " + frame.seq());
         return bytes == null ? Attempt.oversized(Oversize.of(tag)) : new Attempt(bytes, false);
+    }
+
+    /** One history frame as a template: its snapshot decoded, its deltas folded in, converted. Throws like the other.
+     *
+     * @param kind what the build is, which decides the entities it keeps; a frame does not say, and null keeps
+     *             what a carriage would
+     */
+    static StructureTemplate templateOf(HolderGetter<Block> blocks, SharedCarriageClient.HistoryFrame frame,
+                                        BuilderPhotoPaths.Kind kind) throws java.io.IOException {
+        // One budget for the frame's base and its deltas, as a lease fold has.
+        games.brennan.dungeontrain.train.RelayBlobLimits.FoldBudget budget =
+                new games.brennan.dungeontrain.train.RelayBlobLimits.FoldBudget();
+        games.brennan.dungeontrain.train.RelayBlobLimits.checkDeltaCount(frame.deltas().size());
+        CompoundTag folded = CarriageBlockSnapshot.decode(frame.base(), budget);
+        for (String cells : frame.deltas()) {
+            folded = CarriageBlockSnapshot.applyDeltaCells(folded, CarriageBlockSnapshot.decode(cells, budget));
+        }
+        return CarriageSnapshotTemplate.toTemplate(folded, blocks, BuilderRelayKinds.decorRule(kind));
     }
 
     /**
