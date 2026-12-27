@@ -97,6 +97,7 @@ final class ClientOptionsIcons {
             case DROP_UNTOUCHED_WORLD_GEN -> Icon.item(Items.GRASS_BLOCK);
             case STAR_LAYOUT -> Icon.item(Items.NETHER_STAR);
             case FASTER_SKY -> Icon.item(Items.SUGAR);
+            case DH_PERFORMANCE -> Icon.item(Items.SPYGLASS);
             case SKY_EDGE -> Icon.item(Items.WHITE_STAINED_GLASS_PANE);
             case PERK_EFFECTS -> Icon.item(PerkItems.COSMIC_APPLE.get());
 

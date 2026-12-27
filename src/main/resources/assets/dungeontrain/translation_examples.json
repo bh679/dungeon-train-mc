@@ -5815,6 +5815,7 @@
       ]
     }
   },
+  "gui.dungeontrain.live.pause_offer.countdown": { "1": { "label": "the time left, in minutes and seconds", "examples": ["1:42", "0:16"] } },
   "gui.dungeontrain.live.mic_hint": {
     "1": {
       "label": "the name of the key bound to Toggle Live Eye Mic, as the game shows it",

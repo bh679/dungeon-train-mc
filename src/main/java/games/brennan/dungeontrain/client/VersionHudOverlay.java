@@ -120,6 +120,15 @@ public final class VersionHudOverlay {
     }
 
     /**
+     * Whether the server last said this player is riding the train (a dimensional carriage counts as
+     * riding; gliding outside does not). False until the server has said anything.
+     */
+    public static boolean ridingTrain() {
+        TravelCreditPacket state = travelCredit;
+        return state != null && state.state() == TravelCreditPacket.State.CREDITING.ordinal();
+    }
+
+    /**
      * Called from {@code ReverseSlideSyncPacket.handle}. Drives the "Back:" read-out beside Diff-Car — how
      * far this player stands ahead of spawn (where the train was first boarded), or once behind it the world
      * blocks earned back along the train (the only distance that brings the bands behind spawn closer), and
