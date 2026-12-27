@@ -331,6 +331,18 @@ neoForge {
             if (project.hasProperty('modReportExtra')) {
                 systemProperty 'dungeontrain.modReport.extra', project.property('modReportExtra').toString()
             }
+            // Distant Horizons performance setting seams (client/dhperf/DhPerformanceController), dev builds
+            // only: -PdhPerfForceWeak counts this machine as weak; -PdhPerfForceFps=20 and
+            // -PdhPerfForceTickMs=60 stand in for the measured numbers; -PdhPerfWindowSeconds=8 shortens
+            // the 30 s window. Distant Horizons itself loads only from run/mods.
+            if (project.hasProperty('dhPerfForceWeak')) {
+                systemProperty 'dungeontrain.dhperf.forceWeak', 'true'
+            }
+            ['dhPerfForceFps': 'forceFps', 'dhPerfForceTickMs': 'forceTickMs', 'dhPerfWindowSeconds': 'windowSeconds'].each { flag, name ->
+                if (project.hasProperty(flag)) {
+                    systemProperty "dungeontrain.dhperf.${name}", project.property(flag).toString()
+                }
+            }
             def permissions = project.findProperty('permissions')
             if (permissions != null) {
                 systemProperty 'dungeontrain.permissions', permissions.toString()

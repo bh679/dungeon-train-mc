@@ -85,17 +85,20 @@ public final class RelayOwnerProof {
         return physicalClient && singleplayerOwner;
     }
 
+    /** As above for a live player: false for null, on a dedicated server, and for a LAN guest. */
+    static boolean canProve(ServerPlayer player) {
+        if (player == null) return false;
+        MinecraftServer server = player.getServer();
+        return canProve(FMLEnvironment.dist.isClient(),
+                server != null && server.isSingleplayerOwner(player.getGameProfile()));
+    }
+
     /**
      * A proof for {@code player} against the relay at {@code baseUrl}, or null when none can be had.
      * Never fails exceptionally: every failure is "no proof", which the caller already handles.
      */
     public static CompletableFuture<SharedCarriageClient.OwnerProof> obtain(ServerPlayer player, String baseUrl) {
-        if (player == null) return CompletableFuture.completedFuture(null);
-        MinecraftServer server = player.getServer();
-        boolean owner = server != null && server.isSingleplayerOwner(player.getGameProfile());
-        if (!canProve(FMLEnvironment.dist.isClient(), owner)) {
-            return CompletableFuture.completedFuture(null);
-        }
+        if (!canProve(player)) return CompletableFuture.completedFuture(null);
         return obtain(player.getUUID(), player.getGameProfile().getName(), baseUrl);
     }
 

@@ -13,7 +13,7 @@ import java.util.Locale;
  * comes from the render thread (frames from {@code RenderFrameEvent}, the drain from the client
  * tick), so the counters are plain fields.</p>
  */
-final class FrameTimeWindow {
+public final class FrameTimeWindow {
 
     /** Frame times at or above this many milliseconds share the overflow bucket. */
     static final int HISTOGRAM_MS = 250;
@@ -21,7 +21,7 @@ final class FrameTimeWindow {
     private static final long NS_PER_MS = 1_000_000L;
 
     /** Everything a window counted, read once at its end. Percentiles are in milliseconds. */
-    record Snapshot(long frames, long pausedFrames, long sumNs, long maxNs,
+    public record Snapshot(long frames, long pausedFrames, long sumNs, long maxNs,
                     double p50Ms, double p95Ms, double p99Ms,
                     long over33, long over50, long over100) {}
 
@@ -44,7 +44,7 @@ final class FrameTimeWindow {
     private long over100;
 
     /** One frame took {@code ns}; {@code paused} = the game was paused while it drew. */
-    void record(long ns, boolean paused) {
+    public void record(long ns, boolean paused) {
         if (ns <= 0) return;
         long ms = ns / NS_PER_MS;
         buckets[(int) Math.min(ms, HISTOGRAM_MS)]++;
@@ -58,7 +58,7 @@ final class FrameTimeWindow {
     }
 
     /** Reads the window and resets it for the next one. */
-    Snapshot drain() {
+    public Snapshot drain() {
         Snapshot s = new Snapshot(frames, pausedFrames, sumNs, maxNs,
             percentileMs(0.50), percentileMs(0.95), percentileMs(0.99),
             over33, over50, over100);

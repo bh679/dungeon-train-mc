@@ -125,6 +125,8 @@ public final class DungeonTrainClient {
             DistantHorizonsSuppression.register();
             // DH keeps generating LODs behind the pause menu; hold it while singleplayer is paused.
             DistantHorizonsPauseHold.register();
+            // The Auto / On / Off performance setting: lowers DH on machines that cannot carry it.
+            games.brennan.dungeontrain.client.dhperf.DhPerformanceController.register();
             // The sunk-zone attic filter is registered on the common side; the client supplies the
             // player's toggle and answers for client-side levels (DH on a server without DH).
             games.brennan.dungeontrain.compat.DistantHorizonsSunkAttic.setEnabled(

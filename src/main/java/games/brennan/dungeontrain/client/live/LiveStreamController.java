@@ -254,6 +254,11 @@ public final class LiveStreamController {
         return state == State.STREAMING && c != null ? c.token() : null;
     }
 
+    /** The worn Live Eye's id: the same across a reconnect, new for another eye. Empty before the first stream. */
+    public String eyeId() {
+        return eyeId;
+    }
+
     // ---- server packets -----------------------------------------------------------------------
 
     public void onServerSaid(LiveStreamPacket packet) {
