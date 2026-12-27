@@ -12,7 +12,7 @@ scripts/ci/run-local.sh --no-fetch      # skip refreshing origin/main before net
 
 | CI job | Locally |
 |---|---|
-| `build` + `tests` | `./gradlew build` in the background (with the daemon; CI uses `--no-daemon` and splits the tests over 4 machines) |
+| `build` + `tests` | `./gradlew build` in the background (with the daemon; CI uses `--no-daemon` and splits the tests over 4 machines). Started by an agent session it skips the tests: add `--remote-tests` |
 | `modpack-checks` | the same `scripts/modpack`, `lost-city`, `advancements`, `difficulty`, `credits`, `assets` scripts. `check-mod-ids.py --verify` downloads the pinned jars once into `~/.cache/dungeontrain-modpack-jars`, the path CI caches |
 | `net-checks` | `protocol-version.py --check` and its tests; `check-generated-untouched.py --base origin/main` (CI uses the PR's base branch) |
 | `localization-checks` | parity, duplicates, validate-locale, provenance, placeholders and the test files |
@@ -36,6 +36,25 @@ scripts/ci/run-local.sh --remote-tests         # everything, with only the Java 
 `tests.yml` does the work, for this script and for every PR. `gradle/test-shards.gradle` deals the
 classes out, and `check-test-shards.py` fails the run unless every test class ran exactly once.
 `gradle/test-weights.properties` holds the slow classes' times, only to keep the four parts even.
+
+### Agent sessions cannot run the whole suite here
+
+`gradle/local-test-guard.gradle` holds agent sessions (`CLAUDECODE` / `AI_AGENT` set, `CI` not) to that:
+
+| An agent runs | What happens |
+|---|---|
+| `./gradlew test`, also with `-PtestShard` | stops at once and names `remote-test.sh` |
+| `./gradlew build`, `check` | builds, skips the tests, prints `[tests] The tests did not run here` |
+| `./gradlew test --tests '*SomeTest'` | runs, if the names match at most 30 test classes |
+| anything with `-PlocalTests` | runs |
+
+Builds Brennan starts and GitHub are never touched.
+
+### The jar from GitHub
+
+`scripts/ci/remote-jar.sh` downloads the jars `build.yml` built for the branch's pull request (about 2
+minutes after a push) into `build/remote-jar/`: enough for a Gate 2 jar size, `scripts/deptest` or
+`scripts/serverpack/boot-check.sh` without a local build.
 
 ## The queue on this Mac
 
