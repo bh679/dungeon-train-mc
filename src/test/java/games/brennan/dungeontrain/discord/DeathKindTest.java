@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.discord;
 
+import games.brennan.dungeontrain.RepoPaths;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -26,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The one word for how a player died, and whether every language's gravestone fits on a sign. */
 class DeathKindTest {
 
-    private static final Path LANG = Path.of("src/main/resources/assets/dungeontrain/lang");
+    private static final Path LANG = RepoPaths.resources().resolve("assets/dungeontrain/lang");
     /** What {@code SignBlockEntityGraveWidthMixin} gives a gravestone line. */
     private static final int BOARD = 96;
 
