@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.client.BookAuthorChatSyncClient;
 import games.brennan.dungeontrain.client.moty.ModOfTheYear;
 import games.brennan.dungeontrain.client.PetProtectionSyncClient;
 import games.brennan.dungeontrain.client.TrainCrawlSyncClient;
+import games.brennan.dungeontrain.client.dhperf.DhPerformanceMode;
 import games.brennan.dungeontrain.client.FramerateThrottle;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import net.minecraft.world.Difficulty;
@@ -243,6 +244,14 @@ public final class ClientDisplayConfig {
 
     /** How many blocks either side of a void band DH stays hidden — the approach, and past its far edge. */
     public static final ModConfigSpec.IntValue VOID_BANDS_DISTANT_HORIZONS_MARGIN;
+    /**
+     * How Dungeon Train treats Distant Horizons when the game runs slow: AUTO lowers it by hardware
+     * guess and measured frame rate and tick rate, ON never touches it, OFF keeps it from drawing or
+     * building. See {@code client.dhperf.DhPerformanceController}.
+     */
+    public static final ModConfigSpec.EnumValue<DhPerformanceMode> DISTANT_HORIZONS_PERFORMANCE;
+    /** Where AUTO settled on this machine, written by the game ({@code DhPerformanceController}). */
+    public static final ModConfigSpec.ConfigValue<String> DISTANT_HORIZONS_PERFORMANCE_STATE;
 
     public static final ModConfigSpec.BooleanValue FRAMERATE_THROTTLE_ENABLED;
     public static final ModConfigSpec.IntValue FRAMERATE_THROTTLE_FPS;
@@ -515,6 +524,8 @@ public final class ClientDisplayConfig {
         STACKS_HIDE_DISTANT_HORIZONS = pair.getLeft().stacksHideDistantHorizons;
         SUNK_ATTIC_HIDE_DISTANT_HORIZONS = pair.getLeft().sunkAtticHideDistantHorizons;
         VOID_BANDS_DISTANT_HORIZONS_MARGIN = pair.getLeft().voidBandsDistantHorizonsMargin;
+        DISTANT_HORIZONS_PERFORMANCE = pair.getLeft().distantHorizonsPerformance;
+        DISTANT_HORIZONS_PERFORMANCE_STATE = pair.getLeft().distantHorizonsPerformanceState;
         FRAMERATE_THROTTLE_ENABLED = pair.getLeft().framerateThrottleEnabled;
         FRAMERATE_THROTTLE_FPS = pair.getLeft().framerateThrottleFps;
         AFK_PAUSE_ENABLED = pair.getLeft().afkPauseEnabled;
@@ -727,6 +738,16 @@ public final class ClientDisplayConfig {
                 .comment("How many blocks either side of the chunks, spheres and stacks sections DH stays hidden. A section comes into DH's draw distance well before you reach it, so this covers the way in (and the same distance past its far end). Raise it if you run a very large DH render distance; 0 cuts DH out exactly at the sections' edges.")
                 .defineInRange("strangeBandsHideMarginBlocks", DEFAULT_DISTANT_HORIZONS_HIDE_MARGIN,
                         MIN_DISTANT_HORIZONS_HIDE_MARGIN, MAX_DISTANT_HORIZONS_HIDE_MARGIN);
+        ModConfigSpec.EnumValue<DhPerformanceMode> distantHorizonsPerformance = b
+                .comment("What Dungeon Train does with Distant Horizons when the game runs slow.",
+                         "AUTO: starts lower on weak graphics chips, then lowers its detail, stops it building and finally stops it drawing if your frame rate or tick rate stays low. It climbs back when there is room.",
+                         "ON: Dungeon Train never changes Distant Horizons for performance. AUTO switches itself to ON when your own Distant Horizons settings differ from its defaults.",
+                         "OFF: Distant Horizons neither draws nor builds distant terrain while a world is open.",
+                         "Nothing here is ever written to Distant Horizons' own settings. Change it in-game via Options > Dungeon Train > Performance.")
+                .defineEnum("performance", DhPerformanceMode.AUTO);
+        ModConfigSpec.ConfigValue<String> distantHorizonsPerformanceState = b
+                .comment("Written by the game: where AUTO settled on this machine. Clear it (or pick AUTO again in-game) to measure afresh.")
+                .define("performanceState", "");
         b.pop();
 
         b.push("framerateThrottle");
@@ -1272,7 +1293,7 @@ public final class ClientDisplayConfig {
                 portalRoomHideDistantHorizons,
                 chuncksHideDistantHorizons, spheresHideDistantHorizons, stacksHideDistantHorizons,
                 sunkAtticHideDistantHorizons,
-                voidBandsDistantHorizonsMargin,
+                voidBandsDistantHorizonsMargin, distantHorizonsPerformance, distantHorizonsPerformanceState,
                 framerateThrottleEnabled, framerateThrottleFps, afkPauseEnabled, trainEngineVolume, windVolume, windScreenEffects, skyboxPunchEnabled, skyboxBlocksOn, portalCrossingFade, portalRoomSurfaceCoordinates, portalTwinSealCulling, shaderCrossingLift, shaderCrossfade, scribbleColorPickerVisible, scribbleFileButtonsVisible, scribbleInsertPageButtonVisible, betterXSuppressStartupScreens, cinematicHotkeyEnabled, deathRecordingEnabled, creativeShiftClickToHotbar,
                 creativeModBlockTabs, creativeModBlocksInSearch, betterNetherTabs, jeiEnabled, deleteWorldOnReboard,
                 builderTilesPerRow,
@@ -2036,6 +2057,33 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         SOLID_SKY_EDGE.set(value);
         SOLID_SKY_EDGE.save();
+    }
+
+    /** The Distant Horizons performance choice; AUTO until the config loads. */
+    public static DhPerformanceMode getDistantHorizonsPerformance() {
+        return isLoaded() ? DISTANT_HORIZONS_PERFORMANCE.get() : DhPerformanceMode.AUTO;
+    }
+
+    /**
+     * Sets the choice. Picking a value also forgets where AUTO had settled, so choosing AUTO again
+     * measures this machine afresh.
+     */
+    public static void setDistantHorizonsPerformance(DhPerformanceMode mode) {
+        if (!isLoaded() || mode == null) return;
+        DISTANT_HORIZONS_PERFORMANCE.set(mode);
+        DISTANT_HORIZONS_PERFORMANCE_STATE.set("");
+        DISTANT_HORIZONS_PERFORMANCE.save();
+    }
+
+    /** Where AUTO settled, as {@code DhPerformanceController} wrote it; empty when it has not. */
+    public static String getDistantHorizonsPerformanceState() {
+        return isLoaded() ? DISTANT_HORIZONS_PERFORMANCE_STATE.get() : "";
+    }
+
+    public static void setDistantHorizonsPerformanceState(String state) {
+        if (!isLoaded() || state == null || state.equals(DISTANT_HORIZONS_PERFORMANCE_STATE.get())) return;
+        DISTANT_HORIZONS_PERFORMANCE_STATE.set(state);
+        DISTANT_HORIZONS_PERFORMANCE_STATE.save();
     }
 
     /** Does the perk sky's edge creep in steps (faster), not every frame? Off until the config loads. */
@@ -3009,6 +3057,8 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue stacksHideDistantHorizons,
             ModConfigSpec.BooleanValue sunkAtticHideDistantHorizons,
             ModConfigSpec.IntValue voidBandsDistantHorizonsMargin,
+            ModConfigSpec.EnumValue<DhPerformanceMode> distantHorizonsPerformance,
+            ModConfigSpec.ConfigValue<String> distantHorizonsPerformanceState,
             ModConfigSpec.BooleanValue framerateThrottleEnabled,
             ModConfigSpec.IntValue framerateThrottleFps,
             ModConfigSpec.BooleanValue afkPauseEnabled,

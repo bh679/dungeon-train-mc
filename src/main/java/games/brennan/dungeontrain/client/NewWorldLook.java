@@ -13,14 +13,19 @@ import java.util.Locale;
  *   <li>Not connected, or internet features off: "Play Offline", or a greyed-blue "Reboard Offline".</li>
  *   <li>Still checking: the plain look.</li>
  * </ul>
+ *
+ * <p>The hover line says why the server can't be reached. With nothing to explain there, a Reboard whose run
+ * the server handed over from another computer says so, with the day it was saved ({@link #tooltipDateMs}).</p>
  */
-record NewWorldLook(String labelKey, float r, float g, float b, String tooltipKey) {
+record NewWorldLook(String labelKey, float r, float g, float b, String tooltipKey, long tooltipDateMs) {
 
     static final String NEW_WORLD_KEY = "gui.dungeontrain.new_world";
     static final String REBOARD_KEY = "gui.dungeontrain.new_world.reboard";
     static final String OFFLINE_KEY = "gui.dungeontrain.new_world.offline";
     static final String REBOARD_OFFLINE_KEY = "gui.dungeontrain.new_world.reboard_offline";
     static final String REASON_KEY_PREFIX = "gui.dungeontrain.new_world.reason.";
+    /** "%s run from another computer"; its one argument is the save's date. */
+    static final String ARRIVED_KEY = "gui.dungeontrain.new_world.reboard.arrived";
 
     private static final float[] PLAIN = {1.0F, 1.0F, 1.0F};
     private static final float[] GREEN = {0.45F, 0.95F, 0.45F};
@@ -29,6 +34,11 @@ record NewWorldLook(String labelKey, float r, float g, float b, String tooltipKe
     private static final float[] GREY_BLUE = {0.62F, 0.72F, 0.88F};
 
     static NewWorldLook of(boolean reboard, RelayReach.State reach, RelayReach.Reason reason) {
+        return of(reboard, reach, reason, 0L);
+    }
+
+    /** @param arrivedSavedAtMs when the waiting run was saved, if it came from another computer; else 0 */
+    static NewWorldLook of(boolean reboard, RelayReach.State reach, RelayReach.Reason reason, long arrivedSavedAtMs) {
         boolean offline = reach == RelayReach.State.OFFLINE || reach == RelayReach.State.INTERNET_OFF;
         String label;
         float[] tint;
@@ -40,7 +50,9 @@ record NewWorldLook(String labelKey, float r, float g, float b, String tooltipKe
             if (reboard) tint = BLUE;
             else tint = reach == RelayReach.State.ONLINE ? GREEN : PLAIN;
         }
-        return new NewWorldLook(label, tint[0], tint[1], tint[2], tooltipKey(reason));
+        String why = tooltipKey(reason);
+        if (why == null && reboard && arrivedSavedAtMs > 0) return new NewWorldLook(label, tint[0], tint[1], tint[2], ARRIVED_KEY, arrivedSavedAtMs);
+        return new NewWorldLook(label, tint[0], tint[1], tint[2], why, 0L);
     }
 
     /** The lang key for a reason, or {@code null} when there is nothing to explain. */

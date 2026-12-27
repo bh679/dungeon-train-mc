@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.mixin.client;
 
 import games.brennan.dungeontrain.client.CinematicCameraController;
 import games.brennan.dungeontrain.client.DeathCameraCycle;
+import games.brennan.dungeontrain.client.live.cinematic.CinematicStreamPass;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotCapture;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
@@ -46,6 +47,15 @@ public abstract class CameraCinematicMixin {
         // off-screen renderLevel call, so it never touches the player's on-screen camera.
         if (RideSnapshotCapture.isCapturing()) {
             CinematicCameraController.Pose shot = RideSnapshotCapture.capturePose();
+            if (shot != null) {
+                this.setPosition(shot.pos());
+                this.setRotation(shot.yaw(), shot.pitch());
+            }
+            return;
+        }
+        // The stream's outside shot: the same kind of extra pass, for viewers only.
+        if (CinematicStreamPass.isCapturing()) {
+            CinematicCameraController.Pose shot = CinematicStreamPass.capturePose();
             if (shot != null) {
                 this.setPosition(shot.pos());
                 this.setRotation(shot.yaw(), shot.pitch());

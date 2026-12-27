@@ -49,6 +49,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -146,6 +147,9 @@ public final class CarriageContentsPlacer {
     public static final String NBT_SPAWN_GAME_TICK = "DungeonTrainSpawnGameTick";
     /** Carriage pIdx the entity was spawned for. Redundant with the tag but cheap. */
     public static final String NBT_SPAWN_CARRIAGE_PIDX = "DungeonTrainSpawnPIdx";
+
+    /** On an extra hostile ({@link ExtraHostileSpawner}): the level its gear and buffs roll at, in place of the run's. */
+    public static final String NBT_SPAWN_LEVEL = "DungeonTrainSpawnLevel";
 
     private CarriageContentsPlacer() {}
 
@@ -1868,6 +1872,53 @@ public final class CarriageContentsPlacer {
     }
 
     /**
+     * Add one extra hostile ({@link ExtraHostileSpawner}) at {@code floorPos} (shipyard coords), carrying the same
+     * contents identity as a room's own mobs plus the {@link #NBT_SPAWN_LEVEL} its gear and buffs roll at.
+     * {@code slimeSize} only matters to a slime.
+     *
+     * @return {@code true} when the mob was added to the level
+     */
+    static boolean spawnExtraHostile(ServerLevel level, BlockPos floorPos, EntityType<?> type, int slimeSize,
+                                     int carriagePIdx, int spawnLevel, RandomSource rng) {
+        if (!(type.create(level) instanceof Mob mob)) {
+            LOGGER.warn("[DungeonTrain] Extra hostile: {} did not create a mob pIdx={}",
+                EntityType.getKey(type), carriagePIdx);
+            return false;
+        }
+        Vec3 pos = Vec3.atBottomCenterOf(floorPos);
+        mob.moveTo(pos.x, pos.y, pos.z, rng.nextFloat() * 360.0f, 0.0f);
+        if (mob instanceof Slime slime) {
+            slime.setSize(slimeSize, true);
+        } else if (DungeonTrainConfig.getDifficultyEnabled()) {
+            finalizeAtLevel(level, mob, floorPos, spawnLevel);
+        } else {
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(floorPos), MobSpawnType.SPAWN_EGG, null);
+        }
+        dropRidersOutOfAir(level, mob);
+        long spawnTick = level.getGameTime();
+        mob.getSelfAndPassengers().forEach(e -> {
+            stampContentsEntity(e, pos, spawnTick, carriagePIdx);
+            e.getPersistentData().putInt(NBT_SPAWN_LEVEL, spawnLevel);
+        });
+        reidentifyUnadded(mob);
+        if (!level.tryAddFreshEntityWithPassengers(mob)) {
+            LOGGER.warn("[DungeonTrain] Extra hostile: level rejected {} at {} pIdx={}",
+                EntityType.getKey(type), floorPos, carriagePIdx);
+            return false;
+        }
+        return true;
+    }
+
+    /** The spot was checked for the mob alone, so a rider (a spider's skeleton) only stays if there is air for it too. */
+    private static void dropRidersOutOfAir(ServerLevel level, Mob mob) {
+        for (Entity rider : List.copyOf(mob.getPassengers())) {
+            if (CarriageSpawnSpot.onlyAir(level, mob.getBoundingBox().expandTowards(0.0, rider.getBbHeight(), 0.0))) continue;
+            rider.stopRiding();
+            rider.discard();
+        }
+    }
+
+    /**
      * Vanilla's {@code finalizeSpawn(SPAWN_EGG)}, with baby zombies and their spears held back to the
      * live difficulty level ({@link BabyZombies}, {@link SpearUsers}). Plain vanilla when difficulty is off.
      */
@@ -1877,7 +1928,12 @@ public final class CarriageContentsPlacer {
             mob.finalizeSpawn(level, difficulty, MobSpawnType.SPAWN_EGG, null);
             return;
         }
-        int diffLevel = DifficultyProgression.tierForTravelled(DifficultyProgression.maxTravelledCarriageIndex(level));
+        finalizeAtLevel(level, mob, worldPos, DifficultyProgression.currentTier(level));
+    }
+
+    /** {@link #finalizeForDifficulty}'s rules at a level of the caller's choosing. */
+    private static void finalizeAtLevel(ServerLevel level, Mob mob, BlockPos worldPos, int diffLevel) {
+        DifficultyInstance difficulty = level.getCurrentDifficultyAt(worldPos);
         mob.finalizeSpawn(level, difficulty, MobSpawnType.SPAWN_EGG,
             BabyZombies.groupDataFor(mob, diffLevel, level.getRandom()));
         SpearUsers.thinDefaultSpear(mob, diffLevel, level.getRandom());

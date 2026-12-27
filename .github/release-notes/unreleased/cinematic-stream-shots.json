@@ -1,0 +1,21 @@
+{
+  "id": "cinematic-stream-shots",
+  "version": "0.2909.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Cinematic shots for live streams",
+  "summary": "While you stream, your viewers now sometimes see you from outside the train, close up or far off with the train in its landscape. Your own screen never changes.",
+  "highlights": [
+    "Shots happen where you can be seen: on flatbeds, on roofs and beside open walls.",
+    "They stop the moment you fight, open a menu or the game slows down.",
+    "New streaming setting, Cinematic shots: Auto, High (more shots, with your view in the corner) or Off."
+  ],
+  "pr": 3835,
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
