@@ -1,14 +1,20 @@
 package games.brennan.dungeontrain.portal;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.discord.DeathKind;
 import games.brennan.dungeontrain.net.relay.RecentDeathsClient.Death;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -43,6 +49,11 @@ public final class PortalRoomGravestones {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final String LANG = "gui.dungeontrain.grave.";
+
+    /** Signs of wood too dark for black letters: its texture is less than a third as bright as white. */
+    private static final TagKey<Block> DARK_SIGNS = TagKey.create(Registries.BLOCK,
+        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dark_signs"));
+    private static final int PALE_TEXT = 0xEDE3D0;
 
     /** Copies waiting for their names at once, and graveyards whose order is remembered; oldest go first. */
     private static final int MAX_PENDING = 512;
@@ -100,23 +111,29 @@ public final class PortalRoomGravestones {
         ZoneId zone = ZoneId.systemDefault();
         for (SignBlockEntity sign : signs) {
             BlockPos spot = sign.getBlockPos().subtract(copy.origin());
-            sign.setText(text(order.at(copy.tile(), spot), zone, kidSafe), true);
+            Death death = order.at(copy.tile(), spot);
+            sign.setText(text(death, zone, kidSafe, sign.getBlockState().is(DARK_SIGNS)), true);
             sign.setWaxed(true);
         }
     }
 
-    /** The four lines of one gravestone. */
-    static SignText text(Death death, ZoneId zone, boolean kidSafe) {
+    /**
+     * The four lines of one gravestone, in pale letters on a dark sign. The colour is the letters' own
+     * and not the sign's dye, because Minecraft draws a dye at under half its brightness.
+     */
+    static SignText text(Death death, ZoneId zone, boolean kidSafe, boolean darkSign) {
         DeathKind kind = kidSafe && death.kind() == DeathKind.MURDERED ? DeathKind.KILLED : death.kind();
-        return new SignText()
-            .setMessage(0, Component.literal(death.name()))
-            .setMessage(1, date(death.start(), zone))
-            .setMessage(2, date(death.end(), zone))
-            .setMessage(3, Component.translatable(kind.langKey()));
+        List<MutableComponent> lines = List.of(Component.literal(death.name()), date(death.start(), zone),
+            date(death.end(), zone), Component.translatable(kind.langKey()));
+        SignText text = new SignText();
+        for (int i = 0; i < lines.size(); i++) {
+            text = text.setMessage(i, darkSign ? lines.get(i).withColor(PALE_TEXT) : lines.get(i));
+        }
+        return text;
     }
 
     /** e.g. {@code 24 Dec 26 19:02}; each language orders day, month, year and time its own way. */
-    static Component date(long atMs, ZoneId zone) {
+    static MutableComponent date(long atMs, ZoneId zone) {
         ZonedDateTime at = Instant.ofEpochMilli(atMs).atZone(zone);
         return Component.translatable(LANG + "date", String.valueOf(at.getDayOfMonth()),
             Component.translatable(LANG + "month." + at.getMonthValue()),
