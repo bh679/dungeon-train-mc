@@ -260,6 +260,7 @@
     "MergedMassTrackerPivotFreezeMixin",
     "SubLevelHoldingChunkFileMixin",
     "SubLevelHoldingChunkAutoLoadVetoMixin",
+    "SubLevelHoldingChunkMapKeepLiveMixin",
     "SubLevelHoldingChunkMapLoadMixin",
     "SubLevelHoldingChunkMapSaveTimingMixin",
     "SubLevelStorageFileNoDsyncMixin",
