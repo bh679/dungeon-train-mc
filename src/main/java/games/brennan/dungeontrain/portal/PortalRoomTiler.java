@@ -218,22 +218,19 @@ public final class PortalRoomTiler {
     // ---------- stamping ----------
 
     /**
-     * Which liquids in the skin around a tile are a neighbouring copy's own plane, to be left alone
-     * by the fluid plug: the floor row when the floor palette is liquid, the roof row when the roof
-     * palette is. A natural aquifer that happens to sit at exactly those two heights is spared too,
-     * which costs nothing — that plane is water anyway, so water meets water. The rows below the
-     * floor and above the roof are still dammed.
+     * Which liquids in the skin around a tile are to be left alone by the fluid plug: every one that
+     * stands in a copy of this room. Copies abut, so the skin of the one being stamped runs through
+     * the edge column of each copy beside it, and water an author put there is the room, not an
+     * aquifer. Liquid beside an empty slot, under the floor or over the roof is still dammed.
+     *
+     * @param base the base room's origin, which the tile grid is measured from
      */
-    private static java.util.function.Predicate<BlockPos> liquidPlaneKeep(
-            PortalRoomCopiesVariant single, BlockPos origin, Vec3i size, PortalRoomGround.Rows ground) {
-        boolean floor = single.hasLiquid(PortalRoomCopiesVariant.Plane.FLOOR);
-        boolean roof = single.hasLiquid(PortalRoomCopiesVariant.Plane.ROOF);
-        if (!floor && !roof) return pos -> false;
-        int floorY = origin.getY() + ground.bottom();
-        int floorTop = origin.getY() + PortalRoomSinglePlanes.floorTopRow(single, size, ground);
-        int ceilingY = origin.getY() + size.getY() - 1;
-        return pos -> (floor && pos.getY() >= floorY && pos.getY() <= floorTop)
-            || (roof && pos.getY() == ceilingY);
+    // Package-private so it can be tested without a level.
+    static java.util.function.Predicate<BlockPos> keepStandingCopies(PortalStructure structure, BlockPos base) {
+        PortalRoomTiling tiling = structure.tiling();
+        Vec3i size = structure.roomSize();
+        return pos -> tiling.covers(base.getX(), base.getY(), base.getZ(), size,
+            pos.getX(), pos.getY(), pos.getZ());
     }
 
     /**
@@ -257,6 +254,8 @@ public final class PortalRoomTiler {
         PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
         BlockPos origin = structure.tileOrigin(dims, layout, tile);
         Vec3i size = structure.roomSize();
+        java.util.function.Predicate<BlockPos> keepFluid =
+            keepStandingCopies(structure, structure.roomOrigin(dims, layout));
 
         // The mask the STAMP is made through, which is not the one the faces and the erase use: a
         // copy under ENDLESS_REPETITION owns the seal plane at its own wall, and stampMaskFor is what
@@ -285,7 +284,7 @@ public final class PortalRoomTiler {
             // own planes, as the player left them, so it is restored through the interior-only mask.
             PortalCarriageBuilder.stampTileFromBlob(level, origin, size, PortalRoomBlob.live(recalled.snapshot()),
                 clearMask, restoreWriteMaskFor(structure, clearMask, origin, size, ground),
-                liquidPlaneKeep(single, origin, size, ground), pairKey, tile);
+                keepFluid, pairKey, tile);
             relayFloorIfLost(level, structure, single, clearMask, origin, size, ground, tile, pairKey);
             PortalRoomMemory.markTileTouched(pairKey, tile);
             PortalCopyTiming.mark(PortalCopyTiming.Phase.PASSES);
@@ -314,7 +313,7 @@ public final class PortalRoomTiler {
             // The structure's own setting, not a fresh read of the variant: a portal already standing
             // keeps what it was built with, the same promise planStructure makes about the room.
             structure.settings().contents(), structure.settings().books(),
-            liquidPlaneKeep(single, origin, size, ground));
+            keepFluid);
 
         // After the stamp, not instead of it: the stamp is what clears the rock this tile landed in,
         // and under Single its write half put nothing back. These two planes are the whole of what

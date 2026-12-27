@@ -2487,11 +2487,10 @@ public final class PortalCarriageBuilder {
     /**
      * {@link #stampRoomAt} with a say over which liquids in the skin are left standing.
      *
-     * <p>{@code keepFluid} is the tiler's: under Endless Open the copies abut, so the skin of the
-     * tile being stamped runs through the edge column of the tile already standing beside it. If
-     * that neighbour's floor or roof plane is water, plugging the skin turns its edge into a line
-     * of deepslate — one per boundary, a grid across the plain. The tiler knows which planes are
-     * liquid and asks for those rows to be spared; everything else is dammed as before.</p>
+     * <p>{@code keepFluid} is the tiler's: copies abut, so the skin of the tile being stamped runs
+     * through the edge column of the tile already standing beside it. Plugging that neighbour's water
+     * turns its edge into deepslate, along every boundary. The tiler knows which copies stand and
+     * asks for their cells to be spared; everything else is dammed as before.</p>
      */
     public static void stampRoomAt(ServerLevel level, BlockPos roomOrigin, CarriageDims dims,
                                    String roomName, Vec3i size, boolean relight,
@@ -2771,7 +2770,7 @@ public final class PortalCarriageBuilder {
      * at the source instead, which is bounded work and holds however the room is opened up later.</p>
      *
      * <p>A skin cell {@code keep} accepts is left alone — the tiler's way of saying a liquid there is
-     * a neighbouring copy's own water plane, not an aquifer. See the {@code keepFluid} overload of
+     * a neighbouring copy's own water, not an aquifer. See the {@code keepFluid} overload of
      * {@link #stampRoomAt}.</p>
      */
     private static void plugFluidsAround(ServerLevel level, BlockPos origin, Vec3i size,

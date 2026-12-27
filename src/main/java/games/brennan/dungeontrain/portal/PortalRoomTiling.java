@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.portal;
 
+import net.minecraft.core.Vec3i;
+
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -251,6 +253,15 @@ public record PortalRoomTiling(Set<Tile> tiles) {
     /** True when a copy of the room is standing at {@code tile}. */
     public boolean has(Tile tile) {
         return tiles.contains(tile);
+    }
+
+    /**
+     * True when the world cell {@code (x, y, z)} is inside a standing copy, over the room's own rows,
+     * for a base room of {@code size} with its origin at {@code (baseX, baseY, baseZ)}.
+     */
+    public boolean covers(int baseX, int baseY, int baseZ, Vec3i size, int x, int y, int z) {
+        if (y < baseY || y >= baseY + size.getY()) return false;
+        return has(new Tile(Math.floorDiv(x - baseX, size.getX()), Math.floorDiv(z - baseZ, size.getZ())));
     }
 
     public int size() {
