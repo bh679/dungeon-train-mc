@@ -6723,6 +6723,7 @@
   "gui.dungeontrain.builder.profile.saved": "บันทึก %s ไว้ในสิ่งก่อสร้างของคุณแล้ว",
   "gui.dungeontrain.builder.profile.upload_failed": "อัปโหลด %s ไม่สำเร็จ — มันยังถูกบันทึกไว้ที่นี่",
   "gui.dungeontrain.builder.profile.too_big": "%s ใหญ่เกินกว่าจะอัปโหลด — มันยังถูกบันทึกไว้ที่นี่",
+  "gui.dungeontrain.builder.profile.mobs_left_out": "อัปโหลด %1$s แล้วโดยไม่มีม็อบ %2$s ตัว แต่ยังคงบันทึกไว้ที่นี่",
   "gui.dungeontrain.builder.profile.sidecars_dropped": "อัปโหลด %s แล้วโดยไม่มีบล็อกแวเรียนต์บางส่วน — ขนาดใหญ่เกินกว่าจะส่งได้ ทุกอย่างยังคงบันทึกไว้ที่นี่",
   "gui.dungeontrain.builder.profile.sidecars_dropped_loot": "อัปโหลด %s แล้วโดยไม่มีของในหีบและบล็อกแวเรียนต์ — ขนาดใหญ่เกินกว่าจะส่งได้ ทุกอย่างยังคงบันทึกไว้ที่นี่",
   "gui.dungeontrain.builder.profile.builtin_not_uploaded": "'%s' ใช้ชื่อในตัว จึงไม่ได้ส่งไปยังสิ่งก่อสร้างของฉัน บันทึกด้วยชื่อของคุณเองเพื่อเก็บสำเนาไว้บนรีเลย์",

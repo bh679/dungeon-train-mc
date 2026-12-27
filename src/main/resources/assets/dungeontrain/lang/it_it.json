@@ -6794,6 +6794,7 @@
   "gui.dungeontrain.builder.profile.saved": "%s salvata nelle tue costruzioni.",
   "gui.dungeontrain.builder.profile.upload_failed": "Non è stato possibile caricare %s: resta salvata qui.",
   "gui.dungeontrain.builder.profile.too_big": "%s è troppo grande per essere caricata: resta salvata qui.",
+  "gui.dungeontrain.builder.profile.mobs_left_out": "%1$s è stata caricata senza alcune creature (%2$s). Qui sono ancora salvate.",
   "gui.dungeontrain.builder.profile.sidecars_dropped": "%s è stata caricata senza alcune varianti di blocco: erano troppo grandi da inviare. Qui è ancora tutto salvato.",
   "gui.dungeontrain.builder.profile.sidecars_dropped_loot": "%s è stata caricata senza il bottino dei forzieri e le varianti di blocco: erano troppo grandi da inviare. Qui è ancora tutto salvato.",
   "gui.dungeontrain.builder.profile.builtin_not_uploaded": "'%s' ha un nome integrato, quindi NON è stata inviata a Le mie costruzioni. Salvala con un nome tuo per tenerne una copia sul relay.",
