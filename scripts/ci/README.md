@@ -68,6 +68,11 @@ every 30 s; after 10 minutes of waiting on the load alone (`-PmaxLoadWait=MIN`) 
 build place without compiling (`-PqueueDir`, `-PqueueLoadFile=<file holding a number>` to test it).
 A game an agent opened closes after 2 hours unless it was launched with `-PkeepOpen`.
 
+The Java compiler gets up to 4 GB of its own (`options.forkOptions.memoryMaximumSize` in `build.gradle`):
+on this Mac Gradle runs on JDK 23, so javac runs in a separate worker that `org.gradle.jvmargs` does not
+size, and a full compile ran out of memory at Gradle's 512 MB default. No init script or bigger
+`org.gradle.jvmargs` is needed for `OutOfMemoryError` in `compileJava`.
+
 ## Keeping it in sync
 
 The step list is hand-copied from `build.yml`. A drift guard at the end of the script compares

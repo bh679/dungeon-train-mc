@@ -1,0 +1,15 @@
+{
+  "id": "compiler-heap-full-compile",
+  "version": "0.2922.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Build tooling improvement",
+  "summary": "Internal build tooling change. Nothing changes in the game.",
+  "highlights": [],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
