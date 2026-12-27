@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Reads the echo a death just left behind out of PlayerMob's {@link GlobalLifeStore} and condenses
@@ -48,25 +49,26 @@ public final class EchoSummaryReader {
     /** This death's echo, or {@code null} when none was captured or it can't be read. */
     public static EchoSummary read(ServerPlayer player) {
         try {
-            if (!ReincarnationCaptureGate.shouldCapture(player)) {
+            if (PlayerMobRegistry.PLAYER_MOB == null) {
                 return null;
             }
-            MinecraftServer server = player.getServer();
-            if (server == null || PlayerMobRegistry.PLAYER_MOB == null) {
-                return null;
-            }
-            List<GlobalLifeStore.DeathRecord> records = GlobalLifeStore.get(server).recordsForPlayer(player.getUUID());
-            if (records.isEmpty()) {
-                return null;
-            }
-            GlobalLifeStore.DeathRecord record = records.get(records.size() - 1);
-            return fromSnapshot(player, record.snapshot());
+            return latestSnapshot(player).map(snapshot -> fromSnapshot(player, snapshot)).orElse(null);
         } catch (RuntimeException | LinkageError e) {
             // LinkageError: a PlayerMob older than the floor lacks a type or method used here.
             // Drop the echo card rather than the death (and the server) with it.
             LOGGER.warn("[DungeonTrain] Couldn't read the echo for {}'s death page", player.getName().getString(), e);
             return null;
         }
+    }
+
+    /** What this death's echo was recorded as, gear and all; empty when none was captured. Not to be changed. */
+    public static Optional<CompoundTag> latestSnapshot(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null || !ReincarnationCaptureGate.shouldCapture(player)) {
+            return Optional.empty();
+        }
+        List<GlobalLifeStore.DeathRecord> records = GlobalLifeStore.get(server).recordsForPlayer(player.getUUID());
+        return records.isEmpty() ? Optional.empty() : Optional.ofNullable(records.get(records.size() - 1).snapshot());
     }
 
     private static EchoSummary fromSnapshot(ServerPlayer player, CompoundTag snapshot) {

@@ -33,6 +33,11 @@ public final class SignedRelayDoc {
         return read(reply, kind, uuid32, nowMs, RestoreSignature.decode(test.trim()));
     }
 
+    /** {@link #read(JsonObject, String, String, long)}, or with {@code key} when one is given (tests). */
+    public static Optional<JsonObject> readWith(JsonObject reply, String kind, String uuid32, long nowMs, PublicKey key) {
+        return key == null ? read(reply, kind, uuid32, nowMs) : read(reply, kind, uuid32, nowMs, key);
+    }
+
     /** As {@link #read(JsonObject, String, String, long)} with an explicit key. Never throws. */
     static Optional<JsonObject> read(JsonObject reply, String kind, String uuid32, long nowMs, PublicKey key) {
         try {

@@ -104,13 +104,55 @@ class LiveEncoderArgsTest {
         assertEquals("4", a.get(a.indexOf("-threads") + 1));
         assertEquals("1375k", a.get(a.indexOf("-b:v") + 1), "55% of the configured bitrate");
         assertEquals("1375k", a.get(a.indexOf("-maxrate") + 1));
-        assertEquals("2750k", a.get(a.indexOf("-bufsize") + 1));
+        assertConstantBitrate(a, "1375k");
         for (String opt : List.of("-g", "-keyint_min", "-sc_threshold", "-force_key_frames", "-hls_time", "-hls_flags",
                 "-hls_segment_filename", "-pix_fmt", "-c:v")) {
             assertEquals(off.get(off.lastIndexOf(opt) + 1), a.get(a.lastIndexOf(opt) + 1),
                     opt + " unchanged: Twitch copies the video and viewers join on segment boundaries");
         }
         assertEquals(off.get(off.size() - 1), a.get(a.size() - 1));
+    }
+
+    private static void assertConstantBitrate(List<String> a, String rate) {
+        for (String opt : List.of("-b:v", "-minrate", "-maxrate", "-bufsize")) {
+            assertEquals(rate, a.get(a.indexOf(opt) + 1), opt);
+        }
+        int x264 = a.indexOf("-x264-params");
+        assertEquals("nal-hrd=cbr:force-cfr=1", a.get(x264 + 1), "without it x264 never pads a calm picture");
+        assertTrue(x264 > a.lastIndexOf("-i"), "an encoder option, not an input one");
+    }
+
+    @Test
+    void theBitrateIsHeldConstant() {
+        Path dir = Path.of("/tmp/live/abc");
+        assertConstantBitrate(Arrays.asList(LiveEncoder.args(1280, 720, 20, 2500, 10, dir)), "2500k");
+        assertConstantBitrate(Arrays.asList(LiveEncoder.encodeArgs(1280, 720, 20, 1550, LiveEncoder.Cadence.of(10), dir, 0, false,
+            new LiveEncoder.Resume(123.45))), "1550k");
+        assertConstantBitrate(Arrays.asList(LiveEncoder.encodeArgs(1920, 1080, 20, 5500, LiveEncoder.Cadence.of(10), dir, 4242, true, false, null)), "5500k");
+    }
+
+    @Test
+    void switchedOffTheBitrateIsOnlyCapped() {
+        Path dir = Path.of("/tmp/live/abc");
+        for (boolean save : new boolean[] {false, true}) {
+            List<String> a = Arrays.asList(LiveEncoder.encodeArgs(1280, 720, 20, 2500, LiveEncoder.Cadence.of(10), dir, 0, false, save, null, true, false));
+            assertFalse(a.contains("-minrate"));
+            assertFalse(a.contains("-x264-params"));
+            assertEquals("2500k", a.get(a.indexOf("-maxrate") + 1));
+            assertEquals("5000k", a.get(a.indexOf("-bufsize") + 1));
+        }
+    }
+
+    @Test
+    void aSegmentTooBigForTheRelayIsNotPadded() {
+        assertTrue(LiveEncoder.constantBitrate(6000, 10));
+        assertFalse(LiveEncoder.constantBitrate(6001, 10));
+        assertTrue(LiveEncoder.constantBitrate(8000, 3), "Quicker Streams' short segments always fit");
+        List<String> a = Arrays.asList(LiveEncoder.args(1920, 1080, 20, 8000, 10, Path.of("/tmp/live/abc")));
+        assertFalse(a.contains("-minrate"));
+        assertFalse(a.contains("-x264-params"));
+        assertEquals("8000k", a.get(a.indexOf("-maxrate") + 1), "still capped");
+        assertEquals("16000k", a.get(a.indexOf("-bufsize") + 1));
     }
 
     @Test

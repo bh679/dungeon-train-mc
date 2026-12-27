@@ -43,6 +43,10 @@ public final class LiveFeedClientConfig {
     public static final ModConfigSpec.IntValue CAPTURE_FPS;
     public static final ModConfigSpec.IntValue BITRATE_KBPS;
     public static final ModConfigSpec.BooleanValue SAVE_BANDWIDTH;
+    public static final ModConfigSpec.EnumValue<CinematicShots> CINEMATIC_SHOTS;
+    public static final ModConfigSpec.BooleanValue CINEMATIC_HARDWARE_CHECKED;
+    public static final ModConfigSpec.BooleanValue CINEMATIC_OFF_FOR_HARDWARE;
+    public static final ModConfigSpec.BooleanValue CONSTANT_BITRATE;
     public static final ModConfigSpec.EnumValue<PreviewPlacement> STREAM_PREVIEW_PLACEMENT;
     public static final ModConfigSpec.BooleanValue ADAPTIVE_QUALITY;
     public static final ModConfigSpec.IntValue LEARNED_UPLOAD_KBPS;
@@ -58,6 +62,12 @@ public final class LiveFeedClientConfig {
 
     /** Which of the streamer's names viewers see above the hotbar. */
     public enum NameTag { MINECRAFT, DISCORD, NONE }
+
+    /**
+     * Outside camera shots on the stream, in the row's cycle order: AUTO shows them while the game has
+     * frame rate and tick speed to spare, HIGH shows more and adds the player's own view in the corner.
+     */
+    public enum CinematicShots { AUTO, HIGH, OFF }
 
     /** Where the Options Stream tab's viewer preview goes, in the row's cycle order. */
     public enum PreviewPlacement { PINNED_BELOW, UNDER_LIST, ABOVE_LIST, OFF }
@@ -165,6 +175,18 @@ public final class LiveFeedClientConfig {
         SAVE_BANDWIDTH = b
             .comment("Compress the stream harder on your own computer: a slower x264 preset at about half of bitrateKbps, for roughly the same picture with less upload. Costs CPU and so frame rate. Off by default; takes effect from your next stream.")
             .define("saveBandwidth", false);
+        CINEMATIC_SHOTS = b
+            .comment("Outside camera shots on your stream: while you are on a flatbed, a roof or beside an open wall, viewers sometimes see you from outside the train. Your own screen never changes. AUTO = only while the game has frame rate and tick speed to spare. HIGH = more shots, at a lower frame rate bar, with your own view in the corner. OFF = viewers always see your view. Shots stop when you fight, open a menu or the game slows down.")
+            .defineEnum("cinematicShots", CinematicShots.AUTO);
+        CINEMATIC_HARDWARE_CHECKED = b
+            .comment("Written by the game: this computer has been checked once for cinematicShots. A weak computer gets cinematicShots set to OFF at that check.")
+            .define("cinematicHardwareChecked", false);
+        CINEMATIC_OFF_FOR_HARDWARE = b
+            .comment("Written by the game: cinematicShots is OFF because the first check found this computer weak. Cleared when you change the setting yourself.")
+            .define("cinematicOffForHardware", false);
+        CONSTANT_BITRATE = b
+            .comment("Send the stream at a constant bitrate, even while the picture is still, as Kick asks. Only for a stream that goes to Kick. Off = a still picture uses less upload, and encoding costs a little less CPU. On by default; takes effect from your next stream.")
+            .define("constantBitrate", true);
         STREAM_PREVIEW_PLACEMENT = b
             .comment("Where the Options Stream tab shows its 'What viewers see' preview: PINNED_BELOW (fixed under the rows, which scroll), UNDER_LIST or ABOVE_LIST (inside the list, scrolling with it), or OFF (no preview, and no frame copies for it).")
             .defineEnum("streamPreviewPlacement", PreviewPlacement.PINNED_BELOW);
@@ -275,6 +297,46 @@ public final class LiveFeedClientConfig {
     /** Whether the encoder trades CPU for upload (slower preset, lower bitrate). Off unless the player turns it on. */
     public static boolean saveBandwidth() { return loaded() && SAVE_BANDWIDTH.get(); }
 
+    /** Outside camera shots on the stream. Auto unless the player, or the first-boot check, says otherwise. */
+    public static CinematicShots cinematicShots() {
+        return loaded() ? CINEMATIC_SHOTS.get() : CinematicShots.AUTO;
+    }
+
+    /** The player's own choice: also forgets that the first-boot check had turned it off. */
+    public static void setCinematicShots(CinematicShots value) {
+        if (!loaded()) return;
+        if (CINEMATIC_OFF_FOR_HARDWARE.get()) {
+            CINEMATIC_OFF_FOR_HARDWARE.set(false);
+            CINEMATIC_OFF_FOR_HARDWARE.save();
+        }
+        if (CINEMATIC_SHOTS.get() == value) return;
+        CINEMATIC_SHOTS.set(value);
+        CINEMATIC_SHOTS.save();
+    }
+
+    /** Off because the first-boot check found this computer weak, and the player has not changed it since. */
+    public static boolean cinematicOffForHardware() {
+        return loaded() && CINEMATIC_OFF_FOR_HARDWARE.get() && CINEMATIC_SHOTS.get() == CinematicShots.OFF;
+    }
+
+    public static boolean cinematicHardwareChecked() {
+        return !loaded() || CINEMATIC_HARDWARE_CHECKED.get();
+    }
+
+    /** The one-time first-boot verdict: remembers it was made, and turns the setting off on a weak computer. */
+    public static void recordCinematicHardwareCheck(boolean weak) {
+        if (!loaded() || CINEMATIC_HARDWARE_CHECKED.get()) return;
+        // Only a setting still at its default is touched: a player who chose already keeps their choice.
+        if (weak && CINEMATIC_SHOTS.get() == CinematicShots.AUTO) {
+            CINEMATIC_SHOTS.set(CinematicShots.OFF);
+            CINEMATIC_OFF_FOR_HARDWARE.set(true);
+        }
+        CINEMATIC_HARDWARE_CHECKED.set(true);
+        CINEMATIC_HARDWARE_CHECKED.save();
+    }
+    /** Whether the encoder pads still pictures up to the bitrate. On unless the player turns it off. */
+    public static boolean constantBitrate() { return !loaded() || CONSTANT_BITRATE.get(); }
+
     /** Where the Options Stream tab shows its viewer preview. Pinned below by default. */
     public static PreviewPlacement streamPreviewPlacement() {
         return loaded() ? STREAM_PREVIEW_PLACEMENT.get() : PreviewPlacement.PINNED_BELOW;
@@ -302,6 +364,12 @@ public final class LiveFeedClientConfig {
         if (!loaded() || SAVE_BANDWIDTH.get() == value) return;
         SAVE_BANDWIDTH.set(value);
         SAVE_BANDWIDTH.save();
+    }
+
+    public static void setConstantBitrate(boolean value) {
+        if (!loaded() || CONSTANT_BITRATE.get() == value) return;
+        CONSTANT_BITRATE.set(value);
+        CONSTANT_BITRATE.save();
     }
 
     public static void setStreamAudio(boolean value) {

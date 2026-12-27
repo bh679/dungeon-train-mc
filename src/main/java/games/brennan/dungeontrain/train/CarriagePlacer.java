@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.train;
 
+import games.brennan.dungeontrain.train.memorial.MemorialRooms;
 import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import games.brennan.dungeontrain.editor.VariantDoc;
 import games.brennan.dungeontrain.editor.GrowthPass;
@@ -453,7 +454,7 @@ public final class CarriagePlacer {
         // afterwards so contents blocks are included in the returned set.
         if (applyContents && (base != null || overlay != null)) {
             applyContents(level, origin, variant, dims, config, carriageIndex,
-                /*placeBlocks*/ true, /*spawnEntities*/ true, groupAnchorWorldX);
+                /*placeBlocks*/ true, /*spawnEntities*/ true, groupAnchorWorldX, /*withoutEnemies*/ false);
         }
 
         return finishPlace(level, origin, variant, dims, base, overlay);
@@ -547,7 +548,7 @@ public final class CarriagePlacer {
     ) {
         if (PortalCarriageSelection.isPortalPart(level, carriageIndex)) return;
         applyContents(level, origin, variant, dims, config, carriageIndex,
-            /*placeBlocks*/ true, /*spawnEntities*/ true, GateContext.WORLDX_FROM_PIDX);
+            /*placeBlocks*/ true, /*spawnEntities*/ true, GateContext.WORLDX_FROM_PIDX, /*withoutEnemies*/ false);
     }
 
     /**
@@ -561,10 +562,14 @@ public final class CarriagePlacer {
      * stash it in a pending-spawn record (avoiding a second deterministic
      * lookup later, though the lookup IS deterministic and re-picking would
      * land on the same value).</p>
+     *
+     * <p>{@code withoutEnemies}: {@link EnemyContentsGate}'s answer for this group. Both passes must get
+     * the same one, or they draw different rooms.</p>
      */
     public static CarriageContents applyContentsBlocksAt(
         ServerLevel level, BlockPos origin, CarriageVariant variant,
-        CarriageDims dims, CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX
+        CarriageDims dims, CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX,
+        boolean withoutEnemies
     ) {
         if (variant instanceof CarriageVariant.Builtin b && b.type() == CarriageType.FLATBED) {
             // Skips the contents roll, so record the shell here or the debug panel has nothing to
@@ -582,7 +587,8 @@ public final class CarriagePlacer {
         // Contents stamp after Sable assembly, outside placeAt's scope — re-enter it for the same stage.
         String stageId = stageIdFor(level, carriageIndex, dims, groupAnchorWorldX);
         return StagePlacementScope.with(stageId, () -> ProvenanceScope.with(carriageIndex, () -> applyContents(level,
-            origin, variant, dims, config, carriageIndex, /*placeBlocks*/ true, /*spawnEntities*/ false, groupAnchorWorldX)));
+            origin, variant, dims, config, carriageIndex, /*placeBlocks*/ true, /*spawnEntities*/ false, groupAnchorWorldX,
+            withoutEnemies)));
     }
 
     /**
@@ -596,16 +602,19 @@ public final class CarriagePlacer {
      */
     public static void applyContentsEntitiesAt(
         ServerLevel level, BlockPos origin, CarriageVariant variant,
-        CarriageDims dims, CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX
+        CarriageDims dims, CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX,
+        boolean withoutEnemies
     ) {
         // Gear rolled onto stands and into frames here is marked with this carriage (ItemProvenance).
         ProvenanceScope.run(carriageIndex,
-            () -> applyContentsEntitiesInScope(level, origin, variant, dims, config, carriageIndex, groupAnchorWorldX));
+            () -> applyContentsEntitiesInScope(level, origin, variant, dims, config, carriageIndex, groupAnchorWorldX,
+                withoutEnemies));
     }
 
     private static void applyContentsEntitiesInScope(
         ServerLevel level, BlockPos origin, CarriageVariant variant,
-        CarriageDims dims, CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX
+        CarriageDims dims, CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX,
+        boolean withoutEnemies
     ) {
         // Shell + parts mob-variant entity-pass — runs for every variant
         // including FLATBED. The block pass already AIRed mob-entry cells
@@ -637,7 +646,7 @@ public final class CarriagePlacer {
         spawnShellAndPartsVariantMobs(level, origin, variant, dims, config.seed(), carriageIndex, groupAnchorWorldX);
         if (!(variant instanceof CarriageVariant.Builtin b && b.type() == CarriageType.FLATBED)) {
             applyContents(level, origin, variant, dims, config, carriageIndex,
-                /*placeBlocks*/ false, /*spawnEntities*/ true, groupAnchorWorldX);
+                /*placeBlocks*/ false, /*spawnEntities*/ true, groupAnchorWorldX, withoutEnemies);
         }
         spawnShellAndPartsDecor(level, origin, variant, dims, config.seed(), carriageIndex, groupAnchorWorldX);
     }
@@ -881,7 +890,7 @@ public final class CarriagePlacer {
     private static CarriageContents applyContents(
         ServerLevel level, BlockPos origin, CarriageVariant variant,
         CarriageDims dims, CarriageGenerationConfig config, int carriageIndex,
-        boolean placeBlocks, boolean spawnEntities, int groupAnchorWorldX
+        boolean placeBlocks, boolean spawnEntities, int groupAnchorWorldX, boolean withoutEnemies
     ) {
         if (variant instanceof CarriageVariant.Builtin b && b.type() == CarriageType.FLATBED) {
             return null;
@@ -898,12 +907,19 @@ public final class CarriagePlacer {
                 && BlackCarriagePlan.VARIANT_ID.equals(variant.id());
             CarriageContents contents = enderCarrier
                 ? pickEnderRoom(config.seed(), carriageIndex, variant, gateCtx)
-                : CarriageContentsRegistry.pick(config.seed(), carriageIndex, variant, gateCtx);
+                : CarriageContentsRegistry.pick(config.seed(), carriageIndex, variant, gateCtx,
+                    EnemyContentsGate.filter(withoutEnemies));
             RestStopPlan.Kind restStop = enderCarrier ? RestStopPlan.Kind.NONE
                 : restStopKind(level, variant, config, carriageIndex, gateCtx);
             if (restStop != RestStopPlan.Kind.NONE) {
                 contents = CarriageContentsRegistry.find(restStop.contentsId()).orElse(contents);
             }
+            // A memorial somebody riding this way is owed goes in instead. Decided once, in the blocks pass of a
+            // carriage being built; the entities pass finds the same answer standing.
+            boolean memorial = MemorialRooms.isAt(level, origin)
+                || (placeBlocks && !spawnEntities && !enderCarrier && restStop == RestStopPlan.Kind.NONE
+                    && MemorialRooms.claim(level, origin, variant, dims, config, carriageIndex, groupAnchorWorldX, withoutEnemies));
+            if (memorial) contents = CarriageContentsRegistry.find(MemorialRooms.CONTENTS_ID).orElse(contents);
             // The one place the roll actually happens, with the placement-time gate context. The
             // F3+4 panel reads this back rather than re-rolling, which it cannot do correctly once
             // the train has moved — see PlacedCarriageFacts.
@@ -931,6 +947,7 @@ public final class CarriagePlacer {
                 CarriageContentsPlacer.placeAt(level, origin, contents, dims, config.seed(), carriageIndex, keep);
             } else if (placeBlocks) {
                 CarriageContentsPlacer.placeBlocksOnly(level, origin, contents, dims, config.seed(), carriageIndex, keep);
+                if (memorial) MemorialRooms.dress(level, origin);
             } else if (spawnEntities) {
                 CarriageContentsPlacer.placeEntitiesOnly(level, origin, contents, dims, config.seed(), carriageIndex);
             }

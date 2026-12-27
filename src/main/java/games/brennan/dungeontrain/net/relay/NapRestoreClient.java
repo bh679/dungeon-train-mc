@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.data.InstallTag;
 import org.slf4j.Logger;
 
 import java.net.URI;
@@ -56,8 +57,17 @@ public final class NapRestoreClient {
 
     private NapRestoreClient() {}
 
-    /** A restore the relay signed: which nap, its slot, Free Play or not, and the file it sent. */
-    public record Offer(String id, UUID napId, String slot, boolean freePlay, String sha256, byte[] file) {}
+    /**
+     * A restore the relay signed: which nap, its slot, Free Play or not, and the file it sent. {@code auto}:
+     * the relay queued it itself for this computer ({@link NapFollowClient}); {@code fromOther}: that nap's
+     * live copy was on another computer.
+     */
+    public record Offer(String id, UUID napId, String slot, boolean freePlay, String sha256, byte[] file,
+                        boolean auto, boolean fromOther) {
+        public Offer(String id, UUID napId, String slot, boolean freePlay, String sha256, byte[] file) {
+            this(id, napId, slot, freePlay, sha256, file, false, false);
+        }
+    }
 
     /** Fetch {@code player}'s waiting restore off-thread; {@code callback} runs on an HTTP thread, only for one. */
     public static void fetch(UUID player, Consumer<Offer> callback) {
@@ -97,8 +107,15 @@ public final class NapRestoreClient {
     static Offer parse(String body, UUID player, long nowMs, PublicKey key) {
         try {
             JsonElement root = JsonParser.parseString(body);
-            if (!root.isJsonObject()) return null;
-            JsonObject o = root.getAsJsonObject();
+            return root.isJsonObject() ? parse(root.getAsJsonObject(), player, nowMs, key) : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** As {@link #parse(String, UUID, long, PublicKey)}, for an answer already read: {@code {signed, sig, blob}}. */
+    static Offer parse(JsonObject o, UUID player, long nowMs, PublicKey key) {
+        try {
             String uuid = noDashes(player);
             Optional<JsonObject> doc = key == null
                 ? SignedRelayDoc.read(o, KIND, uuid, nowMs)
@@ -111,7 +128,8 @@ public final class NapRestoreClient {
             String sha = d.get("sha256").getAsString();
             boolean freePlay = d.has("freePlay") && d.get("freePlay").getAsBoolean();
             if (napId == null || id.isBlank() || slot.isBlank() || sha.length() != 64) return null;
-            return new Offer(id, napId, slot, freePlay, sha, games.brennan.dungeontrain.util.StrictBase64.decode(o.get("blob").getAsString()));
+            return new Offer(id, napId, slot, freePlay, sha, games.brennan.dungeontrain.util.StrictBase64.decode(o.get("blob").getAsString()),
+                flag(d, "auto"), flag(d, "fromOther"));
         } catch (RuntimeException e) {
             return null;
         }
@@ -122,24 +140,36 @@ public final class NapRestoreClient {
      * true only for a relay-signed yes to this very claim. Errors, 429 and 5xx retry with the same nonce.
      */
     public static void claim(UUID player, String id, String nonce, Consumer<Boolean> callback) {
+        CLAIM.send(claimBody(player, id, nonce, InstallTag.get().orElse(null)), callback);
+    }
+
+    /** {@code tag}: this computer ({@link InstallTag}); the relay hands an auto restore only to the one it queued it for. */
+    static JsonObject claimBody(UUID player, String id, String nonce, String tag) {
         JsonObject body = new JsonObject();
         body.addProperty("uuid", noDashes(player));
         body.addProperty("id", id);
         body.addProperty("nonce", nonce);
-        CLAIM.send(body, callback);
+        if (tag != null) body.addProperty("tag", tag);
+        return body;
     }
 
     /** Queue the answer through {@link RelayOutbox}, which retries. {@code reason} may be null. Never throws. */
     public static void ack(UUID player, String id, boolean applied, String reason) {
-        RelayOutbox.get().enqueue(ACK_PATH, ackBody(player, id, applied, reason));
+        RelayOutbox.get().enqueue(ACK_PATH, ackBody(player, id, applied, reason, InstallTag.get().orElse(null)));
     }
 
     static String ackBody(UUID player, String id, boolean applied, String reason) {
+        return ackBody(player, id, applied, reason, null);
+    }
+
+    /** {@code tag}: this computer; an applied answer makes it the nap's holder on the relay. */
+    static String ackBody(UUID player, String id, boolean applied, String reason, String tag) {
         JsonObject o = new JsonObject();
         o.addProperty("uuid", noDashes(player));
         o.addProperty("id", id);
         o.addProperty("state", applied ? "applied" : "refused");
         if (reason != null && !reason.isBlank()) o.addProperty("reason", reason);
+        if (tag != null) o.addProperty("tag", tag);
         return o.toString();
     }
 
@@ -148,7 +178,11 @@ public final class NapRestoreClient {
         return InventoryRestoreClient.newNonce();
     }
 
-    private static UUID parseUuid(String s) {
+    private static boolean flag(JsonObject d, String name) {
+        return d.has(name) && d.get(name).isJsonPrimitive() && d.get(name).getAsBoolean();
+    }
+
+    static UUID parseUuid(String s) {
         try {
             String d = s.replace("-", "");
             if (d.length() != 32) return null;
@@ -158,7 +192,7 @@ public final class NapRestoreClient {
         }
     }
 
-    private static String noDashes(UUID u) {
+    static String noDashes(UUID u) {
         return u.toString().replace("-", "");
     }
 }

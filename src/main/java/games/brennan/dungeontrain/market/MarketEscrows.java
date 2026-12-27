@@ -121,7 +121,10 @@ public final class MarketEscrows {
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
         switch (verdict(reply, resend)) {
             case DROP -> {
-                if (player != null) setData(player, data(player).withoutEscrow(e.idem()));
+                if (player != null) {
+                    setData(player, data(player).withoutEscrow(e.idem()));
+                    if ("list".equals(e.kind())) games.brennan.dungeontrain.loot.VaultFindMoves.onListed(player, e.items());
+                }
                 return MarketResult.success(reply.json());
             }
             case KEEP -> {

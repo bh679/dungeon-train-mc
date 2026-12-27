@@ -1,4 +1,5 @@
 {
+  "gui.dungeontrain.new_world.reboard.arrived": { "1": { "label": "the day the run was saved, short, in the player's language", "examples": ["24 Dec", "3 Jan"] } },
   "gui.dungeontrain.other_difficulty_chest.items_on": { "1": { "label": "the difficulties whose chest holds items, with commas between them", "examples": ["Normal", "Easy, Normal"] } },
   "chat.dungeontrain.progress_follow.added.one": { "1": { "label": "how many advancements were added (always 1)", "examples": ["1"] } },
   "chat.dungeontrain.progress_follow.added.other": { "1": { "label": "how many advancements were added", "examples": ["12", "140"] } },
@@ -1809,15 +1810,6 @@
       ]
     }
   },
-  "chat.dungeontrain.deathnote.already": {
-    "1": {
-      "label": "the player already named on a Death Note this life",
-      "examples": [
-        "Steve",
-        "Alex"
-      ]
-    }
-  },
   "chat.dungeontrain.deathnote.taken": {
     "1": {
       "label": "the player named on the Death Note",
@@ -2690,15 +2682,6 @@
       "examples": [
         "1",
         "3"
-      ]
-    }
-  },
-  "chat.dungeontrain.lovenote.already": {
-    "1": {
-      "label": "the player already named on a Love Note this life",
-      "examples": [
-        "Steve",
-        "Alex"
       ]
     }
   },
@@ -5833,6 +5816,7 @@
       ]
     }
   },
+  "gui.dungeontrain.live.pause_offer.countdown": { "1": { "label": "the time left, in minutes and seconds", "examples": ["1:42", "0:16"] } },
   "gui.dungeontrain.live.mic_hint": {
     "1": {
       "label": "the name of the key bound to Toggle Live Eye Mic, as the game shows it",
@@ -21012,6 +20996,48 @@
   },
   "gui.dungeontrain.archive.firsts.item_list": {
     "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.found": {
+    "1": { "label": "name of the player who found the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.held": {
+    "1": { "label": "name of the player who has the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.sale": {
+    "1": { "label": "name of the player who put the item up for sale", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.bought": {
+    "1": { "label": "name of the player who bought the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.driftgift": {
+    "1": { "label": "name of the player who took the item from a drifting carriage", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.echo": {
+    "1": { "label": "name of the player whose echo has the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.killed": {
+    "1": { "label": "name of the player who killed its owner and took the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.gift": {
+    "1": { "label": "name of the player who was given the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.picked": {
+    "1": { "label": "name of the player who picked the item up", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.room": {
+    "1": { "label": "name of the player whose tribute room holds the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.used": {
+    "1": { "label": "name of the player who used the item up", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.burned": {
+    "1": { "label": "name of the player who let the item burn", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.lost": {
+    "1": { "label": "name of the player who lost the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.destroyed": {
+    "1": { "label": "name of the player who destroyed the item", "examples": ["Ada", "Grace"] }
   },
   "gui.dungeontrain.archive.firsts.number_one": {
     "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }

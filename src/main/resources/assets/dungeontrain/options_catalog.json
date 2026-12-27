@@ -241,6 +241,14 @@
               "name": "Save upload bandwidth"
             },
             {
+              "id": "stream-cinematic",
+              "name": "Cinematic shots"
+            },
+            {
+              "id": "stream-steady-upload",
+              "name": "Steady stream upload"
+            },
+            {
               "id": "stream-preview",
               "name": "Preview"
             },
@@ -419,8 +427,16 @@
               "name": "Save upload bandwidth"
             },
             {
+              "id": "stream-cinematic",
+              "name": "Cinematic shots"
+            },
+            {
               "id": "stream-popups-over-tag",
               "name": "Pop-ups over your name"
+            },
+            {
+              "id": "stream-steady-upload",
+              "name": "Steady stream upload"
             },
             {
               "id": "drop-untouched-world-gen",

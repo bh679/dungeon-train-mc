@@ -72,6 +72,8 @@ public final class DebugCommand {
             .then(Commands.literal("scan").executes(ctx -> runScan(ctx.getSource())))
             // /dungeontrain debug mailbox mail add <n> | mail clear | place | clear | status
             .then(MailboxDebugCommand.build())
+            // /dungeontrain debug memorial add <flowers> | goto | status
+            .then(MemorialDebugCommand.build())
             // /dungeontrain debug date <yyyy-mm-dd|clear>, date-periods — try seasonal templates
             // without changing the machine's clock.
             .then(DatePeriodDebugCommand.date())

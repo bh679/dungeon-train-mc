@@ -285,11 +285,44 @@ public final class NapStore {
         }
         try {
             Files.deleteIfExists(fileFor(player, slot));
+            Files.deleteIfExists(arrivalFile(player, slot));
         } catch (IOException e) {
             if (failure == null) failure = e;
             else failure.addSuppressed(e);
         }
         if (failure != null) throw failure;
+    }
+
+    /**
+     * The slot's waiting nap {@code napId} now lives on another computer (relay {@code nap-follow.js}): it
+     * leaves the nap list, so a copy of its file can never wake here, and its file is removed. Unlike
+     * {@link #consume} it is not recorded as woken, so the same nap may be handed back to this computer later.
+     * The list goes first; a file that then can't be deleted is harmless.
+     */
+    public void voidMoved(UUID player, String slot, UUID napId) throws IOException {
+        applied.forget(key(player, slot), napId);
+        Files.deleteIfExists(fileFor(player, slot));
+        Files.deleteIfExists(arrivalFile(player, slot));
+    }
+
+    private Path arrivalFile(UUID player, String slot) {
+        return fileFor(player, slot).resolveSibling(player + "-" + slot + ".arrived");
+    }
+
+    /** Notes that the slot's waiting nap {@code napId} was handed over from another computer. */
+    public void noteArrived(UUID player, String slot, UUID napId) throws IOException {
+        Files.createDirectories(dir);
+        Files.writeString(arrivalFile(player, slot), napId.toString());
+    }
+
+    /** Whether the slot's waiting nap {@code napId} came from another computer ({@link #noteArrived}). */
+    public boolean arrived(UUID player, String slot, UUID napId) {
+        try {
+            Path file = arrivalFile(player, slot);
+            return Files.isRegularFile(file) && napId.toString().equals(Files.readString(file).trim());
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     /**
