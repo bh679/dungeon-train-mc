@@ -434,7 +434,7 @@ public final class WorkbenchEditor {
         WorkbenchStagingStore.replaceBlocks(stagedId, captured.tag(), size);
         int leftOut = captured.entities().leftOut();
         if (leftOut > 0 && author != null) {
-            author.sendSystemMessage(Component.translatable("gui.dungeontrain.builder.profile.mobs_left_out",
+            author.sendSystemMessage(Component.translatable("chat.dungeontrain.workbench.mobs_left_out",
                 staged.get().buildName(), leftOut).withStyle(ChatFormatting.YELLOW));
         }
         EditorPlotSnapshots.capture(snapshotKey(stagedId), overworld, origin, size.getX(), size.getY(), size.getZ());

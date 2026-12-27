@@ -5407,6 +5407,7 @@
   "chat.dungeontrain.workbench.cleared": "エディター: ワークベンチの建築「%s」のすべてのブロックを消去しました。",
   "chat.dungeontrain.workbench.removed": "エディター: 「%s」をワークベンチから削除しました。",
   "chat.dungeontrain.workbench.saved": "エディター: ワークベンチの建築「%s」を保存しました。",
+  "chat.dungeontrain.workbench.mobs_left_out": "エディター: 「%1$s」は一部のモブ（%2$s体）なしで保存されました。それらはアップロードできません。",
   "chat.dungeontrain.workbench.not_standing": "「%s」はワークベンチに置かれていません — まずワークベンチに入ってください。",
   "chat.dungeontrain.workbench.failed": "ワークベンチ: %s",
   "chat.dungeontrain.workbench.unknown": "「%s」という名前のワークベンチの建築はありません。",

@@ -5472,6 +5472,7 @@
   "chat.dungeontrain.workbench.cleared": "Editor: cancellati tutti i blocchi della costruzione del Banco di lavoro '%s'.",
   "chat.dungeontrain.workbench.removed": "Editor: '%s' rimossa dal Banco di lavoro.",
   "chat.dungeontrain.workbench.saved": "Editor: costruzione del Banco di lavoro '%s' salvata.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Editor: '%1$s' è stata salvata senza alcune creature (%2$s). Quelle non possono essere caricate.",
   "chat.dungeontrain.workbench.not_standing": "'%s' non si trova nel Banco di lavoro — entra prima nel Banco di lavoro.",
   "chat.dungeontrain.workbench.failed": "Banco di lavoro: %s",
   "chat.dungeontrain.workbench.unknown": "Nessuna costruzione del Banco di lavoro chiamata '%s'.",

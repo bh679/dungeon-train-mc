@@ -6382,6 +6382,7 @@
   "chat.dungeontrain.workbench.cleared": "Editor: s-au șters toate blocurile construcției '%s' de pe Bancul de lucru.",
   "chat.dungeontrain.workbench.removed": "Editor: '%s' a fost eliminată de pe Bancul de lucru.",
   "chat.dungeontrain.workbench.saved": "Editor: construcția '%s' de pe Bancul de lucru a fost salvată.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Editor: '%1$s' a fost salvată fără unii dintre mobi (%2$s). Aceștia nu pot fi încărcați.",
   "chat.dungeontrain.workbench.not_standing": "'%s' nu se află pe Bancul de lucru — intră mai întâi pe Bancul de lucru.",
   "chat.dungeontrain.workbench.failed": "Banc de lucru: %s",
   "chat.dungeontrain.workbench.unknown": "Nicio construcție numită '%s' pe Bancul de lucru.",

@@ -15,6 +15,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -66,6 +70,7 @@ public final class BuildingResidents {
      */
     static boolean fits(BlockGetter level, Entity entity, @Nullable BoundingBox clip) {
         if (entity instanceof HangingEntity hanging) {
+            if (isBuiltOver(level, hanging.getBoundingBox(), clip)) return false;
             BlockPos wall = hanging.getPos().relative(hanging.getDirection().getOpposite());
             if (clip != null && !clip.isInside(wall)) return true;
             BlockState state = level.getBlockState(wall);
@@ -75,5 +80,18 @@ public final class BuildingResidents {
         BlockPos feet = entity.blockPosition();
         if (clip != null && !clip.isInside(feet)) return true;
         return !level.getBlockState(feet).isCollisionShapeFullBlock(level, feet);
+    }
+
+    /** Whether any block inside {@code clip} takes up part of {@code box}. */
+    private static boolean isBuiltOver(BlockGetter level, AABB box, @Nullable BoundingBox clip) {
+        VoxelShape space = Shapes.create(box);
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            if (clip != null && !clip.isInside(pos)) continue;
+            VoxelShape block = level.getBlockState(pos).getCollisionShape(level, pos);
+            if (!block.isEmpty() && Shapes.joinIsNotEmpty(
+                    block.move(pos.getX(), pos.getY(), pos.getZ()), space, BooleanOp.AND)) return true;
+        }
+        return false;
     }
 }

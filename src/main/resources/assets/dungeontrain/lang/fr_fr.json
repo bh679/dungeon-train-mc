@@ -5472,6 +5472,7 @@
   "chat.dungeontrain.workbench.cleared": "Éditeur : tous les blocs de la construction d’Atelier '%s' ont été effacés.",
   "chat.dungeontrain.workbench.removed": "Éditeur : '%s' retiré de l’Atelier.",
   "chat.dungeontrain.workbench.saved": "Éditeur : construction d’Atelier '%s' enregistrée.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Éditeur : '%1$s' a été enregistrée sans certaines de ses créatures (%2$s). Celles-ci ne peuvent pas être envoyées.",
   "chat.dungeontrain.workbench.not_standing": "'%s' n’est pas dans l’Atelier — entrez d’abord dans l’Atelier.",
   "chat.dungeontrain.workbench.failed": "Atelier : %s",
   "chat.dungeontrain.workbench.unknown": "Aucune construction d’Atelier nommée '%s'.",

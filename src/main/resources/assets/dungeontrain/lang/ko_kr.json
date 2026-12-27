@@ -5407,6 +5407,7 @@
   "chat.dungeontrain.workbench.cleared": "에디터: 작업대 건축물 '%s'의 모든 블록을 지웠습니다.",
   "chat.dungeontrain.workbench.removed": "에디터: '%s'을(를) 작업대에서 제거했습니다.",
   "chat.dungeontrain.workbench.saved": "에디터: 작업대 건축물 '%s'을(를) 저장했습니다.",
+  "chat.dungeontrain.workbench.mobs_left_out": "에디터: '%1$s'이(가) 몹 %2$s마리 없이 저장되었습니다. 해당 몹은 업로드할 수 없습니다.",
   "chat.dungeontrain.workbench.not_standing": "'%s'은(는) 작업대에 놓여 있지 않습니다 — 먼저 작업대에 들어가세요.",
   "chat.dungeontrain.workbench.failed": "작업대: %s",
   "chat.dungeontrain.workbench.unknown": "'%s'이라는 이름의 작업대 건축물이 없습니다.",

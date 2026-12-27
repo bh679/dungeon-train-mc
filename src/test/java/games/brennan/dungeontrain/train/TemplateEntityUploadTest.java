@@ -122,11 +122,11 @@ final class TemplateEntityUploadTest {
     }
 
     @Test
-    @DisplayName("a restored building is still exactly its file's blocks")
-    void buildingUnchanged() throws Exception {
-        CompoundTag template = template(VILLAGER);
-        assertEquals(CarriageSnapshotTemplate.fromTemplateTag(template),
-                BuilderRelayReconcile.snapshotForRestore(Kind.BUILDING, template));
+    @DisplayName("a restored building sends its file's blocks and its mobs")
+    void buildingKeepsItsMobs() throws Exception {
+        CompoundTag blob = BuilderRelayReconcile.snapshotForRestore(Kind.BUILDING, template(VILLAGER));
+        assertEquals(CarriageSnapshotTemplate.fromTemplateTag(template()).get("cells"), blob.get("cells"));
+        assertEquals(1, blob.getList("ents", Tag.TAG_COMPOUND).size());
     }
 
     private static ListTag ents(Rule rule, int max, String... entities) throws Exception {

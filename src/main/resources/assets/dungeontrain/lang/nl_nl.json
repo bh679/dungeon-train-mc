@@ -5472,6 +5472,7 @@
   "chat.dungeontrain.workbench.cleared": "Editor: alle blokken van Werkbank-bouwsel '%s' gewist.",
   "chat.dungeontrain.workbench.removed": "Editor: '%s' van de Werkbank verwijderd.",
   "chat.dungeontrain.workbench.saved": "Editor: Werkbank-bouwsel '%s' opgeslagen.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Editor: '%1$s' is opgeslagen zonder een deel van de mobs (%2$s). Die kunnen niet worden geüpload.",
   "chat.dungeontrain.workbench.not_standing": "'%s' staat niet op de Werkbank — ga eerst de Werkbank in.",
   "chat.dungeontrain.workbench.failed": "Werkbank: %s",
   "chat.dungeontrain.workbench.unknown": "Geen Werkbank-bouwsel met de naam '%s'.",

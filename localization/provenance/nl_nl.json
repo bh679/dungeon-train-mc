@@ -5472,6 +5472,7 @@
   "chat.dungeontrain.workbench.cleared": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "12ab245aa5e16adc"},
   "chat.dungeontrain.workbench.removed": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "96c79c7dc1da9040"},
   "chat.dungeontrain.workbench.saved": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "ccebe72e62979c27"},
+  "chat.dungeontrain.workbench.mobs_left_out": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "2e4f9f7dbcaf7f63"},
   "chat.dungeontrain.workbench.not_standing": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "b98c4d4bd268a90e"},
   "chat.dungeontrain.workbench.failed": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "3d1bb048aedbcdd4"},
   "chat.dungeontrain.workbench.unknown": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "ec5c79a365c26c8c"},

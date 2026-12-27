@@ -6312,6 +6312,7 @@
   "chat.dungeontrain.workbench.cleared": "Editor: cleared all blocks in Workbench build '%s'.",
   "chat.dungeontrain.workbench.removed": "Editor: removed '%s' from the Workbench.",
   "chat.dungeontrain.workbench.saved": "Editor: saved Workbench build '%s'.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Editor: '%1$s' was saved without %2$s of its mobs. Those can't be uploaded.",
   "chat.dungeontrain.workbench.not_standing": "'%s' is not standing in the Workbench — enter the Workbench first.",
   "chat.dungeontrain.workbench.failed": "Workbench: %s",
   "chat.dungeontrain.workbench.unknown": "No Workbench build named '%s'.",

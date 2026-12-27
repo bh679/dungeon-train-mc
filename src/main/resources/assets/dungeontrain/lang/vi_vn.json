@@ -5407,6 +5407,7 @@
   "chat.dungeontrain.workbench.cleared": "Trình chỉnh sửa: đã xóa hết khối trong công trình Bàn làm việc '%s'.",
   "chat.dungeontrain.workbench.removed": "Trình chỉnh sửa: đã gỡ '%s' khỏi Bàn làm việc.",
   "chat.dungeontrain.workbench.saved": "Trình chỉnh sửa: đã lưu công trình Bàn làm việc '%s'.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Trình chỉnh sửa: '%1$s' đã được lưu mà thiếu %2$s quái. Những quái đó không thể tải lên.",
   "chat.dungeontrain.workbench.not_standing": "'%s' không đứng trên Bàn làm việc — hãy vào Bàn làm việc trước.",
   "chat.dungeontrain.workbench.failed": "Bàn làm việc: %s",
   "chat.dungeontrain.workbench.unknown": "Không có công trình Bàn làm việc nào tên '%s'.",
