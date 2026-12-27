@@ -64,6 +64,11 @@ r = json.load(open(sys.argv[1]))
 print(f"Report {r.get('reportId')}: {r.get('answer') or '?'} from {r.get('player')} on DT {r.get('version')} ({r.get('report')})")
 if r.get("systemInfoText"):
     print("System info:\n" + r["systemInfoText"])
+help_ = r.get("performanceHelp") or []
+if help_:
+    print("Performance advice, what they changed, and the result:")
+    for e in help_:
+        print("  " + (e.get("text") or "?"))
 PY
 echo "Files: $out"
 ls -1 "$out"

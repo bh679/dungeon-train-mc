@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.bugresponse;
 import games.brennan.dungeontrain.client.DistantHorizonsRendering;
 import games.brennan.dungeontrain.client.DungeonTrainSettingsScreen;
 import games.brennan.dungeontrain.client.GraphicsCapabilities;
+import games.brennan.dungeontrain.client.perf.help.PerfHelpClient;
 import games.brennan.dungeontrain.client.shader.IrisPackControl;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotCapture;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -87,7 +88,16 @@ public final class LagTips {
         tips.add(photos());
         tips.add(carriages(mc, parent));
         tips.add(memory());
-        return tips;
+        return tips.stream().map(LagTips::noted).toList();
+    }
+
+    /** The tip, with a press of its button noted: whether advice was acted on goes on the player's lag report. */
+    private static Tip noted(Tip tip) {
+        if (tip.action() == null) return tip;
+        return new Tip(tip.id(), tip.text(), tip.button(), () -> {
+            PerfHelpClient.clicked(tip.id());
+            tip.action().run();
+        }, tip.hint(), tip.applies());
     }
 
     /**

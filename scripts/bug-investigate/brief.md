@@ -30,7 +30,7 @@ With no `logsDir`, work from `text` alone and say the report had no logs.
 
 ## Steps
 
-1. Read `report.json` first: the answer, the player's comment, the version, the system info.
+1. Read `report.json` first: the answer, the player's comment, the version, the system info. On a lag report, `performanceHelp` lists the performance advice shown, what they changed after it, and how the game ran before and since.
 2. Read the logs for errors, warnings and the last minute before the report. Logs are long: search them,
    do not read them whole. Note the mod list and anything not in the modpack.
 3. Decide what the player saw, in one sentence.
