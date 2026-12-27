@@ -93,6 +93,7 @@ final class PlayerMobConfigCheck {
         m.put("combatReach", PlayerMobConfig.combatReach());
         m.put("creakingHunt", PlayerMobConfig.creakingHunt());
         m.put("goldenAppleCombat", PlayerMobConfig.goldenAppleCombat());
+        m.put("potionCombat", PlayerMobConfig.potionCombat());
         m.put("breachSwapCombat", PlayerMobConfig.breachSwapCombat());
         m.put("extinguishWithBucket", PlayerMobConfig.extinguishWithBucket());
         m.put("douseFires", PlayerMobConfig.douseFires());
@@ -122,6 +123,7 @@ final class PlayerMobConfigCheck {
         m.put("combatReach", PlayerMobConfig.DEFAULT_COMBAT_REACH);
         m.put("creakingHunt", PlayerMobConfig.DEFAULT_CREAKING_HUNT);
         m.put("goldenAppleCombat", PlayerMobConfig.DEFAULT_GOLDEN_APPLE_COMBAT);
+        m.put("potionCombat", PlayerMobConfig.DEFAULT_POTION_COMBAT);
         m.put("breachSwapCombat", PlayerMobConfig.DEFAULT_BREACH_SWAP_COMBAT);
         m.put("extinguishWithBucket", PlayerMobConfig.DEFAULT_EXTINGUISH_WITH_BUCKET);
         m.put("douseFires", PlayerMobConfig.DEFAULT_DOUSE_FIRES);

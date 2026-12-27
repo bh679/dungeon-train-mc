@@ -1,0 +1,22 @@
+{
+  "id": "player-mobs-use-potions",
+  "version": "0.2933.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "train",
+    "mobs",
+    "balance"
+  ],
+  "title": "Player mobs use their potions",
+  "summary": "Player mobs that carry potions now use them in a fight.",
+  "highlights": [
+    "They drink healing when a tough fight goes badly",
+    "Quicker ones drink Strength first and throw harmful potions at their foe",
+    "If they fall off, they head straight back to the train instead of stopping to greet someone"
+  ],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
