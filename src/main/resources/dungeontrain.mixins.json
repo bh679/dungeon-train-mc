@@ -35,6 +35,7 @@
     "WorldGenRegionDiskMemoMixin",
     "EnderManEndBandMixin",
     "MerchantContainerExtraCostsMixin",
+    "MerchantContainerFallbackMixin",
     "MerchantMenuExtraCostsMixin",
     "MerchantOfferMendingStockMixin",
     "MerchantResultSlotExtraCostsMixin",
