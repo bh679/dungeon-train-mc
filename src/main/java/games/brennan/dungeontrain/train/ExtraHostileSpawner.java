@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.AbstractVillager;
@@ -36,7 +37,7 @@ import java.util.Set;
  *
  * <p>Runs once per carriage group, right after the group's own mobs are in, so it judges what really spawned and
  * not what the template might have rolled. The roll is seeded by world and carriage, so a room always answers the
- * same way. Rooms where a villager or trader spawned are left alone: most extras are zombies.</p>
+ * same way at a given level. The mob only ever stands in air. Rooms where a villager or trader spawned are left alone: most extras are zombies.</p>
  *
  * <p>Leased community builds never reach this: they have neither kind of pending record, and a mob added to one
  * could be uploaded into its author's build.</p>
@@ -112,7 +113,9 @@ public final class ExtraHostileSpawner {
         if (CarriageTestSession.isTestStamp(room.carriageIndex())) return;
         RandomSource rng = rollFor(seed, room.carriageIndex());
         if (!rollsExtra(rng)) return;
-        int roomLevel = DifficultyProgression.positionTier(room.carriageIndex());
+        // The run's level, which the room's ordinary mobs are geared at, not the room's place on the train: a
+        // death starts the run again from 0 wherever on the train it goes on.
+        int roomLevel = DifficultyProgression.currentTier(level);
         int spawnLevel = ExtraHostileCurve.spawnLevel(roomLevel, rng);
         if (spawnLevel == ExtraHostileCurve.NONE) return;
         String id = ExtraHostilePool.pick(spawnLevel, rng);
@@ -123,9 +126,9 @@ public final class ExtraHostileSpawner {
             LOGGER.warn("[DungeonTrain] Extra hostile: unknown entity id '{}' pIdx={}", id, room.carriageIndex());
             return;
         }
-        Optional<BlockPos> spot = CarriageSpawnSpot.clearFloorIn(level, type.get(), room.origin(), room.dims());
+        Optional<BlockPos> spot = CarriageSpawnSpot.airyFloorIn(level, bodyOf(type.get()), room.origin(), room.dims());
         if (spot.isEmpty()) {
-            LOGGER.debug("[DungeonTrain] Extra hostile: no clear floor for {} pIdx={}", id, room.carriageIndex());
+            LOGGER.debug("[DungeonTrain] Extra hostile: no airy floor for {} pIdx={}", id, room.carriageIndex());
             return;
         }
         boolean added = CarriageContentsPlacer.spawnExtraHostile(
@@ -134,6 +137,12 @@ public final class ExtraHostileSpawner {
             LOGGER.info("[DungeonTrain] Extra hostile: {} level={} in room level={} pIdx={}",
                 id, spawnLevel, roomLevel, room.carriageIndex());
         }
+    }
+
+    /** The most room the mob can need: a slime's size is only rolled as it spawns. */
+    private static EntityDimensions bodyOf(EntityType<?> type) {
+        EntityDimensions body = type.getDimensions();
+        return type == EntityType.SLIME ? body.scale(CarriageContentsPlacer.EXTRA_SLIME_MAX_SIZE) : body;
     }
 
     static RandomSource rollFor(long seed, int carriageIndex) {

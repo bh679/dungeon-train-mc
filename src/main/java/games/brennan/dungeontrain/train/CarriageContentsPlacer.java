@@ -151,6 +151,9 @@ public final class CarriageContentsPlacer {
     /** On an extra hostile ({@link ExtraHostileSpawner}): the level its gear and buffs roll at, in place of the run's. */
     public static final String NBT_SPAWN_LEVEL = "DungeonTrainSpawnLevel";
 
+    /** The largest an extra hostile slime comes: a small one, or the next size up. */
+    static final int EXTRA_SLIME_MAX_SIZE = 2;
+
     private CarriageContentsPlacer() {}
 
     /**
@@ -1883,12 +1886,13 @@ public final class CarriageContentsPlacer {
         Vec3 pos = Vec3.atBottomCenterOf(floorPos);
         mob.moveTo(pos.x, pos.y, pos.z, rng.nextFloat() * 360.0f, 0.0f);
         if (mob instanceof Slime slime) {
-            slime.setSize(1 + rng.nextInt(2), true); // small or next size up, like the onboarding slimes
+            slime.setSize(1 + rng.nextInt(EXTRA_SLIME_MAX_SIZE), true); // small or next size up, like the onboarding slimes
         } else if (DungeonTrainConfig.getDifficultyEnabled()) {
             finalizeAtLevel(level, mob, floorPos, spawnLevel);
         } else {
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(floorPos), MobSpawnType.SPAWN_EGG, null);
         }
+        dropRidersOutOfAir(level, mob);
         long spawnTick = level.getGameTime();
         mob.getSelfAndPassengers().forEach(e -> {
             stampContentsEntity(e, pos, spawnTick, carriagePIdx);
@@ -1901,6 +1905,15 @@ public final class CarriageContentsPlacer {
             return false;
         }
         return true;
+    }
+
+    /** The spot was checked for the mob alone, so a rider (a spider's skeleton) only stays if there is air for it too. */
+    private static void dropRidersOutOfAir(ServerLevel level, Mob mob) {
+        for (Entity rider : List.copyOf(mob.getPassengers())) {
+            if (CarriageSpawnSpot.onlyAir(level, mob.getBoundingBox().expandTowards(0.0, rider.getBbHeight(), 0.0))) continue;
+            rider.stopRiding();
+            rider.discard();
+        }
     }
 
     /**
