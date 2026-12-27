@@ -16,5 +16,42 @@
   "date": "2026-12-27",
   "released": false,
   "released_in": null,
-  "released_at": null
+  "released_at": null,
+  "major": true,
+  "notable": true,
+  "bilibili": {
+    "title": {
+      "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u5217\u8f66\u4e0a\u7684\u5b89\u606f\u4e4b\u5730 | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+      "en": "Dungeon Train Update: A Resting Place on the Train | Minecraft Mod"
+    },
+    "description": {
+      "zh": "\u5982\u679c\u4f60\u5728\u5b9e\u65f6\u804a\u5929\u4e2d\u5012\u4e0b\uff0c\u53c8\u6709\u4eba\u4e3a\u4f60\u732e\u82b1\uff0c\u5217\u8f66\u524d\u65b9\u5c31\u4f1a\u6709\u4e00\u5904\u7eaa\u5ff5\u4e4b\u5730\u7b49\u7740\u4f60\u3002\u90a3\u91cc\u6709\u4e00\u5ea7\u5893\u3001\u4f60\u6536\u5230\u7684\u6bcf\u4e00\u6735\u82b1\uff0c\u8fd8\u6709\u4e00\u672c\u8bb0\u5f55\u7740\u524d\u6765\u60bc\u5ff5\u4e4b\u4eba\u7684\u4e66\u3002\u6bcf\u4f4d\u732e\u82b1\u7684\u4eba\u4e5f\u90fd\u80fd\u524d\u53bb\u770b\u770b\uff0c\u800c\u4e14\u6bcf\u4e00\u5904\u7eaa\u5ff5\u4e4b\u5730\u90fd\u7565\u6709\u4e0d\u540c\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+      "en": "Die while you are in the Live chat, and if anyone plants flowers for you, a memorial now waits further down the train. It has a grave, every flower you were given, and a book of the people who came to pay their respects. Everyone who planted a flower gets to visit too, and every memorial looks a little different.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+    },
+    "tags": {
+      "zh": [
+        "\u6211\u7684\u4e16\u754c",
+        "Minecraft",
+        "\u6a21\u7ec4",
+        "\u5730\u7262\u5217\u8f66",
+        "\u7eaa\u5ff5",
+        "\u732e\u82b1",
+        "\u751f\u5b58",
+        "\u6e38\u620f\u66f4\u65b0",
+        "NeoForge",
+        "MOD"
+      ],
+      "en": [
+        "Minecraft",
+        "mod",
+        "Dungeon Train",
+        "memorial",
+        "flowers",
+        "survival",
+        "game update",
+        "NeoForge"
+      ]
+    },
+    "by": "Claude Opus 5.6"
+  }
 }
