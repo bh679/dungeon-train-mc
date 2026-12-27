@@ -63,6 +63,14 @@ public final class VersionHudOverlay {
     }
 
     /**
+     * The carriage the player is in, as the server last said ({@code CarriageIndexPacket}); empty off
+     * the train. Read by the stream's outside shots, which treat carriages already passed differently.
+     */
+    public static java.util.OptionalInt carriageIndex() {
+        return carriagePresent ? java.util.OptionalInt.of(carriageIndex) : java.util.OptionalInt.empty();
+    }
+
+    /**
      * Called from {@code BoardingProgressPacket.handle} on the client main
      * thread. Drives the dev-HUD "Diff:" read-out for the boarding-gated
      * difficulty system.
@@ -109,6 +117,15 @@ public final class VersionHudOverlay {
      */
     public static void setTravelCredit(TravelCreditPacket state) {
         travelCredit = state;
+    }
+
+    /**
+     * Whether the server last said this player is riding the train (a dimensional carriage counts as
+     * riding; gliding outside does not). False until the server has said anything.
+     */
+    public static boolean ridingTrain() {
+        TravelCreditPacket state = travelCredit;
+        return state != null && state.state() == TravelCreditPacket.State.CREDITING.ordinal();
     }
 
     /**

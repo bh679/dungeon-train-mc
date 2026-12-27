@@ -93,7 +93,8 @@ public final class PlayerBackupSpool {
         body -> BackupProof.withProof(NapUploadCheck.mark(body), DungeonTrain.relayBaseUrl()), "Nap backup");
 
     private static final PlayerBackupSpool NAP_WAKES = new PlayerBackupSpool(
-        () -> PlayerDataPaths.dir(NAP_WAKE_DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + NAP_WAKE_PATH),
+        () -> PlayerDataPaths.dir(NAP_WAKE_DIR),
+        httpSender(() -> DungeonTrain.relayBaseUrl() + NAP_WAKE_PATH, Duration.ofSeconds(30), NapWakeReports::answered),
         body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()), "Nap wake",
         body -> NapWakeReports.mayGo(body, NetworkConsentMirror::isGranted));
 
@@ -390,6 +391,11 @@ public final class PlayerBackupSpool {
 
     /** {@code timeout}: how long one body may take, sending it included. */
     static Sender httpSender(Supplier<String> url, Duration timeout) {
+        return httpSender(url, timeout, null);
+    }
+
+    /** As above; {@code onTaken}, when given, is handed each body the relay took (2xx) and its answer. */
+    static Sender httpSender(Supplier<String> url, Duration timeout, @Nullable java.util.function.BiConsumer<String, String> onTaken) {
         HttpClient http = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(8))
@@ -401,7 +407,16 @@ public final class PlayerBackupSpool {
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
-                return http.send(req, HttpResponse.BodyHandlers.discarding()).statusCode();
+                if (onTaken == null) return http.send(req, HttpResponse.BodyHandlers.discarding()).statusCode();
+                HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
+                if (resp.statusCode() / 100 == 2) {
+                    try {
+                        onTaken.accept(body, resp.body());
+                    } catch (RuntimeException e) {
+                        LOGGER.debug("[DungeonTrain] Backup answer from {} not read: {}", url.get(), e.toString());
+                    }
+                }
+                return resp.statusCode();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return -1;

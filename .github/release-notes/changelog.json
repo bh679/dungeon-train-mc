@@ -54180,6 +54180,156 @@
       "released": true,
       "released_in": "v0.2901.0",
       "released_at": "2026-12-27T05:24:27Z"
+    },
+    {
+      "id": "deep-mobs-reach-you",
+      "version": "0.2902.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Deep mobs are harder to escape",
+      "summary": "Far into the journey, a gap or a high ledge may not keep you safe any more.",
+      "highlights": [],
+      "pr": 3827,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2904.0",
+      "released_at": "2026-12-27T05:45:54Z"
+    },
+    {
+      "id": "steady-held-items",
+      "version": "0.2903.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Held items sit still",
+      "summary": "Items in your hands no longer keep shaking.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2904.0",
+      "released_at": "2026-12-27T05:45:54Z"
+    },
+    {
+      "id": "train-editor-save-fix",
+      "version": "0.2904.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Train Editor save fix",
+      "summary": "Saving a build you made in an earlier session now updates it instead of adding a copy.",
+      "highlights": [],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2904.0",
+      "released_at": "2026-12-27T05:45:54Z"
+    },
+    {
+      "id": "live-eye-pause-countdown",
+      "version": "0.2905.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "See when your Live Eye goes on offer",
+      "summary": "While you're live, the pause menu now shows how long until your Live Eye is offered to your viewers. The time slowly builds back up while you play.",
+      "highlights": [],
+      "pr": 3833,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2904.0",
+      "released_at": "2026-12-27T05:45:54Z"
+    },
+    {
+      "id": "distant-horizons-performance-setting",
+      "version": "0.2906.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "performance",
+        "compatibility",
+        "ui"
+      ],
+      "title": "Smoother play with Distant Horizons",
+      "summary": "With Distant Horizons installed, Dungeon Train now lowers it for you when the game runs slow, and raises it again when there is room. Your own Distant Horizons settings are never changed.",
+      "highlights": [
+        "New Distant Horizons setting in Options, Dungeon Train, Performance: AUTO, ON or OFF",
+        "AUTO starts lower on weaker graphics chips",
+        "AUTO turns itself ON if you have customized your Distant Horizons settings"
+      ],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3823,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2909.0",
+      "released_at": "2026-12-27T06:16:32Z"
+    },
+    {
+      "id": "saved-runs-follow-between-computers",
+      "version": "0.2908.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Saved runs follow you between computers",
+      "summary": "A run you save in a bed now waits for you on any computer you sign in on. Open the game somewhere else and Reboard picks it up where you left it.",
+      "highlights": [
+        "A lost save file comes back by itself the next time you are online",
+        "A saved run can only be continued on one computer at a time"
+      ],
+      "pr": 3829,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2909.0",
+      "released_at": "2026-12-27T06:16:32Z"
+    },
+    {
+      "id": "brighter-carriage-rooms",
+      "version": "0.2907.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train"
+      ],
+      "title": "Brighter carriages",
+      "summary": "Many carriages that used to be pitch dark now have a torch above the door.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2909.0",
+      "released_at": "2026-12-27T06:16:32Z"
+    },
+    {
+      "id": "cinematic-stream-shots",
+      "version": "0.2909.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Cinematic shots for live streams",
+      "summary": "While you stream, your viewers now sometimes see you from outside the train, close up or far off with the train in its landscape. Your own screen never changes.",
+      "highlights": [
+        "Shots happen where you can be seen: on flatbeds, on roofs and beside open walls.",
+        "They stop the moment you fight, open a menu or the game slows down.",
+        "New streaming setting, Cinematic shots: Auto, High (more shots, with your view in the corner) or Off."
+      ],
+      "pr": 3835,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2909.0",
+      "released_at": "2026-12-27T06:16:32Z"
     }
   ]
 }

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.backup;
 
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.data.InstallTag;
 import games.brennan.dungeontrain.nap.NapSlot;
 import games.brennan.dungeontrain.nap.NapSnapshot;
 import org.slf4j.Logger;
@@ -16,8 +17,11 @@ import java.util.function.Consumer;
  *
  * <pre>
  * { "v": 1, "uuid", "name", "slot", "napId", "savedAt", "modVersion", "cheated",
- *   "trigger": "nap"|"crash_nap", "blob": "&lt;base64 of the .dat file, byte for byte&gt;" }
+ *   "trigger": "nap"|"crash_nap", "blob": "&lt;base64 of the .dat file, byte for byte&gt;", "tag" }
  * </pre>
+ *
+ * <p>{@code tag} names this computer ({@link InstallTag}), so the relay knows which one holds the nap
+ * ({@code net.relay.NapFollowClient}).</p>
  *
  * <p>The blob is exactly the sealed file {@code NapStore} wrote and nothing else: never the install key
  * or the applied list. The relay offers it to admins as a download only. It is a record, not a restore:
@@ -63,11 +67,16 @@ public final class NapBackupUpload {
             return;
         }
         // Keyed by napId: each nap is its own spool file, never replaced by the player's next one.
-        spool.submit(nap.napId(), () -> body(player, name, slot, nap, trigger, file));
+        spool.submit(nap.napId(), () -> body(player, name, slot, nap, trigger, file, InstallTag.get().orElse(null)));
     }
 
     /** The upload body. Pure; package-private for tests. */
     static String body(UUID player, String name, String slot, NapSnapshot nap, String trigger, byte[] file) {
+        return body(player, name, slot, nap, trigger, file, null);
+    }
+
+    /** As above with this computer's {@code tag}, when it has one. Pure. */
+    static String body(UUID player, String name, String slot, NapSnapshot nap, String trigger, byte[] file, String tag) {
         JsonObject o = new JsonObject();
         o.addProperty("v", SCHEMA);
         o.addProperty("uuid", player.toString().replace("-", ""));
@@ -79,6 +88,7 @@ public final class NapBackupUpload {
         o.addProperty("cheated", nap.cheated());
         o.addProperty("trigger", trigger);
         o.addProperty("blob", Base64.getEncoder().encodeToString(file));
+        if (tag != null) o.addProperty("tag", tag);
         return o.toString();
     }
 }

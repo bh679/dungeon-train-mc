@@ -97,6 +97,7 @@ final class ClientOptionsIcons {
             case DROP_UNTOUCHED_WORLD_GEN -> Icon.item(Items.GRASS_BLOCK);
             case STAR_LAYOUT -> Icon.item(Items.NETHER_STAR);
             case FASTER_SKY -> Icon.item(Items.SUGAR);
+            case DH_PERFORMANCE -> Icon.item(Items.SPYGLASS);
             case SKY_EDGE -> Icon.item(Items.WHITE_STAINED_GLASS_PANE);
             case PERK_EFFECTS -> Icon.item(PerkItems.COSMIC_APPLE.get());
 
@@ -128,6 +129,7 @@ final class ClientOptionsIcons {
             case MUTED_STREAMERS -> Icon.item(Items.NOTE_BLOCK);
             case STREAM_SIZE -> Icon.item(Items.MAP);
             case STREAM_SAVE_BANDWIDTH -> Icon.item(Items.PISTON);
+            case STREAM_CINEMATIC -> Icon.item(Items.SPYGLASS);
             case STREAM_STEADY_UPLOAD -> Icon.item(Items.REPEATER);
             case STREAM_PREVIEW -> Icon.item(Items.GLOW_ITEM_FRAME);
             case HEAD_VIEWER -> Icon.item(Items.PLAYER_HEAD);
