@@ -1,0 +1,61 @@
+// Keeps the whole test suite off this machine when an agent session builds: many sessions share it,
+// and GitHub runs the suite in 4 minutes on machines nobody else is using (scripts/ci/remote-test.sh).
+//
+// Only for builds an agent shell starts (CLAUDECODE / AI_AGENT), the same test as build-queue.gradle.
+// A build Brennan starts and GitHub (CI) are never touched. For an agent:
+//
+//   ./gradlew test                      stops at once, and says how to run it on GitHub
+//   ./gradlew build, check              builds, skips the tests, and says so
+//   ./gradlew test --tests '*FooTest'   runs, while the names match at most NARROW_CLASSES classes
+//   -PlocalTests                        runs whatever was asked
+//
+// Decided when the task list is known, before any task runs, from the file names in src/test/java.
+
+def NARROW_CLASSES = 30
+def REMOTE = 'git push, then scripts/ci/remote-test.sh'
+def agentShell = System.getenv('CLAUDECODE') || System.getenv('AI_AGENT')
+def guarded = agentShell && !System.getenv('CI') && !project.hasProperty('localTests')
+
+// How many test classes the --tests names cover. A name may end in a method, so it is tried without
+// its last part too; a class counts if its full or short name fits either.
+def classesMatching = { Collection<String> patterns ->
+    def regexes = patterns.collectMany { p -> p.contains('.') ? [p, p.substring(0, p.lastIndexOf('.'))] : [p] }
+            .findAll { it }
+            .collect { it.split(/\*/, -1).collect { java.util.regex.Pattern.quote(it) }.join('.*') }
+    def root = file('src/test/java').toPath()
+    fileTree('src/test/java') { include '**/*.java' }.files.count { f ->
+        def full = root.relativize(f.toPath()).toString().replaceAll(/\.java$/, '').replace(File.separator, '.')
+        def simple = full.substring(full.lastIndexOf('.') + 1)
+        regexes.any { full ==~ it || simple ==~ it }
+    }
+}
+
+if (guarded) {
+    def skipped = [false]
+    def skipNote = "[tests] The tests did not run here. Run them on GitHub: ${REMOTE}"
+    tasks.named('test', Test).configure {
+        onlyIf {
+            if (skipped[0]) logger.lifecycle(skipNote)
+            !skipped[0]
+        }
+    }
+    gradle.taskGraph.whenReady { graph ->
+        def test = tasks.named('test', Test).get()
+        if (!graph.hasTask(test)) return
+        def stop = { String why ->
+            throw new GradleException("${why}\n  Whole suite, on GitHub: ${REMOTE}\n" +
+                    "  A few classes here: ./gradlew test --tests '*SomeTest'\n  Here anyway: add -PlocalTests")
+        }
+        def patterns = test.filter.commandLineIncludePatterns
+        if (patterns) {
+            int count = classesMatching(patterns)
+            if (count > NARROW_CLASSES) stop("--tests ${patterns.join(' ')} covers ${count} test classes; at most ${NARROW_CLASSES} run on this machine from an agent session.")
+            return
+        }
+        if (gradle.startParameter.taskNames.any { it in ['test', ':test'] }) {
+            stop('The whole test suite does not run on this machine from an agent session.')
+        }
+        skipped[0] = true
+        logger.lifecycle(skipNote)
+    }
+}
