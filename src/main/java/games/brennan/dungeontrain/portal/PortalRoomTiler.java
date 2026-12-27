@@ -583,13 +583,13 @@ public final class PortalRoomTiler {
         if (!PortalRoomMemory.ensureLoaded(level, origin, size,
                 "portal pair " + pairKey + "'s copy " + tile.x() + "," + tile.z())) return null;
         long started = System.nanoTime();
-        net.minecraft.nbt.ListTag ents =
+        java.util.Set<java.util.UUID> ids =
             PortalRoomMemory.rememberTile(level, pairKey, tile, structure.roomName(), origin, size);
-        if (ents == null) return null;
+        if (ids == null) return null;
         // Server-thread time only. The writer logs what the save itself took.
         LOGGER.debug("[DungeonTrain] Portal pair {} copy {},{} remembered as it was left ({} ms)",
             pairKey, tile.x(), tile.z(), String.format("%.2f", (System.nanoTime() - started) / 1_000_000.0));
-        return new PortalRoomMobs.Saved(origin, size, ents, /*ownBoxOnly*/ true);
+        return new PortalRoomMobs.Saved(tile, origin, size, ids, /*ownBoxOnly*/ true);
     }
 
     // ---------- faces ----------

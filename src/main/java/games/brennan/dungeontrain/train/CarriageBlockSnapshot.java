@@ -219,20 +219,21 @@ public final class CarriageBlockSnapshot {
         private final Vec3i size;
         private final Map<Long, PalettedContainer<BlockState>> sections;
         private final Map<Long, CompoundTag> blockEntities;
-        private final ListTag ents;
+        private final CarriageEntitySnapshot.Captured entities;
 
         private LevelReading(BlockPos origin, Vec3i size, Map<Long, PalettedContainer<BlockState>> sections,
-                             Map<Long, CompoundTag> blockEntities, ListTag ents) {
+                             Map<Long, CompoundTag> blockEntities,
+                             CarriageEntitySnapshot.Captured entities) {
             this.origin = origin;
             this.size = size;
             this.sections = sections;
             this.blockEntities = blockEntities;
-            this.ents = ents;
+            this.entities = entities;
         }
 
-        /** The entities read, as {@link #toTag} writes them. Read only. */
-        public ListTag ents() {
-            return ents;
+        /** The entities read: their {@code ents} as {@link #toTag} writes them, read only. */
+        public CarriageEntitySnapshot.Captured entities() {
+            return entities;
         }
 
         /** The same tag {@link #captureLevel} makes of the same blocks. Call it once: it hands over what it holds. */
@@ -263,7 +264,7 @@ public final class CarriageBlockSnapshot {
             root.putInt("h", size.getY());
             root.putInt("w", size.getZ());
             root.put("cells", cells);
-            root.put("ents", ents);
+            root.put("ents", entities.ents());
             return root;
         }
     }
@@ -315,7 +316,7 @@ public final class CarriageBlockSnapshot {
             }
         }
         return new LevelReading(origin.immutable(), size, sections, blockEntities,
-            CarriageEntitySnapshot.captureLevel(level, origin, size, maxEntities).ents());
+            CarriageEntitySnapshot.captureLevel(level, origin, size, maxEntities));
     }
 
     // ---- delta capture (only the changed cells — the per-change upload path) ----

@@ -133,39 +133,35 @@ class PortalRoomMobsTest {
         }
     }
 
-    /** A snapshot's {@code ents} holding one entity at {@code (dx,dy,dz)} from the room's corner. */
-    private static net.minecraft.nbt.ListTag savedAt(String id, double dx, double dy, double dz) {
-        net.minecraft.nbt.ListTag at = new net.minecraft.nbt.ListTag();
-        for (double v : new double[]{dx, dy, dz}) at.add(net.minecraft.nbt.DoubleTag.valueOf(v));
-        CompoundTag ent = new CompoundTag();
-        ent.putString("id", id);
-        ent.put("p", at);
-        net.minecraft.nbt.ListTag ents = new net.minecraft.nbt.ListTag();
-        ents.add(ent);
-        return ents;
-    }
+    private static final java.util.UUID SAVED = new java.util.UUID(1, 1);
+    private static final java.util.UUID NOT_SAVED = new java.util.UUID(2, 2);
 
-    private static PortalRoomMobs.Saved saved(net.minecraft.nbt.ListTag ents, boolean ownBoxOnly) {
-        return new PortalRoomMobs.Saved(new net.minecraft.core.BlockPos(5000, -14, -20),
-            new net.minecraft.core.Vec3i(11, 7, 11), ents, ownBoxOnly);
+    private static PortalRoomMobs.Saved saved(java.util.Set<java.util.UUID> ids, boolean ownBoxOnly) {
+        return new PortalRoomMobs.Saved(PortalRoomTiling.Tile.BASE, new net.minecraft.core.BlockPos(5000, -14, -20),
+            new net.minecraft.core.Vec3i(11, 7, 11), ids, ownBoxOnly);
     }
 
     @Test
-    @DisplayName("Only the boat that was saved is taken from a room left behind")
+    @DisplayName("Only what was saved is taken from a room left behind, even from two on one spot")
     void onlyWhatWasSavedGoes() {
-        PortalRoomMobs.Saved saved = saved(savedAt("minecraft:chest_boat", 3.25, 1.0, 4.75), true);
-        assertTrue(saved.holds("minecraft:chest_boat", 5003.25, -13.0, -15.25));
-        assertFalse(saved.holds("minecraft:boat", 5003.25, -13.0, -15.25), "another kind at the same spot");
-        assertFalse(saved.holds("minecraft:chest_boat", 5004.25, -13.0, -15.25), "one that was not saved");
-        assertFalse(saved(new net.minecraft.nbt.ListTag(), true).holds("minecraft:chest_boat", 5003.25, -13.0, -15.25),
+        PortalRoomMobs.Saved saved = saved(java.util.Set.of(SAVED), true);
+        assertTrue(saved.holds(SAVED, 5003.25, -13.0, -15.25));
+        assertFalse(saved.holds(NOT_SAVED, 5003.25, -13.0, -15.25), "past the cap, or too large to save");
+        assertFalse(saved(java.util.Set.of(), true).holds(SAVED, 5003.25, -13.0, -15.25),
             "a save that kept nothing takes nothing");
     }
 
     @Test
-    @DisplayName("A copy does not take the boat its neighbour holds; the base room takes one in its doorway")
+    @DisplayName("A copy does not take what its neighbour holds; the base room takes what stands in its doorway")
     void theSeamBelongsToWhoeverLaysItBack() {
-        net.minecraft.nbt.ListTag pastTheEdge = savedAt("minecraft:boat", 5.0, 1.0, 11.3);
-        assertFalse(saved(pastTheEdge, true).holds("minecraft:boat", 5005.0, -13.0, -8.7));
-        assertTrue(saved(pastTheEdge, false).holds("minecraft:boat", 5005.0, -13.0, -8.7));
+        assertFalse(saved(java.util.Set.of(SAVED), true).holds(SAVED, 5005.0, -13.0, -8.7));
+        assertTrue(saved(java.util.Set.of(SAVED), false).holds(SAVED, 5005.0, -13.0, -8.7));
+    }
+
+    @Test
+    @DisplayName("A mark names the copy that placed the mob, so a copy that was saved is told from one that was not")
+    void theMarkNamesItsCopy() {
+        assertEquals(new PortalRoomTiling.Tile(-3, 2), PortalRoomMobs.markedTile(marked(7, -3, 2)));
+        assertEquals(PortalRoomTiling.Tile.BASE, PortalRoomMobs.markedTile(marked(7, 0, 0)));
     }
 }
