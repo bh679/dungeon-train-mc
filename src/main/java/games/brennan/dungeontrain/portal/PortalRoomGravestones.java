@@ -1,0 +1,168 @@
+package games.brennan.dungeontrain.portal;
+
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.discord.DeathKind;
+import games.brennan.dungeontrain.net.relay.RecentDeathsClient.Death;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.slf4j.Logger;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * Turns every sign of a {@link PortalRoomGraves#ON} room into the gravestone of a recently dead
+ * player: name, when that life began and ended, and how.
+ *
+ * <p>Like {@link PortalRoomLibrarian}, the stamp only registers a copy here, and a pass on the portal
+ * tick writes its signs once the list of deaths has been downloaded. Until then they stand blank.
+ * A copy put back from {@link PortalRoomMemory} is not registered: its signs already carry their text.</p>
+ *
+ * <p>Month and death line are translatable, so each player reads their own language. Hanging signs are
+ * left alone: a date does not fit on one. Server thread only.</p>
+ */
+public final class PortalRoomGravestones {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    private static final String LANG = "gui.dungeontrain.grave.";
+
+    /** Copies waiting for their names at once, and graveyards whose order is remembered; oldest go first. */
+    private static final int MAX_PENDING = 512;
+    private static final int MAX_GRAVEYARDS = 64;
+
+    /** Copies written in one tick: two endless rooms being laid at full speed, and some to catch up. */
+    private static final int COPIES_PER_TICK = 4;
+
+    private record Copy(int pairKey, PortalRoomTiling.Tile tile, BlockPos origin) {}
+
+    private static final Map<Copy, Vec3i> PENDING = new LinkedHashMap<>();
+    private static final Map<Integer, GraveOrder<Death>> GRAVEYARDS = new LinkedHashMap<>();
+
+    private PortalRoomGravestones() {}
+
+    /** Note a freshly stamped copy whose signs want names. No-op for a room that marks no graves. */
+    static void register(int pairKey, PortalRoomTiling.Tile tile, BlockPos origin, Vec3i size, boolean marksGraves) {
+        if (!marksGraves) return;
+        Copy copy = new Copy(pairKey, tile, origin.immutable());
+        PENDING.remove(copy); // stamped afresh: back of the queue
+        PENDING.put(copy, size);
+        dropOldest(PENDING, MAX_PENDING);
+        RecentDeaths.refresh();
+    }
+
+    /** Write the signs of the copies that have waited longest, once there are names to write. */
+    public static void tick(ServerLevel level, List<ServerPlayer> players, Function<ServerPlayer, Integer> roomOf) {
+        if (PENDING.isEmpty() || players.isEmpty()) return;
+        RecentDeaths.refresh();
+        List<Death> latest = RecentDeaths.current();
+        int left = COPIES_PER_TICK;
+        for (Iterator<Map.Entry<Copy, Vec3i>> it = PENDING.entrySet().iterator(); it.hasNext() && left > 0; ) {
+            Map.Entry<Copy, Vec3i> entry = it.next();
+            Copy copy = entry.getKey();
+            if (!GRAVEYARDS.containsKey(copy.pairKey()) && latest.isEmpty()) continue;
+            List<SignBlockEntity> signs = signsIn(level, copy.origin(), entry.getValue());
+            if (signs == null) continue; // not loaded yet
+            it.remove();
+            left--;
+            if (!signs.isEmpty()) engrave(level, players, roomOf, copy, signs, latest);
+        }
+    }
+
+    private static void engrave(ServerLevel level, List<ServerPlayer> players, Function<ServerPlayer, Integer> roomOf,
+                                Copy copy, List<SignBlockEntity> signs, List<Death> latest) {
+        GraveOrder<Death> order = GRAVEYARDS.computeIfAbsent(copy.pairKey(), key -> {
+            LOGGER.info("[DungeonTrain] Graveyard {} opens with {} recent deaths", key, latest.size());
+            return new GraveOrder<>(latest);
+        });
+        dropOldest(GRAVEYARDS, MAX_GRAVEYARDS);
+        boolean kidSafe = PortalRoomParty.gather(level, players, copy.pairKey(),
+            copy.origin().getX(), copy.origin().getZ(), roomOf).kidSafe();
+        ZoneId zone = ZoneId.systemDefault();
+        int start = order.startOf(copy.tile(), signs.size());
+        for (int i = 0; i < signs.size(); i++) {
+            SignBlockEntity sign = signs.get(i);
+            sign.setText(text(order.at(start + i), zone, kidSafe), true);
+            sign.setWaxed(true);
+        }
+    }
+
+    /** The four lines of one gravestone. */
+    static SignText text(Death death, ZoneId zone, boolean kidSafe) {
+        DeathKind kind = kidSafe && death.kind() == DeathKind.MURDERED ? DeathKind.KILLED : death.kind();
+        return new SignText()
+            .setMessage(0, Component.literal(death.name()))
+            .setMessage(1, date(death.start(), zone))
+            .setMessage(2, date(death.end(), zone))
+            .setMessage(3, Component.translatable(kind.langKey()));
+    }
+
+    /** e.g. {@code 24 Dec 26 19:02}; each language orders day, month, year and time its own way. */
+    static Component date(long atMs, ZoneId zone) {
+        ZonedDateTime at = Instant.ofEpochMilli(atMs).atZone(zone);
+        return Component.translatable(LANG + "date", String.valueOf(at.getDayOfMonth()),
+            Component.translatable(LANG + "month." + at.getMonthValue()),
+            String.format("%02d", at.getYear() % 100),
+            String.format("%02d:%02d", at.getHour(), at.getMinute()));
+    }
+
+    /** The standing and wall signs in the box, in a fixed order; null while any of its chunks is not loaded. */
+    private static List<SignBlockEntity> signsIn(ServerLevel level, BlockPos origin, Vec3i size) {
+        BlockPos last = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
+        List<SignBlockEntity> signs = new ArrayList<>();
+        for (int cx = SectionPos.blockToSectionCoord(origin.getX()); cx <= SectionPos.blockToSectionCoord(last.getX()); cx++) {
+            for (int cz = SectionPos.blockToSectionCoord(origin.getZ()); cz <= SectionPos.blockToSectionCoord(last.getZ()); cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) return null;
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (be instanceof SignBlockEntity sign && !(be instanceof HangingSignBlockEntity)
+                        && inside(be.getBlockPos(), origin, last)) signs.add(sign);
+                }
+            }
+        }
+        signs.sort(Comparator.comparing(BlockEntity::getBlockPos));
+        return signs;
+    }
+
+    private static boolean inside(BlockPos pos, BlockPos first, BlockPos last) {
+        return pos.getX() >= first.getX() && pos.getX() <= last.getX()
+            && pos.getY() >= first.getY() && pos.getY() <= last.getY()
+            && pos.getZ() >= first.getZ() && pos.getZ() <= last.getZ();
+    }
+
+    private static <K, V> void dropOldest(Map<K, V> map, int max) {
+        Iterator<K> it = map.keySet().iterator();
+        while (map.size() > max) {
+            it.next();
+            it.remove();
+        }
+    }
+
+    /** A pair's structure has gone: nothing is left to write on. Its order stays, for when it is stamped again. */
+    public static void forget(int pairKey) {
+        PENDING.keySet().removeIf(copy -> copy.pairKey() == pairKey);
+    }
+
+    /** Server stop: the next world's pairs are other rooms. */
+    public static void clear() {
+        PENDING.clear();
+        GRAVEYARDS.clear();
+    }
+}

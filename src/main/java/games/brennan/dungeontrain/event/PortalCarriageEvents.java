@@ -735,6 +735,7 @@ public final class PortalCarriageEvents {
         // is a different room and must not inherit this one's library.
         games.brennan.dungeontrain.portal.PortalRoomAuthorLocks.clear();
         games.brennan.dungeontrain.portal.PortalRoomLibrarian.clear();
+        games.brennan.dungeontrain.portal.PortalRoomGravestones.clear();
         games.brennan.dungeontrain.narrative.PortalLibraryGreeter.clear();
         games.brennan.dungeontrain.narrative.PortalBuilderGreeter.clear();
         ACTIVE_PAIRS.clear();
@@ -1373,6 +1374,9 @@ public final class PortalCarriageEvents {
         // every library has been filled, which is every world after the first few seconds: a room
         // leaves the pending set the moment its shelves are dealt.
         games.brennan.dungeontrain.portal.PortalRoomLibrarian.tick(level, players,
+            player -> portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ()));
+        // Name the graves of any graveyard copy still waiting on the list of recent deaths.
+        games.brennan.dungeontrain.portal.PortalRoomGravestones.tick(level, players,
             player -> portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ()));
     }
 
@@ -3205,6 +3209,7 @@ public final class PortalCarriageEvents {
         PortalRoomRescue.forget(pairKey);
         PortalCarriageRevival.forget(pairKey);
         games.brennan.dungeontrain.portal.PortalRoomLibrarian.forget(pairKey);
+        games.brennan.dungeontrain.portal.PortalRoomGravestones.forget(pairKey);
         LOGGER.info("[DungeonTrain] Portal pair {} evicted: pair {} is stamping over the space its "
             + "twin ('{}' at {}) was left standing in — it is stamped afresh when next needed",
             pairKey, byPair, structure.roomName(), structure.origin());

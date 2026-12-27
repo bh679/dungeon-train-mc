@@ -2189,6 +2189,8 @@ public final class PortalCarriageBuilder {
         // Last, and only a registration: the shelves are stocked by PortalRoomLibrarian on a later
         // tick, because the relay has not said who has written what by the time a room is stamped.
         PortalRoomLibrarian.register(pairKey, roomOrigin, size, books);
+        PortalRoomGravestones.register(pairKey, tile, roomOrigin, size,
+            PortalRoomSettings.of(roomName).marksGraves());
     }
 
     /**

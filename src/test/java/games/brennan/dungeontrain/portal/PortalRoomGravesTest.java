@@ -1,0 +1,87 @@
+package games.brennan.dungeontrain.portal;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The Gravestones setting of a dimensional room, and which deaths each of its copies names. */
+class PortalRoomGravesTest {
+
+    private static final PortalRoomSettings REPEATING =
+        new PortalRoomSettings(PortalRoomMode.ENDLESS_REPETITION, PortalRoomCopies.DYNAMIC);
+
+    @Test
+    @DisplayName("Parsing is total, and the button steps Off, On and back")
+    void parseAndNext() {
+        assertSame(PortalRoomGraves.OFF, PortalRoomGraves.parse(null));
+        assertSame(PortalRoomGraves.OFF, PortalRoomGraves.parse("tombs"));
+        assertSame(PortalRoomGraves.ON, PortalRoomGraves.parse(" On "));
+        assertSame(PortalRoomGraves.ON, PortalRoomGraves.OFF.next());
+        assertSame(PortalRoomGraves.OFF, PortalRoomGraves.ON.next());
+    }
+
+    @Test
+    @DisplayName("A room with graves keeps them through its tag, along with every other setting")
+    void tagRoundTrips() {
+        PortalRoomSettings graves = REPEATING.nextGraves().withSky(PortalRoomSky.values()[1])
+            .withEntrance(PortalRoomEntrance.ONE_WAY);
+        assertTrue(graves.marksGraves());
+        assertEquals(18, graves.toTag().split("/").length);
+        assertEquals(graves, PortalRoomSettings.parse(graves.toTag()));
+        assertTrue(graves.nextFog().nextCopies().withBooks(PortalRoomBooks.DEFAULT).marksGraves());
+    }
+
+    @Test
+    @DisplayName("Rooms without graves write the tag they always wrote")
+    void offWritesNothing() {
+        assertEquals("endless_repetition/dynamic",
+            PortalRoomSettings.parse("endless_repetition/dynamic").withGraves(PortalRoomGraves.OFF).toTag());
+        assertFalse(PortalRoomSettings.parse("endless_repetition/dynamic").marksGraves());
+    }
+
+    @Test
+    @DisplayName("Only an Endless Repetition room marks graves, whatever it was last set to")
+    void onlyRepetition() {
+        for (PortalRoomMode mode : PortalRoomMode.values()) {
+            PortalRoomSettings s = REPEATING.nextGraves().withMode(mode);
+            assertEquals(mode == PortalRoomMode.ENDLESS_REPETITION, s.marksGraves(), mode.id());
+            assertEquals(s.marksGraves(), s.toTag().endsWith("/on") && s.toTag().split("/").length == 18, mode.id());
+        }
+    }
+
+    @Test
+    @DisplayName("The longest tag a graveyard can write fits the editor status packet")
+    void longestTagFits() {
+        PortalRoomSettings s = REPEATING.withGraves(PortalRoomGraves.ON)
+            .withExits(new PortalRoomExits(PortalRoomExits.Kind.RANDOM, PortalRoomExits.MAX_EVERY, PortalRoomExits.MOVE_ALWAYS))
+            .withDoorOffset(new PortalRoomDoorOffset(-PortalRoomLayout.MAX_WIDTH))
+            .withDoorHeightOffset(new PortalRoomDoorHeightOffset(PortalRoomLayout.MAX_HEIGHT))
+            .withExitDoorOffset(new PortalRoomDoorOffset(PortalRoomLayout.MAX_WIDTH - 1))
+            .withExitDoorHeightOffset(new PortalRoomDoorHeightOffset(PortalRoomLayout.MAX_HEIGHT - 1))
+            .withFog(PortalRoomFog.OFF).withDrift(PortalRoomDrift.OFF).withEntrance(PortalRoomEntrance.ONE_WAY);
+        for (PortalRoomBooks.Kind kind : PortalRoomBooks.Kind.values()) {
+            String tag = s.withBooks(new PortalRoomBooks(kind, PortalRoomBooks.MAX_WEIGHT, PortalRoomBooks.MAX_WEIGHT,
+                PortalRoomBooks.MAX_WEIGHT, PortalRoomBooks.MAX_BOOK_BOUND, PortalRoomBooks.MAX_BOOK_BOUND)).toTag();
+            assertTrue(tag.length() <= games.brennan.dungeontrain.net.EditorStatusPacket.MODE_TAG_MAX, tag);
+        }
+    }
+
+    @Test
+    @DisplayName("Copies take the next deaths in the order they are built, and keep them when built again")
+    void orderIsStable() {
+        GraveOrder<String> order = new GraveOrder<>(List.of("a", "b", "c", "d", "e"));
+        PortalRoomTiling.Tile far = new PortalRoomTiling.Tile(1, 0);
+        assertEquals(0, order.startOf(PortalRoomTiling.Tile.BASE, 3));
+        assertEquals(3, order.startOf(far, 3));
+        assertEquals(0, order.startOf(PortalRoomTiling.Tile.BASE, 3));
+        assertEquals("d", order.at(3));
+        assertEquals("a", order.at(5), "after the last death it starts again");
+        assertEquals(1, order.startOf(new PortalRoomTiling.Tile(2, 0), 3));
+    }
+}

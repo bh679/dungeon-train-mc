@@ -180,6 +180,7 @@ public final class EditorPlotPanelInputHandler {
             case ROOM_SKY_CYCLE -> dispatchRoomSkyCycle(entry);
             case ROOM_FOG_CYCLE -> dispatchRoomFogCycle(entry);
             case ROOM_DRIFT_CYCLE -> dispatchRoomDriftCycle(entry);
+            case ROOM_GRAVES_CYCLE -> dispatchRoomGravesCycle(entry);
             case ENTRANCE_CYCLE -> dispatchEntranceCycle(entry);
             case EXITS_CYCLE -> dispatchExitsCycle(entry);
             case ACTION_SAVE -> dispatchAction(entry, EditorPlotActionPacket.Action.SAVE);
@@ -336,6 +337,12 @@ public final class EditorPlotPanelInputHandler {
 
     private static void dispatchEntranceCycle(EditorPlotLabelsPacket.Entry entry) {
         String cmd = EditorPlotTeleport.entranceCycleCommandFor(entry.plotCategory());
+        if (cmd == null) return;
+        CommandRunner.run(cmd);
+    }
+
+    private static void dispatchRoomGravesCycle(EditorPlotLabelsPacket.Entry entry) {
+        String cmd = EditorPlotTeleport.roomGravesCycleCommandFor(entry.plotCategory());
         if (cmd == null) return;
         CommandRunner.run(cmd);
     }

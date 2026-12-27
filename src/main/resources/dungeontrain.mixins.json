@@ -260,6 +260,7 @@
     "FluidInteractionNoLoadMixin",
     "SableBlockChangeGuardMixin",
     "SignBlockEntityEditMixin",
+    "SignBlockEntityGraveWidthMixin",
     "SubLevelPhysicsBlockChangeBatchMixin",
     "SubLevelPhysicsStepColliderDeferMixin",
     "PhysicsChunkTicketManagerAccessor",
