@@ -1,0 +1,20 @@
+{
+  "id": "another-dimensional-carriage-signs",
+  "version": "0.2946.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "editor",
+    "train"
+  ],
+  "title": "Another new dimensional carriage",
+  "summary": "There's another dimensional carriage to find on the train. Take your time and read the signs.",
+  "highlights": [
+    "Train Editor: a new Night option for a room's Sky",
+    "Train Editor: the Sky you pick now shows while you build"
+  ],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
