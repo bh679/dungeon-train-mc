@@ -1106,6 +1106,7 @@ tasks.named('test', Test).configure {
 
 apply from: 'gradle/test-shards.gradle'
 apply from: 'gradle/build-queue.gradle'
+apply from: 'gradle/local-test-guard.gradle'
 apply from: 'gradle/python.gradle'
 
 // Resolve the current git branch at configuration time so it can be baked into

@@ -1,11 +1,12 @@
-<!-- gate: gate-2-test (Dungeon Train add-on) | version: 1.2.0 -->
+<!-- gate: gate-2-test (Dungeon Train add-on) | version: 1.3.0 -->
 # Gate 2 — Testing Approval (Dungeon Train add-on)
 
 **Follow `~/.claude/playbooks/gates/gate-2-test.md` first.** This file adds the Minecraft
 steps: how to build, run and capture screenshots.
 
 ## Agent Actions
-1. `./gradlew build` must pass; note warnings. Run `./gradlew test`.
+1. `./gradlew build` must pass; note warnings. From an agent shell it does not run the tests: push, then
+   run the whole suite on GitHub with `scripts/ci/remote-test.sh`. Never run the whole suite on the Mac.
 2. Test in the dev client (`./gradlew runClient`), or headless with the RCON harnesses for
    server-side changes. Never compile in a worktree while its client is running.
 3. Screenshots: **F2** in the client saves to `run/screenshots/`. Copy the ones that matter into the

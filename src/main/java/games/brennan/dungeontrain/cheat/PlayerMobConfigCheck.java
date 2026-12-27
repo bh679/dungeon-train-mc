@@ -92,6 +92,8 @@ final class PlayerMobConfigCheck {
         m.put("flintAndSteelCombat", PlayerMobConfig.flintAndSteelCombat());
         m.put("combatReach", PlayerMobConfig.combatReach());
         m.put("creakingHunt", PlayerMobConfig.creakingHunt());
+        m.put("goldenAppleCombat", PlayerMobConfig.goldenAppleCombat());
+        m.put("breachSwapCombat", PlayerMobConfig.breachSwapCombat());
         m.put("extinguishWithBucket", PlayerMobConfig.extinguishWithBucket());
         m.put("douseFires", PlayerMobConfig.douseFires());
         m.put("huntForFood", PlayerMobConfig.huntForFood());
@@ -119,6 +121,8 @@ final class PlayerMobConfigCheck {
         m.put("flintAndSteelCombat", PlayerMobConfig.DEFAULT_FLINT_AND_STEEL_COMBAT);
         m.put("combatReach", PlayerMobConfig.DEFAULT_COMBAT_REACH);
         m.put("creakingHunt", PlayerMobConfig.DEFAULT_CREAKING_HUNT);
+        m.put("goldenAppleCombat", PlayerMobConfig.DEFAULT_GOLDEN_APPLE_COMBAT);
+        m.put("breachSwapCombat", PlayerMobConfig.DEFAULT_BREACH_SWAP_COMBAT);
         m.put("extinguishWithBucket", PlayerMobConfig.DEFAULT_EXTINGUISH_WITH_BUCKET);
         m.put("douseFires", PlayerMobConfig.DEFAULT_DOUSE_FIRES);
         m.put("huntForFood", PlayerMobConfig.DEFAULT_HUNT_FOR_FOOD);
