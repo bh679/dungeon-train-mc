@@ -119,7 +119,7 @@ public final class BuilderRelayUpload {
             if (template != null) {
                 CompoundTag snapshot = CarriageSnapshotTemplate.fromTemplateTag(template);
                 blocks = CarriageBlockSnapshot.encode(snapshot);
-                text = CarriageSnapshotTemplate.textOf(snapshot, level.registryAccess());
+                text = CarriageSnapshotTemplate.textOf(snapshot);
             } else {
                 CarriageBlockSnapshot.Captured captured = CarriageBlockSnapshot.captureLevel(
                         level, written.origin(), written.size(), level.registryAccess(),
