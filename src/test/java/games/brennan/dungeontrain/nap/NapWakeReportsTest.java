@@ -101,4 +101,40 @@ final class NapWakeReportsTest {
         assertEquals(0, spool.waiting());
         assertEquals(List.of(), sent);
     }
+
+    @Test
+    @DisplayName("the report names this computer when it has a tag")
+    void bodyCarriesTheTag() {
+        JsonObject o = JsonParser.parseString(NapWakeReports.body(player, "survival-hard", UUID.randomUUID(), 1L, "a".repeat(32))).getAsJsonObject();
+        assertEquals("a".repeat(32), o.get("tag").getAsString());
+        assertEquals(7, o.size());
+    }
+
+    @Test
+    @DisplayName("a moved wake is believed only when signed for this player and this very nap")
+    void movedNap() throws Exception {
+        java.security.KeyPair keys = games.brennan.dungeontrain.net.relay.SignedRelayDocTestSupport.keys();
+        java.security.KeyPair other = games.brennan.dungeontrain.net.relay.SignedRelayDocTestSupport.keys();
+        UUID nap = UUID.randomUUID();
+        long now = 1_765_600_000_000L;
+        String bare = player.toString().replace("-", "");
+        String sentBody = NapWakeReports.body(player, "survival-hard", nap, now, "a".repeat(32));
+        java.util.function.BiFunction<java.security.KeyPair, UUID, String> answer = (k, n) -> {
+            try {
+                JsonObject d = new JsonObject();
+                d.addProperty("napId", n.toString().replace("-", ""));
+                JsonObject a = games.brennan.dungeontrain.net.relay.SignedRelayDocTestSupport.answer(k, "nap-wake-moved", bare, now + 60_000, d);
+                a.addProperty("moved", true);
+                return a.toString();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        assertEquals(java.util.Optional.of(nap), NapWakeReports.movedNap(sentBody, answer.apply(keys, nap), now, keys.getPublic()));
+        assertTrue(NapWakeReports.movedNap(sentBody, answer.apply(other, nap), now, keys.getPublic()).isEmpty(), "wrong key");
+        assertTrue(NapWakeReports.movedNap(sentBody, answer.apply(keys, UUID.randomUUID()), now, keys.getPublic()).isEmpty(), "another nap");
+        assertTrue(NapWakeReports.movedNap(sentBody, "{\"ok\":true,\"duplicate\":false,\"proven\":true,\"moved\":false}", now, keys.getPublic()).isEmpty());
+        assertTrue(NapWakeReports.movedNap(sentBody, "{\"ok\":true,\"moved\":true}", now, keys.getPublic()).isEmpty(), "unsigned");
+        assertTrue(NapWakeReports.movedNap(sentBody, "", now, keys.getPublic()).isEmpty());
+    }
 }

@@ -34,6 +34,14 @@ public final class StorageContents {
 
     private StorageContents() {}
 
+    /** Every stack at {@code pos}, none when there is no storage there to read. Not to be changed. */
+    public static List<ItemStack> stacks(Level level, BlockPos pos) {
+        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        if (handler != null) return java.util.stream.IntStream.range(0, handler.getSlots()).mapToObj(handler::getStackInSlot).toList();
+        if (!(level.getBlockEntity(pos) instanceof Container container)) return List.of();
+        return java.util.stream.IntStream.range(0, container.getContainerSize()).mapToObj(container::getItem).toList();
+    }
+
     /** The contents at {@code pos}, or null when there is no storage there to read. */
     public static Snapshot read(Level level, BlockPos pos) {
         IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);

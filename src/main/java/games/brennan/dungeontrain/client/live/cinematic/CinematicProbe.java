@@ -1,0 +1,382 @@
+package games.brennan.dungeontrain.client.live.cinematic;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.logging.LogUtils;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.CinematicCameraController;
+import games.brennan.dungeontrain.client.ClientOptionsTab;
+import games.brennan.dungeontrain.client.DungeonTrainClientOptionsScreen;
+import games.brennan.dungeontrain.client.VersionHudOverlay;
+import games.brennan.dungeontrain.client.live.LiveStreamController;
+import games.brennan.dungeontrain.config.LiveFeedClientConfig;
+import games.brennan.dungeontrain.config.LiveFeedClientConfig.CinematicShots;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.slf4j.Logger;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Runs the stream's outside shots end to end with no hands on the keyboard, for Gate 2 and for
+ * re-checking after a Sable or Sodium bump.
+ *
+ * <pre>
+ *   python3 -I scripts/live/stub-relay.py --port 8791 --out &lt;dir&gt;
+ *   ./gradlew runClient -PquickWorld="&lt;save&gt;" -PrelayBaseUrl=http://127.0.0.1:8791/dev -PcinematicProbe
+ * </pre>
+ *
+ * <p>Lands on a flatbed ({@code /dtp}), puts the Live Eye on so a real stream starts against the
+ * stub relay, then walks the cases in {@link #script()}: a shot on Auto, its end on time, a shot on
+ * High, a mob, a menu, Off, a walk down the train to a closed carriage and its roof, and the
+ * settings row in each state. Every step logs {@code CINEMATIC PROBE <step> ok|TIMEOUT} with the
+ * wall-clock time, so the stub's stored segments can be matched to steps; pictures of the player's
+ * own screen go to {@code run/cinematic-probe/}. Off unless the property is set; dev builds only.</p>
+ */
+@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
+public final class CinematicProbe {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String PROPERTY = "dungeontrain.cinematicProbe";
+    public static final String DONE_MARKER = "[DungeonTrain] CINEMATIC PROBE COMPLETE";
+    /** World X of open, raised track (the shader sweep's preview spot). */
+    private static final int OPEN_TRACK_X = 672;
+    private static final int STRIDE = 3;
+    private static final int MAX_STRIDES = 40;
+
+    /** One case: do {@code start}, then wait for {@code done} for at most {@code timeout} ticks. */
+    private record Step(String name, Runnable start, BooleanSupplier done, int timeout) {}
+
+    private static final boolean ON = System.getProperty(PROPERTY) != null;
+    private static final List<Step> STEPS = new ArrayList<>();
+    private static boolean inWorld;
+    private static int index = -1;
+    private static int timer;
+    private static int settle;
+    private static int mobClock;
+    private static volatile boolean aliveOnServer;
+    private static int walkDir = -1;
+    private static double walkStartY = 80;
+    private static boolean keepMobs;
+    private static final int LANDING_TIMEOUT = 14000;
+    private static final boolean VARIETY = "variety".equals(System.getProperty(PROPERTY));
+    private static final double[] VARIETY_DISTANCES = {11, 22, 33, 44, 60};
+    private static final boolean FIRST_BOOT_WEAK = System.getProperty("dungeontrain.cinematicPretendWeak") != null;
+    private static String wantShot;
+    private static int strides;
+    private static int closedAt = -1;
+    private static int firstCarriage = Integer.MIN_VALUE;
+
+    private CinematicProbe() {}
+
+    private static boolean on() {
+        return ON && DungeonTrain.isDevBuild();
+    }
+
+    private static List<Step> script() {
+        Minecraft mc = Minecraft.getInstance();
+        LiveStreamController live = LiveStreamController.get();
+        List<Step> s = new ArrayList<>();
+        if (VARIETY) {
+            // One wide shot at each distance, on the pad and then on the roof, for comparing pictures.
+            s.add(new Step("live", () -> {
+                LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF);
+                command("item replace entity @s armor.head with dungeontrain:live_headpiece");
+            }, live::broadcastingLive, 2400));
+            for (String where : new String[] {"pad", "roof"}) {
+                if (where.equals("roof")) s.add(new Step("to-roof", () -> command("tp @s ~ ~6 ~"), () -> true, 20));
+                for (double distance : VARIETY_DISTANCES) {
+                    String name = where + "-" + Math.round(distance);
+                    // Off for a moment first: the director only cuts a running shot when it sees Off on a tick.
+                    s.add(new Step(name + "-off", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF),
+                        () -> !CinematicShotDirector.shooting(), 40));
+                    s.add(wait(name + "-gap", 10));
+                    s.add(new Step(name + "-starts", () -> {
+                        CinematicShotFinder.probeWideDistance = distance;
+                        LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+                    }, CinematicShotDirector::shooting, 500));
+                    s.add(wait(name + "-mid", 80));
+                }
+            }
+            return s;
+        }
+        if (FIRST_BOOT_WEAK) {
+            // A launch that pretends the computer is weak: only the row the first boot left behind.
+            s.add(new Step("first-boot-weak-row", () -> {
+                LOGGER.info("[DungeonTrain] CINEMATIC PROBE first boot left: shots={} offForHardware={}",
+                    LiveFeedClientConfig.cinematicShots(), LiveFeedClientConfig.cinematicOffForHardware());
+                row(CinematicShots.OFF, true, "row-off-hardware");
+            }, () -> wantShot == null, 100));
+            s.add(new Step("first-boot-weak-after-choice", () -> row(CinematicShots.OFF, false, "row-off-after-choice"),
+                () -> wantShot == null, 100));
+            return s;
+        }
+        s.add(new Step("live", () -> {
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.AUTO);
+            command("item replace entity @s armor.head with dungeontrain:live_headpiece");
+        }, live::broadcastingLive, 2400));
+        s.add(new Step("auto-shot-starts", () -> { }, CinematicShotDirector::shooting, 2400));
+        s.add(wait("auto-shot-mid", 60));
+        s.add(new Step("auto-shot-ends-on-time", () -> wantShot = "screen-during-auto-shot",
+            () -> !CinematicShotDirector.shooting(), 400));
+        s.add(new Step("high-shot-starts", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH),
+            CinematicShotDirector::shooting, 2400));
+        s.add(wait("high-shot-mid", 100));
+        s.add(new Step("mob-cuts", () -> {
+                keepMobs = true;
+                command("summon minecraft:zombie ~4 ~ ~ {NoAI:1b,PersistenceRequired:1b}");
+            },
+            () -> !CinematicShotDirector.shooting(), 100));
+        s.add(new Step("after-mob-starts", () -> {
+                keepMobs = false;
+            },
+            CinematicShotDirector::shooting, 2400));
+        s.add(wait("after-mob-mid", 40));
+        s.add(new Step("menu-cuts", () -> mc.setScreen(new InventoryScreen(mc.player)),
+            () -> !CinematicShotDirector.shooting(), 60));
+        s.add(new Step("after-menu-starts", () -> mc.setScreen(null), CinematicShotDirector::shooting, 2400));
+        s.add(new Step("off-cuts", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF),
+            () -> !CinematicShotDirector.shooting(), 40));
+        s.add(new Step("walk-to-closed-carriage", () -> {
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+            strides = 0;
+        }, CinematicProbe::walk, MAX_STRIDES * 20 + 100));
+        s.add(new Step("closed-carriage-no-shot", () -> { }, CinematicShotDirector::shooting, 700));
+        s.add(new Step("roof-shot-starts", () -> command("tp @s ~ ~6 ~"), CinematicShotDirector::shooting, 2400));
+        s.add(wait("roof-shot-mid", 100));
+        s.add(new Step("ui-auto", () -> row(CinematicShots.AUTO, false, "row-auto"), () -> wantShot == null, 100));
+        s.add(new Step("ui-high", () -> row(CinematicShots.HIGH, false, "row-high"), () -> wantShot == null, 100));
+        s.add(new Step("ui-off", () -> row(CinematicShots.OFF, false, "row-off"), () -> wantShot == null, 100));
+        return s;
+    }
+
+    private static Step wait(String name, int ticks) {
+        int[] left = {ticks};
+        return new Step(name, () -> { }, () -> --left[0] <= 0, ticks + 20);
+    }
+
+    /** One stride a second down the train until the player is inside a closed carriage. */
+    private static boolean walk() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || timer % 20 != 0) return false;
+        ClientSubLevel carriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+        CinematicShotFinder.Scan scan = carriage == null ? CinematicShotFinder.Scan.NONE
+            : CinematicShotFinder.scan(carriage, mc.player);
+        boolean covered = carriage != null
+            && games.brennan.dungeontrain.wind.TrainExposure.classifyCover(carriage, mc.player)
+                == games.brennan.dungeontrain.wind.TrainExposure.Result.UNDER_COVER;
+        LOGGER.info("[DungeonTrain] CINEMATIC PROBE walk stride={} carriage={} onTrain={} covered={} place={} left={} right={}",
+            strides, VersionHudOverlay.carriageIndex(), carriage != null, covered, scan.place(), scan.leftOpen(),
+            scan.rightOpen());
+        if (covered && scan.place() == CinematicShotFinder.Place.NONE) {
+            closedAt = strides;
+            return true;
+        }
+        if (strides++ >= MAX_STRIDES) return true;
+        if (carriage == null && walkDir < 0) {
+            // Walked off the back: jump to where the walk began and try towards the front.
+            walkDir = 1;
+            command("tp @s ~" + (strides * STRIDE + 2 * STRIDE) + " " + walkStartY + " ~");
+            return false;
+        }
+        if (carriage != null && strides == 1) walkStartY = mc.player.getY() + 0.2;
+        // The train carries the player 2 blocks a second, so a stride is that much longer going back.
+        command("tp @s ~" + (walkDir < 0 ? -(STRIDE + 2) : STRIDE + 2) + " ~ ~");
+        return false;
+    }
+
+    /** Open the settings on the Cinematic shots row in one state, and ask for a picture of it. */
+    private static void row(CinematicShots value, boolean hardwareOff, String shot) {
+        Minecraft mc = Minecraft.getInstance();
+        // The first-boot verdict cannot be set from here: that case opens the row as the boot left it.
+        if (!hardwareOff) LiveFeedClientConfig.setCinematicShots(value);
+        ClientOptionsTab.select(ClientOptionsTab.STREAM);
+        mc.setScreen(new DungeonTrainClientOptionsScreen(null, ClientOptionsTab.Row.STREAM_CINEMATIC));
+        settle = 15;
+        wantShot = shot;
+    }
+
+    @SubscribeEvent
+    public static void onFrame(RenderFrameEvent.Post event) {
+        if (!on() || wantShot == null || settle > 0) return;
+        String name = wantShot;
+        wantShot = null;
+        Minecraft mc = Minecraft.getInstance();
+        try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            File dir = new File(mc.gameDirectory, "cinematic-probe");
+            if (!dir.isDirectory() && !dir.mkdirs()) return;
+            image.writeToFile(new File(dir, name + ".png"));
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] cinematic probe: could not save {}", name, e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        if (!on()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (settle > 0) settle--;
+        if (!inWorld) {
+            if (mc.player == null || mc.level == null) return;
+            mc.options.pauseOnLostFocus = false;
+            if (++timer % 200 == 0) {
+                LOGGER.info("[DungeonTrain] CINEMATIC PROBE waiting to join: {} ticks, screen={}, intro camera={}",
+                        timer, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName(),
+                        CinematicCameraController.isActive());
+            }
+            if (mc.screen != null) {
+                // The loading card waits for Space; anything else is a popup in the way.
+                mc.screen.keyPressed(32, 0, 0);
+                if (mc.screen != null && timer > 100) {
+                    if (!mc.player.isAlive()) mc.player.respawn();
+                    mc.setScreen(null);
+                }
+                return;
+            }
+            if (CinematicCameraController.isActive()) {
+                // The intro fly-up can hold for good on an unattended client: skip, then stop it.
+                if (timer > 300) CinematicCameraController.skip();
+                if (timer > 600) CinematicCameraController.forceStop();
+                return;
+            }
+            // A save left with a dead player: /dtp refuses until the server has them alive again.
+            if (!aliveOnServer) {
+                if (timer % 40 == 0) reviveOnServer();
+                return;
+            }
+            if (!mc.player.isAlive() || mc.player.getHealth() <= 0) return;
+            if (!FIRST_BOOT_WEAK) command("dtp " + OPEN_TRACK_X);
+            command("time set 1000");
+            command("gamemode creative");
+            // Carriage mobs near the spot would hold every shot off as a fight.
+            command("gamerule doMobSpawning false");
+            inWorld = true;
+            timer = 0;
+            settle = 100;
+            STEPS.addAll(script());
+            LOGGER.info("[DungeonTrain] CINEMATIC PROBE on the train, settling");
+            return;
+        }
+        if (index >= STEPS.size()) return;
+        if (index < 0) {
+            // Popups that land after the join (perks, welcome) would hold every shot off.
+            if (mc.screen != null) mc.setScreen(null);
+            clearMobs();
+            // /dtp builds a train at the spot and lands the player minutes later on this machine.
+            if (!FIRST_BOOT_WEAK && ++timer < LANDING_TIMEOUT && !landed(mc)) {
+                settle = 100;
+                return;
+            }
+            if (settle > 0) return;
+            LOGGER.info("[DungeonTrain] CINEMATIC PROBE landed after {} ticks, on flatbed={}", timer, onFlatbed(mc));
+            next();
+            return;
+        }
+        if (!keepMobs) clearMobs();
+        Step step = STEPS.get(index);
+        timer++;
+        // A stray popup would hold a shot off for the whole wait.
+        if (step.name().endsWith("-starts") && mc.screen != null) mc.setScreen(null);
+        boolean done = step.done().getAsBoolean();
+        if (!done && timer < step.timeout()) return;
+        LOGGER.info("[DungeonTrain] CINEMATIC PROBE {} {} after {} ticks at {} status='{}' carriage={} closedAt={}",
+            step.name(), done ? "ok" : "TIMEOUT", timer, System.currentTimeMillis(), CinematicShotDirector.status(),
+            VersionHudOverlay.carriageIndex(), closedAt);
+        next();
+    }
+
+    private static void next() {
+        index++;
+        timer = 0;
+        if (index >= STEPS.size()) {
+            LOGGER.info(DONE_MARKER);
+            quit(Minecraft.getInstance());
+            return;
+        }
+        STEPS.get(index).start().run();
+    }
+
+    private static void reviveOnServer() {
+        Minecraft mc = Minecraft.getInstance();
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        java.util.UUID id = mc.player.getUUID();
+        server.execute(() -> {
+            ServerPlayer sp = server.getPlayerList().getPlayer(id);
+            if (sp == null) return;
+            if (sp.isDeadOrDying()) {
+                LOGGER.info("[DungeonTrain] CINEMATIC PROBE reviving a dead player");
+                sp.connection.player = server.getPlayerList().respawn(sp, false,
+                    net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            } else {
+                aliveOnServer = true;
+            }
+        });
+    }
+
+    /** /dtp's landing spot is a coupling pad: on the train with open sky is landed. */
+    private static boolean landed(Minecraft mc) {
+        if (mc.player == null || mc.level == null) return false;
+        ClientSubLevel carriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+        return carriage != null && timer > 400
+            && CinematicShotFinder.scan(carriage, mc.player).place() != CinematicShotFinder.Place.NONE;
+    }
+
+    private static boolean onFlatbed(Minecraft mc) {
+        if (mc.player == null || mc.level == null) return false;
+        ClientSubLevel carriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+        return carriage != null
+            && CinematicShotFinder.scan(carriage, mc.player).place() == CinematicShotFinder.Place.FLATBED;
+    }
+
+    /** Carriage mobs near the player would hold every shot off as a fight: remove them once a second. */
+    private static void clearMobs() {
+        Minecraft mc = Minecraft.getInstance();
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null || mobClock++ % 20 != 0) return;
+        java.util.UUID id = mc.player.getUUID();
+        server.execute(() -> {
+            ServerPlayer sp = server.getPlayerList().getPlayer(id);
+            if (sp == null) return;
+            sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, sp.getBoundingBox().inflate(48),
+                mob -> mob instanceof net.minecraft.world.entity.monster.Enemy).forEach(net.minecraft.world.entity.Entity::discard);
+        });
+    }
+
+    private static void command(String command) {
+        Minecraft mc = Minecraft.getInstance();
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        server.execute(() -> {
+            ServerPlayer sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+            if (sp == null) return;
+            server.getCommands().performPrefixedCommand(sp.createCommandSourceStack().withPermission(4), command);
+        });
+    }
+
+    /** Vanilla's Save and Quit order: start the server stopping, wait for it, then close the game. */
+    private static void quit(Minecraft mc) {
+        try {
+            if (mc.level != null) {
+                mc.level.disconnect();
+                mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+            }
+            mc.stop();
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] cinematic probe: quit failed, leaving the client up", t);
+        }
+    }
+}

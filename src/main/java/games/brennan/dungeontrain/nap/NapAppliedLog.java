@@ -135,6 +135,20 @@ final class NapAppliedLog {
         }
     }
 
+    /**
+     * {@code napId} is no longer {@code key}'s pending nap, and is not recorded as woken: it moved to another
+     * computer ({@code NapStore#voidMoved}), so it must not wake here but may come back.
+     */
+    void forget(String key, UUID napId) throws IOException {
+        synchronized (LOCK) {
+            State state = read();
+            if (!state.allows(key, napId)) return;
+            Map<String, UUID> pending = new HashMap<>(state.pending());
+            pending.remove(key, napId);
+            write(new State(state.woken(), pending));
+        }
+    }
+
     /** Records {@code napId} as woken; it is no longer {@code key}'s pending nap. */
     void markWoken(String key, UUID napId) throws IOException {
         synchronized (LOCK) {

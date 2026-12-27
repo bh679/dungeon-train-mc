@@ -230,6 +230,7 @@ public final class BoardingProgressEvents {
                 sampleBoardedBiome(level, p);
             }
         }
+        games.brennan.dungeontrain.train.memorial.MemorialRooms.tick(level, carriages);
         // Drop tracking for players who disembarked since last scan, so the
         // first sample after they re-board starts a fresh delta baseline
         // rather than booking a teleport-sized jump.

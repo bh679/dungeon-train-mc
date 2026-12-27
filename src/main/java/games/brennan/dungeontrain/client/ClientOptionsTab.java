@@ -299,6 +299,11 @@ public enum ClientOptionsTab {
         STREAM_SIZE("gui.dungeontrain.options.stream_size"),
         /** Slower, smaller encoding: less upload for frame rate. Off by default; also on Performance. */
         STREAM_SAVE_BANDWIDTH("gui.dungeontrain.options.stream_save_bandwidth"),
+        /**
+         * Outside camera shots on the stream: Auto (while the game runs well), High or Off. Auto by
+         * default; a weak computer is set to Off once, at first boot. Also on Performance.
+         */
+        STREAM_CINEMATIC("gui.dungeontrain.options.stream_cinematic"),
         /** A constant bitrate, still pictures included, as Kick asks. On by default; also on Performance. */
         STREAM_STEADY_UPLOAD("gui.dungeontrain.options.stream_steady_upload"),
         /** Whether the tab shows its viewer preview; off also stops the preview's frame copies. On by default. */
@@ -588,6 +593,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.STREAM_SECTION_PICTURE);
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
+                rows.add(Row.STREAM_CINEMATIC);
                 rows.add(Row.STREAM_STEADY_UPLOAD);
                 rows.add(Row.STREAM_PREVIEW);
                 rows.add(Row.STREAM_SECTION_CHAT);
@@ -658,6 +664,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.LIVESTREAM);
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
+                rows.add(Row.STREAM_CINEMATIC);
                 rows.add(Row.STREAM_POPUPS_OVER_TAG);
                 rows.add(Row.STREAM_STEADY_UPLOAD);
                 // Conditional (absent on a multiplayer client), so it comes after every paired row:

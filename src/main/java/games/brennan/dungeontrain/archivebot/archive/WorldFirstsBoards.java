@@ -54,18 +54,25 @@ final class WorldFirstsBoards {
     }
 
     /**
-     * The list of every find of the item a row of the items board names ({@code boardId} carries that
-     * row's name key); empty for an item nobody has found. Shows what is cached, and reads the relay again
-     * when that is due: {@code loaded} then runs off-thread, for the caller to send the board once more.
+     * The board about the one item a row of the items board names: its history, or every find of it
+     * ({@code boardId} carries that row's name key). Empty for an item nobody has found. Shows what is
+     * cached, and reads the relay again when that is due: {@code loaded} then runs off-thread, for the
+     * caller to send the board once more.
      */
     static Optional<ArchiveState.Board> item(ServerPlayer player, String boardId, Runnable loaded) {
-        String labelKey = boardId.substring(WorldFirsts.ITEM_PREFIX.length());
-        Optional<String> itemId = WorldFirstsPool.items().stream().map(WorldFirsts.ItemFirst::itemId)
+        String labelKey = WorldFirsts.itemKey(boardId);
+        Optional<String> known = WorldFirstsPool.items().stream().map(WorldFirsts.ItemFirst::itemId)
             .filter(id -> itemLabel(id).equals(labelKey)).findFirst();
-        if (itemId.isEmpty()) return Optional.empty();
-        WorldFirstsPool.refreshItem(itemId.get(), loaded);
+        if (known.isEmpty()) return Optional.empty();
+        String itemId = known.get();
         String viewer = WorldFirsts.normUuid(player.getUUID().toString());
-        return Optional.of(WorldFirsts.itemFinds(boardId, labelKey, WorldFirstsPool.itemFinds(itemId.get()), viewer,
+        if (WorldFirsts.isHistoryBoard(boardId)) {
+            WorldFirstsPool.HISTORY.refresh(itemId, loaded);
+            return Optional.of(WorldFirsts.itemHistory(boardId, labelKey, WorldFirstsPool.HISTORY.get(itemId), viewer,
+                ArchiveState.MAX_WIRE_ROWS));
+        }
+        WorldFirstsPool.FINDS.refresh(itemId, loaded);
+        return Optional.of(WorldFirsts.itemFinds(boardId, labelKey, WorldFirstsPool.FINDS.get(itemId), viewer,
             ArchiveState.MAX_WIRE_ROWS));
     }
 
