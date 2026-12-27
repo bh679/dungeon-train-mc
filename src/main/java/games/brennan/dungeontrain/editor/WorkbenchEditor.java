@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.editor;
 
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.template.Template;
+import games.brennan.dungeontrain.template.TemplateDecor;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.builder.BuilderPhotoPaths;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayKinds;
@@ -18,15 +20,21 @@ import games.brennan.dungeontrain.train.ContentsSize;
 import games.brennan.dungeontrain.portal.PortalClear;
 import games.brennan.dungeontrain.portal.PortalCorridorMask;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
+import games.brennan.dungeontrain.train.CarriageEntitySnapshot;
+import games.brennan.dungeontrain.train.CarriageSnapshotTemplate;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -247,6 +255,7 @@ public final class WorkbenchEditor {
         Vec3i frameSize = frameSize(build);
         CarriageStampGuard.run(() -> {
             PortalClear.clearBoxRelit(overworld, WorkbenchPlacement.boxAt(frameOrigin, frameSize), PortalCorridorMask.NONE);
+            discardEntities(overworld, WorkbenchPlacement.boxAt(frameOrigin, frameSize));
             // The bedrock cage goes round the frame — outside the shell, as in the Contents editor.
             EditorPlotCage.setOutline(overworld, frameOrigin, frameSize, EditorPlotCage.OUTLINE_BLOCK);
             // Frame Off (X menu quick toggle) leaves the shell ring as the air the clear left.
@@ -255,6 +264,7 @@ public final class WorkbenchEditor {
             }
             if (blocks.isPresent()) {
                 CarriageBlockSnapshot.place(overworld, origin, blocks.get());
+                spawnEntities(overworld, origin, blocks.get());
             } else {
                 LOGGER.warn("[DungeonTrain] Workbench: '{}' has no blocks file — stamping an empty plot", build.stagedId());
             }
@@ -300,17 +310,32 @@ public final class WorkbenchEditor {
             }
             net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate kept =
                 new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
-            kept.fillFromWorld(overworld, origin, size, /*includeEntities*/ false, null);
+            kept.fillFromWorld(overworld, origin, size, /*includeEntities*/ true, null);
             for (BlockPos pos : BlockPos.betweenClosed(origin,
                     origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) {
                 net.minecraft.world.Clearable.tryClear(overworld.getBlockEntity(pos));
             }
             CarriagePlacer.placeAt(overworld, shellOrigin, shell.get(), dims);
+            // The shell's stamp takes frames and minecarts out of its whole box, so the build's go back too.
+            EditorPlotEntityClearer.discardNonPlayersIn(overworld, origin, size);
             kept.placeInWorld(overworld, origin, origin,
                 new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
                     .setIgnoreEntities(true),
                 overworld.getRandom(), CarriageStampGuard.STAMP_FLAGS);
+            TemplateDecor.spawn(overworld, origin, kept, null, null, TemplateDecor.Rule.ROOM);
         }
+    }
+
+    /** Put the mobs, armor stands and pictures a staged snapshot carries back into its plot. */
+    static void spawnEntities(ServerLevel overworld, BlockPos origin, CompoundTag snapshot) {
+        TemplateDecor.spawn(overworld, origin, CarriageSnapshotTemplate.toTemplate(
+            CarriageSnapshotTemplate.entitiesOnly(snapshot), overworld.holderLookup(Registries.BLOCK)), null);
+    }
+
+    /** Take away everything but players standing in {@code box}. */
+    public static void discardEntities(ServerLevel overworld, BoundingBox box) {
+        EditorPlotEntityClearer.discardNonPlayersIn(overworld, new BlockPos(box.minX(), box.minY(), box.minZ()),
+            new Vec3i(box.getXSpan(), box.getYSpan(), box.getZSpan()));
     }
 
     /**
@@ -370,10 +395,12 @@ public final class WorkbenchEditor {
                 }
             }
         });
+        EditorPlotEntityClearer.discardNonPlayersIn(overworld, origin, size);
     }
 
     private static void eraseBox(ServerLevel overworld, BoundingBox box, String stagedId) {
         CarriageStampGuard.run(() -> PortalClear.clearBoxRelit(overworld, box, PortalCorridorMask.NONE));
+        discardEntities(overworld, box);
         EditorPlotSnapshots.clear(snapshotKey(stagedId));
     }
 
@@ -390,18 +417,26 @@ public final class WorkbenchEditor {
 
     /**
      * Re-capture {@code stagedId}'s plot into its staged snapshot. The Workbench's Save: the blocks
-     * on disk become what stands in the plot, and nothing else — no store, no registry, no relay.
+     * and entities on disk become what stands in the plot, and nothing else — no store, no registry, no
+     * relay. The file is what "Send edits" uploads, so its entities follow the upload rule here already
+     * and {@code author} (may be null) is told when that left a mob out.
      *
      * @return false when the id is not staged or has no plot
      */
-    public static boolean save(ServerLevel overworld, String stagedId) throws IOException {
+    public static boolean save(@Nullable ServerPlayer author, ServerLevel overworld, String stagedId) throws IOException {
         Optional<WorkbenchStagedBuild> staged = WorkbenchStagingStore.find(stagedId);
         BlockPos origin = plotOrigin(overworld, stagedId);
         if (staged.isEmpty() || origin == null) return false;
         Vec3i size = staged.get().size();
         CarriageBlockSnapshot.Captured captured = CarriageBlockSnapshot.captureLevel(
-            overworld, origin, size, overworld.registryAccess(), 0);
+            overworld, origin, size, overworld.registryAccess(),
+            DungeonTrainConfig.getSharedCarriageMaxEntities(), CarriageEntitySnapshot.Rule.AUTHORED);
         WorkbenchStagingStore.replaceBlocks(stagedId, captured.tag(), size);
+        int leftOut = captured.entities().leftOut();
+        if (leftOut > 0 && author != null) {
+            author.sendSystemMessage(Component.translatable("gui.dungeontrain.builder.profile.mobs_left_out",
+                staged.get().buildName(), leftOut).withStyle(ChatFormatting.YELLOW));
+        }
         EditorPlotSnapshots.capture(snapshotKey(stagedId), overworld, origin, size.getX(), size.getY(), size.getZ());
         return true;
     }

@@ -172,6 +172,15 @@ public final class CarriageSnapshotTemplate {
         return list;
     }
 
+    /** {@code snapshot} with its blocks left out: a stamp that has placed them wants the rest on its own. */
+    public static CompoundTag entitiesOnly(CompoundTag snapshot) {
+        CompoundTag out = new CompoundTag();
+        for (String key : new String[]{"v", "l", "h", "w"}) out.putInt(key, snapshot.getInt(key));
+        out.put("cells", new ListTag());
+        out.put("ents", snapshot.getList("ents", Tag.TAG_COMPOUND).copy());
+        return out;
+    }
+
     /** As {@link #toTemplateTag}, loaded into a live {@link StructureTemplate}. */
     public static StructureTemplate toTemplate(CompoundTag snapshot, HolderGetter<Block> blocks) {
         StructureTemplate template = new StructureTemplate();
