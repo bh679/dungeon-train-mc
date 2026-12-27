@@ -150,7 +150,10 @@ public enum LeaderboardCategory {
     // The emeralds a player holds right now in their Live Dungeon Chest (every difficulty's, never Free Play
     // or the perk test's), read off their newest backup on the relay. A balance, not a record: it falls when
     // they spend. Scope.NONE because it is neither one life's count nor a total over lives.
-    EMERALDS_HELD("emeralds_held", "emeralds_held", "Richest Passenger", Scope.NONE, Format.COUNT);
+    EMERALDS_HELD("emeralds_held", "emeralds_held", "Richest Passenger", Scope.NONE, Format.COUNT),
+    // How many of a player's bug reports led to a fix that has shipped, off the relay's own bug fix
+    // links. Scope.NONE because a report belongs to the player, not to one of their lives.
+    BUG_FIXES("bug_fixes", "bug_fixes", "Most Repairs to the Train", Scope.NONE, Format.COUNT);
 
     /**
      * Which span of play a board measures — the flag that turns a pair of boards into one subject
