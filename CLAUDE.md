@@ -138,6 +138,11 @@ name the classes). Many sessions share the Mac, and a full local test run took u
 once. It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
 with `-PkeepOpen`. Details: `scripts/ci/README.md`.
 
+**Agent games draw 10 frames a second** while their window is not focused (`client/AgentFrameCap`; clicking in
+restores the normal rate). Performance and picture launches (`-PperfTest`, `-PshaderSweep`, `-PcinematicProbe`,
+`-PtradeValueIcons`… see `needsFrames` in `build.gradle`) and running streams or recordings are left alone. A
+launch that needs smooth frames unfocused passes `-PagentFps=false`; `-PagentFps=<n>` sets another number.
+
 **Bot launch:** an unattended client never stops at the internet-consent or update card
 (`client/BotLaunch`). `./gradlew runClient -Pbot` skips both and grants nothing; `-Pbot=grant` also
 grants consent; it is on (no grant) by default from an agent shell, so pass `-Pbot=false` when
