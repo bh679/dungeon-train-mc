@@ -1810,15 +1810,6 @@
       ]
     }
   },
-  "chat.dungeontrain.deathnote.already": {
-    "1": {
-      "label": "the player already named on a Death Note this life",
-      "examples": [
-        "Steve",
-        "Alex"
-      ]
-    }
-  },
   "chat.dungeontrain.deathnote.taken": {
     "1": {
       "label": "the player named on the Death Note",
@@ -2691,15 +2682,6 @@
       "examples": [
         "1",
         "3"
-      ]
-    }
-  },
-  "chat.dungeontrain.lovenote.already": {
-    "1": {
-      "label": "the player already named on a Love Note this life",
-      "examples": [
-        "Steve",
-        "Alex"
       ]
     }
   },
@@ -5834,6 +5816,7 @@
       ]
     }
   },
+  "gui.dungeontrain.live.pause_offer.countdown": { "1": { "label": "the time left, in minutes and seconds", "examples": ["1:42", "0:16"] } },
   "gui.dungeontrain.live.mic_hint": {
     "1": {
       "label": "the name of the key bound to Toggle Live Eye Mic, as the game shows it",

@@ -566,17 +566,10 @@ public final class LiveChatBridge {
         cursor = LiveChatRules.nextCursor(cursor, page.seq());
     }
 
-    /** The reader's own line shows the flags of the languages it was translated into, once there are any; hovering one shows that translation. */
+    /** The reader's own line shows the flags of the languages it was translated into, once there are any; hovering one shows that translation as its tooltip. */
     private static void showReach(ChatLine line, @Nullable Map<String, String> tr, @Nullable String src, @Nullable String readerLang) {
         MutableComponent flags = LanguageFlags.reach(tr, src, readerLang);
-        if (flags == null || !ChatReactionTracker.flagOwn(line.seq(), line.content(), flags)) return;
-        for (Component part : flags.getSiblings()) {
-            Component translation = LiveChatFlagHover.keyOf(part.getStyle());
-            if (translation == null) continue;
-            flagHover.watch(part,
-                () -> ChatReactionTracker.showOwn(line.seq(), line.content(), translation.getString()),
-                () -> ChatReactionTracker.showOwn(line.seq(), line.content(), line.content()));
-        }
+        if (flags != null) ChatReactionTracker.flagOwn(line.seq(), line.content(), flags);
     }
 
     /**
