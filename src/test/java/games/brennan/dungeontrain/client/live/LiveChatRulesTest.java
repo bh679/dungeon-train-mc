@@ -209,6 +209,7 @@ class LiveChatRulesTest {
     void deathFallback() {
         assertEquals("Steve was slain by Zombie", LiveChatRules.deathFallback("Steve was slain by Zombie while watching the stream"));
         assertEquals("Steve died", LiveChatRules.deathFallback("Steve died"));
+        assertEquals("Steve died", LiveChatRules.deathFallback("Steve died while streaming"));
         assertEquals("", LiveChatRules.deathFallback(null));
     }
 

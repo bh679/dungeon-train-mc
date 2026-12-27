@@ -15,6 +15,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -164,6 +165,8 @@ public final class LiveChatRules {
 
     /** The English the relay adds after a death message ({@code POST /live/chat/died}). */
     static final String DEATH_SUFFIX = " while watching the stream";
+    /** ...and after the streamer's own ({@code POST /live/died/mark}). */
+    static final String STREAMER_DEATH_SUFFIX = " while streaming";
 
     /**
      * Whether a TV watcher's death line belongs in this client's chat: not on the dying player's own client
@@ -180,7 +183,10 @@ public final class LiveChatRules {
     /** The cause out of a death line's English content, when its message JSON won't read: the relay's suffix dropped. */
     public static String deathFallback(@Nullable String content) {
         String t = clean(content, MAX_CONTENT);
-        return t.endsWith(DEATH_SUFFIX) ? t.substring(0, t.length() - DEATH_SUFFIX.length()).strip() : t;
+        for (String suffix : List.of(DEATH_SUFFIX, STREAMER_DEATH_SUFFIX)) {
+            if (t.endsWith(suffix)) return t.substring(0, t.length() - suffix.length()).strip();
+        }
+        return t;
     }
 
     /** {@code [Live] Steve was slain by Zombie while watching the stream}, the cause a plain literal. */

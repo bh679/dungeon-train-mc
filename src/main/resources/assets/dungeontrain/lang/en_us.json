@@ -1047,6 +1047,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[Download zip]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Open folder]",
   "chat.dungeontrain.live.viewer_died": "%s while watching the stream",
+  "chat.dungeontrain.live.streamer_died": "%s while streaming",
   "book.dungeontrain.flower_tribute.cover": "Flowers for %s",
   "book.dungeontrain.flower_tribute.count.one": "%s flower was planted for you.",
   "book.dungeontrain.flower_tribute.count.other": "%s flowers were planted for you.",

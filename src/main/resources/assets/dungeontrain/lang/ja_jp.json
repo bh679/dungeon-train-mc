@@ -910,6 +910,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[zip をダウンロード]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[フォルダーを開く]",
   "chat.dungeontrain.live.viewer_died": "%s（配信を視聴中）",
+  "chat.dungeontrain.live.streamer_died": "%s（配信中）",
   "book.dungeontrain.flower_tribute.cover": "%sに捧ぐ花",
   "book.dungeontrain.flower_tribute.count.other": "あなたのために%s本の花が植えられました。",
   "book.dungeontrain.flower_tribute.ending.0": "これは無駄にされた人生の跡ではなく、何かを残した人生の跡です。",

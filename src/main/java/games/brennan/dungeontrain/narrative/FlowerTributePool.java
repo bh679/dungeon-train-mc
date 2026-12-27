@@ -62,9 +62,15 @@ public final class FlowerTributePool {
 
     /**
      * One book: {@code name} died at {@code ts}, told as {@code text} (English) or {@code message} (component JSON,
-     * null when the relay had none), and these flowers were planted for them, oldest first.
+     * null when the relay had none), and these flowers were planted for them, oldest first. {@code streamer}: they were
+     * on air, not watching.
      */
-    public record Book(int id, long ts, String name, String text, @Nullable String message, List<Honour> flowers) {
+    public record Book(int id, long ts, String name, String text, @Nullable String message, List<Honour> flowers,
+                       boolean streamer) {
+        public Book(int id, long ts, String name, String text, @Nullable String message, List<Honour> flowers) {
+            this(id, ts, name, text, message, flowers, false);
+        }
+
         public Book {
             flowers = List.copyOf(flowers);
         }
@@ -249,6 +255,7 @@ public final class FlowerTributePool {
         if (flowers.isEmpty()) return null;
         String text = o.has("text") ? BookSafeText.sanitizeName(o.get("text").getAsString()) : "";
         String message = o.has("message") && o.get("message").isJsonObject() ? o.get("message").toString() : null;
-        return new Book(id, o.get("ts").getAsLong(), name, text, message, flowers);
+        boolean streamer = o.has("streamer") && o.get("streamer").isJsonPrimitive() && o.get("streamer").getAsBoolean();
+        return new Book(id, o.get("ts").getAsLong(), name, text, message, flowers, streamer);
     }
 }

@@ -295,8 +295,9 @@ public final class LiveStreamController {
         LOGGER.info("[DungeonTrain] live: streamer died; streaming on through the death screens");
         postMortem.begin();
         LiveLifeEvents.died();
-        // A Live Eye put on from now wins the channel; the viewers' offer waits for the handover.
-        LiveFeedClient.markDied(c.token());
+        // A Live Eye put on from now wins the channel; the viewers' offer, and the Live chat's word of the death, wait
+        // for the handover.
+        LiveFeedClient.markDied(c.token(), LiveDeathAnnounce.takeStreamerDeath());
         LiveEncoder enc = encoder;
         double deathS = tsOffsetSeconds + (enc == null ? 0 : enc.framesWritten() / (double) Math.max(1, LiveFeedClientConfig.captureFps()));
         int segmentS = segmentSecondsOf(c);

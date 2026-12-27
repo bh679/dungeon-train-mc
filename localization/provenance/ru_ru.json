@@ -983,6 +983,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d0a808337a291366"},
   "chat.dungeontrain.live.ffmpeg.button.folder": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d0d5686ad9babda4"},
   "chat.dungeontrain.live.viewer_died": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "fc66147d35d0d78a"},
+  "chat.dungeontrain.live.streamer_died": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "5d2bc031590827ba"},
   "book.dungeontrain.flower_tribute.cover": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "727f6cee4ffef3e5"},
   "book.dungeontrain.flower_tribute.count.one": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "3f65ebad61f296f8"},
   "book.dungeontrain.flower_tribute.count.few": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": ""},
