@@ -5,7 +5,6 @@ import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
-import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.LeaseSnapshots;
 import games.brennan.dungeontrain.world.DifficultyLootClear;
 import net.minecraft.core.BlockPos;
@@ -14,7 +13,6 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
@@ -35,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * What a portal room looked like when a player last left it, kept so the next stamp of that pair lays
@@ -101,9 +100,6 @@ public final class PortalRoomMemory {
     private static final String TAG_SNAPSHOT = "snap";
     private static final String TAG_DIFFICULTY = "difficulty";
 
-    /** Where a touched pair's room stands, so a shutdown can capture every one still standing. */
-    public record Touch(ServerLevel level, CarriageDims dims) {}
-
     /**
      * A remembered room: the room it was rolled as, its captured snapshot, and the difficulty profile it
      * was captured under ({@code ""} for rooms remembered before that was recorded).
@@ -126,7 +122,7 @@ public final class PortalRoomMemory {
     private static final long SLOW_CHECK_NANOS = 1_000_000;
 
     /** Pairs a player has stood inside this session — the rooms worth capturing before an erase. */
-    private static final Map<Integer, Touch> TOUCHED = new HashMap<>();
+    private static final Set<Integer> TOUCHED = new HashSet<>();
 
     /** Copies (never {@link PortalRoomTiling.Tile#BASE}) a player has stood in, per pair, this session. */
     private static final Map<Integer, Set<PortalRoomTiling.Tile>> TOUCHED_TILES = new HashMap<>();
@@ -136,17 +132,12 @@ public final class PortalRoomMemory {
     // ---- touched ------------------------------------------------------------
 
     /** A player is standing inside pair {@code pairKey}'s structure. */
-    public static void markTouched(ServerLevel level, int pairKey, CarriageDims dims) {
-        TOUCHED.put(pairKey, new Touch(level, dims));
+    public static void markTouched(int pairKey) {
+        TOUCHED.add(pairKey);
     }
 
     public static boolean isTouched(int pairKey) {
-        return TOUCHED.containsKey(pairKey);
-    }
-
-    /** Every pair touched this session, for the shutdown capture. A copy — callers may not mutate it. */
-    public static Map<Integer, Touch> touched() {
-        return Map.copyOf(TOUCHED);
+        return TOUCHED.contains(pairKey);
     }
 
     /**
@@ -172,7 +163,8 @@ public final class PortalRoomMemory {
     // ---- capture / remember / recall -----------------------------------------
 
     /**
-     * Have every chunk the room box at {@code roomOrigin} spans loaded, so a capture reads real blocks.
+     * Have every chunk the room box at {@code roomOrigin} spans loaded, its entities included, so a
+     * capture reads what is really there.
      * Loads the ones that are not, synchronously, which is what the erase that follows every capture
      * does too. One info line names how many had to be loaded, so a bug report shows it. False, with
      * a warning, when a load fails — the caller then skips the capture as it always did.
@@ -190,6 +182,7 @@ public final class PortalRoomMemory {
                 + "from its template next time: {}", what, t.toString());
             return false;
         }
+        RoomEntityLoad.await(level, chunkSpan(roomOrigin, size), what);
         if (loaded > 0) {
             LOGGER.info("[DungeonTrain] {} had {} chunk(s) unloaded at capture; loaded them so it is remembered",
                 what, loaded);
@@ -201,10 +194,10 @@ public final class PortalRoomMemory {
      * Capture the room box at {@code roomOrigin} as it stands. Null when the capture fails — the caller
      * then falls back to the template, which is what happened before this existed.
      */
-    public static CompoundTag capture(ServerLevel level, BlockPos roomOrigin, Vec3i size) {
+    public static CarriageBlockSnapshot.Captured capture(ServerLevel level, BlockPos roomOrigin, Vec3i size) {
         try {
             return CarriageBlockSnapshot.captureLevel(level, roomOrigin, size, level.registryAccess(),
-                DungeonTrainConfig.getSharedCarriageMaxEntities()).tag();
+                DungeonTrainConfig.getSharedCarriageMaxEntities());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Could not capture portal room at {} ({}) — it will be stamped from "
                 + "its template next time: {}", roomOrigin, size, t.toString());
@@ -235,15 +228,15 @@ public final class PortalRoomMemory {
 
     /**
      * Remember the room box at {@code roomOrigin} as copy {@code tile} of pair {@code pairKey}'s room,
-     * then trim the copies. Returns the entities that were saved with it, to be read and not changed, or
+     * then trim the copies. Returns the ids of the entities that were saved with it, or
      * null when it could not be read — the copy then comes back from its template.
      *
      * <p>The read is the only part on the server thread, and it is taken whole within this call, so
      * nothing can change partway through it. Building the snapshot, compressing it and saving it all
      * happen on {@link PortalRoomMemoryWriter}'s thread.</p>
      */
-    public static ListTag rememberTile(ServerLevel level, int pairKey, PortalRoomTiling.Tile tile,
-                                       String roomName, BlockPos roomOrigin, Vec3i size) {
+    public static Set<UUID> rememberTile(ServerLevel level, int pairKey, PortalRoomTiling.Tile tile,
+                                         String roomName, BlockPos roomOrigin, Vec3i size) {
         CarriageBlockSnapshot.LevelReading reading;
         try {
             reading = CarriageBlockSnapshot.readLevel(level, roomOrigin, size, level.registryAccess(),
@@ -257,7 +250,7 @@ public final class PortalRoomMemory {
         PortalRoomMemoryWriter.write(tileFileFor(level, pairKey, tile),
             () -> new Entry(roomName, reading.toTag(), difficulty), MAX_REMEMBERED_TILES,
             describeTile(pairKey, tile));
-        return reading.ents();
+        return reading.entities().saved();
     }
 
     /** Wait for every queued save to land. For the server stopping only: during play it is a hitch. */

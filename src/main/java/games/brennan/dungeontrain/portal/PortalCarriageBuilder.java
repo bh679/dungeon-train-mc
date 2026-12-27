@@ -2775,21 +2775,21 @@ public final class PortalCarriageBuilder {
             origin.getX() + size.getX(), origin.getY() + size.getY(), origin.getZ() + size.getZ());
         for (Entity entity : level.getEntities((Entity) null, box,
                 e -> !(e instanceof Player) && !TrainMembership.isOnTrain(e)
-                    && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(e)
+                    && !PortalRoomMobs.goesWithPlayer(e)
                     && !nextDoor.test(e))) {
             entity.discard();
         }
     }
 
     /**
-     * The boats and minecarts that belong to a copy already standing beside the one being laid: they
+     * What belongs to a copy already standing beside the one being laid, mobs and boats alike: they
      * overlap its box from across the seam, but what they stand in is the neighbour, which will
      * not be laid again to put them back.
      *
      * @param standingCopy the tiler's test for a cell of a copy that stands ({@code keepFluid})
      */
     private static Predicate<Entity> nextDoor(Predicate<BlockPos> standingCopy) {
-        return entity -> TemplateDecor.isVehicle(entity, TemplateDecor.Rule.ROOM)
+        return entity -> TemplateDecor.carried(entity, TemplateDecor.Rule.ROOM)
             && standingCopy.test(entity.blockPosition());
     }
 
