@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.net.relay;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.loot.VaultFindFateQueue;
+import games.brennan.dungeontrain.loot.VaultFindReportQueue;
 import org.slf4j.Logger;
 
 import java.net.URI;
@@ -19,7 +19,7 @@ import java.util.function.IntConsumer;
 /**
  * The relay's two record books, read for the Archive Bot's world firsts boards
  * ({@code GET /advancements/firsts}, {@code GET /vault-finds/firsts}), and the report that a player
- * was seen carrying a number 1 vault find ({@code POST /vault-finds/holder}) or destroyed it ({@code POST /vault-finds/fate}). All off-thread; a failure
+ * was seen carrying a number 1 vault find ({@code POST /vault-finds/holder}) or that something happened to one ({@code POST /vault-finds/event}). All off-thread; a failure
  * or an older relay's 404 is dropped, so a board simply stays as it was.
  */
 public final class WorldFirstsClient {
@@ -48,6 +48,11 @@ public final class WorldFirstsClient {
     /** As {@link #advancementFirsts}, for every find of one item ({@code GET /vault-finds/item}). */
     public static void itemFinds(String itemId, Consumer<String> done) {
         get("/vault-finds/item?itemId=" + java.net.URLEncoder.encode(itemId, StandardCharsets.UTF_8), done);
+    }
+
+    /** As {@link #advancementFirsts}, for what happened to the number 1 of one item ({@code GET /vault-finds/history}). */
+    public static void itemHistory(String itemId, Consumer<String> done) {
+        get("/vault-finds/history?itemId=" + java.net.URLEncoder.encode(itemId, StandardCharsets.UTF_8), done);
     }
 
     private static void get(String path, Consumer<String> done) {
@@ -99,40 +104,41 @@ public final class WorldFirstsClient {
     }
 
     /**
-     * The number 1 of {@code loss}'s item is gone ({@code POST /vault-finds/fate}). {@code done} gets the
+     * Something happened to the number 1 of {@code report}'s item ({@code POST /vault-finds/event}). {@code done} gets the
      * HTTP status on the HTTP thread, or 0 when there was no answer.
      */
-    public static void reportFate(VaultFindFateQueue.Loss loss, long now, IntConsumer done) {
+    public static void reportEvent(VaultFindReportQueue.Report report, long now, IntConsumer done) {
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/vault-finds/fate"))
+            HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/vault-finds/event"))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(fateBody(loss, now).toString(), StandardCharsets.UTF_8))
+                    .POST(HttpRequest.BodyPublishers.ofString(eventBody(report, now).toString(), StandardCharsets.UTF_8))
                     .build();
             HTTP.sendAsync(req, HttpResponse.BodyHandlers.discarding())
                     .whenComplete((resp, err) -> {
                         int status = err != null ? 0 : resp.statusCode();
                         if (status / 100 != 2) {
-                            LOGGER.debug("[DungeonTrain] vault-find fate failed: {}", err != null ? err.toString() : "HTTP " + status);
+                            LOGGER.debug("[DungeonTrain] vault-find event failed: {}", err != null ? err.toString() : "HTTP " + status);
                         }
                         done.accept(status);
                     });
         } catch (Throwable t) {
-            LOGGER.debug("[DungeonTrain] vault-find fate request failed to start: {}", t.toString());
+            LOGGER.debug("[DungeonTrain] vault-find event request failed to start: {}", t.toString());
             done.accept(0);
         }
     }
 
-    static JsonObject fateBody(VaultFindFateQueue.Loss loss, long now) {
+    static JsonObject eventBody(VaultFindReportQueue.Report report, long now) {
         JsonObject body = new JsonObject();
-        body.addProperty("itemId", loss.itemId());
+        body.addProperty("itemId", report.itemId());
         body.addProperty("serial", 1);
-        body.addProperty("fate", loss.fate().wire());
-        body.addProperty("agoMs", Math.max(0L, now - loss.at()));
-        if (loss.claim() != null) body.addProperty("claimId", loss.claim().toString());
-        if (loss.who() != null) {
-            body.addProperty("uuid", loss.who().toString());
-            body.addProperty("name", loss.name());
+        body.addProperty("eventId", report.id().toString());
+        body.addProperty("kind", report.kind().wire());
+        body.addProperty("agoMs", Math.max(0L, now - report.at()));
+        if (report.claim() != null) body.addProperty("claimId", report.claim().toString());
+        if (report.who() != null) {
+            body.addProperty("uuid", report.who().toString());
+            body.addProperty("name", report.name());
         }
         return body;
     }

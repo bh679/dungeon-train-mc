@@ -5,7 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import games.brennan.dungeontrain.loot.VaultFindFate;
+import games.brennan.dungeontrain.loot.VaultFindEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,6 +33,8 @@ public final class WorldFirsts {
     public static final String ITEMS = "firsts_items";
     /** Prefix of the board listing every find of one item; the rest is that item's name key. */
     public static final String ITEM_PREFIX = "firsts_item:";
+    /** Prefix of the board telling what happened to the number 1 of one item; the rest is as for {@link #ITEM_PREFIX}. */
+    public static final String HISTORY_PREFIX = "firsts_history:";
 
     private static final String K = "gui.dungeontrain.archive.firsts.";
 
@@ -45,30 +47,43 @@ public final class WorldFirsts {
     public record Adv(String id, String title, boolean hidden) {}
 
     /**
-     * A number 1 vault find: who pulled it, and the last player seen carrying it. Once destroyed,
-     * {@code fate} is how ({@link VaultFindFate#code}, else {@link VaultFindFate#NONE}) and {@code fateBy} by whom.
+     * A number 1 vault find: who pulled it, and who has it. {@code place} is where it is; not with a player,
+     * {@code heldBy} is whose echo has it, who sold it, who left it drifting, or who ended it.
      */
-    public record ItemFirst(String itemId, String foundUuid, String foundBy, String heldUuid, String heldBy,
-                            int fate, String fateBy) {
+    public record ItemFirst(String itemId, String foundUuid, String foundBy, String heldUuid, String heldBy, ItemPlace place) {
 
         public ItemFirst(String itemId, String foundUuid, String foundBy, String heldUuid, String heldBy) {
-            this(itemId, foundUuid, foundBy, heldUuid, heldBy, VaultFindFate.NONE, "");
-        }
-
-        boolean gone() {
-            return fate != VaultFindFate.NONE;
+            this(itemId, foundUuid, foundBy, heldUuid, heldBy, ItemPlace.PLAYER);
         }
     }
+
+    /** One line of an item's history: what happened ({@link VaultFindEvent}), to or by whom, and when. */
+    public record ItemStep(VaultFindEvent kind, String uuid, String name, long ts) {}
 
     /** One numbered find of an item: who pulled it, from which kind of vault, and when. */
     public record ItemFind(int serial, String uuid, String name, String vault, long ts) {}
 
     public static boolean isFirstsBoard(String boardId) {
-        return PLAYERS.equals(boardId) || ADVANCEMENTS.equals(boardId) || ITEMS.equals(boardId) || isItemBoard(boardId);
+        return PLAYERS.equals(boardId) || ADVANCEMENTS.equals(boardId) || ITEMS.equals(boardId)
+            || isItemBoard(boardId) || isHistoryBoard(boardId);
     }
 
     public static boolean isItemBoard(String boardId) {
-        return boardId != null && boardId.startsWith(ITEM_PREFIX) && boardId.length() > ITEM_PREFIX.length();
+        return !after(ITEM_PREFIX, boardId).isEmpty();
+    }
+
+    public static boolean isHistoryBoard(String boardId) {
+        return !after(HISTORY_PREFIX, boardId).isEmpty();
+    }
+
+    /** The item name key {@code boardId} carries after {@code prefix}, or "" when it is no such board. */
+    private static String after(String prefix, String boardId) {
+        return boardId != null && boardId.startsWith(prefix) ? boardId.substring(prefix.length()) : "";
+    }
+
+    /** The name key of the one item {@code boardId} is about, or "" for any other board. */
+    public static String itemKey(String boardId) {
+        return after(ITEM_PREFIX, boardId) + after(HISTORY_PREFIX, boardId);
     }
 
     /** {@code a1b2...}: dashes stripped, lower-cased, as the relay stores some uuids dashed and some not. */
@@ -93,7 +108,7 @@ public final class WorldFirsts {
         });
     }
 
-    /** {@code {ok:true, firsts:[{itemId, foundUuid, foundBy, heldUuid, heldBy}]}}; empty when the answer is not that. */
+    /** {@code {ok:true, firsts:[{itemId, foundUuid, foundBy, heldUuid, heldBy, state?}]}}; empty when the answer is not that. */
     public static Optional<List<ItemFirst>> parseItems(String body) {
         return rows(body, "firsts").map(arr -> {
             List<ItemFirst> out = new ArrayList<>(arr.size());
@@ -104,7 +119,7 @@ public final class WorldFirsts {
                 if (id.isEmpty()) continue;
                 out.add(new ItemFirst(id, normUuid(text(o, "foundUuid")), text(o, "foundBy"),
                     normUuid(text(o, "heldUuid")), text(o, "heldBy"),
-                    VaultFindFate.codeOf(text(o, "fate")), text(o, "fateBy")));
+                    ItemPlace.of(text(o, "state"))));
             }
             return List.copyOf(out);
         });
@@ -122,6 +137,20 @@ public final class WorldFirsts {
                 out.add(new ItemFind(serial, normUuid(text(o, "uuid")), text(o, "name"), text(o, "vault"), number(o, "ts")));
             }
             out.sort(Comparator.comparingInt(ItemFind::serial));
+            return List.copyOf(out);
+        });
+    }
+
+    /** {@code {ok:true, history:[{kind, uuid, name, ts}]}}, newest first; empty when the answer is not that. */
+    public static Optional<List<ItemStep>> parseHistory(String body) {
+        return rows(body, "history").map(arr -> {
+            List<ItemStep> out = new ArrayList<>(arr.size());
+            for (JsonElement e : arr) {
+                if (!e.isJsonObject()) continue;
+                JsonObject o = e.getAsJsonObject();
+                if (text(o, "kind").isEmpty()) continue;
+                out.add(new ItemStep(VaultFindEvent.of(text(o, "kind")), normUuid(text(o, "uuid")), text(o, "name"), number(o, "ts")));
+            }
             return List.copyOf(out);
         });
     }
@@ -231,8 +260,8 @@ public final class WorldFirsts {
     /**
      * Every rare item: the found ones oldest first, then one nameless row for each of {@code rare} nobody
      * has found, which the screen draws as "????" (its name never leaves the server). A found row's name
-     * is the item ({@code label} of its id), its score the finder, its extra the holder, or
-     * who destroyed it when its place carries a {@link VaultFindFate} code. {@code yourRank}
+     * is the item ({@code label} of its id), its score the finder, its place an {@link ItemPlace}
+     * code, its extra the player there, "" where the screen names nobody. {@code yourRank}
      * is how many the reader holds, {@code count} how many are found, {@code total} how many there are.
      */
     public static ArchiveState.Board items(List<ItemFirst> items, List<String> rare, Function<String, String> label,
@@ -242,10 +271,10 @@ public final class WorldFirsts {
         int yours = 0;
         for (ItemFirst i : items) {
             if (!found.add(i.itemId())) continue;
-            boolean you = !i.gone() && !viewer.isEmpty() && i.heldUuid().equals(viewer);
+            boolean you = i.place() == ItemPlace.PLAYER && !viewer.isEmpty() && i.heldUuid().equals(viewer);
             if (you) yours++;
-            rows.add(new ArchiveState.Row(i.fate(), label.apply(i.itemId()), i.foundBy(), you,
-                i.gone() ? i.fateBy() : i.heldBy()));
+            rows.add(new ArchiveState.Row(i.place().code(), label.apply(i.itemId()), i.foundBy(), you,
+                i.place().named() ? i.heldBy() : ""));
         }
         int known = rows.size();
         for (String id : rare) {
@@ -267,6 +296,18 @@ public final class WorldFirsts {
             rows.add(new ArchiveState.Row(f.serial(), f.name(), f.vault(), you, Long.toString(f.ts())));
         }
         return new ArchiveState.Board(boardId, labelKey, K + "item_list", cut(rows, limit), yours, "", finds.size(), finds.size());
+    }
+
+    /**
+     * What happened to the number 1 of one item, newest first: a row's name is the player, its score the
+     * {@link VaultFindEvent}, its extra the time in epoch milliseconds. {@code labelKey} is the item's name.
+     */
+    public static ArchiveState.Board itemHistory(String boardId, String labelKey, List<ItemStep> steps, String viewer, int limit) {
+        List<ArchiveState.Row> rows = new ArrayList<>(steps.size());
+        for (ItemStep s : steps) {
+            rows.add(new ArchiveState.Row(0, s.name(), s.kind().wire(), !viewer.isEmpty() && s.uuid().equals(viewer), Long.toString(s.ts())));
+        }
+        return new ArchiveState.Board(boardId, labelKey, K + "number_one", cut(rows, limit), 0, "", steps.size(), steps.size());
     }
 
     private static List<ArchiveState.Row> cut(List<ArchiveState.Row> rows, int limit) {
