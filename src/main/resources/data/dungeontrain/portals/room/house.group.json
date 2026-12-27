@@ -326,6 +326,11 @@
     {
       "id": "cozyroom",
       "weight": 4
+    },
+    {
+      "id": "arenayippe",
+      "weight": 3,
+      "minLevel": 150
     }
   ]
 }

@@ -24,6 +24,14 @@
       "name": "itsfishyduh"
     }
   },
+  "arenayippe": {
+    "weight": 1,
+    "mode": "void/exact/off/off/off/none/open",
+    "builder": {
+      "uuid": "e79d74abff784cf8b96fa36e343dfcef",
+      "name": "AntonioMacarely"
+    }
+  },
   "author_fancy": {
     "weight": 1,
     "mode": "bedrock/exact/off/off/mix:20:20:0:0:1:12/day"
