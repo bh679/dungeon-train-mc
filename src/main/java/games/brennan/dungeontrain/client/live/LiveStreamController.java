@@ -170,6 +170,8 @@ public final class LiveStreamController {
     private final LivePostMortem postMortem = new LivePostMortem();
     /** The death's offer to viewers, held until their TVs have shown it; null when none is waiting. */
     @Nullable private LiveDeathHandover handover;
+    /** Tells the relay of the death once its message is here. */
+    private final LiveDeathMark deathMark = new LiveDeathMark(LiveDeathAnnounce::takeStreamerDeath, LiveFeedClient::markDied);
     /** Render thread: inside {@link #onLoggingOut}, so any ended pop-up waits for the title screen. */
     private boolean leaving;
 
@@ -295,8 +297,9 @@ public final class LiveStreamController {
         LOGGER.info("[DungeonTrain] live: streamer died; streaming on through the death screens");
         postMortem.begin();
         LiveLifeEvents.died();
-        // A Live Eye put on from now wins the channel; the viewers' offer waits for the handover.
-        LiveFeedClient.markDied(c.token());
+        // A Live Eye put on from now wins the channel; the viewers' offer, and the Live chat's word of the death, wait
+        // for the handover.
+        deathMark.begin(c.token());
         LiveEncoder enc = encoder;
         double deathS = tsOffsetSeconds + (enc == null ? 0 : enc.framesWritten() / (double) Math.max(1, LiveFeedClientConfig.captureFps()));
         int segmentS = segmentSecondsOf(c);
@@ -311,6 +314,7 @@ public final class LiveStreamController {
 
     /** Post-mortem tick: offer the stream to viewers once they have seen the death. */
     private void tickHandover() {
+        deathMark.tick();
         LiveDeathHandover h = handover;
         Claim c = claim;
         if (h == null || c == null) return;
@@ -1064,6 +1068,7 @@ public final class LiveStreamController {
         if (wasLive) LiveLifeEvents.stintEnded(ended == null ? null : ended.relayReason);
         if (watchingWithEye()) LiveTakeoverFlow.abandon();
         postMortem.clear();
+        deathMark.flush();
         // A pending offer goes with the stream: the relay stop (reason "died", or "removed" when the Live Eye
         // came off) opens it after the final upload.
         handover = null;

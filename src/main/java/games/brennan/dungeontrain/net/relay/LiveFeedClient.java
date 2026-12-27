@@ -397,11 +397,16 @@ public final class LiveFeedClient {
     public record RestartNotice(long resumeBy, int countdown, boolean local, boolean resumed) {}
 
     /**
-     * A TV watcher died while in the room ({@code POST /live/chat/died}): {@code name} who, {@code message}
+     * Someone in the room died: a TV watcher ({@code POST /live/chat/died}), or with {@code streamer} the one on air
+     * ({@code POST /live/died/mark}). {@code name} who, {@code message}
      * vanilla's death message as component JSON (null when the relay kept text only), for each reader to
      * render in their own language. The line's {@code content} is the English fallback.
      */
-    public record Death(String name, @Nullable String message) {}
+    public record Death(String name, @Nullable String message, boolean streamer) {
+        public Death(String name, @Nullable String message) {
+            this(name, message, false);
+        }
+    }
 
     /** Longest death-message JSON kept; the relay caps at the same size. */
     public static final int MAX_DEATH_MESSAGE = 2048;
@@ -417,7 +422,7 @@ public final class LiveFeedClient {
             String json = o.get("message").toString();
             if (json.length() <= MAX_DEATH_MESSAGE) message = json;
         }
-        return new Death(name, message);
+        return new Death(name, message, flag(o, "streamer"));
     }
 
     /**
@@ -1024,7 +1029,7 @@ public final class LiveFeedClient {
      */
     public static CompletableFuture<Result> chat(String base, long since, @Nullable String room, @Nullable String lang,
                                                  @Nullable String reads) {
-        String path = chatPath(since, room, lang, reads);
+        String path = withStreamerDeath(chatPath(since, room, lang, reads));
         HttpRequest req = HttpRequest.newBuilder(URI.create(base + path))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
         return send(RELAY, req, true);
@@ -1070,6 +1075,14 @@ public final class LiveFeedClient {
             if (!codes.isEmpty()) path.append("&reads=").append(codes);
         }
         return path.toString();
+    }
+
+    /**
+     * {@code streamerDeath=1}: this mod can word the streamer's own death. The relay sends an older one that line as
+     * plain English, or it would say they died watching the stream.
+     */
+    static String withStreamerDeath(String path) {
+        return path + (path.indexOf('?') < 0 ? "?" : "&") + "streamerDeath=1";
     }
 
     /** Adds {@code room} to a chat request body when one is named; with one stream up there is none. */
@@ -1481,10 +1494,24 @@ public final class LiveFeedClient {
      * Eye on takes the channel at once. The offer to viewers ({@link #died}) still waits for them to
      * have seen the death. An older relay answers 404, which changes nothing.
      */
-    public static CompletableFuture<Result> markDied(String token) {
-        JsonObject body = new JsonObject();
+    public static CompletableFuture<Result> markDied(String token, @Nullable StreamerDeath death) {
+        return post("/live/died/mark", markDiedBody(token, death));
+    }
+
+    /**
+     * How the streamer died, for the chat line the relay tells once viewers have seen it: {@code text} vanilla's death
+     * message in English, {@code message} the same as component JSON, {@code life} the one that ended, for the flowers'
+     * one-life board.
+     */
+    public record StreamerDeath(String text, @Nullable JsonObject message, @Nullable Life life) {}
+
+    static JsonObject markDiedBody(String token, @Nullable StreamerDeath death) {
+        JsonObject body = withLife(new JsonObject(), death == null ? null : death.life());
         body.addProperty("token", token);
-        return post("/live/died/mark", body);
+        if (death == null) return body;
+        body.addProperty("text", death.text());
+        if (death.message() != null) body.add("message", death.message());
+        return body;
     }
 
     /**

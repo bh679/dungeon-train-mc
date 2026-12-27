@@ -141,6 +141,11 @@ classes (`gradle/local-test-guard.gradle`; `-PlocalTests` runs them anyway). A l
 once, and none start while the Mac's load is over 36 (10 minutes at most). It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
 with `-PkeepOpen`. Details: `scripts/ci/README.md`.
 
+**Agent games draw 10 frames a second** once nobody has touched them for a minute (`client/AgentFrameCap`; a key,
+click or mouse move restores the normal rate). Performance and picture launches (`-PperfTest`, `-PshaderSweep`, `-PcinematicProbe`,
+`-PtradeValueIcons`… see `needsFrames` in `build.gradle`) and running streams or recordings are left alone. A
+launch that needs smooth frames untouched passes `-PagentFps=false`; `-PagentFps=<n>` sets another number.
+
 **Bot launch:** an unattended client never stops at the internet-consent or update card
 (`client/BotLaunch`). `./gradlew runClient -Pbot` skips both and grants nothing; `-Pbot=grant` also
 grants consent; it is on (no grant) by default from an agent shell, so pass `-Pbot=false` when

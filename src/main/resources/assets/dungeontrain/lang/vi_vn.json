@@ -910,6 +910,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[Tải zip]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Mở thư mục]",
   "chat.dungeontrain.live.viewer_died": "%s khi đang xem buổi phát trực tiếp",
+  "chat.dungeontrain.live.streamer_died": "%s khi đang phát trực tiếp",
   "book.dungeontrain.flower_tribute.cover": "Hoa dành cho %s",
   "book.dungeontrain.flower_tribute.count.other": "%s bông hoa đã được trồng.",
   "book.dungeontrain.flower_tribute.ending.0": "Đây không phải dấu vết của một cuộc đời lãng phí, mà của một cuộc đời có ý nghĩa.",

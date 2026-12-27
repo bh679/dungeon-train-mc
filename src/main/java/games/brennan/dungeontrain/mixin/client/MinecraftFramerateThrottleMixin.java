@@ -1,9 +1,16 @@
 package games.brennan.dungeontrain.mixin.client;
 
 import com.mojang.blaze3d.platform.Window;
+import games.brennan.dungeontrain.client.AgentFrameCap;
+import games.brennan.dungeontrain.client.AgentFrameCapInput;
+import games.brennan.dungeontrain.client.CinematicCameraController;
+import games.brennan.dungeontrain.client.CinematicPreloadGate;
 import games.brennan.dungeontrain.client.FramerateThrottle;
 import games.brennan.dungeontrain.client.FramerateThrottleLog;
 import games.brennan.dungeontrain.client.VrCompat;
+import games.brennan.dungeontrain.client.live.LiveStreamController;
+import games.brennan.dungeontrain.client.live.deathrec.DeathRecorder;
+import games.brennan.dungeontrain.config.LiveFeedClientConfig;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,6 +31,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * be clobbered on restore. Overriding the getter instead means there is nothing to
  * restore, and it works on "Unlimited" (260) where the vanilla limiter is skipped
  * entirely.
+ *
+ * <p>Also applies {@link AgentFrameCap}: the lower cap for dev clients an agent session opened.
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftFramerateThrottleMixin {
@@ -65,8 +74,26 @@ public abstract class MinecraftFramerateThrottleMixin {
                 FramerateThrottle.shouldThrottle(paused, focused, enabled, vr),
                 getFps(), cap, vanillaLimit, paused, focused, vr);
 
+        // A dev client an agent opened draws far fewer frames while nobody is using it (AgentFrameCap).
+        int agentCap = AgentFrameCap.capFps();
+        if (agentCap > 0) {
+            Minecraft mc = (Minecraft) (Object) this;
+            AgentFrameCapInput.sampleCursor(mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+            boolean watched = AgentFrameCap.watched(focused, System.nanoTime(), AgentFrameCapInput.lastInputNs());
+            boolean needsFrames = vr || CinematicCameraController.isActive() || CinematicPreloadGate.isActive();
+            limit = AgentFrameCap.decide(agentCap, watched, needsFrames, dungeontrain$filmFps(), limit);
+        }
+
         if (limit != vanillaLimit) {
             cir.setReturnValue(limit);
         }
+    }
+
+    /** The frame rate a running stream or death recording is encoded at; 0 when neither runs. */
+    private static int dungeontrain$filmFps() {
+        int fps = 0;
+        if (LiveStreamController.get().streaming()) fps = LiveFeedClientConfig.captureFps();
+        if (DeathRecorder.recording()) fps = Math.max(fps, DeathRecorder.FPS);
+        return fps;
     }
 }

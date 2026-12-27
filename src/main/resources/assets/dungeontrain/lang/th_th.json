@@ -910,6 +910,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[ดาวน์โหลด zip]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[เปิดโฟลเดอร์]",
   "chat.dungeontrain.live.viewer_died": "%s ระหว่างดูสตรีม",
+  "chat.dungeontrain.live.streamer_died": "%s ระหว่างสตรีม",
   "book.dungeontrain.flower_tribute.cover": "ดอกไม้แด่ %s",
   "book.dungeontrain.flower_tribute.count.other": "มีดอกไม้ปลูกไว้ %s ดอก",
   "book.dungeontrain.flower_tribute.ending.0": "นี่ไม่ใช่ร่องรอยของชีวิตที่สูญเปล่า แต่เป็นของชีวิตที่มีความหมาย",

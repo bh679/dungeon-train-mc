@@ -910,6 +910,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[Unduh zip]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Buka folder]",
   "chat.dungeontrain.live.viewer_died": "%s saat menonton siaran",
+  "chat.dungeontrain.live.streamer_died": "%s saat melakukan siaran",
   "book.dungeontrain.flower_tribute.cover": "Bunga untuk %s",
   "book.dungeontrain.flower_tribute.count.other": "%s bunga telah ditanam.",
   "book.dungeontrain.flower_tribute.ending.0": "Ini bukan jejak hidup yang sia-sia, melainkan hidup yang berarti.",
