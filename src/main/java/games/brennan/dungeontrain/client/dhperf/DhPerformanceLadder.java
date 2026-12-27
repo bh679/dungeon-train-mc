@@ -22,7 +22,10 @@ package games.brennan.dungeontrain.client.dhperf;
  * swinging between two levels, each swing costing a rebuild of Distant Horizons' distant terrain.
  * A climb is a trial ({@link State#trial()}): the next window must be comfortable too, or the machine
  * goes back down and the tried level counts as failed. So a machine only keeps a raise it runs at the
- * high bar, and never settles on a higher level at a middling frame rate.
+ * high bar, and never settles on a higher level at a middling frame rate. Both the climb and its trial
+ * are judged only on windows spent wholly on the train ({@link Sample#onTrain()}): a dimensional
+ * carriage or the ground beside the track draws a different scene, and says nothing about what the
+ * train ride can afford. Lowering is not held back by where the player stands.
  * Building and drawing are only ever switched off by a measurement, so they stay off until the player
  * picks Auto again, which starts fresh.</p>
  *
@@ -117,8 +120,20 @@ public final class DhPerformanceLadder {
      * @param avgTickMs      the server's average tick, or a negative number when this client does not
      *                       run the server (a multiplayer guest)
      * @param slowTickWindows how many windows in a row, this one included, had a slow tick
+     * @param onTrain        whether the player spent the whole window on the train itself, not in a
+     *                       dimensional carriage and not off the train
      */
-    public record Sample(double medianFps, double fpsCap, double avgTickMs, int slowTickWindows) {}
+    public record Sample(double medianFps, double fpsCap, double avgTickMs, int slowTickWindows, boolean onTrain) {
+
+        /** A window spent on the train. */
+        public Sample(double medianFps, double fpsCap, double avgTickMs, int slowTickWindows) {
+            this(medianFps, fpsCap, avgTickMs, slowTickWindows, true);
+        }
+
+        public Sample withOnTrain(boolean value) {
+            return new Sample(medianFps, fpsCap, avgTickMs, slowTickWindows, value);
+        }
+    }
 
     public static boolean lowFps(Sample s) {
         return s.medianFps() > 0 && s.medianFps() < lowFpsBar(s.fpsCap());
@@ -163,6 +178,8 @@ public final class DhPerformanceLadder {
             }
             return now.building() ? new State(now.quality(), false, now.drawing(), now.failedQuality()) : now;
         }
+        // Raising, and judging a raise, wait for a window on the train; a trial stays open meanwhile.
+        if (!sample.onTrain()) return now;
         boolean comfortable = highFps(sample) && !slowTick(sample.avgTickMs());
         if (now.trial() && !comfortable) {
             // The raise did not hold the high bar: back down, and never try that level again.

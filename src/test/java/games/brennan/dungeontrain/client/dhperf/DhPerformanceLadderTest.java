@@ -85,6 +85,24 @@ class DhPerformanceLadderTest {
     }
 
     @Test
+    void raisingWaitsForAWindowOnTheTrain() {
+        Sample offTrain = fps(90).withOnTrain(false);
+        assertEquals(State.WEAK_START, DhPerformanceLadder.next(State.WEAK_START, offTrain), "no climb off the train");
+
+        State trial = DhPerformanceLadder.next(State.WEAK_START, fps(90));
+        assertEquals(trial, DhPerformanceLadder.next(trial, fps(45).withOnTrain(false)),
+            "a trial is not judged in a dimensional carriage or off the train");
+        assertEquals(trial, DhPerformanceLadder.next(trial, offTrain), "nor kept there");
+        assertEquals(new State(2, true, true, 1), DhPerformanceLadder.next(trial, fps(45)), "back on the train it is judged");
+    }
+
+    @Test
+    void loweringDoesNotWaitForTheTrain() {
+        assertEquals(1, DhPerformanceLadder.next(State.UNTOUCHED, fps(20).withOnTrain(false)).step());
+        assertEquals(2, DhPerformanceLadder.next(State.UNTOUCHED, tick(90, 60, 2).withOnTrain(false)).step());
+    }
+
+    @Test
     void aSettledMachineIsNotLoweredByAMiddlingFrameRate() {
         State kept = new State(0, true, true, -1);
         assertEquals(kept, DhPerformanceLadder.next(kept, fps(45)), "only a trial needs the high bar");

@@ -7,7 +7,9 @@ import games.brennan.dungeontrain.chat.ChatClick;
 import games.brennan.dungeontrain.client.ChatClickActions;
 import games.brennan.dungeontrain.client.CinematicCameraController;
 import games.brennan.dungeontrain.client.CinematicPreloadGate;
+import games.brennan.dungeontrain.client.ClientPortalRoomDepth;
 import games.brennan.dungeontrain.client.DistantHorizonsSuppression;
+import games.brennan.dungeontrain.client.VersionHudOverlay;
 import games.brennan.dungeontrain.client.GraphicsCapabilities;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.util.MachineSpecs;
@@ -80,6 +82,8 @@ public final class DhPerformanceController {
     private static boolean broken;
     private static DhPerformanceMode appliedMode;
     private static DhPerformanceLadder.State state = DhPerformanceLadder.State.UNTOUCHED;
+    /** A sampled frame of the current window was off the train or inside a dimensional carriage. */
+    private static boolean leftTrainThisWindow;
     private static String why = "";
     private static int ticksSinceCustomCheck;
     /** The chat line is owed and waits for the player to be looking at the world. */
@@ -122,6 +126,7 @@ public final class DhPerformanceController {
         appliedMode = null;
         lastFrameNs = 0;
         sampler.reset();
+        leftTrainThisWindow = false;
         guarded(DhQualityOverrides::clear);
         state = DhPerformanceLadder.State.UNTOUCHED;
     }
@@ -159,15 +164,18 @@ public final class DhPerformanceController {
         }
         if (!sampler.ready()) return;
 
-        DhPerformanceLadder.Sample sample = sampler.drain(fpsCap(mc));
+        DhPerformanceLadder.Sample sample = sampler.drain(fpsCap(mc)).withOnTrain(!leftTrainThisWindow);
+        leftTrainThisWindow = false;
         Double forcedFps = DungeonTrain.isDevBuild() ? forced(FORCE_FPS_PROPERTY) : null;
         if (forcedFps != null) {
-            sample = new DhPerformanceLadder.Sample(forcedFps, sample.fpsCap(), sample.avgTickMs(), sample.slowTickWindows());
+            sample = new DhPerformanceLadder.Sample(forcedFps, sample.fpsCap(), sample.avgTickMs(),
+                sample.slowTickWindows(), sample.onTrain());
         }
         DhPerformanceLadder.State next = DhPerformanceLadder.next(state, sample);
-        LOGGER.info("[DungeonTrain] Distant Horizons performance window: {} fps median (cap {}), tick {} ms, step {} -> {}",
+        LOGGER.info("[DungeonTrain] Distant Horizons performance window: {} fps median (cap {}), tick {} ms, {}, step {} -> {}",
             oneDecimal(sample.medianFps()), sample.fpsCap() > 0 ? oneDecimal(sample.fpsCap()) : "none",
-            sample.avgTickMs() < 0 ? "n/a" : oneDecimal(sample.avgTickMs()), state.step(), next.step());
+            sample.avgTickMs() < 0 ? "n/a" : oneDecimal(sample.avgTickMs()),
+            sample.onTrain() ? "on the train" : "not all on the train", state.step(), next.step());
         if (next.equals(state)) return;
         boolean wasLowered = state.lowered();
         move(next, DhPerformanceLadder.lowFps(sample) ? "low frame rate"
@@ -184,6 +192,7 @@ public final class DhPerformanceController {
         appliedMode = mode;
         ticksSinceCustomCheck = 0;
         sampler.reset();
+        leftTrainThisWindow = false;
         sampleFromNs = System.nanoTime() + WARM_UP_NS;
         switch (mode) {
             case ON -> move(DhPerformanceLadder.State.UNTOUCHED, "left alone");
@@ -224,6 +233,7 @@ public final class DhPerformanceController {
         state = next;
         why = reason;
         sampler.restart();
+        leftTrainThisWindow = false;
         sampleFromNs = Math.max(sampleFromNs, System.nanoTime() + SETTLE_NS);
         DhPerformanceStatus.set(DhPerformanceStatus.format(appliedMode, state, why));
         if (!before.equals(next) || appliedMode != DhPerformanceMode.ON) {
@@ -275,6 +285,13 @@ public final class DhPerformanceController {
         lastFrameNs = now;
         if (last == 0 || now < sampleFromNs || !realPlay(mc)) return;
         sampler.frame(now - last);
+        if (!onTheTrain(mc)) leftTrainThisWindow = true;
+    }
+
+    /** On the train itself: riding it, and not inside a dimensional carriage. */
+    private static boolean onTheTrain(Minecraft mc) {
+        if (mc.player == null || !VersionHudOverlay.ridingTrain()) return false;
+        return !ClientPortalRoomDepth.isInsideStructure(mc.player.getX(), mc.player.getY(), mc.player.getZ());
     }
 
     /** Whether this frame says something about what Distant Horizons costs. */
