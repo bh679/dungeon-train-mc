@@ -17,6 +17,8 @@ import games.brennan.dungeontrain.track.variant.TrackVariantWeights;
 import games.brennan.dungeontrain.train.CarriagePartKind;
 import games.brennan.dungeontrain.train.CarriageWeights;
 import games.brennan.dungeontrain.train.WholeKind;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -508,6 +510,64 @@ public final class TemplateSidecars {
             }
         }
         invalidateCaches(kind, subKind, id);
+    }
+
+    /**
+     * The two sidecars a version swap replaces, as the text to write. A null text leaves that file alone.
+     *
+     * @param droppedVariants how many variant cells were left out because they did not match the blocks
+     */
+    public record Authored(String variants, String containers, int droppedVariants) {}
+
+    /**
+     * What {@code doc} says template {@code id}'s variants and chest contents are, fitted to {@code cells}.
+     *
+     * <p>A role {@code doc} does not carry is one the build has none of, so it becomes an empty file. A blank
+     * document says nothing either way (a build from before sidecars travelled): the containers here are
+     * left alone, and the variants here are fitted to the new blocks.</p>
+     *
+     * @param cells the blocks being written, or null when they are the ones {@code doc} was authored on
+     * @throws IOException when the document or the variants cannot be read
+     */
+    public static Authored authoredFor(BuilderPhotoPaths.Kind kind, String subKind, String id, String doc,
+                                       Map<BlockPos, BlockState> cells) throws IOException {
+        boolean silent = doc == null || doc.isBlank();
+        if (!silent) rootOf(doc);
+        String variants = silent ? localText(kind, subKind, id, ROLE_VARIANTS)
+            : fileTextOf(doc, ROLE_VARIANTS).orElse(VariantCellFit.EMPTY_DOCUMENT);
+        String containers = silent ? null : containersTextOf(doc)
+            .orElseGet(() -> ContainerContentsStore.detached(id).asJsonText());
+        if (variants == null || cells == null) return new Authored(silent ? null : variants, containers, 0);
+        try {
+            VariantCellFit.Fitted fitted = VariantCellFit.fit(variants, cells);
+            return new Authored(fitted.text(), containers, fitted.dropped());
+        } catch (RuntimeException e) {
+            throw new IOException("variants would not read: " + e, e);
+        }
+    }
+
+    /** Write {@code authored} beside template {@code id}. Unlike {@link #apply}, a failed write is thrown. */
+    public static void writeAuthored(BuilderPhotoPaths.Kind kind, String subKind, String id, Authored authored)
+            throws IOException {
+        for (Sidecar sidecar : filesFor(kind, subKind, id)) {
+            String text = switch (sidecar.role()) {
+                case ROLE_VARIANTS -> authored.variants();
+                case ROLE_CONTAINERS -> authored.containers();
+                default -> null;
+            };
+            if (text == null) continue;
+            Path file = UserContentPaths.activeSubDir(sidecar.subdir()).resolve(sidecar.basename());
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, text, StandardCharsets.UTF_8);
+        }
+        invalidateCaches(kind, subKind, id);
+        ProvenanceCache.invalidateAll();
+    }
+
+    /** One of {@code id}'s sidecars saved on this install, or null for none. */
+    private static String localText(BuilderPhotoPaths.Kind kind, String subKind, String id, String role) {
+        List<Sidecar> wanted = filesFor(kind, subKind, id).stream().filter(s -> s.role().equals(role)).toList();
+        return read(wanted, id).get(role);
     }
 
     /**

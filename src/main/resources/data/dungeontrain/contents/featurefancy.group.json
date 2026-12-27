@@ -4,7 +4,7 @@
   "variants": [
     {
       "id": "prison_broken",
-      "weight": 1,
+      "weight": 5,
       "stages": [
         "stone",
         "spruce",
@@ -17,18 +17,22 @@
     },
     {
       "id": "reading_room_dark_oak",
-      "weight": 1
+      "weight": 5
     },
     {
       "id": "reading_room_dark_oak_treasure",
-      "weight": 1
+      "weight": 5
     },
     {
       "id": "reading_room_desk",
-      "weight": 1
+      "weight": 5
     },
     {
       "id": "reading_room_destroyed",
+      "weight": 5
+    },
+    {
+      "id": "poker",
       "weight": 1
     }
   ]

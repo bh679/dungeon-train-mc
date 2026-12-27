@@ -4883,6 +4883,15 @@
       ]
     }
   },
+  "gui.dungeontrain.builder.profile.reload.title": {
+    "1": {
+      "label": "the build whose copy on this install would be replaced",
+      "examples": [
+        "Brick Carriage",
+        "Long Hall"
+      ]
+    }
+  },
   "gui.dungeontrain.builder.profile.unsaved.title": {
     "1": {
       "label": "the build on this install that has unsaved editor edits",
@@ -5752,6 +5761,24 @@
       "examples": [
         "armor",
         "books"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_screen.creator.reload_version": {
+    "1": {
+      "label": "which recorded version of the build the button loads, counting from the oldest",
+      "examples": [
+        "1",
+        "29"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_screen.creator.reloaded_version": {
+    "1": {
+      "label": "which recorded version of the build is now in the editor, counting from the oldest",
+      "examples": [
+        "1",
+        "29"
       ]
     }
   },

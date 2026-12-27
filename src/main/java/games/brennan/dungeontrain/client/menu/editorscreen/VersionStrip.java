@@ -75,6 +75,12 @@ public final class VersionStrip {
         return seqs.length;
     }
 
+    /** The number the strip shows for {@code seq}, counting from 1 at the oldest; 0 for the current build. */
+    static int numberOf(int[] seqs, int seq) {
+        int at = seqs == null || seq == 0 ? -1 : indexOf(seqs, seq);
+        return at < 0 || at == seqs.length ? 0 : at + 1;
+    }
+
     /** The seq one step older than {@code seq}, or {@code seq} when there is none. */
     public static int older(int[] seqs, int seq) {
         int at = indexOf(seqs, seq);

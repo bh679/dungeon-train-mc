@@ -255,6 +255,24 @@
       "conditions": {
         "subject": "entity:deeperdarker:sculk_snapper"
       }
+    },
+    "minecraft:dolphin": {
+      "trigger": "dungeontrain:photo_subject",
+      "conditions": {
+        "subject": "entity:minecraft:dolphin"
+      }
+    },
+    "minecraft:nautilus": {
+      "trigger": "dungeontrain:photo_subject",
+      "conditions": {
+        "subject": "entity:minecraft:nautilus"
+      }
+    },
+    "minecraft:zombie_nautilus": {
+      "trigger": "dungeontrain:photo_subject",
+      "conditions": {
+        "subject": "entity:minecraft:zombie_nautilus"
+      }
     }
   },
   "requirements": [
@@ -377,6 +395,15 @@
     ],
     [
       "deeperdarker:sculk_snapper"
+    ],
+    [
+      "minecraft:dolphin"
+    ],
+    [
+      "minecraft:nautilus"
+    ],
+    [
+      "minecraft:zombie_nautilus"
     ]
   ]
 }
