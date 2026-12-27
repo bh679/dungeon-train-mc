@@ -1,0 +1,18 @@
+{
+  "id": "live-eye-pause-countdown",
+  "version": "0.2903.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "ui"
+  ],
+  "title": "See when your Live Eye goes on offer",
+  "summary": "While you're live, the pause menu now shows how long until your Live Eye is offered to your viewers. The time slowly builds back up while you play.",
+  "highlights": [],
+  "pr": 3833,
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
