@@ -5411,6 +5411,7 @@
   "chat.dungeontrain.workbench.cleared": "ตัวแก้ไข: ล้างบล็อกทั้งหมดในสิ่งก่อสร้างบนโต๊ะทำงาน '%s' แล้ว",
   "chat.dungeontrain.workbench.removed": "ตัวแก้ไข: ลบ '%s' ออกจากโต๊ะทำงานแล้ว",
   "chat.dungeontrain.workbench.saved": "ตัวแก้ไข: บันทึกสิ่งก่อสร้างบนโต๊ะทำงาน '%s' แล้ว",
+  "chat.dungeontrain.workbench.mobs_left_out": "ตัวแก้ไข: บันทึก '%1$s' แล้วโดยไม่มีม็อบ %2$s ตัว เพราะม็อบเหล่านั้นอัปโหลดไม่ได้",
   "chat.dungeontrain.workbench.not_standing": "'%s' ไม่ได้ตั้งอยู่บนโต๊ะทำงาน — เข้าสู่โต๊ะทำงานก่อน",
   "chat.dungeontrain.workbench.failed": "โต๊ะทำงาน: %s",
   "chat.dungeontrain.workbench.unknown": "ไม่มีสิ่งก่อสร้างบนโต๊ะทำงานชื่อ '%s'",

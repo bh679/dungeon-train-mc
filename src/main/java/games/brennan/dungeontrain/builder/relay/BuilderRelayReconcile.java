@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.builder.relay;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.builder.BuilderPhotoPaths;
+import games.brennan.dungeontrain.building.BuildingUpload;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.TemplateLootPrefabs;
 import games.brennan.dungeontrain.editor.TemplateSidecars;
@@ -297,13 +298,12 @@ public final class BuilderRelayReconcile {
      * kind but a building is uploaded from a world capture, which stores no air, while rooms and
      * tunnels keep air in their files. Buildings are uploaded from the file itself, interior air
      * included, and the relay recognises an unmodified one by that exact hash
-     * ({@code BundledFingerprints}), so theirs is left whole. Shared with the title-screen restore
+     * ({@link BuildingUpload}), so theirs is left whole. Shared with the title-screen restore
      * ({@code BuilderReconcileRunner}).</p>
      */
     public static CompoundTag snapshotForRestore(BuilderPhotoPaths.Kind kind, CompoundTag template) {
-        CompoundTag snapshot = CarriageSnapshotTemplate.fromTemplateTag(template);
-        if (kind == BuilderPhotoPaths.Kind.BUILDING) return snapshot;
-        CompoundTag out = CarriageSnapshotTemplate.withoutAir(snapshot);
+        if (kind == BuilderPhotoPaths.Kind.BUILDING) return BuildingUpload.of(template).snapshot();
+        CompoundTag out = CarriageSnapshotTemplate.withoutAir(CarriageSnapshotTemplate.fromTemplateTag(template));
         out.put("ents", TemplateEntityUpload.entsOf(template, BuilderRelayKinds.decorRule(kind),
                 DungeonTrainConfig.getSharedCarriageMaxEntities()));
         return out;

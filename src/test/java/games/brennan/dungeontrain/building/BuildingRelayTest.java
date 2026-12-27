@@ -8,25 +8,32 @@ import games.brennan.dungeontrain.template.Template;
 import games.brennan.dungeontrain.tools.BundledFingerprints;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.train.CarriageSnapshotTemplate;
+import games.brennan.playermob.player.SourceProfileSkin;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,7 +71,27 @@ class BuildingRelayTest {
     }
 
     private static String blobOf(CompoundTag template) throws Exception {
-        return CarriageBlockSnapshot.encode(CarriageSnapshotTemplate.fromTemplateTag(template));
+        return CarriageBlockSnapshot.encode(BuildingUpload.of(template).snapshot());
+    }
+
+    private static final String GUARD = "{id:\"playermob:player_mob\",Health:20f,CustomName:'\"Guard\"',"
+            + "Pos:[100d,64d,100d],UUID:[I;1,2,3,4],Rotation:[90f,0f],Feelings:[{Feeling:0.5f}],Tags:[\"dungeontrain_frozen\"],"
+            + "HandItems:[{id:\"minecraft:golden_hoe\",count:1},{}],Attributes:[{id:\"a\",base:1d},{id:\"b\",base:2d}]}";
+    private static final String FRAME = "{id:\"minecraft:item_frame\",Facing:3b,TileX:101,TileY:64,TileZ:100,"
+            + "Pos:[101.5d,64.5d,100.03d],Rotation:[180f,0f],Item:{id:\"minecraft:diamond\",count:1}}";
+    private static final String STAND = "{id:\"minecraft:armor_stand\",Health:20f,Rotation:[45f,0f],ShowArms:1b}";
+
+    /** {@code template} with each of {@code entities} standing in it. */
+    private static CompoundTag with(CompoundTag template, String... entities) throws Exception {
+        CompoundTag out = template.copy();
+        ListTag list = new ListTag();
+        for (int i = 0; i < entities.length; i++) {
+            CompoundTag entry = TagParser.parseTag("{pos:[" + i + ".537d,1.0625d,1.5d],blockPos:[" + i + ",1,1]}");
+            entry.put("nbt", TagParser.parseTag(entities[i]));
+            list.add(entry);
+        }
+        out.put("entities", list);
+        return out;
     }
 
     @Test
@@ -115,6 +142,59 @@ class BuildingRelayTest {
             assertEquals(uploaded.getList("blocks", 10).size(), downloaded.getList("blocks", 10).size(),
                     name + ": every block comes back, the air inside included");
             assertEquals(blob, blobOf(downloaded), name + ": same blob, so same relay hash");
+        }
+    }
+
+    @Test
+    @DisplayName("a building's mobs, armor stands and frames make the trip, and the hash still agrees")
+    void entitiesMakeTheTrip() throws Exception {
+        CompoundTag uploaded = with(saved("civic_hall"), GUARD, FRAME, STAND);
+        String blob = blobOf(uploaded);
+        assertNotEquals(blobOf(saved("civic_hall")), blob, "who stands in it is part of the building");
+        assertFalse(blob.isEmpty());
+
+        StructureTemplate template = CarriageSnapshotTemplate.toTemplate(
+                CarriageBlockSnapshot.decode(blob), BuiltInRegistries.BLOCK.asLookup());
+        CompoundTag downloaded = template.save(new CompoundTag());
+
+        assertEquals(3, downloaded.getList("entities", 10).size());
+        assertEquals(uploaded.getList("entities", 10).getCompound(1).get("blockPos"),
+                downloaded.getList("entities", 10).getCompound(1).get("blockPos"), "the frame hangs where it hung");
+        assertEquals(blob, blobOf(downloaded), "same blob, so same relay hash");
+        // And from the file on disk, whose tag was read rather than built.
+        ByteArrayOutputStream file = new ByteArrayOutputStream();
+        NbtIo.writeCompressed(downloaded, file);
+        assertEquals(blob, blobOf(NbtIo.readCompressed(new ByteArrayInputStream(file.toByteArray()),
+                NbtAccounter.unlimitedHeap())));
+    }
+
+    @Test
+    @DisplayName("an echo and a boss stay behind and are counted; world data never goes")
+    void whatStaysBehind() throws Exception {
+        String echo = "{id:\"playermob:player_mob\",Health:20f,SkinTextureUrl:\"" + SourceProfileSkin.encode(
+                UUID.fromString("e79d74ab-ff78-4cf8-b96f-a36e343dfcef"), "Someone") + "\"}";
+        String ridden = "{id:\"minecraft:horse\",Health:20f,Passengers:[" + echo + "]}";
+        BuildingUpload.Upload upload = BuildingUpload.of(
+                with(saved("water_tower"), echo, ridden, "{id:\"minecraft:wither\",Health:300f}", GUARD));
+
+        ListTag ents = upload.snapshot().getList("ents", 10);
+        assertEquals(1, ents.size());
+        assertEquals(3, upload.leftOut());
+        assertFalse(upload.isWholeFile());
+        assertFalse(ents.toString().contains("Someone") || ents.toString().contains("playermob-profile"));
+        for (String gone : List.of("UUID", "Pos", "Feelings")) {
+            assertFalse(ents.getCompound(0).getCompound("n").contains(gone), gone);
+        }
+    }
+
+    @Test
+    @DisplayName("a building without entities uploads the very bytes it did before entities were saved")
+    void entityFreeHashesAreUnchanged() throws Exception {
+        try (var files = Files.list(SHIPPED)) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".nbt")).sorted().toList()) {
+                assertEquals(BundledFingerprints.hashOf(file), BundledFingerprints.hashOfBuilding(file), file.toString());
+                assertTrue(BuildingUpload.of(BundledFingerprints.read(file)).isWholeFile(), file.toString());
+            }
         }
     }
 

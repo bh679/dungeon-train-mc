@@ -6386,6 +6386,7 @@
   "chat.dungeontrain.workbench.cleared": "Редактор: очищено всі блоки будівлі Верстака «%s».",
   "chat.dungeontrain.workbench.removed": "Редактор: «%s» прибрано з Верстака.",
   "chat.dungeontrain.workbench.saved": "Редактор: будівлю Верстака «%s» збережено.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Редактор: «%1$s» збережено без частини мобів (%2$s). Їх не можна вивантажити.",
   "chat.dungeontrain.workbench.not_standing": "«%s» не стоїть на Верстаку — спершу зайди на Верстак.",
   "chat.dungeontrain.workbench.failed": "Верстак: %s",
   "chat.dungeontrain.workbench.unknown": "На Верстаку немає будівлі з назвою «%s».",

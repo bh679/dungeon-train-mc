@@ -335,6 +335,18 @@ public final class CarriageEntitySnapshot {
         return new double[]{dx, dy, dz};
     }
 
+    /** The {@code ents} entries that stand inside a build of {@code size} — what a resize keeps. */
+    public static ListTag within(ListTag ents, Vec3i size) {
+        ListTag kept = new ListTag();
+        for (int i = 0; i < ents.size(); i++) {
+            ListTag p = ents.getCompound(i).getList("p", Tag.TAG_DOUBLE);
+            if (p.size() != 3 || outside(p.getDouble(0), size.getX()) || outside(p.getDouble(1), size.getY())
+                    || outside(p.getDouble(2), size.getZ())) continue;
+            kept.add(ents.getCompound(i).copy());
+        }
+        return kept;
+    }
+
     private static boolean outside(double v, int extent) {
         return v < -FOOTPRINT_MARGIN || v >= extent + FOOTPRINT_MARGIN;
     }
