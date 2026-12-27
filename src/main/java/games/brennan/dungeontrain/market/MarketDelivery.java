@@ -151,6 +151,7 @@ public final class MarketDelivery {
                 tokens.remove(lot.token());
                 continue;
             }
+            games.brennan.dungeontrain.loot.VaultFindMoves.onDelivered(player, verdict.give().get());
             MarketGive.give(player, verdict.give().get());
             // A deal closed through an accepted offer: its advancement comes with the collected lot.
             String earned = MarketAdvancements.forCollected(lot.offer());

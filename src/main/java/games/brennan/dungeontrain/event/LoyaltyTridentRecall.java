@@ -105,6 +105,7 @@ public final class LoyaltyTridentRecall {
         if (trident.pickup == AbstractArrow.Pickup.ALLOWED) {
             ItemStack stack = trident.getPickupItemStackOrigin().copy();
             if (!owner.getInventory().add(stack)) owner.drop(stack, false);
+            trident.pickup = AbstractArrow.Pickup.DISALLOWED;   // handed back: VaultFindFates must not call it lost
         }
         trident.discard();
         owner.level().playSound(null, owner.getX(), owner.getY(), owner.getZ(),

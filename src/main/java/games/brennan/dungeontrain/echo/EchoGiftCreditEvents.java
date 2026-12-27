@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.echo;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.loot.VaultFindMoves;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -23,6 +24,7 @@ public final class EchoGiftCreditEvents {
         if (!(event.getEntity() instanceof ItemEntity item)) return;
         if (item.getOwner() instanceof PlayerMobEntity mob) {
             EchoDropCredit.onGift(mob, item.getItem());
+            VaultFindMoves.onEchoGift(item);
         }
     }
 }
