@@ -1,0 +1,20 @@
+{
+  "id": "player-mobs-smarter-fighters",
+  "version": "0.2906.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "Smarter player mobs in a fight",
+  "summary": "Quick and skilled player mobs now make better use of what they carry.",
+  "highlights": [
+    "Quicker ones eat golden apples before a tough fight, or when they are losing",
+    "The best fighters punch through your armour if they carry a sword and a mace with Breach"
+  ],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
