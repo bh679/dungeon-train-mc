@@ -338,6 +338,8 @@
   "gui.dungeontrain.live.mic_hint": "Appuyez sur %s pour activer votre micro",
   "gui.dungeontrain.live.mic_tip_on": "Micro activé : les spectateurs t'entendent. Clique pour couper",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Micro activé : maintiens la touche Appuyer pour parler pour être entendu. Clique pour couper",
+  "gui.dungeontrain.live.pause_offer.countdown": "Œil en direct proposé dans %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Ton Œil en direct est proposé",
   "gui.dungeontrain.live.takeover": "Prendre l'Œil en direct",
   "gui.dungeontrain.live.takeover.tip": "Ouvre le chat ou ton inventaire pour cliquer. Le premier à cliquer passe en direct ; ta télé devient un Œil en direct.",
   "gui.dungeontrain.live.offline_prompt": "Prends l'antenne\navec un Œil en direct",

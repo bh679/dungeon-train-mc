@@ -338,6 +338,8 @@
   "gui.dungeontrain.live.mic_hint": "Premi %s per accendere il microfono",
   "gui.dungeontrain.live.mic_tip_on": "Microfono attivo: gli spettatori ti sentono. Clicca per silenziare",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Microfono attivo: tieni premuto il tasto Premi per parlare per farti sentire. Clicca per silenziare",
+  "gui.dungeontrain.live.pause_offer.countdown": "Occhio Live offerto tra %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Il tuo Occhio Live è offerto",
   "gui.dungeontrain.live.takeover": "Prendi l'Occhio Live",
   "gui.dungeontrain.live.takeover.tip": "Apri la chat o l'inventario per cliccare. Chi clicca per primo va in diretta; la tua TV diventa un Occhio Live.",
   "gui.dungeontrain.live.offline_prompt": "Prendi il controllo\ncon un Occhio Live",

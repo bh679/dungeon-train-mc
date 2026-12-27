@@ -460,6 +460,8 @@
   "gui.dungeontrain.live.mic_hint": "Apasă %s ca să pornești microfonul",
   "gui.dungeontrain.live.mic_tip_on": "Microfon pornit: spectatorii te aud. Click pentru a-l opri",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Microfon pornit: ține apăsată tasta Apasă și vorbește ca să fii auzit. Click pentru a-l opri",
+  "gui.dungeontrain.live.pause_offer.countdown": "Ochiul Live va fi oferit în %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Ochiul tău Live este oferit",
   "gui.dungeontrain.live.takeover": "Ia Ochiul Live",
   "gui.dungeontrain.live.takeover.tip": "Deschide chatul sau inventarul ca să dai clic. Cine dă clic primul intră live; televizorul tău devine un Ochi Live.",
   "gui.dungeontrain.live.offline_prompt": "Preia controlul\ncu un Ochi Live",

@@ -315,6 +315,8 @@
   "gui.dungeontrain.live.mic_hint": "按 %s 开启麦克风",
   "gui.dungeontrain.live.mic_tip_on": "麦克风已开：观众能听到你。点击静音",
   "gui.dungeontrain.live.mic_tip_on_ptt": "麦克风已开：按住“按键说话”才会被听到。点击静音",
+  "gui.dungeontrain.live.pause_offer.countdown": "%s 后赠送直播摄像机",
+  "gui.dungeontrain.live.pause_offer.on_offer": "你的直播摄像机正在赠送给观众",
   "gui.dungeontrain.live.takeover": "接过直播摄像机",
   "gui.dungeontrain.live.takeover.tip": "打开聊天或物品栏即可点击。最先点击的人开始直播，你的电视会变成直播摄像机。",
   "gui.dungeontrain.live.offline_prompt": "用直播摄像机\n接管直播",

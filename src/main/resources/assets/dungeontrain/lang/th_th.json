@@ -315,6 +315,8 @@
   "gui.dungeontrain.live.mic_hint": "กด %s เพื่อเปิดไมค์",
   "gui.dungeontrain.live.mic_tip_on": "เปิดไมค์: ผู้ชมได้ยินคุณ คลิกเพื่อปิดเสียง",
   "gui.dungeontrain.live.mic_tip_on_ptt": "เปิดไมค์: กดปุ่ม \"กดค้างเพื่อพูด\" ค้างไว้เพื่อให้ผู้ชมได้ยิน คลิกเพื่อปิดเสียง",
+  "gui.dungeontrain.live.pause_offer.countdown": "จะมอบไลฟ์อายให้ผู้ชมในอีก %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "กำลังมอบไลฟ์อายของคุณให้ผู้ชม",
   "gui.dungeontrain.live.takeover": "รับไลฟ์อาย",
   "gui.dungeontrain.live.takeover.tip": "เปิดแชทหรือช่องเก็บของเพื่อคลิก คนแรกที่คลิกจะได้ไลฟ์ และทีวีของคุณจะกลายเป็นไลฟ์อาย",
   "gui.dungeontrain.live.offline_prompt": "มาไลฟ์ต่อ\nด้วยไลฟ์อาย",

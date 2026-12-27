@@ -315,6 +315,8 @@
   "gui.dungeontrain.live.mic_hint": "%s 키를 눌러 마이크 켜기",
   "gui.dungeontrain.live.mic_tip_on": "마이크 켜짐: 시청자에게 내 목소리가 들려요. 클릭하면 음소거",
   "gui.dungeontrain.live.mic_tip_on_ptt": "마이크 켜짐: 푸시 투 토크를 누르고 있을 때만 들려요. 클릭하면 음소거",
+  "gui.dungeontrain.live.pause_offer.countdown": "라이브 아이를 넘기기까지 %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "라이브 아이를 시청자에게 넘기는 중이에요",
   "gui.dungeontrain.live.takeover": "라이브 아이 가져가기",
   "gui.dungeontrain.live.takeover.tip": "채팅이나 인벤토리를 열어 클릭하세요. 가장 먼저 클릭한 사람이 방송을 시작하고, TV가 라이브 아이로 바뀝니다.",
   "gui.dungeontrain.live.offline_prompt": "라이브 아이로\n방송을 이어받으세요",
