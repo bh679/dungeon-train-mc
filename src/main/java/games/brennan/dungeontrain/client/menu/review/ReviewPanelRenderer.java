@@ -30,6 +30,9 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
+import java.util.Comparator;
+import java.util.List;
+
 /** Draws the review panels ({@link ReviewPanelLayout}) in the style of the other editor panels. */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class ReviewPanelRenderer {
@@ -75,15 +78,19 @@ public final class ReviewPanelRenderer {
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-        for (ReviewPanelPlacement panel : ReviewPanels.placements()) {
-            if (!panel.readableFrom(eye, RANGE)) continue;
-            if (panel.throughBlocks(eye)) {
+        // Furthest first and each on its own, or a panel behind another is written over it.
+        List<ReviewPanelPlacement> furthestFirst = ReviewPanels.placements().stream()
+            .filter(panel -> panel.readableFrom(eye, RANGE))
+            .sorted(Comparator.comparingDouble((ReviewPanelPlacement panel) -> panel.centre().distanceToSqr(eye)).reversed())
+            .toList();
+        for (ReviewPanelPlacement panel : furthestFirst) {
+            if (panel.covered()) {
                 drawThroughBlocks(buffer, () -> drawPanel(event.getPoseStack(), buffer, mc.font, panel, eye));
             } else {
                 drawPanel(event.getPoseStack(), buffer, mc.font, panel, eye);
+                buffer.endBatch();
             }
         }
-        buffer.endBatch();
     }
 
     /**
@@ -112,7 +119,7 @@ public final class ReviewPanelRenderer {
             (float) normal.x, (float) normal.y, (float) normal.z)));
         ps.scale(scale, scale, scale);
         ReviewPanels.Hover hover = ReviewPanels.hovered();
-        draw(new Brush(ps, buffer, font, panel.throughBlocks(eye)), layout(panel.isSeeBuild()),
+        draw(new Brush(ps, buffer, font, panel.covered()), layout(panel.isSeeBuild()),
             hover.spot() == panel.anchor().spot() ? hover.hit() : ReviewPanelLayout.Hit.NONE);
         ps.popPose();
     }

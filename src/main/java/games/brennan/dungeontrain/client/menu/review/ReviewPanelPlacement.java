@@ -22,8 +22,6 @@ public record ReviewPanelPlacement(ReviewAnchor anchor, Vec3 centre, Vec3 right,
     private static final int MAX_FORWARD = 1;
     /** Kept between the panel and whatever it was slid away from. */
     private static final double CLEARANCE = 0.02;
-    /** Blocks from the entrance panel to where a player arrives, and a little over. */
-    private static final double ARRIVAL_REACH = 5.0;
     private static final double HALF_CELL = 0.5;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
@@ -56,15 +54,6 @@ public record ReviewPanelPlacement(ReviewAnchor anchor, Vec3 centre, Vec3 right,
 
     boolean isSeeBuild() {
         return anchor.spot() == ReviewAnchor.Spot.SEE_BUILD;
-    }
-
-    /**
-     * Whether it is drawn over whatever stands between it and {@code eye}. The entrance panel is, from close
-     * by: a player arrives in a room's doorway, one block wide, and the room's own wall would hide it.
-     */
-    boolean throughBlocks(Vec3 eye) {
-        return covered || anchor.spot() == ReviewAnchor.Spot.ENTRANCE
-            && eye.distanceToSqr(centre) <= ARRIVAL_REACH * ARRIVAL_REACH;
     }
 
     /** Whether {@code eye} is on the side the panel faces, and near enough to read it. */

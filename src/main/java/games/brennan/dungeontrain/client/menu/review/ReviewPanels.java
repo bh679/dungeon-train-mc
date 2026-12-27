@@ -3,12 +3,11 @@ package games.brennan.dungeontrain.client.menu.review;
 import games.brennan.dungeontrain.client.review.ReviewClientState;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.editor.review.ReviewAnchor;
+import games.brennan.dungeontrain.editor.review.ReviewSpace;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
@@ -50,7 +49,8 @@ public final class ReviewPanels {
     /** Follow the server's anchors. Once a client tick. */
     static void tick() {
         ClientLevel level = Minecraft.getInstance().level;
-        List<ReviewAnchor> anchors = level != null && ReviewClientState.active() && level.dimension() == Level.OVERWORLD
+        LocalPlayer player = Minecraft.getInstance().player;
+        List<ReviewAnchor> anchors = level != null && player != null && ReviewClientState.active() && level.dimension() == Level.OVERWORLD
             ? ReviewClientState.anchors() : List.of();
         if (anchors.isEmpty()) {
             placements = List.of();
@@ -63,22 +63,10 @@ public final class ReviewPanels {
         double halfWidth = ReviewPanelLayout.HALF_W * scale;
         double halfHeight = ReviewPanelLayout.halfHeight(ReviewClientState.kid()) * scale;
         placements = anchors.stream()
-            .map(anchor -> ReviewPanelPlacement.choose(anchor, halfWidth, halfHeight, box -> isFree(level, box)))
+            .map(anchor -> ReviewPanelPlacement.choose(anchor, halfWidth, halfHeight,
+                box -> ReviewSpace.isFree(level, box, player)))
             .toList();
         fitted = anchors;
         ticksToRefit = REFIT_TICKS;
-    }
-
-    /** Whether no block's shape reaches into {@code box}. */
-    private static boolean isFree(ClientLevel level, AABB box) {
-        BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
-        BlockPos max = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
-        for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir()) continue;
-            AABB local = box.move(-pos.getX(), -pos.getY(), -pos.getZ());
-            if (state.getShape(level, pos).toAabbs().stream().anyMatch(local::intersects)) return false;
-        }
-        return true;
     }
 }

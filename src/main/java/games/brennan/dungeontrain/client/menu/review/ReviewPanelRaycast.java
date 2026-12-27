@@ -38,7 +38,7 @@ final class ReviewPanelRaycast {
             if (reach < 0 || reach > nearestReach) continue;
             Vec3 point = eye.add(dir.scale(reach));
             ReviewPanelLayout.Hit hit = hitAt(panel, point);
-            if (!hit.onPanel() || (!panel.throughBlocks(eye) && isHidden(eye, point))) continue;
+            if (!hit.onPanel() || (!panel.covered() && isHidden(eye, point))) continue;
             nearest = new ReviewPanels.Hover(panel.anchor().spot(), hit);
             nearestReach = reach;
         }

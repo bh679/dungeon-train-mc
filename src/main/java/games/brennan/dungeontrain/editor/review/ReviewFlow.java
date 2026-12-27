@@ -162,7 +162,7 @@ final class ReviewFlow {
 
     private static void arrived(ServerPlayer player, ReviewSession session) {
         eraseSeePlot(player, session);
-        ReviewSession.Scene scene = new ReviewSession.Scene(session.currentId(), false, null, anchorsOf(player));
+        ReviewSession.Scene scene = new ReviewSession.Scene(session.currentId(), false, null, anchorsOf(player, List.of()));
         ReviewLink.show(player, session.withScene(scene).withSkips(0)
             .at(session.currentId(), ReviewPhase.TESTING, session.statusKey()));
         unshelve(session.scene().standingId());
@@ -251,7 +251,7 @@ final class ReviewFlow {
             return;
         }
         if (session.phase() != ReviewPhase.TESTING) return;
-        List<ReviewAnchor> anchors = anchorsOf(player);
+        List<ReviewAnchor> anchors = anchorsOf(player, scene.anchors());
         if (!anchors.equals(scene.anchors())) ReviewLink.show(player, session.withScene(scene.withAnchors(anchors)));
     }
 
@@ -271,8 +271,8 @@ final class ReviewFlow {
         return player.createCommandSourceStack().withSuppressedOutput();
     }
 
-    private static List<ReviewAnchor> anchorsOf(ServerPlayer player) {
-        return ReviewAnchors.forTest(player.getUUID(), DungeonTrainWorldData.get(player.server.overworld()).dims());
+    private static List<ReviewAnchor> anchorsOf(ServerPlayer player, List<ReviewAnchor> hanging) {
+        return ReviewAnchors.forTest(player, DungeonTrainWorldData.get(player.server.overworld()).dims(), hanging);
     }
 
     static void eraseSeePlot(ServerPlayer player, ReviewSession session) {

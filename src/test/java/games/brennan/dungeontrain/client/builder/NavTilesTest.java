@@ -37,6 +37,27 @@ final class NavTilesTest {
     }
 
     @Test
+    @DisplayName("a dev checkout's eight tiles, Workbench first, fit the Nav tab's column down to 427x240")
+    void devOrderFits() {
+        List<BuilderMode> order = new java.util.ArrayList<>(List.of(BuilderMode.WORKBENCH));
+        order.addAll(BuilderMode.NAV_ORDER);
+        assertEquals(8, order.size());
+        assertEquals(BuilderMode.REVIEW, order.get(7));
+        // The column at 427x240, 640x360 and 1280x720, and the least height eight tiles can take.
+        for (int[] a : new int[][] {{139, 188}, {208, 308}, {420, 668}, {139, 150}}) {
+            List<NavTiles.Cell> cells = NavTiles.layout(order, 10, 20, a[0], a[1]);
+            String at = " at " + a[0] + "x" + a[1];
+            assertEquals(order, cells.stream().map(NavTiles.Cell::mode).toList());
+            for (int i = 0; i < cells.size(); i++) {
+                NavTiles.Cell c = cells.get(i);
+                assertTrue(c.h() >= NavTiles.MIN_SMALL_H, c + " is too short for its name" + at);
+                assertTrue(c.y() >= 20 && c.bottom() <= 20 + a[1], c + " leaves the area" + at);
+                if (i > 0) assertTrue(cells.get(i - 1).bottom() + NavTiles.GAP <= c.y(), "too close" + at);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("tiles span the column, stack without overlap, and stay inside the area")
     void fits() {
         for (int[] a : AREAS) {

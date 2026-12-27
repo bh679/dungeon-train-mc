@@ -66,15 +66,4 @@ final class ReviewPanelPlacementTest {
         assertTrue(p.covered());
         assertEquals(Vec3.atCenterOf(CELL), p.centre());
     }
-
-    @Test
-    @DisplayName("the entrance panel is seen through a wall from where they arrive, but not from far off")
-    void throughBlocks() {
-        Vec3 arrival = Vec3.atCenterOf(CELL.offset(-3, 0, 2));
-        assertTrue(among().throughBlocks(arrival));
-        assertFalse(among().throughBlocks(arrival.add(-6, 0, 0)));
-        ReviewPanelPlacement exit = ReviewPanelPlacement.choose(
-            new ReviewAnchor(ReviewAnchor.Spot.EXIT, CELL, Direction.WEST), HALF_W, HALF_H, box -> true);
-        assertFalse(exit.throughBlocks(arrival));
-    }
 }

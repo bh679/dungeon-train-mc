@@ -403,7 +403,6 @@ public final class EditorScreenLang {
     public static final String STAGE_LINKED = PREFIX + "stage_linked";
     public static final String CONTENTS_ALLOW = PREFIX + "contents_allow";
     public static final String REVIEW_TITLE = PREFIX + "review.title";
-    public static final String REVIEW_GO_TIP = PREFIX + "review.go_tip";
     public static final String REVIEW_BY = PREFIX + "review.by";
     public static final String REVIEW_REROLL = PREFIX + "review.reroll";
     public static final String REVIEW_VOTE_UP = PREFIX + "review.vote_up";

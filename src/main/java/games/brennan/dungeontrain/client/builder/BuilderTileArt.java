@@ -101,11 +101,12 @@ public final class BuilderTileArt {
         if (!captioned) {
             return;
         }
-        int stripTop = y + h - LABEL_STRIP_H;
+        // A short tile's strip is as tall as the tile, or the name would sit above it.
+        int stripTop = Math.max(y + 1, y + h - LABEL_STRIP_H);
         g.fill(x + 1, stripTop, x + w - 1, y + h - 1, LABEL_STRIP_BG);
         Minecraft mc = Minecraft.getInstance();
         g.drawCenteredString(mc.font, Component.translatable(mode.labelKey()), x + w / 2,
-                stripTop + (LABEL_STRIP_H - mc.font.lineHeight) / 2, LABEL_COLOUR);
+                stripTop + (y + h - stripTop - mc.font.lineHeight) / 2, LABEL_COLOUR);
     }
 
     /**
