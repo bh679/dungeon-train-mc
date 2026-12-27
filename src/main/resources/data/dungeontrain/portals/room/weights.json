@@ -733,6 +733,14 @@
     "weight": 1,
     "mode": "endless_open"
   },
+  "poolrooms": {
+    "weight": 1,
+    "mode": "endless_repetition/dynamic/off/random:6:10/off/day/sealed/0/2",
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    }
+  },
   "pretty": {
     "weight": 1,
     "mode": "endless_repetition/dynamic",
