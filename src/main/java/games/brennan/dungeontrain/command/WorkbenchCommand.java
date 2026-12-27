@@ -133,7 +133,7 @@ final class WorkbenchCommand {
     private static int save(CommandSourceStack source, String id) {
         if (WorkbenchStagingStore.find(id).isEmpty()) return unknown(source, id);
         try {
-            boolean saved = WorkbenchEditor.save(source.getServer().overworld(), id);
+            boolean saved = WorkbenchEditor.save(source.getPlayer(), source.getServer().overworld(), id);
             if (!saved) {
                 source.sendFailure(Component.translatable("chat.dungeontrain.workbench.not_standing", id));
                 return 0;

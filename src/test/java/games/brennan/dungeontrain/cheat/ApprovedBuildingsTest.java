@@ -2,6 +2,11 @@ package games.brennan.dungeontrain.cheat;
 
 import games.brennan.dungeontrain.RepoPaths;
 import games.brennan.dungeontrain.tools.BundledFingerprints;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -54,8 +59,39 @@ class ApprovedBuildingsTest {
         return pkg;
     }
 
+    /** Rewrite the building at {@code name} with {@code entity} standing in it. */
+    private static void addEntity(Path pkg, String name, String entity) throws Exception {
+        Path file = pkg.resolve("buildings").resolve(name + ".nbt");
+        CompoundTag tag = BundledFingerprints.read(file);
+        CompoundTag entry = TagParser.parseTag("{pos:[1.5d,1d,1.5d],blockPos:[1,1,1],nbt:" + entity + "}");
+        ListTag entities = tag.getList("entities", Tag.TAG_COMPOUND);
+        entities.add(entry);
+        tag.put("entities", entities);
+        NbtIo.writeCompressed(tag, file);
+    }
+
+    @Test
+    @DisplayName("an acceptance covers a building with the mobs it was accepted with, and no others")
+    void mobsArePartOfWhatWasAccepted(@TempDir Path tmp) throws Exception {
+        Path pkg = packageWith(tmp, "clock_tower", "civic_hall");
+        Path file = pkg.resolve("buildings/clock_tower.nbt");
+        String empty = BundledFingerprints.hashOfBuilding(file);
+        addEntity(pkg, "clock_tower", "{id:\"minecraft:villager\",Health:20f}");
+        String peopled = BundledFingerprints.hashOfBuilding(file);
+
+        ApprovedBuildings.setAcceptedForTest(Set.of(empty));
+        assertFalse(ApprovedBuildings.isAccepted(file), "the villager was never reviewed");
+        ApprovedBuildings.setAcceptedForTest(Set.of(empty, peopled));
+        assertTrue(ApprovedBuildings.isAccepted(file));
+
+        // Left out of an upload, so its hash is still the accepted one: the file must not pass for it.
+        addEntity(pkg, "clock_tower", "{id:\"minecraft:wither\",Health:300f}");
+        assertEquals(peopled, BundledFingerprints.hashOfBuilding(file));
+        assertFalse(ApprovedBuildings.isAccepted(file));
+    }
+
     private static String hashOf(Path pkg, String name) throws IOException {
-        return BundledFingerprints.hashOf(pkg.resolve("buildings").resolve(name + ".nbt"));
+        return BundledFingerprints.hashOfBuilding(pkg.resolve("buildings").resolve(name + ".nbt"));
     }
 
     @Test

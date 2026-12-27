@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.train;
 
+import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
@@ -61,6 +62,20 @@ class CarriageEntitySnapshotTest {
             CarriageEntitySnapshot.decorFingerprint(villager), "a villager is its own business");
         assertEquals(CarriageEntitySnapshot.decorFingerprint(before),
             CarriageEntitySnapshot.decorFingerprint(boat), "a boat is never saved, so it is not an edit");
+    }
+
+    @Test
+    void aResizeKeepsWhatStandsInsideTheNewBox() {
+        ListTag ents = ents(
+            ent("minecraft:villager", 1.5, 1, 1.5, null),
+            ent("minecraft:armor_stand", 11.5, 1, 1.5, null),
+            ent("minecraft:item_frame", 1.5, 8.5, 1.0, null));
+        ListTag before = ents.copy();
+
+        assertEquals(List.of("minecraft:villager"),
+            CarriageEntitySnapshot.idsOf(CarriageEntitySnapshot.within(ents, new Vec3i(9, 7, 7))));
+        assertEquals(before, CarriageEntitySnapshot.within(ents, new Vec3i(13, 9, 7)), "all of it fits");
+        assertEquals(before, ents, "the list handed in is not changed");
     }
 
     @Test

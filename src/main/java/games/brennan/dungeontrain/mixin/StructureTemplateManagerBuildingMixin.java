@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.mixin;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.building.BuildingResidents;
 import games.brennan.dungeontrain.building.BuildingStore;
 import games.brennan.dungeontrain.building.Buildings;
 import net.minecraft.nbt.CompoundTag;
@@ -41,11 +42,19 @@ public abstract class StructureTemplateManagerBuildingMixin {
         try {
             StructureTemplate template = ((StructureTemplateManager) (Object) this).readStructure(tag.get());
             dungeontrain$LOGGER.info("[DungeonTrain] Placing the player's copy of building {}", name.get());
+            BuildingResidents.mark(template);
             cir.setReturnValue(Optional.of(template));
         } catch (RuntimeException e) {
             // A broken player file falls back to the jar's building, never to a hole in the city.
             dungeontrain$LOGGER.error("[DungeonTrain] Player copy of building {} is unreadable — using the shipped one",
                 name.get(), e);
         }
+    }
+
+    /** The jar's (or a datapack's) copy of a building places its mobs by the same rules as a player's. */
+    @Inject(method = "tryLoad", at = @At("RETURN"))
+    private void dungeontrain$markBuilding(ResourceLocation id,
+                                           CallbackInfoReturnable<Optional<StructureTemplate>> cir) {
+        if (Buildings.nameOf(id).isPresent()) cir.getReturnValue().ifPresent(BuildingResidents::mark);
     }
 }

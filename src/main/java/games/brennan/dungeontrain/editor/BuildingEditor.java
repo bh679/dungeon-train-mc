@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.building.BuildingStore;
 import games.brennan.dungeontrain.building.BuildingWorldgen;
 import games.brennan.dungeontrain.building.Buildings;
 import games.brennan.dungeontrain.template.Template;
+import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -139,12 +140,9 @@ public final class BuildingEditor {
      */
     public static boolean save(ServerPlayer player, ServerLevel level, String name) throws IOException {
         Vec3i size = BuildingSizes.sizeOf(name);
-        StructureTemplate template = new StructureTemplate();
-        template.fillFromWorld(level, plotOrigin(name), size, false, Blocks.STRUCTURE_VOID);
-        CompoundTag captured = template.save(new CompoundTag());
-        // No flowing fluid in a saved building; this capture writes air cells, so flow becomes air.
-        games.brennan.dungeontrain.template.TemplateFluids.dropFlowing(captured, true);
-        CompoundTag tag = BuildingCapture.trimOuterAir(captured);
+        // The mobs, armor stands and pictures standing in it are part of the building; flowing fluid is not.
+        StructureTemplate template = TemplateDecor.capture(level, plotOrigin(name), size, Blocks.STRUCTURE_VOID);
+        CompoundTag tag = BuildingCapture.trimOuterAir(template.save(new CompoundTag()));
         boolean toSource = EditorDevMode.isEnabled();
         BuildingStore.save(name, tag, toSource);
         if (!BuildingStore.isShipped(name)) {
@@ -236,6 +234,7 @@ public final class BuildingEditor {
         if (origin == null) return;
         Vec3i size = BuildingSizes.sizeOf(name);
         fillBox(level, origin, origin.offset(size).offset(-1, -1, -1), Blocks.AIR.defaultBlockState());
+        EditorPlotEntityClearer.discardNonPlayersIn(level, origin, size);
     }
 
     /** Erase every building plot. */
@@ -280,13 +279,16 @@ public final class BuildingEditor {
             template.load(level.registryAccess().lookupOrThrow(Registries.BLOCK), structure);
             template.placeInWorld(level, origin, origin, new StructurePlaceSettings().setIgnoreEntities(true),
                 level.getRandom(), CarriageStampGuard.STAMP_FLAGS);
+            TemplateDecor.spawn(level, origin, template, null);
         }
         captureSnapshot(level, name, origin);
     }
 
-    /** The whole slot a building could fill, cage and label headroom included. */
+    /** The whole slot a building could fill, cage and label headroom included, and whatever stands in it. */
     private static void eraseSlot(ServerLevel level, BlockPos origin) {
         EditorPlotBox.eraseWithHeadroom(level, origin, Buildings.MAX_SIZE, EditorPlotCage.QUIET);
+        EditorPlotEntityClearer.discardNonPlayersIn(level, origin.offset(-1, -1, -1),
+            Buildings.MAX_SIZE.offset(2, 2 + EditorPlotBox.HEADROOM, 2));
     }
 
     private static void captureSnapshot(ServerLevel level, String name, BlockPos origin) {
@@ -294,13 +296,18 @@ public final class BuildingEditor {
         EditorPlotSnapshots.capture(snapshotKey(name), level, origin, s.getX(), s.getY(), s.getZ());
     }
 
-    /** Clear what a shrink leaves outside the new box. */
+    /** Clear what a shrink leaves outside the new box, entities included. */
     private static void clearOutside(ServerLevel level, BlockPos origin, Vec3i before, Vec3i after) {
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos far = origin.offset(before).offset(-1, -1, -1);
-        if (after.getX() < before.getX()) fillBox(level, origin.offset(after.getX(), 0, 0), far, air);
-        if (after.getY() < before.getY()) fillBox(level, origin.offset(0, after.getY(), 0), far, air);
-        if (after.getZ() < before.getZ()) fillBox(level, origin.offset(0, 0, after.getZ()), far, air);
+        if (after.getX() < before.getX()) clearBox(level, origin.offset(after.getX(), 0, 0), far, air);
+        if (after.getY() < before.getY()) clearBox(level, origin.offset(0, after.getY(), 0), far, air);
+        if (after.getZ() < before.getZ()) clearBox(level, origin.offset(0, 0, after.getZ()), far, air);
+    }
+
+    private static void clearBox(ServerLevel level, BlockPos min, BlockPos max, BlockState air) {
+        fillBox(level, min, max, air);
+        EditorPlotEntityClearer.discardNonPlayersIn(level, min, max.subtract(min).offset(1, 1, 1));
     }
 
     /** The plot cage in {@code state} — see {@link EditorPlotCage}. */

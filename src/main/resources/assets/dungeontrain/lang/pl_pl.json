@@ -5541,6 +5541,7 @@
   "chat.dungeontrain.workbench.cleared": "Edytor: usunięto wszystkie bloki budowli '%s' w Warsztacie.",
   "chat.dungeontrain.workbench.removed": "Edytor: usunięto '%s' z Warsztatu.",
   "chat.dungeontrain.workbench.saved": "Edytor: zapisano budowlę '%s' z Warsztatu.",
+  "chat.dungeontrain.workbench.mobs_left_out": "Edytor: '%1$s' zapisano bez części mobów (%2$s). Nie można ich przesłać.",
   "chat.dungeontrain.workbench.not_standing": "'%s' nie stoi w Warsztacie — najpierw wejdź do Warsztatu.",
   "chat.dungeontrain.workbench.failed": "Warsztat: %s",
   "chat.dungeontrain.workbench.unknown": "Brak budowli o nazwie '%s' w Warsztacie.",
