@@ -18,7 +18,7 @@ import games.brennan.dungeontrain.template.Template;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -92,7 +92,7 @@ public final class BuilderRelayReload {
         StructureTemplate template;
         try {
             template = frame == null ? BuilderRelayPreview.templateOf(level, build)
-                : BuilderRelayPreview.templateOf(level, frame);
+                : BuilderRelayPreview.templateOf(level.registryAccess().lookupOrThrow(Registries.BLOCK), frame, kind);
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Builder relay reload: id={} seq={} would not convert: {}",
                 build.id(), frame == null ? 0 : frame.seq(), t.toString());
