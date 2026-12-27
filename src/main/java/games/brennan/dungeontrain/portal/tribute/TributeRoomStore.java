@@ -580,21 +580,27 @@ public final class TributeRoomStore {
         }
     }
 
+    /** {@link #defaultFor(ServerLevel, ServerPlayer, CarriageDims, String)} under the key {@code player} has now. */
+    public static Optional<TributeRoomBlob> defaultFor(ServerLevel level, ServerPlayer player, CarriageDims dims) {
+        return defaultFor(level, player, dims, TributeRoomKeys.keyFor(level, player));
+    }
+
     /**
-     * The untouched default for {@code player}: the bundled template's blocks, read through the same
-     * template store the stamp reads, so what this returns is exactly what would stand without a blob.
+     * The untouched default for {@code player} under {@code key}: the blocks of the template drawn for them
+     * ({@link TributeRoomStarts}), read through the same template store the stamp reads.
      * Empty when the template is missing, which is a build fault worth refusing the visit over.
      */
-    public static Optional<TributeRoomBlob> defaultFor(ServerLevel level, ServerPlayer player, CarriageDims dims) {
-        Optional<StructureTemplate> template = PortalRoomTemplateStore.get(level, TributeRooms.TEMPLATE, dims);
+    static Optional<TributeRoomBlob> defaultFor(ServerLevel level, ServerPlayer player, CarriageDims dims, String key) {
+        String start = TributeRoomStarts.pick(level, dashless(player.getUUID()), key, dims);
+        Optional<StructureTemplate> template = PortalRoomTemplateStore.get(level, start, dims);
         if (template.isEmpty()) {
-            LOGGER.error("[DungeonTrain] tribute room: bundled template '{}' is missing", TributeRooms.TEMPLATE);
+            LOGGER.error("[DungeonTrain] tribute room: bundled template '{}' is missing", start);
             return Optional.empty();
         }
         CompoundTag templateTag = template.get().save(new CompoundTag());
         CompoundTag snapshot = TributeRoomLegacy.migrate(CarriageSnapshotTemplate.fromTemplateTag(templateTag));
         return Optional.of(TributeRoomBlob.initial(dashless(player.getUUID()), player.getGameProfile().getName(), snapshot)
-            .withKey(TributeRoomKeys.keyFor(level, player)));
+            .withKey(key));
     }
 
     /**
@@ -604,17 +610,18 @@ public final class TributeRoomStore {
      * {@link #REPLACED_DIR} before taking its place ({@link #keptBeforeFirstSave}).
      */
     public static Optional<TributeRoomBlob> loadOrDefault(ServerLevel level, ServerPlayer player, CarriageDims dims) {
-        return orDefault(level, player, dims, load(player.getUUID(), TributeRoomKeys.keyFor(level, player)));
+        String key = TributeRoomKeys.keyFor(level, player);
+        return orDefault(level, player, dims, key, load(player.getUUID(), key));
     }
 
     /** {@link #loadOrDefault} once {@code saved} has been read: the size check and the default. Server thread. */
-    public static Optional<TributeRoomBlob> orDefault(ServerLevel level, ServerPlayer player, CarriageDims dims,
+    public static Optional<TributeRoomBlob> orDefault(ServerLevel level, ServerPlayer player, CarriageDims dims, String key,
                                                       Optional<TributeRoomBlob> saved) {
         if (saved.isPresent()) {
             if (saved.get().matches(TributeRooms.size(level, dims))) return saved;
             LOGGER.warn("[DungeonTrain] tribute room: {}'s saved room is not the template's size — starting from the default",
                 player.getGameProfile().getName());
         }
-        return defaultFor(level, player, dims);
+        return defaultFor(level, player, dims, key);
     }
 }

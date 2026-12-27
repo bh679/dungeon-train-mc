@@ -59,6 +59,8 @@ final class TributeRoomStandJob {
     /** A room from an earlier visit still waits to be saved under this key, so the file is not what they left. */
     boolean waitingRoomUnsaved;
     @Nullable TributeRoomBlob blob;
+    /** The template this room starts from when nothing was saved; null for a saved room. */
+    @Nullable String startTemplate;
     @Nullable PortalStructure structure;
     List<BoundingBox> tubes = List.of();
     /** Whether anything has been written into the site, so a cancel knows to sweep it. */

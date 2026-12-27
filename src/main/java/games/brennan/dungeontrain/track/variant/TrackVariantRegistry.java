@@ -368,11 +368,21 @@ public final class TrackVariantRegistry {
         return odds;
     }
 
+    /**
+     * The group the train's roll draws {@code parent}'s sub-variants from. The tribute room's is not one:
+     * its members are the rooms a player's own can start as ({@code TributeRoomStarts}), and on the train
+     * the room stands as itself, holding somebody's saved room.
+     */
+    static Optional<TrackVariantGroup> drawnGroup(TrackKind kind, String parent) {
+        if (kind == TrackKind.PORTAL_ROOM
+            && games.brennan.dungeontrain.portal.tribute.TributeRooms.TEMPLATE.equals(parent)) return Optional.empty();
+        return games.brennan.dungeontrain.editor.TrackVariantGroupStore.get(kind, parent);
+    }
+
     /** {@code parent}'s {@code share} of the pool, split the way {@link #resolveGroup} would draw it. */
     private static void addGroupOdds(TrackKind kind, String parent, double share, GateContext gateCtx,
                                      java.util.Map<String, Double> odds) {
-        Optional<TrackVariantGroup> groupOpt =
-            games.brennan.dungeontrain.editor.TrackVariantGroupStore.get(kind, parent);
+        Optional<TrackVariantGroup> groupOpt = drawnGroup(kind, parent);
         List<TrackVariantGroup.Member> eligible = new ArrayList<>();
         if (groupOpt.isPresent()) {
             for (TrackVariantGroup.Member m : groupOpt.get().members()) {
@@ -412,8 +422,7 @@ public final class TrackVariantRegistry {
      */
     private static String resolveGroup(TrackKind kind, String picked, Random rng, GateContext gateCtx,
                                        java.util.function.ToIntFunction<String> visits) {
-        Optional<TrackVariantGroup> groupOpt =
-            games.brennan.dungeontrain.editor.TrackVariantGroupStore.get(kind, picked);
+        Optional<TrackVariantGroup> groupOpt = drawnGroup(kind, picked);
         if (groupOpt.isEmpty() || groupOpt.get().isEmpty()) return picked;
         TrackVariantGroup group = groupOpt.get();
 
