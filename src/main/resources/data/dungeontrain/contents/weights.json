@@ -298,6 +298,10 @@
   },
   "poker": {
     "weight": 1,
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    },
     "optIn": true
   },
   "portal": 0,
