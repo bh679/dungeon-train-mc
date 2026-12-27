@@ -110,6 +110,7 @@ public final class BuilderRelayWholeRoom {
                     if (taken(whole, target, mine)) return BuilderRelayInstall.Outcome.ALREADY_HERE;
                 }
                 case REPLACE -> { }
+                case RELOAD -> { return BuilderRelayInstall.Outcome.UNSUPPORTED; }
             }
             if (!WholeCarriage.isValidName(target)) return BuilderRelayInstall.Outcome.UNSUPPORTED;
             BuilderRelayInstall.Outcome outcome = write(level, kind, whole, target, stageId, template);

@@ -198,16 +198,7 @@ public final class BuilderRelayPreview {
     private static Attempt convertFrame(ServerLevel level, int relayId, SharedCarriageClient.HistoryFrame frame) {
         CompoundTag tag;
         try {
-            // One budget for the frame's base and its deltas, as a lease fold has.
-            games.brennan.dungeontrain.train.RelayBlobLimits.FoldBudget budget =
-                    new games.brennan.dungeontrain.train.RelayBlobLimits.FoldBudget();
-            games.brennan.dungeontrain.train.RelayBlobLimits.checkDeltaCount(frame.deltas().size());
-            CompoundTag folded = CarriageBlockSnapshot.decode(frame.base(), budget);
-            for (String cells : frame.deltas()) {
-                folded = CarriageBlockSnapshot.applyDeltaCells(folded, CarriageBlockSnapshot.decode(cells, budget));
-            }
-            HolderGetter<Block> blocks = level.registryAccess().lookupOrThrow(Registries.BLOCK);
-            tag = CarriageSnapshotTemplate.toTemplate(folded, blocks).save(new CompoundTag());
+            tag = templateOf(level, frame).save(new CompoundTag());
         } catch (Throwable t) {
             LOGGER.info("[DungeonTrain] Builder relay preview: id={} seq={} would not convert: {}",
                 relayId, frame.seq(), t.toString());
@@ -215,6 +206,21 @@ public final class BuilderRelayPreview {
         }
         byte[] bytes = previewBytes(level, tag, relayId, "seq " + frame.seq());
         return bytes == null ? Attempt.oversized(Oversize.of(tag)) : new Attempt(bytes, false);
+    }
+
+    /** One history frame as a template: its snapshot decoded, its deltas folded in, converted. Throws like the other. */
+    static StructureTemplate templateOf(ServerLevel level, SharedCarriageClient.HistoryFrame frame)
+            throws java.io.IOException {
+        // One budget for the frame's base and its deltas, as a lease fold has.
+        games.brennan.dungeontrain.train.RelayBlobLimits.FoldBudget budget =
+                new games.brennan.dungeontrain.train.RelayBlobLimits.FoldBudget();
+        games.brennan.dungeontrain.train.RelayBlobLimits.checkDeltaCount(frame.deltas().size());
+        CompoundTag folded = CarriageBlockSnapshot.decode(frame.base(), budget);
+        for (String cells : frame.deltas()) {
+            folded = CarriageBlockSnapshot.applyDeltaCells(folded, CarriageBlockSnapshot.decode(cells, budget));
+        }
+        HolderGetter<Block> blocks = level.registryAccess().lookupOrThrow(Registries.BLOCK);
+        return CarriageSnapshotTemplate.toTemplate(folded, blocks);
     }
 
     /**

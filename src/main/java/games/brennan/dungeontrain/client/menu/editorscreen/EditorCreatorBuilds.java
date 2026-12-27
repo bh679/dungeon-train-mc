@@ -90,6 +90,8 @@ public final class EditorCreatorBuilds {
      * load them a second time.</p>
      */
     private static final Map<Integer, Landed> LANDED = new HashMap<>();
+    /** Those of them that went into the Whole pool. */
+    private static final Set<Integer> LANDED_WHOLE = new HashSet<>();
 
     /** Where a downloaded build ended up — enough to send the player to it. */
     public record Landed(BuilderPhotoPaths.Kind kind, String id, String subKind) {}
@@ -327,6 +329,16 @@ public final class EditorCreatorBuilds {
         BuilderPhotoPaths.Kind kind = BuilderPhotoPaths.Kind.fromId(kindId).orElse(null);
         if (kind == null || relayId <= 0) return;
         LANDED.put(relayId, new Landed(kind, id, subKind == null ? "" : subKind));
+    }
+
+    /** Remember that this build was filed as a whole room or half, which has no version to swap in place. */
+    static void landedAsWhole(int relayId, boolean whole) {
+        if (whole) LANDED_WHOLE.add(relayId);
+        else LANDED_WHOLE.remove(relayId);
+    }
+
+    static boolean landedWhole(int relayId) {
+        return LANDED_WHOLE.contains(relayId);
     }
 
     /** Where this build landed when it was loaded, or null when it has not been. */
