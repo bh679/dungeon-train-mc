@@ -82,6 +82,7 @@ class ChatLinksTest {
             RepoPaths.resources().resolve("assets/dungeontrain/options_catalog.json"))).getAsJsonObject()
             .getAsJsonArray("mods").get(0).getAsJsonObject();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+            if (tab == ClientOptionsTab.SEARCH) continue; // no settings of its own to link to
             JsonObject named = mod.getAsJsonArray("tabs").get(tab.ordinal()).getAsJsonObject();
             String path = SettingsPath.PREFIX + named.get("name").getAsString();
             assertLinks(path, new SettingsPath.Target(tab, null));
