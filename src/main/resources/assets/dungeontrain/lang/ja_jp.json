@@ -6723,6 +6723,7 @@
   "gui.dungeontrain.builder.profile.saved": "%s をあなたの建築に保存しました。",
   "gui.dungeontrain.builder.profile.upload_failed": "%s をアップロードできませんでした — ここには保存されたままです。",
   "gui.dungeontrain.builder.profile.too_big": "%s は大きすぎてアップロードできません — ここには保存されたままです。",
+  "gui.dungeontrain.builder.profile.mobs_left_out": "%1$s は一部のモブ（%2$s体）なしでアップロードされました。ここにはまだ保存されています。",
   "gui.dungeontrain.builder.profile.sidecars_dropped": "%s は一部のブロックバリアントなしでアップロードされました — 大きすぎて送信できませんでした。ここにはすべて保存されたままです。",
   "gui.dungeontrain.builder.profile.sidecars_dropped_loot": "%s はチェストの戦利品とブロックバリアントなしでアップロードされました — 大きすぎて送信できませんでした。ここにはすべて保存されたままです。",
   "gui.dungeontrain.builder.profile.builtin_not_uploaded": "「%s」は組み込みの名前なので、自分の建築には送信されませんでした。リレーにコピーを残すには、自分の名前で保存してください。",

@@ -163,6 +163,13 @@ public final class CarriageBlockSnapshot {
      */
     public static Captured captureLevel(ServerLevel level, BlockPos origin, Vec3i size,
                                         HolderLookup.Provider registries, int maxEntities) {
+        return captureLevel(level, origin, size, registries, maxEntities, CarriageEntitySnapshot.Rule.DRIFTING);
+    }
+
+    /** As above under an explicit entity {@link CarriageEntitySnapshot.Rule}: AUTHORED for an editor's upload. */
+    public static Captured captureLevel(ServerLevel level, BlockPos origin, Vec3i size,
+                                        HolderLookup.Provider registries, int maxEntities,
+                                        CarriageEntitySnapshot.Rule rule) {
         ListTag cells = new ListTag();
         StringBuilder text = new StringBuilder();
         for (int dx = 0; dx < size.getX(); dx++) {
@@ -190,7 +197,7 @@ public final class CarriageBlockSnapshot {
             }
         }
         CarriageEntitySnapshot.Captured entities =
-                CarriageEntitySnapshot.captureLevel(level, origin, size, maxEntities);
+                CarriageEntitySnapshot.captureLevel(level, origin, size, maxEntities, rule);
         CompoundTag root = new CompoundTag();
         root.putInt("v", FORMAT_VERSION);
         root.putInt("l", size.getX());
