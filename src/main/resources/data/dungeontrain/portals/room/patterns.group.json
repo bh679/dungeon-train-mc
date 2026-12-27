@@ -45,6 +45,11 @@
       "id": "parkciv",
       "weight": 2,
       "minLevel": 30
+    },
+    {
+      "id": "upsidetownytom",
+      "weight": 1,
+      "minLevel": 40
     }
   ]
 }
