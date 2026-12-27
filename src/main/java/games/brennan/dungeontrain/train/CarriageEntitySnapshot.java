@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents;
+import games.brennan.dungeontrain.compat.EchoIdentity;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.template.TemplateDecor;
@@ -18,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -51,9 +53,10 @@ import java.util.stream.Stream;
  * Every non-player entity inside the footprint. Excluded, deliberately:
  * <ul>
  *   <li><b>Players</b>, and any vehicle a player is riding — a shared build must never carry a person.</li>
- *   <li><b>PlayerMob echoes</b> ({@value ContentsDespawnController#PLAYER_MOB_ID}): an echo carries a real
+ *   <li><b>PlayerMobs</b> ({@value ContentsDespawnController#PLAYER_MOB_ID}): an echo carries a real
  *       player's name and skin, and shipping one into a stranger's world hands out an identity the
- *       player never shared with them.</li>
+ *       player never shared with them. A build uploaded from an editor ({@link Rule#AUTHORED}) keeps the
+ *       ones its author placed and leaves out only the echoes; a drifting carriage leaves out all.</li>
  *   <li><b>Bosses</b> — a wither posted into the community pool is a weapon, not a build.</li>
  *   <li><b>Passengers</b> as roots: a passenger is already written inside its vehicle's tag.</li>
  *   <li><b>Pets that are not sitting</b>: a standing pet belongs with its owner, not with the build.
@@ -77,10 +80,25 @@ public final class CarriageEntitySnapshot {
      * own carriages ({@code BrokerSeating}); a shared copy would carry another world's browse seed.
      */
     private static final Set<String> EXCLUDED_TYPES = Set.of(
-            ContentsDespawnController.PLAYER_MOB_ID,
             "dungeontrain:riding_trader",
             "minecraft:wither",
             "minecraft:ender_dragon");
+
+    /** What a capture is of, which decides whether its PlayerMobs are content. */
+    public enum Rule {
+        /** A carriage or room out of somebody's run: any PlayerMob aboard is the world's, not the build's. */
+        DRIFTING,
+        /** A build its author saved in an editor: a PlayerMob in it is one they placed. */
+        AUTHORED
+    }
+
+    /**
+     * PlayerMob data about the world it stood in, not the mob its author designed: who it met, where it
+     * has been, whom it travels with, where it was tethered, and what an earlier life was writing.
+     */
+    private static final List<String> PLAYER_MOB_WORLD_KEYS = List.of(
+            "Feelings", "ExploredBlocks", "ExploredEntities", "TrainPairPartner", "StayNear",
+            "Drafts", "DraftsRecord");
 
     /** A single entity's NBT over this many bytes is dropped rather than bloating every lease. */
     private static final int MAX_ENTITY_TAG_BYTES = 64 * 1024;
@@ -93,8 +111,15 @@ public final class CarriageEntitySnapshot {
     /**
      * A capture's outputs: the blob's {@code ents} list, the authored text it carries for moderation, and
      * the owned pets in it.
+     *
+     * @param leftOut mobs an {@link Rule#AUTHORED} capture had to leave behind although the author's own
+     *                save keeps them: echoes, mobs past the cap, and mobs too large to send
      */
-    public record Captured(ListTag ents, String text, List<PetRoster.Ref> pets) {}
+    public record Captured(ListTag ents, String text, List<PetRoster.Ref> pets, int leftOut) {
+        public Captured(ListTag ents, String text, List<PetRoster.Ref> pets) {
+            this(ents, text, pets, 0);
+        }
+    }
 
     // ---- capture ----
 
@@ -108,7 +133,7 @@ public final class CarriageEntitySnapshot {
     public static Captured capture(SableManagedShip ship, ServerLevel level, BlockPos origin,
                                    CarriageDims dims, int maxEntities) {
         return captureFrom(candidates(level, ship),
-                entity -> footprintOffset(ship, origin, dims, entity), origin, maxEntities);
+                entity -> footprintOffset(ship, origin, dims, entity), origin, maxEntities, Rule.DRIFTING);
     }
 
     /**
@@ -117,7 +142,8 @@ public final class CarriageEntitySnapshot {
      */
     public static Captured captureOnly(ManagedShip ship, List<Entity> mobs, BlockPos origin,
                                        CarriageDims dims, int maxEntities) {
-        return captureFrom(mobs, entity -> footprintOffset(ship, origin, dims, entity), origin, maxEntities);
+        return captureFrom(mobs, entity -> footprintOffset(ship, origin, dims, entity), origin, maxEntities,
+                Rule.DRIFTING);
     }
 
     /** The owned pets an upload of this carriage would carry right now; a read, not a capture. */
@@ -126,7 +152,7 @@ public final class CarriageEntitySnapshot {
         if (maxEntities <= 0) return PetRoster.EMPTY;
         List<PetRoster.Ref> pets = new ArrayList<>();
         for (Entity entity : candidates(level, ship)) {
-            if (!hasOwnedPart(entity) || !isCapturable(entity)) continue;
+            if (!hasOwnedPart(entity) || !isCapturable(entity, Rule.DRIFTING)) continue;
             if (footprintOffset(ship, origin, dims, entity) == null) continue;
             addPets(entity, 0, pets);
         }
@@ -178,9 +204,15 @@ public final class CarriageEntitySnapshot {
      * @param maxEntities hard cap; anything past it is dropped with a warning rather than uploaded
      */
     public static Captured captureLevel(ServerLevel level, BlockPos origin, Vec3i size, int maxEntities) {
+        return captureLevel(level, origin, size, maxEntities, Rule.DRIFTING);
+    }
+
+    /** {@link #captureLevel} under an explicit {@link Rule}. */
+    public static Captured captureLevel(ServerLevel level, BlockPos origin, Vec3i size, int maxEntities,
+                                        Rule rule) {
         if (level == null || origin == null || size == null) return new Captured(new ListTag(), "", List.of());
         return captureFrom(levelCandidates(level, origin, size),
-                entity -> levelOffset(origin, size, entity), origin, maxEntities);
+                entity -> levelOffset(origin, size, entity), origin, maxEntities, rule);
     }
 
     /**
@@ -189,25 +221,30 @@ public final class CarriageEntitySnapshot {
      * <p>The two public captures differ in exactly two things — which entities are candidates, and how
      * a world position becomes an offset from the build's origin. Everything else is a rule about what
      * may be uploaded at all, and those rules must not fork: an exclusion that held for a leased
-     * carriage but not for a builder upload would be a hole in the same fence.</p>
+     * carriage but not for a builder upload would be a hole in the same fence. The one difference is
+     * {@link Rule}'s, and it still keeps every echo out.</p>
      *
      * @param offsetOf the entity's offset from the build's origin, or null when it is outside it
      */
     private static Captured captureFrom(List<Entity> candidates,
                                         java.util.function.Function<Entity, double[]> offsetOf,
-                                        BlockPos origin, int maxEntities) {
+                                        BlockPos origin, int maxEntities, Rule rule) {
         ListTag out = new ListTag();
         StringBuilder text = new StringBuilder();
         List<PetRoster.Ref> pets = new ArrayList<>();
         if (maxEntities <= 0) return new Captured(out, "", List.of());
 
         int skippedForCap = 0;
+        int leftOut = 0;
         for (Entity entity : candidates) {
-            if (!isCapturable(entity)) continue;
+            boolean capturable = isCapturable(entity, rule);
+            if (!capturable && !isAuthoredEcho(entity, rule)) continue;
             double[] offset = offsetOf.apply(entity);
             if (offset == null) continue; // in the swept box, but not in THIS build
+            if (!capturable) { leftOut++; continue; }
             CompoundTag entry = out.size() < maxEntities ? encodeEntity(entity, offset) : null;
             addPets(entity, entry == null ? -1 : out.size(), pets);
+            if (entry == null && entity instanceof LivingEntity) leftOut++;
             if (out.size() >= maxEntities) { skippedForCap++; continue; }
             if (entry == null) continue;
             out.add(entry);
@@ -217,7 +254,7 @@ public final class CarriageEntitySnapshot {
             LOGGER.warn("[DungeonTrain] shared carriage at {} holds more entities than the cap ({}) — {} not captured.",
                     origin, maxEntities, skippedForCap);
         }
-        return new Captured(out, text.toString(), List.copyOf(pets));
+        return new Captured(out, text.toString(), List.copyOf(pets), rule == Rule.AUTHORED ? leftOut : 0);
     }
 
     /** Entities anywhere aboard the ship — the same inflated box {@link ContentsEntitySnapshot} sweeps. */
@@ -238,18 +275,32 @@ public final class CarriageEntitySnapshot {
     }
 
     /** Whether this entity may be uploaded at all — see the class javadoc's exclusion list. */
-    private static boolean isCapturable(Entity entity) {
+    private static boolean isCapturable(Entity entity, Rule rule) {
         if (entity == null || entity instanceof Player) return false;
         if (entity.isPassenger()) return false; // written inside its vehicle's tag instead
-        if (EXCLUDED_TYPES.contains(typeId(entity))) return false;
         if (CarriagePets.isStandingPet(entity)) return false;
         if (ConvertMobEvents.isConverted(entity)) return false; // following its player, not part of the build
         for (Entity part : entity.getSelfAndPassengers().toList()) {
             // A boat or minecart a player is sitting in takes the player with it if captured whole.
             if (part instanceof Player) return false;
-            if (EXCLUDED_TYPES.contains(typeId(part))) return false;
+            if (!mayCarry(typeId(part), EchoIdentity.sourcePlayer(part).isPresent(), rule)) return false;
         }
         return true;
+    }
+
+    /**
+     * Whether an entity of this type may be uploaded under {@code rule}. {@code echo}: it reincarnates a
+     * real player ({@link EchoIdentity}), which no rule lets through.
+     */
+    static boolean mayCarry(String typeId, boolean echo, Rule rule) {
+        if (echo || EXCLUDED_TYPES.contains(typeId)) return false;
+        return rule == Rule.AUTHORED || !ContentsDespawnController.PLAYER_MOB_ID.equals(typeId);
+    }
+
+    /** An echo standing in an authored build: never uploaded, but its author is told it was left out. */
+    private static boolean isAuthoredEcho(Entity entity, Rule rule) {
+        return rule == Rule.AUTHORED && entity != null && !entity.isPassenger()
+                && entity.getSelfAndPassengers().anyMatch(part -> EchoIdentity.sourcePlayer(part).isPresent());
     }
 
     private static String typeId(Entity entity) {
@@ -304,6 +355,7 @@ public final class CarriageEntitySnapshot {
         nbt.remove("Pos");
         nbt.remove("Motion");
         stripIds(nbt);
+        stripPlayerMobWorldData(nbt);
         if (nbt.toString().length() > MAX_ENTITY_TAG_BYTES) {
             LOGGER.debug("[DungeonTrain] shared-carriage entity {} too large to capture — skipping.", typeId(entity));
             return null;
@@ -329,6 +381,15 @@ public final class CarriageEntitySnapshot {
         nbt.remove("UUID");
         ListTag passengers = nbt.getList("Passengers", Tag.TAG_COMPOUND);
         for (int i = 0; i < passengers.size(); i++) stripIds(passengers.getCompound(i));
+    }
+
+    /** Drop {@link #PLAYER_MOB_WORLD_KEYS} from every PlayerMob in an entity tree; other mobs are untouched. */
+    static void stripPlayerMobWorldData(CompoundTag nbt) {
+        if (ContentsDespawnController.PLAYER_MOB_ID.equals(nbt.getString("id"))) {
+            PLAYER_MOB_WORLD_KEYS.forEach(nbt::remove);
+        }
+        ListTag passengers = nbt.getList("Passengers", Tag.TAG_COMPOUND);
+        for (int i = 0; i < passengers.size(); i++) stripPlayerMobWorldData(passengers.getCompound(i));
     }
 
     // ---- spawn (a leased build's entities, at world coords) ----
@@ -506,7 +567,7 @@ public final class CarriageEntitySnapshot {
             // needed that work done.
             String id = typeId(entity);
             if (!DECOR_TYPES.contains(id)) continue;
-            if (!isCapturable(entity)) continue;
+            if (!isCapturable(entity, Rule.DRIFTING)) continue;
             double[] offset = footprintOffset(ship, origin, dims, entity);
             if (offset == null) continue;
             String name = entity.getCustomName() == null ? "" : entity.getCustomName().getString();

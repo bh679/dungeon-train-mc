@@ -2840,6 +2840,7 @@
   "gui.dungeontrain.builder.profile.saved": "%s збережено до твоїх будов.",
   "gui.dungeontrain.builder.profile.upload_failed": "Не вдалося вивантажити %s — вона й далі збережена тут.",
   "gui.dungeontrain.builder.profile.too_big": "%s завелика для вивантаження — вона й далі збережена тут.",
+  "gui.dungeontrain.builder.profile.mobs_left_out": "%1$s вивантажено без частини мобів (%2$s). Тут вони й далі збережені.",
   "gui.dungeontrain.builder.profile.sidecars_dropped": "%s вивантажено без частини варіантів блоків — вони були завеликі для надсилання. Тут усе й далі збережено.",
   "gui.dungeontrain.builder.profile.sidecars_dropped_loot": "%s вивантажено без здобичі зі скринь і варіантів блоків — вони були завеликі для надсилання. Тут усе й далі збережено.",
   "gui.dungeontrain.builder.profile.builtin_not_uploaded": "«%s» має вбудоване ім’я, тож до «Моїх будов» її НЕ надіслано. Збережи під власним ім’ям, щоб зберегти копію на сервері.",

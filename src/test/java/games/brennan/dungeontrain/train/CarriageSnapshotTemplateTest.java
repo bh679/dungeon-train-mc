@@ -124,6 +124,23 @@ final class CarriageSnapshotTemplateTest {
     }
 
     @Test
+    @DisplayName("an uploaded player mob comes back as its author left it")
+    void playerMobKeepsItsPersonality() {
+        CompoundTag snapshot = snapshot(4, 4, 4);
+        CompoundTag mob = ent("playermob:player_mob", 1.5, 1.0, 1.5);
+        mob.getCompound("n").putInt("Friendliness", 9);
+        mob.getCompound("n").putString("CustomName", "\"Guard\"");
+        mob.getCompound("n").putFloat("Health", 20f);
+        snapshot.put("ents", ents(mob));
+
+        ListTag entities = CarriageSnapshotTemplate.toTemplateTag(snapshot)
+                .getList("entities", Tag.TAG_COMPOUND);
+
+        assertEquals(1, entities.size());
+        assertEquals(mob.getCompound("n"), entities.getCompound(0).getCompound("nbt"));
+    }
+
+    @Test
     @DisplayName("a downloaded build holds what a local save holds — the mobs, not the litter")
     void carriesWhatALocalSaveWouldKeep() {
         // The same rule TemplateDecor.keepOnlyDecor applies as a template is written. A mob the
