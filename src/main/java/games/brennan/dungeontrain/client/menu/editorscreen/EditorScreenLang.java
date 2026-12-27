@@ -180,6 +180,11 @@ public final class EditorScreenLang {
     public static final String CREATOR_LOAD_PENDING = PREFIX + "creator.load_pending";
     /** What the loaded slot says under the mouse: Shift brings the build down again as a copy. */
     public static final String CREATOR_LOADED_SHIFT_HINT = PREFIX + "creator.loaded_shift_hint";
+    /** The loaded slot once there are versions to choose from, and what the note says after the swap. */
+    public static final String CREATOR_RELOAD_VERSION = PREFIX + "creator.reload_version";
+    public static final String CREATOR_RELOAD_NEWEST = PREFIX + "creator.reload_newest";
+    public static final String CREATOR_RELOADED_VERSION = PREFIX + "creator.reloaded_version";
+    public static final String CREATOR_RELOADED_NEWEST = PREFIX + "creator.reloaded_newest";
     /** What the note says when a Load was never answered. Shares My Builds' wording. */
     public static final String CREATOR_LOAD_FAILED = "gui.dungeontrain.builder.profile.download_failed";
 

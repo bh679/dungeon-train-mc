@@ -50,6 +50,11 @@
       "id": "upsidetownytom",
       "weight": 1,
       "minLevel": 40
+    },
+    {
+      "id": "poolrooms",
+      "weight": 1,
+      "minLevel": 8
     }
   ]
 }

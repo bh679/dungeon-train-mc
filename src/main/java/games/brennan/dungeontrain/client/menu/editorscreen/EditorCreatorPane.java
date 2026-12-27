@@ -38,7 +38,7 @@ public final class EditorCreatorPane {
 
     /** What a click landed on. */
     public enum HitKind {
-        NONE, LOAD, PARENT, WORKBENCH, AUTOLOAD, GO_HERE, PREVIEW, OLDER, NEWER, SUBMIT, PAGE_PREV, PAGE_NEXT, EDIT_NOTE,
+        NONE, LOAD, RELOAD, PARENT, WORKBENCH, AUTOLOAD, GO_HERE, PREVIEW, OLDER, NEWER, SUBMIT, PAGE_PREV, PAGE_NEXT, EDIT_NOTE,
         REVIEW_ACCEPT, REVIEW_FEEDBACK, REVIEW_RESUBMIT, REVIEW_DECLINE
     }
 
@@ -51,6 +51,14 @@ public final class EditorCreatorPane {
     private final VersionStrip versions = new VersionStrip();
 
     private InventoryEditorLayout.Rect loadRect;
+    private InventoryEditorLayout.Rect reloadRect;
+    /** Whether the Load that is out is a reload of the build already here. */
+    private boolean reloading;
+
+    /** Tell the pane a Load in flight is a reload, so the slot stays one button while it waits. */
+    public void reloading(boolean on) {
+        this.reloading = on;
+    }
     private InventoryEditorLayout.Rect parentRect;
     private InventoryEditorLayout.Rect workbenchRect;
     private InventoryEditorLayout.Rect autoloadRect;
@@ -152,6 +160,11 @@ public final class EditorCreatorPane {
         // fit — every "Loaded into your editor." and "You already have a build by that name here."
         // was set and never seen. The boilerplate is the same every frame; the note is the news.
         InventoryEditorLayout.Rect notes = layout.settings();
+        Slot slot = slotFor(landed != null, loading, reloading, asCopy, Screen.hasShiftDown(), canReload(entry));
+        // Under the mouse the button says what else it does; the slot has no room left for a second line.
+        if (slot == Slot.RELOAD && !workbenchTab && layout.test().contains(mouseX, mouseY)) {
+            note = EditorScreenLang.text(EditorScreenLang.CREATOR_LOADED_SHIFT_HINT);
+        }
         if (note != null && !note.isEmpty()) {
             // Wrapped, not clipped: these say what happened and why, and half a sentence
             // ("You already have a build by t") is worse than no sentence.
@@ -169,7 +182,7 @@ public final class EditorCreatorPane {
                 notes.x() + 2, notes.y(), EditorDetailPane.DIM_TEXT, false);
         }
 
-        drawLoad(g, font, layout.test(), entry, landed, asCopy, loading, mouseX, mouseY);
+        drawLoad(g, font, layout.test(), entry, landed, asCopy, loading, slot, seq, mouseX, mouseY);
     }
 
     /**
@@ -215,7 +228,8 @@ public final class EditorCreatorPane {
 
     /**
      * <b>Load into editor</b>, where a template has <b>Test the Carriage</b> — until it has been
-     * loaded, after which the slot says so instead of offering it again.
+     * loaded, after which the slot offers to swap that copy for the version on screen
+     * (<b>Reload as v29</b>), or just says it is loaded where there are no versions to choose from.
      *
      * <p>Loading writes the build into this install's library, after which it is an ordinary
      * template: it appears in the roster, and the header's <b>Go here</b> walks the player to it. A
@@ -238,8 +252,9 @@ public final class EditorCreatorPane {
      */
     private void drawLoad(GuiGraphics g, Font font, InventoryEditorLayout.Rect r,
                           BuilderProfilePacket.Entry entry, EditorCreatorBuilds.Landed landed,
-                          boolean asCopy, boolean loading, int mouseX, int mouseY) {
+                          boolean asCopy, boolean loading, Slot slot, int seq, int mouseX, int mouseY) {
         loadRect = null;
+        reloadRect = null;
         parentRect = null;
         workbenchRect = null;
         autoloadRect = null;
@@ -247,13 +262,17 @@ public final class EditorCreatorPane {
             drawWorkbenchButtons(g, font, r, entry, loading, mouseX, mouseY);
             return;
         }
-        // Already here, and Shift is not down: not a button. Pressing it again would fetch the same
-        // build and be told the name is taken — by the copy it just made. Shift is the way to ask
-        // for that copy on purpose (the editor's usual "the other thing this control does"), and
-        // the slot says so when the mouse is over it. A copy attempt that was itself refused
-        // (asCopy) keeps the button up so the next free name can be tried; a Load in flight keeps
-        // the greyed "Loading…" whether or not one copy is already down.
-        if (landed != null && !loading && !asCopy && !Screen.hasShiftDown()) {
+        if (slot == Slot.RELOAD || slot == Slot.RELOADING) {
+            boolean ready = slot == Slot.RELOAD;
+            button(g, font, r, ready ? reloadLabel(entry.relayId(), seq)
+                : EditorScreenLang.text(EditorScreenLang.CREATOR_LOAD_PENDING), ready, mouseX, mouseY);
+            reloadRect = ready ? r : null;
+            return;
+        }
+        // Already here with no versions to pick from, and Shift is not down: not a button. Pressing it
+        // again would fetch the same build and be told the name is taken — by the copy it just made.
+        // Shift is the way to ask for that copy on purpose, and the slot says so under the mouse.
+        if (slot == Slot.LOADED) {
             String done = EditorScreenLang.text(r.contains(mouseX, mouseY)
                 ? EditorScreenLang.CREATOR_LOADED_SHIFT_HINT : EditorScreenLang.CREATOR_LOADED);
             g.drawString(font, font.plainSubstrByWidth(done, r.w() - 4),
@@ -262,6 +281,38 @@ public final class EditorCreatorPane {
             return;
         }
         drawLoadButtons(g, font, r, entry, asCopy || landed != null, loading, mouseX, mouseY);
+    }
+
+    /** What the load slot is, for a build in a given state. */
+    enum Slot { LOAD, LOADED, RELOAD, RELOADING }
+
+    /**
+     * Which of its forms the slot takes. A copy attempt that was itself refused ({@code asCopy}) and Shift
+     * both keep the Load row up, so the next free name can be tried.
+     */
+    static Slot slotFor(boolean here, boolean loading, boolean reloading, boolean asCopy, boolean shift,
+                        boolean canReload) {
+        if (!here) return Slot.LOAD;
+        if (loading) return reloading ? Slot.RELOADING : Slot.LOAD;
+        if (asCopy || shift) return Slot.LOAD;
+        return canReload ? Slot.RELOAD : Slot.LOADED;
+    }
+
+    /**
+     * Whether the build on screen can be swapped in place: the relay answered with versions of it, which
+     * it only does for a client holding the admin address, and it was not filed as a whole room.
+     */
+    private static boolean canReload(BuilderProfilePacket.Entry entry) {
+        if (entry == null || EditorCreatorBuilds.landedWhole(entry.relayId())) return false;
+        int[] seqs = RelayBuildPreviews.versions(entry.relayId());
+        return seqs != null && seqs.length > 0;
+    }
+
+    /** <b>Reload as v29</b>, numbered as the version strip numbers it, or <b>Reload newest</b>. */
+    private static String reloadLabel(int relayId, int seq) {
+        int number = VersionStrip.numberOf(RelayBuildPreviews.versions(relayId), seq);
+        return number == 0 ? EditorScreenLang.text(EditorScreenLang.CREATOR_RELOAD_NEWEST)
+            : EditorScreenLang.text(EditorScreenLang.CREATOR_RELOAD_VERSION, number);
     }
 
     /**
@@ -425,6 +476,7 @@ public final class EditorCreatorPane {
         }
         if (submitRect != null && submitRect.contains(mx, my)) return HitKind.SUBMIT;
         if (loadRect != null && loadRect.contains(mx, my)) return HitKind.LOAD;
+        if (reloadRect != null && reloadRect.contains(mx, my)) return HitKind.RELOAD;
         if (parentRect != null && parentRect.contains(mx, my)) return HitKind.PARENT;
         if (workbenchRect != null && workbenchRect.contains(mx, my)) return HitKind.WORKBENCH;
         if (autoloadRect != null && autoloadRect.contains(mx, my)) return HitKind.AUTOLOAD;

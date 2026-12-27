@@ -112,7 +112,50 @@ public final class BuilderRelayInstall {
         /** Move the local template out of the way, then install under the original name. */
         RENAME_EXISTING,
         /** Install the downloaded build under a different name, leaving the local one alone. */
-        LOAD_AS_NEW
+        LOAD_AS_NEW,
+        /**
+         * Swap the copy already here for a chosen version, keeping everything set on it locally. Never
+         * reaches {@link #install}: {@link BuilderRelayReload} answers it.
+         */
+        RELOAD
+    }
+
+    /**
+     * Whether there is a template here for a reload to go into. A carriage that exists only in the Whole
+     * pool is not one: it lives in another store, under another plot.
+     */
+    static boolean canReload(BuilderPhotoPaths.Kind kind, String id, String subKind) {
+        if (kind == null || id == null || id.isEmpty() || id.contains("/") || id.contains("\\") || id.contains("..")) {
+            return false;
+        }
+        if (bundled(kind, id, subKind)) return kind != BuilderPhotoPaths.Kind.LOST_CITY;
+        if (kind == BuilderPhotoPaths.Kind.CARRIAGE) {
+            return CarriageVariantRegistry.find(id).map(CarriageTemplateStore::exists).orElse(false);
+        }
+        return occupied(kind, id, subKind);
+    }
+
+    /** Write {@code template} over the local copy of {@code id} and touch nothing else about it. */
+    static Outcome replaceBlocks(BuilderPhotoPaths.Kind kind, String id, String subKind,
+                                 StructureTemplate template) throws IOException {
+        return switch (kind) {
+            case CARRIAGE -> {
+                CarriageVariant variant = CarriageVariantRegistry.find(id).orElse(null);
+                if (variant == null) yield Outcome.FAILED;
+                CarriageTemplateStore.save(variant, template);
+                // A loaded carriage is written to both stores, so a swap that left one behind would split them.
+                WholeCarriage whole = WholeCarriage.of(id);
+                if (WholeCarriageTemplateStore.exists(whole)) WholeCarriageTemplateStore.save(whole, template);
+                yield Outcome.INSTALLED;
+            }
+            case CARRIAGE_GROUP -> installGroup(id, template);
+            case CONTENTS -> installContents(id, template);
+            case PART -> installPart(id, subKind, template);
+            case TRACK -> installTrack(id, subKind, template);
+            case PORTAL_ROOM -> installPortalRoom(id, template);
+            case BUILDING -> installBuilding(id, template);
+            case CHUNK_FRAME, LOST_CITY -> Outcome.UNSUPPORTED;
+        };
     }
 
     /**
@@ -161,7 +204,7 @@ public final class BuilderRelayInstall {
      */
     public static Outcome refusal(BuilderPhotoPaths.Kind kind, String id, String subKind,
                                   Resolution resolution, String newName, boolean mine) {
-        if (kind == null || id == null || id.isEmpty()) return Outcome.UNSUPPORTED;
+        if (kind == null || id == null || id.isEmpty() || resolution == Resolution.RELOAD) return Outcome.UNSUPPORTED;
         Resolution how = resolution == null ? Resolution.AS_IS : resolution;
         String chosen = newName == null ? "" : newName.trim();
         if (how == Resolution.LOAD_AS_NEW || how == Resolution.RENAME_EXISTING) {
@@ -178,6 +221,7 @@ public final class BuilderRelayInstall {
                                   boolean mine) {
         if (kind == null || id == null || id.isEmpty() || template == null) return Outcome.UNSUPPORTED;
         Resolution how = resolution == null ? Resolution.AS_IS : resolution;
+        if (how == Resolution.RELOAD) return Outcome.UNSUPPORTED;
         String chosen = newName == null ? "" : newName.trim();
         try {
             if (how == Resolution.LOAD_AS_NEW) {

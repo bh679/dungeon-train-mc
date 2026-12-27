@@ -1,14 +1,18 @@
 package games.brennan.dungeontrain.client.menu.editorscreen;
 
 import games.brennan.dungeontrain.builder.BuilderNewOptions;
+import games.brennan.dungeontrain.builder.BuilderPhotoPaths;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayDownload;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayInstall;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayKinds;
+import games.brennan.dungeontrain.builder.relay.BuilderRelayWholeRoom;
 import games.brennan.dungeontrain.client.builder.BuildRenderCapture;
 import games.brennan.dungeontrain.client.builder.BuilderProfilePrefabConflictScreen;
+import games.brennan.dungeontrain.client.builder.BuilderProfileReloadScreen;
 import games.brennan.dungeontrain.client.builder.BuilderProfileScreen;
 import games.brennan.dungeontrain.client.builder.BuilderProfileState;
 import games.brennan.dungeontrain.client.builder.BuilderSubmitNoteScreen;
+import games.brennan.dungeontrain.client.builder.BuilderTilePreviews;
 import games.brennan.dungeontrain.client.builder.RelayBuildPreviews;
 import games.brennan.dungeontrain.client.menu.CreatorParentPickerScreen;
 import games.brennan.dungeontrain.editor.PlotCategory;
@@ -83,6 +87,8 @@ final class EditorCreatorLoadController {
     /** The recorded version the previewer shows (0 = the build as it is now), and whose. */
     private int previewSeq;
     private int previewRelayId;
+    /** The number of the version the last reload asked for, as the strip shows it; 0 for the newest. */
+    private int reloadNumber;
 
     EditorCreatorLoadController(Host host) {
         this.host = host;
@@ -104,6 +110,15 @@ final class EditorCreatorLoadController {
 
     boolean loading() {
         return loading;
+    }
+
+    /** Whether the Load that is out swaps a build already here for another version of it. */
+    boolean reloading() {
+        return loading && isReload(lastDownload);
+    }
+
+    private static boolean isReload(BuilderProfileDownloadPacket packet) {
+        return packet != null && packet.resolution() == BuilderRelayInstall.Resolution.RELOAD;
     }
 
     int previewSeq() {
@@ -205,6 +220,20 @@ final class EditorCreatorLoadController {
                 parent)
             : new BuilderProfileDownloadPacket(entry.relayId(), BuilderRelayInstall.Resolution.AS_IS, "",
                 owner, ownerName, live, false, parent));
+    }
+
+    /**
+     * Swap the copy already here for the version the previewer shows. Addressed to the template by the name
+     * it wears here, which for a build loaded as a copy is not the relay's.
+     */
+    void reloadSelected() {
+        BuilderProfilePacket.Entry entry = selected();
+        EditorCreatorBuilds.Landed landed = EditorCreatorBuilds.here(EditorRosterClient.index(), entry);
+        if (landed == null || loading) return;
+        int seq = entry.relayId() == previewRelayId ? previewSeq : 0;
+        reloadNumber = VersionStrip.numberOf(RelayBuildPreviews.versions(entry.relayId()), seq);
+        sendDownload(BuilderProfileDownloadPacket.reload(entry.relayId(), landed.id(),
+            EditorCreatorBuilds.ownerOf(entry), ownerNameOf(entry), BuilderProfileState.live(), seq));
     }
 
     private static String ownerNameOf(BuilderProfilePacket.Entry entry) {
@@ -373,6 +402,14 @@ final class EditorCreatorLoadController {
                 packet.conflicts(), (useTheirs, renames) -> sendDownload(sent.answeringPrefabs(useTheirs, renames))));
             return;
         }
+        // The copy here holds work the reload would replace, or may do: ask, and replay the same press on a yes.
+        if (packet.outcome() == BuilderRelayDownload.Outcome.UNSAVED_EDITS && isReload(lastDownload)) {
+            BuilderProfileDownloadPacket sent = lastDownload;
+            creatorNote = null;
+            Minecraft.getInstance().setScreen(new BuilderProfileReloadScreen(host.screen(), packet.id(),
+                () -> sendDownload(sent.confirmingOverwrite())));
+            return;
+        }
         boolean nameInUse = packet.outcome() == BuilderRelayDownload.Outcome.ALREADY_HERE
             || packet.outcome() == BuilderRelayDownload.Outcome.NAME_TAKEN;
         takenNames = nameInUse ? List.copyOf(packet.takenNames()) : List.of();
@@ -381,6 +418,16 @@ final class EditorCreatorLoadController {
             // Remembered against the build that was asked for — the packet's row, not whichever is
             // selected now: the pane stops offering to load it and offers the walk to it instead.
             EditorCreatorBuilds.landed(packet.relayId(), packet.kindId(), packet.id(), packet.subKind());
+            if (isReload(lastDownload)) {
+                creatorNote = reloadNumber == 0 ? EditorScreenLang.text(EditorScreenLang.CREATOR_RELOADED_NEWEST)
+                    : EditorScreenLang.text(EditorScreenLang.CREATOR_RELOADED_VERSION, reloadNumber);
+                // Its tile was baked from the file this has just replaced.
+                BuilderPhotoPaths.Kind.fromId(packet.kindId())
+                    .ifPresent(kind -> BuilderTilePreviews.evict(kind, packet.id()));
+            } else if (lastDownload != null) {
+                EditorCreatorBuilds.landedAsWhole(packet.relayId(),
+                    BuilderRelayWholeRoom.requested(lastDownload.parentId()));
+            }
             // It is a template now, so the roster has to be asked again before it will show one.
             host.afterCommand();
         }
