@@ -55,7 +55,7 @@ summary() {
 # Log lines the README promises.
 PATHS_OFF='\[SableMobPaths\] off'
 PATHS_ACTIVE='\[SableMobPaths\] active'
-MOUNT_FIX='\[SableMountFix\] nothing to do on a server'
+MOUNT_FIX='\[SableMountFix\] active'
 SAFETY_CHECK='\[MC Java Safety Check\] CVE-2026-114938'
 # Loaded mods are listed as `Stream Detect 0.1.1 (streamdetect)`.
 NO_DETECTORS='![0-9] \((streamdetect|dpibypassdetect)\)'
