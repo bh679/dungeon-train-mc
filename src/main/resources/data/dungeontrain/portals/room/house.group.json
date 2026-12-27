@@ -291,6 +291,37 @@
       "id": "normallookinghouse",
       "weight": 2,
       "minLevel": 60
+    },
+    {
+      "id": "fallendown",
+      "weight": 3
+    },
+    {
+      "id": "roaches313",
+      "weight": 3
+    },
+    {
+      "id": "weirdforests",
+      "weight": 3
+    },
+    {
+      "id": "endlessclinic",
+      "weight": 3,
+      "minLevel": 50
+    },
+    {
+      "id": "bigahhtree",
+      "weight": 3,
+      "minLevel": 7
+    },
+    {
+      "id": "aquatunel",
+      "weight": 3,
+      "minLevel": 15
+    },
+    {
+      "id": "theexit",
+      "weight": 3
     }
   ]
 }

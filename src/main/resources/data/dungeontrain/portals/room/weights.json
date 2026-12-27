@@ -15,6 +15,15 @@
       "name": "AntonioMacarely"
     }
   },
+  "aquatunel": {
+    "weight": 1,
+    "minLevel": 2,
+    "mode": "bedrock/exact/off/off/off/day/sealed/0/4/0/4/minecraft:blue_concrete/on",
+    "builder": {
+      "uuid": "212dc297bc5e4caf8857e4b02ed252b7",
+      "name": "itsfishyduh"
+    }
+  },
   "author_fancy": {
     "weight": 1,
     "mode": "bedrock/exact/off/off/mix:20:20:0:0:1:12/day"
@@ -55,6 +64,20 @@
     "mode": "void"
   },
   "bearcave": 1,
+  "bigahhtree": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END"
+    ],
+    "mode": "bedrock_lock/exact/off/off/off/none/sealed/0/0/0/0/minecraft:black_concrete",
+    "builder": {
+      "uuid": "212dc297bc5e4caf8857e4b02ed252b7",
+      "name": "itsfishyduh"
+    }
+  },
   "bigger": {
     "weight": 1,
     "mode": "endless_repetition/dynamic/off/on/off/end"
@@ -304,6 +327,14 @@
     "weight": 1,
     "mode": "endless_repetition/dynamic"
   },
+  "endlessclinic": {
+    "weight": 1,
+    "mode": "void/exact/off/off/off/end/open/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way",
+    "builder": {
+      "uuid": "212dc297bc5e4caf8857e4b02ed252b7",
+      "name": "itsfishyduh"
+    }
+  },
   "evilhouse": {
     "weight": 1,
     "builder": {
@@ -343,6 +374,20 @@
     "builder": {
       "uuid": "bf78a277957245c2989316320cd5dace",
       "name": "Nikeeta707"
+    }
+  },
+  "fallendown": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END"
+    ],
+    "mode": "bedrock/exact/off/off/off/day/sealed/0/3/0/3/minecraft:bedrock/auto/on/bottom/one_way",
+    "builder": {
+      "uuid": "212dc297bc5e4caf8857e4b02ed252b7",
+      "name": "itsfishyduh"
     }
   },
   "fallspookycarriage1": {
@@ -693,6 +738,14 @@
       "name": "AutisticMime"
     }
   },
+  "roaches313": {
+    "weight": 1,
+    "mode": "void/exact/off/off/off/day/open/0/2",
+    "builder": {
+      "uuid": "212dc297bc5e4caf8857e4b02ed252b7",
+      "name": "itsfishyduh"
+    }
+  },
   "romanhuge": {
     "weight": 1,
     "mode": "endless_repetition/dynamic"
@@ -954,6 +1007,14 @@
       "name": "Nikeeta707"
     }
   },
+  "theexit": {
+    "weight": 1,
+    "mode": "bedrock/exact/off/off/off/day/sealed/0/2",
+    "builder": {
+      "uuid": "212dc297bc5e4caf8857e4b02ed252b7",
+      "name": "itsfishyduh"
+    }
+  },
   "tntlong": {
     "weight": 1,
     "minLevel": 10,
@@ -1053,6 +1114,14 @@
     "weight": 2,
     "minLevel": 2,
     "mode": "bedrock/exact/off/off/off/day/sealed/0/3/0/3/dungeontrain:skybox_surface"
+  },
+  "weirdforests": {
+    "weight": 18,
+    "mode": "endless_repetition/dynamic",
+    "builder": {
+      "uuid": "212dc297bc5e4caf8857e4b02ed252b7",
+      "name": "itsfishyduh"
+    }
   },
   "window": {
     "weight": 1,
