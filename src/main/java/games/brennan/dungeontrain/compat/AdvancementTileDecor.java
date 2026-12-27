@@ -50,8 +50,9 @@ public final class AdvancementTileDecor {
     /** Tint of the "still needed" halo shown while a capstone is hovered — vanilla's "aqua". */
     private static final float NEED_R = 0.33f, NEED_G = 1.0f, NEED_B = 1.0f;
     /**
-     * The tab-complete frame: vanilla's challenge shape with a point on each side, in vanilla's grey
-     * and gold, so the "complete everything" advancements ({@link #hasStarFrame}) stand out by shape alone. The
+     * The tab-complete frame: vanilla's challenge shape with a point on each side, in the colours the active
+     * resource pack gives vanilla's challenge frame ({@link games.brennan.dungeontrain.client.StarFrameSpriteSource}),
+     * so the "complete everything" advancements ({@link #hasStarFrame}) stand out by shape alone. The
      * advancement editor draws the same sprites.
      */
     private static final ResourceLocation TAB_COMPLETE_FRAME_UNOBTAINED =

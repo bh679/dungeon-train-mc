@@ -2,9 +2,10 @@ package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.registry.effect.DriftingEffect;
+import games.brennan.dungeontrain.registry.effect.ForceEffect;
 import games.brennan.dungeontrain.registry.effect.FreePlayEffect;
 import games.brennan.dungeontrain.registry.effect.LiveEffect;
-import games.brennan.dungeontrain.registry.effect.PerkCooldownEffect;
+import games.brennan.dungeontrain.registry.effect.PhantomSkiesEffect;
 import games.brennan.dungeontrain.registry.effect.WarmthOfTheFireEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
@@ -32,6 +33,10 @@ public final class ModMobEffects {
     public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.TestModeEffect> TEST_MODE =
         MOB_EFFECTS.register("test_mode", games.brennan.dungeontrain.registry.effect.TestModeEffect::new);
 
+    /** "Server Test": marker shown in a Server Test world (every dedicated-server world while servers are tested). */
+    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.ServerTestEffect> SERVER_TEST =
+        MOB_EFFECTS.register("server_test", games.brennan.dungeontrain.registry.effect.ServerTestEffect::new);
+
     /** "Drifting" — marker shown while inside a drifting carriage or drifting room. */
     public static final DeferredHolder<MobEffect, DriftingEffect> DRIFTING =
         MOB_EFFECTS.register("drifting", DriftingEffect::new);
@@ -49,23 +54,17 @@ public final class ModMobEffects {
         MOB_EFFECTS.register("live_open", LiveEffect::new);
 
     /**
-     * Perk cooldowns shown as effects, one per perk with a cooldown
-     * ({@link games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects}). Tinted in the perk's class colour.
+     * "Windswept" while the wind can move the player and "Gravity Well" while a sphere pulls them: markers the
+     * player's own client adds and removes ({@link games.brennan.dungeontrain.client.ForceEffectClient}).
      */
-    public static final DeferredHolder<MobEffect, PerkCooldownEffect> TOTEM_COOLDOWN =
-        MOB_EFFECTS.register("totem_cooldown", () -> new PerkCooldownEffect(0xE8956A));
-    public static final DeferredHolder<MobEffect, PerkCooldownEffect> SAVE_ALLY_COOLDOWN =
-        MOB_EFFECTS.register("save_ally_cooldown", () -> new PerkCooldownEffect(0xF08AA8));
-    public static final DeferredHolder<MobEffect, PerkCooldownEffect> TELEPORT_COOLDOWN =
-        MOB_EFFECTS.register("teleport_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
-    public static final DeferredHolder<MobEffect, PerkCooldownEffect> CONVERT_COOLDOWN =
-        MOB_EFFECTS.register("convert_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
-    public static final DeferredHolder<MobEffect, PerkCooldownEffect> CHEST_SENSE_COOLDOWN =
-        MOB_EFFECTS.register("chest_sense_cooldown", () -> new PerkCooldownEffect(0xFFD140));
+    public static final DeferredHolder<MobEffect, ForceEffect> WINDSWEPT =
+        MOB_EFFECTS.register("windswept", () -> new ForceEffect(0xBDC9F2));
+    public static final DeferredHolder<MobEffect, ForceEffect> GRAVITY_WELL =
+        MOB_EFFECTS.register("gravity_well", () -> new ForceEffect(0x1F7FA8));
 
-    /** "Chest Sense" — shown while the Chest Sense perk's outlines glow. */
-    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.ChestSenseEffect> CHEST_SENSE =
-        MOB_EFFECTS.register("chest_sense", games.brennan.dungeontrain.registry.effect.ChestSenseEffect::new);
+    /** "Phantom Skies": marker shown while the late-run phantoms can spawn on the player. */
+    public static final DeferredHolder<MobEffect, PhantomSkiesEffect> PHANTOM_SKIES =
+        MOB_EFFECTS.register("phantom_skies", PhantomSkiesEffect::new);
 
     private ModMobEffects() {}
 

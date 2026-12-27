@@ -3,12 +3,20 @@ package games.brennan.dungeontrain.discord;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.event.ContentModeMirror;
 import games.brennan.dungeontrain.event.MultiplayerState;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
@@ -25,7 +33,9 @@ import java.util.UUID;
  *   <li>the world seed ({@code ServerLevel#getSeed}) and the train generation seed plus its regen inputs
  *       (mode, group size, carriage dims, train Y, starting dimension),</li>
  *   <li>the Dungeon Train version + launcher, and</li>
- *   <li>the full installed-mods list as structured {@code {modId, version}} objects.</li>
+ *   <li>the full installed-mods list as structured {@code {modId, version}} objects, and</li>
+ *   <li>the data packs added on top ({@link DataPackReport}), with whether the player was already in
+ *       Free Play, so we can see how many players use packs before deciding what they should mean.</li>
  * </ul>
  *
  * <p>Unlike {@link WorldJoinReport} — which formats the same facts as a truncated, spoiler-collapsed
@@ -38,10 +48,17 @@ import java.util.UUID;
  * network-consent path. The whole thing is wrapped no-throw and the record is handed to the durable
  * {@link RelayOutbox} (persisted, delivered at-least-once on the next flush — mirroring
  * {@code EchoUsageReporter}), so a failed or slow report can never disrupt the join or cost a tick.</p>
+ *
+ * <p>The report waits for the client's content mode ({@link PendingWorldInfo}): it goes out when that
+ * arrives, after ten seconds without it, or when the player leaves, whichever is first. A mode changed
+ * mid-world reports again.</p>
  */
+@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class WorldInfoReporter {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    private static final PendingWorldInfo PENDING = new PendingWorldInfo();
 
     /**
      * A single installed mod as reported to the relay: its id and version string, plus — when the
@@ -63,10 +80,13 @@ public final class WorldInfoReporter {
     private WorldInfoReporter() {}
 
     /**
-     * Build and fire the world-info record for the joining player. No-op when disabled, when the
-     * server/player can't be resolved, or on any error. Called on the server thread while Discord
-     * Presence assembles the join message.
+     * A player joined: report them now if their client's content mode is known, else hold the report
+     * until it is. No-op when disabled, when the server/player can't be resolved, or on any error.
+     * Called on the server thread while Discord Presence assembles the join message.
      */
+    /** Join reports built before the player's internet answer was known, by player. */
+    private static final java.util.Map<UUID, String> AWAITING_CONSENT = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static void report(UUID playerId, String playerName) {
         try {
             if (!DungeonTrainConfig.isWorldInfoToRelay()) {
@@ -82,12 +102,66 @@ public final class WorldInfoReporter {
                 return;
             }
 
+            // At the join itself, not when the held report goes out: others read the flag.
+            MultiplayerState.observeJoin(server, player);
+            if (PENDING.joined(playerId, playerName, ContentModeMirror.isKnown(playerId), server.getTickCount())) {
+                send(server, player, playerName);
+            }
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] world-info relay report failed: {}", t.toString());
+        }
+    }
+
+    /** The client said its content mode; {@code changed} when that differs from what the server assumed. */
+    public static void onContentMode(ServerPlayer player, boolean changed) {
+        String name = PENDING.modeArrived(player.getUUID(), changed);
+        if (name != null) send(player.server, player, name);
+    }
+
+    /** The client's internet answer arrived as yes: send the join report that was waiting on it. */
+    public static void onConsent(ServerPlayer player) {
+        String name = AWAITING_CONSENT.remove(player.getUUID());
+        if (name != null) send(player.server, player, name);
+    }
+
+    /** The player is leaving: send a report still waiting. Call before their content mode is forgotten. */
+    public static void onLeave(ServerPlayer player) {
+        String name = PENDING.left(player.getUUID());
+        if (name != null) send(player.server, player, name);
+        // Whatever still waits on an answer that never came goes with them.
+        AWAITING_CONSENT.remove(player.getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        PENDING.expired(server.getTickCount()).forEach((id, name) -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player != null) send(server, player, name);
+        });
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        PENDING.clear();
+        AWAITING_CONSENT.clear();
+    }
+
+    /** Build and queue the record as things stand now. No-throw. */
+    private static void send(MinecraftServer server, ServerPlayer player, String playerName) {
+        try {
+            // The join comes before the client's internet answer: held until the consent sync says yes.
+            if (!games.brennan.dungeontrain.event.UploadConsent.allowed(player)) {
+                AWAITING_CONSENT.put(player.getUUID(), playerName);
+                return;
+            }
+            AWAITING_CONSENT.remove(player.getUUID());
             var overworld = server.overworld();
             DungeonTrainWorldData data = DungeonTrainWorldData.get(overworld);
             var cfg = data.getGenerationConfig();
             var dims = data.dims();
 
-            String uuid = playerId.toString().replace("-", "");
+            String uuid = player.getUUID().toString().replace("-", "");
             JsonObject payload = buildPayload(
                     uuid,
                     playerName,
@@ -104,11 +178,13 @@ public final class WorldInfoReporter {
                     clientLanguage(player),
                     // Sticky for this server run, so the LAN host is reported multiplayer alongside
                     // the guest whose join flipped it — see MultiplayerState.
-                    MultiplayerState.observeJoin(server, player),
-                    // The joining player's own content tier, from the per-player mirror their client
-                    // syncs on login. Per-player rather than host-scoped: on a shared server this
+                    MultiplayerState.isMultiplayer(server),
+                    // The player's own content tier, from the per-player mirror their client syncs on
+                    // login. Per-player rather than host-scoped: on a shared server this
                     // records what THIS session was actually served.
-                    ContentModeMirror.get(player).name().toLowerCase(java.util.Locale.ROOT));
+                    ContentModeMirror.get(player).name().toLowerCase(java.util.Locale.ROOT),
+                    DataPackReport.collect(server),
+                    RunIntegrity.isCheated(player));
             post(uuid, payload.toString());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] world-info relay report failed: {}", t.toString());
@@ -128,13 +204,18 @@ public final class WorldInfoReporter {
      * <p>{@code contentMode} ("adult"/"kid") is the tier this session ran under, and is likewise part of
      * the relay's dedupe identity — switching mode mid-run stores a new record rather than deduping the
      * change away, which is the only evidence the switch happened.</p>
+     *
+     * <p>{@code dataPacks} is left out when null (they could not be read): the relay takes a missing
+     * list as "didn't say" and an empty one as "has none".</p>
      */
     static JsonObject buildPayload(String uuid, String player, long worldSeed, long trainSeed,
                                    String mode, int groupSize, int length, int width, int height,
                                    int trainY, String startingDimension, String dtVersion,
                                    String launcher, List<ModEntry> mods, String language,
                                    boolean multiplayer,
-                                   String contentMode) {
+                                   String contentMode,
+                                   List<DataPackReport.PackEntry> dataPacks,
+                                   boolean freePlay) {
         JsonObject body = new JsonObject();
         body.addProperty("uuid", uuid);
         body.addProperty("player", player);
@@ -168,11 +249,30 @@ public final class WorldInfoReporter {
             modsArr.add(mo);
         }
         body.add("mods", modsArr);
+        if (dataPacks != null) body.add("dataPacks", packsJson(dataPacks));
+        body.addProperty("freePlay", freePlay);
         // Emitted only when known — the relay coerces a missing value to "" anyway.
         if (language != null && !language.isEmpty()) {
             body.addProperty("language", language);
         }
         return body;
+    }
+
+    private static JsonArray packsJson(List<DataPackReport.PackEntry> packs) {
+        JsonArray out = new JsonArray();
+        for (DataPackReport.PackEntry p : packs) {
+            JsonObject po = new JsonObject();
+            po.addProperty("id", p.id());
+            po.addProperty("added", p.added());
+            if (p.details() != null) {
+                if (p.details().sha1() != null) po.addProperty("sha1", p.details().sha1());
+                JsonArray kinds = new JsonArray();
+                p.details().kinds().forEach(kinds::add);
+                po.add("kinds", kinds);
+            }
+            out.add(po);
+        }
+        return out;
     }
 
     /**

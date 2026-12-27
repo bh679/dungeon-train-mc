@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.client.videotools;
 
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.ui.CardCanvas;
 import games.brennan.dungeontrain.client.videos.VideosScreen;
 import net.minecraft.Util;
@@ -290,6 +290,15 @@ public final class VideoToolsScreen extends Screen {
         y2 = canvas.addWrappedAt(tr("dtp.header"), innerX, innerW, y2, CardCanvas.COLOUR_HEADER);
         y2 = canvas.addWrappedAt(Component.literal(DTP_COMMAND), innerX, innerW, y2, COLOUR_COMMAND);
         y2 = canvas.addWrappedAt(tr("dtp.desc"), innerX, innerW, y2, CardCanvas.COLOUR_DESC);
+
+        // A key rather than a command, named as it is bound now.
+        y2 += CardCanvas.ROW_GAP;
+        y2 = canvas.addDivider(innerX, y2, innerW);
+        y2 += CardCanvas.ROW_GAP;
+        y2 = canvas.addWrappedAt(tr("clean_hud.header"), innerX, innerW, y2, CardCanvas.COLOUR_HEADER);
+        y2 = canvas.addWrappedAt(tr("clean_hud.key", CleanHudHotkeyClient.KEY.getTranslatedKeyMessage()),
+                innerX, innerW, y2, COLOUR_COMMAND);
+        y2 = canvas.addWrappedAt(tr("clean_hud.desc"), innerX, innerW, y2, CardCanvas.COLOUR_DESC);
 
         return closeCard(top, y2);
     }

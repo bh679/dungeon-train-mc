@@ -42,6 +42,17 @@ public final class SnapshotCamera {
     /** How far out to look for carriages whose walls might occlude an angle (covers the widest tag, SCENIC). */
     private static final double CARRIAGE_SCAN_RADIUS = 12.0;
 
+    /**
+     * {@link SnapshotTag#TRIBUTE} angles, in degrees off the way the player faces, best first: three-quarter
+     * front shows their face and the flower at their feet side by side; from behind, they would hide it.
+     */
+    private static final double[] TRIBUTE_ANGLES = { 60, -60, 35, -35, 90, -90, 0, 135, -135, 180 };
+    /** Each later tribute angle stands this much closer, so an earlier one wins when both are fully clear. */
+    private static final double TRIBUTE_ANGLE_STEP = 0.01;
+    /** Where a tribute shot aims: this far in front of the player and above their feet, so the ground is in frame. */
+    private static final double TRIBUTE_AIM_FORWARD = 0.8;
+    private static final double TRIBUTE_AIM_HEIGHT = 0.7;
+
     private SnapshotCamera() {}
 
     /**
@@ -94,7 +105,7 @@ public final class SnapshotCamera {
 
         Vec3 best = null;
         double bestClear = -1.0;
-        for (double[] dir : dirsFor(tag)) {
+        for (double[] dir : dirsFor(tag, subject.getYRot())) {
             Vec3 want = new Vec3(p.x + dir[0] * dist, p.y + height, p.z + dir[1] * dist);
             Vec3 adj = clipTowardOpenAir(level, subject, from, want);
             double clear = adj.distanceTo(from);
@@ -113,7 +124,7 @@ public final class SnapshotCamera {
         }
         if (best == null) return null; // no lit, clip-free, wall-free angle right now → skip + retry
 
-        float[] yp = lookAt(best, lookTarget);
+        float[] yp = lookAt(best, tag == SnapshotTag.TRIBUTE ? tributeAim(p, subject.getYRot()) : lookTarget);
         return new CinematicCameraController.Pose(best, yp[0], yp[1]);
     }
 
@@ -129,16 +140,36 @@ public final class SnapshotCamera {
             case BUILDING -> new double[] { 4.0, 2.0 };
             // Nearly as wide as SCENIC: the subject is the room they have just walked into.
             case THRESHOLD -> new double[] { 6.5, 3.0 };
+            // High enough to look down on the flower, near enough to fit a carriage.
+            case TRIBUTE -> new double[] { 4.0, 2.2 };
             case SCENIC -> new double[] { 7.0, 3.5 };
         };
+    }
+
+    /** {@link SnapshotTag#TRIBUTE} directions for a player facing {@code yaw} (MC convention), best first. Pure. */
+    static double[][] tributeDirs(float yaw) {
+        double[][] dirs = new double[TRIBUTE_ANGLES.length][];
+        for (int i = 0; i < dirs.length; i++) {
+            double rad = Math.toRadians(yaw + TRIBUTE_ANGLES[i]);
+            double reach = 1.0 - i * TRIBUTE_ANGLE_STEP;
+            dirs[i] = new double[] { -Math.sin(rad) * reach, Math.cos(rad) * reach };
+        }
+        return dirs;
+    }
+
+    /** The point a {@link SnapshotTag#TRIBUTE} shot looks at, for a player at {@code feet} facing {@code yaw}. Pure. */
+    static Vec3 tributeAim(Vec3 feet, float yaw) {
+        double rad = Math.toRadians(yaw);
+        return feet.add(-Math.sin(rad) * TRIBUTE_AIM_FORWARD, TRIBUTE_AIM_HEIGHT, Math.cos(rad) * TRIBUTE_AIM_FORWARD);
     }
 
     /**
      * Candidate horizontal directions, preferred angle first (train travels +X,
      * so {@code -X} is "behind"). The scorer keeps the first fully-clear one, so
      * order encodes the tag's ideal look while still falling back to any clear angle.
+     * Only {@link SnapshotTag#TRIBUTE} goes by {@code yaw}, the way the player faces.
      */
-    private static double[][] dirsFor(SnapshotTag tag) {
+    private static double[][] dirsFor(SnapshotTag tag, float yaw) {
         return switch (tag) {
             case COMBAT -> new double[][] { {0, 1}, {0, -1}, {-0.7, 0.7}, {-0.7, -0.7}, {-1, 0}, {0.7, 0.7}, {0.7, -0.7} };
             case GEAR   -> new double[][] { {1, 0}, {0.7, 0.7}, {0.7, -0.7}, {0, 1}, {0, -1}, {-0.7, 0.7}, {-0.7, -0.7} };
@@ -152,6 +183,7 @@ public final class SnapshotCamera {
             // camera in a corridor; SnapshotFraming would reject it, and starting side-on means we
             // usually don't spend a candidate finding that out.
             case THRESHOLD -> new double[][] { {0, 1}, {0, -1}, {-0.7, 0.7}, {-0.7, -0.7}, {0.7, 0.7}, {0.7, -0.7}, {-1, 0} };
+            case TRIBUTE -> tributeDirs(yaw);
             case SCENIC -> new double[][] { {-1, 0}, {-0.7, 0.7}, {-0.7, -0.7}, {0, 1}, {0, -1}, {0.7, 0.7}, {0.7, -0.7} };
         };
     }

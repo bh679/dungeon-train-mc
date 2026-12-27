@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.trainperks.BookFollowControl;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.mixin.client.BookViewScreenAccessor;
 import games.brennan.dungeontrain.narrative.BookCopy;
@@ -608,7 +609,7 @@ public final class BookVoteClientEvents {
             String key = pick < RESPONSE_COUNT
                 ? "gui.dungeontrain.book_vote.response." + (vote == 1 ? "yes." : "no.") + (pick + 1)
                 : "gui.dungeontrain.book_vote.response.general." + (pick - RESPONSE_COUNT + 1);
-            // Same styling as every other DT flavor chat line (e.g. AdvancementsHintClient).
+            // Same styling as every other DT flavor chat line.
             player.displayClientMessage(
                 Component.translatable(key).withStyle(ChatFormatting.GRAY), false);
         }

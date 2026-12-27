@@ -8,7 +8,9 @@ import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import games.brennan.dungeontrain.ship.CarriageDeck;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3d;
 
@@ -133,9 +135,9 @@ public final class TrainExposure {
     }
 
     /**
-     * Boxed in by carriage blocks on every side — the frostbite's only shelter. Solid plot blocks within
-     * {@link #WALL_SCAN} along both axes at foot and head height, within {@link #COVER_SCAN} overhead and within
-     * {@link #DECK_SCAN} underfoot. A flatbed, a coupling pad, an open roof or a doorway-sized gap in the direction
+     * Boxed in by carriage blocks — the frostbite's only shelter. Solid plot blocks within {@link #COVER_SCAN}
+     * overhead and within {@link #DECK_SCAN} underfoot, and either walls within {@link #WALL_SCAN} along both axes at
+     * foot and head height or a tunnel through full blocks ({@link TunnelShelter}), whose ends may be open. A flatbed, a coupling pad, an open roof or a doorway-sized gap in the direction
      * scanned leaves you in the cold; the wind's lee and cover tests are not enough here.
      */
     public static boolean enclosed(SubLevel sub, Entity e) {
@@ -143,10 +145,9 @@ public final class TrainExposure {
         LevelPlot plot = sub.getPlot();
         if (plot == null) return false;
         Vector3d feet = sub.logicalPose().transformPositionInverse(new Vector3d(e.getX(), e.getY() + 0.05, e.getZ()));
-        for (double rise : WALL_ROWS) {
-            double y = feet.y + rise;
-            if (!wallToward(plot, feet.x, y, feet.z, 0, 1) || !wallToward(plot, feet.x, y, feet.z, 0, -1)) return false;
-            if (!wallToward(plot, feet.x, y, feet.z, 1, 0) || !wallToward(plot, feet.x, y, feet.z, -1, 0)) return false;
+        if (!walledAllRound(plot, feet)
+                && !TunnelShelter.inTunnel((x, y, z) -> fullBlock(plot, BlockPos.containing(x, y, z)), feet.x, feet.y, feet.z)) {
+            return false;
         }
         BlockPos column = BlockPos.containing(feet.x, feet.y, feet.z);
         boolean floor = false;
@@ -158,6 +159,16 @@ public final class TrainExposure {
             if (solid(plot, head.above(dy))) return true;
         }
         return false;
+    }
+
+    /** Walls within {@link #WALL_SCAN} in all four directions at foot and head height. */
+    private static boolean walledAllRound(LevelPlot plot, Vector3d feet) {
+        for (double rise : WALL_ROWS) {
+            double y = feet.y + rise;
+            if (!wallToward(plot, feet.x, y, feet.z, 0, 1) || !wallToward(plot, feet.x, y, feet.z, 0, -1)) return false;
+            if (!wallToward(plot, feet.x, y, feet.z, 1, 0) || !wallToward(plot, feet.x, y, feet.z, -1, 0)) return false;
+        }
+        return true;
     }
 
     /**
@@ -238,5 +249,18 @@ public final class TrainExposure {
     private static boolean solid(LevelPlot plot, BlockPos local) {
         BlockState s = CarriageDeck.blockInPlot(plot, local);
         return !s.isAir() && s.blocksMotion();
+    }
+
+    private static boolean fullBlock(LevelPlot plot, BlockPos local) {
+        return isFullBlock(CarriageDeck.blockInPlot(plot, local));
+    }
+
+    /**
+     * A solid block that fills its whole cell, so bars, fences and trapdoors don't. Reads the outline, not the
+     * collision shape: soul sand and mud are full blocks you merely sink into.
+     */
+    static boolean isFullBlock(BlockState s) {
+        return !s.isAir() && s.blocksMotion()
+                && Block.isShapeFullBlock(s.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
     }
 }

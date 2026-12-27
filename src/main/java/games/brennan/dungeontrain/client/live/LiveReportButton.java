@@ -16,7 +16,8 @@ import java.util.List;
  * The {@code [Report streamer]} button on the Live chat's "connected" and "now chatting in Stream N" lines
  * ({@link LiveChatBridge}). A {@link ChatClick} action, {@code live-report[/<n>]}: the handler runs the server's
  * {@code /livereport} (or {@code /livereport stream <n>} for the room the reader is in), which picks the stream,
- * asks for a reason and talks to the relay. Shown only while someone other than the reader is on air.
+ * asks for a reason and talks to the relay. Shown to viewers while someone is on air, never to a
+ * streamer: beside their own stream's chat it reads as reporting themselves ({@code /livereport} still works).
  */
 public final class LiveReportButton {
 
@@ -44,12 +45,10 @@ public final class LiveReportButton {
     }
 
     /**
-     * Whether the button shows: a live status, and a reader who is not the only one streaming. A streamer
-     * with a second stream up may report the other one. Pure.
+     * Whether the button shows: a live status, and a reader who is not streaming. Pure.
      */
     static boolean shows(LiveFeedClient.Status status, LiveChatRoom.Role role) {
-        if (!status.live()) return false;
-        return role != LiveChatRoom.Role.STREAMER || status.second() != null;
+        return status.live() && role != LiveChatRoom.Role.STREAMER;
     }
 
     /**

@@ -1,0 +1,10 @@
+{
+  "id": "the_wind",
+  "title": "Der Wind",
+  "author": "Ein windzerzauster Passagier",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "Ich habe gehört, tief im Zug wird es windig.\n\nSo ein starker Wind, dass er dich glatt vom Zug weht.\n\n\nKlingt auf eine seltsame Art erfrischend.\n\nAls hätte dich der Zug im Sturm erobert."
+  ]
+}

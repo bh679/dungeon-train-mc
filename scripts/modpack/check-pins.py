@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Guard the dependency version pins: gradle.properties <-> mod dependency <-> modpack pins.
 
-Two different contracts are checked here, because Sable and the sibling mods are pinned for
-different reasons.
+Three different contracts are checked here, because Sable, the sibling mods and NeoForge are
+pinned for different reasons.
 
 SABLE — exact equality.
 Dungeon Train is compiled and tested against exactly one Sable build. Three places must agree
@@ -33,6 +33,10 @@ sibling ``<mod>_version`` values every tick, and the modpack's pin is refreshed 
 human cadence. The floor is what must hold. Entries opt in by carrying a ``gradle_property``
 field naming the floor they answer to; entries without one (third-party companions like
 AppleSkin) are skipped.
+
+NEOFORGE — the packs may be newer, never older.
+``neo_version`` is what DT compiles against and the minimum its ``neoforge.mods.toml`` accepts.
+``modpack_neo_version`` is what both modpacks install. A pack below the minimum can't load DT.
 
 This is a stdlib-only CI guard (mirrors ``check-relations.py``). Read-only; on any mismatch it
 prints a clear message and exits non-zero.
@@ -241,6 +245,30 @@ def check_sable_pin(gradle_props: dict[str, str], config: dict) -> list[str]:
     return errors
 
 
+def check_neoforge_pin(gradle_props: dict[str, str]) -> list[str]:
+    """Return errors unless the modpacks install at least the NeoForge that DT requires."""
+    parsed: dict[str, tuple[int, ...]] = {}
+    errors: list[str] = []
+    for key in ("neo_version", "modpack_neo_version"):
+        raw = gradle_props.get(key)
+        version = parse_version(raw)
+        if not raw:
+            errors.append(f"{key} missing from gradle.properties")
+        elif version is None:
+            errors.append(f"{key}={raw!r} is not a dotted numeric version")
+        else:
+            parsed[key] = version
+    if errors:
+        return errors
+    if version_lt(parsed["modpack_neo_version"], parsed["neo_version"]):
+        errors.append(
+            f"modpack_neo_version={gradle_props['modpack_neo_version']} is older than "
+            f"neo_version={gradle_props['neo_version']}, the minimum DT accepts: "
+            "the modpacks would not load"
+        )
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gradle-properties", type=Path, default=DEFAULT_GRADLE_PROPERTIES)
@@ -253,7 +281,11 @@ def main(argv: list[str] | None = None) -> int:
     gradle_props = parse_gradle_properties(args.gradle_properties)
     config = json.loads(args.config.read_text(encoding="utf-8"))
 
-    errors = check_sable_pin(gradle_props, config) + check_sibling_floors(gradle_props, config)
+    errors = (
+        check_sable_pin(gradle_props, config)
+        + check_sibling_floors(gradle_props, config)
+        + check_neoforge_pin(gradle_props)
+    )
     if errors:
         print("Dependency pin check FAILED:", file=sys.stderr)
         for err in errors:
@@ -269,6 +301,10 @@ def main(argv: list[str] | None = None) -> int:
         f"OK: Sable pinned consistently — sable_version={gradle_props['sable_version']}, "
         f"sable_mod_version={gradle_props['sable_mod_version']}, "
         f"modpack sable.version={config['sable']['version']}."
+    )
+    print(
+        f"OK: modpacks install NeoForge {gradle_props['modpack_neo_version']} >= minimum "
+        f"{gradle_props['neo_version']} (neo_version)."
     )
     for opt in siblings:
         print(

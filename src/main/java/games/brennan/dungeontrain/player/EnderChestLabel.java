@@ -48,6 +48,12 @@ public final class EnderChestLabel {
             join(List.of(Component.translatable("container.dungeontrain.enderchest.test_mode")))));
     }
 
+    /** The Server Test chest ({@code servertest} slot): "Ender Chest - Server Test", whatever the mode or difficulty. */
+    public static Optional<Component> serverTestTitle(Component baseTitle) {
+        return Optional.of(Component.translatable(KEY_PROFILE, baseTitle,
+            join(List.of(Component.translatable("container.dungeontrain.enderchest.server_test")))));
+    }
+
     /**
      * The chest's title, or empty to leave vanilla's alone.
      *

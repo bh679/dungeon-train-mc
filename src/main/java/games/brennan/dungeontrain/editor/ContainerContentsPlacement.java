@@ -216,11 +216,7 @@ public final class ContainerContentsPlacement {
         if (brushable && pool.isEmpty()) {
             return ContainerContentsRoller.stampArchaeologyLoot(state, baseBeNbt, localPos, worldSeed, carriageIndex);
         }
-        // A vault with no loot of its own takes vanilla's trial reward, always: an empty vault
-        // would just refuse the key. So does a tribute vault in a world with no tribute to pay.
-        if ((pool.isEmpty() || !tributeAllowed(pool)) && VaultLoot.isVault(state)) {
-            pool = VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
-        }
+        pool = poolToPlace(pool, state, diffIndex);
         if (pool.isEmpty()) {
             pool = BlockLootDefaults.resolveDefaultPool(state, localPos, worldSeed, carriageIndex)
                 .orElse(ContainerContentsPool.empty());
@@ -231,16 +227,45 @@ public final class ContainerContentsPlacement {
     }
 
     /**
-     * False for a tribute vault's pool while perks are off, or while no Tribute Chest under this world's key holds anything
-     * ({@link games.brennan.dungeontrain.tribute.TributeWorldFlag}): it is never placed, and the cell
-     * stamps as a plain trial vault. True for every other pool.
+     * The pool a container {@code diffIndex} carriages from spawn is really stamped with: {@code pool}, unless
+     * {@code state} is a vault with no loot of its own (it would just refuse the key) or a tribute vault that
+     * {@link #tributeAllowed} turns down. Both take vanilla's trial reward. Every pass that rolls an authored
+     * pool into a placed block asks this, the ones for blocks built into a template included.
      */
-    private static boolean tributeAllowed(ContainerContentsPool pool) {
+    public static ContainerContentsPool poolToPlace(ContainerContentsPool pool, BlockState state, int diffIndex) {
+        if (!VaultLoot.isVault(state) || !pool.isEmpty() && tributeAllowed(pool, diffIndex)) return pool;
+        return VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
+    }
+
+    /**
+     * Whether {@code pool} may be placed {@code diffIndex} carriages from spawn: always true unless it is a
+     * tribute vault's, then {@link #placesTribute}. A tribute vault that may not be placed stamps as a plain
+     * trial vault.
+     */
+    private static boolean tributeAllowed(ContainerContentsPool pool, int diffIndex) {
         if (!VaultLoot.isTributeKey(pool.vaultKey())) return true;
-        if (!games.brennan.dungeontrain.perks.PerksGate.isOn()) return false;
+        return placesTribute(games.brennan.dungeonperks.perks.PerksGate.isOn(),
+            diffIndex == games.brennan.dungeontrain.train.CarriageContentsPlacer.EDITOR_SENTINEL_PIDX,
+            () -> canPayAnyone(diffIndex));
+    }
+
+    /**
+     * Whether a tribute vault is placed: only where it has something to give, in a room built around one too
+     * (Brennan, 2026-12-26). Never while perks are off. An editor preview keeps it whatever is stored: what
+     * stands there is saved with the template.
+     */
+    static boolean placesTribute(boolean perksOn, boolean editorPreview,
+                                 java.util.function.BooleanSupplier canPayAnyone) {
+        return perksOn && (editorPreview || canPayAnyone.getAsBoolean());
+    }
+
+    /**
+     * {@link games.brennan.dungeontrain.tribute.TributeChests#canPayAnyone} for a vault at {@code diffIndex},
+     * which counts carriages both ways from spawn. False off the server thread, where chests can't be read.
+     */
+    private static boolean canPayAnyone(int diffIndex) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return false;
-        String key = games.brennan.dungeontrain.portal.tribute.TributeRoomKeys.keyFor(server.overworld(), null);
-        return games.brennan.dungeontrain.tribute.TributeWorldFlag.isOn(key);
+        if (server == null || !server.isSameThread()) return false;
+        return games.brennan.dungeontrain.tribute.TributeChests.canPayAnyone(server, Math.abs(diffIndex));
     }
 }

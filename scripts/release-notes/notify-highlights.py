@@ -21,7 +21,10 @@ Usage:
   python3 scripts/release-notes/notify-highlights.py --tag v0.1192.0
   python3 scripts/release-notes/notify-highlights.py --entry release-albums --tag v0.1192.0
 
+  python3 scripts/release-notes/notify-highlights.py --entry release-albums --tag v0.1192.0 --edit 1234567890
+
 `--entry` posts one entry regardless of its released_in — for re-posting or previewing.
+`--edit <message id>` rewrites the text of the post already there instead (its photo stays), and posts nothing.
 Path honours the CHANGELOG_FILE env override.
 """
 import argparse
@@ -181,6 +184,25 @@ def post(webhook: str, payload: dict, attachment: tuple[str, bytes] | None = Non
     return message if isinstance(message, dict) else {}
 
 
+def edit_url(webhook: str, message_id: str) -> str:
+    """Discord's address for one message this webhook posted."""
+    base, _, query = webhook.partition("?")
+    return f"{base.rstrip('/')}/messages/{message_id}" + (f"?{query}" if query else "")
+
+
+def edit(webhook: str, message_id: str, entry: dict, tag: str) -> None:
+    """Rewrite the text of a post already in the channel. Its attachment is left out of the body, so it stays."""
+    body = {"content": build_content(entry, tag), "allowed_mentions": {"parse": []}}
+    req = urllib.request.Request(
+        edit_url(webhook, message_id),
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
+        method="PATCH",
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        resp.read()
+
+
 def relay_admin_base() -> str:
     """The relay admin URL (the RELAY_ADMIN_BASE secret in CI). Never printed."""
     for env in RELAY_ENVS:
@@ -236,7 +258,12 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Post major releases to Discord #highlights.")
     p.add_argument("--tag", required=True, help="The release tag, e.g. v0.1192.0")
     p.add_argument("--entry", default=None, help="Post this entry id instead of the tag's majors.")
+    p.add_argument("--edit", default=None, metavar="MESSAGE_ID",
+                   help="Rewrite this #highlights message with --entry's text instead of posting.")
     args = p.parse_args(argv)
+    if args.edit is not None and not (args.entry and SNOWFLAKE.match(args.edit)):
+        print("::error::--edit needs --entry and a Discord message id", file=sys.stderr)
+        return 1
 
     entries = changelog_io.load_changelog()["entries"]
     if args.entry:
@@ -259,6 +286,10 @@ def main(argv: list[str] | None = None) -> int:
         print("::warning::DISCORD_HIGHLIGHTS_WEBHOOK_URL not set — skipping #highlights post.")
         return 0
     try:
+        if args.edit:
+            edit(webhook, args.edit, targets[0], args.tag)
+            print(f"✓ Edited the #highlights post of '{targets[0]['id']}'")
+            return 0
         for e in targets:
             message = post_entry(webhook, e, args.tag)
             print(f"✓ Posted '{e['id']}' to #highlights")

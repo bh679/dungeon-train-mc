@@ -49,6 +49,30 @@ class SharedCarriageModeTest {
     }
 
     @Test
+    void aWorldThatWasEverFreePlayStaysFreePlay() {
+        // The Free Play player has left: the live answer says normal, but the world stays tainted.
+        assertEquals(SharedCarriageMode.FREE_PLAY,
+                SharedCarriageMode.sticky(true, SharedCarriageMode.of(List.of("alice"), cheating("mallory"))));
+        assertEquals(SharedCarriageMode.FREE_PLAY,
+                SharedCarriageMode.sticky(true, SharedCarriageMode.of(List.of(), cheating("mallory"))),
+                "an empty tainted world is still Free Play");
+    }
+
+    @Test
+    void anUntaintedWorldTakesTheLiveAnswer() {
+        assertEquals(SharedCarriageMode.NORMAL,
+                SharedCarriageMode.sticky(false, SharedCarriageMode.of(List.of("alice"), cheating("mallory"))));
+        assertEquals(SharedCarriageMode.FREE_PLAY,
+                SharedCarriageMode.sticky(false, SharedCarriageMode.of(List.of("mallory"), cheating("mallory"))));
+    }
+
+    @Test
+    void uploadsSayNormalUntilAWorldHasAnswered() {
+        SharedCarriageMode.resetUploadMode();
+        assertEquals(SharedCarriageMode.NORMAL, SharedCarriageMode.uploadMode());
+    }
+
+    @Test
     void nullEntriesAreSkippedRatherThanCountedEitherWay() {
         assertEquals(SharedCarriageMode.NORMAL,
                 SharedCarriageMode.of(Arrays.asList("alice", null), p -> p == null));

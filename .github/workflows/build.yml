@@ -31,7 +31,15 @@ jobs:
         with:
           cache-cleanup: on-success
 
-      - run: ./gradlew build --no-daemon
+      # Everything but running the tests, which the `tests` job below does on four machines at once.
+      # testClasses compiles them here too, so main's run leaves them in the cache the test jobs read.
+      - run: ./gradlew build testClasses -x test --no-daemon
+
+      # The release fingerprints every shipped template for the relay with this task, in a step that
+      # may fail without failing the release. It ran broken for 8 releases (Dec 2026) because only the
+      # release ever ran it, so the PR that breaks it fails here instead.
+      - name: Fingerprint shipped templates
+        run: ./gradlew bundledFingerprints --no-daemon
 
       - name: Upload jar
         if: success()
@@ -41,6 +49,62 @@ jobs:
           path: build/libs/dungeontrain-*.jar
           if-no-files-found: error
           retention-days: 14
+
+  # The whole Java test suite, split over four machines, plus the check that every class ran once.
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  # Installs the server pack with its own installer (modpack/server/Install.java) and boots a real
+  # NeoForge dedicated server on this build's jar: the only automated proof that the set of mods a
+  # server owner is told to run actually starts, and that no client-only class or mixin reaches
+  # the server. scripts/deptest covers the 25 dependency-contract cases and stays on demand.
+  server-boot:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Download this build's jar
+        uses: actions/download-artifact@v4
+        with:
+          name: dungeontrain-jar-${{ github.sha }}
+          path: build/libs
+
+      # ~330 MB of server-side jars plus the NeoForge installer and the resolved pack. As with the
+      # modpack-jars cache, only main saves a copy so PR-scoped copies don't fill the cache budget.
+      - name: Restore server pack jars
+        id: serverpack-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/dungeontrain-serverpack
+          key: serverpack-${{ hashFiles('modpack/modpack.config.json') }}
+          restore-keys: serverpack-
+
+      - name: Server pack installs and the dedicated server boots
+        run: scripts/serverpack/boot-check.sh
+
+      - name: Upload the server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-boot-log-${{ github.sha }}
+          path: build/serverpack-boot/**/server.log
+          retention-days: 7
+
+      - name: Save server pack jars
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.serverpack-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/dungeontrain-serverpack
+          key: serverpack-${{ hashFiles('modpack/modpack.config.json') }}
 
   # Stdlib-only Python guards for the CurseForge + Modrinth modpack configs. No
   # Java/Gradle — python3 is preinstalled on ubuntu-latest — so this runs fast, in
@@ -124,6 +188,7 @@ jobs:
           python3 scripts/modpack/test_pin_modrinth_deps.py
           python3 scripts/modpack/test_check_overrides.py
           python3 scripts/modpack/test_build_mrpack.py
+          python3 scripts/modpack/test_build_serverpack.py
           python3 scripts/modpack/test_check_pins.py
           python3 scripts/modpack/test_check_cf_game_versions.py
           python3 scripts/modpack/test_upload_retry.py
@@ -132,8 +197,13 @@ jobs:
           python3 scripts/modpack/test_catch_up.py
           python3 scripts/listing/test_listing.py
           python3 scripts/release-notes/test_preview_update_page.py
+          python3 scripts/textures/test_build_catalog.py
+          python3 scripts/textures/test_usage.py
           python3 scripts/release-notes/test_preview_social_posts.py
           python3 scripts/release-notes/test_mirror_images_r2.py
+          python3 scripts/release-notes/test_notify_perks_channel.py
+          python3 scripts/release-notes/test_changelog_stats.py
+          python3 scripts/release/test_modrinth_recovery.py
 
       - name: Lost City templates + data match their recipes
         # DT's own Lost City buildings are generated (scripts/lost-city). Fails if a committed .nbt or
@@ -170,10 +240,12 @@ jobs:
   # PROTOCOL_VERSION string is the only thing that keeps an older client off a newer server:
   # NeoForge negotiates payload *types*, not their layouts, so a packet that gains a field still
   # handshakes fine and then kicks the client mid-session when the server reads past the end of
-  # its buffer. PR #1449 shipped exactly that (EditorPlotActionPacket gained `boolean centre`,
-  # version stayed "72"). This diffs the PR against its base over net/ and fails when a packet's
-  # encode/decode idioms changed without the PROTOCOL_VERSION line changing too. Pull requests
-  # only — a push to main has no base to diff against. No network beyond the checkout.
+  # its buffer (PR #1449). The build computes that string from the packet code
+  # (scripts/net/protocol-version.py), so no branch edits it and packet PRs no longer conflict on
+  # it. Handler bodies and imports are left out, so changing what a packet does on arrival keeps the
+  # version. Byte-buffer files and enums packets decode from other files are hashed too; what is
+  # still unseen is listed at the top of the script. This job checks every registered payload's file feeds the hash, that handlers are still
+  # found, and that nobody wrote the version by hand again. Pull requests only: the translation step below diffs against the base.
   net-checks:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -184,17 +256,25 @@ jobs:
         with:
           fetch-depth: 0   # needs the merge-base with the target branch
 
-      - name: Packet layout change bumps PROTOCOL_VERSION
-        run: python3 scripts/net/check-protocol-version.py --base origin/${{ github.base_ref }}
+      - name: Protocol version covers every registered packet
+        run: python3 scripts/net/protocol-version.py --check
 
-      - name: Protocol-version check tests (codec fixtures + #1449 regression)
-        run: python3 scripts/net/test_check_protocol_version.py
+      - name: Protocol-version tests (what changes the version and what does not)
+        run: python3 scripts/net/test_protocol_version.py
+
+      # Lives here because this job already has the full history. The translation counts,
+      # translation_contributors.json and the localization_provenance manifests are generated (the
+      # build writes the jar's copies, version-bump.yml refreshes main's). A PR that edits them
+      # conflicts with every other PR adding a lang key, and each conflict re-ran this whole workflow.
+      - name: PR leaves the generated translation counts alone
+        run: |
+          python3 scripts/localization/test_check_generated_untouched.py
+          python3 scripts/localization/check-generated-untouched.py --base origin/${{ github.base_ref }}
 
   # Stdlib-only Python guard for the translation provenance sidecars (who translated / who
   # human-reviewed each string). Two flavours, both under localization/ and both repo-side
-  # only (the sidecars never ship — but the generated manifests derived from them, at
-  # assets/dungeontrain/localization_provenance/, do, and check-provenance.py fails on any
-  # drift between the two since the in-game translation editor filters on them):
+  # only (the sidecars never ship; the manifests and counts derived from them do, and the
+  # build generates those, see generateTranslationCounts in build.gradle):
   #   * per-LINE, for the flat-key UI lang files — dungeontrain at
   #     localization/provenance/<locale>.json plus each sibling mod (AIN/PlayerMob/
   #     DiscordPresence, whose translations are committed here) at
@@ -237,6 +317,10 @@ jobs:
           python3 scripts/relay/test_export_ai_policy.py
           python3 scripts/relay/export-ai-policy.py --check
 
+      # release.yml only warns when this script fails, so a break in it shows up nowhere else.
+      - name: Approved-mods list reaches the relay
+        run: python3 scripts/relay/test_sync_approved_mods_catalog.py
+
       # The full structural suite: key sets, file sets, and shape against the es_es template,
       # plus the value checks (placeholders, empty strings, trigger-book title length, note
       # offsets). It ran --values-only until the AIN overlay debt it was tripping over was paid
@@ -249,22 +333,6 @@ jobs:
           locales=$(ls src/main/resources/assets/dungeontrain/lang \
             | sed 's/\.json$//' | grep -v '^en_us$' | tr '\n' ' ')
           python3 scripts/localization/validate-locale.py $locales
-
-      # Main only. Two PRs that each add a key from the same base both write the SAME count edit
-      # (5678 -> 5679) to the generated credit/contributor files, and git keeps it once (#2541).
-      # The merge commit is right, its counts are one short, and version-bump.yml commits the
-      # regenerated counts with the bump. So on main the check below judges the counts as that
-      # bump will leave them. PRs skip this and stay strict: a branch that forgets to stamp fails.
-      - name: Regenerate translation counts as version-bump will (main only)
-        if: github.event_name == 'push'
-        run: |
-          set -euo pipefail
-          python3 scripts/localization/stamp-provenance.py --refresh > /dev/null
-          CHANGED=$(git status --porcelain -- src/main/resources/assets/dungeontrain)
-          if [ -n "$CHANGED" ]; then
-            echo "::notice::This merge left the translation counts stale; version-bump.yml regenerates them:"
-            echo "$CHANGED"
-          fi
 
       - name: Per-line translation provenance aligned with lang files (all namespaces)
         run: python3 scripts/localization/check-provenance.py

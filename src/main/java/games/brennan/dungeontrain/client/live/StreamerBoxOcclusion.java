@@ -157,18 +157,17 @@ public final class StreamerBoxOcclusion {
 
     /** Where the inventory's effect list is: where Edible Backpacks puts it, else vanilla's spot. Null when none shows. */
     private static Rect effects(AbstractContainerScreen<?> acs) {
-        if (!(acs instanceof EffectRenderingInventoryScreen<?>)) return null;
+        if (!(acs instanceof EffectRenderingInventoryScreen<?> effectScreen)) return null;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return null;
         int n = 0;
         for (MobEffectInstance e : mc.player.getActiveEffects()) if (ClientHooks.shouldRenderEffect(e)) n++;
         if (n == 0) return null;
         if (ModList.get().isLoaded("ediblebackpacks")) {
-            EffectPlacement.Placement p = BackpackEffectPlacement.resolve(acs);
-            if (p != null) {
-                int w = p.compact() ? EffectPlacement.NARROW : EffectPlacement.WIDE;
-                return new Rect(p.left(), p.top(), p.left() + w, p.top() + EffectPlacement.stackHeight(n));
-            }
+            EffectPlacement.Placement p = BackpackEffectPlacement.list(effectScreen);
+            if (acs.width - p.left() < EffectPlacement.NARROW) return null;
+            int w = p.compact() ? EffectPlacement.NARROW : EffectPlacement.WIDE;
+            return new Rect(p.left(), p.top(), p.left() + w, p.top() + EffectPlacement.stackHeight(n, p.stride()));
         }
         int left = acs.getGuiLeft() + acs.getXSize() + 2;
         int space = acs.width - left;

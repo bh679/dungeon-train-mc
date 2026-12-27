@@ -41,7 +41,8 @@ import java.util.Set;
  *
  * <p><b>Coverage:</b> in single-player the integrated server shares the JVM with the client, so
  * {@link ModList} sees <em>all</em> mods including client-only ones — the primary case. On a
- * dedicated server, {@link ModList} sees only server-side mods (same limitation as the blacklist).</p>
+ * dedicated server, {@link ModList} sees only server-side mods; each guest's own mods are reported
+ * by their game and judged for them alone by {@link ClientModIntegrity}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class UnapprovedModIntegrity {
@@ -88,6 +89,8 @@ public final class UnapprovedModIntegrity {
      * here, and a few seconds is cheap next to a session judged a launch late.
      */
     static final long FETCH_WAIT_MS = 8000;
+    /** How long server start waits for a running re-check of flagged files before judging without it. */
+    static final long RECHECK_WAIT_MS = 15_000;
     private static volatile boolean serverRunning;
 
     /** The verdict tiers of the file check — anything but {@link #VERIFIED} costs the run (see {@link #tierOf}). */
@@ -106,6 +109,11 @@ public final class UnapprovedModIntegrity {
     /** The id half alone: an unapproved mod ID is installed and the relay's enforcement switch is on. */
     public static boolean isIdFreePlay() {
         return ApprovedModList.enforce() && !detected.isEmpty();
+    }
+
+    /** {@link #isIdFreePlay}, for a session started now: the title screen, where none has been scanned yet. */
+    public static boolean nextSessionIdFreePlay() {
+        return ApprovedModList.enforce() && !scan().isEmpty();
     }
 
     /** The file half alone: an unverified mod file is installed and hash enforcement is on. */
@@ -150,11 +158,16 @@ public final class UnapprovedModIntegrity {
         // Never a session late: give the relay's answer a moment to land before judging, so a mod
         // updated this launch is judged against what the relay knows now, not last launch's cache.
         ApprovedModListFetcher.awaitSettled(FETCH_WAIT_MS);
+        // A re-check of flagged files (Unsupported Mods screen, or the last session's schedule) may
+        // still be running: no world starts on a half-finished check.
+        UnverifiedFileRecheck.awaitIdle(RECHECK_WAIT_MS);
         unverified = scanFiles();
         if (unverified.contains(PENDING)) {
             // A late scan is judged when it lands, relay answer or not — on the server thread.
             var s = server;
-            DtModVerifyBridge.onScanDone(() -> { if (s != null) s.execute(UnapprovedModIntegrity::rejudge); });
+            DtModVerifyBridge.onScanDone(() -> {
+                if (s != null) s.execute(() -> { rejudge(); UnverifiedFileRecheck.onSessionJudged(s); });
+            });
         }
         if (!unverified.isEmpty()) {
             if (ApprovedModList.enforceHashes()) {
@@ -165,6 +178,9 @@ public final class UnapprovedModIntegrity {
                     + "enforcing — this session plays normally: {}", String.join(", ", unverified));
             }
         }
+        // A file that read wrong at boot (flaky memory) is read again in a minute rather than
+        // costing the player a restart — see UnverifiedFileRecheck.
+        if (!unverified.contains(PENDING)) UnverifiedFileRecheck.onSessionJudged(server);
         if (detected.isEmpty()) return;
         if (ApprovedModList.enforce()) {
             LOGGER.warn("[DungeonTrain] Unapproved mod(s) installed — this session runs in Free Play: {}",
@@ -180,6 +196,7 @@ public final class UnapprovedModIntegrity {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        UnverifiedFileRecheck.onServerStopped();
         serverRunning = false;
         server = null;
         detected = List.of();
@@ -194,12 +211,37 @@ public final class UnapprovedModIntegrity {
      */
     public static void rejudge() {
         if (!serverRunning) return;
+        // Guests' reported mods are judged against the same lists (dedicated servers).
+        var live = server;
+        if (live != null) live.execute(() -> ClientModIntegrity.rejudgeAll(live));
         List<String> before = unverified;
         List<String> after = scanFiles();
         if (!before.equals(after)) {
             unverified = after;
             LOGGER.info("[DungeonTrain] Mod files re-judged with fresh relay knowledge: {} -> {}",
                 before.isEmpty() ? "clean" : before, after.isEmpty() ? "clean" : after);
+            var s = server;
+            if (s != null) s.execute(() -> updatePlayers(s, before, after));
+        }
+    }
+
+    /**
+     * On the server thread, after a re-judgement changed the file findings: bring every online
+     * player's Free Play badge in line (it used to stay until they logged in again), and when the
+     * files are now all verified and nothing else keeps the run in Free Play, say so once.
+     */
+    private static void updatePlayers(net.minecraft.server.MinecraftServer s, List<String> before, List<String> after) {
+        boolean cleared = !before.isEmpty() && after.isEmpty() && ApprovedModList.enforceHashes();
+        for (net.minecraft.server.level.ServerPlayer p : s.getPlayerList().getPlayers()) {
+            RunIntegrity.reconcileFreePlayEffect(p);
+            if (cleared && !RunIntegrity.isCheated(p)) {
+                p.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                        "chat.dungeontrain.free_play.unverified_rechecked")
+                    .withStyle(net.minecraft.ChatFormatting.GREEN));
+                // A crash now is judged by the badge on disk (SaveFreePlayProbe#hadFreePlayBadge), and
+                // the next autosave can be minutes away: save the player without it straight away.
+                if (s.isSingleplayerOwner(p.getGameProfile())) games.brennan.dungeontrain.nap.NapWakeSave.now(p);
+            }
         }
     }
 
@@ -310,10 +352,12 @@ public final class UnapprovedModIntegrity {
      *       declared id's known set: code that is not the mod it claims to be. Free Play.</li>
      * </ul>
      * A resource-only mod (no classes) is known as an empty set: a jar with classes claiming it
-     * is suspect, one without is plausible.
+     * is suspect, one without is plausible. A file that changed on disk since launch
+     * ({@link LaunchFileRecord}) is never verified by its hash, only plausible.
      */
     static Tier tierOf(ModFileFingerprint f, Set<String> approvedSha1s, Map<String, Set<String>> knownPackages) {
-        return DtModVerifyBridge.tierOf(f, approvedSha1s, knownPackages, EXEMPT_IDS);
+        Tier tier = DtModVerifyBridge.tierOf(f, approvedSha1s, knownPackages, EXEMPT_IDS);
+        return tier == Tier.VERIFIED && LaunchFileRecord.isDistrusted(f.fileName()) ? Tier.PLAUSIBLE : tier;
     }
 
     /**

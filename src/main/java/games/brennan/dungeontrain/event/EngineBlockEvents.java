@@ -5,11 +5,14 @@ import games.brennan.dungeontrain.block.engine.EngineBlock;
 import games.brennan.dungeontrain.block.engine.EngineBlockEntity;
 import games.brennan.dungeontrain.block.engine.EngineFuelTracker;
 import games.brennan.dungeontrain.train.SharedBuild;
+import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.engine.DriftEngine;
 import games.brennan.dungeontrain.train.engine.EngineConversion;
 import games.brennan.dungeontrain.train.engine.EngineStamp;
+import games.brennan.dungeontrain.trainperks.builder.BonusBlocksEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -37,9 +40,9 @@ public final class EngineBlockEvents {
             if (total >= 0) build.setFuel(total);
             return;
         }
-        if (EngineConversion.convert(level, pos, DriftEngine.FRESH_COAL) != null
-                && level.getBlockEntity(pos) instanceof EngineBlockEntity engine) {
-            engine.setCoal(DriftEngine.FRESH_COAL);
-        }
+        SharedCarriageRegistry.Instance made = EngineConversion.convert(level, pos, DriftEngine.FRESH_COAL);
+        if (made == null) return;
+        if (event.getEntity() instanceof ServerPlayer player) BonusBlocksEvents.markMade(player, made);
+        if (level.getBlockEntity(pos) instanceof EngineBlockEntity engine) engine.setCoal(DriftEngine.FRESH_COAL);
     }
 }

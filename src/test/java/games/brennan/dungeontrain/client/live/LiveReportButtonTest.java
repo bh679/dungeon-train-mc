@@ -30,13 +30,14 @@ class LiveReportButtonTest {
         + "\"second\":{\"live\":true,\"channel\":\"second\",\"session\":\"s2\",\"playlistUrl\":\"https://x/second/s2/live.m3u8\",\"streamer\":\"Bo\"}}");
 
     @Test
-    void showsWhileSomeoneElseIsLive() {
+    void showsToViewersOnly() {
         assertFalse(LiveReportButton.shows(Status.OFFLINE, Role.TV));
         assertTrue(LiveReportButton.shows(ONE, Role.TV));
         assertTrue(LiveReportButton.shows(ONE, Role.EYE));
-        // The only streamer has nobody to report; alongside a second stream they do.
+        assertTrue(LiveReportButton.shows(TWO, Role.TV));
+        // A streamer is never offered it, a second stream up or not: it would read as reporting themselves.
         assertFalse(LiveReportButton.shows(ONE, Role.STREAMER));
-        assertTrue(LiveReportButton.shows(TWO, Role.STREAMER));
+        assertFalse(LiveReportButton.shows(TWO, Role.STREAMER));
     }
 
     @Test

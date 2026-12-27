@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
@@ -42,6 +43,11 @@ import java.util.UUID;
  * one player gets the same reward from the same vault every time. Vanilla keeps doing the rest:
  * checking and taking the key, and remembering who has been rewarded.</p>
  *
+ * <p><b>The item on show counts.</b> Whatever the vault is showing when the key goes in has its
+ * weight multiplied by {@link #SHOWN_ITEM_WEIGHT_MULTIPLIER} in that player's Basic rolls
+ * ({@link #withShownItemBoosted}). The Best tier is left as it is: the item on show comes from the
+ * Basic entries ({@link #displayItem}).</p>
+ *
  * <p>A vault with no authored pool takes the bundled {@link #DEFAULT_PREFAB} (or
  * {@link #OMINOUS_PREFAB}), hand-copied from vanilla's trial-chamber reward tables, every time.
  * {@link #GREEN_PREFAB} starts as a copy of the ominous one.
@@ -52,9 +58,17 @@ public final class VaultLoot {
     /** Most items one player gets from one unlock: the pool's fill range is clamped to this. */
     public static final int VAULT_SLOTS = 9;
 
+    /** How much heavier the item on show when the key goes in weighs in that player's Basic rolls. */
+    static final int SHOWN_ITEM_WEIGHT_MULTIPLIER = 10;
+
     public static final String OMINOUS_KEY = "minecraft:ominous_trial_key";
     public static final String GREEN_KEY = "dungeontrain:dungeon_trial_key";
-    /** The tribute vault's key ({@code block.VaultTribute}). It opens without one; the key doubles its cap. */
+    /**
+     * The tribute vault's type ({@code block.VaultTribute}), written as a pool's vault key. No item has this
+     * id any more (saved Tribute Keys load as Trial Keys): the vault's real key is a Trial Key
+     * ({@link #keyItem}), which doubles its cap. The id stays as the marker, so saved pools and templates keep
+     * their tribute vaults.
+     */
     public static final String TRIBUTE_KEY = "dungeontrain:tribute_key";
 
     /** Keys the menu's Key row cycles through, in order. Append to offer another. */
@@ -73,6 +87,9 @@ public final class VaultLoot {
      */
     public static final int GREEN_CARRIAGE_BONUS = 2000;
 
+    /** The most Dungeon Trial (green) keys one opening of a green vault gives, Luck's extra rolls included. */
+    public static final int GREEN_KEY_LIMIT = 2;
+
     /** Sub-compound of the block entity's {@code NeoForgeData} holding the pool and its roll frame. */
     static final String TAG_VAULT = "dungeontrain_vault";
     private static final String NBT_NEOFORGE_DATA = "NeoForgeData";
@@ -86,6 +103,9 @@ public final class VaultLoot {
 
     private static final String NBT_CONFIG = "config";
     private static final String NBT_KEY_ITEM = "key_item";
+    private static final String NBT_SERVER_DATA = "server_data";
+    /** Game time before which a vault does not look for players: the clock of the world it was saved in. */
+    private static final String NBT_RESUMES_AT = "state_updating_resumes_at";
     private static final String NBT_LOOT_TABLE = "loot_table";
     private static final String REWARD_TABLE = "minecraft:chests/trial_chambers/reward";
     private static final String REWARD_TABLE_OMINOUS = "minecraft:chests/trial_chambers/reward_ominous";
@@ -201,8 +221,7 @@ public final class VaultLoot {
     public static BlockState stateForNbt(BlockState state, @Nullable CompoundTag nbt) {
         if (!isVault(state) || nbt == null) return state;
         if (!nbt.getCompound(NBT_NEOFORGE_DATA).contains(TAG_VAULT, Tag.TAG_COMPOUND)) return state;
-        String key = nbt.getCompound(NBT_CONFIG).getCompound(NBT_KEY_ITEM).getString("id");
-        return typed(state, key);
+        return typed(state, keyOfNbt(nbt));
     }
 
     /**
@@ -219,9 +238,22 @@ public final class VaultLoot {
     }
 
     /**
+     * The vault key {@link #writeVault} gave {@code nbt}: its stored pool's, which tells a tribute vault from a
+     * trial vault (both take a Trial Key), else the config's key item for NBT whose pool does not parse.
+     */
+    static String keyOfNbt(CompoundTag nbt) {
+        CompoundTag vault = nbt.getCompound(NBT_NEOFORGE_DATA).getCompound(TAG_VAULT);
+        ContainerContentsPool pool = poolOf(vault);
+        if (pool != null) return pool.vaultKey();
+        return nbt.getCompound(NBT_CONFIG).getCompound(NBT_KEY_ITEM).getString("id");
+    }
+
+    /**
      * The vault's block entity NBT with {@code pool} installed: vanilla's config takes the pool's
      * key (and the matching vanilla table, which only shows if the pool goes missing), and the
-     * pool plus its roll frame go under {@link #TAG_VAULT} for {@link #rollForPlayer}.
+     * pool plus its roll frame go under {@link #TAG_VAULT} for {@link #rollForPlayer}. The saved
+     * clock is dropped: it is the editor world's, and would keep the vault dark until this world
+     * had run as long.
      */
     public static CompoundTag writeVault(ContainerContentsPool pool, BlockPos localPos, long worldSeed,
                                          int carriageIndex, int diffIndex, @Nullable CompoundTag baseNbt,
@@ -233,6 +265,11 @@ public final class VaultLoot {
         boolean ominousTable = isOminousKey(pool.vaultKey()) || isGreenKey(pool.vaultKey());
         config.putString(NBT_LOOT_TABLE, ominousTable ? REWARD_TABLE_OMINOUS : REWARD_TABLE);
         out.put(NBT_CONFIG, config);
+        if (out.contains(NBT_SERVER_DATA, Tag.TAG_COMPOUND)) {
+            CompoundTag serverData = out.getCompound(NBT_SERVER_DATA).copy();
+            serverData.remove(NBT_RESUMES_AT);
+            out.put(NBT_SERVER_DATA, serverData);
+        }
 
         CompoundTag vault = new CompoundTag();
         vault.putString(TAG_POOL, LootPrefabStore.poolText(pool, BuiltInRegistries.BLOCK.getKey(Blocks.VAULT)));
@@ -251,6 +288,7 @@ public final class VaultLoot {
 
     /** The key item for {@code key}; an id that names no item falls back to the trial key. */
     static Item keyItem(String key) {
+        if (isTributeKey(key)) return Items.TRIAL_KEY;
         ResourceLocation id = ResourceLocation.tryParse(key);
         Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
         return item == Items.AIR ? Items.TRIAL_KEY : item;
@@ -282,12 +320,33 @@ public final class VaultLoot {
         int carriage = vault.getInt(TAG_CARRIAGE);
         int stored = vault.getInt(TAG_DIFF);
         int diff = isGreenKey(pool.vaultKey()) ? greenDiff(stored) : stored;
-        List<ItemStack> rolled = rollTiers(pool, localPos, seed, carriage, diff, pass, registries);
+        ContainerContentsPool boosted = withShownItemBoosted(pool, shownItem(be));
+        List<ItemStack> rolled = rollTiers(boosted, localPos, seed, carriage, diff, pass, registries);
         if (vault.contains(TAG_TRAIN_CARRIAGE)) {
             OptionalInt pIdx = OptionalInt.of(vault.getInt(TAG_TRAIN_CARRIAGE));
             for (ItemStack stack : rolled) ItemProvenance.markFresh(stack, pIdx);
         }
         return Optional.of(rolled);
+    }
+
+    /** What {@code be} is showing right now. Vanilla rolls the reward before unlocking, so this is still it. */
+    private static ItemStack shownItem(BlockEntity be) {
+        return be instanceof VaultBlockEntity vault ? vault.getSharedData().getDisplayItem() : ItemStack.EMPTY;
+    }
+
+    /**
+     * {@code pool} with every Basic entry of {@code shown}'s item {@link #SHOWN_ITEM_WEIGHT_MULTIPLIER}
+     * times as heavy. By item, not entry: the player sees "a diamond", whichever entry showed it. The
+     * fill range, key and Best tier are kept. Nothing on show leaves the pool as it is.
+     */
+    static ContainerContentsPool withShownItemBoosted(ContainerContentsPool pool, ItemStack shown) {
+        if (shown.isEmpty()) return pool;
+        List<ContainerContentsEntry> entries = pool.entries().stream()
+            .map(e -> ContainerContentsRoller.resolveItem(e.itemId()) == shown.getItem()
+                ? e.withWeight(e.weight() * SHOWN_ITEM_WEIGHT_MULTIPLIER)
+                : e)
+            .toList();
+        return new ContainerContentsPool(entries, pool.fillMin(), pool.fillMax(), pool.vaultKey(), pool.best());
     }
 
     /**
@@ -298,6 +357,28 @@ public final class VaultLoot {
     public static List<ItemStack> ejectOrder(List<ItemStack> reward) {
         List<ItemStack> out = new java.util.ArrayList<>(reward);
         java.util.Collections.reverse(out);
+        return List.copyOf(out);
+    }
+
+    /** A green vault's whole {@code reward} with at most {@link #GREEN_KEY_LIMIT} green keys in it. */
+    public static List<ItemStack> limitGreenKeys(List<ItemStack> reward) {
+        Item key = ContainerContentsRoller.resolveItem(ResourceLocation.parse(GREEN_KEY));
+        return key == null || key == Items.AIR ? reward : limitItem(reward, key, GREEN_KEY_LIMIT);
+    }
+
+    /** {@code reward} with at most {@code limit} of {@code item}: the first ones stay, the rest are left out. */
+    static List<ItemStack> limitItem(List<ItemStack> reward, Item item, int limit) {
+        List<ItemStack> out = new java.util.ArrayList<>(reward.size());
+        int left = limit;
+        for (ItemStack stack : reward) {
+            if (!stack.is(item)) {
+                out.add(stack);
+                continue;
+            }
+            int kept = Math.min(left, stack.getCount());
+            if (kept > 0) out.add(stack.copyWithCount(kept));
+            left -= kept;
+        }
         return List.copyOf(out);
     }
 

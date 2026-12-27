@@ -1,0 +1,17 @@
+{
+  "id": "perks-classes-heading-toggles-all",
+  "version": "0.2435.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Show or hide every class at once",
+  "summary": "Click \"Classes\" in the perks menu to show every class. Click it again to hide them all.",
+  "highlights": [],
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3358
+}

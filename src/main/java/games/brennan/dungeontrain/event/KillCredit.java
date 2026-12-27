@@ -4,11 +4,16 @@ import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityStruckByLightningEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -28,6 +33,11 @@ import java.util.UUID;
  * void can outlast five seconds; it matches the echo void-push window in
  * {@link PlayerMobAdvancementEvents}. Strikes are not consumed on death: several
  * {@code LivingDeathEvent} handlers resolve the same death, so entries simply expire.
+ *
+ * <p>Lightning a player caused is their hit too. A Channeling bolt's damage names nobody, so the bolt's
+ * own {@code getCause()} is recorded as the strike. If the bolt, or the fire it left, then kills,
+ * vanilla is told as well ({@link #onDeath}): XP, player-only drops and its kill count. Storm
+ * lightning has no cause and stays nobody's kill.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class KillCredit {
@@ -41,7 +51,12 @@ public final class KillCredit {
     /** victim UUID → most recent hit by another entity. */
     private static final Map<UUID, Strike> LAST_STRIKES = new HashMap<>();
 
-    record Strike(UUID attackerUuid, long tick) {}
+    record Strike(UUID attackerUuid, long tick, boolean lightning) {
+        /** Did this strike's lightning (the bolt, or the fire it left) cause a death with no causing entity? */
+        boolean killedByLightning(boolean indirectDeath, long now) {
+            return lightning && indirectDeath && withinWindow(tick, now);
+        }
+    }
 
     private KillCredit() {}
 
@@ -51,7 +66,29 @@ public final class KillCredit {
         if (!(victim.level() instanceof ServerLevel level)) return;
         Entity attacker = event.getSource().getEntity();
         if (attacker == null || attacker == victim) return;
-        LAST_STRIKES.put(victim.getUUID(), new Strike(attacker.getUUID(), level.getGameTime()));
+        LAST_STRIKES.put(victim.getUUID(), new Strike(attacker.getUUID(), level.getGameTime(),
+            event.getSource().is(DamageTypes.LIGHTNING_BOLT)));
+    }
+
+    /** Fires just before the bolt hurts its target. LOWEST: a strike another handler cancels counts for nothing. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onStruckByLightning(EntityStruckByLightningEvent event) {
+        if (!(event.getEntity() instanceof LivingEntity victim)) return;
+        if (!(victim.level() instanceof ServerLevel level)) return;
+        Player caster = event.getLightning().getCause();
+        if (caster == null || caster == victim) return;
+        LAST_STRIKES.put(victim.getUUID(), new Strike(caster.getUUID(), level.getGameTime(), true));
+    }
+
+    /** Vanilla reads its own kill credit right after this event, so a lightning kill is handed to it here. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDeath(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (!(victim.level() instanceof ServerLevel level)) return;
+        Strike strike = LAST_STRIKES.get(victim.getUUID());
+        if (strike == null || !strike.killedByLightning(isIndirect(event.getSource()), level.getGameTime())) return;
+        Player caster = level.getServer().getPlayerList().getPlayer(strike.attackerUuid());
+        if (caster != null && caster != victim) victim.setLastHurtByPlayer(caster);
     }
 
     /**
@@ -70,6 +107,16 @@ public final class KillCredit {
             if (striker != null && striker != victim) return Optional.of(striker);
         }
         return Optional.<Entity>ofNullable(victim.getKillCredit()).filter(e -> e != victim);
+    }
+
+    /**
+     * Was {@code victim} killed by lightning: the damage itself, or a death with no causing entity whose
+     * last hit was a player's lightning (the fire it left)? Finishing a struck mob by hand is not.
+     */
+    public static boolean isLightningKill(LivingEntity victim, DamageSource source) {
+        if (source.is(DamageTypes.LIGHTNING_BOLT)) return true;
+        Strike strike = LAST_STRIKES.get(victim.getUUID());
+        return strike != null && strike.killedByLightning(isIndirect(source), victim.level().getGameTime());
     }
 
     /** True when the death carries no causing entity, i.e. any credit is a knockback credit. */

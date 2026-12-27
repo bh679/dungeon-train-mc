@@ -1,0 +1,17 @@
+{
+  "id": "tribute-room-exit-survey",
+  "version": "0.2401.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Leaving your tribute room asks for feedback",
+  "summary": "Going to the main menu from your tribute room now takes you through the same feedback questions and Contribute page as Save and Quit, then on to the main menu. Quit Game still leaves straight away.",
+  "highlights": [],
+  "pr": 3325,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The Engine Star: a carpet-thin window onto the night sky ({@link SkyboxSky#ENGINE_STAR}, as the cosmic
  * carpet is a window onto its sky) that a cosmic apple puts at the player's feet
- * ({@link games.brennan.dungeontrain.perks.EngineStarPlacement}), over which the client hangs the perk
+ * ({@link games.brennan.dungeonperks.perks.EngineStarPlacement}), over which the client hangs the perk
  * constellation in 3D ({@code client/enginestar}). No item, no loot. It goes when its placement says
  * so, or when it is mined: it breaks like glass and gives nothing.
  *

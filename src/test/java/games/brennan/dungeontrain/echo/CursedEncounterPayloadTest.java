@@ -65,6 +65,7 @@ final class CursedEncounterPayloadTest {
         // The curse neither succeeded nor was defeated — the book tells the story without an ending.
         assertNull(CursedEncounterPayload.outcomeFor(EndReason.YOU_DIED));
         assertNull(CursedEncounterPayload.outcomeFor(EndReason.LEFT_BEHIND));
+        assertNull(CursedEncounterPayload.outcomeFor(EndReason.WANDERED_OFF));
         assertNull(CursedEncounterPayload.outcomeFor(null));
     }
 }

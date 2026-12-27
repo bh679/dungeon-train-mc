@@ -18,5 +18,9 @@
     "train was gone",
     "lost the train",
     "lost my train"
+  ],
+  "_comment_crawl": "Words that add the Train Crawl setting line to a bug report's reply (client/bugresponse/CrawlReportHint). Same matching.",
+  "crawl": [
+    "crawl"
   ]
 }

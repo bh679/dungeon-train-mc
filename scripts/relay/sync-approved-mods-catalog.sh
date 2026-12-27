@@ -36,6 +36,12 @@ BOT_BRANCH="auto/approved-mods-catalog"
 JAR_ENTRY="assets/dungeontrain/cheat/approved_mods.json"
 CATALOG_REL="web/js/approved-mods-catalog.json"
 PROJECTS_REL="web/js/approved-mod-projects.json"
+# The settings the relay's /options command suggests.
+OPTIONS_ENTRY="assets/dungeontrain/options_catalog.json"
+OPTIONS_REL="web/js/options-catalog.json"
+# Our own mod pages, which the Live page's chat links like the game does.
+OWN_ENTRY="assets/dungeontrain/own_projects.json"
+OWN_REL="public/dungeontrain/live/own-projects.json"
 
 DT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HASHES="$DT_ROOT/src/main/whitelist/approved_hashes.json"
@@ -47,10 +53,22 @@ done
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# 1. The baked file, straight out of the jar that shipped.
-unzip -p "$JAR" "$JAR_ENTRY" > "$WORK/approved_mods.json"
+# 1. The baked files, straight out of the jar that shipped. All of them here, before the cd into the
+#    relay checkout: release.yml gives the jar by a relative path.
+from_jar() {
+  unzip -p "$JAR" "$1" > "$2" || { echo "::error::$1 could not be read from $JAR"; exit 1; }
+}
+from_jar "$JAR_ENTRY" "$WORK/approved_mods.json"
 python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d.get("groups"), dict) and d["groups"], "no groups"' "$WORK/approved_mods.json" \
   || { echo "::error::$JAR_ENTRY in $JAR is not a baked whitelist"; exit 1; }
+
+from_jar "$OPTIONS_ENTRY" "$WORK/options_catalog.json"
+python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["mods"][0]["tabs"], "no tabs"' "$WORK/options_catalog.json" \
+  || { echo "::error::$OPTIONS_ENTRY in $JAR is not a settings list"; exit 1; }
+
+from_jar "$OWN_ENTRY" "$WORK/own_projects.json"
+python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d, dict) and d, "no projects"' "$WORK/own_projects.json" \
+  || { echo "::error::$OWN_ENTRY in $JAR is not a list of our mod pages"; exit 1; }
 
 # 2. The relay checkout.
 if [ -n "${RELAY_CHECKOUT:-}" ]; then
@@ -66,16 +84,23 @@ for f in "$CATALOG_REL" "$PROJECTS_REL" scripts/sync-mod-projects.js package.jso
   [ -f "$f" ] || { echo "::error::relay checkout has no $f"; exit 1; }
 done
 
-# 3. Refresh both files.
+# 3. Refresh the files.
 cp "$WORK/approved_mods.json" "$CATALOG_REL"
+# A relay from before /options has no copy to refresh.
+SYNCED=("$CATALOG_REL" "$PROJECTS_REL")
+if [ -f "$OPTIONS_REL" ]; then
+  cp "$WORK/options_catalog.json" "$OPTIONS_REL"
+  cp "$WORK/own_projects.json" "$OWN_REL"
+  SYNCED+=("$OPTIONS_REL" "$OWN_REL")
+fi
 node scripts/sync-mod-projects.js "$HASHES" --modpack "$MODPACK"
 
-if git diff --quiet -- "$CATALOG_REL" "$PROJECTS_REL"; then
+if git diff --quiet -- "${SYNCED[@]}"; then
   echo "Relay catalog already matches $RELEASE_TAG — nothing to open."
   exit 0
 fi
 echo "::group::Relay catalog diff for $RELEASE_TAG"
-git --no-pager diff --stat -- "$CATALOG_REL" "$PROJECTS_REL"
+git --no-pager diff --stat -- "${SYNCED[@]}"
 python3 -I - "$WORK/approved_mods.json" <<'PY'
 import json, subprocess, sys
 new = json.load(open(sys.argv[1]))
@@ -99,12 +124,14 @@ BODY="Automated by dungeon-train-mc release.yml (scripts/relay/sync-approved-mod
 
 - \`$CATALOG_REL\`: verbatim \`$JAR_ENTRY\` from the $RELEASE_TAG jar.
 - \`$PROJECTS_REL\`: \`node scripts/sync-mod-projects.js\` over that tag's \`approved_hashes.json\` + \`modpack.config.json\`.
+- \`$OPTIONS_REL\`: verbatim \`$OPTIONS_ENTRY\` (the \`/options\` settings list), when it changed.
+- \`$OWN_REL\`: verbatim \`$OWN_ENTRY\` (our mod pages that link in chat), when it changed. That one ships with \`scripts/deploy-public-pages.sh\`.
 - \`package.json\`: $NEW_VERSION.
 
 Merge, then deploy (\`scripts/deploy-relay.sh\`) so the relay judges Free Play from the same list the jar ships. \`catalog-freshness.yml\` stays red until this lands."
 
 git checkout --quiet -B "$BOT_BRANCH"
-git add -- "$CATALOG_REL" "$PROJECTS_REL" package.json
+git add -- "${SYNCED[@]}" package.json
 git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
   commit --quiet -m "$TITLE" -m "$BODY"
 

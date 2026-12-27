@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.compat;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.item.CosmicAppleHoldings;
+import games.brennan.dungeonperks.perks.item.CosmicAppleHoldings;
 import games.brennan.dungeontrain.item.CosmicAppleStrip;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.nbt.CompoundTag;

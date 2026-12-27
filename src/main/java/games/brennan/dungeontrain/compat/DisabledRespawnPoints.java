@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 
 /**
  * Spawn points set at a {@link DisabledModContent#DISABLED_BLOCKS disabled block} before it was turned off.
- * BetterNether's Respawner Statue stores a forced spawn point that outlives the block's click, so
+ * A respawn block stores a forced spawn point that outlives the block's click, so
  * {@link DisabledBlockUseGate} alone can't undo it: on login and on death the player's spawn point is
  * dropped back to the world spawn when it sits on one of those blocks.
  */

@@ -25,10 +25,10 @@ import java.util.List;
  *   <li>{@link #EDITOR} — the three display-scale channels the in-world editor menus and HUD
  *       render at, plus where each of the four editor menus (X/V/C/Z) draws itself.</li>
  *   <li>{@link #MODS} — Dungeon Train's switches for other mods: JEI, TrashSlot and its keys, the Weapon
- *       Master key, the biome mods' creative tabs,
+ *       Master key, the Ragdoll key, the biome mods' creative tabs,
  *       other mods' advancements, Scribble's book buttons, then a button to each bundled mod's own
  *       settings screen.</li>
- *   <li>{@link #PERFORMANCE} — the low-memory notice, the Live Feed switches that cost frame rate
+ *   <li>{@link #PERFORMANCE} — the low-memory and low-storage warnings, the Live Feed switches that cost frame rate
  *       (watching, broadcasting, broadcast size — the Stream tab's own rows), then the lag tips the
  *       death screen's bug-report card offers, checked against this player's setup, each with a button to where the setting lives.</li>
  * </ul>
@@ -104,7 +104,7 @@ public enum ClientOptionsTab {
         // --- General ---
         /**
          * The difficulty every new run starts on, remembered locally. In a singleplayer run, changing it
-         * asks whether to save it for the next run or abandon and restart now — see
+         * asks whether to save it for the next run or abandon this one — see
          * {@code DifficultyChangeConfirmScreen}.
          */
         DIFFICULTY("gui.dungeontrain.options.difficulty"),
@@ -112,7 +112,6 @@ public enum ClientOptionsTab {
         /** Chat with the developer, both ways — the consent card's Developer chat switch (Adult only). */
         DEV_CHAT("gui.dungeontrain.options.dev_chat"),
         /** Your photos and deaths on Discord and the socials — the consent card's Public posts switch. */
-        PUBLIC_POSTS("gui.dungeontrain.options.public_posts"),
         SHOW_NAME("gui.dungeontrain.options.show_name"),
         /** Opens Credits with the Edit dialog up on the player's own line (CreditsScreen#openingOwnEdit). */
         CREDITED_NAME("gui.dungeontrain.options.credited_name"),
@@ -121,12 +120,24 @@ public enum ClientOptionsTab {
         BOOK_AUTHOR_CHAT("gui.dungeontrain.options.book_author_chat"),
         /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
         PROTECT_OWN_PETS("gui.dungeontrain.options.protect_own_pets"),
+        /** Low blocks on the train drop you into a crawl. See {@code SubLevelPoseFit}. Synced to the server. */
+        TRAIN_CRAWL("gui.dungeontrain.options.train_crawl"),
+        /** Other players may find your tribute room on their trains — see {@code TributeRoomShareClient}. */
+        SHARE_TRIBUTE_ROOM("gui.dungeontrain.options.share_tribute_room"),
+        /** The wait on the red buttons that end a run or lose items. */
+        CONFIRM_COUNTDOWNS("gui.dungeontrain.options.confirm_countdowns"),
         /** "Dungeon Train X is out" chat line when a release lands mid-session. */
         UPDATE_NOTICE_CHAT("gui.dungeontrain.options.update_notice_chat"),
+        /** The changelog in place of the loading screen's story — see {@code loadingnews.LoadingChangelog}. */
+        LOADING_CHANGELOG("gui.dungeontrain.options.loading_changelog"),
+        /** How fast the loading screen's stories and updates play — see {@code LoadingTextSpeed}. */
+        LOADING_TEXT_SPEED("gui.dungeontrain.options.loading_text_speed"),
         /** Chat countdown before community events — see {@code EventCountdownTicker}. Synced to the server. */
         EVENT_REMINDERS("gui.dungeontrain.options.event_reminders"),
         /** Once-a-session "give Minecraft more memory" boot card + chat line — see {@code LowMemoryNotice}. */
         LOW_MEMORY_NOTICE_CHAT("gui.dungeontrain.options.low_memory_notice_chat"),
+        /** Which "your drive is nearly full" warnings show; the chat line's [x] opens this row — see {@code LowDiskSpaceWarning}. */
+        LOW_DISK_WARNING("gui.dungeontrain.options.low_disk_warning"),
         /** Minecraft's and other mods' tabs on the advancements screen — hidden by default, see {@code AdvancementTabGate}. */
         OTHER_ADVANCEMENT_TABS("gui.dungeontrain.options.other_advancement_tabs"),
         /** The earned card for advancements outside Dungeon Train's tabs — hidden by default, see {@code AdvancementTabGate}. */
@@ -173,6 +184,10 @@ public enum ClientOptionsTab {
          */
         DISCORD_STATUS("gui.dungeontrain.options.discord_status"),
         /** The "Your own Discord server" heading over {@link #TRIBUTE_WEBHOOK}. Hidden in Kid mode. */
+        ACCOUNT_SECTION_SOCIALS("gui.dungeontrain.options.section.socials"),
+        PUBLIC_POSTS("gui.dungeontrain.options.public_posts"),
+        /** One line per platform, with its Streams and Posts switches ({@code SocialPlatform}). */
+        SOCIAL_PLATFORMS(null),
         ACCOUNT_SECTION_OWN_DISCORD("gui.dungeontrain.options.section.own_discord"),
         /**
          * The player's own Discord webhook: every photo they pay Tribute to also posts there. Opens
@@ -217,10 +232,21 @@ public enum ClientOptionsTab {
          * player's view only. Shown only in a world where perks are on, so it never hints at them elsewhere.
          */
         STAR_LAYOUT("gui.dungeontrain.options.star_layout"),
+        /**
+         * One Perks effect or one effect per perk ({@code client/perks/PerksEffectClient}): this player's
+         * view only. Shown only in a world where perks are on, just before Star layout.
+         */
+        PERK_EFFECTS("gui.dungeontrain.options.perk_effects"),
+        /**
+         * The perk sky's edge: moving sparks, or one still line, which is faster. This player's view only.
+         * Shown only in a world where perks are on, between Perk effects and Star layout.
+         */
+        SKY_EDGE("gui.dungeontrain.options.sky_edge"),
 
         // --- Stream (the screen adds the viewer preview under these rows) ---
         /** Broadcast when the live headpiece goes on — the consent card's Livestreaming switch. */
         LIVESTREAM("gui.dungeontrain.options.livestream"),
+        STREAM_PLATFORMS("gui.dungeontrain.options.stream_platforms"),
         /** Download FFmpeg, which the Live Eye streams with and TVs play with; inactive once it is there. */
         FFMPEG("gui.dungeontrain.options.ffmpeg"),
         /** Whether viewers see the HUD and open menus. Everyone. */
@@ -273,8 +299,12 @@ public enum ClientOptionsTab {
         STREAM_SIZE("gui.dungeontrain.options.stream_size"),
         /** Slower, smaller encoding: less upload for frame rate. Off by default; also on Performance. */
         STREAM_SAVE_BANDWIDTH("gui.dungeontrain.options.stream_save_bandwidth"),
+        /** A constant bitrate, still pictures included, as Kick asks. On by default; also on Performance. */
+        STREAM_STEADY_UPLOAD("gui.dungeontrain.options.stream_steady_upload"),
         /** Whether the tab shows its viewer preview; off also stops the preview's frame copies. On by default. */
         STREAM_PREVIEW("gui.dungeontrain.options.stream_preview"),
+        /** Whether the live feed is pinned top-right at all: the same switch as the Live Viewer hotkey. */
+        HEAD_VIEWER("gui.dungeontrain.options.head_viewer"),
         /** The live feed pinned top-right on the HUD while you watch. */
         HEAD_VIEWER_SIZE("gui.dungeontrain.options.head_viewer_size"),
         /** Who is live, in a line under each pane of that pinned feed. On by default. */
@@ -297,7 +327,9 @@ public enum ClientOptionsTab {
         MENU_SPACE_TEMPLATE_BLOCKS("gui.dungeontrain.editor_settings.template_blocks_menu"),
         MENU_SPACE_CONTAINER_CONTENTS("gui.dungeontrain.editor_settings.container_contents_menu"),
         MENU_SPACE_BLOCK_VARIANT("gui.dungeontrain.editor_settings.block_variant_menu"),
-        /** Whether the biome mods' own creative tabs are drawn. Off by default. */
+        /** Whether BetterNether's creative tabs are drawn and searchable. On by default. */
+        BETTER_NETHER_TABS("gui.dungeontrain.editor_settings.better_nether_tabs"),
+        /** Whether the other biome mods' own creative tabs are drawn. Off by default. */
         CREATIVE_MOD_BLOCK_TABS("gui.dungeontrain.editor_settings.mod_block_tabs"),
         /** Whether those tabs' contents are listed in the creative search. Off by default. */
         CREATIVE_MOD_BLOCKS_IN_SEARCH("gui.dungeontrain.editor_settings.mod_blocks_in_search"),
@@ -311,10 +343,22 @@ public enum ClientOptionsTab {
         TRASH_SLOT_KEYS("gui.dungeontrain.options.trash_slot_keys"),
         /** Opens Controls at YDM's Weapon Master settings key, which DT ships unassigned; see {@link ModKeysLink}. */
         WEAPON_MASTER_KEY("gui.dungeontrain.options.weapon_master_key"),
+        /** Sable: Ragdolls' self-ragdoll key. Off (unassigned) by default; see {@link RagdollKeybindDefault}. */
+        RAGDOLL_KEY("gui.dungeontrain.options.ragdoll_key"),
         /** Stands for the "Mod settings" list: one button per installed mod with a settings screen ({@link ModSettingsButtons}). */
         MOD_SETTINGS(null),
 
         // --- Performance ---
+        /**
+         * The perk sky drawn with less work: its edge moves in steps. This player's view only, off by default.
+         * Shown only in a world where perks are on, just before the tips.
+         */
+        FASTER_SKY("gui.dungeontrain.options.faster_sky"),
+        /**
+         * AUTO / ON / OFF: whether Dungeon Train lowers Distant Horizons when the game runs slow
+         * ({@code client.dhperf.DhPerformanceController}). Only with Distant Horizons installed.
+         */
+        DH_PERFORMANCE("gui.dungeontrain.options.dh_performance"),
         /**
          * Stands for the whole tip list: the screen expands it into an intro line plus one row per
          * {@link games.brennan.dungeontrain.client.bugresponse.LagTips} tip that applies right now.
@@ -353,7 +397,7 @@ public enum ClientOptionsTab {
      * LEADER is named — the rest of the group pairs among themselves as usual.</p>
      */
     private static final java.util.Set<Row> GROUP_LEADERS =
-            java.util.EnumSet.of(Row.AI_POLICY, Row.CREATIVE_MOD_BLOCK_TABS, Row.BOOK_FILE_BUTTONS);
+            java.util.EnumSet.of(Row.AI_POLICY, Row.BETTER_NETHER_TABS, Row.BOOK_FILE_BUTTONS);
 
     /**
      * Rows that are captions rather than settings: no widget to operate, and always a line to
@@ -361,7 +405,7 @@ public enum ClientOptionsTab {
      */
     private static final java.util.Set<Row> HEADINGS = java.util.EnumSet.of(Row.STREAM_SECTION_BROADCAST,
             Row.STREAM_SECTION_SOUND, Row.STREAM_SECTION_MIC, Row.STREAM_SECTION_PICTURE, Row.STREAM_SECTION_CHAT, Row.STREAM_SECTION_WATCHING,
-            Row.ACCOUNT_SECTION_OWN_DISCORD);
+            Row.ACCOUNT_SECTION_SOCIALS, Row.ACCOUNT_SECTION_OWN_DISCORD);
 
     /** Whether {@code row} is a caption rather than a setting. */
     public static boolean isHeading(Row row) {
@@ -411,7 +455,7 @@ public enum ClientOptionsTab {
         return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, false);
     }
 
-    /** {@code perksOn}: this world has perks on, which brings the Train tab's Star layout row. */
+    /** {@code perksOn}: this world has perks on, which brings the Train tab's perk rows and Performance's Faster sky. */
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable, boolean devBuild, boolean perksOn) {
         return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, perksOn, false);
@@ -421,6 +465,13 @@ public enum ClientOptionsTab {
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable, boolean devBuild, boolean perksOn,
                                     boolean creative) {
+        return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, perksOn, creative, false);
+    }
+
+    /** {@code distantHorizons}: Distant Horizons is installed, which brings Performance's row for it. */
+    public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
+                                    boolean trainSettingsWritable, boolean devBuild, boolean perksOn,
+                                    boolean creative, boolean distantHorizons) {
         List<Row> rows = new ArrayList<>();
         switch (tab) {
             case GENERAL -> {
@@ -433,11 +484,15 @@ public enum ClientOptionsTab {
                 // The consent card's Developer chat switch, next to the content mode it defaults
                 // from. Its Livestreaming switch lives on the Stream tab.
                 rows.add(Row.DEV_CHAT);
-                rows.add(Row.PUBLIC_POSTS);
                 rows.add(Row.BOOK_AUTHOR_CHAT);
+                rows.add(Row.SHARE_TRIBUTE_ROOM);
                 rows.add(Row.UPDATE_NOTICE_CHAT);
+                rows.add(Row.LOADING_CHANGELOG);
+                rows.add(Row.LOADING_TEXT_SPEED);
                 rows.add(Row.EVENT_REMINDERS);
                 rows.add(Row.PROTECT_OWN_PETS);
+                rows.add(Row.TRAIN_CRAWL);
+                rows.add(Row.CONFIRM_COUNTDOWNS);
                 rows.add(Row.MENU_BACKDROP);
                 // Beside the other cinematic switch: saving the death cinematic as a video (opt-in).
                 // Before it, so the dev-only Dev HUD keeps following the cinematic hotkey.
@@ -469,6 +524,10 @@ public enum ClientOptionsTab {
                 rows.add(Row.DISCORD_ACCOUNT);
                 rows.add(Row.DISCORD_STATUS);
                 rows.add(Row.TWITCH_ACCOUNT);
+                // Where the player's streams, photos and deaths may go: the master switch, then each platform.
+                rows.add(Row.ACCOUNT_SECTION_SOCIALS);
+                rows.add(Row.PUBLIC_POSTS);
+                rows.add(Row.SOCIAL_PLATFORMS);
                 rows.add(Row.ACCOUNT_SECTION_OWN_DISCORD);
                 rows.add(Row.TRIBUTE_WEBHOOK);
             }
@@ -501,6 +560,8 @@ public enum ClientOptionsTab {
                 }
                 // Also conditional (perks-on worlds only), so also last, after the other one.
                 if (perksOn) {
+                    rows.add(Row.PERK_EFFECTS);
+                    rows.add(Row.SKY_EDGE);
                     rows.add(Row.STAR_LAYOUT);
                 }
             }
@@ -508,6 +569,7 @@ public enum ClientOptionsTab {
                 // Titled sections: what goes out, the mic, the picture, the chat around it, then watching others.
                 rows.add(Row.STREAM_SECTION_BROADCAST);
                 rows.add(Row.LIVESTREAM);
+                rows.add(Row.STREAM_PLATFORMS);
                 rows.add(Row.STREAM_GUI);
                 rows.add(Row.STREAM_CHAT);
                 rows.add(Row.STREAM_NAME_TAG);
@@ -526,6 +588,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.STREAM_SECTION_PICTURE);
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
+                rows.add(Row.STREAM_STEADY_UPLOAD);
                 rows.add(Row.STREAM_PREVIEW);
                 rows.add(Row.STREAM_SECTION_CHAT);
                 rows.add(Row.LIVE_CHAT);
@@ -542,6 +605,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.TV_STREAM_SOUND);
                 rows.add(Row.TV_SOUND_ON_TRAIN);
                 rows.add(Row.MUTED_STREAMERS);
+                rows.add(Row.HEAD_VIEWER);
                 rows.add(Row.HEAD_VIEWER_SIZE);
                 rows.add(Row.HEAD_VIEWER_NAMES);
                 rows.add(Row.HEAD_VIEWER_SIZE_STREAMING);
@@ -564,9 +628,11 @@ public enum ClientOptionsTab {
                 rows.add(Row.TRASH_SLOT);
                 rows.add(Row.TRASH_SLOT_KEYS);
                 rows.add(Row.WEAPON_MASTER_KEY);
+                rows.add(Row.RAGDOLL_KEY);
                 // The biome mods' creative tabs (also in the editor's X menu): only in Creative,
                 // the one mode with a creative inventory to change.
                 if (creative) {
+                    rows.add(Row.BETTER_NETHER_TABS);
                     rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
                     rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
                 }
@@ -579,22 +645,33 @@ public enum ClientOptionsTab {
                 rows.add(Row.MOD_SETTINGS);
             }
             case PERFORMANCE -> {
-                // The one performance NOTICE sits above the tips: it is about this machine's setup,
-                // not about the client or the player, so it reads as part of this tab's subject.
+                // The two machine NOTICES (memory, storage) sit above the tips: they are about this
+                // machine's setup, not about the client or the player, so they read as part of this
+                // tab's subject.
                 rows.add(Row.LOW_MEMORY_NOTICE_CHAT);
+                rows.add(Row.LOW_DISK_WARNING);
                 // The Live Feed's frame-rate costs, the same rows as on the Stream tab: what a
                 // player who came here to stop lag would otherwise have to know to look for there.
-                // Watching (decoder) and broadcasting (encoder) pair on one line; the size and the
-                // pop-ups-over-name copy follow.
+                // Watching (decoder) and broadcasting (encoder) pair on one line; the size, the
+                // pop-ups-over-name copy and the constant bitrate follow.
                 rows.add(Row.LIVE_FEED_VIEWING);
                 rows.add(Row.LIVESTREAM);
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
                 rows.add(Row.STREAM_POPUPS_OVER_TAG);
+                rows.add(Row.STREAM_STEADY_UPLOAD);
                 // Conditional (absent on a multiplayer client), so it comes after every paired row:
-                // only the tips, which are not paired, follow it.
+                // only the perks-on row and the tips, which are not paired, follow it.
                 if (trainSettingsWritable) {
                     rows.add(Row.DROP_UNTOUCHED_WORLD_GEN);
+                }
+                if (perksOn) {
+                    rows.add(Row.FASTER_SKY);
+                }
+                // Conditional like the two above, and last of them: right over the tips, whose first
+                // line is about Distant Horizons whenever it is installed.
+                if (distantHorizons) {
+                    rows.add(Row.DH_PERFORMANCE);
                 }
                 rows.add(Row.PERFORMANCE_TIPS);
             }

@@ -28,7 +28,8 @@ def _load_module():
 
 bm = _load_module()
 
-GRADLE_PROPS = {"minecraft_version": "1.21.1", "neo_version": "21.1.228", "mod_version": "0.293.0"}
+GRADLE_PROPS = {"minecraft_version": "1.21.1", "neo_version": "21.1.228",
+                "modpack_neo_version": "21.1.240", "mod_version": "0.293.0"}
 CONFIG = {
     "name": "Dungeon Train",
     "author": "Brennan Hatton",
@@ -99,7 +100,7 @@ def test_build_index_happy_path():
     assert idx["game"] == "minecraft"
     assert idx["versionId"] == "0.293.0"  # leading "v" stripped
     assert idx["name"] == "Dungeon Train"
-    assert idx["dependencies"] == {"minecraft": "1.21.1", "neoforge": "21.1.228"}
+    assert idx["dependencies"] == {"minecraft": "1.21.1", "neoforge": "21.1.240"}
     assert len(idx["files"]) == 3
     f0 = idx["files"][0]
     assert f0["path"] == "mods/dungeontrain-0.293.0.jar"
@@ -146,14 +147,16 @@ def test_build_index_duplicate_path_rejected():
         raise AssertionError("expected ValueError on duplicate path")
 
 
-def test_build_index_missing_neo_version_rejected():
+def test_build_index_missing_modpack_neo_version_rejected():
+    """The mod's own minimum (neo_version) must not stand in for the pack's version."""
+    props = {"minecraft_version": "1.21.1", "neo_version": "21.1.228"}
     try:
         bm.build_index(resolved_files=[_resolved("DT", "dt.jar", required=True)], version="1.0.0",
-                       config=CONFIG, gradle_props={"minecraft_version": "1.21.1"})
+                       config=CONFIG, gradle_props=props)
     except ValueError as e:
-        assert "neo_version" in str(e)
+        assert "modpack_neo_version" in str(e)
     else:
-        raise AssertionError("expected ValueError on missing neo_version")
+        raise AssertionError("expected ValueError on missing modpack_neo_version")
 
 
 # ---------------------------------------------------------------- load_config

@@ -100,6 +100,10 @@ public final class NewWorldCommand {
             source.sendFailure(Component.literal("/new-world only works in singleplayer."));
             return 0;
         }
+        if (!DeathScreenLayoutHandler.ownsWorld()) {
+            source.sendFailure(Component.literal("/new-world is off while other players are on your world."));
+            return 0;
+        }
         source.sendSystemMessage(Component.literal(
             sameSeed ? "Re-rolling same seed..." : "Rolling new seed..."));
         LOGGER.info("NewWorldCommand: launching {} world via /new-world",
@@ -114,6 +118,10 @@ public final class NewWorldCommand {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getSingleplayerServer() == null) {
             source.sendFailure(Component.literal("/new-world loop only works in singleplayer."));
+            return 0;
+        }
+        if (!DeathScreenLayoutHandler.ownsWorld()) {
+            source.sendFailure(Component.literal("/new-world is off while other players are on your world."));
             return 0;
         }
         loopIntervalMillis = (long) seconds * 1000L;
@@ -149,7 +157,7 @@ public final class NewWorldCommand {
     public static void onClientTick(ClientTickEvent.Post event) {
         if (loopRemaining <= 0) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.getSingleplayerServer() == null) return;
+        if (mc.getSingleplayerServer() == null || !DeathScreenLayoutHandler.ownsWorld()) return;
         long now = System.currentTimeMillis();
         if (now < loopNextFireMillis) return;
 

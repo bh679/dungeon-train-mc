@@ -128,6 +128,19 @@ public final class UiAnalytics {
     // targets above, on the videos_page surface).
     public static final String TARGET_YOUTUBE = "youtube";
     public static final String TARGET_INSTAGRAM = "instagram";
+    // The pause menu's socials row (PauseMenuSocialsRow) reports each icon under its SocialLinks id:
+    // youtube and instagram above, these for the rest. Lock-step with ui-events.js TARGETS: until the
+    // relay whitelists them these 400 silently and the icons still work.
+    public static final String TARGET_TIKTOK = "tiktok";
+    public static final String TARGET_X = "x";
+    public static final String TARGET_FACEBOOK = "facebook";
+    public static final String TARGET_THREADS = "threads";
+    public static final String TARGET_BLUESKY = "bluesky";
+    public static final String TARGET_TWITCH = "twitch";
+    public static final String TARGET_KICK = "kick";
+    // The cycling Socials icon beside Discord, which shows or hides that row. Same whitelist caveat.
+    public static final String TARGET_SOCIALS_SHOW = "socials_show";
+    public static final String TARGET_SOCIALS_HIDE = "socials_hide";
     // "Reset Everything" on the Video Tools page — opening the confirm screen, not the wipe itself.
     // Same whitelist caveat as above: until the relay knows "video_tools_reset" this 400s silently,
     // which costs a funnel row and nothing else.

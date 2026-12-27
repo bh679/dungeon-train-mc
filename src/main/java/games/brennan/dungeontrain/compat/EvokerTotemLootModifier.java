@@ -27,9 +27,8 @@ import java.util.function.Supplier;
  * ({@link RandomTotemTable}), with no Void Totem before the train reaches the void ({@link VoidTotemGate}).
  *
  * <p>Dungeon Totems swaps the evoker's vanilla totem for one of its own, uniformly. This runs after it
- * (DT loads after {@code dungeontotems}, so its {@code global_loot_modifiers.json} entry comes later) and
- * re-picks whatever totem is there, vanilla or not. Scoped to {@code minecraft:entities/evoker} by
- * {@code data/dungeontrain/loot_modifiers/evoker_totem.json}.</p>
+ * ({@link LootModifierOrder}) and re-picks whatever totem is there, vanilla or not. Scoped to
+ * {@code minecraft:entities/evoker} by {@code data/dungeontrain/loot_modifiers/evoker_totem.json}.</p>
  */
 public final class EvokerTotemLootModifier extends LootModifier {
 

@@ -2,13 +2,16 @@ package games.brennan.dungeontrain.registry;
 
 import com.mojang.serialization.Codec;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.effects.builder.DriftGiftTag;
+import games.brennan.dungeontrain.trainperks.builder.DriftGiftTag;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.UUID;
 
 /**
  * Dungeon Train's item data components. Registered from the mod constructor on the mod bus like
@@ -46,13 +49,13 @@ public final class ModDataComponents {
             b -> b.persistent(DriftGiftTag.CODEC));
 
     /**
-     * Re-enchant (Crafter): how many times this item has been re-enchanted on a table, checked against
-     * the holder's {@code 1 + rank / 5} and shown in its tooltip. Persistent, synced so the client's
-     * table and tooltip agree with the server. See {@code perks/effects/crafter/Reenchant}.
+     * Who last gave a stack its custom name on an anvil ({@code trader/RenamedItems}). Names from
+     * anywhere else (AIN's generated gear names, albums, books) never carry it. The trade screen asks
+     * before that player sells the item. Persistent, synced: the client decides whether to ask.
      */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> REENCHANTS =
-        COMPONENTS.registerComponentType("reenchants",
-            b -> b.persistent(Codec.intRange(0, Integer.MAX_VALUE)).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> RENAMED_BY =
+        COMPONENTS.registerComponentType("renamed_by",
+            b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
 
     private ModDataComponents() {}
 

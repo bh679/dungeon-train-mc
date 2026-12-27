@@ -18,8 +18,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@link games.brennan.dungeontrain.player.DungeonChestStore}, so every Dungeon Chest opens on the same
  * gear. Built like vanilla's Ender Chest block entity (an opener count driving the lid and the sounds).
  *
- * <p>Deliberately not a {@link net.minecraft.world.Container}: that keeps it out of authored loot pools,
- * the difficulty-swap clear and the chest-free-streak advancements, none of which are about this chest.</p>
+ * <p>Deliberately not a {@link net.minecraft.world.Container}: that keeps it out of authored loot pools
+ * and the difficulty-swap clear, neither of which is about this chest. Opening one still counts as
+ * opening a chest: {@code AchievementEvents#isLootContainer} names the block itself.</p>
  */
 public class DungeonChestBlockEntity extends BlockEntity implements LidBlockEntity {
 

@@ -186,7 +186,7 @@ public final class EditorScreenActions {
             clear != null ? clear : packetAction(ctx, EditorPlotActionPacket.Action.CLEAR, sendPacket),
             EditorScreenLang.DISABLED_STAND_HERE));
 
-        out.add(submitIcon(relayId));
+        out.add(submitIcon(ownRelayId(ctx, relayId)));
         return out;
     }
 
@@ -202,6 +202,23 @@ public final class EditorScreenActions {
      * for it means nothing to submit, and the icon says so instead of sending a press the relay would
      * refuse.</p>
      */
+    /**
+     * The relay row Submit acts on: the one this world recorded, else this player's own upload of the
+     * same template. Every Train Editor launch is a new world, which recorded nothing about builds
+     * saved in an earlier one, though the relay still lists them as this player's.
+     *
+     * <p>Not for the Workbench: a staged build is somebody else's row, numbered by another relay.</p>
+     */
+    static int ownRelayId(Ctx ctx, int relayId) {
+        if (relayId > 0 || ctx == null || !ctx.hasSelection()) return relayId;
+        VariantKey sel = ctx.selection();
+        if (sel.category() == PlotCategory.WORKBENCH) return relayId;
+        BuilderProfilePacket.Entry own = BuilderProfileState.ownBuildFiledUnder(
+            games.brennan.dungeontrain.editor.EditorRoster.relayKeysFor(
+                sel.category().id(), sel.parentId(), sel.modelId(), sel.modelName()));
+        return own == null ? relayId : own.relayId();
+    }
+
     static Icon submitIcon(int relayId) {
         BuilderProfilePacket.Entry entry = BuilderProfileState.ownBuild(relayId);
         if (entry == null || !BuilderRelayKinds.canSubmitForReview(entry.kind())) {

@@ -55,4 +55,18 @@ class TwitchHandleTest {
         assertEquals(Optional.empty(), TwitchHandle.find("Alex", true, ignore));
         assertEquals(Optional.of("steve_streams"), TwitchHandle.find("@Alex follow @steve_streams", false, ignore));
     }
+
+    @Test
+    void settingsBoxTakesOneChannelAndNothingElse() {
+        for (String ok : new String[] {"https://www.twitch.tv/Steve_Streams", "http://twitch.tv/steve_streams", "twitch.tv/steve_streams/",
+                "https://m.twitch.tv/steve_streams?sr=a", "twitch.tv/steve_streams/about", "@Steve_Streams", "  steve_streams "}) {
+            assertEquals(Optional.of("steve_streams"), TwitchHandle.fromField(ok), ok);
+        }
+        for (String bad : new String[] {"", "  ", "ab", "https://youtube.com/@steve_streams", "https://kick.com/steve_streams",
+                "nottwitch.tv/steve_streams", "twitch.tv/", "twitch.tv/directory", "https://www.twitch.tv/videos/12345", "settings",
+                "my channel is twitch.tv/steve_streams", "i am steve", "twitch.tv/this_name_is_far_too_long_for_twitch"}) {
+            assertEquals(Optional.empty(), TwitchHandle.fromField(bad), bad);
+        }
+        assertEquals(Optional.empty(), TwitchHandle.fromField(null));
+    }
 }

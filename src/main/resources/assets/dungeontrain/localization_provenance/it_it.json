@@ -8,7 +8,13 @@
     "discordpresence": "*"
   },
   "source_changed": {
-    "dungeontrain": [],
+    "dungeontrain": [
+      "chat.dungeontrain.hack_report.send.tip",
+      "dungeontrain.leaderboard.respects_received.header",
+      "gui.dungeontrain.options.train_crawl.hint",
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.request"
+    ],
     "adventureitemnames": [],
     "playermob": [],
     "discordpresence": []

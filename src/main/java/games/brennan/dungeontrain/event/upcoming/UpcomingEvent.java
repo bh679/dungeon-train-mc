@@ -8,14 +8,40 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * One community event from the update page's {@code events.json} (dp-relay
  * {@code public/dungeontrain/update/events.json}): what the in-game countdown needs of it. The
  * title and join label are the relay's English, shown verbatim. {@code url} is null when the event
- * has no join link (or an unsafe one).
+ * has no join link (or an unsafe one). {@code audience} is who it is announced to.
  */
-public record UpcomingEvent(String id, String title, long unixSec, @Nullable String url, @Nullable String joinLabel) {
+public record UpcomingEvent(String id, String title, long unixSec, @Nullable String url, @Nullable String joinLabel,
+                            Audience audience) {
+
+    /** Who an event is for, by the player's Adult / Kid setting. An untagged event is for both. */
+    public enum Audience {
+        BOTH, KIDS, ADULTS;
+
+        public boolean includes(boolean kid) {
+            return this == BOTH || (this == KIDS) == kid;
+        }
+
+        /** The file's {@code audience}. A word this build doesn't know is ADULTS, so it never reaches a kid by mistake. */
+        static Audience parse(@Nullable String value) {
+            if (value == null) return BOTH;
+            return switch (value.toLowerCase(Locale.ROOT)) {
+                case "both" -> BOTH;
+                case "kids" -> KIDS;
+                default -> ADULTS;
+            };
+        }
+    }
+
+    /** An event for everyone. */
+    public UpcomingEvent(String id, String title, long unixSec, @Nullable String url, @Nullable String joinLabel) {
+        this(id, title, unixSec, url, joinLabel, Audience.BOTH);
+    }
 
     /**
      * Every well-formed event in the file. A broken entry is skipped rather than failing the rest;
@@ -47,7 +73,7 @@ public record UpcomingEvent(String id, String title, long unixSec, @Nullable Str
         if (id == null || title == null || unix <= 0L) return null;
         String url = string(o, "url");
         if (url != null && !url.startsWith("https://")) url = null;
-        return new UpcomingEvent(id, title, unix, url, string(o, "joinLabel"));
+        return new UpcomingEvent(id, title, unix, url, string(o, "joinLabel"), Audience.parse(string(o, "audience")));
     }
 
     @Nullable

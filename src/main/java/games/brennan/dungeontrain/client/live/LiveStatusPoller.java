@@ -9,7 +9,6 @@ import games.brennan.dungeontrain.net.relay.LiveFeedClient.Channel;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Status;
 import games.brennan.dungeontrain.net.LiveWatchedPacket;
 import games.brennan.dungeontrain.player.LiveWatchTally;
-import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -60,8 +59,7 @@ public final class LiveStatusPoller {
         lastInterestMs = now;
         Minecraft mc = Minecraft.getInstance();
         // Off the record: Free Play or Test mode (the relay treats both as not a live run).
-        boolean fp = mc.player != null
-            && (mc.player.hasEffect(ModMobEffects.FREE_PLAY) || mc.player.hasEffect(ModMobEffects.TEST_MODE));
+        boolean fp = mc.player != null && LiveLife.offRecord(mc.player);
         if (fp != freePlay) {
             freePlay = fp;
             reset();

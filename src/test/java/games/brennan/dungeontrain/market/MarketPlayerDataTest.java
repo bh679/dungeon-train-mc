@@ -51,10 +51,4 @@ class MarketPlayerDataTest {
         assertFalse(MarketPlayerData.EMPTY.withStamp("w", 1).isEmpty());
         assertEquals(4, d.withoutEscrow("k1").withDelivered("a", "t").seq(), "changes keep the stamp");
     }
-
-    @Test
-    void anEscrowBindsToTheAccountItIsSentAs() {
-        MarketPlayerData.Escrow e = new MarketPlayerData.Escrow("k", "", "list", List.of(), 0, "{}", 1L);
-        assertEquals("proven:x", e.withAccount("proven:x").account());
-    }
 }

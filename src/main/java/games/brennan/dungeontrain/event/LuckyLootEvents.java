@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.event;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.editor.LuckyBonusRoller;
-import games.brennan.dungeontrain.perks.effects.hoarder.HoarderLuck;
+import games.brennan.dungeonperks.perks.effects.hoarder.HoarderLuck;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -241,6 +241,7 @@ public final class LuckyLootEvents {
         double z = pos.getZ() + 0.5 + Mth.nextDouble(random, -DROP_JITTER, DROP_JITTER);
         ItemEntity drop = new ItemEntity(level, x, y, z, stack);
         drop.setDefaultPickUpDelay();
+        StartingBookEvents.markLootDrop(drop);
         return drop;
     }
 

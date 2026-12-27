@@ -4,10 +4,11 @@
 # Runs the same four jobs CI runs on a pull request, on this machine, before you push:
 #   build                 ./gradlew build (in the background, with the daemon)
 #   modpack-checks        stdlib Python guards for the modpack configs + generated data
-#   net-checks            PROTOCOL_VERSION guard, diffed against origin/main
+#   net-checks            computed PROTOCOL_VERSION guard; generated translation counts, diffed against origin/main
 #   localization-checks   lang parity / duplicates / provenance / placeholders + tests
 #
 #   scripts/ci/run-local.sh                 # everything (Gradle + Python)
+#   scripts/ci/run-local.sh --remote-tests  # the Java tests run on GitHub (pushed commit), the rest here
 #   scripts/ci/run-local.sh --skip-build    # Python jobs only (~1 min)
 #   scripts/ci/run-local.sh --only net-checks
 #   scripts/ci/run-local.sh --no-fetch      # don't refresh origin/main first
@@ -28,21 +29,23 @@ LOG_ROOT="build/local-ci"
 BASE_REF="origin/main"
 
 SKIP_BUILD=0
+REMOTE_TESTS=0
 DO_FETCH=1
 ONLY=""
 usage() {
-  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-build) SKIP_BUILD=1 ;;
+    --remote-tests) REMOTE_TESTS=1 ;;
     --no-fetch)   DO_FETCH=0 ;;
     --only)
       shift
       case "${1:-}" in
-        build|modpack-checks|net-checks|localization-checks) ONLY="$1" ;;
-        *) echo "run-local.sh: --only needs one of build|modpack-checks|net-checks|localization-checks" >&2; usage ;;
+        build|modpack-checks|net-checks|localization-checks|server-boot) ONLY="$1" ;;
+        *) echo "run-local.sh: --only needs one of build|modpack-checks|net-checks|localization-checks|server-boot" >&2; usage ;;
       esac ;;
     -h|--help) usage ;;
     *) echo "run-local.sh: unknown flag '$1'" >&2; usage ;;
@@ -97,10 +100,23 @@ BUILD_PID=""
 BUILD_LOG="$LOG_ROOT/build/01-gradlew-build.log"
 if [ "$SKIP_BUILD" -eq 0 ] && want_job build; then
   mkdir -p "$LOG_ROOT/build"
-  echo "== build == (./gradlew build running in the background -> $BUILD_LOG)"
+  BUILD_COMMAND=(./gradlew build)
+  if [ "$REMOTE_TESTS" -eq 1 ]; then BUILD_COMMAND+=(-x test); fi
+  echo "== build == (${BUILD_COMMAND[*]} running in the background -> $BUILD_LOG)"
   BUILD_START=$SECONDS
-  ./gradlew build >"$BUILD_LOG" 2>&1 &
+  "${BUILD_COMMAND[@]}" >"$BUILD_LOG" 2>&1 &
   BUILD_PID=$!
+fi
+
+# --- tests on GitHub (background) -----------------------------------------------------------
+TESTS_PID=""
+TESTS_LOG="$LOG_ROOT/build/02-remote-tests.log"
+if [ "$REMOTE_TESTS" -eq 1 ] && want_job build; then
+  mkdir -p "$LOG_ROOT/build"
+  echo "== tests == (on GitHub -> $TESTS_LOG)"
+  TESTS_START=$SECONDS
+  scripts/ci/remote-test.sh >"$TESTS_LOG" 2>&1 &
+  TESTS_PID=$!
 fi
 
 if [ "$DO_FETCH" -eq 1 ] && want_job net-checks; then
@@ -124,6 +140,7 @@ if want_job modpack-checks; then
     scripts/modpack/test_pin_modrinth_deps.py \
     scripts/modpack/test_check_overrides.py \
     scripts/modpack/test_build_mrpack.py \
+    scripts/modpack/test_build_serverpack.py \
     scripts/modpack/test_check_pins.py \
     scripts/modpack/test_check_cf_game_versions.py \
     scripts/modpack/test_upload_retry.py \
@@ -132,8 +149,12 @@ if want_job modpack-checks; then
     scripts/modpack/test_catch_up.py \
     scripts/listing/test_listing.py \
     scripts/release-notes/test_preview_update_page.py \
+    scripts/textures/test_build_catalog.py \
+    scripts/textures/test_usage.py \
     scripts/release-notes/test_preview_social_posts.py \
-    scripts/release-notes/test_mirror_images_r2.py
+    scripts/release-notes/test_mirror_images_r2.py \
+    scripts/release-notes/test_notify_perks_channel.py \
+    scripts/release/test_modrinth_recovery.py
   step "Lost City tests"                                  python3 scripts/lost-city/test_lostcity.py
   step "Lost City templates match their recipes"          python3 scripts/lost-city/build-templates.py --check
   step "Lost City variants match their recipes"           python3 scripts/lost-city/generate-variants.py --check
@@ -147,8 +168,10 @@ fi
 # --- net-checks -----------------------------------------------------------------------------
 if want_job net-checks; then
   job net-checks
-  step "Packet layout change bumps PROTOCOL_VERSION"      python3 scripts/net/check-protocol-version.py --base "$BASE_REF"
-  step "Protocol-version check tests"                     python3 scripts/net/test_check_protocol_version.py
+  step "Protocol version covers every registered packet"  python3 scripts/net/protocol-version.py --check
+  step "Protocol-version tests"                           python3 scripts/net/test_protocol_version.py
+  step "Generated translation counts untouched (tests)"   python3 scripts/localization/test_check_generated_untouched.py
+  step "PR leaves the generated translation counts alone" python3 scripts/localization/check-generated-untouched.py --base "$BASE_REF"
 fi
 
 # --- localization-checks --------------------------------------------------------------------
@@ -172,10 +195,8 @@ if want_job localization-checks; then
   step "Every locale carries every English key"           python3 scripts/localization/check-lang-parity.py
   step "No lang file or provenance sidecar repeats a key" python3 scripts/localization/check-lang-duplicates.py
   step "AI Policy exports for the website"                ai_policy_check
+  step "Approved-mods list reaches the relay"             python3 scripts/relay/test_sync_approved_mods_catalog.py
   step "Locale trees are structurally intact"             locale_tree_check
-  # Not run here: build.yml's "Regenerate translation counts" step
-  # (python3 scripts/localization/stamp-provenance.py --refresh) runs on pushes to main only and
-  # rewrites files; a local run mirrors a PR, which skips it.
   step "Per-line translation provenance aligned"          python3 scripts/localization/check-provenance.py
   step "Per-book narrative provenance aligned"            python3 scripts/localization/check-narrative-provenance.py
   step "Translated books keep every {placeholder}"        python3 scripts/localization/check-book-placeholders.py
@@ -213,6 +234,24 @@ if [ -n "$BUILD_PID" ]; then
     printf '  FAIL  %-58s %4ds  -> %s\n' "./gradlew build" "$((SECONDS - BUILD_START))" "$BUILD_LOG"
     FAILED+=("build: ./gradlew build -> $BUILD_LOG")
   fi
+fi
+
+if [ -n "$TESTS_PID" ]; then
+  printf '\n== tests == waiting for GitHub ...\n'
+  if wait "$TESTS_PID"; then
+    printf '  PASS  %-58s %4ds\n' "Java tests on GitHub" "$((SECONDS - TESTS_START))"
+    PASSED=$((PASSED + 1))
+  else
+    printf '  FAIL  %-58s %4ds  -> %s\n' "Java tests on GitHub" "$((SECONDS - TESTS_START))" "$TESTS_LOG"
+    FAILED+=("tests: scripts/ci/remote-test.sh -> $TESTS_LOG")
+  fi
+fi
+
+# --- server-boot (needs the jar, so it runs after the build) ---------------------------------
+# With --only server-boot or --skip-build it boots the jar already in build/libs.
+if want_job server-boot; then
+  job server-boot
+  step "Server pack installs and the dedicated server boots" scripts/serverpack/boot-check.sh
 fi
 
 # --- drift guard: does this script still name every script build.yml runs? ------------------

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +31,9 @@ public final class PortalRoomSpawnGuard {
 
     private PortalRoomSpawnGuard() {}
 
-    @SubscribeEvent
+    // receiveCanceled: another mod may cancel this event to skip vanilla's finishing step (Piglin Proliferation
+    // does, for about half its zombified piglins). That mob still spawns, so the guard must still see it.
+    @SubscribeEvent(receiveCanceled = true)
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         MobSpawnType type = event.getSpawnType();
         if (type != MobSpawnType.NATURAL && type != MobSpawnType.CHUNK_GENERATION) return;
@@ -41,6 +44,7 @@ public final class PortalRoomSpawnGuard {
         CarriageDims dims = DungeonTrainWorldData.get(level).dims();
         if (PortalCarriageEvents.isInsidePortalStructure(dims, event.getX(), event.getY(), event.getZ())) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_PORTAL);
         }
     }
 }

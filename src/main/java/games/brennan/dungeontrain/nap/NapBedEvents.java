@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.nap;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.event.TributeRoomGuard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -37,7 +38,9 @@ import java.util.UUID;
  *       ({@link Player#isSleepingLongEnough}), once per sleep.</li>
  * </ul>
  *
- * <p>Any bed on the train works, the train's own or one a player placed. Anchors offer their nap from
+ * <p>A bed anywhere refuses a night's sleep with a monster within {@link NapEligibility#REST_RANGE} blocks.</p>
+ *
+ * <p>Any bed on the train works, in a dimensional carriage too, the train's own or one a player placed. Anchors offer their nap from
  * {@code RespawnAnchorBlockMixin}, Respawn Obelisks from {@link #onObeliskUse}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -61,7 +64,7 @@ public final class NapBedEvents {
     /**
      * A Respawn Obelisk clicked in survival, decided here on the server before DT's disabled-block veto
      * (which lets obelisks through so the click reaches the server). Natural or placed, one explodes outside
-     * an End core or the End band (its crumbling strip included). In one, and only on the train, it offers a nap (or says monsters are nearby) once it holds
+     * an End core or the End band (its crumbling strip included), except in a tribute room, where it does nothing. In one, and only on the train, it offers a nap (or says monsters are nearby) once it holds
      * {@value RespawnObeliskGems#MAX} Amber Gems ({@link RespawnObeliskGems}); until then a click with
      * Amber Gems puts them in, and any other click says how many more it needs. It never sets a spawn
      * point, so the click is always consumed: what isn't a nap or an explosion stays as blocked as before.
@@ -79,9 +82,11 @@ public final class NapBedEvents {
         if (!RespawnObelisks.isObelisk(state)) return;
         InteractionResult result = InteractionResult.FAIL;
         if (!HostileBandBeds.obeliskWorks(level, pos)) {
-            RespawnObelisks.explode(level, pos, state);
-            result = InteractionResult.SUCCESS;
-        } else if (NapEligibility.trainSubLevelAt(level, pos) != null) {
+            // In a tribute room it only stands there: the blast would be saved into the room.
+            boolean spared = TributeRoomGuard.inTributeRoom(level, pos);
+            if (!spared) RespawnObelisks.explode(level, pos, state);
+            result = spared ? InteractionResult.FAIL : InteractionResult.SUCCESS;
+        } else if (NapTrainSpot.at(level, pos).onTrain()) {
             // Naps are train-only: off the train an obelisk takes no gems and offers nothing.
             result = useObelisk(event, level, player, pos, state);
         }
@@ -171,8 +176,13 @@ public final class NapBedEvents {
 
     @SubscribeEvent
     public static void onTrySleep(CanPlayerSleepEvent event) {
-        if (event.getProblem() != Player.BedSleepingProblem.NOT_POSSIBLE_NOW) return;
         ServerPlayer player = event.getEntity();
+        // Vanilla's own night check stops at 8 blocks; ours reaches further.
+        if (event.getProblem() == null && NapEligibility.monstersNearby(player, event.getPos())) {
+            event.setProblem(Player.BedSleepingProblem.NOT_SAFE);
+            return;
+        }
+        if (event.getProblem() != Player.BedSleepingProblem.NOT_POSSIBLE_NOW) return;
         NapService.Outcome outcome = NapService.offer(player, event.getPos(), false);
         switch (outcome) {
             case OFFERED -> event.setProblem(Player.BedSleepingProblem.OTHER_PROBLEM);

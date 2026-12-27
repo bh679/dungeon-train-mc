@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import games.brennan.dungeontrain.client.ClientPortalSeal;
 import games.brennan.dungeontrain.client.UpsideDownRenderFlip;
+import games.brennan.dungeontrain.client.oldtextures.OldVersionTextures;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,6 +38,6 @@ public abstract class BlockRendererUpsideDownMixin {
                                                  BlockPos origin, Operation<Void> original) {
         // The portal seal's block trim, as on the vanilla pipeline (ModelBlockRendererUpsideDownMixin).
         if (ClientPortalSeal.hidesBlock(pos.getX(), pos.getY(), pos.getZ())) return;
-        original.call(UpsideDownRenderFlip.apply(model, pos), state, pos, origin);
+        original.call(UpsideDownRenderFlip.apply(OldVersionTextures.apply(model, pos), pos), state, pos, origin);
     }
 }

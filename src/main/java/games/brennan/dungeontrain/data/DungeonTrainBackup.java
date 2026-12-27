@@ -6,9 +6,11 @@ import games.brennan.dungeonbackup.api.Registration;
 import games.brennan.dungeonbackup.api.Trigger;
 import games.brennan.dungeonbackup.core.FileTrees;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestFileRecord;
 import games.brennan.dungeontrain.client.VersionInfo;
 import games.brennan.dungeontrain.compat.EnderChestResetBridge;
 import games.brennan.dungeontrain.compat.EnderChestResetBridge.EcpDirs;
+import games.brennan.dungeontrain.data.owner.CopiedFolderCheck;
 import games.brennan.dungeontrain.editor.UserContentMigration;
 import games.brennan.dungeontrain.template.TemplateStores;
 import org.slf4j.Logger;
@@ -76,6 +78,9 @@ public final class DungeonTrainBackup {
             .excludeTopLevel(PlayerDataPaths.BACKUPS)
             // A credential, not progress: kept out of archives people hand over for help.
             .excludeTopLevel(PlayerDataPaths.REPORT_KEY)
+            // Whose folder this is, and what a copied folder brought: restoring either could swap the owner.
+            .excludeTopLevel(CopiedFolderCheck.MARK)
+            .excludeTopLevel(CopiedFolderCheck.SET_ASIDE)
             // Videos, not progress: several MB each, and a backup is taken on every death.
             .excludeTopLevel(PlayerDataPaths.DEATH_VIDEOS)
             // A player's saved packages are their builds too, and they live outside the data root.
@@ -91,7 +96,11 @@ public final class DungeonTrainBackup {
             // Recovered templates are on disk but not in any cache — without the barrier they
             // wouldn't appear in the editor until the next restart. The importer pass runs too:
             // a backup can carry dtpacks/<name>.zip, which only becomes a package once extracted.
-            .onRestored(() -> TemplateStores.reloadAll(true))
+            .onRestored(() -> {
+                TemplateStores.reloadAll(true);
+                // The Ender Chests came back too, and their own notes don't describe them.
+                enderChest.ifPresent(dirs -> ChestFileRecord.clearAll(dirs.store()));
+            })
             // Dev builds keep tripping the card: a working copy routinely has an empty data root.
             // -Ddungeontrain.backups.prompt=true (./gradlew runClient -PbackupPrompt) lets a dev
             // build show it anyway — the only way to see the card outside a release build.

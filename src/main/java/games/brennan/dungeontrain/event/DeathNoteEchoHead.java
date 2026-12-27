@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.event;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.narrative.NoteKind;
-import games.brennan.dungeontrain.train.HeadProfiles;
+import games.brennan.dungeonperks.perks.util.HeadProfiles;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import games.brennan.playermob.player.SourceProfileSkin;
 import net.minecraft.core.component.DataComponents;

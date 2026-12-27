@@ -34,7 +34,7 @@ public record TributeRoomVisitPacket(boolean prepareOnly) implements CustomPacke
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
             // Tribute rooms come with perks (PerksGate): none while they are off.
-            if (!games.brennan.dungeontrain.perks.PerksGate.isOn()) {
+            if (!games.brennan.dungeonperks.perks.PerksGate.isOn()) {
                 if (!packet.prepareOnly) DungeonTrainNet.sendTo(player, TributeRoomVisitStatePacket.none());
                 return;
             }

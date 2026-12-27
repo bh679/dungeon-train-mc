@@ -20,14 +20,14 @@ import java.nio.file.attribute.FileTime;
  * depth, nap count, narrative and slot from. The singleplayer host's {@code level.dat} is written too, as
  * vanilla loads the host from it. No chunk save (as {@code market/MarketSave}).
  */
-final class NapWakeSave {
+public final class NapWakeSave {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private NapWakeSave() {}
 
     /** True once the player's file is on disk, freshly written by this call. Server thread. */
-    static boolean now(ServerPlayer player) {
+    public static boolean now(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null) return false;
         Path file = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(player.getUUID() + ".dat");

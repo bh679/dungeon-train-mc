@@ -48,7 +48,7 @@ jobs:
   publish-modpack:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write   # attach the server pack to the GitHub Release
     steps:
       # No explicit ref: checks out the dispatch ref — main in production (release.yml
       # dispatches without --ref), or the feature branch when testing via `gh workflow run
@@ -101,3 +101,26 @@ jobs:
             exit 1
           fi
           bash scripts/modpack/publish-modrinth.sh --index modrinth.index.json --tag "$TAG" --changelog "$CHANGELOG"
+
+      # The dedicated-server pack: the installer plus the list of every file the index above marks
+      # server-side (docs/guides/server.md). It holds no jars. Fixed asset name, so
+      # releases/latest/download/dungeontrain-server-pack.zip always gives the newest.
+      # --clobber: a re-dispatch for the same tag replaces the asset.
+      - name: Build the server pack
+        run: |
+          python3 scripts/modpack/build-serverpack.py \
+            --index modrinth.index.json \
+            --output dungeontrain-server-pack.zip
+          unzip -l dungeontrain-server-pack.zip
+
+      - name: Attach the server pack to the GitHub Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::warning::No GitHub Release for $TAG; the server pack was not attached."
+            exit 0
+          fi
+          gh release upload "$TAG" dungeontrain-server-pack.zip --repo "$GITHUB_REPOSITORY" --clobber

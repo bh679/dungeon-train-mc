@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.chat.emoji;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.links.ChatLinks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -10,7 +11,9 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -28,6 +31,7 @@ import java.util.regex.Pattern;
  *       {@link DiscordEmojiCache} has it; until then a grey {@code :name:} stands in, the fetch starts,
  *       and the id is reported in {@link Result#pendingIds()} so the caller can re-draw the line later.</li>
  *   <li>A raw Discord mention {@code <@id>} reads {@code @dev} (the only person DP pings).</li>
+ *   <li>An address of ours becomes a link ({@link ChatLinks}); any other stays text.</li>
  *   <li>{@code :shortcode:} typed in game becomes the emoji before it is sent ({@link #expandShortcodes}).</li>
  * </ul>
  *
@@ -138,16 +142,28 @@ public final class EmojiText {
             char c = text.charAt(i);
             if (c == '<' || c >= 0x00A9) return true;
         }
-        return false;
+        return ChatLinks.mayContain(text);
     }
 
-    /** Appends {@code text} to {@code out}, emoji swapped in. Returns whether anything changed. */
+    /** Appends {@code text} to {@code out}, emoji swapped in and our addresses linked. Returns whether anything changed. */
     private static boolean appendConverted(MutableComponent out, String text, Style style, EmojiIndex index,
                                            CustomSource custom, Set<String> pending, boolean force) {
         StringBuilder run = new StringBuilder();
         boolean changed = false;
+        // force = a reaction's emoji name, never a sentence.
+        Iterator<ChatLinks.Span> links = force || !ChatLinks.linkable(style)
+            ? Collections.emptyIterator() : ChatLinks.find(text).iterator();
+        ChatLinks.Span link = links.hasNext() ? links.next() : null;
         int i = 0;
         while (i < text.length()) {
+            if (link != null && i == link.start()) {
+                flush(out, run, style);
+                out.append(ChatLinks.component(link, text, style));
+                i = link.end();
+                link = links.hasNext() ? links.next() : null;
+                changed = true;
+                continue;
+            }
             char c = text.charAt(i);
             if (c == '<') {
                 Matcher cm = CUSTOM.matcher(text).region(i, text.length());

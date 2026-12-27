@@ -1,0 +1,10 @@
+{
+  "id": "who_will_you_be",
+  "title": "Quem serás tu?",
+  "author": "Brennan Hatton",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "Um novo mundo? Um novo tu?\nQuem serás tu?\nPodes escolher\nDeixa o cosmos ajudar-te\n%PAGE%\nCome os frutos do vazio cósmico,\nDeixa que eles te guiem.\nAté quem serás\nOu ...\n%PAGE%\naté à maçã?\nsei lá, glhf"
+  ]
+}

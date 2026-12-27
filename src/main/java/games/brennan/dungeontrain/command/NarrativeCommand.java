@@ -17,7 +17,10 @@ import games.brennan.dungeontrain.event.StartingBookEvents;
 import games.brennan.dungeontrain.narrative.RandomBookFile;
 import games.brennan.dungeontrain.narrative.RandomBookRegistry;
 import games.brennan.dungeontrain.narrative.StartingBookContext;
+import games.brennan.dungeontrain.narrative.PerkWelcomeBook;
 import games.brennan.dungeontrain.narrative.PlayerPlayedMarker;
+import games.brennan.dungeontrain.event.PerkWelcomeBookEvents;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.narrative.StartingBookFactory;
 import games.brennan.dungeontrain.narrative.StartingBookRegistry;
 import games.brennan.dungeontrain.narrative.StartingBookTiers;
@@ -327,6 +330,12 @@ public final class NarrativeCommand {
             String now = tier.isPresent() ? "tier " + tier.getAsInt() : "every tier read (random roll)";
             source.sendSuccess(() -> Component.literal("Welcome-book delivery for you: " + now)
                 .withStyle(ChatFormatting.AQUA), false);
+            PerkWelcomeBook.Progress perkBook =
+                PlayerPlayedMarker.perkBookProgress(caller.getUUID(), PerksGate.isTestWorld());
+            source.sendSuccess(() -> Component.literal("Perk book for you: "
+                + PerkWelcomeBookEvents.deliveryFor(caller) + " (read: " + perkBook.read() + ", apples eaten: "
+                + perkBook.applesEaten() + "/" + PerkWelcomeBook.APPLES_ENOUGH + ")")
+                .withStyle(ChatFormatting.AQUA), false);
         }
         for (var id : StartingBookRegistry.ids()) {
             StartingBookRegistry.get(id).ifPresent(book -> {
@@ -413,6 +422,8 @@ public final class NarrativeCommand {
         PlayerPlayedMarker.clearDimensionVariantsSeen(player.getUUID());
         // And the welcome-book tier progress, so delivery starts again at tier 1.
         PlayerPlayedMarker.clearWelcomeBooksRead(player.getUUID());
+        // And the perk book's run (this world's own progress: real play or perks test).
+        PlayerPlayedMarker.clearPerkBookProgress(player.getUUID(), PerksGate.isTestWorld());
         ctx.getSource().sendSuccess(() -> Component.literal(
             "Starting-book state reset for " + player.getName().getString()
                 + " — first-login flag cleared, respawn + Nether/End cycles and welcome-book tiers reset"
@@ -434,7 +445,7 @@ public final class NarrativeCommand {
         if (contextOpt.isEmpty()) {
             ctx.getSource().sendFailure(Component.literal(
                 "Unknown context '" + raw + "'. Try: default, new_world, joined_world, respawn, "
-                    + "nether, end, cursed, cursed_fulfilled, cursed_defied."));
+                    + "nether, end, cursed, cursed_fulfilled, cursed_defied, perks."));
             return 0;
         }
         StartingBookContext context = contextOpt.get();

@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;

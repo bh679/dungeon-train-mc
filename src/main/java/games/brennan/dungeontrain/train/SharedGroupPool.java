@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -72,26 +73,26 @@ public final class SharedGroupPool {
         return demand;
     }
 
-    /** Pop a buffered group lease for this stage and box, or null when none is ready. */
-    public static PoolLease poll(String stage, CarriageDims box) {
+    /** Pop a buffered group lease for this stage and box that is not in {@code shown}, or null when none is ready. */
+    public static PoolLease poll(String stage, CarriageDims box, Set<Integer> shown) {
         if (stage == null || stage.isEmpty() || box == null) return null;
-        return takeMatching(BUFFER.get(keyOf(stage, box)), box);
+        return takeMatching(BUFFER.get(keyOf(stage, box)), box, shown);
     }
 
     /** Pop a buffered group lease authored by one of {@code ownerUuids}, first refusal in order. */
-    public static PoolLease pollOwn(String stage, CarriageDims box, Collection<String> ownerUuids) {
+    public static PoolLease pollOwn(String stage, CarriageDims box, Collection<String> ownerUuids, Set<Integer> shown) {
         if (stage == null || stage.isEmpty() || box == null || ownerUuids == null) return null;
         String key = keyOf(stage, box);
         for (String owner : ownerUuids) {
             if (owner == null || owner.isEmpty()) continue;
-            PoolLease l = takeMatching(OWN_BUFFER.get(ownKey(key, owner)), box);
+            PoolLease l = takeMatching(OWN_BUFFER.get(ownKey(key, owner)), box, shown);
             if (l != null) return l;
         }
         return null;
     }
 
-    private static PoolLease takeMatching(Queue<PoolLease> q, CarriageDims box) {
-        PoolLease l = q == null ? null : q.poll();
+    private static PoolLease takeMatching(Queue<PoolLease> q, CarriageDims box, Set<Integer> shown) {
+        PoolLease l = BufferedLeases.pollUnshown(q, shown, SharedGroupPool::returnLease);
         if (l == null) return null;
         if (l.l() != box.length() || l.h() != box.height() || l.w() != box.width()) {
             LOGGER.warn("[DungeonTrain] buffered group lease id={} dims {}x{}x{} != requested {}x{}x{} — returning it unused.",

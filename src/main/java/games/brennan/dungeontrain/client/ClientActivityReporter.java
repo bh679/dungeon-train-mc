@@ -3,7 +3,11 @@ package games.brennan.dungeontrain.client;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.mixin.client.BookViewScreenAccessor;
 import games.brennan.dungeontrain.net.BurritoScreenTimePacket;
+import games.brennan.dungeontrain.client.menu.CommandMenuGuiScreen;
+import games.brennan.dungeontrain.client.menu.CommandMenuState;
+import games.brennan.dungeontrain.client.menu.editorscreen.EditorGuiScreen;
 import games.brennan.dungeontrain.net.ClientInputPacket;
+import games.brennan.dungeontrain.net.EditorMenuOpenPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.PlayerPausedPacket;
 import net.minecraft.client.Minecraft;
@@ -100,6 +104,10 @@ public final class ClientActivityReporter {
     static final long NO_SEGMENT = -1L;
     private static long burritoScreenSinceMs = NO_SEGMENT;
 
+    /** Is the X menu up, or a screen reached from it? And what the server last heard about that. */
+    private static boolean inEditorMenu = false;
+    private static boolean reportedEditorMenu = false;
+
     /** The pause menu has been up since the world was last showing: every screen until then is the menu's. */
     private static boolean inGameMenu = false;
 
@@ -128,6 +136,8 @@ public final class ClientActivityReporter {
             pendingOpening = null;
             burritoScreenSinceMs = NO_SEGMENT;   // left mid-screen: nowhere to send it
             inGameMenu = false;
+            inEditorMenu = false;
+            reportedEditorMenu = false;
             trackedBook = null;
             seenPages.clear();
             lastCursorX = Double.NaN;
@@ -143,6 +153,7 @@ public final class ClientActivityReporter {
         // the screen sends, and this finds nothing left to say.
         reportPaused(mc.screen);
         trackBookPage(mc.screen);
+        reportEditorMenu(mc.screen);
 
         // Only meaningful with a screen open. Without one the camera turns with the mouse and the
         // server samples that directly — no need to say anything.
@@ -239,6 +250,21 @@ public final class ClientActivityReporter {
         DungeonTrainNet.sendToServer(reportedPaused
             ? new ClientInputPacket(true, pauseKind, pausedForMs(System.currentTimeMillis(), presenceSinceMs))
             : ClientInputPacket.unpaused(true));
+    }
+
+    /** Tell the server when the X menu opens or closes: time in it is building time. */
+    private static void reportEditorMenu(@Nullable Screen screen) {
+        boolean menuShowing = CommandMenuState.isOpen()
+            || screen instanceof EditorGuiScreen || screen instanceof CommandMenuGuiScreen;
+        inEditorMenu = inEditorMenu(inEditorMenu, menuShowing, screen != null);
+        if (inEditorMenu == reportedEditorMenu) return;
+        reportedEditorMenu = inEditorMenu;
+        DungeonTrainNet.sendToServer(new EditorMenuOpenPacket(inEditorMenu));
+    }
+
+    /** The menu itself is showing, or a screen that has been up without a break since it was. */
+    static boolean inEditorMenu(boolean wasInMenu, boolean menuShowing, boolean anyScreen) {
+        return menuShowing || (wasInMenu && anyScreen);
     }
 
     /**

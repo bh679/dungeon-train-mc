@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.ServerLoopHeartbeat;
 import games.brennan.dungeontrain.perf.ServerLoadSampler;
 import games.brennan.dungeontrain.util.PauseEvidence;
 import games.brennan.dungeontrain.util.RollingDumpWindow;
@@ -67,6 +68,12 @@ import java.util.concurrent.atomic.AtomicReference;
  * bug-report corpus: every one of the 84 genuine stalls (Sable's {@code inhabitChunk} chunk load,
  * the synchronous log flush, {@code saveAll}, the fluid post-process) carries one of those frames,
  * and none of the 88 pause dumps does.</p>
+ *
+ * <p>Those two tests read one sample, and one sample cannot tell a pause from a stall: a paused
+ * server runs queued chunk work in {@code doRunTask} like any other. So the clock itself also
+ * restarts on every completed pass of the server loop, which a pause keeps making and a stuck
+ * thread does not ({@link StallClock}). A stall inside a pause is still reported, for its own
+ * length, marked {@code paused=true}.</p>
  *
  * <h2>Short stalls</h2>
  * <p>The first dump used to wait 5 s. What players report as "lag spikes" are mostly shorter than
@@ -201,8 +208,7 @@ public final class ServerStallWatchdog {
     }
 
     private static void sampleLoop(MinecraftServer server) {
-        int lastTick = -1;
-        long tickChangedAt = System.currentTimeMillis();
+        StallClock clock = new StallClock(System.currentTimeMillis());
         // When the current stall was last looked at, and whether looking produced a report. Separate
         // because an idle stretch is probed on the same cooldown as a stall but never reported: one
         // stack trace per ten seconds while somebody sits in the pause menu, and no "recovered" line
@@ -224,32 +230,32 @@ public final class ServerStallWatchdog {
                 Thread.sleep(SAMPLE_INTERVAL_MS);
                 long late = evidence.onWake((System.nanoTime() - sleepStart) / 1_000_000L, SAMPLE_INTERVAL_MS);
                 int tick = server.getTickCount();
+                long loops = ServerLoopHeartbeat.loops();
                 long now = System.currentTimeMillis();
                 if (late >= PauseEvidence.PAUSE_LOG_MS && pauseLines.countWithin(now) < MAX_PAUSE_LINES) {
                     pauseLines.record(now);
                     LOGGER.warn("[DT-StallWatchdog] process paused ~{} ms: the watchdog thread woke that late, so every thread stopped, not only the server's (gc {} ms in that time)",
                         late, evidence.lastWakeGcMs());
                 }
-                if (tick != lastTick) {
-                    long stalled = now - tickChangedAt;
+                if (clock.movedOn(tick, loops, ResumeWatchdog.isPaused())) {
+                    long stalled = clock.stalledMs(now);
                     if (reported) {
                         LOGGER.warn("[DT-StallWatchdog] server thread recovered after ~{} ms stall (tick {} -> {}){}",
-                            stalled, lastTick, tick, evidence.suffix());
+                            stalled, clock.tick(), tick, evidence.suffix() + clock.suffix());
                         reported = false;
                     } else if (skippedAt != null && skippedLines.countWithin(now) < MAX_SKIPPED_LINES) {
                         skippedLines.record(now);
                         LOGGER.warn("[DT-StallWatchdog] server thread stalled ~{} ms, no stack dump (dump budget spent); it was in {}{}",
-                            stalled, skippedAt, evidence.suffix());
+                            stalled, skippedAt, evidence.suffix() + clock.suffix());
                     }
                     skipProbed = false;
                     skippedAt = null;
                     evidence.startEpisode();
                     lastProbeAt = 0;
-                    lastTick = tick;
-                    tickChangedAt = now;
+                    clock.restart(tick, loops, now);
                     continue;
                 }
-                long stalled = now - tickChangedAt;
+                long stalled = clock.stalledMs(now);
                 if (now - lastProbeAt < REDUMP_COOLDOWN_MS) continue;
                 // Checked before the probe is stamped, so a short stall held back by the budget is
                 // looked at again the moment it crosses LONG_STALL_MS rather than ten seconds on.
@@ -275,7 +281,7 @@ public final class ServerStallWatchdog {
                 // Not doing tick work either (the paused integrated server's bookkeeping spin).
                 if (!isInsideTick(stack)) continue;
 
-                dumpServerThread(server, serverThread, stack, stalled, evidence.suffix());
+                dumpServerThread(server, serverThread, stack, stalled, evidence.suffix() + clock.suffix());
                 if (stalled < LONG_STALL_MS) {
                     lastShortDumpAt = now;
                     shortDumps.record(now);

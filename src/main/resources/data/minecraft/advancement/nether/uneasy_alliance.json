@@ -25,6 +25,12 @@
                 }
               }
             }
+          },
+          {
+            "condition": "minecraft:inverted",
+            "term": {
+              "condition": "dungeontrain:in_nether_band"
+            }
           }
         ]
       },

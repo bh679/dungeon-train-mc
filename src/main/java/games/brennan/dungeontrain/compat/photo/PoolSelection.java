@@ -255,4 +255,42 @@ final class PoolSelection {
         }
         return 0;
     }
+
+    // ---- frames ---------------------------------------------------------------
+
+    /** What a frame may hang: the pool, or with that empty the {@code unopened} photos chests took from it. */
+    static List<PoolPhoto> hangable(List<PoolPhoto> pool, List<PoolPhoto> unopened) {
+        return pool.isEmpty() ? unopened : pool;
+    }
+
+    /**
+     * {@code unopened} with {@code taken} added last, the oldest giving way over {@code max}. An owed
+     * photo is never added: the relay returns it once, for its photographer to find once.
+     */
+    static List<PoolPhoto> remember(List<PoolPhoto> unopened, PoolPhoto taken, int max) {
+        if (taken.owed()) return unopened;
+        List<PoolPhoto> kept = Stream.concat(without(unopened, Set.of(taken.id())).stream(), Stream.of(taken)).toList();
+        return kept.size() <= max ? kept : List.copyOf(kept.subList(kept.size() - max, kept.size()));
+    }
+
+    /**
+     * Which of the pool's photos a frame hangs next: the one hung longest ago, a never-hung photo
+     * first, ties picked by {@code seed}. Frames show pool photos without spending them, so this keeps
+     * neighbouring frames on different photos until the pool has gone round. {@code ids} are the
+     * pool's photo ids in pool order, {@code hungAt} when each was last hung. -1 for an empty pool.
+     */
+    static int leastRecentlyHung(List<Integer> ids, Map<Integer, Long> hungAt, long seed) {
+        if (ids.isEmpty()) return -1;
+        long oldest = Long.MAX_VALUE;
+        List<Integer> ties = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            long at = hungAt.getOrDefault(ids.get(i), Long.MIN_VALUE);
+            if (at < oldest) {
+                oldest = at;
+                ties.clear();
+            }
+            if (at == oldest) ties.add(i);
+        }
+        return ties.get((int) Math.floorMod(seed, (long) ties.size()));
+    }
 }

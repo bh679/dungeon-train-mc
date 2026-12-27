@@ -3,10 +3,13 @@ package games.brennan.dungeontrain.nap;
 import games.brennan.dungeontrain.cheat.ProfileIntegrity;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.PlayerMobLifeBridge;
 import games.brennan.dungeontrain.worldgen.ReverseSlide;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 import games.brennan.dungeontrain.difficulty.DifficultyOffset;
+import games.brennan.dungeontrain.market.MarketHandOver;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
+import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.player.RunRestore;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -60,7 +63,7 @@ public final class NapWake {
         "SpawnX", "SpawnY", "SpawnZ", "SpawnDimension", "SpawnAngle", "SpawnForced",
         "SleepingX", "SleepingY", "SleepingZ");
 
-    private record Plan(UUID owner, String slot, NapSnapshot nap) {}
+    private record Plan(UUID owner, String slot, NapSnapshot nap, boolean tampered) {}
 
     /** The nap this server start will wake, if any. Server thread. */
     private static Plan planned;
@@ -102,7 +105,7 @@ public final class NapWake {
         NapStore store = NapStore.local();
         if (wakeBoundHere(server, store, uuid, here)) return;
         if (!isFreshRunWorld(server, uuid)) return;
-        String slot = NapSlot.forNewWorld(server);
+        String slot = NapSlot.toWake(NapSlot.forNewWorld(server), s -> store.hasFile(uuid, s));
         Optional<NapStore.Loaded> loaded = store.loadChecked(uuid, slot);
         Optional<NapSnapshot> nap = loaded.map(NapStore.Loaded::nap);
         boolean tampered = loaded.map(NapStore.Loaded::tampered).orElse(false);
@@ -142,12 +145,7 @@ public final class NapWake {
         for (NapStore.Pending p : store.pending(owner)) {
             if (!here.equals(p.nap().wakeLevelId())) continue;
             if (NapBinding.decide(p.nap(), here, true, saved) == NapBinding.Decision.CONSUME) {
-                try {
-                    store.consume(owner, p.slot(), p.nap());
-                    LOGGER.info("[DungeonTrain] Nap {} already loaded into '{}'; used up.", p.nap().napId(), here);
-                } catch (IOException e) {
-                    LOGGER.error("[DungeonTrain] Nap {} could not be marked used; its file is removed anyway", p.nap().napId(), e);
-                }
+                useUpSaved(store, owner, p, here, NapWakeReports::woke);
                 continue;
             }
             LOGGER.info("[DungeonTrain] Nap {} never finished loading into '{}'; waking it again.",
@@ -158,6 +156,32 @@ public final class NapWake {
         return false;
     }
 
+    /** Uses up a nap whose life is already saved in {@code here}, and reports the wake. */
+    static void useUpSaved(NapStore store, UUID owner, NapStore.Pending p, String here, Reporter reporter) {
+        try {
+            store.consume(owner, p.slot(), p.nap());
+            LOGGER.info("[DungeonTrain] Nap {} already loaded into '{}'; used up.", p.nap().napId(), here);
+        } catch (IOException e) {
+            LOGGER.error("[DungeonTrain] Nap {} could not be marked used; its file is removed anyway", p.nap().napId(), e);
+        }
+        report(reporter, owner, p.slot(), p.nap());
+    }
+
+    /** Told once a nap has been used up. */
+    @FunctionalInterface
+    interface Reporter {
+        void woke(UUID owner, String slot, NapSnapshot nap);
+    }
+
+    /** A report must never get in the way of waking. */
+    private static void report(Reporter reporter, UUID owner, String slot, NapSnapshot nap) {
+        try {
+            reporter.woke(owner, slot, nap);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap {}: its wake could not be noted: {}", nap.napId(), e.toString());
+        }
+    }
+
     private static void plan(MinecraftServer server, UUID owner, String slot, NapSnapshot napped, boolean tampered) {
         if (tampered) {
             // Free Play from now, not from login: what the nap carries (its player, advancements, stats)
@@ -165,7 +189,7 @@ public final class NapWake {
             TAMPERED_WAKE.put(owner, ProfileIntegrity.markTampered(owner, "The rest file " + slot));
         }
         NapSnapshot nap = napped.withX(wakeX(server, napped));
-        planned = new Plan(owner, slot, nap);
+        planned = new Plan(owner, slot, nap, tampered);
         RunRestore.raiseWorldProgress(server.overworld(), nap.worldDepth());
         carryDifficultyOffset(server, nap);
         carryPreviousLife(server, owner, nap);
@@ -212,6 +236,26 @@ public final class NapWake {
         } catch (RuntimeException e) {
             return true; // can't tell: leave it to its own world
         }
+    }
+
+    /** The market record the planned nap carries into this world, before its player logs in. */
+    public static Optional<MarketHandOver.Carried> carriedMarket() {
+        Plan plan = planned;
+        return plan == null ? Optional.empty() : carriedMarket(plan.owner(), plan.nap(), plan.tampered());
+    }
+
+    /** A nap changed outside the game wakes with the market closed. One with no record starts this world's own. */
+    static Optional<MarketHandOver.Carried> carriedMarket(UUID owner, NapSnapshot nap, boolean tampered) {
+        MarketHandOver market = tampered ? MarketHandOver.SHUT : nap.market();
+        return Optional.ofNullable(market).map(m -> new MarketHandOver.Carried(owner, m));
+    }
+
+    /**
+     * Whether {@code player} woke here and isn't saved here yet ({@link #finishLoading}): the nap may still wake
+     * again with its record as it was, so nothing may move the market on until then.
+     */
+    public static boolean isWaking(UUID player) {
+        return LOADING.containsKey(player);
     }
 
     /** Where the seed train goes in {@code level}: the planned nap's X in the overworld, else 0. */
@@ -306,7 +350,7 @@ public final class NapWake {
         UUID id = player.getUUID();
         Plan plan = LOADING.get(id);
         if (plan == null) return;
-        if (useUp(NapStore.local(), plan.owner(), plan.slot(), plan.nap(), () -> NapWakeSave.now(player))) {
+        if (useUp(NapStore.local(), plan.owner(), plan.slot(), plan.nap(), () -> NapWakeSave.now(player), NapWakeReports::woke)) {
             LOADING.remove(id);
             RETRY_AT.remove(id);
         } else {
@@ -324,6 +368,12 @@ public final class NapWake {
      * leaving the nap pending and its file in place, when the life could not be saved.
      */
     static boolean useUp(NapStore store, UUID owner, String slot, NapSnapshot nap, java.util.function.BooleanSupplier saveLife) {
+        return useUp(store, owner, slot, nap, saveLife, (o, s, n) -> { });
+    }
+
+    /** As above, then tells {@code reporter} that the nap woke. */
+    static boolean useUp(NapStore store, UUID owner, String slot, NapSnapshot nap,
+                         java.util.function.BooleanSupplier saveLife, Reporter reporter) {
         boolean saved;
         try {
             saved = saveLife.getAsBoolean();
@@ -342,6 +392,7 @@ public final class NapWake {
         } catch (Exception e) {
             LOGGER.error("[DungeonTrain] Nap {} could not be marked used; its file is removed anyway", nap.napId(), e);
         }
+        report(reporter, owner, slot, nap);
         return true;
     }
 
@@ -400,13 +451,19 @@ public final class NapWake {
     }
 
     /**
-     * The previous life's advancements, stats and narrative progress, written into this fresh world
+     * The previous life's advancements, stats, narrative progress, echo record and pot apple progress, written into this fresh world
      * before anyone logs in, so vanilla loads them at login as already earned (no toasts) and the
      * stories carry on where they were.
      */
     private static void carryPreviousLife(MinecraftServer server, UUID owner, NapSnapshot nap) {
         writePlayerFile(server, LevelResource.PLAYER_ADVANCEMENTS_DIR, owner, nap.advancementsJson());
         writePlayerFile(server, LevelResource.PLAYER_STATS_DIR, owner, nap.statsJson());
+        PlayerMobLifeBridge.restoreLife(server.overworld(), owner, nap.echoLife());
+        try {
+            TimedPotAppleState.get(server).restore(owner, nap.potApple());
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap {}: pot apple progress not carried", nap.napId(), e);
+        }
         if (nap.narrative().isEmpty()) return;
         try {
             NarrativeProgressData.get(server.overworld()).importFor(owner, nap.narrative());

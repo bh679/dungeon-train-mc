@@ -1126,6 +1126,41 @@ public final class SharedCarriageClient {
     }
 
     /**
+     * Swap a proven serverId, or a held pass, for a proof pass ({@code POST /carriages/owner-proof/pass},
+     * see {@link OwnerProofPass}). Never completes exceptionally; never logs the pass.
+     */
+    public static CompletableFuture<OwnerProofPass.Answer> ownerProofPass(String uuid, String name,
+                                                                          String serverIdOrPass, String baseUrl) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid == null ? "" : uuid);
+        body.addProperty("name", name == null ? "" : name);
+        body.addProperty("serverId", serverIdOrPass == null ? "" : serverIdOrPass);
+        return post(baseUrl, "/carriages/owner-proof/pass", body).thenApply(resp -> {
+            if (resp == null) return OwnerProofPass.answerOf(0, "");
+            JsonObject o = okJson(resp);
+            return OwnerProofPass.answerOf(resp.statusCode(), o == null ? "" : str(o, "pass"));
+        }).exceptionally(t -> OwnerProofPass.Answer.of(OwnerProofPass.Status.FAILED));
+    }
+
+    /**
+     * Swap a proof pass for a server voucher ({@code POST /carriages/owner-proof/voucher}, see
+     * {@link PlayerVouchers}): what a client hands the server it joined. Empty when there is no pass or
+     * the relay gives none (an older relay answers 404). Never completes exceptionally; never logs it.
+     */
+    public static CompletableFuture<String> serverVoucher(String uuid, String name, String pass, String baseUrl) {
+        if (pass == null || pass.isEmpty()) return CompletableFuture.completedFuture("");
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid == null ? "" : uuid);
+        body.addProperty("name", name == null ? "" : name);
+        body.addProperty("serverId", pass);
+        return post(baseUrl, "/carriages/owner-proof/voucher", body).thenApply(resp -> {
+            JsonObject o = resp == null ? null : okJson(resp);
+            String voucher = o == null ? "" : str(o, "voucher");
+            return PlayerVouchers.acceptable(voucher) ? voucher : "";
+        }).exceptionally(t -> "");
+    }
+
+    /**
      * Pull one build down in full, blocks and all.
      *
      * <p>The blocks are served on {@code ownerUuid} alone — previews and downloads of other creators'
@@ -1494,9 +1529,19 @@ public final class SharedCarriageClient {
      */
     public static CompletableFuture<DeltaResult> delta(int id, String token, int seq, String cellsBase64, String text,
                                                        int fuel, JsonArray photos) {
+        return delta(id, token, seq, cellsBase64, text, fuel, photos, null);
+    }
+
+    /**
+     * As above, saying which pool the holder's world is in ({@code mode}, null says nothing). A
+     * {@code freeplay} upload moves a live-pool carriage into the Free Play pool on the relay for good.
+     */
+    public static CompletableFuture<DeltaResult> delta(int id, String token, int seq, String cellsBase64, String text,
+                                                       int fuel, JsonArray photos, String mode) {
         JsonObject body = new JsonObject();
         addFuel(body, fuel);
         addPhotos(body, photos);
+        addMode(body, mode);
         body.addProperty("id", id);
         body.addProperty("token", token);
         body.addProperty("seq", seq);
@@ -1545,7 +1590,13 @@ public final class SharedCarriageClient {
     /** As above, carrying the community {@code photos} the build holds (null says nothing). */
     public static CompletableFuture<CallStatus> saveWithFuel(int id, String token, String blocksBase64, String text,
                                                              int baseSeq, int fuel, JsonArray photos) {
-        return save(id, token, blocksBase64, text, baseSeq, null, null, fuel, photos);
+        return saveWithFuel(id, token, blocksBase64, text, baseSeq, fuel, photos, null);
+    }
+
+    /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
+    public static CompletableFuture<CallStatus> saveWithFuel(int id, String token, String blocksBase64, String text,
+                                                             int baseSeq, int fuel, JsonArray photos, String mode) {
+        return save(id, token, blocksBase64, text, baseSeq, null, null, fuel, photos, mode);
     }
 
     /**
@@ -1562,15 +1613,16 @@ public final class SharedCarriageClient {
     /** As above, with the loot prefabs the build's chests link to — see {@link #submitBuild}. */
     public static CompletableFuture<CallStatus> save(int id, String token, String blocksBase64, String text,
                                                      int baseSeq, String sidecars, String lootPrefabs) {
-        return save(id, token, blocksBase64, text, baseSeq, sidecars, lootPrefabs, -1, null);
+        return save(id, token, blocksBase64, text, baseSeq, sidecars, lootPrefabs, -1, null, null);
     }
 
     private static CompletableFuture<CallStatus> save(int id, String token, String blocksBase64, String text,
                                                       int baseSeq, String sidecars, String lootPrefabs, int fuel,
-                                                      JsonArray photos) {
+                                                      JsonArray photos, String mode) {
         JsonObject body = new JsonObject();
         addFuel(body, fuel);
         addPhotos(body, photos);
+        addMode(body, mode);
         body.addProperty("id", id);
         body.addProperty("token", token);
         body.addProperty("blocks", blocksBase64);
@@ -1585,6 +1637,11 @@ public final class SharedCarriageClient {
      * The {@code fuel} field: the coal left in all the build's Drifting Engine Blocks together. Sent only for a
      * real count; -1 means this world knows nothing about it, and the relay then keeps what it has.
      */
+    /** The holder world's pool ({@code normal}/{@code freeplay}); null or empty says nothing. */
+    static void addMode(JsonObject body, String mode) {
+        if (mode != null && !mode.isEmpty()) body.addProperty("mode", mode);
+    }
+
     private static void addFuel(JsonObject body, int fuel) {
         if (fuel >= 0 && fuel <= games.brennan.dungeontrain.train.engine.DriftEngine.MAX_STORED) {
             body.addProperty("fuel", fuel);
@@ -1681,9 +1738,16 @@ public final class SharedCarriageClient {
      */
     public static CompletableFuture<CallStatus> heartbeat(int id, String token, String holderUuid, String holderName,
                                                           int fuel, String nameId) {
+        return heartbeat(id, token, holderUuid, holderName, fuel, nameId, null);
+    }
+
+    /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
+    public static CompletableFuture<CallStatus> heartbeat(int id, String token, String holderUuid, String holderName,
+                                                          int fuel, String nameId, String mode) {
         JsonObject body = new JsonObject();
         addFuel(body, fuel);
         addNameId(body, nameId);
+        addMode(body, mode);
         body.addProperty("id", id);
         body.addProperty("token", token);
         // Carries the host uuid so the relay can backfill a lease claimed before any player was in the
@@ -1712,8 +1776,15 @@ public final class SharedCarriageClient {
     /** As above; {@code photos} (null says nothing) rides only with final blocks, like {@code text}. */
     public static CompletableFuture<CallStatus> returnLease(int id, String token, String blocksBase64, String text,
                                                             int baseSeq, int fuel, JsonArray photos) {
+        return returnLease(id, token, blocksBase64, text, baseSeq, fuel, photos, null);
+    }
+
+    /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
+    public static CompletableFuture<CallStatus> returnLease(int id, String token, String blocksBase64, String text,
+                                                            int baseSeq, int fuel, JsonArray photos, String mode) {
         JsonObject body = new JsonObject();
         addFuel(body, fuel);
+        addMode(body, mode);
         body.addProperty("id", id);
         body.addProperty("token", token);
         if (blocksBase64 == null || blocksBase64.isEmpty()) return statusPost("/carriages/return", body);

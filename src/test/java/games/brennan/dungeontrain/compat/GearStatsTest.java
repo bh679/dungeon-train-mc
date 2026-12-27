@@ -3,12 +3,15 @@ package games.brennan.dungeontrain.compat;
 import games.brennan.dungeontrain.compat.GearValueFormula.Slot;
 import games.brennan.dungeontrain.compat.GearValueFormula.Stats;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -74,6 +77,43 @@ final class GearStatsTest {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.setDamageValue(100);
         assertEquals(150, GearStats.read(sword, Slot.SWORD).durability(), EPS);
+    }
+
+    @Test
+    @DisplayName("rolled max durability reads as its priced share, at the same wear")
+    void rolledMaxDurability() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.set(DataComponents.MAX_DAMAGE, 1000);
+        double priced = GearValueFormula.pricedMaxDurability(250, 1000);
+        assertEquals(250 * 1.5 * 1.5, priced, EPS);
+        assertEquals(priced, GearStats.read(sword, Slot.SWORD).maxDurability(), EPS);
+        assertEquals(priced, GearStats.read(sword, Slot.SWORD).durability(), EPS);
+        sword.setDamageValue(400);
+        assertEquals(priced * 0.6, GearStats.read(sword, Slot.SWORD).durability(), EPS);
+        assertEquals(priced, GearStats.read(sword, Slot.SWORD).maxDurability(), EPS);
+    }
+
+    @Test
+    @DisplayName("bows, crossbows, tridents, maces, shields and elytras are priced gear; fishing rods are not")
+    void specialSlots() {
+        assertEquals(Optional.of(Slot.BOW), GearStats.slotOf(new ItemStack(Items.BOW)));
+        assertEquals(Optional.of(Slot.CROSSBOW), GearStats.slotOf(new ItemStack(Items.CROSSBOW)));
+        assertEquals(Optional.of(Slot.TRIDENT), GearStats.slotOf(new ItemStack(Items.TRIDENT)));
+        assertEquals(Optional.of(Slot.MACE), GearStats.slotOf(new ItemStack(Items.MACE)));
+        assertEquals(Optional.of(Slot.SHIELD), GearStats.slotOf(new ItemStack(Items.SHIELD)));
+        assertEquals(Optional.of(Slot.ELYTRA), GearStats.slotOf(new ItemStack(Items.ELYTRA)));
+        assertEquals(Optional.empty(), GearStats.slotOf(new ItemStack(Items.FISHING_ROD)));
+    }
+
+    @Test
+    @DisplayName("a plain bow reads as 6 damage a shot, a crossbow as 7, a trident as 9")
+    void specialStats() {
+        assertEquals(6, GearStats.read(new ItemStack(Items.BOW), Slot.BOW).damage(), EPS);
+        assertEquals(1, GearStats.read(new ItemStack(Items.BOW), Slot.BOW).attackSpeed(), EPS);
+        assertEquals(7, GearStats.read(new ItemStack(Items.CROSSBOW), Slot.CROSSBOW).damage(), EPS);
+        assertEquals(0.8, GearStats.read(new ItemStack(Items.CROSSBOW), Slot.CROSSBOW).attackSpeed(), EPS);
+        assertEquals(9, GearStats.read(new ItemStack(Items.TRIDENT), Slot.TRIDENT).damage(), EPS);
+        assertEquals(336, GearStats.read(new ItemStack(Items.SHIELD), Slot.SHIELD).maxDurability(), EPS);
     }
 
     @Test

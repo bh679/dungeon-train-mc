@@ -29,7 +29,6 @@ final class TradeEverythingKeyValueTest {
         "minecraft:trial_key, 7",
         "minecraft:ominous_trial_key, 18",
         "dungeontrain:dungeon_trial_key, 54",
-        "dungeontrain:tribute_key, 15",
     })
     void paysExactly(String id, int emeralds) {
         Integer stated = TradeEverythingBridge.KEY_PAYOUT_EMERALDS.get(id);
@@ -52,8 +51,7 @@ final class TradeEverythingKeyValueTest {
     @DisplayName("exactly the four vault keys are priced")
     void coversFourKeys() {
         assertEquals(
-            Set.of("minecraft:trial_key", "minecraft:ominous_trial_key", "dungeontrain:dungeon_trial_key",
-                "dungeontrain:tribute_key"),
+            Set.of("minecraft:trial_key", "minecraft:ominous_trial_key", "dungeontrain:dungeon_trial_key"),
             TradeEverythingBridge.KEY_PAYOUT_EMERALDS.keySet());
     }
 }

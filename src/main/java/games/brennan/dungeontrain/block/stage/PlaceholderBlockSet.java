@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.block.stage;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.block.stage.StageStoneFamily.Shape;
 import games.brennan.dungeontrain.block.stage.StageStoneFamily.StoneKind;
+import games.brennan.dungeontrain.block.stage.StageWoodFamily.FurnitureKind;
 import games.brennan.dungeontrain.block.stage.StageWoodFamily.WoodKind;
 import games.brennan.dungeontrain.editor.StageBlockReplacer;
 import games.brennan.dungeontrain.template.StagePalette;
@@ -94,9 +95,18 @@ public final class PlaceholderBlockSet {
      * @param paletteByStage the set's palette for a stage id (never null; unknown ⇒ default)
      */
     public PlaceholderBlockSet(String prefix, Function<String, StagePalette> paletteByStage) {
+        this(prefix, paletteByStage, false);
+    }
+
+    /**
+     * @param carriageOnly also carry the slots only the carriage set has: {@code <prefix>pedestal} (a BetterEnd
+     *                     pedestal that holds one loot item), the furniture ({@code chair}, {@code taburet},
+     *                     {@code bar_stool}) and the {@code shelf}
+     */
+    public PlaceholderBlockSet(String prefix, Function<String, StagePalette> paletteByStage, boolean carriageOnly) {
         this.prefix = prefix;
         this.paletteByStage = paletteByStage;
-        this.placeholders = buildPlaceholders(prefix);
+        this.placeholders = buildPlaceholders(prefix, carriageOnly);
     }
 
     public String prefix() {
@@ -246,7 +256,7 @@ public final class PlaceholderBlockSet {
         return kind == StoneKind.STONE ? prefix + "stone" : prefix + "stone_" + kind.id();
     }
 
-    private static List<Placeholder> buildPlaceholders(String px) {
+    private static List<Placeholder> buildPlaceholders(String px, boolean carriageOnly) {
         List<Placeholder> out = new ArrayList<>();
         for (int i = 0; i < StagePalette.SOLID_SLOTS; i++) {
             final int slot = i;
@@ -300,6 +310,13 @@ public final class PlaceholderBlockSet {
             final int slot = i;
             out.add(new Placeholder(px + "glass_pane_" + GLASS_ROLES.get(i), pal -> pal.glassPane(slot)));
         }
+        if (carriageOnly) {
+            out.add(new Placeholder(px + "pedestal", StagePalette::pedestal));
+            for (FurnitureKind kind : FurnitureKind.values()) {
+                out.add(new Placeholder(px + kind.suffix(), pal -> pal.woodFamily().furniture(kind)));
+            }
+            out.add(new Placeholder(px + "shelf", pal -> pal.woodFamily().shelf()));
+        }
         return List.copyOf(out);
     }
 
@@ -338,6 +355,10 @@ public final class PlaceholderBlockSet {
         if (base.startsWith("stairs_")) return () -> new StairBlock(Blocks.STONE.defaultBlockState(), stone());
         if (base.startsWith("slab_")) return () -> new SlabBlock(stone());
         return switch (base) {
+            case "pedestal" -> () -> new StagePedestalBlock(copyOf(Blocks.QUARTZ_BLOCK).noOcclusion());
+            case "chair" -> () -> new StageChairBlock(copyOf(Blocks.OAK_PLANKS).noOcclusion());
+            case "taburet", "bar_stool" -> () -> new StageSeatBlock(copyOf(Blocks.OAK_PLANKS).noOcclusion());
+            case "shelf" -> () -> new StageShelfBlock(copyOf(Blocks.OAK_PLANKS).noOcclusion());
             case "button" -> () -> new ButtonBlock(BlockSetType.STONE, 20, copyOf(Blocks.STONE_BUTTON));
             case "pressure_plate" ->
                 () -> new PressurePlateBlock(BlockSetType.STONE, copyOf(Blocks.STONE_PRESSURE_PLATE));

@@ -1,6 +1,11 @@
 package games.brennan.dungeontrain.track;
 
 import games.brennan.dungeontrain.train.CarriageDims;
+import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+
+import javax.annotation.Nullable;
 
 /**
  * World-space track layout captured once at train-spawn time and attached to
@@ -48,5 +53,22 @@ public record TrackGeometry(int bedY, int railY, int trackZMin, int trackZMax) {
             0,
             dims.width() - 1
         );
+    }
+
+    /**
+     * The corridor's geometry for {@code level}, from the saved world settings: the track's Y and Z
+     * never change along the line, so it is known with no carriage loaded. Null before the overworld
+     * exists.
+     *
+     * <p>Use this rather than {@link games.brennan.dungeontrain.train.TrainTransformProvider#getTrackGeometry()},
+     * which is only set on a train's first carriage group and is gone once that group unloads.</p>
+     */
+    @Nullable
+    public static TrackGeometry forLevel(ServerLevel level) {
+        MinecraftServer server = level.getServer();
+        ServerLevel overworld = server == null ? null : server.overworld();
+        if (overworld == null) return null;
+        DungeonTrainWorldData data = DungeonTrainWorldData.get(overworld);
+        return from(data.dims(), data.getTrainY());
     }
 }

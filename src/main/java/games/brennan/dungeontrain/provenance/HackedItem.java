@@ -3,12 +3,17 @@ package games.brennan.dungeontrain.provenance;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.PlayerFreePlayIntegrity;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
  * The permanent mark on an item known to be hacked, carried in the stack's own data so it goes wherever
@@ -24,8 +29,9 @@ import java.util.Optional;
  * keep them.</b></p>
  *
  * <p>Nothing in play removes it: vanilla carries custom data through copies, splits, anvils, the
- * grindstone and smithing, and {@code mixin.HackedTaint*} carry it into crafted results. The one way off
- * is an admin clear on the relay ({@link HackedRegistry}). Every method is no-throw.</p>
+ * grindstone and smithing, and {@code mixin.HackedTaint*} carry it into crafted results. It comes off only by
+ * an admin clear on the relay ({@link HackedRegistry}) or when the item itself stopped counting
+ * ({@link #clearOutdated}). Every method is no-throw.</p>
  */
 public final class HackedItem {
 
@@ -59,11 +65,19 @@ public final class HackedItem {
      * @return the item's id, or {@code null} when the stack is empty or an admin cleared it
      */
     public static String markHacked(ItemStack stack, String reason) {
+        return markHacked(stack, reason, null);
+    }
+
+    /**
+     * {@link #markHacked(ItemStack, String)}, told who the item was found on. When the item records no first
+     * holder, {@code finder} takes that place in its id, so the same item found on two players is two items.
+     */
+    public static String markHacked(ItemStack stack, String reason, UUID finder) {
         try {
             if (stack == null || stack.isEmpty() || isCleared(stack)) return null;
             CompoundTag tag = read(stack);
             if (tag == null) {
-                tag = fresh(stack, reason == null ? "manual" : reason);
+                tag = fresh(stack, reason == null ? "manual" : reason, finder);
                 write(stack, tag);
             }
             reportOnce(stack, tag);
@@ -115,7 +129,7 @@ public final class HackedItem {
         }
     }
 
-    /** The content id this stack would get if flagged now. Pure. */
+    /** The content id this stack would get if flagged now with no player around (see {@link #markHacked(ItemStack, String, UUID)}). Pure. */
     public static String contentId(ItemStack stack) {
         try {
             return HackedFingerprint.contentId(stack, ItemProvenance.firstHolder(stack));
@@ -138,7 +152,7 @@ public final class HackedItem {
 
     /**
      * Bring {@code stack} in line with the relay registry: flag an unflagged copy whose fingerprint is
-     * registered (same id as the registry's), strip the flag from a cleared one. Skipped in a Free Play
+     * registered (same id as the registry's), strip the flag from a cleared or {@link #clearOutdated outdated} one. Skipped in a Free Play
      * world.
      *
      * @return the item's id when it is (now) flagged
@@ -152,6 +166,7 @@ public final class HackedItem {
                     strip(stack);
                     return Optional.empty();
                 }
+                if (clearOutdated(stack)) return Optional.empty();
                 return Optional.of(tag.getString(KEY_ID));
             }
             if (!HackedFingerprint.hasStrongSignal(stack)) return Optional.empty();
@@ -171,6 +186,39 @@ public final class HackedItem {
             LOGGER.debug("[DungeonTrain] hacked recognise failed: {}", t.toString());
             return Optional.empty();
         }
+    }
+
+    /**
+     * {@link #recognise(ItemStack)} for an item {@code finder} has in hand or in view. An unflagged one with no
+     * recorded holder is left to {@link HackSweep}, which flags it as the finder's own and opens its case: taking
+     * the registry's id here would join separate players in one case, without a word.
+     */
+    static Optional<String> recognise(ItemStack stack, UUID finder) {
+        if (finder != null && read(stack) == null && ItemProvenance.firstHolder(stack).isEmpty()) return Optional.empty();
+        return recognise(stack);
+    }
+
+    /**
+     * Take the flag off an item that was only ever flagged for being out of the game and no longer counts as
+     * that ({@link HackCheck#PLACED_BY_DT}). True when it came off.
+     */
+    public static boolean clearOutdated(ItemStack stack) {
+        try {
+            CompoundTag tag = read(stack);
+            if (tag == null || !outdated(tag.getString(KEY_WHY), BuiltInRegistries.ITEM.getKey(stack.getItem()),
+                    () -> HackCheck.verdict(stack).isEmpty())) return false;
+            strip(stack);
+            return true;
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] outdated hacked mark check failed: {}", t.toString());
+            return false;
+        }
+    }
+
+    /** The rule of {@link #clearOutdated}; {@code otherwiseClean} is asked last. Pure. */
+    static boolean outdated(String why, ResourceLocation id, BooleanSupplier otherwiseClean) {
+        return HackRule.Reason.DISABLED_ITEM.code().equals(why) && id != null
+            && HackCheck.PLACED_BY_DT.contains(id.toString()) && otherwiseClean.getAsBoolean();
     }
 
     /** Note who reported a flagged item; does nothing to an unflagged one or one already reported. */
@@ -201,8 +249,10 @@ public final class HackedItem {
                     write(output, source.copy());
                     copyVerified(input, output);
                 } else {
-                    CompoundTag flag = fresh(output, WHY_TAINTED);
-                    flag.putString(KEY_FROM, source.getString(KEY_ID));
+                    // No holder yet: two hacked inputs make two items, however alike the results are.
+                    String from = source.getString(KEY_ID);
+                    CompoundTag flag = fresh(output, WHY_TAINTED, UUID.nameUUIDFromBytes(from.getBytes(StandardCharsets.UTF_8)));
+                    flag.putString(KEY_FROM, from);
                     write(output, flag);
                 }
                 return;
@@ -232,11 +282,16 @@ public final class HackedItem {
         return Optional.ofNullable(read(stack));
     }
 
-    /** A new flag; the id is the registry's when this fingerprint is already registered, so copies share it. */
-    private static CompoundTag fresh(ItemStack stack, String why) {
+    /**
+     * A new flag. With no recorded holder the id is made with {@code finder} (or what stands in for one); otherwise it is the registry's when
+     * this fingerprint is already registered, so copies of one item share it.
+     */
+    private static CompoundTag fresh(ItemStack stack, String why, UUID finder) {
         CompoundTag tag = new CompoundTag();
         Optional<String> fp = HackedFingerprint.fingerprint(stack);
-        tag.putString(KEY_ID, fp.flatMap(HackedRegistry::idFor).orElseGet(() -> contentId(stack)));
+        boolean findersOwn = finder != null && ItemProvenance.firstHolder(stack).isEmpty();
+        tag.putString(KEY_ID, findersOwn ? HackedFingerprint.contentId(stack, Optional.of(finder))
+            : fp.flatMap(HackedRegistry::idFor).orElseGet(() -> contentId(stack)));
         fp.ifPresent(f -> tag.putString(KEY_FP, f));
         tag.putString(KEY_WHY, why);
         tag.putLong(KEY_AT, System.currentTimeMillis());

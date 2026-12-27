@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.advancement.AdvancementAwards;
 import games.brennan.dungeontrain.advancement.AdvancementVouch;
 import games.brennan.dungeontrain.advancement.GlobalLivestreamStats;
 import games.brennan.dungeontrain.advancement.AdvancementRevocations;
+import games.brennan.dungeontrain.advancement.KeptAdvancements;
 import games.brennan.dungeontrain.advancement.TotemJourneyAdvancements;
 import games.brennan.dungeontrain.advancement.BurritoClock;
 import games.brennan.dungeontrain.advancement.CompletionistAdvancement;
@@ -35,7 +36,9 @@ import games.brennan.dungeontrain.advancement.PacifistAdvancement;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.discord.MilestoneAdvancementReporter;
 import games.brennan.dungeontrain.advancement.ModAdvancementTriggers;
+import games.brennan.dungeontrain.advancement.TotemReveal;
 import games.brennan.dungeontrain.advancement.requirement.AdvancementRequirements;
+import games.brennan.dungeontrain.compat.photo.PhotoAdvancementEvents;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.narrative.NarrativeProgress;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
@@ -47,7 +50,6 @@ import games.brennan.dungeontrain.narrative.StartingBookFactory;
 import games.brennan.dungeontrain.narrative.StartingBookRegistry;
 import games.brennan.dungeontrain.narrative.StoryFile;
 import games.brennan.dungeontrain.narrative.StoryRegistry;
-import games.brennan.dungeontrain.net.AdvancementsHintPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.RiddenBiomesPacket;
 import games.brennan.dungeontrain.player.PlayerRunState;
@@ -65,6 +67,8 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import games.brennan.dungeonperks.perks.PerksGate;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
@@ -190,13 +194,15 @@ public final class AchievementEvents {
      * <p>{@link ChestBlock} covers both regular and trapped chests (in vanilla 1.21.1
      * {@code TrappedChestBlock extends ChestBlock}). {@link EnderChestBlock} does NOT extend it and
      * is deliberately out — an ender chest is the player's own, and only disqualifies "Contained
-     * Loop". Decorated pots are out too: vases have always been fair game for this streak.</p>
+     * Loop". Decorated pots are out too: vases have always been fair game for this streak.
+     * The {@link DungeonChestBlock} is in: opening one counts as opening a chest, even though it
+     * holds the player's own gear (it never feeds the unique-chest streak, having no world loot).</p>
      *
      * <p>Shared by the open path ({@link #onRightClickBlock}) and the break path
      * ({@link #onBlockBreak}) so the two can never drift apart on what counts as loot.</p>
      */
     static boolean isLootContainer(Block block) {
-        return block instanceof ChestBlock || block instanceof BarrelBlock;
+        return block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof DungeonChestBlock;
     }
 
     @SubscribeEvent
@@ -224,6 +230,9 @@ public final class AchievementEvents {
         // Skip the "sneaking-with-block-to-place" case so adjacent placements
         // don't get counted as chest opens.
         if (player.isShiftKeyDown() && event.getItemStack().getItem() instanceof BlockItem) return;
+        // A Dungeon Chest only opens where perks are on (DungeonChestBlock#useWithoutItem); a click
+        // that opens nothing is not a chest open.
+        if (block instanceof DungeonChestBlock && (!PerksGate.isOn(player) || player.isSpectator())) return;
         // Debounce duplicate-fire on the same pos within a short window.
         UUID uuid = player.getUUID();
         long tick = event.getLevel().getGameTime();
@@ -376,7 +385,7 @@ public final class AchievementEvents {
      *
      * <p>{@link PacifistAdvancement} (100 / 250 / 1000 tiers) uses the same
      * travelled-carriage counter as {@code carts_100}, gated on
-     * {@link PlayerRunState#damageDealt()} being exactly zero — both reset
+     * {@link PlayerRunState#harmedNobody()} — both reset
      * together on death, so a fresh life always has a clean shot at the chain.</p>
      */
     public static void notifyCartAdvance(ServerPlayer player, int delta) {
@@ -398,8 +407,8 @@ public final class AchievementEvents {
         // starting book. Gated cheaply, so the inventory scan only runs past the threshold.
         FarStartAdvancement.checkAndGrant(player, effectiveTravelled);
         // "Pacifist" chain — same travelled-carriage counter as carts_100 but
-        // requires zero damage dealt this life at each threshold.
-        PacifistAdvancement.checkAndGrant(player, effectiveTravelled, run.damageDealt());
+        // requires having harmed nobody this life at each threshold.
+        PacifistAdvancement.checkAndGrant(player, effectiveTravelled, run.harmedNobody());
         // Apple / melon / naked challenges: same counter, each gated by its per-life flag.
         LifeChallengeAdvancements.checkAndGrant(player, effectiveTravelled);
         // "All at Once" / "The Challenge": the same counter with every one of those rules held at once.
@@ -864,7 +873,8 @@ public final class AchievementEvents {
             // when a Death Note or Love Note this player signed lands in someone else's world, so
             // requiring them would make a solo player's grand slam depend on other people's lives.
             // They are collectible, just not part of this set.
-            if (ctx.isNoteStory()) continue;
+            // The perk book is skipped too: only players with perks are ever given it.
+            if (!ctx.countsTowardGrandSlam()) continue;
             List<RandomBookFile> books = StartingBookRegistry.booksIn(ctx);
             if (books.isEmpty()) continue;
             anyBook = true;
@@ -1052,6 +1062,9 @@ public final class AchievementEvents {
         // list (GlobalBiomeProgress) is kept for good and is not touched here.
         player.getData(ModDataAttachments.PLAYER_BIOME_PROGRESS.get()).clear();
         player.getData(ModDataAttachments.AFK_LIFE_STATS.get()).clear();
+        // A new life is solo until someone else is on the world again (SharedLifeEvents sets it back
+        // within a second where they are, and on a dedicated server).
+        player.removeData(ModDataAttachments.SHARED_LIFE.get());
         // Per-life container markers. Neither attachment is copyOnDeath, so the
         // respawn clone already starts clean — cleared explicitly for the same
         // defensive reason PlayerRunState is.
@@ -1149,6 +1162,7 @@ public final class AchievementEvents {
         // (post-replay) progress and grants normally (replaying is false here).
         AdvancementProfiles.replay(player, AdvancementProfiles.currentKey(player));
         AdvancementProfiles.replayCriteria(player, AdvancementProfiles.currentKey(player));
+        TotemReveal.backfill(player);
         reevaluateStoryOnLogin(player);
         // Tab copies follow their originals as restored above (or revoked by Start Again).
         TabGateways.sync(player);
@@ -1159,6 +1173,8 @@ public final class AchievementEvents {
         // Advancements the developer gave this player (relay awards): granted as real earns once the
         // relay answers, after the replay above so one already held elsewhere is just "already done".
         AdvancementAwards.fetchAndApply(player);
+        // Reset their advancements before the kept list existed: give back what paid them perk points.
+        KeptAdvancements.recoverOnLogin(player);
         // Vanilla sent this player's command tree before any of the above ran. If they hold the
         // banked capstone — replayed just now, or granted just now — /advancement revoke @s
         // everything is theirs to run, so send the tree again with it in.
@@ -1187,6 +1203,7 @@ public final class AchievementEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         UUID uuid = player.getUUID();
         StartAgainAdvancement.disarm(uuid); // drop a pending arm from a disconnect mid-command
+        KeptAdvancements.onLogout(uuid);
         GlobalPlayerStats.flush(uuid);
         GlobalPlayerStats.evict(uuid);
         BurritoClock.evict(uuid);
@@ -1295,12 +1312,20 @@ public final class AchievementEvents {
         ServerPlayer player = event.getParseResults().getContext().getSource().getPlayer();
         if (player == null) return;
         if (!StartAgainAdvancement.isSelfRevokeEverything(event.getParseResults().getReader().getString())) return;
-        if (!StartAgainAdvancement.armIfEligible(player)) return;   // not earning it: vanilla revoke as usual
-        // Earning it: clear only what the capstone is made of, not everything (see StartAgainAdvancement#wipe).
+        // Not a player who earned the burrito: vanilla revoke as usual.
+        if (!StartAgainAdvancement.holdsBankedCapstone(player)) return;
+        // Any reset by one who did, the first or a later one: their perk points stay.
+        KeptAdvancements.beforeReset(player);
+        boolean earning = StartAgainAdvancement.armIfEligible(player);
+        // Clear the tabs that count towards the burrito, not everything (see StartAgainAdvancement#wipe).
         event.setCanceled(true);
-        int cleared = StartAgainAdvancement.wipe(player);
-        // The burrito starts again, so its play-time clock does too.
+        // The burrito starts again, so its play-time clock does too. First: its attempt number is what
+        // tells every other world of this profile, or this one after a crash, that its tree is out of date.
         BurritoClock.reset(player);
+        int cleared = StartAgainAdvancement.wipe(player, !earning);
+        AdvancementProfiles.markCurrentAttempt(player);
+        PhotoAdvancementEvents.startNewSet(player);
+        if (!earning) StartAgainAdvancement.refreshCommandTree(player);
         event.getParseResults().getContext().getSource().sendSuccess(() -> Component.translatable(
                 "commands.advancement.revoke.many.to.one.success", cleared, player.getDisplayName()), true);
     }
@@ -1337,26 +1362,23 @@ public final class AchievementEvents {
         // hidden display-less recipe tree is filtered out by shouldPersist.
         // Cheated runs earn live but don't write to the cross-world profile
         // (editor/* authoring stays exempt) — see RunIntegrity.
+        // A Free Play earn stays on this world's tree: note it so a later clean login can't bank it.
+        AdvancementProfiles.noteFreePlay(player, advancement);
         if (AdvancementProfiles.record(player, advancement)) {
             LOGGER.info("[DungeonTrain] Wrote global achievement {} for {}",
                 id, player.getName().getString());
+            games.brennan.dungeontrain.backup.PlayerBackupEvents.progressChanged(player);
         }
-        // Nudge new players toward the advancements screen: on a genuine
-        // (non-replay) gameplay-advancement earn, ping the client to maybe show
-        // the keybind hint. Scoped to dungeontrain:* — this guard was previously
-        // implied by the early-return above, before persistence broadened to all
-        // namespaces; without it the hint + capstone re-check would now fire on
-        // every vanilla/mod advancement earn. editor/* is excluded — a
-        // creative-mode dev tab. The client
-        // decides whether to actually display it (gated on its local "opened
-        // advancements" flag) and renders it with the live keybind.
+        // A genuine (non-replay) Dungeon Train gameplay-advancement earn. Scoped to
+        // dungeontrain:* (persistence above covers every namespace; without this guard
+        // the capstone re-check would fire on every vanilla/mod earn). editor/* is
+        // excluded — a creative-mode dev tab.
         if (!AdvancementProfiles.isReplaying()
                 && id.getNamespace().equals(DungeonTrain.MOD_ID)
                 && !id.getPath().startsWith("editor/")) {
             // Death-screen "accolades": record this genuine, non-editor Dungeon Train
             // earn into the per-life run state; read into the death packet on death.
             player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).recordEarnedAdvancement(id);
-            DungeonTrainNet.sendTo(player, new AdvancementsHintPacket());
             // A grant derived from the whole profile (the burrito, a tab-complete) is only a record
             // when the profile it stands on was seen earned here: progress absorbed from a world's
             // own advancement file, or read from an unsealed profile, is replayed but not vouched

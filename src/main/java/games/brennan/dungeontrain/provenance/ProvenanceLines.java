@@ -13,13 +13,15 @@ import java.util.OptionalInt;
 
 /**
  * The lines an item's Shift section shows, top to bottom: who and how, the day, the vault number, the
- * carriage id. Side-neutral; {@code client.ProvenanceTooltip} styles and places them.
+ * echo drop number, the carriage id. Side-neutral; {@code client.ProvenanceTooltip} styles and places them.
  */
 public final class ProvenanceLines {
 
     static final String KEY_PREFIX = "tooltip.dungeontrain.provenance.";
     /** Reused from the vault find's old description line, already in every locale. */
     static final String KEY_SERIAL = "lore.dungeontrain.vault_find.serial";
+
+    static final String KEY_ECHO_DROP = "tooltip.dungeontrain.provenance.echo_drop";
 
     private ProvenanceLines() {}
 
@@ -28,10 +30,12 @@ public final class ProvenanceLines {
      * @param name       the holder's name to show: their current one when known, else the stored one
      * @param locale     the viewer's language, for the date
      * @param serial     the vault find number, when the item has one
+     * @param echoDrop   which drop of its echo the item came from, when it has that number
      * @param legacy     old-style vault lines on an item not yet migrated, shown in place of the rest
      */
     public static List<Component> of(Optional<ItemProvenance.View> view, String name, Locale locale,
-                                     OptionalInt serial, List<Component> legacy) {
+                                     OptionalInt serial, OptionalInt echoDrop,
+                                     List<Component> legacy) {
         List<Component> out = new ArrayList<>();
         if (view.isPresent()) {
             ItemProvenance.View v = view.get();
@@ -44,6 +48,7 @@ public final class ProvenanceLines {
         if (legacy.isEmpty() || view.isPresent()) {
             serial.ifPresent(n -> out.add(Component.translatable(KEY_SERIAL, n)));
         }
+        echoDrop.ifPresent(n -> out.add(Component.translatable(KEY_ECHO_DROP, n)));
         view.flatMap(ItemProvenance.View::carriage).ifPresent(id -> out.add(Component.literal(id)));
         return out;
     }

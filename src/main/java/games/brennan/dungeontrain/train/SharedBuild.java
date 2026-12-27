@@ -33,8 +33,17 @@ public interface SharedBuild {
     /** Record that this build now lives on the relay under {@code id} with lease {@code token}. */
     void onRelayLease(int id, String token);
 
-    /** Forget the relay row and lease — the build stays standing and playable, it just stops uploading. */
+    /**
+     * Forget the relay row and lease — the build stays standing and playable, it just stops uploading,
+     * for good: see {@link #isDetached}.
+     */
     void clearRelayLease();
+
+    /**
+     * True once the build has been on the relay and lost its lease. It must never be submitted again: the
+     * relay still holds the row it came from, so a second submit would put two copies in the pool.
+     */
+    boolean isDetached();
 
     /** Allocate the next strictly-increasing delta sequence (tied to the relay row). */
     int nextSeq();
@@ -50,6 +59,9 @@ public interface SharedBuild {
 
     /** Re-queue positions whose upload failed so the next flush captures them again. */
     void reenqueue(Collection<BlockPos> positions);
+
+    /** When this build's waiting changes may go up. */
+    UploadTiming timing();
 
     /** True once the build is being torn down — no further enqueues or POSTs. */
     boolean isCulled();
@@ -81,6 +93,14 @@ public interface SharedBuild {
     boolean hasEntitySigBaseline();
 
     void setEntitySig(long sig);
+
+    /** An upload carrying these pets has landed (or is this build's last). Only carriages keep track. */
+    default void petsUploaded(PetRoster pets) {}
+
+    /** Whether this build's last answered relay call failed. A last upload sent now may well be lost. */
+    default boolean isRelayFailing() { return false; }
+
+    default void setRelayFailing(boolean failing) {}
 
     /** True at most once per {@code intervalMs}; stamps as it answers. */
     boolean dueForEntityScan(long nowMs, long intervalMs);

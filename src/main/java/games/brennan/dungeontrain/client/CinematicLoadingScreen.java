@@ -159,7 +159,7 @@ public final class CinematicLoadingScreen extends Screen {
         LoadingScreenTheme.drawTitle(g, this.font, heading, cx, cy - 30, titleAlpha * (1f - LogoRingRenderer.get().barFinish()));
         LoadingScreenTheme.drawFillingTrain(g, this.font, railLeft, railW, railY, progress, animNanos, trainAlpha);
         LoadingScreenTheme.drawPercent(g, this.font, progress, cx, cy + 34, 1f - LogoRingRenderer.get().barFinish());
-        LoadingScreenTheme.drawTip(g, this.font, LoadingStories.currentLine(), cx, cy + 52, TIP_MAX_WIDTH);
+        LoadingScreenTheme.drawStoryLine(g, this.font, cx, cy + 52, TIP_MAX_WIDTH, 1.0f);
 
         if (CinematicPreloadGate.isWaitingForStory()) {
             LoadingScreenTheme.drawTip(g, this.font,

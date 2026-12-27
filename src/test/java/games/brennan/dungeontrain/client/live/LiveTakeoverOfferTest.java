@@ -18,16 +18,17 @@ class LiveTakeoverOfferTest {
 
     @Test
     void aTvWearerWhoCouldStreamIsOffered() {
-        assertTrue(eligible(true, false, true, true, true));
+        assertTrue(eligible(true, false, true, true, true, false));
     }
 
     @Test
     void everyBlockerRulesThemOut() {
-        assertFalse(eligible(false, false, true, true, true), "no TV on their head");
-        assertFalse(eligible(true, true, true, true, true), "Free Play never goes live");
-        assertFalse(eligible(true, false, false, true, true), "streaming off or no internet consent");
-        assertFalse(eligible(true, false, true, false, true), "no ffmpeg");
-        assertFalse(eligible(true, false, true, true, false), "already streaming");
+        assertFalse(eligible(false, false, true, true, true, false), "no TV on their head");
+        assertFalse(eligible(true, true, true, true, true, false), "Free Play never goes live");
+        assertFalse(eligible(true, false, false, true, true, false), "streaming off or no internet consent");
+        assertFalse(eligible(true, false, true, false, true, false), "no ffmpeg");
+        assertFalse(eligible(true, false, true, true, false, false), "already streaming");
+        assertFalse(eligible(true, false, true, true, true, true), "in the tribute room");
     }
 
     @Test

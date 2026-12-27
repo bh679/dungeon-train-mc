@@ -306,4 +306,38 @@ public final class UpsideDownBand {
     public static boolean exitOverworldKeepsAll(double reveal, double eps) {
         return (1.0 - reveal) * (1.0 + Disintegration.DEPTH_WEIGHT) <= eps;
     }
+
+    /** Enlarges the exit-crossfade island noise (bigger islands, proportionally bigger gaps). */
+    public static final int EXIT_ISLAND_NOISE_SCALE = 4;
+
+    /**
+     * The exit crossfade's island noise at a block — ONE value both of its gates read: the mirror keeps a
+     * block where it is below the disperse ramp, the overworld returns where it reaches the removal
+     * probability ({@link #exitOverworldOwns(double, double, int, int)}). Because that probability is never
+     * below the disperse ramp ({@code disperse = 1 − reveal}, depth boost ≥ 0), the two never claim the same
+     * cell, so which layer owns a block is a pure function of the seed and position. Pure.
+     */
+    public static double exitIslandNoise(long seed, int x, int y, int z) {
+        return Disintegration.coherentNoise(seed, x, y, z, EXIT_ISLAND_NOISE_SCALE);
+    }
+
+    /**
+     * True iff the returning overworld owns the exit-crossfade cell with island noise {@code noise}: its
+     * block (air included) is what the mirror wrote there. Otherwise the cell holds a mirrored block or
+     * nothing. Pure.
+     */
+    public static boolean exitOverworldOwns(double noise, double reveal, int y, int bedY) {
+        return noise >= Disintegration.removalProbabilityFromRamp(1.0 - reveal, y, bedY);
+    }
+
+    /**
+     * The whole ownership test the server mirror applies to an exit-crossfade cell, keep-all shortcut
+     * included, for a caller that has no column state: the client's render flip
+     * ({@code UpsideDownRenderFlip}) draws a block upright when this is true and upside down otherwise.
+     * Pure.
+     */
+    public static boolean exitOverworldOwns(long seed, int x, int y, int z, double reveal, int bedY, double eps) {
+        if (exitOverworldKeepsAll(reveal, eps)) return true;
+        return exitOverworldOwns(exitIslandNoise(seed, x, y, z), reveal, y, bedY);
+    }
 }

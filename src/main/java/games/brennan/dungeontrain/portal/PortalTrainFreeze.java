@@ -213,6 +213,16 @@ public final class PortalTrainFreeze {
         return false;
     }
 
+    /**
+     * Whether {@code player} is with this train: on it, or within {@link #NEAR_TRAIN_RANGE} of it.
+     * A player inside one of its rooms is far below it and is NOT counted here; callers that mean
+     * them too ask the room index as well. See {@link PortalRoomParty#gather}.
+     */
+    public static boolean isWithTrain(List<Trains.Carriage> carriages, ServerPlayer player) {
+        return CarriageDeck.isOnTrainFootprint(carriages, player)
+            || withinRange(carriages, player, NEAR_TRAIN_RANGE);
+    }
+
     /** True when the player is within {@code range} of any of these carriages' boxes. */
     private static boolean withinRange(List<Trains.Carriage> carriages, ServerPlayer player,
                                        double range) {

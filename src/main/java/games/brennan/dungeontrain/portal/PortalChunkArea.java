@@ -150,18 +150,14 @@ public final class PortalChunkArea {
 
     /**
      * Sample {@code pairKey}'s grid and publish it through {@link PortalChunkTerrain}: the ground now,
-     * on this (the sampler) thread, and the decoration as tasks queued behind it.
+     * on this (the sampler) thread, and the decoration as tasks queued behind it. False when none of
+     * this roll's sites had anywhere to stand.
      */
-    static void sample(MinecraftServer server, PortalChunkTerrain.Source source, long seed, int pairKey,
+    static boolean sample(MinecraftServer server, PortalChunkTerrain.Source source, long seed, int pairKey,
                        int roll, int span, String roomName) {
         long startedAt = System.currentTimeMillis();
         Grid grid = sampleGround(server, source, seed, pairKey, roll, span);
-        if (grid == null) {
-            PortalChunkTerrain.markFailed(pairKey, roomName);
-            LOGGER.warn("[DungeonTrain] Chunk dimension pair {} ('{}', {}, {}x{}) has no sample; the room "
-                + "stamps as its plain template", pairKey, roomName, source, span, span);
-            return;
-        }
+        if (grid == null) return false;
         PortalChunkTerrain.publishGround(pairKey, roomName, roll, grid.read());
         long ground = System.currentTimeMillis() - startedAt;
         LOGGER.info("[DungeonTrain] Chunk dimension pair {} ({}x{}) ground sampled from {} at {} in {}, in {} ms",
@@ -171,6 +167,7 @@ public final class PortalChunkArea {
         long decorationQueuedAt = System.currentTimeMillis();
         PortalChunkTerrain.submitDecoration(
             () -> decorateInTurn(grid, roomName, pairKey, roll, 0, decorationQueuedAt, 0L));
+        return true;
     }
 
     /**
@@ -203,7 +200,8 @@ public final class PortalChunkArea {
                     grid::chunkAt, grid.minBlockX(), grid.minBlockZ(), grid.width(), grid.window(),
                     grid.level().getSeed(), pairKey);
                 PortalChunkSlice decorated = grid.read();
-                PortalChunkTerrain.publishDecorated(pairKey, roomName, roll, decorated);
+                PortalChunkTerrain.publishDecorated(pairKey, roomName, roll, decorated,
+                    PortalChunkFeatures.pieceBoxes(order, grid.window()));
                 LOGGER.info("[DungeonTrain] Chunk dimension pair {} ({}x{}) decorated in {} ms of work over {} ms, "
                         + "{} mob(s) generated with it", pairKey, grid.span(), grid.span(),
                     workedMs + System.currentTimeMillis() - stepStart, System.currentTimeMillis() - startedAt,

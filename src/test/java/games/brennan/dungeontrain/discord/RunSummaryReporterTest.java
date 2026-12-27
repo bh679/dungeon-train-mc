@@ -121,4 +121,15 @@ class RunSummaryReporterTest {
         assertFalse(RunSummaryReporter.buildPayload(UUID, "x", 900L, 12, 2400, NO_POS, false, "0.1197.1", 1234L)
             .has("afk"));
     }
+
+    @Test
+    @DisplayName("multiplayer is always sent: false for a solo life, true for a shared one")
+    void multiplayerAlwaysSent() {
+        JsonObject solo = RunSummaryReporter.buildPayload(UUID, "x", 10L, 1, 1, NO_POS, false);
+        assertTrue(solo.has("multiplayer"));
+        assertFalse(solo.get("multiplayer").getAsBoolean());
+        JsonObject shared = RunSummaryReporter.buildPayload(
+                UUID, "x", 10L, 1, 1, NO_POS, false, null, -1L, null, true);
+        assertTrue(shared.get("multiplayer").getAsBoolean());
+    }
 }

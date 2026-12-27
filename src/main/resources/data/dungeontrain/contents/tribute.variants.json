@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 10,
+  "variants": {
+    "3,0,2": [{"state": "minecraft:vault[facing=east,green=false,ominous=false,tribute=true,vault_state=inactive]", "nbt": "{NeoForgeData:{dungeontrain_vault:{carriage:0,diff:0,pool:'{\n  \"schemaVersion\": 5,\n  \"block\": \"minecraft:vault\",\n  \"category\": \"loot\",\n  \"fillMin\": 1,\n  \"fillMax\": 1,\n  \"vaultKey\": \"dungeontrain:tribute_key\",\n  \"entries\": [\n    { \"id\": \"dungeontrain:tribute_chest\", \"count\": 1, \"weight\": 1, \"randDur\": false, \"durChance\": 100, \"randEnch\": false, \"enchChance\": 0 }\n  ]\n}\n',pos:[I;368,231,3],seed:-2270098100706370248L}},components:{\"minecraft:custom_data\":{dt_loot_prefab_id:\"tribute_vault\"},\"minecraft:item_name\":'{\"translate\":\"item.dungeontrain.tribute_vault\"}'},config:{key_item:{count:1,id:\"minecraft:trial_key\"}},server_data:{state_updating_resumes_at:166228L},shared_data:{}}", "rotation": {"mode": "lock", "dirs": ["east"]}}, {"state": "dungeontrain:dungeon_chest[facing=east,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["east"]}}, {"state": "minecraft:ender_chest[facing=east,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["east"]}}]
+  }
+}

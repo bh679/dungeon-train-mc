@@ -2,21 +2,27 @@ package games.brennan.dungeontrain.tribute;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
+import games.brennan.dungeontrain.item.CosmicAppleNbtStrip;
+import games.brennan.dungeontrain.player.CheckedNbtCache;
+import games.brennan.dungeontrain.player.KeptChestFile;
+import games.brennan.dungeontrain.player.StoredChestFile;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -38,23 +44,50 @@ public final class TributeChestStore {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public static final int SIZE = 27;
-    static final String TAG_ITEMS = "Items";
+    public static final String TAG_ITEMS = "Items";
     static final String TAG_SLOT = "Slot";
+    private static final String FILE_EXT = ".dat";
+    private static final String OWED_EXT = ".owed";
 
     public static final TributeChestStore DEFAULT = new TributeChestStore(null);
 
     private final Path fixedDir;
     /** The items tag last read or written for {@code uuid|key}. */
     private final Map<String, ListTag> cache = new ConcurrentHashMap<>();
+    /** What the files hold, so an unchanged one is not read again. */
+    private final CheckedNbtCache files;
 
     /** @param dir the folder holding the per-player files, or null to use {@link PlayerDataPaths}. */
     public TributeChestStore(@Nullable Path dir) {
+        this(dir, new CheckedNbtCache());
+    }
+
+    /** {@link #TributeChestStore(Path)} reaching its files through {@code files}: for a test that refuses some. */
+    public TributeChestStore(@Nullable Path dir, CheckedNbtCache files) {
         this.fixedDir = dir;
+        this.files = files;
     }
 
     /** {@code uuid}'s items under {@code key}: entries with a {@code Slot} in {@code [0, SIZE)}. A copy. */
     public ListTag items(UUID uuid, String key) {
-        return cache.computeIfAbsent(cacheKey(uuid, key), k -> itemsIn(read(uuid), key)).copy();
+        ListTag items = tryItems(uuid, key);
+        return items != null ? items : new ListTag();
+    }
+
+    /**
+     * {@link #items} for opening the chest or adding to it: null when its file can't be read right now. Taking
+     * that for an empty chest would have the next save put the emptiness over whatever the file holds.
+     */
+    @Nullable
+    public ListTag tryItems(UUID uuid, String key) {
+        ListTag known = cache.get(cacheKey(uuid, key));
+        if (known != null) return known.copy();
+        CompoundTag root = read(uuid);
+        // Not remembered: the file is there, it just could not be read this time.
+        if (root == null) return null;
+        ListTag items = itemsIn(root, key);
+        cache.put(cacheKey(uuid, key), items);
+        return items.copy();
     }
 
     /** Whether {@code uuid} has anything stored under {@code key}. */
@@ -62,30 +95,85 @@ public final class TributeChestStore {
         return !items(uuid, key).isEmpty();
     }
 
-    /** Replace {@code uuid}'s items under {@code key}, straight to disk. False (nothing changed) if the write failed. */
+    /**
+     * Replace {@code uuid}'s items under {@code key}, straight to disk. False (nothing changed) if the write
+     * failed, or the file could not be read to keep the other chests in it.
+     */
     public boolean setItems(UUID uuid, String key, ListTag items) {
         ListTag clean = sanitize(items);
-        if (!write(uuid, withItems(read(uuid), key, clean))) return false;
+        CompoundTag root = read(uuid);
+        if (root == null || !write(uuid, withItems(root, key, clean))) return false;
         cache.put(cacheKey(uuid, key), clean);
         return true;
     }
 
-    /** Whether any player's file holds something under {@code key}. Reads every file: call rarely. */
-    public boolean anyHasItems(String key) {
-        Path dir = dir();
-        if (!Files.isDirectory(dir)) return false;
-        try (Stream<Path> files = Files.list(dir)) {
-            return files.filter(p -> p.getFileName().toString().endsWith(".dat"))
-                .map(TributeChestStore::readQuietly)
-                .anyMatch(root -> !itemsIn(root, key).isEmpty());
-        } catch (IOException e) {
-            LOGGER.warn("[DungeonTrain] could not list Tribute Chests in {}: {}", dir, e.toString());
+    /**
+     * The chest could not be written and whoever changed it is leaving: keep {@code items}, how {@code uuid}'s
+     * chest under {@code key} should stand, in a file of its own beside the chest's. It is put in the chest the
+     * next time the chest is read ({@link #read}); until then the chest answers "not now", so nothing is shown,
+     * paid out or stored from the older contents. False when that file could not be written either.
+     */
+    public boolean owe(UUID uuid, String key, ListTag items) {
+        Path path = owedFile(uuid);
+        CompoundTag owed = KeptChestFile.read(path, files, "Tribute Chest (waiting)");
+        if (owed == null) return false;
+        try {
+            files.write(path, withItems(owed, key, items), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException e) {
+            LOGGER.error("[DungeonTrain] I/O error writing waiting Tribute Chest {}: {}", path, e.toString());
             return false;
+        }
+        cache.remove(cacheKey(uuid, key));
+        return true;
+    }
+
+    /** Whether a chest of {@code uuid}'s is waiting to be written ({@link #owe}). */
+    public boolean owes(UUID uuid) {
+        return Files.exists(owedFile(uuid));
+    }
+
+    /**
+     * Every chest {@code uuid} has, whole: for a backup. Empty when there are none, null when the file does not
+     * read; the file is never touched. Any thread.
+     */
+    @Nullable
+    public CompoundTag onDisk(UUID uuid) {
+        return StoredChestFile.read(file(uuid));
+    }
+
+    /** {@link #onDisk}, without reading a file that has not changed. Shared: never edit it. Server thread. */
+    @Nullable
+    public CompoundTag current(UUID uuid) {
+        return StoredChestFile.read(file(uuid), files);
+    }
+
+    /** Every player with a chest file, or with a chest waiting to be written ({@link #owe}). */
+    public Set<UUID> players() {
+        Path dir = dir();
+        if (!Files.isDirectory(dir)) return Set.of();
+        try (Stream<Path> found = Files.list(dir)) {
+            return found.map(p -> playerOf(p.getFileName().toString())).flatMap(Optional::stream)
+                .collect(Collectors.toUnmodifiableSet());
+        } catch (IOException | UncheckedIOException e) {
+            LOGGER.warn("[DungeonTrain] could not list Tribute Chests in {}: {}", dir, e.toString());
+            return Set.of();
+        }
+    }
+
+    /** Whose chest file {@code name} is; empty for any other file. */
+    private static Optional<UUID> playerOf(String name) {
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || !(name.endsWith(FILE_EXT) || name.endsWith(OWED_EXT))) return Optional.empty();
+        try {
+            return Optional.of(UUID.fromString(name.substring(0, dot)));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
         }
     }
 
     public void clearCache() {
         cache.clear();
+        files.clear();
     }
 
     // ---- tag logic (pure) ----
@@ -102,7 +190,11 @@ public final class TributeChestStore {
         return next;
     }
 
-    /** Entries with an in-range slot and an item id, one per slot (the first wins). */
+    /**
+     * Entries with an in-range slot and an item id, one per slot (the first wins), without Cosmic Apples: an apple
+     * is left out, and one inside a box or bundle is taken out of it ({@link CosmicAppleNbtStrip}). The chest
+     * refuses them on the way in; this keeps one that got past, or was stored before, from reaching a next run.
+     */
     static ListTag sanitize(ListTag items) {
         ListTag out = new ListTag();
         boolean[] used = new boolean[SIZE];
@@ -111,8 +203,9 @@ public final class TributeChestStore {
             if (!entry.contains(TAG_SLOT, Tag.TAG_ANY_NUMERIC) || !entry.contains("id", Tag.TAG_STRING)) continue;
             int slot = entry.getInt(TAG_SLOT);
             if (slot < 0 || slot >= SIZE || used[slot]) continue;
+            if (CosmicAppleNbtStrip.isApple(entry)) continue;
             used[slot] = true;
-            out.add(entry.copy());
+            out.add(CosmicAppleNbtStrip.withoutApples(entry).copy());
         }
         return out;
     }
@@ -124,49 +217,58 @@ public final class TributeChestStore {
     }
 
     Path file(UUID uuid) {
-        return dir().resolve(uuid + ".dat");
+        return dir().resolve(uuid + FILE_EXT);
+    }
+
+    /** Not a {@code .dat}: backups read only the chests themselves. */
+    Path owedFile(UUID uuid) {
+        return dir().resolve(uuid + OWED_EXT);
     }
 
     private Path dir() {
         return fixedDir != null ? fixedDir : PlayerDataPaths.dir(PlayerDataPaths.TRIBUTE_CHEST);
     }
 
+    /**
+     * {@code uuid}'s whole file: shared, so never edit it. Null when it can't be read right now
+     * ({@link KeptChestFile}): nothing may be written from that.
+     */
+    @Nullable
     private CompoundTag read(UUID uuid) {
-        Path path = file(uuid);
-        if (!Files.isRegularFile(path)) return new CompoundTag();
-        try {
-            return NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warn("[DungeonTrain] Tribute Chest {} unreadable, moving it aside: {}", path, e.toString());
-            moveAside(path);
-            return new CompoundTag();
-        }
+        CompoundTag root = KeptChestFile.read(file(uuid), files, "Tribute Chest");
+        return root == null || !owes(uuid) ? root : settled(uuid, root);
     }
 
-    private static CompoundTag readQuietly(Path path) {
+    /**
+     * {@code root} with the chests that are waiting ({@link #owe}) written into it. Null until every step has
+     * landed: the waiting file is only removed after the chest's file holds it, and while it is still there
+     * nothing else writes the chest, so doing this again gives the same file.
+     */
+    @Nullable
+    private CompoundTag settled(UUID uuid, CompoundTag root) {
+        Path path = owedFile(uuid);
+        CompoundTag owed = KeptChestFile.read(path, files, "Tribute Chest (waiting)");
+        if (owed == null) return null;
+        CompoundTag next = root;
+        for (String key : owed.getAllKeys()) next = withItems(next, key, itemsIn(owed, key));
+        if (!next.equals(root) && !write(uuid, next)) return null;
         try {
-            return NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
+            files.delete(path);
         } catch (IOException | RuntimeException e) {
-            return new CompoundTag();
+            LOGGER.error("[DungeonTrain] could not remove waiting Tribute Chest {}: {}", path, e.toString());
+            return null;
         }
-    }
-
-    private static void moveAside(Path path) {
-        try {
-            Files.move(path, path.resolveSibling(path.getFileName() + ".corrupt"), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            LOGGER.warn("[DungeonTrain] could not move Tribute Chest {} aside: {}", path, e.toString());
-        }
+        for (String key : owed.getAllKeys()) cache.remove(cacheKey(uuid, key));
+        LOGGER.info("[DungeonTrain] Tribute Chest {}: {} chest(s) that could not be written earlier are stored now",
+            file(uuid), owed.getAllKeys().size());
+        return next;
     }
 
     /** Write beside the file and move over it, so a crash mid-write can't cost the player their chest. */
     private boolean write(UUID uuid, CompoundTag root) {
         Path path = file(uuid);
         try {
-            Files.createDirectories(path.getParent());
-            Path temp = path.resolveSibling(path.getFileName() + ".tmp");
-            NbtIo.writeCompressed(root, temp);
-            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            files.write(path, root, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return true;
         } catch (IOException | RuntimeException e) {
             LOGGER.error("[DungeonTrain] I/O error writing Tribute Chest {}: {}", path, e.toString());

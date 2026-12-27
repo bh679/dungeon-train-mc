@@ -37,7 +37,7 @@ public final class BookVoteReporter {
             if (playerId == null || p == null) return;
             String uuid = playerId.toString().replace("-", "");
             String json = buildPayload(uuid, playerName, p, System.currentTimeMillis(), weight).toString();
-            RelayOutbox.get().enqueue("/books/vote", json);
+            RelayOutbox.get().enqueue("/books/vote", json, playerId);
             LOGGER.debug("[DungeonTrain] book vote ({} on {}:{}) queued to the relay outbox.",
                 p.vote(), p.bookType(), p.bookId());
         } catch (Throwable t) {

@@ -101,6 +101,7 @@ import org.slf4j.Logger;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -200,6 +201,12 @@ public final class PortalCarriageEvents {
 
     /** Pair key → the drift allowance its last {@code ensureStructure} measured, for the status line. */
     private static final Map<Integer, Double> DRIFT_ALLOWANCE = new HashMap<>();
+
+    /**
+     * Pair key → why {@link #ensureStructure} last came back without a twin, for the refusal log. One
+     * message for every cause used to say the room did not fit, which hid a room with no ground.
+     */
+    private static final Map<Integer, String> NO_TWIN_WHY = new HashMap<>();
 
     /**
      * Pair key → the game time its twin was last stamped, for the one number that says whether a
@@ -524,6 +531,13 @@ public final class PortalCarriageEvents {
         return null;
     }
 
+    /** Origin of {@code pairKey}'s standing structure, whose X and Z are its carriage's; null when none stands. */
+    @Nullable
+    public static BlockPos portalStructureOrigin(int pairKey) {
+        PortalStructure structure = STRUCTURES.get(pairKey);
+        return structure == null ? null : structure.origin();
+    }
+
     /**
      * The pair whose room <b>body</b> contains {@code (x, y, z)}, or {@code null} for anywhere else.
      *
@@ -557,6 +571,26 @@ public final class PortalCarriageEvents {
             return entry.getKey();
         }
         return null;
+    }
+
+    /**
+     * The pairs whose own room, not one of the copies an endless room lays around it, overlaps
+     * {@code area}, each with that room's box. What a blast is matched against to find the middle
+     * carriage it should also damage ({@code PortalEditMirror.onRoomExploded}).
+     */
+    public static Map<Integer, BoundingBox> baseRoomsTouching(CarriageDims dims, BoundingBox area) {
+        if (STRUCTURES.isEmpty()) return Map.of();
+        Map<Integer, BoundingBox> rooms = new HashMap<>();
+        for (Map.Entry<Integer, PortalStructure> entry : STRUCTURES.entrySet()) {
+            PortalStructure structure = entry.getValue();
+            BlockPos min = structure.roomOrigin(dims,
+                PortalCarriageBuilder.layoutFor(dims, structure.kind()));
+            Vec3i size = structure.roomSize();
+            BoundingBox room = new BoundingBox(min.getX(), min.getY(), min.getZ(),
+                min.getX() + size.getX() - 1, min.getY() + size.getY() - 1, min.getZ() + size.getZ() - 1);
+            if (room.intersects(area)) rooms.put(entry.getKey(), room);
+        }
+        return rooms;
     }
 
     /**
@@ -684,6 +718,7 @@ public final class PortalCarriageEvents {
         LAST_ANCHOR_X.clear();
         TRAVEL_SIGN.clear();
         DRIFT_ALLOWANCE.clear();
+        NO_TWIN_WHY.clear();
         EVICTED.clear();
         games.brennan.dungeontrain.portal.PortalTwinChunkHold.clear();
         OVERLAP_WARNED_AT.clear();
@@ -1257,6 +1292,7 @@ public final class PortalCarriageEvents {
         Set<UUID> skied = new HashSet<>();
         Set<UUID> inStructure = new HashSet<>();
         Set<UUID> depthed = new HashSet<>();
+        Map<UUID, BlockPos> roofs = roofsUnder(players, dims, STRUCTURES.values());
         Set<Integer> occupiedPairs = new HashSet<>();
         // What PortalTwinChunkHold needs: how far each occupant's room reaches, and which rooms have
         // somebody in them (as they stand after this tick's tiling).
@@ -1312,11 +1348,11 @@ public final class PortalCarriageEvents {
             }
             if (occupiedPairs.contains(pair.getKey())) occupiedStructures.add(next);
 
-            sendFogFor(players, dims, layout, next, fogged);
-            sendBorderFor(players, dims, layout, next, bordered);
-            sendSkyFor(players, dims, layout, next, skied);
+            sendFogFor(players, dims, layout, next, roofs, fogged);
+            sendBorderFor(players, dims, layout, next, roofs, bordered);
+            sendSkyFor(players, dims, layout, next, roofs, skied);
             sendTrainAudioFor(players, dims, next, inStructure);
-            sendDepthFor(players, dims, next, groundY, depthed);
+            sendDepthFor(players, dims, next, groundY, roofs, depthed);
         }
 
         clearFogFor(players, fogged);
@@ -1336,7 +1372,8 @@ public final class PortalCarriageEvents {
         // Stock any library room still waiting on its author. Costs one map check on a world where
         // every library has been filled, which is every world after the first few seconds: a room
         // leaves the pending set the moment its shelves are dealt.
-        games.brennan.dungeontrain.portal.PortalRoomLibrarian.tick(level, players);
+        games.brennan.dungeontrain.portal.PortalRoomLibrarian.tick(level, players,
+            player -> portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ()));
     }
 
     /**
@@ -1460,12 +1497,13 @@ public final class PortalCarriageEvents {
         Set<UUID> skied = new HashSet<>();
         Set<UUID> inStructure = new HashSet<>();
         Set<UUID> depthed = new HashSet<>();
+        Map<UUID, BlockPos> roofs = roofsUnder(players, dims, List.of(structure));
 
-        sendFogFor(players, dims, layout, structure, fogged);
-        sendBorderFor(players, dims, layout, structure, bordered);
-        sendSkyFor(players, dims, layout, structure, skied);
+        sendFogFor(players, dims, layout, structure, roofs, fogged);
+        sendBorderFor(players, dims, layout, structure, roofs, bordered);
+        sendSkyFor(players, dims, layout, structure, roofs, skied);
         sendTrainAudioFor(players, dims, structure, inStructure);
-        sendDepthFor(players, dims, structure, groundY, depthed);
+        sendDepthFor(players, dims, structure, groundY, roofs, depthed);
 
         clearFogFor(players, fogged);
         clearBorderFor(players, bordered);
@@ -1532,12 +1570,13 @@ public final class PortalCarriageEvents {
      * where the structure was stamped, which is true of all of them.</p>
      */
     private static void sendDepthFor(List<ServerPlayer> players, CarriageDims dims,
-                                     PortalStructure structure, int groundY, Set<UUID> inStructure) {
+                                     PortalStructure structure, int groundY,
+                                     Map<UUID, BlockPos> roofs, Set<UUID> inStructure) {
         AABB box = structureBox(dims, structure);
         PortalRoomDepthPacket region = depthRegion(dims, structure, box, groundY);
 
         for (ServerPlayer player : players) {
-            if (!box.contains(player.getX(), player.getY(), player.getZ())) continue;
+            if (!isInRoomOrOnRoof(player, box, structure, roofs)) continue;
             inStructure.add(player.getUUID());
             sendDepthIfChanged(player, region);
         }
@@ -1587,6 +1626,38 @@ public final class PortalCarriageEvents {
             -(roomOrigin.getZ() + room.getZ() / 2));
     }
 
+    /**
+     * The room each player is standing on the roof of, by its structure's origin; nobody inside a room
+     * is in here. Settled once per tick, before any sender runs, so exactly one room speaks to a player
+     * over two stacked ones. By origin because the tiler swaps a pair's record for a new one mid-tick.
+     */
+    private static Map<UUID, BlockPos> roofsUnder(List<ServerPlayer> players, CarriageDims dims,
+                                                  Collection<PortalStructure> structures) {
+        List<PortalStructure> standing = List.copyOf(structures);
+        List<AABB> boxes = null;
+        Map<UUID, BlockPos> roofs = new HashMap<>();
+        for (ServerPlayer player : players) {
+            if (!PortalTwinSpace.isInside(player.serverLevel(), player.getBlockX(), player.getY())) continue;
+            // Only built once somebody is down here: the usual tick has everyone on the train.
+            if (boxes == null) boxes = standing.stream().map(s -> structureBox(dims, s)).toList();
+            int roof = PortalRoomOccupancy.roofUnder(
+                player.getX(), player.getY(), player.getZ(), true, boxes);
+            if (roof >= 0) roofs.put(player.getUUID(), standing.get(roof).origin());
+        }
+        return roofs;
+    }
+
+    /**
+     * Whether {@code player} should have {@code structure}'s look: in {@code box}, the sender's own
+     * reach, or on its roof. A player on a roof hears from that room alone.
+     */
+    private static boolean isInRoomOrOnRoof(ServerPlayer player, AABB box, PortalStructure structure,
+                                            Map<UUID, BlockPos> roofs) {
+        BlockPos roof = roofs.get(player.getUUID());
+        if (roof != null) return roof.equals(structure.origin());
+        return box.contains(player.getX(), player.getY(), player.getZ());
+    }
+
     /** Hand the debug screen back its honest numbers for anyone who has left a structure. */
     private static void clearDepthFor(List<ServerPlayer> players, Set<UUID> stillInside) {
         if (LAST_DEPTH.isEmpty()) return;
@@ -1625,7 +1696,7 @@ public final class PortalCarriageEvents {
 
     private static void sendFogFor(List<ServerPlayer> players, CarriageDims dims,
                                    PortalCarriageLayout layout, PortalStructure structure,
-                                   Set<UUID> fogged) {
+                                   Map<UUID, BlockPos> roofs, Set<UUID> fogged) {
         if (!structure.settings().fogs()) return;
 
         // Void reaches past its own copies — there are none — into the clearance it swept, so
@@ -1659,7 +1730,7 @@ public final class PortalCarriageEvents {
             structure.fogMinRadius());
 
         for (ServerPlayer player : players) {
-            if (!box.contains(player.getX(), player.getY(), player.getZ())) continue;
+            if (!isInRoomOrOnRoof(player, box, structure, roofs)) continue;
             fogged.add(player.getUUID());
             if (region.equals(LAST_FOG.get(player.getUUID()))) continue;
             LAST_FOG.put(player.getUUID(), region);
@@ -1686,7 +1757,7 @@ public final class PortalCarriageEvents {
      */
     private static void sendSkyFor(List<ServerPlayer> players, CarriageDims dims,
                                    PortalCarriageLayout layout, PortalStructure structure,
-                                   Set<UUID> skied) {
+                                   Map<UUID, BlockPos> roofs, Set<UUID> skied) {
         games.brennan.dungeontrain.portal.PortalRoomSky sky = structure.settings().sky();
         if (!sky.lights() || !DungeonTrainConfig.isPortalRoomDaylight()) return;
 
@@ -1709,7 +1780,7 @@ public final class PortalCarriageEvents {
 
         AABB box = structureBox(dims, structure);
         for (ServerPlayer player : players) {
-            if (!box.contains(player.getX(), player.getY(), player.getZ())) continue;
+            if (!isInRoomOrOnRoof(player, box, structure, roofs)) continue;
             skied.add(player.getUUID());
             // Logged when it actually goes out, which the shared memory decides — main added this
             // line inside the dedup it replaced, so it would otherwise fire every tick.
@@ -1845,7 +1916,7 @@ public final class PortalCarriageEvents {
      */
     private static void sendBorderFor(List<ServerPlayer> players, CarriageDims dims,
                                       PortalCarriageLayout layout, PortalStructure structure,
-                                      Set<UUID> bordered) {
+                                      Map<UUID, BlockPos> roofs, Set<UUID> bordered) {
         if (!structure.mode().drawsBorder()) return;
         int pad = structure.fogPad();
         AABB box = structureBox(dims, structure);
@@ -1864,7 +1935,7 @@ public final class PortalCarriageEvents {
             exit.getX() == maxX ? corridorMouth(exit, layout) : PortalRoomBorderPacket.Door.NONE);
 
         for (ServerPlayer player : players) {
-            if (!box.contains(player.getX(), player.getY(), player.getZ())) continue;
+            if (!isInRoomOrOnRoof(player, box, structure, roofs)) continue;
             bordered.add(player.getUUID());
             if (region.equals(LAST_BORDER.get(player.getUUID()))) continue;
             LAST_BORDER.put(player.getUUID(), region);
@@ -2102,7 +2173,7 @@ public final class PortalCarriageEvents {
                                 ? "attic (amplified band)" : "basement")
                         + " floor=" + region.base() + " ceiling=" + region.ceiling()
                         + " carriageY=" + fmt(originY)
-                        + " — the pair's room does not fit between that floor and that ceiling");
+                        + " — " + NO_TWIN_WHY.getOrDefault(pairKey, "no reason recorded"));
             }
             PortalPuppets.forget(carriageIndex);
             // A corridor that is a portal and does nothing is exactly what the walk-through is for.
@@ -2708,6 +2779,8 @@ public final class PortalCarriageEvents {
         if (!anyPlayerWithin(players, anchorX, originY, originZ, CONFIRM_RANGE)) return;
         ServerPlayer rider = nearestRider(players, anchorX, originZ);
         double distance = rider == null ? -1 : Math.sqrt(rider.distanceToSqr(anchorX, originY, originZ));
+        games.brennan.dungeontrain.portal.PortalRoomParty party =
+            partyFor(level, players, dims, pairKey, anchorX, originZ);
         PortalStructure evicted = EVICTED.get(pairKey);
         if (evicted != null) {
             if (evicted.settings().mode().generatesTerrain()) {
@@ -2718,26 +2791,35 @@ public final class PortalCarriageEvents {
         }
         games.brennan.dungeontrain.portal.PortalChunkPrefetch.ask(level, pairKey,
             GateContext.forCarriageAtWorldX(level, Mth.floor(anchorX), pairKey, dims.length()),
-            ownShelfBoostFor(level, players, pairKey, anchorX, originZ), rider, distance);
+            ownShelfBoostFor(level, party, pairKey), party, distance);
     }
 
     /**
      * Whether {@code pairKey} rolls its room with the own-books library weighted up — see
      * {@link games.brennan.dungeontrain.portal.PortalOwnShelves}.
      *
-     * <p>True when the rider nearest the carriage has written a book this run and not yet walked
+     * <p>True when a rider with the train has written a book this run and not yet walked
      * into a library of their own since, and — because that
      * flag is in memory only and {@link #STRUCTURES} does not outlive the session — for any pair
      * that was stamped that way before. Without the second half a restart would re-roll a standing
      * library as whatever the un-boosted lottery says, under a player who logged out inside it.</p>
      */
-    private static boolean ownShelfBoostFor(ServerLevel level, List<ServerPlayer> players,
-                                            int pairKey, double originX, double originZ) {
+    private static boolean ownShelfBoostFor(ServerLevel level,
+                                            games.brennan.dungeontrain.portal.PortalRoomParty party,
+                                            int pairKey) {
         if (DungeonTrainWorldData.get(level).isOwnShelfPair(pairKey)) return true;
-        ServerPlayer nearest = nearestRider(players, originX, originZ);
-        return nearest != null && nearest.getData(
-            games.brennan.dungeontrain.registry.ModDataAttachments.PLAYER_RUN_STATE.get())
-            .ownShelfBoostPending();
+        return party.ownShelfBoostPending();
+    }
+
+    /**
+     * Everyone {@code pairKey}'s room is rolled for: the players with its train. See
+     * {@link games.brennan.dungeontrain.portal.PortalRoomParty}.
+     */
+    private static games.brennan.dungeontrain.portal.PortalRoomParty partyFor(
+            ServerLevel level, List<ServerPlayer> players, CarriageDims dims, int pairKey,
+            double originX, double originZ) {
+        return games.brennan.dungeontrain.portal.PortalRoomParty.gather(level, players, pairKey, originX, originZ,
+            player -> portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ()));
     }
 
     /**
@@ -2774,21 +2856,27 @@ public final class PortalCarriageEvents {
         // keeps the room and the mode it was built with and only moves them.
         // A pair evicted by another one's stamp keeps the room it rolled, the same as a relocation.
         PortalStructure evicted = existing == null ? EVICTED.get(pairKey) : null;
-        // The one input to the roll that is not the seed, the key or the gate: whether the rider it
-        // is being rolled for has written a book this run, which makes a library of their own books
-        // a likelier answer. Asked only for a pair that is actually rolling.
-        boolean ownShelfBoost = existing == null && evicted == null
-            && ownShelfBoostFor(level, players, pairKey, originX, originZ);
+        // The one input to the roll that is not the seed, the key or the gate: who it is rolled for,
+        // which is everyone with the train. Whether one of them has written a book this run makes a
+        // library of their own books a likelier answer. Asked only for a pair that is actually rolling.
+        boolean rolling = existing == null && evicted == null;
+        games.brennan.dungeontrain.portal.PortalRoomParty party = rolling
+            ? partyFor(level, players, dims, pairKey, originX, originZ)
+            : games.brennan.dungeontrain.portal.PortalRoomParty.NONE;
+        boolean ownShelfBoost = rolling && ownShelfBoostFor(level, party, pairKey);
         PortalStructure planned = existing != null ? existing.movedTo(wanted)
             : evicted != null ? evicted.movedTo(wanted)
             : PortalCarriageBuilder.planStructure(level, dims, wanted, pairKey, region,
                 GateContext.forCarriageAtWorldX(level, Mth.floor(originX), pairKey, dims.length()),
-                ownShelfBoost, nearestRider(players, originX, originZ));
+                ownShelfBoost, party);
 
         // A pair whose room could not be planned yet — a chunk dimension still sampling its terrain
         // is the only thing that answers null. It keeps whatever it had (nothing, the first time
         // round) and is asked again next tick, the same shape as the mirror wait below.
-        if (planned == null) return existing;
+        if (planned == null) {
+            NO_TWIN_WHY.put(pairKey, "still sampling the ground its room is cut from");
+            return existing;
+        }
 
         // A world too shallow to hold the structure between its floor and the carriage gets no twin,
         // rather than one stamped through the train — or, in a world with a basement, one that would
@@ -2832,6 +2920,8 @@ public final class PortalCarriageEvents {
             || structureTop > level.getMaxBuildHeight() - CEILING_MARGIN
             || !PortalTwinLanes.fitsUnderWorld(
                 region.base(), region.ceiling(), twinY, structureHeight)) {
+            NO_TWIN_WHY.put(pairKey, "its room '" + planned.roomName() + "' (" + structureHeight
+                + " tall) does not fit between that floor and that ceiling");
             return existing;
         }
 
@@ -2874,6 +2964,7 @@ public final class PortalCarriageEvents {
         // overwrite rather than merge. Waiting costs a few ticks; the alternative is a room that
         // silently evaporates. Same shape as the tiler wait below.
         if (PortalTwinSpace.isAttic(level, region) && mirrorPending(level, planned, dims)) {
+            NO_TWIN_WHY.put(pairKey, "waiting for the upside-down mirror of its chunks");
             return existing;
         }
 
@@ -2888,6 +2979,15 @@ public final class PortalCarriageEvents {
         // Not into a chunk still generating: the stamp's first read would block the whole server until
         // it was done. Up here, ahead of the erase, so a wait leaves the old structure standing.
         if (!PortalCarriageBuilder.footprintReady(level, planned, dims)) {
+            NO_TWIN_WHY.put(pairKey, "waiting for the chunks it stands in to generate");
+            return existing;
+        }
+
+        // Not while the strangers' tribute rooms this world picked are still being read back in: the
+        // moment it has them, this pair stands the same one again.
+        if (existing == null && games.brennan.dungeontrain.portal.tribute.TributeRooms.TEMPLATE.equals(planned.roomName())
+            && !games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.ready()) {
+            NO_TWIN_WHY.put(pairKey, "waiting for this world's found tribute rooms");
             return existing;
         }
 
@@ -2905,6 +3005,7 @@ public final class PortalCarriageEvents {
         // onto it: the two rooms merge, a Void room shows the old one's bedrock where its void
         // should be, and the old pair — still claiming the space — pulls the player out as stranded.
         if (!clearOverlapping(level, dims, pairKey, planned)) {
+            NO_TWIN_WHY.put(pairKey, "another pair's room in use stands where it would go");
             return existing;
         }
 
@@ -2956,7 +3057,7 @@ public final class PortalCarriageEvents {
                 }
             }
             // A tribute room carried as a bare live copy is still its owner's.
-            carried = games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.withOwner(pairKey, planned, carried);
+            carried = games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.withOwner(level, pairKey, planned, carried);
             if (carried != null) planned = planned.withBlob(carried);
             // The room's OWN mobs go with the room, before anything is carried: the stamp below rolls
             // and spawns a fresh set for the new site, and clearIntruders spares anything carrying
@@ -2996,7 +3097,7 @@ public final class PortalCarriageEvents {
         // world's own.
         if (existing == null) {
             games.brennan.dungeontrain.portal.PortalRoomBlob remembered = games.brennan.dungeontrain.portal.tribute
-                .TributeRoomRegistry.withOwner(pairKey, planned, recallRemembered(level, pairKey, planned));
+                .TributeRoomRegistry.withOwner(level, pairKey, planned, recallRemembered(level, pairKey, planned));
             if (remembered != null) {
                 planned = planned.withBlob(remembered);
                 PortalRoomMemory.markTouched(level, pairKey, dims);
@@ -3011,16 +3112,16 @@ public final class PortalCarriageEvents {
             java.util.OptionalLong.of(games.brennan.dungeontrain.block.flag.FlagRoll.roomKey(level.getSeed(), pairKey)),
             () -> PortalCarriageBuilder.stampPairStructure(level, toStamp, dims, pairKey));
         STRUCTURES.put(pairKey, planned);
+        NO_TWIN_WHY.remove(pairKey);
         // Smaller saves must write where the room now stands: DT's stamp is not a player change, and
         // a dropped site comes back as empty basement for the next relocation to carry on.
         games.brennan.dungeontrain.portal.PortalRoomSaveHold.hold(pairKey, structureBox(dims, planned));
         EVICTED.remove(pairKey);
         // Only once the room is standing: a plan abandoned above must not leave a pair marked.
         if (ownShelfBoost) DungeonTrainWorldData.get(level).markOwnShelfPair(pairKey);
-        // Same rule for a room rolled through visit rules: remembered, and held for its rider.
-        if (existing == null && evicted == null) {
-            games.brennan.dungeontrain.portal.PortalRoomVisits.onStamped(level, pairKey, planned.roomName(),
-                nearestRider(players, originX, originZ));
+        // Same rule for a room rolled through visit rules: remembered, and held for its riders.
+        if (rolling) {
+            games.brennan.dungeontrain.portal.PortalRoomVisits.onStamped(level, pairKey, planned.roomName(), party);
         }
         OVERLAP_WARNED_AT.remove(pairKey);
         STAMPED_AT.put(pairKey, level.getGameTime());
@@ -3260,7 +3361,8 @@ public final class PortalCarriageEvents {
      * structure's own box, plus a few rows over its roof and under its floor in twin space that no
      * other room claims; see {@link PortalRoomOccupancy} for why each part is there.
      *
-     * <p>Only those questions. Fog, sky, spawning and the despawn spare keep the plain box.</p>
+     * <p>Only those questions. The room's look (fog, sky, border, coordinates) carries on over the roof
+     * by its own rule, {@link #roofsUnder}; sound, spawning and the despawn spare keep the plain box.</p>
      */
     private static boolean occupies(ServerPlayer player, CarriageDims dims, PortalStructure structure) {
         AABB own = structureBox(dims, structure);

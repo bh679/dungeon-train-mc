@@ -1,0 +1,18 @@
+{
+  "id": "dungeon-chest-tribute-key-slot",
+  "version": "0.2335.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "ui"
+  ],
+  "title": "Tribute Keys keep in the Dungeon Chest",
+  "summary": "The Dungeon Chest has a slot for Tribute Keys, beside the other keys, so a spare one waits for you in the next life.",
+  "highlights": [],
+  "pr": 3248,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

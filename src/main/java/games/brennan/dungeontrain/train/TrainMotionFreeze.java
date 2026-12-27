@@ -42,6 +42,9 @@ public final class TrainMotionFreeze {
     /** Train id → ticks it has spent frozen, cumulative and monotonic. */
     private static final Map<UUID, Long> FROZEN_TICKS = new ConcurrentHashMap<>();
 
+    /** Train id → ticks of travel it has been rolled back by, cumulative and monotonic. See {@link #rewind}. */
+    private static final Map<UUID, Long> REWOUND_TICKS = new ConcurrentHashMap<>();
+
     /** Trains frozen right now. */
     private static final Set<UUID> FROZEN = ConcurrentHashMap.newKeySet();
 
@@ -99,6 +102,28 @@ public final class TrainMotionFreeze {
         FROZEN.clear();
     }
 
+    /**
+     * Roll this train back by {@code ticks} of travel, all at once ({@code AfkRewind}).
+     *
+     * <p>Not the frozen count. Elapsed time is clamped at zero, and a carriage appended or re-anchored
+     * less than {@code ticks} ago has fewer elapsed ticks than that to take out, so adding to the frozen
+     * count would move young carriages less than old ones and pull the train apart. Rewound ticks are
+     * subtracted <em>after</em> the clamp ({@link TrainTransformProvider#rewoundElapsedTicks}), so every
+     * carriage that exists now moves back by exactly the same amount; one that spawns later baselines
+     * past it and is not moved.</p>
+     */
+    public static void rewind(UUID trainId, long ticks) {
+        if (trainId == null || ticks <= 0L) return;
+        long total = REWOUND_TICKS.merge(trainId, ticks, Long::sum);
+        LOGGER.info("[DungeonTrain] Train {} rewound {} ticks — {} rewound in total", trainId, ticks, total);
+    }
+
+    /** How many ticks this train has been rolled back in total. 0 for a train that never has. */
+    public static long rewoundTicks(UUID trainId) {
+        if (trainId == null) return 0L;
+        return REWOUND_TICKS.getOrDefault(trainId, 0L);
+    }
+
     /** How many ticks this train has spent frozen in total. 0 for a train that never has. */
     public static long frozenTicks(UUID trainId) {
         if (trainId == null) return 0L;
@@ -115,5 +140,6 @@ public final class TrainMotionFreeze {
     public static void clear() {
         FROZEN.clear();
         FROZEN_TICKS.clear();
+        REWOUND_TICKS.clear();
     }
 }

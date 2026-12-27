@@ -66,6 +66,19 @@ public final class ApprovedModListFetcher {
     }
 
     /**
+     * Post freshly re-read fingerprints ({@link UnapprovedModIntegrity}'s in-session re-check) so the
+     * relay's record of this session matches what is installed. Its answer lands like any verify:
+     * {@link ApprovedModList} applies it and re-judges. No-op without files or the engine; no-throw.
+     */
+    public static void reverify(List<ModFileFingerprint> files) {
+        if (files == null || files.isEmpty() || !DtModVerifyBridge.isPresent()) return;
+        attempted = true;
+        failed = false;
+        settled = false;
+        sendVerify(files);
+    }
+
+    /**
      * Has the latest fetch attempt finished (landed, failed, or never started)? The Unsupported Mods
      * popup waits on this briefly so it judges against live approvals rather than a stale cache.
      */

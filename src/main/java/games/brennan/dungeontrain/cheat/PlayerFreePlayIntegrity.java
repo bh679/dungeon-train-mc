@@ -58,7 +58,9 @@ public final class PlayerFreePlayIntegrity {
 
     /** True when a player on this world has gone Free Play, so the whole world is Free Play. */
     public static boolean isWorldFreePlay() {
-        return worldTainted;
+        // A dedicated server's world outlives every run on it: there Free Play follows each player's
+        // run instead (SharedWorldFairPlay), and this world-wide flag is not read.
+        return worldTainted && !SharedWorldFairPlay.isActive();
     }
 
     /** Is {@code player} the one who put the world into Free Play? Their own cause already explains it. */
@@ -98,6 +100,16 @@ public final class PlayerFreePlayIntegrity {
             }
         }
         return Component.translatable("chat.dungeontrain.free_play.cause.player", name);
+    }
+
+    /**
+     * {@link #thirdPerson} for a dedicated server, where it reaches the runs alive at the time
+     * rather than the world: the same line, ending "while you were on this run".
+     */
+    static Component thirdPersonForRun(String name, @Nullable Component cause) {
+        Component told = thirdPerson(name, cause);
+        return told.getContents() instanceof TranslatableContents tc
+            ? Component.translatable(tc.getKey() + "_run", tc.getArgs()) : told;
     }
 
     /**

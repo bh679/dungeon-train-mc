@@ -19,8 +19,11 @@ final class StageBlocksTabLayoutTest {
     @DisplayName("every placeholder is in the grid exactly once")
     void coversEveryPlaceholderOnce() {
         List<String> names = StageBlocksTabLayout.names();
-        assertEquals(new HashSet<>(StagePlaceholderBlocks.names()), new HashSet<>(names));
-        assertEquals(StagePlaceholderBlocks.names().size(), names.size(), "a placeholder is listed twice");
+        // Every placeholder block, plus the two Stage Cushion items listed with the furniture.
+        HashSet<String> expected = new HashSet<>(StagePlaceholderBlocks.names());
+        expected.addAll(games.brennan.dungeontrain.item.StageCushionItem.NAMES);
+        assertEquals(expected, new HashSet<>(names));
+        assertEquals(expected.size(), names.size(), "a placeholder is listed twice");
     }
 
     @Test

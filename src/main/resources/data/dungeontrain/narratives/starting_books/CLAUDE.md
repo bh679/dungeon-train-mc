@@ -28,6 +28,7 @@ This folder is partitioned by **lifecycle context** via subfolders. The subfolde
 | `loved/` | `LOVED` | A **Love Note** this player wrote has landed and the ending was never reported. Unlike `cursed/`, this is the *good* ending — no ending reported means there was no fight. Also the fallback when an outcome folder below is empty. |
 | `loved_betrayed/` | `LOVED_BETRAYED` | …and the target killed the echo that came to love them. |
 | `loved_turned/` | `LOVED_TURNED` | …and the echo killed the target. Only reachable when the target attacked first and it defended itself. |
+| `perks/` | `PERKS` | Every welcome strike from the player's first life with an unlocked perk, ahead of every other context, until they have read it or eaten 10 Cosmic Apples. Then it joins the DEFAULT rolls, counted as already read (so it only comes up once every welcome book is read). Never given while perks are off. Not part of any collection milestone. Code: `narrative/PerkWelcomeBook`, `event/PerkWelcomeBookEvents`. |
 
 Fallback rule: an empty or zero-weight context pool falls through to DEFAULT. So if you ship no `respawn/` books, every respawn rolls from DEFAULT. **The six note-story folders are the exception** — they never fall through to DEFAULT (an outcome folder falls back to its own kind's no-outcome pool, `cursed/` or `loved/`, and if that is empty too the story is skipped for that life), because handing out a cheerful welcome book in place of a note's story would be worse than handing out nothing. A curse never falls back to love prose, or the reverse.
 

@@ -1,8 +1,10 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.SettingsRowList.Icon;
 import games.brennan.dungeontrain.registry.ModItems;
+import games.brennan.dungeontrain.client.social.SocialPlatform;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -57,9 +59,14 @@ final class ClientOptionsIcons {
             case POLITICAL_FILTER -> Icon.item(Items.BARRIER);
             case BOOK_AUTHOR_CHAT -> Icon.item(Items.BOOK);
             case PROTECT_OWN_PETS -> Icon.item(Items.BONE);
+            case TRAIN_CRAWL -> Icon.item(Items.OAK_TRAPDOOR);
+            case SHARE_TRIBUTE_ROOM -> Icon.item(Items.PLAYER_HEAD);
+            case CONFIRM_COUNTDOWNS -> Icon.item(Items.LEATHER_BOOTS);
             case UPDATE_NOTICE_CHAT -> NEWS;
+            case LOADING_CHANGELOG, LOADING_TEXT_SPEED -> NEWS;
             case EVENT_REMINDERS -> Icon.item(Items.BELL);
             case LOW_MEMORY_NOTICE_CHAT -> Icon.item(Items.REDSTONE);
+            case LOW_DISK_WARNING -> Icon.item(Items.CHEST);
             case OTHER_ADVANCEMENT_TABS -> Icon.item(Items.EXPERIENCE_BOTTLE);
             case OTHER_ADVANCEMENT_CARDS -> Icon.item(Items.PAPER);
             case MENU_BACKDROP -> Icon.item(Items.ITEM_FRAME);
@@ -89,8 +96,13 @@ final class ClientOptionsIcons {
             case CATCH_UP_BURST -> Icon.item(Items.MINECART);
             case DROP_UNTOUCHED_WORLD_GEN -> Icon.item(Items.GRASS_BLOCK);
             case STAR_LAYOUT -> Icon.item(Items.NETHER_STAR);
+            case FASTER_SKY -> Icon.item(Items.SUGAR);
+            case DH_PERFORMANCE -> Icon.item(Items.SPYGLASS);
+            case SKY_EDGE -> Icon.item(Items.WHITE_STAINED_GLASS_PANE);
+            case PERK_EFFECTS -> Icon.item(PerkItems.COSMIC_APPLE.get());
 
             case LIVESTREAM -> Icon.item(ModItems.LIVE_HEADPIECE.get());
+            case STREAM_PLATFORMS -> new SocialPlatformRow.Mark(SocialPlatform.TWITCH);
             case FFMPEG -> Icon.item(Items.HOPPER);
             case STREAM_GUI -> Icon.item(Items.ITEM_FRAME);
             case STREAM_CHAT -> Icon.item(Items.OAK_SIGN);
@@ -117,13 +129,15 @@ final class ClientOptionsIcons {
             case MUTED_STREAMERS -> Icon.item(Items.NOTE_BLOCK);
             case STREAM_SIZE -> Icon.item(Items.MAP);
             case STREAM_SAVE_BANDWIDTH -> Icon.item(Items.PISTON);
+            case STREAM_STEADY_UPLOAD -> Icon.item(Items.REPEATER);
             case STREAM_PREVIEW -> Icon.item(Items.GLOW_ITEM_FRAME);
+            case HEAD_VIEWER -> Icon.item(Items.PLAYER_HEAD);
             case HEAD_VIEWER_SIZE -> Icon.item(Items.GLASS);
             case HEAD_VIEWER_NAMES -> Icon.item(Items.NAME_TAG);
             case HEAD_VIEWER_SIZE_STREAMING -> Icon.item(Items.TINTED_GLASS);
             // Section titles are drawn as captions; they have no icon.
             case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,
-                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalArgumentException(row + " is a heading");
+                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_SOCIALS, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalArgumentException(row + " is a heading");
 
             case SCALE_ALL -> ACCESSIBILITY;
             case SCALE_WORLDSPACE -> Icon.item(Items.FILLED_MAP);
@@ -132,19 +146,20 @@ final class ClientOptionsIcons {
             case MENU_SPACE_TEMPLATE_BLOCKS -> Icon.item(Items.BOOKSHELF);
             case MENU_SPACE_CONTAINER_CONTENTS -> Icon.item(Items.ENDER_CHEST);
             case MENU_SPACE_BLOCK_VARIANT -> Icon.item(Items.CRAFTING_TABLE);
-            case CREATIVE_MOD_BLOCK_TABS -> FILTER;
+            case BETTER_NETHER_TABS, CREATIVE_MOD_BLOCK_TABS -> FILTER;
             case CREATIVE_MOD_BLOCKS_IN_SEARCH -> SEARCH;
             // JEI is a recipe book.
             case TRASH_SLOT -> Icon.item(Items.CAULDRON);
             case TRASH_SLOT_KEYS -> Icon.item(Items.BARRIER);
             case WEAPON_MASTER_KEY -> Icon.item(Items.IRON_SWORD);
+            case RAGDOLL_KEY -> Icon.item(Items.ARMOR_STAND);
             case JEI -> Icon.item(Items.KNOWLEDGE_BOOK);
 
             case DISCORD_STATUS -> DISCORD_LINK;
             // Tributes are paid in emeralds.
             case TRIBUTE_WEBHOOK -> Icon.item(Items.EMERALD);
 
-            case DISCORD_ACCOUNT, TWITCH_ACCOUNT, PERFORMANCE_TIPS, MOD_SETTINGS ->
+            case DISCORD_ACCOUNT, TWITCH_ACCOUNT, SOCIAL_PLATFORMS, PERFORMANCE_TIPS, MOD_SETTINGS ->
                     throw new IllegalArgumentException(row + " is expanded into several rows and has no icon of its own");
         };
     }

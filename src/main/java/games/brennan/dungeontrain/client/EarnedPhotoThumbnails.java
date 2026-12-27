@@ -96,6 +96,14 @@ public final class EarnedPhotoThumbnails {
         });
     }
 
+    /** Drop every cached print: the photos have just moved to another set. */
+    static void forgetAll() {
+        TEXTURES.values().forEach(texture -> {
+            if (texture != null) Minecraft.getInstance().getTextureManager().release(texture);
+        });
+        TEXTURES.clear();
+    }
+
     private static ResourceLocation texture(Path file, int sample) {
         Key key = new Key(file, sample);
         if (TEXTURES.containsKey(key)) return TEXTURES.get(key);

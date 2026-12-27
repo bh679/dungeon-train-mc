@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.mixin.betteradvancements;
 
-import games.brennan.dungeontrain.client.AdvancementWindowRow;
+import games.brennan.dungeonperks.client.perks.draw.AdvancementWindowRow;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

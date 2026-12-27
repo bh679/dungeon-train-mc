@@ -173,19 +173,19 @@ final class InventoryRestoreClientTest {
         doc.addProperty("nonce", "ab".repeat(16));
         doc.addProperty("world", "00000000deadbeef");
         JsonObject yes = SignedRelayDocTestSupport.answer(k, InventoryRestoreClient.CLAIM_KIND, uuid, 5000, doc);
-        org.junit.jupiter.api.Assertions.assertTrue(InventoryRestoreClient.claimAccepted(yes.toString(), sent, 1000, k.getPublic()));
+        org.junit.jupiter.api.Assertions.assertTrue(InventoryRestoreClient.CLAIM.accepted(yes.toString(), sent, 1000, k.getPublic()));
         for (String field : new String[] {"id", "nonce", "world"}) {
             JsonObject other = sent.deepCopy();
             other.addProperty(field, "r_other");
-            assertFalse(InventoryRestoreClient.claimAccepted(yes.toString(), other, 1000, k.getPublic()), field);
+            assertFalse(InventoryRestoreClient.CLAIM.accepted(yes.toString(), other, 1000, k.getPublic()), field);
         }
         JsonObject no = yes.deepCopy();
         no.addProperty("first", false);
-        assertFalse(InventoryRestoreClient.claimAccepted(no.toString(), sent, 1000, k.getPublic()), "first:false");
-        assertFalse(InventoryRestoreClient.claimAccepted(yes.toString(), sent, 6000, k.getPublic()), "expired");
-        assertFalse(InventoryRestoreClient.claimAccepted("{\"ok\":true,\"first\":true}", sent, 1000, k.getPublic()), "unsigned");
-        assertFalse(InventoryRestoreClient.claimAccepted(yes.toString(), sent, 1000, null), "only the relay's own key counts");
-        assertFalse(InventoryRestoreClient.claimAccepted("<html>", sent, 1000, k.getPublic()));
+        assertFalse(InventoryRestoreClient.CLAIM.accepted(no.toString(), sent, 1000, k.getPublic()), "first:false");
+        assertFalse(InventoryRestoreClient.CLAIM.accepted(yes.toString(), sent, 6000, k.getPublic()), "expired");
+        assertFalse(InventoryRestoreClient.CLAIM.accepted("{\"ok\":true,\"first\":true}", sent, 1000, k.getPublic()), "unsigned");
+        assertFalse(InventoryRestoreClient.CLAIM.accepted(yes.toString(), sent, 1000, null), "only the relay's own key counts");
+        assertFalse(InventoryRestoreClient.CLAIM.accepted("<html>", sent, 1000, k.getPublic()));
     }
 
     @Test
@@ -194,5 +194,23 @@ final class InventoryRestoreClientTest {
         String a = InventoryRestoreClient.newNonce();
         org.junit.jupiter.api.Assertions.assertTrue(a.matches("[0-9a-f]{32}"));
         org.junit.jupiter.api.Assertions.assertNotEquals(a, InventoryRestoreClient.newNonce());
+    }
+
+    @Test
+    @DisplayName("a progress-only restore is usable, an older answer has none, and the ack carries the counts")
+    void progress() {
+        InventoryRestoreClient.Restore r = InventoryRestoreClient.parse(
+            "{\"ok\":true,\"restore\":{\"id\":\"r1\",\"progress\":{\"v\":1,\"perks\":{\"normal\":{\"health\":2}}}}}");
+        assertEquals(2, r.progress().perks().get("normal").get("health"));
+        org.junit.jupiter.api.Assertions.assertFalse(r.hasItems());
+        InventoryRestoreClient.Restore old = InventoryRestoreClient.parse("{\"ok\":true,\"restore\":{\"id\":\"r\",\"xpLevels\":3}}");
+        assertNull(old.progress());
+        org.junit.jupiter.api.Assertions.assertTrue(old.hasItems());
+        assertNull(InventoryRestoreClient.parse("{\"ok\":true,\"restore\":{\"id\":\"r\",\"progress\":{\"v\":1}}}"));
+        String ack = InventoryRestoreClient.ackBody(java.util.UUID.randomUUID(), "r1",
+            new InventoryRestoreClient.Outcome(true, null, 0, 0, 0).withProgress(4, 1));
+        com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(ack).getAsJsonObject();
+        assertEquals(4, o.get("advancementsAdded").getAsInt());
+        assertEquals(1, o.get("perksRaised").getAsInt());
     }
 }

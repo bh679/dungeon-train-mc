@@ -58,6 +58,22 @@ final class DeathBackgroundAssignerTest {
     }
 
     @Test
+    @DisplayName("the crowd page takes the tribute shot, and any other when there is none")
+    void crowdPagePrefersTribute() {
+        List<List<SnapshotTag>> chains = List.of(
+                List.of(SnapshotTag.SCENIC),                                              // FALL
+                List.of(SnapshotTag.TRIBUTE),                                             // CROWD
+                List.of(SnapshotTag.SOCIAL, SnapshotTag.TRIBUTE, SnapshotTag.SCENIC));    // LIVES
+        RideSnapshot tribute = shot(SnapshotTag.TRIBUTE);
+        RideSnapshot older = shot(SnapshotTag.SCENIC);
+        RideSnapshot newer = shot(SnapshotTag.SCENIC);
+        assertArrayEquals(new RideSnapshot[] { newer, tribute, older },
+                DeathBackgroundAssigner.assign(chains, List.of(tribute, older, newer)));
+        assertArrayEquals(new RideSnapshot[] { newer, older },
+                DeathBackgroundAssigner.assign(chains.subList(0, 2), List.of(older, newer)));
+    }
+
+    @Test
     @DisplayName("each data page gets its preferred tag; wildcards take remaining unused")
     void preferredFirst_distinct() {
         List<RideSnapshot> g = new ArrayList<>();

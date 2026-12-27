@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.loadingnews.LoadingTextClock;
+import games.brennan.dungeontrain.client.loadingnews.SpeedHover;
 import net.minecraft.util.Mth;
 
 /**
@@ -123,6 +125,8 @@ public final class LoadingSequenceProgress {
         displayFraction = 0.0;
         sequenceActive = false;
         sequenceFinished = false;
+        LoadingTextClock.restart();
+        SpeedHover.restart();
         JoinIntroFade.reset();
         JoinOpenDelay.reset();
     }

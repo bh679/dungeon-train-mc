@@ -31,18 +31,18 @@
       "mod_ids": [
         "adventureitemnames"
       ],
-      "sha1": "c4dae21ed036d4dc6dbaea91ef6499e1e735b8f3",
+      "sha1": "7e8e2c00770f64ccce56decbe02fcc405c139b94",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1546573,
-      "file_id": 9360419,
+      "file_id": 9786646,
       "required": true,
       "dependency_type": "required",
-      "version": "0.53.0",
+      "version": "0.68.0",
       "gradle_property": "adventureitemnames_min_version",
       "modrinth_project": "adventureitemnames",
-      "modrinth_version": "fQM248rr",
+      "modrinth_version": "rscVnjNs",
       "modrinth_pin": false
     },
     {
@@ -51,18 +51,18 @@
       "mod_ids": [
         "adventureitemstats"
       ],
-      "sha1": "6fcf1c843496378c2a7e2a477e34b4308ae09491",
+      "sha1": "f20c99f586f45931d6bc1ba4c50d3f75c2f4e971",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1554362,
-      "file_id": 9786528,
+      "file_id": 10530450,
       "required": true,
       "dependency_type": "required",
-      "version": "0.9.0",
+      "version": "0.11.0",
       "gradle_property": "adventureitemstats_min_version",
       "modrinth_project": "adventure-items-stats",
-      "modrinth_version": "yUhOzbfR",
+      "modrinth_version": "SxG1ADaN",
       "modrinth_pin": false
     },
     {
@@ -71,18 +71,18 @@
       "mod_ids": [
         "playermob"
       ],
-      "sha1": "f630a34d5e654bff560e1db854235c3405650880",
+      "sha1": "17fcff5b9ceea5666f2f19b5ceb8044da5f0c387",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1559379,
-      "file_id": 10194991,
+      "file_id": 10246045,
       "required": true,
       "dependency_type": "required",
-      "version": "0.146.0",
+      "version": "0.148.0",
       "gradle_property": "playermob_min_version",
       "modrinth_project": "interactive-player-mobs",
-      "modrinth_version": "u0lEVsZu",
+      "modrinth_version": "APPduJrx",
       "modrinth_pin": false
     },
     {
@@ -111,18 +111,18 @@
       "mod_ids": [
         "tradeeverything"
       ],
-      "sha1": "784692fd69f2168edaae481204996198583e8a05",
+      "sha1": "b0f3dad918aff3cf0ea55188ac7a2247213d5ee2",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1622962,
-      "file_id": 10008755,
+      "file_id": 10582418,
       "required": true,
       "dependency_type": "required",
-      "version": "0.18.0",
+      "version": "0.19.0",
       "gradle_property": "tradeeverything_min_version",
       "modrinth_project": "trade-everything",
-      "modrinth_version": "A9LkeuuK",
+      "modrinth_version": "EtEST48A",
       "modrinth_pin": false
     },
     {
@@ -149,15 +149,15 @@
       "mod_ids": [
         "ediblebackpacks"
       ],
-      "sha1": "a099a15e8cec6fd15187ed436dddf4c41643a925",
+      "sha1": "6593af8aa3e7a84221bc190b16dcffd902091fbe",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1662311,
-      "file_id": 9763385,
+      "file_id": 10493532,
       "required": true,
       "dependency_type": "required",
-      "version": "0.26.0",
+      "version": "0.34.0",
       "gradle_property": "ediblebackpacks_min_version",
       "curseforge_only": true
     },
@@ -682,15 +682,15 @@
       "mod_ids": [
         "dungeonbackup"
       ],
-      "sha1": "4213811dadc07344c9870458c9475b7b83aa963a",
+      "sha1": "b7dcf1e6e6e6e282fc6646738e4233a1582e5370",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1694135,
-      "file_id": 8871323,
+      "file_id": 9305863,
       "required": true,
       "dependency_type": "required",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "gradle_property": "dungeonbackup_min_version",
       "curseforge_only": true
     },
@@ -754,15 +754,15 @@
       "mod_ids": [
         "dtmodverify"
       ],
-      "sha1": "f28a569b045aee383ceccec2321c5275863e3d26",
+      "sha1": "959e34a94f0d6e4db1f00c9e6521c4821c3375ef",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1738856,
-      "file_id": 9434611,
+      "file_id": 10268812,
       "required": true,
       "dependency_type": "required",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "gradle_property": "dtmodverify_min_version",
       "curseforge_only": true
     },
@@ -790,15 +790,15 @@
       "mod_ids": [
         "discordpresence"
       ],
-      "sha1": "2be6215a65d978c9a35bb8f836621afdfe1d62e8",
+      "sha1": "edb492aecb373571020c9f720bdbb97e624cd6df",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1573749,
-      "file_id": 9550986,
+      "file_id": 10591501,
       "required": true,
       "dependency_type": "required",
-      "version": "0.75.0",
+      "version": "0.77.0",
       "gradle_property": "discordpresence_min_version",
       "curseforge_only": true
     },
@@ -826,15 +826,15 @@
       "mod_ids": [
         "lostcityterrainfit"
       ],
-      "sha1": "04153a9ec513d4faf8e30c99c6fba2248ce64956",
+      "sha1": "036b19e479f97a72b479aef1de9029ace3064db9",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1717775,
-      "file_id": 9474603,
+      "file_id": 9682302,
       "required": true,
       "dependency_type": "required",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "gradle_property": "lostcityterrainfit_min_version",
       "curseforge_only": true
     },
@@ -844,15 +844,15 @@
       "mod_ids": [
         "dungeontotems"
       ],
-      "sha1": "ca270dc4e2533cba7a9d5b808a6ff385ac1312e4",
+      "sha1": "da879c4ebd573722f65cf0c24a507c2d799550ac",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1800270,
-      "file_id": 10053483,
+      "file_id": 10592331,
       "required": true,
       "dependency_type": "required",
-      "version": "0.31.0",
+      "version": "0.39.0",
       "gradle_property": "dungeontotems_min_version",
       "curseforge_only": true
     },

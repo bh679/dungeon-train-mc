@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.advancement;
 
+import games.brennan.dungeontrain.trainperks.PerksLaunch;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.RepoPaths;
-import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -252,14 +252,13 @@ class AdvancementTabsTest {
         assertEquals(java.util.Set.of(DT_ID + "cosmic_apple", DT_ID + "celestial_bite", DT_ID + "violet_core"), added,
                 "launching perks adds exactly the apple chain");
         ResourceLocation apple = ResourceLocation.fromNamespaceAndPath("dungeontrain", DT + "cosmic_apple");
-        assertEquals(PerksGate.LAUNCHED, CompletionistAdvancement.isRequiredId(apple, Set.of(), true),
-                "the public rule follows PerksGate.LAUNCHED");
-        assertFalse(StartAgainAdvancement.isWiped(apple, CompletionistAdvancement.isRequiredId(apple, Set.of(), true, false)));
-        assertTrue(StartAgainAdvancement.isWiped(apple, CompletionistAdvancement.isRequiredId(apple, Set.of(), true, true)));
+        assertEquals(PerksLaunch.live(), CompletionistAdvancement.isRequiredId(apple, Set.of(), true),
+                "the public rule follows PerksLaunch.live");
+        assertTrue(StartAgainAdvancement.isWiped(apple, false, true), "in the Dungeon Train tab, so reset either way");
     }
 
     @Test
-    @DisplayName("capstone overrides parse from the tabs file; Start Again follows the burrito unless set")
+    @DisplayName("capstone overrides parse from the tabs file; Start Again follows the burrito and its tabs unless set")
     void capstoneOverridesParse() {
         TabGateways.Layout l = TabGateways.Layout.parse(new StringReader(
                 "{\"burrito\":{\"dungeontrain:dungeon_train/a\":false},\"startAgainReset\":{\"dungeontrain:dungeon_train/b\":true,\"x\":\"no\"},"
@@ -268,9 +267,32 @@ class AdvancementTabsTest {
         assertEquals(Map.of("dungeontrain:dungeon_train/a", false), l.burrito());
         assertEquals(Map.of("dungeontrain:dungeon_train/b", true), l.startAgainReset(), "non-boolean values are ignored");
         ResourceLocation carts = ResourceLocation.fromNamespaceAndPath("dungeontrain", DT + "carts_100");
-        assertTrue(StartAgainAdvancement.isWiped(carts, true));
-        assertFalse(StartAgainAdvancement.isWiped(carts, false));
-        assertTrue(StartAgainAdvancement.isWiped(CompletionistAdvancement.ID, false), "the capstone is always cleared");
+        assertTrue(StartAgainAdvancement.isWiped(carts, true, false));
+        assertTrue(StartAgainAdvancement.isWiped(carts, false, true));
+        assertFalse(StartAgainAdvancement.isWiped(carts, false, false));
+        assertTrue(StartAgainAdvancement.isWiped(CompletionistAdvancement.ID, false, false), "the capstone is always cleared");
+    }
+
+    @Test
+    @DisplayName("a reset clears every tab that counts, whole; The Creator Answers and the Secrete Menu stay")
+    void resetClearsWholeTabs() throws IOException {
+        Map<String, JsonObject> all = advancements();
+        Set<ResourceLocation> counting = StartAgainAdvancement.countingTabs(TabGateways.layout());
+        Set<String> tabs = new java.util.TreeSet<>();
+        counting.forEach(id -> tabs.add(id.getPath()));
+        assertEquals(Set.of(DT + "root", TRAIN_EXPLORER, DT + "tab_challenges", OTHERS, ENCHIRIDION, DARKROOM), tabs);
+
+        Set<String> kept = new java.util.TreeSet<>();
+        for (String path : all.keySet()) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("dungeontrain", path);
+            if (TabGateways.isLinked(id)) continue;   // follows its source
+            boolean inCounting = tabs.contains(tabOf(all, path));
+            boolean wiped = StartAgainAdvancement.isWiped(id,
+                    CompletionistAdvancement.isRequiredId(id, Set.of(), (DT + "root").equals(tabOf(all, path))), inCounting);
+            if (inCounting && !wiped) kept.add(path);
+            if (!inCounting) assertFalse(wiped, path + " is outside the tabs that count");
+        }
+        assertEquals(Set.of(DT + "the_creator_answers", DT + "secrete_menu", DT + "all_out_of_secrets"), kept);
     }
 
     @Test

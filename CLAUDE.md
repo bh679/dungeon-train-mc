@@ -12,7 +12,7 @@ human oversight at each stage.
 
 - **Project:** Dungeon Train (Minecraft mod port of the original itch.io game)
 - **Original Game:** https://brennanhatton.itch.io/dungeontrain
-- **Mod Loader:** NeoForge 1.21.1 (neoforge `21.1.228`)
+- **Mod Loader:** NeoForge 1.21.1 (`neo_version` = what DT builds against and the oldest it accepts; `modpack_neo_version` = what both modpacks install)
 - **Key Dependency:** Sable (`2.0.2+mc1.21.1`) — provides moving ship/train physics. NeoForge-only (PolyForm Shield 1.0.0 licence). Replaced Valkyrien Skies 2 in Phase 2 of the 1.21.1 migration; see `build.gradle` for the jarJar extraction setup.
 - **Repos:** dungeon-train-mc
 - **GitHub Project:** https://github.com/users/bh679/projects/16 (Project #16)
@@ -75,8 +75,8 @@ Before writing any code:
 Follow `~/.claude/playbooks/gates/gate-2-test.md`, plus the Dungeon Train add-on in
 `.claude/gates/gate-2-test.md` (Minecraft build, F2 screenshots, Sable test).
 After implementation is complete:
-1. Build the mod: `./gradlew build` — must pass cleanly (no errors, warnings noted)
-2. Run unit tests if any: `./gradlew test`
+1. Build the mod: `./gradlew build -x test` — must pass cleanly (no errors, warnings noted)
+2. Run the whole test suite on GitHub: push, then `scripts/ci/remote-test.sh`
 3. Launch in-game test client: `./gradlew runClient`
 4. Take screenshots of the feature in-game (F2 in Minecraft → `screenshots/` folder)
 5. Enter plan mode and present a **Gate 2 Testing Report**:
@@ -127,9 +127,16 @@ Follow `~/.claude/playbooks/gates/gate-3-merge.md`, plus the Dungeon Train add-o
 ./gradlew test            # Run JUnit tests (if present)
 ./gradlew --stop          # Stop the gradle daemon if dev client hangs
 ./gradlew pullTradeValues # Refresh data/dungeontrain/trade_values.json from the relay (see below)
-scripts/ci/run-local.sh   # Run the four build.yml CI jobs locally before pushing (scripts/ci/README.md)
+scripts/ci/remote-test.sh ['*SomeTest' …]  # Run the tests of the pushed commit on GitHub (see below)
+scripts/ci/run-local.sh   # Run the build.yml CI jobs locally before pushing (scripts/ci/README.md)
 python3 scripts/modpack/pull-approved-hashes.py  # Refresh src/main/whitelist/approved_hashes.json (see below)
 ```
+
+**Run tests on GitHub, not on this Mac:** commit, push, then `scripts/ci/remote-test.sh` (whole suite, or
+name the classes). Many sessions share the Mac, and a full local test run took up to 54 minutes there. A local
+`./gradlew build` or game may print `[queue] waiting…`: at most 3 agent builds and 4 worktrees with games run at
+once. It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
+with `-PkeepOpen`. Details: `scripts/ci/README.md`.
 
 **Bot launch:** an unattended client never stops at the internet-consent or update card
 (`client/BotLaunch`). `./gradlew runClient -Pbot` skips both and grants nothing; `-Pbot=grant` also
@@ -137,6 +144,27 @@ grants consent; it is on (no grant) by default from an agent shell, so pass `-Pb
 launching a client for Brennan to see those cards. Jars launched outside Gradle:
 `-Ddungeontrain.bot=deny|grant` or env `DUNGEONTRAIN_BOT`. Dev builds only (any branch but main):
 release jars ignore it. No player-facing trace.
+
+### Joining across versions
+
+Two builds can play together only when their packet code is identical (`DungeonTrainNet.PROTOCOL_VERSION`,
+a build-computed hash). Dungeon Train checks it itself at login (`net/handshake/VersionHandshake`) on a fixed
+NeoForge channel version, so a refused player sees both mod versions, who should update and a link to the
+host's version (`client/version/VersionMismatchScreen`); the host gets a chat line and the server log names
+the packet files that differ (`[DungeonTrain] Refused …`). The two hello packets are frozen for good
+(`HelloPacketTest` pins their bytes; new data goes in the spare block). Two-build join test:
+`scripts/net/README.md`.
+
+### Player bug reports by id
+
+Every bug-question answer that uploads logs carries an 8-character id (e.g. `7K3QX9MD`): at the end of the
+survey footer (thread and public #surveys copy) and in a code block on the 🐛 logs post in the player's thread
+(`discord/BugReportId`, `BugReportIdPairing`). Given one, run `scripts/relay/bug-report.sh <id>`: it reads the
+relay's admin cap over SSH and puts the report JSON and gunzipped logs in `run/bug-reports/<id>/`.
+
+Brennan's 🔍 react on a survey-channel answer starts a read-only Claude investigation (this Mac within a
+minute, else a cloud routine) whose findings land in a thread on that answer. Only his Discord id counts
+(dp-relay `bug-investigate.js`). Setup, pause switch and the brief: `scripts/bug-investigate/README.md`.
 
 ### Community item trade values
 
@@ -151,6 +179,13 @@ review the diff, commit. To refresh the page's item list, run
 to the relay's `public/dungeontrain/items/catalog.json`. For the icons, `./gradlew runClient
 -PtradeValueIcons` renders every item at the title screen to `run/trade-values-icons/` and quits
 (`client/TradeValueIconDump`); copy that folder to `public/dungeontrain/items/icons/`.
+
+### Textures page (dungeon.training/textures/)
+
+Lists every texture in the modpack so players can make texture packs; their packs and mod jars are read in
+the browser. `scripts/textures/build-catalog.py` writes the list plus OUR mods' pictures only (never Mojang's
+or other authors'); `release.yml` refreshes it on the relay via `scripts/relay/sync-textures-catalog.sh`
+(one PR on `auto/textures-catalog`). New editor-only DT textures go in `scripts/textures/editor-textures.json`.
 
 ### Perks page (dungeon.training/perks/) follows tree.json
 
@@ -217,6 +252,9 @@ rule:** feature branches do NOT bump `mod_version` per commit.
 that also edits that line conflicts with every merge, and on GitHub a conflicting PR gets no CI
 run at all, so each conflict cost a manual sync plus a full re-run. Same reason the changelog keeps
 one file per unreleased entry (`.github/release-notes/unreleased/`).
+Same reason branches never edit the generated translation counts (`localization_credits/*` count
+fields, `translation_contributors.json`, `localization_provenance/`): the build generates the jar's
+copies and `version-bump.yml` refreshes main's; `check-generated-untouched.py` fails a PR that edits them.
 
 **Tagging is NOT done manually.** Tags exist only when a release is shipped — see
 "Releasing (post-Gate 3)" below. The global versioning rule's `git tag && git push`
@@ -229,6 +267,13 @@ example does NOT apply to this project.
 Step-by-step guides, read these when doing the job:
 - Shipping a release: [docs/guides/release.md](docs/guides/release.md) (includes the required localhost preview)
 - Making and publishing a mod of ours: [docs/guides/newmod.md](docs/guides/newmod.md)
+- Running a dedicated server (the owner's guide, and how the server pack is built and checked): [docs/guides/server.md](docs/guides/server.md).
+  Every release attaches `dungeontrain-server-pack.zip` (installer + list of the modpack's server-side files, no jars;
+  `scripts/modpack/build-serverpack.py`, in `release-modpack-modrinth.yml`). `build.yml`'s `server-boot` job boots it on
+  every PR (`scripts/serverpack/boot-check.sh`). Keep the guide's operator and Ranked sections true when those rules change.
+  **Servers are in Server Test for now:** `cheat/ServerTest.ACTIVE` makes a dedicated server mark every world it loads, for good
+  (own badge, own `servertest` profile, nothing reaches Ranked, the relay or Discord; gates ask `cheat/OffRecordWorld`, never
+  `PerksGate.isTestWorld()`). Ending testing is one release: set `ACTIVE` false, drop the boot check's Server Test line, update the guide.
 - Adding or changing an advancement: [docs/guides/newadvancement.md](docs/guides/newadvancement.md) (every new one outside The Secrete Menu counts towards the Everything Burrito)
 - Editing a live store page: [docs/guides/editmod.md](docs/guides/editmod.md). DT's own description
   (`listing/`) is 8 image cards hotlinked from `bh679.github.io/dungeon-train-cards/`, re-recorded daily
@@ -331,7 +376,8 @@ dev-only changes, minor cosmetic fixes. When in doubt, ask the user.
 
 ### Tag discipline
 
-Tags are created exclusively by `release.yml`. **Never run `git tag` or
+Tags are created exclusively by `release.yml`, at the start of the run, on the commit the jar is built
+from (removed again if no release follows). Merges that land mid-run aren't in the release. **Never run `git tag` or
 `git push origin v<x>` manually.** Orphan tags on the remote (tags without a
 corresponding GitHub release) are ignored — they exist for historical reasons
 and won't trigger anything.
@@ -430,6 +476,7 @@ loads (Advancement Plaques needs Iceberg).
   Deptest Cases A (top-level present) and G (nested only) cover both layouts. Keep Trim is hybrid
   only because its Modrinth listing is still in review (it was fully external 0.863.0–0.908.0).
 - **Sable Mob Paths (`bh679/sablemobpaths-mc`):** jarJar'd into every DT jar, no listing, no modpack entry. It gives CurseForge players mob pathing across carriages, and villagers that work, sleep and raid on them, because Sable Pathfinder (All Rights Reserved) isn't listed there, and turns itself off when Sable Pathfinder is loaded. **It is clean-room: never open Sable Pathfinder's source or decompile its jar** (its `CLEANROOM.md`). Develop and test it with `-PnoSablePathfinder`. On a Sable bump, re-run its `scripts/verify-mixin-targets.sh`.
+- **Sable Mount Fix (`bh679/sable-mount-fix-mc`):** jarJar'd into every DT jar, no modpack entry (listings in review: CurseForge 1905192, Modrinth `tmx5FzJa`). Client part: lets players ride saddled mounts on the moving train. Server part: stops the server putting a mount back when the rider sees the train slightly behind, which left it behind in multiplayer. On a Sable bump, re-run its `scripts/verify-sable-targets.sh`, then ride a horse against a carriage's rear wall on a server with 100 ms of delay.
 - **Dungeon Totems (`bh679/dungeontotems-mc`):** a hybrid sibling: jarJar'd into every DT jar, and on CurseForge (1800270) also `dungeon-totems(required)` plus a `curseforge_only` modpack Include. Its Modrinth listing (`dungeontotems`) still awaits approval; when it lands, drop `curseforge_only` and add `dungeontotems(required)` to the Modrinth dependencies. `compat/DungeonTotemsBridge` lands a Void Totem save on the nearest front pad of the train. DT's loot carries `dungeontrain:random_totem` (weights in `data/dungeontrain/loot/random_totem.json`, `editor/RandomTotemTable`) wherever it had a vanilla Totem of Undying, except ominous vaults, which keep the vanilla one, and green vaults, which have both (`RandomTotemLootTest`). Evokers drop by the same weights (`compat/EvokerTotemLootModifier`, after Dungeon Totems' own modifier). No Void Totem anywhere before the first End band (`editor/VoidTotemGate`). Trade values follow the weights: the rarest is worth a quarter of a vanilla totem, heavier ones proportionally less (`TradeEverythingBridge#totemValue`). Audit: `modpack/audits/dungeontotems.md`.
 - **Sibling-mod floors:** AIN/AIS/PMOB/ECP/TE (+ hybrid KT/DB/SFF) each have TWO versions in `gradle.properties`.
   `<mod>_version` is what DT compiles/dev-runs against and the auto-release cascade bumps it every
@@ -482,6 +529,9 @@ loads (Advancement Plaques needs Iceberg).
   or "UNKNOWN" warning is NOT a rejection, so don't re-upload. A rejection after the 300 min goes
   unnoticed. (Until Oct 2026 `release.yml` polled for
   30 min itself, which was ~30 of every release's ~34 minutes.)
+- **Modrinth mod upload failed?** `release.yml` goes red at its last step ("Check the Modrinth upload").
+  Recover with `gh workflow run reupload-modrinth.yml -f tag=v<version>`, `-f dry_run=true` first: it uploads
+  the release's jar to Modrinth only, pins its dependencies and publishes the Modrinth modpack.
 - Both publish scripts retry transient 5xx/transport failures via
   `scripts/modpack/lib/upload-retry.sh` (never 4xx — a bad payload stays bad).
 - Manual test: `gh workflow run release-modpack.yml --ref <branch> -f tag=v<ver>

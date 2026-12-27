@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.player;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.mixin.PlayerEnderChestAccessor;
 import games.brennan.dungeontrain.mixin.PlayerEnderChestContainerAccessor;
@@ -70,12 +70,12 @@ public final class EnderChestExpansion {
 
     /** Whether {@code player} should see the expanded chest: expanded, and in Free Play. */
     public static boolean showsExpanded(ServerPlayer player) {
-        return available() && RunIntegrity.isCheated(player) && hasExpandedCapacity(player);
+        return available() && EnderChestLockBridge.usesFreePlayChest(player) && hasExpandedCapacity(player);
     }
 
     /** Whether {@code player} should be offered the expand button: Free Play, not yet expanded. */
     public static boolean canExpand(ServerPlayer player) {
-        return available() && RunIntegrity.isCheated(player) && !hasExpandedCapacity(player);
+        return available() && EnderChestLockBridge.usesFreePlayChest(player) && !hasExpandedCapacity(player);
     }
 
     /** Whether the shrink button applies at all (it is enabled only while {@link #extraSlotsEmpty}). */
@@ -156,7 +156,7 @@ public final class EnderChestExpansion {
         if (active != null) {
             next.setActiveChest(active);
         }
-        ((PlayerEnderChestAccessor) player).dungeontrain$setEnderChestInventory(next);
+        ChestWrites.write(player, "resize", () -> ((PlayerEnderChestAccessor) player).dungeontrain$setEnderChestInventory(next));
     }
 
     /** Build a container of {@code size} slots — the one place the constructor's 27 is overridden. */

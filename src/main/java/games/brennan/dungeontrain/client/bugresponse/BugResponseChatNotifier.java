@@ -44,7 +44,7 @@ public final class BugResponseChatNotifier {
     /** The survey's comment field; DP's hook does not pass the comment, so it is read off the screen. */
     private static final String COMMENT_FIELD = "commentBox";
 
-    private record Pending(BugIssue issue, boolean multiplayer) {}
+    private record Pending(BugIssue issue, boolean multiplayer, boolean crawlHint) {}
 
     /** Pause between a long response's headline and its details ({@link BugResponseChat.Messages}). */
     static final int LATER_DELAY_TICKS = 80;
@@ -71,13 +71,16 @@ public final class BugResponseChatNotifier {
         if (option.equalsIgnoreCase(games.brennan.dungeontrain.client.hack.HackReportSubmit.HACK_OPTION)) return;
 
         Minecraft mc = Minecraft.getInstance();
-        BugIssue issue = BugIssueClassifier.classify(option, surveyComment(mc));
+        String comment = surveyComment(mc);
+        BugIssue issue = BugIssueClassifier.classify(option, comment);
+        boolean crawlHint = CrawlReportHint.applies(comment,
+                games.brennan.dungeontrain.config.ClientDisplayConfig.isTrainCrawlEnabled());
         // Same rule as the death screen: our own world (LAN host included) is singleplayer.
         boolean multiplayer = mc.getSingleplayerServer() == null;
         LOGGER.info("[DungeonTrain] Bug report from the survey: option={} issue={} multiplayer={}",
                 option, issue, multiplayer);
         VersionCompareState.ensureFetched();
-        pending = new Pending(issue, multiplayer);
+        pending = new Pending(issue, multiplayer, crawlHint);
         waitedTicks = 0;
         later = List.of(); // a newer report replaces what was still to come
     }
@@ -122,6 +125,7 @@ public final class BugResponseChatNotifier {
                 : List.of();
         BugResponseChat.Messages m = BugResponseChat.messages(r, tips, ClientLanguage.selected());
         for (Component line : m.now()) mc.player.displayClientMessage(line, false);
+        if (p.crawlHint()) mc.player.displayClientMessage(CrawlReportHint.line(), false);
         later = m.later();
         laterInTicks = LATER_DELAY_TICKS;
     }
@@ -154,6 +158,12 @@ public final class BugResponseChatNotifier {
                 case BugResponseChat.CHANGES -> mc.setScreen(new VersionCompareScreen(null));
                 // Re-checked at click time: a tip that no longer applies does nothing.
                 case BugResponseChat.TIP -> { if (args.size() > 1) runTip(args.get(1)); }
+                case CrawlReportHint.SETTING -> {
+                    if (args.size() > 1 && CrawlReportHint.TRAIN_CRAWL.equals(args.get(1))) {
+                        mc.setScreen(new games.brennan.dungeontrain.client.DungeonTrainClientOptionsScreen(null,
+                                games.brennan.dungeontrain.client.ClientOptionsTab.Row.TRAIN_CRAWL));
+                    }
+                }
                 default -> { }
             }
         });

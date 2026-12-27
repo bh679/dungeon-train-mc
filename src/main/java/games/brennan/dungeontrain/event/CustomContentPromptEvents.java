@@ -167,12 +167,10 @@ public final class CustomContentPromptEvents {
      * Settle everyone's Free Play state after this world's content choice changed — from the
      * prompt or from {@code /customcontent}.
      *
-     * <p>Turning the content off can end a session-only taint
-     * ({@link games.brennan.dungeontrain.cheat.EditorContentIntegrity#isSessionFreePlay}), and the
-     * badge is an infinite saved effect that nothing else takes off — so a player whose run just
-     * stopped being Free Play would otherwise wear it for the life of the save. A run tainted
-     * <em>permanently</em> is never handed back here: the permanent taint has no way out, by
-     * design, whatever its cause.</p>
+     * <p>Turning the content on makes the world Free Play for good; turning it off changes what loads
+     * and nothing else ({@link games.brennan.dungeontrain.cheat.EditorContentIntegrity#isWorldFreePlay}).
+     * The one way the badge comes off here is the dev answer, which waives Free Play before the world
+     * was ever marked.</p>
      *
      * <p>Per-world decision, so it runs for every online player, not just whoever answered.</p>
      */
@@ -181,9 +179,8 @@ public final class CustomContentPromptEvents {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             RunIntegrity.reconcileFreePlayEffect(p);
             // The Ender Chest slot is derived from isCheated, but the live chest only follows on a
-            // refresh — the same call CheatDetectionEvents makes when a run trips Free Play, run
-            // here so a run that just left a session-only taint gets its legit chest back rather
-            // than the creative one it was locked onto. No-op when the slot is unchanged.
+            // refresh — the same call CheatDetectionEvents makes when a run trips Free Play. No-op
+            // when the slot is unchanged.
             EnderChestLockBridge.engage(p);
         }
     }
@@ -199,7 +196,7 @@ public final class CustomContentPromptEvents {
     /**
      * The Free Play explanation for an active-content world: the shared notice
      * ({@link RunIntegrity#sendFreePlayNotice}) plus which packages are responsible and the
-     * command that turns them off. Same shape as the AIS notice in {@code CheatDetectionEvents}.
+     * command that turns them off (the world stays Free Play). Same shape as the AIS notice in {@code CheatDetectionEvents}.
      */
     private static void sendFreePlayNotice(ServerPlayer player) {
         RunIntegrity.applyFreePlayEffect(player);

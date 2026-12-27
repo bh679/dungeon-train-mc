@@ -226,7 +226,8 @@ public final class BuilderRelayDownload {
         }
         String own = player.getUUID().toString();
         String owner = ownerUuid == null || ownerUuid.isBlank() ? own : ownerUuid.trim();
-        boolean mine = owner.equals(own);
+        // Dashes aside: a listing names its owner the way the relay stores it, without them.
+        boolean mine = BuilderNoteEdits.sameOwner(owner, own);
         String relay = RelayTarget.of(live);
         // Only a download of the player's OWN build wants the secret (to remember the link, below),
         // and the relay serves it only with a proof — so only that one pays for proving.

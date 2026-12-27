@@ -1,0 +1,10 @@
+{
+  "id": "the_wind",
+  "title": "Le vent",
+  "author": "Un passager ébouriffé",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "J'ai entendu dire que ça souffle, au fin fond du train.\n\nUn vent si fort qu'il t'emporte carrément hors du train.\n\n\nÇa a l'air rafraîchissant, d'une drôle de façon.\n\nComme si le train t'avait fait chavirer."
+  ]
+}

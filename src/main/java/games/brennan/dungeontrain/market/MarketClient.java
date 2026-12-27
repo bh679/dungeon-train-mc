@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.net.relay.RelayConnection;
 import org.slf4j.Logger;
 
 import java.net.URI;
@@ -19,6 +20,8 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -32,6 +35,15 @@ import java.util.function.Supplier;
  * simply stay in escrow for the next retry.
  * A retry always takes a NEW counter and keeps its idempotency key: the relay answers a repeated key
  * before it looks at the counter.</p>
+ *
+ * <p>A call that dies on a dead connection is sent once more on a fresh one (see {@link #isDeadSocket}).
+ * The relay drops an idle keep-alive socket after a few seconds; the JDK keeps it far longer and never
+ * resends a POST on its own, so without this the first call after a short pause often failed at once
+ * ("header parser received no bytes") and the trader window said the market wasn't answering.</p>
+ *
+ * <p>Better still, the dead connection is not used at all: after {@link #IDLE_REFRESH_MS} with no call
+ * the shared client is replaced before the next send, so a pooled socket is only reused while the relay
+ * still holds it open. A short blip gets one more try after {@link #BLIP_RETRY_MS}.</p>
  */
 public final class MarketClient {
 
@@ -44,13 +56,39 @@ public final class MarketClient {
     /** Calls one player may have queued or running on either pool, so no one player can fill a shared queue. */
     static final int PER_PLAYER = 8;
 
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-        .version(HttpClient.Version.HTTP_1_1)
-        .connectTimeout(Duration.ofSeconds(8))
-        .build();
+    /** Under the relay's 5 s keep-alive (Apache {@code KeepAliveTimeout 5}), with room for latency. */
+    static final long IDLE_REFRESH_MS = RelayConnection.IDLE_REFRESH_MS;
+    /** Wait before the last try on a dead connection: long enough for a short network blip to pass. */
+    static final long BLIP_RETRY_MS = RelayConnection.BLIP_RETRY_MS;
 
-    /** A relay answer. {@code status} 0 = never reached the relay (retry later). */
+    private static HttpClient newClient() {
+        return HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .connectTimeout(Duration.ofSeconds(8))
+            .build();
+    }
+
+    /** One send: the answer, and what went wrong on the way if it never got one (else null). */
+    private record Attempt(Reply reply, Throwable error) {
+    }
+
+    /**
+     * A relay answer. {@code status} 0 = never reached the relay (retry later); {@link #UNASKED} = this game
+     * refused it without asking the relay.
+     */
     public record Reply(int status, JsonObject json) {
+        static final int UNASKED = -1;
+
+        /** A refusal made here, with nothing sent. */
+        static Reply unasked(String code) {
+            return new Reply(UNASKED, MarketClient.error(code));
+        }
+
+        /** False for a refusal made here ({@link #unasked}). */
+        boolean asked() {
+            return status != UNASKED;
+        }
+
         public boolean ok() {
             return status == 200 && json != null && !json.has("error");
         }
@@ -60,7 +98,12 @@ public final class MarketClient {
          * the request itself (400, 409, 413) settles it; anything else leaves it to be tried again.
          */
         public boolean retryable() {
-            return status != 200 && status != 400 && status != 409 && status != 413;
+            return asked() && status != 200 && status != 400 && status != 409 && status != 413;
+        }
+
+        /** The relay no longer accepts the sign-in proof this call carried; a fresh one would be. */
+        public boolean notProven() {
+            return status == 403 && "not_proven".equals(error());
         }
 
         public String error() {
@@ -78,10 +121,21 @@ public final class MarketClient {
     private final ExecutorService mutations;
     private final ExecutorService reads;
     private final PlayerCallCap perPlayer = new PlayerCallCap(PER_PLAYER);
+    /** Delays before each retry on a dead connection: the first at once, the last after a blip. */
+    private final long[] retryDelaysMs;
+    /** The shared client, replaced after {@link #IDLE_REFRESH_MS} idle. */
+    private final RelayConnection connection;
 
     public MarketClient(Supplier<String> baseUrl, MarketLedger ledger) {
+        this(baseUrl, ledger, () -> System.nanoTime() / 1_000_000L, new long[] {0, BLIP_RETRY_MS});
+    }
+
+    /** With the clock and retry delays given (tests jump the clock and pass no delays). */
+    MarketClient(Supplier<String> baseUrl, MarketLedger ledger, LongSupplier clockMs, long[] retryDelaysMs) {
         this.baseUrl = baseUrl;
         this.ledger = ledger;
+        this.retryDelaysMs = retryDelaysMs.clone();
+        this.connection = new RelayConnection("Market", MarketClient::newClient, clockMs, retryDelaysMs);
         this.mutations = bounded("DungeonTrain-market", 1, MUTATION_QUEUE);
         this.reads = bounded("DungeonTrain-market-read", READ_THREADS, READ_QUEUE);
     }
@@ -111,7 +165,7 @@ public final class MarketClient {
 
     /** A read (browse, listing, box, heartbeat, report): no counter, no ordering. */
     public CompletableFuture<Reply> read(String sub, JsonObject body) {
-        return submit(reads, () -> send(sub, body));
+        return submit(reads, () -> withRetries(sub, true, c -> send(c, sub, body)).reply());
     }
 
     /** {@link #read} on behalf of {@code player}: refused at once (unreachable) past {@link #PER_PLAYER} of theirs. */
@@ -127,17 +181,9 @@ public final class MarketClient {
     /** A mutation: ordered, counted, and closes the ledger if the relay says this world is a backup. */
     public CompletableFuture<Reply> mutate(String sub, JsonObject body) {
         return submit(mutations, () -> {
-            long counter = ledger.next();
-            // Only a ledger that is really closed refuses for good (and refunds). A counter that couldn't be
-            // written (a disk error, or the market stopping under a queued send) is "no answer": the escrow is
-            // kept and sent again later, never refunded while an earlier send may have reached the relay.
-            if (counter < 0) return ledger.isClosed() ? new Reply(200, error("world_closed")) : new Reply(0, null);
-            JsonObject b = body.deepCopy();
-            JsonObject world = new JsonObject();
-            world.addProperty("id", ledger.worldId());
-            world.addProperty("counter", counter);
-            b.add("world", world);
-            Reply r = send(sub, b);
+            // Retried only with an idempotency key: the relay answers a repeated key before it acts, so a
+            // first send that did land is not done twice. Each try takes a new counter, as every retry must.
+            Reply r = withRetries(sub, body.has("idem"), c -> sendCounted(c, sub, body)).reply();
             if (r.worldClosed()) {
                 LOGGER.warn("[DungeonTrain] Market: the relay says this world is an older copy; market closed here");
                 ledger.markClosed();
@@ -149,9 +195,81 @@ public final class MarketClient {
     public void shutdown() {
         mutations.shutdown();
         reads.shutdown();
+        connection.shutdown();
     }
 
-    private Reply send(String sub, JsonObject body) {
+    /**
+     * Send on the shared client; if the connection died under it and {@code mayRetry}, try again on a fresh
+     * client after each of {@link #retryDelaysMs}. Timeouts and relay answers are final.
+     */
+    private Attempt withRetries(String sub, boolean mayRetry, Function<HttpClient, Attempt> attempt) {
+        HttpClient shared = connection.acquire();
+        Attempt a;
+        try {
+            a = attempt.apply(shared);
+        } finally {
+            connection.release();
+        }
+        for (int i = 0; mayRetry && i < retryDelaysMs.length && isDeadSocket(a.error()); i++) {
+            if (retryDelaysMs[i] > 0 && !pause(retryDelaysMs[i])) return a;
+            LOGGER.debug("[DungeonTrain] Market {} dead connection, retrying on a fresh one ({})", sub, i + 1);
+            a = onFreshClient(attempt);
+        }
+        return a;
+    }
+
+    /** Sleep {@code ms}; false if interrupted (the market is stopping). */
+    private static boolean pause(long ms) {
+        try {
+            Thread.sleep(ms);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    /** {@code body} with this world's id and a fresh counter, sent on {@code client}. */
+    private Attempt sendCounted(HttpClient client, String sub, JsonObject body) {
+        long counter = ledger.next();
+        // Only a ledger that is really closed refuses for good (and refunds). A counter that couldn't be
+        // written (a disk error, or the market stopping under a queued send) is "no answer": the escrow is
+        // kept and sent again later, never refunded while an earlier send may have reached the relay.
+        if (counter < 0) {
+            return new Attempt(ledger.isClosed() ? Reply.unasked("world_closed") : new Reply(0, null), null);
+        }
+        JsonObject b = body.deepCopy();
+        JsonObject world = new JsonObject();
+        world.addProperty("id", ledger.worldId());
+        world.addProperty("counter", counter);
+        if (ledger.run() != null) {
+            world.addProperty("run", ledger.run());
+            world.addProperty("base", ledger.base());
+        }
+        b.add("world", world);
+        return send(client, sub, b);
+    }
+
+    /** Run {@code attempt} on a client of its own, so it cannot pick up another stale pooled socket. */
+    private Attempt onFreshClient(Function<HttpClient, Attempt> attempt) {
+        HttpClient fresh = connection.fresh();
+        try {
+            return attempt.apply(fresh);
+        } finally {
+            fresh.shutdown();
+        }
+    }
+
+    /**
+     * Whether {@code t} is a connection that died under the call (a pooled socket the relay had already
+     * closed, a reset): worth one more try straight away. Not a timeout: the relay may still be working on
+     * it, and a second 12 s wait would hold a market thread twice as long.
+     */
+    static boolean isDeadSocket(Throwable t) {
+        return RelayConnection.isDeadSocket(t);
+    }
+
+    private Attempt send(HttpClient client, String sub, JsonObject body) {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(baseUrl.get() + sub))
                 .timeout(TIMEOUT)
@@ -159,15 +277,37 @@ public final class MarketClient {
                 .header("Accept", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
-            HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
-            return new Reply(res.statusCode(), parse(res.body()));
+            HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+            Reply r = new Reply(res.statusCode(), parse(res.body()));
+            if (r.notProven()) forgetRefusedProof(body);
+            return new Attempt(r, null);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new Reply(0, null);
+            return new Attempt(new Reply(0, null), null);
         } catch (Exception e) {
             LOGGER.debug("[DungeonTrain] Market {} failed: {}", sub, e.toString());
-            return new Reply(0, null);
+            return new Attempt(new Reply(0, null), e);
         }
+    }
+
+    /**
+     * The relay refused the proof {@code body} carried (it forgot it: a restart, or its window ran out):
+     * drop it from the cache, so every market path, the trader window, escrow retries, deliveries and the
+     * heartbeat alike, proves again on its next try instead of resending a dead proof for minutes.
+     */
+    private void forgetRefusedProof(JsonObject body) {
+        UUID uuid = uuidOf(body.has("uuid") ? body.get("uuid").getAsString() : null);
+        String serverId = body.has("serverId") ? body.get("serverId").getAsString() : null;
+        if (uuid == null || serverId == null) return;
+        LOGGER.info("[DungeonTrain] Market: the relay no longer accepts this sign-in proof; proving again");
+        games.brennan.dungeontrain.builder.relay.RelayOwnerProof.forgetRefused(baseUrl.get(), uuid, serverId);
+    }
+
+    /** A uuid as the market bodies carry it (32 hex, no dashes), or null. */
+    static UUID uuidOf(String uuid32) {
+        if (uuid32 == null || !uuid32.matches("[0-9a-fA-F]{32}")) return null;
+        return new UUID(Long.parseUnsignedLong(uuid32.substring(0, 16), 16),
+            Long.parseUnsignedLong(uuid32.substring(16), 16));
     }
 
     static JsonObject parse(String body) {

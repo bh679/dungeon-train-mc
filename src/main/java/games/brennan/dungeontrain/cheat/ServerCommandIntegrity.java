@@ -20,7 +20,8 @@ import org.slf4j.Logger;
 
 /**
  * A cheat command run from the <b>server side</b> — the server console, RCON, or a command block —
- * puts the whole world into <b>Free Play</b> (see {@link RunIntegrity}), for good.
+ * puts every run alive on the world at that moment into <b>Free Play</b> (see {@link RunIntegrity} and
+ * {@link SharedWorldFairPlay}); runs that start later are level again.
  *
  * <p><b>Why.</b> The player path ({@code CheatDetectionEvents#onCommand}) only sees commands a player
  * typed. On a multiplayer server the admin has a second keyboard: {@code give}, {@code effect},
@@ -52,7 +53,10 @@ public final class ServerCommandIntegrity {
 
     /** True once a cheat command has been run on this world from the server side. */
     public static boolean isWorldFreePlay() {
-        return !label.isEmpty();
+        // Dedicated servers are the only place this class acts, and there a server-side cheat
+        // command costs the runs alive at the time, not the world for good (SharedWorldFairPlay).
+        // The saved label is still mirrored, so a world moved to singleplayer keeps its answer.
+        return !label.isEmpty() && !SharedWorldFairPlay.isActive();
     }
 
     /** The first such command, e.g. {@code "/give"}; empty when clean. */
@@ -95,6 +99,12 @@ public final class ServerCommandIntegrity {
      * good and tell everyone online. The command itself always runs.
      */
     public static void onServerSideCommand(MinecraftServer server, String rawCommand, String commandLabel) {
+        if (SharedWorldFairPlay.isActive()) {
+            if (!CommandAllowlist.taintsFromServer(rawCommand)) return;
+            SharedWorldFairPlay.onCheatCommand(server, Component.translatable(
+                "chat.dungeontrain.free_play.cause.server_command_run", commandLabel), null);
+            return;
+        }
         if (isWorldFreePlay()) return;
         if (!CommandAllowlist.taintsFromServer(rawCommand)) return;
         ServerLevel overworld = server.overworld();

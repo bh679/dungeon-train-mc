@@ -37,6 +37,13 @@ class WorldInfoReporterTest {
     private static JsonObject sample(long worldSeed, long trainSeed,
                                      List<WorldInfoReporter.ModEntry> mods, String language,
                                      boolean multiplayer, String contentMode) {
+        return sample(worldSeed, trainSeed, mods, language, multiplayer, contentMode, List.of(), false);
+    }
+
+    private static JsonObject sample(long worldSeed, long trainSeed,
+                                     List<WorldInfoReporter.ModEntry> mods, String language,
+                                     boolean multiplayer, String contentMode,
+                                     List<DataPackReport.PackEntry> packs, boolean freePlay) {
         return WorldInfoReporter.buildPayload(
                 "069a79f444e94726a5befca90e38aaf5", "Notch",
                 worldSeed, trainSeed,
@@ -49,7 +56,24 @@ class WorldInfoReporterTest {
                 mods,
                 language,
                 multiplayer,
-                contentMode);
+                contentMode,
+                packs,
+                freePlay);
+    }
+
+    @Test
+    @DisplayName("data packs carry id, source and what is known; unreadable packs leave the field out")
+    void dataPacks() {
+        JsonObject out = sample(1L, 2L, List.of(), "en_us", false, "adult", List.of(
+            new DataPackReport.PackEntry("file/a.zip", true,
+                new DataPackReport.Details("ab", List.of("function", "recipe"))),
+            new DataPackReport.PackEntry("tectonic", false, null)), true);
+        assertEquals("[{\"id\":\"file/a.zip\",\"added\":true,\"sha1\":\"ab\",\"kinds\":[\"function\",\"recipe\"]},"
+            + "{\"id\":\"tectonic\",\"added\":false}]", out.get("dataPacks").toString());
+        assertTrue(out.get("freePlay").getAsBoolean());
+
+        assertEquals(0, sample(1L, 2L, List.of()).getAsJsonArray("dataPacks").size());
+        assertFalse(sample(1L, 2L, List.of(), "en_us", false, "adult", null, false).has("dataPacks"));
     }
 
     @Test

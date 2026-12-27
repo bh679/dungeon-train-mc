@@ -22,12 +22,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * lives in memory only.
  *
  * <p>Allowed: {@code FrozenMobs} (editor mobs, never players), {@link ProtectionFlagWatch} (only
- * ever clears) and {@link ProtectionHolds} (sets the NeoForge check event's answer, not the flag).</p>
+ * ever clears), {@link ProtectionHolds} and {@code TributeRoomGuard} (both set the NeoForge check
+ * event's answer, not the flag; the guard only for a tribute room's decor, never a player).</p>
  */
 final class ProtectionFlagSourceScanTest {
 
     private static final Set<String> ALLOWED_FILES =
-        Set.of("FrozenMobs.java", "ProtectionFlagWatch.java", "ProtectionHolds.java");
+        Set.of("FrozenMobs.java", "ProtectionFlagWatch.java", "ProtectionHolds.java", "TributeRoomGuard.java");
 
     private static final Pattern SET_FLAG = Pattern.compile("\\.setInvulnerable\\(");
     private static final Pattern ABILITIES_ON = Pattern.compile("\\.invulnerable\\s*=\\s*(?!=)");

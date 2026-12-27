@@ -26,8 +26,11 @@ import java.util.regex.Pattern;
  * takes it (dp-relay {@code player-backups.js}).
  *
  * <pre>
- * { "v": 1, "uuid": "&lt;no-dash&gt;", "name", "trigger": "logout"|"server_stop", "world", "difficulty",
+ * { "v": 1, "uuid": "&lt;no-dash&gt;", "name", "trigger": "logout"|"server_stop"|..., "world", "difficulty",
  *   "freePlay", "dedicated", "modVersion", "liveSlot",
+ *   "takenAt": &lt;epoch ms, this computer's clock&gt;,
+ *   "progress"?: {@link PlayerProgressSnapshot},
+ *   "chests"?: {@link ChestsSnapshot},
  *   "items": { "schemaVersion": "1.0", "player": {uuid, name}, "inventory": [Stack], "armor": [Stack],
  *              "offhand": [Stack], "xpLevels": 27, "enderChests": { "&lt;ECP slot key&gt;": [Stack] } },
  *   "blob": "&lt;base64 gzip NBT: {playerdata, ecpStore?}&gt;" }
@@ -41,7 +44,8 @@ import java.util.regex.Pattern;
  *
  * <p>Limits mirror the relay's: a stack whose SNBT is over {@value #MAX_NBT} chars is left out of the
  * item view (it is still in the blob), and if the body would pass {@value #MAX_BODY_CHARS} the blob is
- * dropped first and then nothing is sent, so an upload is never refused whole for one huge item.</p>
+ * dropped first, then {@code progress}, and then nothing is sent, so an upload is never refused whole for one huge item.
+ * {@code chests} goes in last, into the room that is left.</p>
  */
 public final class PlayerBackupSnapshot {
 
@@ -67,12 +71,27 @@ public final class PlayerBackupSnapshot {
      * off-thread after the player object is gone.
      */
     public record Captured(UUID uuid, String name, Meta meta, JsonObject items, ListTag liveChest,
-                           CompoundTag playerdata) {}
+                           CompoundTag playerdata, Map<String, Map<String, Integer>> perks,
+                           long takenAt, ChestsSnapshot chests) {}
+
+    /** A capture for a player in no world: no inventory, XP or playerdata, only what the files hold. */
+    static Captured withoutWorld(UUID uuid, String name, Meta meta, Map<String, Map<String, Integer>> perks,
+                                 ChestsSnapshot chests) {
+        JsonObject items = new JsonObject();
+        items.addProperty("schemaVersion", "1.0");
+        JsonObject player = new JsonObject();
+        player.addProperty("uuid", noDashes(uuid));
+        if (name != null) player.addProperty("name", name);
+        items.add("player", player);
+        for (String group : new String[] {"inventory", "armor", "offhand"}) items.add(group, new JsonArray());
+        return new Captured(uuid, name, meta, items, null, null, perks, System.currentTimeMillis(), chests);
+    }
 
     /** Copy what the backup needs out of the live player. Server thread; no I/O. */
     public static Captured capture(UUID uuid, String name, Meta meta, HolderLookup.Provider registries,
                                    Inventory inv, int xpLevels, PlayerEnderChestContainer liveChest,
-                                   CompoundTag playerdata) {
+                                   CompoundTag playerdata, Map<String, Map<String, Integer>> perks,
+                                   ChestsSnapshot chests) {
         JsonObject items = new JsonObject();
         items.addProperty("schemaVersion", "1.0");
         JsonObject player = new JsonObject();
@@ -90,15 +109,19 @@ public final class PlayerBackupSnapshot {
         items.add("armor", armor);
         items.add("offhand", offhand);
         items.addProperty("xpLevels", Math.max(0, Math.min(MAX_XP, xpLevels)));
-        ListTag chest = liveChest != null ? liveChest.createTag(registries) : null;
-        return new Captured(uuid, name, meta, items, chest, playerdata);
+        ListTag live = liveChest != null ? liveChest.createTag(registries) : null;
+        return new Captured(uuid, name, meta, items, live, playerdata, perks,
+            System.currentTimeMillis(), chests);
     }
 
     /**
      * The upload body, or null when it cannot fit. {@code ecpStore} is ECP's file for the player, or
-     * null; the live chest replaces its own slot in it. Any thread.
+     * null; the live chest replaces its own slot in it. {@code advancements} is every profile's
+     * ({@code ProgressBackup.read}), or null when they couldn't be read; then no progress is sent at all,
+     * so half a copy is never taken for the whole. Any thread.
      */
-    public static String finish(Captured c, CompoundTag ecpStore) {
+    public static String finish(Captured c, CompoundTag ecpStore,
+                                Map<String, PlayerProgressSnapshot.Advancements> advancements) {
         Meta meta = c.meta();
         JsonObject items = c.items().deepCopy();
         Map<String, ListTag> slots = chestSlots(ecpStore);
@@ -123,11 +146,16 @@ public final class PlayerBackupSnapshot {
         if (meta.liveSlot() != null && SLOT_KEY.matcher(meta.liveSlot()).matches()) {
             body.addProperty("liveSlot", meta.liveSlot());
         }
+        body.addProperty("takenAt", c.takenAt());
         body.add("items", items);
-        return withBlob(body, blob(c.playerdata(), ecpStore));
+        JsonObject progress = advancements == null ? null
+            : new PlayerProgressSnapshot(advancements, c.perks()).toUpload();
+        if (progress != null) body.add("progress", progress);
+        String text = withBlob(body, blob(c.playerdata(), ecpStore));
+        return text == null ? null : c.chests().attach(body, text, MAX_BODY_CHARS);
     }
 
-    /** Attach {@code blob} if the body still fits; drop it if not; null when even the items don't fit. */
+    /** Attach {@code blob} if the body still fits; drop it, then the progress, if not; null when even the items don't fit. */
     static String withBlob(JsonObject body, byte[] blob) {
         if (blob != null && blob.length <= MAX_BLOB_BYTES) {
             body.addProperty("blob", Base64.getEncoder().encodeToString(blob));
@@ -139,6 +167,11 @@ public final class PlayerBackupSnapshot {
         }
         String s = body.toString();
         if (s.length() <= MAX_BODY_CHARS) return s;
+        if (body.remove("progress") != null) {
+            LOGGER.warn("[DungeonTrain] Player backup: {} chars with progress, sending the items without it", s.length());
+            s = body.toString();
+            if (s.length() <= MAX_BODY_CHARS) return s;
+        }
         LOGGER.warn("[DungeonTrain] Player backup: item view alone is {} chars, over the relay's limit; skipped",
             s.length());
         return null;
@@ -155,7 +188,7 @@ public final class PlayerBackupSnapshot {
     }
 
     /** A {@code SimpleContainer#createTag} list (each entry an item tag with a {@code Slot} byte). */
-    static JsonArray stacksFromSavedList(ListTag list) {
+    public static JsonArray stacksFromSavedList(ListTag list) {
         JsonArray out = new JsonArray();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i).copy();

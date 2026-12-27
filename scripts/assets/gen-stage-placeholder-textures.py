@@ -149,10 +149,10 @@ FAMILIES = {
 }
 
 
-def top_bottom_faces(name: str, family: str, label: str) -> None:
-    """``<name>_top`` (label + T in the top-right corner) and ``<name>_bottom`` (label + B)."""
+def top_bottom_faces(name: str, family: str, label: str, bottom: bool = True) -> None:
+    """``<name>_top`` (label + T in the top-right corner) and, unless ``bottom`` is False, ``<name>_bottom`` (label + B)."""
     make, fill, ink = FAMILIES[family]
-    for suffix, letter in (("top", "T"), ("bottom", "B")):
+    for suffix, letter in (("top", "T"), ("bottom", "B"))[: 2 if bottom else 1]:
         face = make(label)
         corner(face, letter, fill, ink)
         write(face, BLOCK_DIR / f"{name}_{suffix}.png")
@@ -299,7 +299,6 @@ def main() -> None:
     write(brown("P"), BLOCK_DIR / "stage_planks.png")
     write(bark("L"), BLOCK_DIR / "stage_log.png")
     write(brown("SL"), BLOCK_DIR / "stage_stripped_log.png")
-    write(log_top(), BLOCK_DIR / "stage_log_top.png")
     write(door(True), BLOCK_DIR / "stage_door_top.png")
     write(door(False), BLOCK_DIR / "stage_door_bottom.png")
     write(green("LV"), BLOCK_DIR / "stage_leaves.png")
@@ -334,7 +333,7 @@ def main() -> None:
     # Trapdoor (labelled TD so the T mark reads as "top") and the pressure-plate face.
     write(brown("TD"), BLOCK_DIR / "stage_trapdoor.png")
     top_bottom_faces("stage_trapdoor", "brown", "TD")
-    top_bottom_faces("stage_fitting", "grey", "0")
+    top_bottom_faces("stage_fitting", "grey", "0", bottom=False)  # a pressure plate shows only its top
 
     # Colour slots: one tile per material x role.
     for role, letter in (("primary", "P"), ("secondary", "S"), ("background", "B")):

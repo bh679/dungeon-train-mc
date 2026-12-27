@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chat.LiveChatTexts;
 import games.brennan.dungeontrain.compat.vista.TvItems;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.ChatLine;
@@ -16,9 +17,6 @@ import net.minecraft.client.resources.language.ClientLanguage;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.contents.PlainTextContents;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -46,7 +44,7 @@ import java.util.List;
 public final class LiveDeathAnnounce {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    public static final String VIEWER_DIED_KEY = "chat.dungeontrain.live.viewer_died";
+    public static final String VIEWER_DIED_KEY = LiveChatTexts.VIEWER_DIED_KEY;
     private static final String ENGLISH = "en_us";
 
     private static boolean sentThisLife;
@@ -76,10 +74,10 @@ public final class LiveDeathAnnounce {
         String name = mc.getUser().getName();
         String text = LiveChatRules.clean(inEnglish(mc, message), LiveChatRules.MAX_CONTENT);
         if (text.isBlank()) text = name + " died";
-        JsonObject json = toJson(mc, plain(message));
+        JsonObject json = toJson(mc, LiveChatTexts.plain(message));
         LOGGER.info("[DungeonTrain] live chat: telling the room {} died ({})", name, text);
         LiveFeedClient.chatDied(LiveChatBridge.base(false), mc.getUser().getProfileId(), name, text, json,
-                LiveChatBridge.room())
+                LiveChatBridge.room(), LiveLife.ranked())
             .thenAccept(r -> {
                 if (r.ok() || r.status() == 404 || r.status() == 409 || failureLogged) return;
                 failureLogged = true;
@@ -100,7 +98,7 @@ public final class LiveDeathAnnounce {
     }
 
     /** {@code message} rendered with the English language file, whatever this client reads in. Render thread. */
-    private static String inEnglish(Minecraft mc, Component message) {
+    static String inEnglish(Minecraft mc, Component message) {
         if (ENGLISH.equals(mc.options.languageCode)) return message.getString();
         try {
             if (english == null) english = ClientLanguage.loadFrom(mc.getResourceManager(), List.of(ENGLISH), false);
@@ -115,25 +113,6 @@ public final class LiveDeathAnnounce {
             LOGGER.debug("[DungeonTrain] live chat: no English death message ({})", e.toString());
             return message.getString();
         }
-    }
-
-    /** The message with every style (click, hover, colour) dropped: only its words and their keys travel. */
-    static MutableComponent plain(Component c) {
-        MutableComponent out;
-        if (c.getContents() instanceof TranslatableContents t) {
-            Object[] args = t.getArgs();
-            Object[] bare = new Object[args.length];
-            for (int i = 0; i < args.length; i++) {
-                bare[i] = args[i] instanceof Component arg ? plain(arg) : String.valueOf(args[i]);
-            }
-            out = Component.translatableWithFallback(t.getKey(), t.getFallback(), bare);
-        } else if (c.getContents() instanceof PlainTextContents p) {
-            out = Component.literal(p.text());
-        } else {
-            return Component.literal(c.getString()); // anything exotic (score, selector, nbt) travels as the words it shows
-        }
-        for (Component sibling : c.getSiblings()) out.append(plain(sibling));
-        return out;
     }
 
     @Nullable

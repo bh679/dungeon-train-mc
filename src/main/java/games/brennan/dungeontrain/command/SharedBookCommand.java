@@ -135,7 +135,8 @@ public final class SharedBookCommand {
 
     /** The caller's own catalogue, or empty when it hasn't arrived (or they have nothing in it). */
     private static List<SharedBookPool.PoolBook> ownShelf(ServerPlayer caller) {
-        return AuthorBookPool.booksFor(ownToken(caller), true);
+        return AuthorBookPool.booksFor(ownToken(caller), true,
+            WorldLanguage.hostFetchesKidSafeBooks(caller.getServer()));
     }
 
     /**

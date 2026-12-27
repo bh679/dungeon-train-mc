@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:piglin",
+    "minecraft:piglin_brute",
+    {
+      "id": "piglinproliferation:piglin_alchemist",
+      "required": false
+    },
+    {
+      "id": "piglinproliferation:piglin_traveler",
+      "required": false
+    }
+  ]
+}

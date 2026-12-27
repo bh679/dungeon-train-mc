@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.ContentMode;
+import games.brennan.dungeontrain.discord.WorldInfoReporter;
 import games.brennan.dungeontrain.event.ContentModeMirror;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -63,8 +64,9 @@ public record ContentModeSyncPacket(ContentMode mode, boolean livestream, boolea
     public static void handle(ContentModeSyncPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            ContentModeMirror.set(player, packet.mode(), packet.livestream(), packet.publicPosts(),
+            boolean changed = ContentModeMirror.set(player, packet.mode(), packet.livestream(), packet.publicPosts(),
                 packet.eventReminders());
+            WorldInfoReporter.onContentMode(player, changed);
         });
     }
 }

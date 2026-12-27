@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.client.credits;
 
 import games.brennan.dungeontrain.client.chat.RelayChatClient;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;

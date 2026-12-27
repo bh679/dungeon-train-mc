@@ -211,6 +211,12 @@ neoForge {
                 programArgument '--username'
                 programArgument clientUsername.toString()
             }
+            // Second-client seam: ./gradlew runClient -PclientDir=run-guest runs this client out of its own
+            // game directory, so two clients on one machine (a LAN host and its guest) do not share
+            // run/logs/latest.log, options or saves. Mute run-guest/options.txt before the first launch.
+            if (project.hasProperty('clientDir')) {
+                gameDirectory = file(project.property('clientDir').toString())
+            }
             // Perf-test mode: ./gradlew runClient -PperfTest [-PperfSeed=<long>]. The dev quick-world
             // is then created flat (dungeontrain:dungeon_train_flat) with a PINNED seed, and the quiet
             // game rules are applied on server start. See perf/PerfTestMode. Property rather than env
@@ -277,6 +283,17 @@ neoForge {
             if (levelDataWriteDelayMs) {
                 systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
             }
+            // Slow-disk seam: -PsableSyncDelayMs=250 makes every sync of a Sable storage file sleep that long
+            // first, to show the autosave no longer waits for its closes (ship/sable/SableFileCloser).
+            // -PsableAsyncPrune=false closes them on the server thread again, for the comparison. Dev builds only.
+            def sableSyncDelayMs = project.findProperty('sableSyncDelayMs')
+            if (sableSyncDelayMs) {
+                systemProperty 'dungeontrain.debug.sableSyncDelayMs', sableSyncDelayMs.toString()
+            }
+            def sableAsyncPrune = project.findProperty('sableAsyncPrune')
+            if (sableAsyncPrune) {
+                systemProperty 'dungeontrain.sable.asyncPrune', sableAsyncPrune.toString()
+            }
             // Muted-launch seam: CLI / agent-driven dev clients start at master volume 0 on every
             // launch (client/DevFirstLaunchDefaults). On automatically when an agent shell launched
             // Gradle (CLAUDECODE / AI_AGENT env) or a headless seam is in use; -PmuteSound forces it
@@ -303,6 +320,33 @@ neoForge {
             if (botMode) {
                 systemProperty 'dungeontrain.bot', botMode
             }
+
+            // -Ppermissions=save_list = act as if the relay allows this player those extras (comma list), without
+            // asking it; client/PlayerPermissions. Dev builds only.
+            // Dedicated-server mod check seams (client/modcheck/ClientModReporter), dev builds only:
+            // -PmodReport=false sends the server no mod list; -PmodReportExtra=xray claims extra mod ids.
+            if (project.hasProperty('modReport')) {
+                systemProperty 'dungeontrain.modReport', project.property('modReport').toString()
+            }
+            if (project.hasProperty('modReportExtra')) {
+                systemProperty 'dungeontrain.modReport.extra', project.property('modReportExtra').toString()
+            }
+            // Distant Horizons performance setting seams (client/dhperf/DhPerformanceController), dev builds
+            // only: -PdhPerfForceWeak counts this machine as weak; -PdhPerfForceFps=20 and
+            // -PdhPerfForceTickMs=60 stand in for the measured numbers; -PdhPerfWindowSeconds=8 shortens
+            // the 30 s window. Distant Horizons itself loads only from run/mods.
+            if (project.hasProperty('dhPerfForceWeak')) {
+                systemProperty 'dungeontrain.dhperf.forceWeak', 'true'
+            }
+            ['dhPerfForceFps': 'forceFps', 'dhPerfForceTickMs': 'forceTickMs', 'dhPerfWindowSeconds': 'windowSeconds'].each { flag, name ->
+                if (project.hasProperty(flag)) {
+                    systemProperty "dungeontrain.dhperf.${name}", project.property(flag).toString()
+                }
+            }
+            def permissions = project.findProperty('permissions')
+            if (permissions != null) {
+                systemProperty 'dungeontrain.permissions', permissions.toString()
+            }
             // Item-icon dump for the relay's item-values page: ./gradlew runClient -PtradeValueIcons
             // renders every item to run/trade-values-icons/<ns>/<path>.png at the title screen and
             // quits (client/TradeValueIconDump).
@@ -320,6 +364,11 @@ neoForge {
             // lazily on the spawn tick, as before editor/TemplatePrewarm.
             if (project.hasProperty('templatePrewarm')) {
                 systemProperty 'dungeontrain.templatePrewarm', project.property('templatePrewarm').toString()
+            }
+            // Contents-next-tick A/B seam: -PdeferContents=false fills every carriage group on the tick
+            // it is built, as before train/PendingContentsFill.
+            if (project.hasProperty('deferContents')) {
+                systemProperty 'dungeontrain.deferContents', project.property('deferContents').toString()
             }
             // Versions-page seam: ./gradlew runClient -PmockInstalledVersion=0.800.0 makes the page
             // (and its boot prompt) treat that as the installed version, so the behind state can be
@@ -428,6 +477,17 @@ neoForge {
             if (levelDataWriteDelayMs) {
                 systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
             }
+            // Slow-disk seam: -PsableSyncDelayMs=250 makes every sync of a Sable storage file sleep that long
+            // first, to show the autosave no longer waits for its closes (ship/sable/SableFileCloser).
+            // -PsableAsyncPrune=false closes them on the server thread again, for the comparison. Dev builds only.
+            def sableSyncDelayMs = project.findProperty('sableSyncDelayMs')
+            if (sableSyncDelayMs) {
+                systemProperty 'dungeontrain.debug.sableSyncDelayMs', sableSyncDelayMs.toString()
+            }
+            def sableAsyncPrune = project.findProperty('sableAsyncPrune')
+            if (sableAsyncPrune) {
+                systemProperty 'dungeontrain.sable.asyncPrune', sableAsyncPrune.toString()
+            }
             // Jitter-namespace DEBUG is on by default in dev (DtLogging: not FMLEnvironment.production);
             // -PjitterDebug=false logs like a player: jitter capped at INFO ([mspt] kept) and the dev
             // traingen trace (DevTraceDefaults) left off.
@@ -479,6 +539,11 @@ neoForge {
             // lazily on the spawn tick, as before editor/TemplatePrewarm.
             if (project.hasProperty('templatePrewarm')) {
                 systemProperty 'dungeontrain.templatePrewarm', project.property('templatePrewarm').toString()
+            }
+            // Contents-next-tick A/B seam: -PdeferContents=false fills every carriage group on the tick
+            // it is built, as before train/PendingContentsFill.
+            if (project.hasProperty('deferContents')) {
+                systemProperty 'dungeontrain.deferContents', project.property('deferContents').toString()
             }
             if (project.hasProperty('perfSeed')) {
                 systemProperty 'dungeontrain.perfSeed', project.property('perfSeed').toString()
@@ -555,11 +620,30 @@ configurations {
     // ourselves so the companion's math types (Pose3d, BoundingBox3d) are
     // visible to javac.
     sableJar
+    sodiumDevJar { canBeConsumed = false }
 }
 
 dependencies {
     sableJar "maven.modrinth:sable:${sable_version}"
 }
+
+// `-PsodiumExtra` loads Sodium from run/mods, as players do. Its published jar is a library wrapped
+// around the real mod jar, and both claim the mod id `sodium`: on the classpath the loader keeps the
+// wrapper, drops the mod as a duplicate, and stops with "sodium is not installed". From the mods folder
+// Sodium's own locator loads the inner mod. Only this one file is ever written or deleted, and a launch
+// without the flag removes it.
+tasks.register('syncSodiumDevJar') {
+    def sodiumJar = configurations.sodiumDevJar
+    def target = file('run/mods/dev-sodium-extra-flag.jar')
+    doLast {
+        java.nio.file.Files.deleteIfExists(target.toPath())
+        sodiumJar.files.each { jar ->
+            target.parentFile.mkdirs()
+            java.nio.file.Files.copy(jar.toPath(), target.toPath())
+        }
+    }
+}
+tasks.matching { it.name == 'runClient' }.configureEach { dependsOn 'syncSodiumDevJar' }
 
 tasks.register('extractSableCompanion', Copy) {
     def sableJar = configurations.sableJar
@@ -779,7 +863,8 @@ dependencies {
         localRuntime "maven.modrinth:cloth-config:${betterf3_cloth_config_version}"
     }
     if (project.hasProperty('sodiumExtra')) {
-        localRuntime "maven.modrinth:sodium:${sodium_dev_version}"
+        // Sodium itself goes in through run/mods, not the classpath: see syncSodiumDevJar.
+        sodiumDevJar "maven.modrinth:sodium:${sodium_dev_version}"
         localRuntime "maven.modrinth:sodium-extra:${sodiumextra_version}"
     }
 
@@ -811,11 +896,20 @@ dependencies {
     // Sable Pathfinder at load, so -PnoSablePathfinder is what exercises it in dev. Shared bh679 Ivy repo.
     implementation "bh679:sablemobpaths:${sablemobpaths_version}"
     jarJar(group: 'bh679', name: 'sablemobpaths', version: sablemobpaths_version)
+    // Sable Mount Fix — riding saddled mounts on the moving train (see gradle.properties). The module is
+    // named after its repo and jar; the mod id is sable_mount_fix. Shared bh679 Ivy repo.
+    implementation "bh679:sable-mount-fix:${sablemountfix_version}"
+    jarJar(group: 'bh679', name: 'sable-mount-fix', version: sablemountfix_version)
 
     // Dungeon Totems — cursed Totems of Undying (see gradle.properties). Bundled until its listings are
     // approved; DT compiles against its API only through compat/DungeonTotemsBridge. Shared bh679 Ivy repo.
     implementation "bh679:dungeontotems:${dungeontotems_version}"
     jarJar(group: 'bh679', name: 'dungeontotems', version: dungeontotems_version)
+
+    // Dungeon Perks: the perk system as its own mod (see gradle.properties). DT supplies its hosts
+    // (META-INF/services) and compiles against the mod's perk classes. Shared bh679 Ivy repo.
+    implementation "bh679:dungeonperks:${dungeonperks_version}"
+    jarJar(group: 'bh679', name: 'dungeonperks', version: dungeonperks_version)
 
     // Second-lap overworld mods (WWOO + Biomes O' Plenty) and their libraries — REQUIRED third-party
     // deps (see gradle.properties). Not bundled. DT names their biomes/features only by registry id,
@@ -927,6 +1021,13 @@ dependencies {
     // "Could not start Gradle Test Executor" instead of naming the cause. Test-scoped, so nothing
     // about the shipped jar or either run classpath changes.
     testImplementation 'org.joml:joml-primitives:1.10.0'
+
+    // Sable's companion math types (Pose3d, BoundingBox3d) for tests that drive Sable's own box
+    // maths, such as SubLevelPoseFitTest. `compileOnly` above keeps them off the test classpath for
+    // the same reason joml-primitives was. Test-scoped: nothing about the shipped jar changes.
+    testImplementation fileTree(dir: layout.buildDirectory.dir('extracted/sable-companion'),
+                                include: '*.jar',
+                                builtBy: ['extractSableCompanion'])
 }
 
 tasks.named('test', Test).configure {
@@ -972,6 +1073,10 @@ tasks.named('test', Test).configure {
         }
     }
 }
+
+apply from: 'gradle/test-shards.gradle'
+apply from: 'gradle/build-queue.gradle'
+apply from: 'gradle/python.gradle'
 
 // Resolve the current git branch at configuration time so it can be baked into
 // the jar via processResources. Falls back to the short SHA on detached HEAD.
@@ -1205,6 +1310,7 @@ tasks.register('generateModMetadata', ProcessResources) {
         keeptrim_version                 : keeptrim_version,
         keeptrim_min_version             : keeptrim_min_version,
         dungeontotems_min_version       : dungeontotems_min_version,
+        dungeonperks_min_version        : dungeonperks_min_version,
         pigmanvillagers_min_version      : pigmanvillagers_min_version,
         streamdetect_min_version         : streamdetect_min_version,
         dtmodverify_min_version          : dtmodverify_min_version,
@@ -1351,6 +1457,8 @@ neoForge.ideSyncTask tasks.named('generateModRoster')
 
 // The baked Free Play whitelist: modpack + siblings + dependencies generated, the rest curated.
 apply from: 'gradle/approved-mods.gradle'
+apply from: 'gradle/changelog-stats.gradle'
+apply from: 'gradle/protocol-version.gradle'
 
 // The CurseForge-only jar (dungeontrain-<v>-curseforge.jar): the main jar minus the jarJar'd Stream
 // Detect + DPI Bypass Detect. Registered here because the JarJar task class isn't visible to the
@@ -1437,8 +1545,58 @@ tasks.register('generateMobPhotoCollections', Exec) {
     commandLine 'python3', 'scripts/advancements/generate-mob-photo-collections.py'
 }
 
+// The translation counts (localization_credits/*.json count fields), translation_contributors.json and
+// the localization_provenance/ manifests are derived from the provenance sidecars. Every PR that added
+// a lang key used to rewrite the same numbers in ~21 files, so parallel PRs conflicted and re-ran CI.
+// Branches no longer edit them (scripts/localization/check-generated-untouched.py); this task writes
+// the jar's copies fresh from the sidecars, and version-bump.yml refreshes main's committed copy (the
+// relay reads it). It reads lang files, sidecars and the English narrative books across the whole
+// resources tree, so it runs every build (~1 s) rather than risk a stale up-to-date check;
+// processResources stays up to date when the output bytes are unchanged.
+def translationCountsDir = layout.buildDirectory.dir('generated/translationCounts')
+def translationCountsAssets = 'assets/dungeontrain'
+def translationCountsGenerated = [
+    "${translationCountsAssets}/translation_contributors.json".toString(),
+]
+tasks.register('generateTranslationCounts', Exec) {
+    group = 'build'
+    description = 'Generates the shipped translation counts, contributors file and provenance manifests.'
+    def out = translationCountsDir.get().asFile
+    def assetsOut = new File(out, translationCountsAssets)
+    outputs.dir(out)
+    outputs.upToDateWhen { false }
+    doFirst {
+        project.delete(out)
+        // The credit files' hand-edited fields (name, locale, human_reviewed) come from the source tree;
+        // stamp-provenance.py writes the counts into these copies.
+        project.copy {
+            from('src/main/resources/assets/dungeontrain/localization_credits') { include '*.json' }
+            into(new File(assetsOut, 'localization_credits'))
+        }
+    }
+    commandLine 'python3', 'scripts/localization/stamp-provenance.py', '--refresh',
+            '--credits-dir', new File(assetsOut, 'localization_credits').path,
+            '--contributors-file', new File(assetsOut, 'translation_contributors.json').path,
+            '--manifest-dir', new File(assetsOut, 'localization_provenance').path
+    standardOutput = new ByteArrayOutputStream() // one line per locale; failures still reach stderr
+}
+neoForge.ideSyncTask tasks.named('generateTranslationCounts')
+
 // The legacy world-gen bands adapt MIT-licensed code from Moderner Beta; its notice must ship in the jar.
 tasks.named('processResources', ProcessResources) {
     dependsOn 'generateMobPhotoCollections'
     from(rootProject.file('THIRD_PARTY_NOTICES.md')) { into 'META-INF' }
+    // The generated translation files replace the source tree's committed copies (main's, which lag
+    // a branch's sidecars by design).
+    def srcResources = file('src/main/resources').toPath()
+    eachFile { FileCopyDetails d ->
+        def p = d.relativePath.pathString
+        def generated = p in translationCountsGenerated \
+                || (p.startsWith("${translationCountsAssets}/localization_credits/") && p.endsWith('.json')) \
+                || p.startsWith("${translationCountsAssets}/localization_provenance/")
+        if (generated && d.file.toPath().startsWith(srcResources)) {
+            d.exclude()
+        }
+    }
+    from(tasks.named('generateTranslationCounts'))
 }

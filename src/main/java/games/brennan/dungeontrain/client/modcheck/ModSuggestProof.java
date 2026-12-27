@@ -5,7 +5,6 @@ import games.brennan.dungeontrain.cheat.ModSuggestClient;
 import games.brennan.dungeontrain.client.OwnerProofJoin;
 import games.brennan.dungeontrain.compat.DtModVerifyBridge;
 import games.brennan.dungeontrain.net.relay.RelayTarget;
-import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.neoforged.api.distmarker.Dist;
@@ -23,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
  *
  * <ol>
  *   <li>{@code POST /carriages/owner-proof {uuid}} — the relay hands back a {@code serverId}.</li>
- *   <li>{@link OwnerProofJoin#join} — tell Mojang this account is joining that serverId (the access
+ *   <li>{@link OwnerProofJoin#prove} — tell Mojang this account is joining that serverId (the access
  *       token goes to Mojang only, never to the relay).</li>
  *   <li>{@code POST /mods/suggest} — with the serverId when the join worked, without it otherwise, and
  *       the installed jar's fingerprint when dtmodverify has scanned it (an approval needs a hash).</li>
@@ -46,10 +45,7 @@ public final class ModSuggestProof {
             String name = user.getName();
             String base = RelayTarget.dev();
             CompletableFuture<String> proof = user.getType() == User.Type.MSA
-                ? SharedCarriageClient.ownerProofChallenge(uuid.toString(), base)
-                    .thenApplyAsync(serverId -> serverId != null && !serverId.isEmpty()
-                        && OwnerProofJoin.join(uuid, serverId) ? serverId : "")
-                    .exceptionally(t -> "")
+                ? OwnerProofJoin.prove(uuid, base)
                 : CompletableFuture.completedFuture("");
             return proof
                 .thenCompose(serverId -> ModSuggestClient.suggest(base, uuid.toString(), name, serverId, modId, kind, comment,

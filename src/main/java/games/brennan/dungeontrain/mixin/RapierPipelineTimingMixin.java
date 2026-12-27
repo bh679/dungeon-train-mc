@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.perf.CpuLoadSampler;
 import games.brennan.dungeontrain.perf.TickPhaseClock;
 import games.brennan.dungeontrain.ship.sable.PhysicsStepTimer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,15 +35,24 @@ public abstract class RapierPipelineTimingMixin {
     @Unique
     private TickPhaseClock.Phase dungeonTrain$outerPhase;
 
+    /** The stepping thread's own CPU clock at {@code HEAD}; -1 where the JVM cannot read it. */
+    @Unique
+    private long dungeonTrain$stepStartCpuNanos;
+
     @Inject(method = "physicsTick", at = @At("HEAD"))
     private void dungeonTrain$stepBegin(double dt, CallbackInfo ci) {
         dungeonTrain$outerPhase = TickPhaseClock.push(TickPhaseClock.Phase.PHYS);
+        dungeonTrain$stepStartCpuNanos = CpuLoadSampler.threadCpuNanos();
         dungeonTrain$stepStartNanos = System.nanoTime();
     }
 
     @Inject(method = "physicsTick", at = @At("RETURN"))
     private void dungeonTrain$stepEnd(double dt, CallbackInfo ci) {
-        PhysicsStepTimer.addStepNanos(System.nanoTime() - dungeonTrain$stepStartNanos);
+        long wall = System.nanoTime() - dungeonTrain$stepStartNanos;
+        PhysicsStepTimer.addStepNanos(wall);
+        long cpuStart = dungeonTrain$stepStartCpuNanos;
+        long cpuEnd = cpuStart < 0 ? -1 : CpuLoadSampler.threadCpuNanos();
+        PhysicsStepTimer.addStepCpuNanos(wall, cpuEnd < 0 ? 0 : cpuEnd - cpuStart);
         TickPhaseClock.pop(dungeonTrain$outerPhase);
         dungeonTrain$outerPhase = null;
     }

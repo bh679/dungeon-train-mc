@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.advancement;
 
+import games.brennan.dungeontrain.trainperks.PerksLaunch;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.requirement.AdvancementRequirementOverrides;
-import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.resources.ResourceLocation;
@@ -62,7 +62,7 @@ import java.util.UUID;
  * {@code burrito} override still wins either way.</p>
  *
  * <p><b>The apple chain waits for perks.</b> The hidden Cosmic Apple advancements
- * ({@link #PERKS_LAUNCH_PATHS}) count only once perks are live for everyone ({@link PerksGate#LAUNCHED});
+ * ({@link #PERKS_LAUNCH_PATHS}) count only once perks are live for everyone ({@link PerksLaunch#live});
  * a perks test world does not count as live.</p>
  */
 public final class CompletionistAdvancement {
@@ -77,7 +77,7 @@ public final class CompletionistAdvancement {
     public static final ResourceLocation DUNGEON_TRAIN_ROOT =
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dungeon_train/root");
 
-    /** Advancements that count only once perks are live for everyone ({@link PerksGate#LAUNCHED}): the apple chain. */
+    /** Advancements that count only once perks are live for everyone ({@link PerksLaunch#live}): the apple chain. */
     public static final Set<String> PERKS_LAUNCH_PATHS = Set.of(
         "dungeon_train/cosmic_apple", "dungeon_train/celestial_bite", "dungeon_train/violet_core");
 
@@ -90,8 +90,7 @@ public final class CompletionistAdvancement {
 
     /**
      * Does {@code holder} count towards the capstone? The one definition of the required set, shared
-     * with {@link StartAgainAdvancement}'s wipe, which clears exactly these (plus the capstone) and
-     * leaves everything else earned.
+     * with {@link StartAgainAdvancement}'s wipe, which clears these and the rest of the tabs they stand for.
      *
      * @param notRequired the relay's live {@code notRequired} set ({@link AdvancementRequirementOverrides#notRequired()})
      */
@@ -110,7 +109,7 @@ public final class CompletionistAdvancement {
      * passed in. Public for the client's "what you still need" halo ({@code client/CapstoneNeeds}).
      */
     public static boolean isRequiredId(ResourceLocation rl, Set<ResourceLocation> notRequired, boolean inDungeonTrainTab) {
-        return isRequiredId(rl, notRequired, inDungeonTrainTab, PerksGate.LAUNCHED);
+        return isRequiredId(rl, notRequired, inDungeonTrainTab, PerksLaunch.live());
     }
 
     /** {@link #isRequiredId(ResourceLocation, Set, boolean)} with the perks launch passed in, for tests. */

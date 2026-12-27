@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.client.nap;
 
 import games.brennan.dungeontrain.client.nap.NapSkyLives.Kind;
-import games.brennan.dungeontrain.perks.PerkTree;
-import games.brennan.dungeontrain.perks.PerkTreeLoader;
+import games.brennan.dungeonperks.perks.PerkTree;
+import games.brennan.dungeonperks.perks.PerkTreeLoader;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

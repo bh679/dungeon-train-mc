@@ -1,11 +1,15 @@
 package games.brennan.dungeontrain.client.menu;
 
+import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.discord.RunSummaryReporter;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -25,10 +29,11 @@ import net.neoforged.api.distmarker.OnlyIn;
  *       valuable first ({@link AbandonInventoryGrid}). Its button is the death.</li>
  * </ul>
  *
- * <p>Hovering <i>Step off and die</i> washes the screen red and sets the carried items alight
- * (vanilla's animated fire). Escape falls back to the pause menu. On a screen too narrow for two cards they stack, the
- * gold one first. What "continue" means is the caller's: {@code proceed} runs only once the
- * player has said yes.</p>
+ * <p><i>Step off and die</i> takes longer to arm the longer the run has lasted
+ * ({@link ConfirmCountdown#stepOffWaitMs}), and no time at all once the player turned the countdowns off
+ * ({@link ClientDisplayConfig#isConfirmCountdowns}). Hovering it washes the screen red and sets the carried items alight (vanilla's animated fire). Escape falls back to the
+ * pause menu. On a screen too narrow for two cards they stack, the gold one first. What "continue"
+ * means is the caller's: {@code proceed} runs only once the player has said yes.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public final class AbandonConfirmScreen extends Screen {
@@ -64,6 +69,10 @@ public final class AbandonConfirmScreen extends Screen {
 
     private final Screen lastScreen;
     private final Runnable proceed;
+    private final Runnable onBack;
+    /** Here, not on the button: a resize rebuilds the buttons and must not restart the wait. */
+    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis(),
+            ConfirmCountdown.stepOffWaitMs(ClientDisplayConfig.isConfirmCountdowns(), aliveSec()));
     private AbandonTextBox titleBox;
     private AbandonCard keep;
     private AbandonCard fatal;
@@ -76,9 +85,15 @@ public final class AbandonConfirmScreen extends Screen {
      * @param proceed    the abandon itself, run once the player has confirmed the death
      */
     public AbandonConfirmScreen(Screen lastScreen, Runnable proceed) {
+        this(lastScreen, proceed, () -> {});
+    }
+
+    /** {@link #AbandonConfirmScreen(Screen, Runnable)}, with {@code onBack} run if the player stays aboard. */
+    public AbandonConfirmScreen(Screen lastScreen, Runnable proceed, Runnable onBack) {
         super(Component.translatable("gui.dungeontrain.abandon_confirm.title"));
         this.lastScreen = lastScreen;
         this.proceed = proceed;
+        this.onBack = onBack;
     }
 
     @Override
@@ -93,7 +108,7 @@ public final class AbandonConfirmScreen extends Screen {
                 .text(new ItemStack(Items.RED_BED), SAVE_TITLE, GOLD)
                 .text(ItemStack.EMPTY, SAVE_BODY, LIGHT);
         if (grid != null) {
-            if (games.brennan.dungeontrain.perks.PerksGate.isOnClient()) {
+            if (games.brennan.dungeonperks.perks.PerksGate.isOnClient()) {
                 keep.text(new ItemStack(games.brennan.dungeontrain.registry.ModBlocks.DUNGEON_CHEST_ITEM.get()), DUNGEON_CHEST, GREY);
             } else {
                 keep.text(new ItemStack(Items.ENDER_CHEST), ENDER_CHEST, GREY);
@@ -138,11 +153,10 @@ public final class AbandonConfirmScreen extends Screen {
                 .bounds(keep.x() + AbandonCard.PAD, keep.buttonY(), w, AbandonCard.BUTTON_H).build());
 
         // The same red the Abandon button carries on the pause menu — the colour is the warning.
-        stepOff = this.addRenderableWidget(new ColorTintedButton(
+        stepOff = this.addRenderableWidget(new ConfirmCountdownButton(
                 fatal.x() + AbandonCard.PAD, fatal.buttonY(), w, AbandonCard.BUTTON_H,
                 Component.translatable("gui.dungeontrain.abandon_confirm.yes"),
-                1.0F, 0.30F, 0.30F,
-                b -> proceedNow()));
+                countdown, this::proceedNow));
     }
 
     /** The world behind the screen, washed red while the player hovers "Step off and die". */
@@ -177,6 +191,19 @@ public final class AbandonConfirmScreen extends Screen {
     @Override
     public void onClose() {
         Minecraft.getInstance().setScreen(lastScreen);
+        onBack.run();
+    }
+
+    /**
+     * Seconds the player has been alive this run, or -1 when unknown. Read from the integrated server, the
+     * only place a run can be abandoned from; the client has no live copy of the stat.
+     */
+    private static long aliveSec() {
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return -1L;
+        ServerPlayer player = server.getPlayerList().getPlayer(mc.player.getUUID());
+        return player == null ? -1L : RunSummaryReporter.lifeSec(player);
     }
 
     private void proceedNow() {

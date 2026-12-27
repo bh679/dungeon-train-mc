@@ -2,8 +2,11 @@ package games.brennan.dungeontrain.block.tribute;
 
 import com.mojang.serialization.MapCodec;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock;
 import games.brennan.dungeontrain.tribute.TributeChestAccess;
+import games.brennan.dungeontrain.tribute.TributeChestContents;
 import games.brennan.dungeontrain.tribute.TributeChestMenu;
+import games.brennan.dungeontrain.tribute.TributeChests;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Optional;
 
 /**
- * The Tribute Chest: stands in its owner's tribute room ({@code tribute.TributeChestPlacement}) and opens
+ * The Tribute Chest: stands in its owner's tribute room ({@code tribute.TributeRoomChests}) and opens
  * their own chest, stored outside the world ({@code tribute.TributeChestStore}), so what is put in it
  * carries from one life to the next. It holds nothing itself and has no block entity: on someone else's
  * train it is only a chest they can't open. Can't be broken.
@@ -40,6 +43,7 @@ public class TributeChestBlock extends HorizontalDirectionalBlock {
     /** The chest screen's title key; the client matches it to add the help button ({@code client.TributeChestHelpEvents}). */
     public static final String TITLE = "container.dungeontrain.tribute_chest";
     static final String NOT_YOURS = "chat.dungeontrain.tribute_chest.not_yours";
+    static final String RUN_ONLY = "chat.dungeontrain.tribute_chest.run_only";
     static final String DEPOSIT_ONLY = "chat.dungeontrain.tribute_chest.deposit_only";
     static final String LOOK_ONLY = "chat.dungeontrain.tribute_chest.look_only";
 
@@ -79,9 +83,17 @@ public class TributeChestBlock extends HorizontalDirectionalBlock {
         }
         String key = TributeRoomKeys.keyFor(server, sp);
         TributeChestMenu.Mode m = mode.get();
-        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> TributeChestMenu.open(id, sp, key, m, pos),
+        TributeChestContents contents = TributeChests.tryLoad(sp.getUUID(), key, sp.registryAccess());
+        if (contents == null) {
+            // Its file can't be read right now. Opened empty, the next change would store the emptiness.
+            sp.displayClientMessage(Component.translatable(DungeonChestBlock.UNREADABLE).withStyle(ChatFormatting.GRAY), true);
+            return InteractionResult.CONSUME;
+        }
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> TributeChestMenu.open(id, sp, key, m, pos, contents),
             Component.translatable(TITLE)));
-        if (m == TributeChestMenu.Mode.DEPOSIT) {
+        if (m == TributeChestMenu.Mode.RUN) {
+            sp.displayClientMessage(Component.translatable(RUN_ONLY).withStyle(ChatFormatting.GRAY), true);
+        } else if (m == TributeChestMenu.Mode.DEPOSIT) {
             sp.displayClientMessage(Component.translatable(DEPOSIT_ONLY).withStyle(ChatFormatting.GRAY), true);
         } else if (m == TributeChestMenu.Mode.LOOK) {
             sp.displayClientMessage(Component.translatable(LOOK_ONLY).withStyle(ChatFormatting.GRAY), true);

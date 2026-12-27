@@ -105,6 +105,19 @@ public final class PortalSealPlane {
             if (!sealed) return false;
             return maxY <= floorY || minY >= roofY;
         }
+
+        /**
+         * Whether this is the cut of a camera <b>under the bedrock row</b>: the whole world is over its
+         * head and none of it may show.
+         *
+         * <p>For a renderer that can only be switched off whole, like Distant Horizons. Not
+         * {@link #sealed}, which is also true on the train, where the world must be drawn: every cut made
+         * from the world or from an attic has a floor, and only the one made from below has a roof
+         * alone.</p>
+         */
+        public boolean hidesWorldAbove() {
+            return sealed && floorY == Integer.MIN_VALUE && roofY != Integer.MAX_VALUE;
+        }
     }
 
     /**

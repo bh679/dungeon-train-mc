@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Watches menu clicks for an attempt to put a Cosmic Apple in an Ender Chest slot and has
  * {@link CosmicAppleEnderChestRefusal} say why it didn't go in. The refusal is mostly
- * {@link EnderChestSlotCosmicAppleMixin}; the one path that skips it, an apple clicked onto a bundle
+ * Dungeon Perks' {@code EnderChestSlotCosmicAppleMixin}; the one path that skips it, an apple clicked onto a bundle
  * already in the Ender Chest, is cancelled here (on the server, which re-syncs the client's slots).
  */
 @Mixin(AbstractContainerMenu.class)

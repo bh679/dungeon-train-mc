@@ -1,13 +1,19 @@
 package games.brennan.dungeontrain.compat.jei;
 
+import games.brennan.dungeontrain.trainperks.PerksLaunch;
+import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.dungeonchest.TributeStashScreen;
 import games.brennan.dungeontrain.compat.DisabledModContent;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.registration.IExtraIngredientRegistration;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +39,9 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
     @Override
     public void registerExtraIngredients(IExtraIngredientRegistration registration) {
         // Either creative setting on already lets the hidden tabs' contents reach JEI; adding them again would list them twice.
-        if (ClientDisplayConfig.isCreativeModBlockTabs() || ClientDisplayConfig.isCreativeModBlocksInSearch()) {
+        // The extras are BetterNether's (the Cincinnasite Forge); its own tabs setting brings them back the same way.
+        if (ClientDisplayConfig.isCreativeModBlockTabs() || ClientDisplayConfig.isCreativeModBlocksInSearch()
+            || ClientDisplayConfig.isBetterNetherTabs()) {
             return;
         }
         List<ItemStack> extras = new ArrayList<>();
@@ -45,21 +53,33 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
         registration.addExtraItemStacks(extras);
     }
 
+    /** The stash screen draws well past the chest window JEI knows about. */
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registration.addGuiContainerHandler(TributeStashScreen.class, new IGuiContainerHandler<>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(TributeStashScreen screen) {
+                return screen.extraAreas();
+            }
+        });
+    }
+
     /**
-     * Applies DT's JEI on/off setting, then keeps perk items out of JEI until perks launch (PerksGate), as they
-     * stay out of the creative tab.
+     * Applies DT's JEI on/off setting, removes the editor-only blocks ({@link EditorBlocksInJei}), then keeps
+     * perk items out of JEI until perks launch (PerksGate), as they stay out of the creative tab.
      */
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         // JEI starts with its overlays on; DT's setting (off by default) decides. See JeiGate.
         JeiGate.applySetting();
-        if (games.brennan.dungeontrain.perks.PerksGate.LAUNCHED) return;
+        // Editor-only blocks stay in the creative tabs, never in JEI.
+        runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, EditorBlocksInJei.stacks());
+        if (PerksLaunch.live()) return;
         List<ItemStack> perkItems = List.of(
-            new ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()),
-            new ItemStack(games.brennan.dungeontrain.registry.ModItems.CELESTIAL_BITE.get()),
-            new ItemStack(games.brennan.dungeontrain.registry.ModItems.VIOLET_CORE.get()),
+            new ItemStack(PerkItems.COSMIC_APPLE.get()),
+            new ItemStack(PerkItems.CELESTIAL_BITE.get()),
+            new ItemStack(PerkItems.VIOLET_CORE.get()),
             new ItemStack(games.brennan.dungeontrain.registry.ModItems.TRIBUTE_CASSETTE.get()),
-            new ItemStack(games.brennan.dungeontrain.registry.ModItems.TRIBUTE_KEY.get()),
             new ItemStack(games.brennan.dungeontrain.registry.ModBlocks.TRIBUTE_CHEST_ITEM.get()));
         runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, perkItems);
     }

@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.spawn.LatePhantomRate;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriageSpace;
+import games.brennan.dungeontrain.wind.TrainExposure;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.worldgen.BandSky;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
@@ -14,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -43,6 +45,12 @@ import org.slf4j.Logger;
  * player under the End/void sky box or the Nether sky box ({@link BandSky}, the same intensities the client
  * sky renders) gets none. <b>Never in a dimensional carriage</b>: the player and the spawn point are both
  * tested against the twin space and every portal structure.</p>
+ *
+ * <p><b>Never on a player inside a carriage.</b> A carriage is a Sable sub-level, so the world's sky check
+ * can't see its roof; {@link TrainExposure#classifyCover} can. Out on a roof, a flatbed or a coupling pad they
+ * still come.</p>
+ *
+ * <p>{@link PhantomSkiesEffectEvents} shows the "Phantom Skies" marker by the same rule ({@link #canSpawnOn}).</p>
  *
  * <p>Built with {@link MobSpawnType#EVENT} and {@code finalizeSpawn} called here, as
  * {@link NetherMobSpawner} does, so the {@code FinalizeSpawnEvent} guards never see these mobs; hence the
@@ -111,12 +119,23 @@ public final class LatePhantomSpawner {
         }
     }
 
+    /** Whether late phantoms can spawn on {@code player} where they are now, the chance aside. */
+    static boolean canSpawnOn(ServerLevel level, ServerPlayer player) {
+        if (!level.dimension().equals(Level.OVERWORLD)) return false;
+        WorldGenCycle cycle = WorldGenCycle.fromConfig();
+        // Distance first: it rules out nearly everyone, for the price of a comparison.
+        if (LatePhantomRate.steps(player.getX(), secondCycleStartX(cycle)) < 0L) return false;
+        DungeonTrainWorldData data = DungeonTrainWorldData.get(level);
+        return data.startsWithTrain() && refusal(level, player, cycle, data.dims()) == null;
+    }
+
     /**
-     * Vanilla's player tests minus insomnia, plus the sky box and the dimensional carriages: {@code null} when
+     * Vanilla's player tests minus insomnia, plus Peaceful, carriage roofs, the sky box and the dimensional carriages: {@code null} when
      * the player qualifies, else the rule that refused them (for the debug log).
      */
     private static String refusal(ServerLevel level, ServerPlayer player, WorldGenCycle cycle, CarriageDims dims) {
         if (player.isSpectator() || player.isCreative() || !player.isAlive()) return "game mode";
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return "peaceful";
         BlockPos pos = player.blockPosition();
         if (pos.getY() < level.getSeaLevel()) return "below sea level";
         if (!level.canSeeSky(pos)) return "no sky";
@@ -127,6 +146,10 @@ public final class LatePhantomSpawner {
         if (PortalTwinSpace.isInside(level, x, player.getY())) return "twin space";
         if (PortalCarriageEvents.isInsidePortalStructure(dims, player.getX(), player.getY(), player.getZ())) {
             return "portal structure";
+        }
+        if (TrainExposure.classifyCover(TrainExposure.subLevelUnder(level, player), player)
+                == TrainExposure.Result.UNDER_COVER) {
+            return "inside a carriage";
         }
         return null;
     }

@@ -188,6 +188,18 @@ public final class WorldSettingsIntegrity {
             || typeIs.test(BuilderWorldLayout.BUILDER_DIMENSION_TYPE);
     }
 
+    /**
+     * Put the world in Free Play for an easier setting that lives outside vanilla, e.g. a minimap's
+     * entity radar ({@link JourneyMapRadarIntegrity}). Does nothing if the world already has a label:
+     * it is Free Play already, and the first label is the one kept.
+     */
+    public static void markEasierModSetting(MinecraftServer server, String setting) {
+        if (isWorldFreePlay()) return;
+        ServerLevel overworld = server.overworld();
+        if (overworld == null) return;
+        markWorld(server, overworld, setting);
+    }
+
     private static void markWorld(MinecraftServer server, ServerLevel overworld, String setting) {
         boolean wasVisible = RunIntegrity.isVisiblySessionFreePlay();
         DungeonTrainWorldData.get(overworld).markWorldSettingFreePlay(setting);

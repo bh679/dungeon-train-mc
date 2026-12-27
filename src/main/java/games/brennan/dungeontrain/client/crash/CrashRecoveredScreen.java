@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.crash;
 
+import games.brennan.dungeontrain.client.NextRunNap;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -11,7 +12,8 @@ import java.util.List;
 
 /**
  * "Your last run crashed", after the run was saved as a nap ({@link CrashNapRecovery}): it says the
- * inventory and the place on the train were kept, and that Reboard carries on. One button, which only
+ * inventory and the place on the train were kept, and that Reboard carries on, or, when the next run is
+ * of another kind and would not wake this nap, what that run has to be. One button, which only
  * closes the card; the player comes back in through the title screen's usual Reboard.
  *
  * <p>Same flat card as {@link CrashRecoveryScreen}. Client-only.</p>
@@ -19,6 +21,8 @@ import java.util.List;
 public final class CrashRecoveredScreen extends Screen {
 
     static final String KEY_BODY = "gui.dungeontrain.crash_recovery.recovered.body";
+    /** {@code %1$s} = the kind of run the nap waits for ({@link NextRunNap#waitsFor}). */
+    static final String KEY_BODY_WAITS = "gui.dungeontrain.crash_recovery.recovered.body_waits";
     static final String KEY_OK = "gui.dungeontrain.crash_recovery.recovered.ok";
 
     private static final int CARD_W = 300;
@@ -39,6 +43,7 @@ public final class CrashRecoveredScreen extends Screen {
 
     private final Screen previousScreen;
     private final String worldName;
+    private final String napSlot;
 
     private int panelX;
     private int panelY;
@@ -50,16 +55,17 @@ public final class CrashRecoveredScreen extends Screen {
     private int bodyY;
     private List<FormattedCharSequence> bodyLines = List.of();
 
-    public CrashRecoveredScreen(Screen previousScreen, String worldName) {
+    public CrashRecoveredScreen(Screen previousScreen, String worldName, String napSlot) {
         super(Component.translatable(CrashRecoveryScreen.KEY_TITLE)); // narration title
         this.previousScreen = previousScreen;
         this.worldName = worldName;
+        this.napSlot = napSlot;
     }
 
     @Override
     protected void init() {
         int innerWidth = CARD_W - 2 * PAD;
-        bodyLines = font.split(Component.translatable(KEY_BODY), innerWidth);
+        bodyLines = font.split(body(), innerWidth);
         int textH = font.lineHeight + GAP_TITLE + font.lineHeight + GAP_PARAGRAPH + bodyLines.size() * LINE_STEP;
         panelW = CARD_W;
         panelH = Math.min(PAD + textH + GAP_BUTTONS + BUTTON_H + PAD, height - 2 * MARGIN);
@@ -73,6 +79,12 @@ public final class CrashRecoveredScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable(KEY_OK), b -> onClose())
                 .bounds(panelX + PAD, buttonsTop, innerWidth, BUTTON_H)
                 .build());
+    }
+
+    private Component body() {
+        return NextRunNap.waitsFor(napSlot)
+            .<Component>map(kind -> Component.translatable(KEY_BODY_WAITS, kind))
+            .orElseGet(() -> Component.translatable(KEY_BODY));
     }
 
     @Override

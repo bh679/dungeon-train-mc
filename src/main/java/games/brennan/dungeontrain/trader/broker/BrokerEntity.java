@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.UseItemGoal;
 import net.minecraft.world.entity.monster.Evoker;
 import net.minecraft.world.entity.monster.Illusioner;
 import net.minecraft.world.entity.monster.Pillager;
@@ -29,6 +30,8 @@ import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,8 +42,8 @@ import java.util.UUID;
  * coat, browse seed) with access to the same shared trade pool, of which they show {@link BrokerBrowse#LIMIT}.
  *
  * <p>Built on the wandering trader so they keep its model, sounds and crossed-arms pose. Like one, they
- * can be hurt and killed, and run from zombies and illagers and when hurt; otherwise they stay put (no
- * wandering, no despawn, no invisibility potion). They sell nothing of their own, cannot be leashed, and
+ * can be hurt and killed, run from zombies and illagers and when hurt, and drink an invisibility potion at
+ * night and milk at dawn; otherwise they stay put (no wandering, no despawn). They sell nothing of their own, cannot be leashed, and
  * hold nothing anyone can lose: listings, offers and escrow live in the shared pool, keyed by player.</p>
  *
  * <p>They wear an Edible Backpack on their back and swing it to the front while someone is trading
@@ -125,6 +128,11 @@ public class BrokerEntity extends WanderingTrader {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        // A wandering trader's own night cover: invisibility at night, milk at dawn.
+        goalSelector.addGoal(0, new UseItemGoal<>(this, PotionContents.createItemStack(Items.POTION, Potions.INVISIBILITY),
+            SoundEvents.WANDERING_TRADER_DISAPPEARED, trader -> level().isNight() && !trader.isInvisible()));
+        goalSelector.addGoal(0, new UseItemGoal<>(this, new ItemStack(Items.MILK_BUCKET),
+            SoundEvents.WANDERING_TRADER_REAPPEARED, trader -> level().isDay() && trader.isInvisible()));
         // Runs from the same threats as a wandering trader, and panics when hurt. Otherwise he stays put.
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Zombie.class, 8.0f, 0.5, 0.5));
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Evoker.class, 12.0f, 0.5, 0.5));
@@ -261,7 +269,7 @@ public class BrokerEntity extends WanderingTrader {
         if (excitedLeft > 0 && --excitedLeft == 0) entityData.set(DATA_EXCITED, false);
         if (talkTicks > 0 && --talkTicks == 0) syncPack();
         if ((tickCount + getId()) % CARRIAGE_CHECK_TICKS == 0) checkCarriage();
-        if (heldFor == null && (tickCount + getId()) % IDLE_ITEM_TICKS == 0) cycleIdleItem();
+        if (heldFor == null && !isUsingItem() && (tickCount + getId()) % IDLE_ITEM_TICKS == 0) cycleIdleItem();
     }
 
     // ---- their carriage ----
@@ -338,6 +346,8 @@ public class BrokerEntity extends WanderingTrader {
             return;
         }
         heldFor = player;
+        // Mid-drink the potion stays in hand (changing it cancels the drink); the next cue puts this up.
+        if (isUsingItem()) return;
         if (!ItemStack.isSameItemSameComponents(getMainHandItem(), stack) || getMainHandItem().getCount() != stack.getCount()) {
             setItemSlot(EquipmentSlot.MAINHAND, stack.copy());
         }
@@ -347,7 +357,7 @@ public class BrokerEntity extends WanderingTrader {
     public void release() {
         if (heldFor == null) return;
         heldFor = null;
-        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        if (!isUsingItem()) setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     }
 
     /** Server: whose waiting item they hold up, or null. */

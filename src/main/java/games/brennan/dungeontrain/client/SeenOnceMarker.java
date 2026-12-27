@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.LongSupplier;
 
 /**
  * Whether this player has ever watched something to its end; until they have, it can't be skipped.
@@ -18,22 +19,46 @@ import java.nio.file.Path;
  *
  * <p>Never throws: a failed write is logged and the flag stays set in memory for the session.</p>
  */
-public final class SeenOnceMarker {
+public final class SeenOnceMarker implements games.brennan.dungeonperks.client.perks.host.SeenOnce {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     static final String DEATH_CUTSCENE_FILE = "death-cutscene-seen.json";
     static final String DEATH_PERKS_STORY_FILE = "death-perks-story-seen.json";
     static final String PERKS_WORLD_FILE = "perks-world-seen.json";
+    static final String FIRST_PERK_ACTIVATION_FILE = "first-perk-activation.json";
+    static final String FIRST_APPLE_EATEN_FILE = "first-apple-eaten.json";
+    static final String TRIBUTE_CHEST_HELP_FILE = "tribute-chest-help-read.json";
+    static final String DUNGEON_CHEST_HELP_FILE = "dungeon-chest-help-read.json";
+    static final String DUNGEON_CHEST_STACK_FILE = "dungeon-chest-stack-of-emeralds.json";
+    static final String PERKS_LAUNCH_CARD_FILE = "perks-launch-card-seen.json";
 
     private static SeenOnceMarker deathCutscene;
     private static SeenOnceMarker deathPerksStory;
     private static SeenOnceMarker perksWorld;
+    private static SeenOnceMarker firstPerkActivation;
+    private static SeenOnceMarker firstAppleEaten;
+    private static SeenOnceMarker tributeChestHelp;
+    private static SeenOnceMarker dungeonChestHelp;
+    private static SeenOnceMarker dungeonChestStack;
+    private static SeenOnceMarker perksLaunchCard;
+
+    /** How long "never seen" is believed before the file is looked for again: hover text asks every frame. */
+    static final long RECHECK_NANOS = 1_000_000_000L;
 
     private final Path file;
+    private final LongSupplier nanoClock;
     private boolean seenThisSession;
+    /** Whether the file was missing when last looked for, and when that was. */
+    private boolean missing;
+    private long missingAt;
 
     SeenOnceMarker(Path file) {
+        this(file, System::nanoTime);
+    }
+
+    SeenOnceMarker(Path file, LongSupplier nanoClock) {
         this.file = file;
+        this.nanoClock = nanoClock;
     }
 
     /** The death cinematic's marker in {@code <gameDir>/dungeontrain/}. */
@@ -57,11 +82,67 @@ public final class SeenOnceMarker {
         return perksWorld;
     }
 
+    /**
+     * Whether this player has ever put a point into a perk: until then a cosmic apple's menu stays
+     * open until they do ({@code client.perks.PerksScreen#lockedOpen}).
+     */
+    public static SeenOnceMarker firstPerkActivation() {
+        if (firstPerkActivation == null) {
+            firstPerkActivation = new SeenOnceMarker(PlayerDataPaths.root().resolve(FIRST_PERK_ACTIVATION_FILE));
+        }
+        return firstPerkActivation;
+    }
+
+    /** Whether this player has ever eaten a cosmic apple: until then its hover text explains it ({@link FirstAppleTooltip}). */
+    public static SeenOnceMarker firstAppleEaten() {
+        if (firstAppleEaten == null) {
+            firstAppleEaten = new SeenOnceMarker(PlayerDataPaths.root().resolve(FIRST_APPLE_EATEN_FILE));
+        }
+        return firstAppleEaten;
+    }
+
+    /** Whether this player has ever read the Tribute Chest's "?" tip: it is green until they have. */
+    public static SeenOnceMarker tributeChestHelp() {
+        if (tributeChestHelp == null) {
+            tributeChestHelp = new SeenOnceMarker(PlayerDataPaths.root().resolve(TRIBUTE_CHEST_HELP_FILE));
+        }
+        return tributeChestHelp;
+    }
+
+    /** Whether this player has ever read the Dungeon Chest's "?" tip: it is green until they have. */
+    public static SeenOnceMarker dungeonChestHelp() {
+        if (dungeonChestHelp == null) {
+            dungeonChestHelp = new SeenOnceMarker(PlayerDataPaths.root().resolve(DUNGEON_CHEST_HELP_FILE));
+        }
+        return dungeonChestHelp;
+    }
+
+    /** Whether this player has ever banked a stack of emeralds: until then the slot's hover text says it has no limit. */
+    public static SeenOnceMarker dungeonChestStack() {
+        if (dungeonChestStack == null) {
+            dungeonChestStack = new SeenOnceMarker(PlayerDataPaths.root().resolve(DUNGEON_CHEST_STACK_FILE));
+        }
+        return dungeonChestStack;
+    }
+
+    /** Whether this player has ever closed the title screen's "Perks are here!" card: it shows once. */
+    public static SeenOnceMarker perksLaunchCard() {
+        if (perksLaunchCard == null) {
+            perksLaunchCard = new SeenOnceMarker(PlayerDataPaths.root().resolve(PERKS_LAUNCH_CARD_FILE));
+        }
+        return perksLaunchCard;
+    }
+
     /** True until it has once played to its end. */
+    @Override
     public boolean isFirstEver() {
         if (seenThisSession) return false;
+        long now = nanoClock.getAsLong();
+        if (missing && now - missingAt < RECHECK_NANOS) return true;
         try {
-            return !Files.exists(file);
+            missing = !Files.exists(file);
+            missingAt = now;
+            return missing;
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Couldn't check {}; treating it as seen: {}", file, e.toString());
             return false;
@@ -69,6 +150,7 @@ public final class SeenOnceMarker {
     }
 
     /** Remember that it has played to its end. */
+    @Override
     public void markSeen() {
         seenThisSession = true;
         if (Files.exists(file)) return;

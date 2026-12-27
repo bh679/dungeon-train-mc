@@ -66,8 +66,9 @@ public final class NapWakeEvents {
         }
         NapWake.takeWoken(player.getUUID()).ifPresent(nap -> {
             // The Free Play that came from the old world itself (keepInventory, portal tuning) isn't in
-            // the player tag; carry it so a nap can never clean a run.
-            if (nap.cheated() && !RunIntegrity.isCheated(player)) {
+            // the player tag; carry it so a nap can never clean a run. For good, even when this session is
+            // Free Play already: that may be for a reason that goes away again (custom content, a mod).
+            if (nap.cheated() && !RunIntegrity.isPermanentlyCheated(player)) {
                 RunIntegrity.markCheated(player, Component.translatable("gui.dungeontrain.nap.free_play_cause"));
             }
             if (nap.direction() < 0) TURNING.add(player.getUUID());

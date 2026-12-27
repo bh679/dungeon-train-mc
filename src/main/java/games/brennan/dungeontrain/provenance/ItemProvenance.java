@@ -47,6 +47,7 @@ public final class ItemProvenance {
     static final String KEY_CARRIAGE = "carriage";
     static final String KEY_VARIANT = "variant";
     static final String KEY_AIN = "ain";
+    static final String KEY_LEVEL = "level";
 
     /** How many {@link How#OLD} lines there are to pick from; one lang key each. */
     public static final int OLD_VARIANTS = 14;
@@ -173,15 +174,22 @@ public final class ItemProvenance {
         return tag != null && tag.contains(KEY_PIDX) ? OptionalInt.of(tag.getInt(KEY_PIDX)) : OptionalInt.empty();
     }
 
+    /** The difficulty level {@code stack} came from, for gear first held since this was recorded. */
+    public static OptionalInt level(ItemStack stack) {
+        CompoundTag tag = read(stack);
+        return tag != null && tag.contains(KEY_LEVEL) ? OptionalInt.of(tag.getInt(KEY_LEVEL)) : OptionalInt.empty();
+    }
+
     /**
      * Write in the holder: a fresh item is found (or made / bought, when marked so), an unmarked one
      * is {@link How#OLD} with {@code oldVariant}. Does nothing to an item that has a holder.
      *
      * @param carriageId the formatted id of the carriage the item was rolled in, when known
+     * @param level      the difficulty level it came from: its carriage's, else the holder's own
      * @return whether anything was written
      */
     public static boolean claim(ItemStack stack, UUID who, String name, long epochDay,
-                                Optional<String> carriageId, int oldVariant) {
+                                Optional<String> carriageId, int level, int oldVariant) {
         if (!eligible(stack) || hasHolder(stack)) return false;
         update(stack, tag -> {
             boolean fresh = tag.getBoolean(KEY_FRESH);
@@ -191,6 +199,8 @@ public final class ItemProvenance {
             tag.putString(KEY_NAME, name);
             tag.putLong(KEY_DAY, epochDay);
             carriageId.ifPresent(id -> tag.putString(KEY_CARRIAGE, id));
+            // An item from before this data existed could be from any level.
+            if (how != How.OLD) tag.putInt(KEY_LEVEL, Math.max(0, level));
             if (how == How.OLD) tag.putInt(KEY_VARIANT, Math.floorMod(oldVariant, OLD_VARIANTS));
             tag.remove(KEY_FRESH);
         });

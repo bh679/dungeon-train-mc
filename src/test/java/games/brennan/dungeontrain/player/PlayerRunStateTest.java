@@ -229,7 +229,7 @@ final class PlayerRunStateTest {
             UUID.fromString("00000000-0000-0000-0000-00000000000a")
         );
         PlayerRunState original = new PlayerRunState(chests, 11, 4, 17, 0, 0.0, 0, 0, Map.of(),
-            3, 12.5, 7.0, encountered, befriended, 99000L);
+            3, 12.5, 7.0, encountered, befriended, 99000L, java.util.Optional.empty());
 
         DataResult<Tag> encoded = PlayerRunState.CODEC.encodeStart(NbtOps.INSTANCE, original);
         Tag tag = encoded.result().orElseThrow(

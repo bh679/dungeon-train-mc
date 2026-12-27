@@ -313,4 +313,21 @@ class PortalChunkDimensionTest {
             net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         assertNotNull(slice.at(width - 1, height - 1, width - 1));
     }
+
+    @Test
+    @DisplayName("Terrain sampled for one room is never written into another standing under its pair")
+    void leftoverTerrain_isNotWrittenIntoAnotherRoom() {
+        // The 2026-12-15 report: pair 309 prefetched as a chunk dimension, then planned as a terrarium.
+        assertTrue(PortalChunkDimension.isLeftover("chunk_dimension", "terrarium"));
+        assertTrue(PortalChunkDimension.isLeftover("chunk_dimension", "chunk_dimension_nether"),
+            "another chunk dimension's ground is not this one's either");
+    }
+
+    @Test
+    @DisplayName("A room's own terrain is written, and a dropped cube is nothing left over")
+    void ownTerrain_isNotLeftover() {
+        assertTrue(!PortalChunkDimension.isLeftover("chunk_dimension", "chunk_dimension"));
+        assertTrue(!PortalChunkDimension.isLeftover("chunk_3x3_wwoo", "chunk_3x3_wwoo"));
+        assertTrue(!PortalChunkDimension.isLeftover(null, "terrarium"));
+    }
 }

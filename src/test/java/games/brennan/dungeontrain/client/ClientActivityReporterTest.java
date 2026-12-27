@@ -73,5 +73,14 @@ class ClientActivityReporterTest {
         long atCap = 10_000L + ClientActivityReporter.BOOK_PRESENCE_MAX_MS;
         assertEquals(2_000_000L, ClientActivityReporter.renewedPresenceSince(2_000_000L, 10_000L, atCap));
     }
-}
 
+    @Test
+    @DisplayName("a screen reached from the X menu is still the X menu; the world or any other screen is not")
+    void editorMenuCoversItsOwnScreens() {
+        assertTrue(ClientActivityReporter.inEditorMenu(false, true, true));
+        assertTrue(ClientActivityReporter.inEditorMenu(false, true, false), "world-space menu has no screen");
+        assertTrue(ClientActivityReporter.inEditorMenu(true, false, true), "a dialog opened from it");
+        assertFalse(ClientActivityReporter.inEditorMenu(true, false, false), "closed to the world");
+        assertFalse(ClientActivityReporter.inEditorMenu(false, false, true), "a chest opened from the world");
+    }
+}

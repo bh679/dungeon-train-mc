@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.live;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.videotools.CleanHud;
 import com.mojang.blaze3d.systems.RenderSystem;
 import games.brennan.dungeontrain.mixin.client.ChatComponentAccessor;
 import net.minecraft.client.GuiMessage;
@@ -129,6 +130,8 @@ public final class LiveChatTranslatedPill {
     private static void render(GuiGraphics graphics) {
         if (TRANSLATED_TICKS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
+        // The clean HUD hides the chat lines this labels, unless the chat box is open.
+        if (CleanHud.isOn() && !mc.gui.getChat().isChatFocused()) return;
         if (mc.options.hideGui || mc.options.chatVisibility().get() == ChatVisiblity.HIDDEN) return;
         ChatComponent chat = mc.gui.getChat();
         ChatComponentAccessor access = (ChatComponentAccessor) chat;

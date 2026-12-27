@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.difficulty;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.adventureitemnames.api.NameComposer;
+import games.brennan.adventureitemstats.api.StatsModifier;
+import games.brennan.dungeontrain.combat.MobBuildGoal;
 import games.brennan.dungeontrain.combat.MobDigGoal;
 import games.brennan.dungeontrain.debug.DebugFlags;
 import games.brennan.playermob.entity.PlayerMobEntity;
@@ -38,6 +40,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.slf4j.Logger;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -150,7 +153,15 @@ public final class DifficultyApplier {
         // carriageIndex here is always live player progress (maxTravelledCarriageIndex),
         // which already folds in the difficulty travelled-offset at its source — so a
         // plain tierForTravelled here picks up an admin offset without double-applying.
-        int tierIndex = DifficultyProgression.tierForTravelled(carriageIndex);
+        return applyAtLevel(mob, DifficultyProgression.tierForTravelled(carriageIndex), rng, applyEffects, statScaling);
+    }
+
+    /**
+     * As {@link #apply(Mob, int, RandomSource, boolean, StatScaling)} at difficulty level {@code tierIndex} instead
+     * of a distance travelled, for a mob that keeps its own level (a room's extra hostile).
+     */
+    public static boolean applyAtLevel(Mob mob, int tierIndex, RandomSource rng,
+                                       boolean applyEffects, StatScaling statScaling) {
         // Tier 0 = vanilla baseline; no equipment, effects, or enchantments.
         // Real progression starts at tier 1 once the player has actually
         // travelled `carriagesPerTier` carriages while boarded.
@@ -160,12 +171,7 @@ public final class DifficultyApplier {
         // The tier feeding the per-tier AIS stat bonus: 0 = none (baseline), full tier
         // (PlayerMobs), or the post-material-cap tier (regular hostiles keep scaling
         // past the netherite plateau — 0 at/below level 58, then climbing).
-        int statScalingTier = switch (statScaling) {
-            case NONE -> 0;
-            case FULL -> tierIndex;
-            case PAST_MATERIAL_CAP ->
-                    ItemStatLevelScaling.pastCapTier(tierIndex, ProceduralTiers.MATERIAL_CAP_LEVEL);
-        };
+        int statScalingTier = statScalingTier(statScaling, tierIndex);
 
         int heldBowStatTier = ItemStatLevelScaling.heldBowTier(statScaling != StatScaling.NONE, tierIndex);
 
@@ -179,6 +185,7 @@ public final class DifficultyApplier {
         if (applyEffects && !(mob instanceof Creeper)) {
             int effectLevel = tierIndex - MobEffectOffsets.offsetFor(mob);
             int maxCount = rollEffectsAt(mob, effectLevel, tier.name(), rng);
+            if (canPlaceBlocks(mob) && BlockPlacers.roll(mob, effectLevel, rng)) MobBuildGoal.attach(mob);
             lucky = rng.nextDouble() < LuckyGear.luckyChance(effectLevel, maxCount);
             if (lucky) mob.addTag(LUCKY_TAG);
             if (lucky && DebugFlags.logLootRolls()) {
@@ -192,16 +199,50 @@ public final class DifficultyApplier {
         HolderLookup.Provider registries = serverLevel != null ? serverLevel.registryAccess() : null;
 
         if (armorOk) {
-            applyArmorSlot(mob, EquipmentSlot.HEAD,  tier.armor().helmet(),     tier.armor().slotChance(), tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
-            applyArmorSlot(mob, EquipmentSlot.CHEST, tier.armor().chestplate(), tier.armor().slotChance(), tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
-            applyArmorSlot(mob, EquipmentSlot.LEGS,  tier.armor().leggings(),   tier.armor().slotChance(), tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
-            applyArmorSlot(mob, EquipmentSlot.FEET,  tier.armor().boots(),      tier.armor().slotChance(), tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
-            applyWeaponSlot(mob, tier.weapon().mainhand(), tier.weapon().chance(), tier.enchant(), registries, rng, statScalingTier, heldBowStatTier, tierIndex, lucky);
+            List<EquipmentSlot> emptySlots = emptySlots(mob);
+            applyArmor(mob, armorLevel(tierIndex, mob.isBaby()), statScaling, registries, rng, lucky);
+            applyWeaponSlot(mob, SpearUsers.weaponsFor(mob, tier.weapon().mainhand(), tierIndex), tier.weapon().chance(), tier.enchant(), registries, rng, statScalingTier, heldBowStatTier, tierIndex, lucky);
             applyToolSlot(mob, tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
+            // Only the pieces rolled above: an echo's own gear keeps the wear its player died with.
+            if (mob instanceof PlayerMobEntity) {
+                emptySlots.forEach(slot -> GearWear.applyRandom(mob.getItemBySlot(slot), rng));
+            }
         }
 
         mob.addTag(APPLIED_TAG);
         return true;
+    }
+
+    private static List<EquipmentSlot> emptySlots(Mob mob) {
+        return Arrays.stream(EquipmentSlot.values())
+                .filter(slot -> mob.getItemBySlot(slot).isEmpty())
+                .toList();
+    }
+
+    private static int statScalingTier(StatScaling statScaling, int level) {
+        return switch (statScaling) {
+            case NONE -> 0;
+            case FULL -> level;
+            case PAST_MATERIAL_CAP -> ItemStatLevelScaling.pastCapTier(level, ProceduralTiers.MATERIAL_CAP_LEVEL);
+        };
+    }
+
+    /** Level a mob's armor is rolled at: a baby's runs {@link MobEffectOffsets#BABY_OFFSET} levels behind. */
+    static int armorLevel(int level, boolean baby) {
+        return baby ? level - MobEffectOffsets.BABY_OFFSET : level;
+    }
+
+    /** The four armor slots, rolled at {@code armorLevel}; nothing at or below level 0. */
+    private static void applyArmor(Mob mob, int armorLevel, StatScaling statScaling, HolderLookup.Provider registries,
+                                   RandomSource rng, boolean lucky) {
+        DifficultyTier tier = ProceduralTiers.tierFor(armorLevel);
+        if (tier == null) return;
+        int statTier = statScalingTier(statScaling, armorLevel);
+        DifficultyTier.ArmorSet armor = tier.armor();
+        applyArmorSlot(mob, EquipmentSlot.HEAD, armor.helmet(), armor.slotChance(), tier.enchant(), registries, rng, statTier, armorLevel, lucky);
+        applyArmorSlot(mob, EquipmentSlot.CHEST, armor.chestplate(), armor.slotChance(), tier.enchant(), registries, rng, statTier, armorLevel, lucky);
+        applyArmorSlot(mob, EquipmentSlot.LEGS, armor.leggings(), armor.slotChance(), tier.enchant(), registries, rng, statTier, armorLevel, lucky);
+        applyArmorSlot(mob, EquipmentSlot.FEET, armor.boots(), armor.slotChance(), tier.enchant(), registries, rng, statTier, armorLevel, lucky);
     }
 
     /**
@@ -339,6 +380,14 @@ public final class DifficultyApplier {
                                     int tierIndex, boolean lucky) {
         if (bow.getComponentsPatch().get(DataComponents.ATTRIBUTE_MODIFIERS) != null) return;
         LuckyGear.applyStats(bow, rng, ItemStatLevelScaling.primaryStatBonus(bow, heldBowStatTier), tierIndex, lucky);
+        rollMaxDurability(bow, rng, heldBowStatTier, tierIndex, lucky);
+    }
+
+    /** Max durability at the tier the piece's stats scale by: chest loot's full tier for a lucky mob. */
+    private static void rollMaxDurability(ItemStack stack, RandomSource rng, int statTier,
+                                          int tierIndex, boolean lucky) {
+        StatsModifier.applyMaxDurability(stack, rng,
+            ItemStatLevelScaling.maxDurabilityFactor(stack, lucky ? tierIndex : statTier));
     }
 
     private static float dropChance(boolean lucky) {
@@ -372,6 +421,11 @@ public final class DifficultyApplier {
         mob.setDropChance(slot, dropChance(lucky));
         mob.getPersistentData().putInt(DIG_TIER_KEY, digTier);
         MobDigGoal.attach(mob);
+    }
+
+    /** Mobs with hands, less Player Mobs: those build their own way. */
+    static boolean canPlaceBlocks(Mob mob) {
+        return canHoldTools(mob) && !(mob instanceof PlayerMobEntity);
     }
 
     /** Mobs with hands that show and swing a held tool. */
@@ -410,6 +464,7 @@ public final class DifficultyApplier {
         NameComposer.applyName(stack, rng);
         LuckyGear.applyStats(stack, rng,
             ItemStatLevelScaling.primaryStatBonus(stack, statScalingTier), tierIndex, lucky);
+        rollMaxDurability(stack, rng, statScalingTier, tierIndex, lucky);
         return stack;
     }
 

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.CustomContentPreference;
@@ -46,6 +47,18 @@ public final class CustomContentGate {
     public static boolean contentEnabled() {
         return switch (ClientDisplayConfig.getCustomContentPreference()) {
             case CONTINUE, DEV_IGNORE -> true;
+            case ASK, DISABLE -> false;
+        };
+    }
+
+    /**
+     * Would a New World started now be Free Play because of the player's own train designs? Takes the
+     * confirmation popup as a yes: it only opens for a player who has already turned them on.
+     */
+    static boolean nextRunFreePlay() {
+        return switch (ClientDisplayConfig.getCustomContentPreference()) {
+            case CONTINUE -> EditorContentIntegrity.hasCustomContent();
+            case DEV_IGNORE -> !DungeonTrain.isDevBuild() && EditorContentIntegrity.hasCustomContent();
             case ASK, DISABLE -> false;
         };
     }

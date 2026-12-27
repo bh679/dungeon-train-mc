@@ -100,4 +100,16 @@ class SharedRoomRegistryTest {
         assertTrue(byAlice.isAuthoredBy(java.util.UUID.fromString("00000000-0000-0000-0000-000000000abc")),
                 "dashless comparison against the relay's author key");
     }
+
+    @Test
+    @DisplayName("Losing the relay's hold detaches a room for good; one never uploaded is not detached")
+    void losingTheLeaseDetaches() {
+        SharedRoomRegistry.Instance inst = fresh(30, BlockPos.ZERO);
+        assertFalse(inst.isDetached());
+        inst.onRelayLease(42, "tok");
+        assertFalse(inst.isDetached());
+        inst.clearRelayLease();
+        assertTrue(inst.isDetached());
+        assertFalse(inst.isOnRelay());
+    }
 }

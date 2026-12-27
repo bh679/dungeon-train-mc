@@ -1,0 +1,6 @@
+{
+  "parent": "bclib:block/chair",
+  "textures": {
+    "texture": "dungeontrain:block/stage_planks"
+  }
+}

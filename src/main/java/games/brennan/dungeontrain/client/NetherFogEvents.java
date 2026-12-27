@@ -78,7 +78,7 @@ public final class NetherFogEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
         double n = ClientNetherBand.netherIntensityAt(event.getCamera().getPosition().x);
-        if (n <= 0.0) return;
+        if (n <= 0.0 || ClientDimensionalRoom.cameraInside()) return;
         float t = (float) Math.min(1.0, n);
 
         // Target colour: in the real-Nether core, the biome's own fog colour; elsewhere (the
@@ -190,7 +190,7 @@ public final class NetherFogEvents {
         if (mc.screen != null && mc.screen.getBackgroundMusic() != null) return;
 
         double n = ClientNetherBand.netherIntensityAt(mc.player.getX());
-        if (n <= 0.0) return; // outside any nether band → leave vanilla selection alone
+        if (n <= 0.0 || ClientDimensionalRoom.playerInside()) return; // outside any nether band, or in a dimensional carriage → leave vanilla selection alone
 
         if (n > ClientNetherBand.MUSIC_CROSSOVER) {
             // Past the crossover the Nether track plays (the volume mixin fades it in/out by position) —

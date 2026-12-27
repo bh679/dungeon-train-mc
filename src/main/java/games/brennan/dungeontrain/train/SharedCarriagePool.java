@@ -141,22 +141,25 @@ public final class SharedCarriagePool {
      * Pop a buffered lease matching {@code dims} for the spawn path, or null when none is ready (the
      * caller then places a fresh local carriage instead). A dims-mismatched lease (shouldn't happen —
      * the relay filters by dims) is returned to the pool rather than placed.
+     * {@code shown} is what this world must not be given again; see {@link BufferedLeases}.
      */
-    public static PoolLease poll(CarriageDims dims, String stage) {
+    public static PoolLease poll(CarriageDims dims, String stage, java.util.Set<Integer> shown) {
         if (stage == null || stage.isEmpty()) return null; // stageless slot → never draws from the pool
-        return takeMatching(BUFFER.get(stage), dims);
+        return takeMatching(BUFFER.get(stage), dims, shown);
     }
 
     /**
      * Pop a buffered build authored by one of {@code ownerUuids} — the players currently in this world —
      * for a slot in {@code stage}, or null when none is ready. Owners are tried in the order given, so
      * the caller decides whose build gets first refusal when several are buffered.
+     * {@code shown} is what this world must not be given again; see {@link BufferedLeases}.
      */
-    public static PoolLease pollOwn(CarriageDims dims, String stage, java.util.Collection<String> ownerUuids) {
+    public static PoolLease pollOwn(CarriageDims dims, String stage, java.util.Collection<String> ownerUuids,
+                                    java.util.Set<Integer> shown) {
         if (stage == null || stage.isEmpty() || ownerUuids == null) return null;
         for (String owner : ownerUuids) {
             if (owner == null || owner.isEmpty()) continue;
-            PoolLease l = takeMatching(OWN_BUFFER.get(ownKey(stage, owner)), dims);
+            PoolLease l = takeMatching(OWN_BUFFER.get(ownKey(stage, owner)), dims, shown);
             if (l != null) return l;
         }
         return null;
@@ -166,8 +169,8 @@ public final class SharedCarriagePool {
      * Pop the head of {@code q} if it fits {@code dims}. A dims-mismatched lease (shouldn't happen — the
      * relay filters by dims) is returned to the pool rather than placed.
      */
-    private static PoolLease takeMatching(Queue<PoolLease> q, CarriageDims dims) {
-        PoolLease l = q == null ? null : q.poll();
+    private static PoolLease takeMatching(Queue<PoolLease> q, CarriageDims dims, java.util.Set<Integer> shown) {
+        PoolLease l = BufferedLeases.pollUnshown(q, shown, SharedCarriagePool::returnLease);
         if (l == null) return null;
         if (l.l() != dims.length() || l.h() != dims.height() || l.w() != dims.width()) {
             LOGGER.warn("[DungeonTrain] buffered lease id={} dims {}x{}x{} != requested {}x{}x{} — returning it unused.",

@@ -32,7 +32,8 @@ import org.slf4j.Logger;
  * it, because it draws the overworld's LODs at the real coordinates the room occupies — so the
  * room's sky arrives with the surface world's horizon behind it. A {@code CHUNK_DIMENSION} room is
  * the worst of it: the room <em>is</em> a sampled slice of terrain, and DH draws the unrelated
- * surface behind that slice.</p>
+ * surface behind that slice. The same goes for the space around the room: anywhere under the bedrock
+ * row the {@link ClientPortalSeal} hides the real world overhead, so DH's copy of it is hidden too.</p>
  *
  * <p><b>The void bands.</b> The chuncks (scattered floating chunks), the spheres (floating spheres of
  * terrain) and the stacks (towers in the void): DT carves each out of normal overworld chunks, so DH's
@@ -58,7 +59,20 @@ public final class DistantHorizonsSuppression {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /**
+     * The Distant Horizons performance setting has stopped distant drawing ({@code client.dhperf}).
+     * Done here, a frame at a time, and not through DH's own rendering switch: DH 3.3.3 copies an API
+     * override of that switch into the player's settings file (its quick-toggle listener sets the real
+     * value), so the override would outlive the session.
+     */
+    private static volatile boolean performanceHidden;
+
     private DistantHorizonsSuppression() {}
+
+    /** Stop, or resume, all distant drawing for the performance setting. Nothing is saved anywhere. */
+    public static void setPerformanceHidden(boolean hidden) {
+        performanceHidden = hidden;
+    }
 
     /**
      * Bind the suppression to DH's before-render event. Call once, on the client, only when DH is
@@ -82,10 +96,26 @@ public final class DistantHorizonsSuppression {
     }
 
     /**
+     * Whether DH is hidden because of where the camera is (a band or a room), whatever the performance
+     * setting says. For code that measures what DH costs: a frame in such a place says nothing about it.
+     */
+    public static boolean hidingForPlace() {
+        try {
+            return hiddenByPlace();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
      * Whether DH should skip this frame. Falls back to the config defaults before the client config
      * has loaded, and to "draw" when there is no camera yet.
      */
     private static boolean hideThisFrame() {
+        return performanceHidden || hiddenByPlace();
+    }
+
+    private static boolean hiddenByPlace() {
         if (!ClientDisplayConfig.isLoaded()) return false;
 
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -93,9 +123,12 @@ public final class DistantHorizonsSuppression {
         Vec3 pos = camera.getPosition();
 
         // The structure box is a real box, so this needs the camera's Y as well — unlike the band,
-        // which is a slab of world X and asks about that alone.
+        // which is a slab of world X and asks about that alone. The box stops at the room's roof, so a
+        // camera that climbed out on top is asked of the seal instead: under the bedrock row, the
+        // ordinary chunks overhead are already hidden, and DH's copy of them has to go with them.
         if (ClientDisplayConfig.PORTAL_ROOM_HIDE_DISTANT_HORIZONS.get()
-                && ClientPortalRoomDepth.isInsideStructure(pos.x, pos.y, pos.z)) {
+                && (ClientPortalRoomDepth.isInsideStructure(pos.x, pos.y, pos.z)
+                    || ClientPortalSeal.cut().hidesWorldAbove())) {
             return true;
         }
 

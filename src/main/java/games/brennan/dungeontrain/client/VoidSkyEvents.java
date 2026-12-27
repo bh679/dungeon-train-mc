@@ -57,7 +57,7 @@ public final class VoidSkyEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
         double t = ClientVoidBand.endSkyIntensityAt(event.getCamera().getPosition().x);
-        if (t <= 0.0) return;
+        if (t <= 0.0 || ClientDimensionalRoom.cameraInside()) return;
         float f = (float) (1.0 - 0.85 * Math.min(1.0, t)); // → ~0.15× at full void (End fog)
         int before = ShaderDiagnostics.recording() ? ShaderDiagnostics.packFog(event) : 0;
         event.setRed(event.getRed() * f);
@@ -77,7 +77,7 @@ public final class VoidSkyEvents {
         if (mc.screen != null && mc.screen.getBackgroundMusic() != null) return;
 
         double t = ClientVoidBand.endSkyIntensityAt(mc.player.getX());
-        if (t <= 0.0) return; // outside any band → leave vanilla selection alone
+        if (t <= 0.0 || ClientDimensionalRoom.playerInside()) return; // outside any band, or in a dimensional carriage → leave vanilla selection alone
 
         if (t > ClientVoidBand.MUSIC_CROSSOVER) {
             // Past the crossover the End track plays (the volume mixin fades it in/out by position).

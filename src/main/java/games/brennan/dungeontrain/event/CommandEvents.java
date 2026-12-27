@@ -53,6 +53,8 @@ public final class CommandEvents {
         // /reportcarriage [reason] — player-facing report of the shared carriage underfoot (also a
         // subcommand of the op-gated /dungeontrain root). Any player, any game mode.
         ReportCarriageCommand.register(event.getDispatcher());
+        // /socials [platform…] — anyone posts the official socials, as links, to everyone on this server.
+        games.brennan.dungeontrain.command.SocialsCommand.register(event.getDispatcher());
         // /reporthack — the /bug form focused on hacks; see the hack policy. Any player, any game mode.
         games.brennan.dungeontrain.command.ReportHackCommand.register(event.getDispatcher());
         // /perks [2d|3d|sky|auto] — how a cosmic apple shows the perks (also under /dungeontrain perks).

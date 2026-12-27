@@ -32,7 +32,8 @@ final class HackedReporter {
     static boolean report(ItemStack stack, CompoundTag flag) {
         if (ServerLifecycleHooks.getCurrentServer() == null) return false;
         // The player's relay consent, and Free Play stays off the record.
-        if (!DungeonTrainConfig.isWorldInfoToRelay() || PlayerFreePlayIntegrity.isWorldFreePlay()) return false;
+        if (!DungeonTrainConfig.isWorldInfoToRelay() || !games.brennan.dungeontrain.event.UploadConsent.machine()
+                || PlayerFreePlayIntegrity.isWorldFreePlay()) return false;
         String fp = flag.getString(HackedItem.KEY_FP);
         if (fp.isEmpty()) return false;
         if (!SENT.add(fp)) return true;

@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.block.ConstellationHazeBlock;
+import games.brennan.dungeonperks.perks.block.ConstellationHazeBlock;
 import games.brennan.dungeontrain.block.ConstellationWindowBlock;
 import games.brennan.dungeontrain.block.ForcedAirBlock;
 import games.brennan.dungeontrain.block.PhotographFrameBlock;

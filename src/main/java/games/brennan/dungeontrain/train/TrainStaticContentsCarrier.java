@@ -111,7 +111,27 @@ public final class TrainStaticContentsCarrier {
      * set is easy to widen if another static content type surfaces the same bug.
      */
     private static boolean isCarriableType(Entity entity) {
-        return entity instanceof EndCrystal || entity instanceof HangingEntity;
+        return entity instanceof EndCrystal || entity instanceof HangingEntity || isCushion(entity);
+    }
+
+    /**
+     * VanillaBackport's cushion: a {@code BlockAttachedEntity} that, like a hanging entity, never
+     * calls {@code move()}, so Sable does not carry it. Matched by type id, not class.
+     */
+    private static boolean isCushion(Entity entity) {
+        return games.brennan.dungeontrain.editor.VariantCushions.ID.equals(
+            net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+    }
+
+    /**
+     * True for a cushion DT put on a carriage and carries with it. Its block-below check reads the
+     * world where it is drawn, which on a moving carriage is thin air (the floor is in the plot), so
+     * {@code TributeRoomDecorSurvivesMixin} answers the check for it.
+     */
+    public static boolean isCarriedCushion(Entity entity) {
+        if (!isCushion(entity) || !(entity.level() instanceof ServerLevel level)) return false;
+        Map<UUID, Vector3d> byUuid = TRACKED.get(level.dimension());
+        return byUuid != null && byUuid.containsKey(entity.getUUID());
     }
 
     /**

@@ -18,6 +18,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -38,8 +39,12 @@ import java.util.stream.Stream;
  * <p>This is the third source of the session Free Play taint, alongside
  * {@link AisDataIntegrity} (modified AIS config) and {@link CheatModIntegrity}
  * (known cheat mods), and it works the same way: {@link #isSessionFreePlay()}
- * is <em>derived</em>, never stored on the player. Removing or disabling the
- * content restores normal play — nothing has to be un-marked.</p>
+ * is <em>derived</em> and says whether the content is in play right now.</p>
+ *
+ * <p><b>The world remembers.</b> Once it has been played with custom content it stays Free Play for good
+ * ({@link #isWorldFreePlay}, saved on {@link DungeonTrainWorldData}), even after the content is turned off
+ * or removed: what was collected on that train is already in the save. The same shape as
+ * {@link KeepInventoryIntegrity}.</p>
  *
  * <p>Unlike the other two, this one comes with a choice: continue in Free Play,
  * or disable the content for this world. The answer is persisted per-world as a
@@ -82,6 +87,9 @@ public final class EditorContentIntegrity {
      * lookup. Reset to {@link CustomContentChoice#UNSET} when no server is running.
      */
     private static volatile CustomContentChoice worldChoice = CustomContentChoice.UNSET;
+
+    /** Mirror of the loaded world's permanent flag. False until an overworld is loaded, and after it stops. */
+    private static volatile boolean worldPlayed = false;
 
     /**
      * Whether the currently-loaded template caches were built with content suppressed. Template
@@ -144,6 +152,11 @@ public final class EditorContentIntegrity {
         return !isSuppressed() && hasCustomContent();
     }
 
+    /** Has this world ever been played with custom content, so that it is Free Play for good? */
+    public static boolean isWorldFreePlay() {
+        return worldPlayed;
+    }
+
     // ---- Mutators ----
 
     /**
@@ -162,7 +175,16 @@ public final class EditorContentIntegrity {
         DungeonTrainWorldData.get(overworld).setCustomContentChoice(choice);
         worldChoice = choice;
         LOGGER.info("[DungeonTrain] Custom Train Editor content: world choice is now {}", choice);
+        latch(overworld);
         return syncCaches();
+    }
+
+    /** Custom content in play marks the world for good; nothing ever takes the mark off again. */
+    private static void latch(ServerLevel overworld) {
+        if (worldPlayed || !isSessionFreePlay()) return;
+        DungeonTrainWorldData.get(overworld).markCustomContentPlayed();
+        worldPlayed = true;
+        LOGGER.info("[DungeonTrain] This world is being played with custom content — it is Free Play from now on.");
     }
 
     /**
@@ -195,6 +217,7 @@ public final class EditorContentIntegrity {
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         // Levels don't exist yet, so the world choice can't be read here — only the scan.
         worldChoice = CustomContentChoice.UNSET;
+        worldPlayed = false;
         invalidate();
         List<String> found = contentPackageNames();
         if (!found.isEmpty()) {
@@ -241,6 +264,8 @@ public final class EditorContentIntegrity {
         PendingCustomContentChoice.clear();
 
         worldChoice = choice;
+        worldPlayed = data.isCustomContentPlayed();
+        latch(overworld);
         if (worldChoice.suppressesContent()) {
             LOGGER.info("[DungeonTrain] This world has custom Train Editor content disabled — "
                 + "loading bundled content only.");
@@ -249,9 +274,18 @@ public final class EditorContentIntegrity {
         syncCaches();
     }
 
+    /** Content can also arrive mid-session (authored, or a package imported) in a world that allows it. */
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (worldPlayed || !isSessionFreePlay()) return;
+        ServerLevel overworld = event.getServer().overworld();
+        if (overworld != null) latch(overworld);
+    }
+
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         worldChoice = CustomContentChoice.UNSET;
+        worldPlayed = false;
         invalidate();
     }
 

@@ -1,0 +1,7 @@
+{
+  "parent": "bclib:block/bar_stool",
+  "textures": {
+    "texture": "dungeontrain:block/stage_planks",
+    "cloth": "dungeontrain:block/stage_terracotta_primary"
+  }
+}

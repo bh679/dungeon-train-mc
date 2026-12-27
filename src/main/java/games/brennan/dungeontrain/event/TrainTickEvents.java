@@ -9,8 +9,13 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.VariantOverlayRenderer;
+import games.brennan.dungeontrain.perf.CpuLoadSampler;
 import games.brennan.dungeontrain.perf.EntityTickSplit;
 import games.brennan.dungeontrain.perf.ServerLoadSampler;
+import games.brennan.dungeontrain.perf.SpawnCounters;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.entity.MobCategory;
+import games.brennan.dungeontrain.spawn.AmbientDensity;
 import games.brennan.dungeontrain.perf.TickPhaseClock;
 import games.brennan.dungeontrain.perf.TickPhaseClock.Phase;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -30,6 +35,7 @@ import games.brennan.dungeontrain.train.ContentsDespawnController;
 import games.brennan.dungeontrain.train.PlayerBlockBreakOff;
 import games.brennan.dungeontrain.train.PlayerPlacedTrainBlocks;
 import games.brennan.dungeontrain.train.RunwayZone;
+import games.brennan.dungeontrain.train.ThrownOrShot;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import games.brennan.dungeontrain.train.TrainStaticContentsCarrier;
 import games.brennan.dungeontrain.train.Trains;
@@ -235,6 +241,20 @@ public final class TrainTickEvents {
     /** Break/drain writes deferred because a neighbour across a chunk edge was not loaded. */
     private static long perfDeferredWrites;
     private static int perfTicks;
+    /** Resident carriages offered to the sweep, and how many of those were read whole (see SweepWindow). */
+    private static long perfCarriages;
+    private static long perfFullSweeps;
+
+    /** A carriage's box at its last sweep, and when, so entries for unloaded carriages can be dropped. */
+    private record SweptBox(SweepWindow.Box box, long gameTime) {}
+
+    /**
+     * Where each carriage's box was the last time {@link #sweepFootprint} read it, by sub-level id.
+     * Server-thread only. A carriage that was not swept last tick (culled, held, unloaded) is simply
+     * further from its remembered box, which {@link SweepWindow#pick} answers with a whole read.
+     */
+    private static final Map<UUID, SweptBox> lastSwept = new java.util.HashMap<>();
+    private static final long SWEPT_BOX_KEEP_TICKS = 200L;
 
     private TrainTickEvents() {}
 
@@ -326,11 +346,14 @@ public final class TrainTickEvents {
      * The full phase split of a slow window, on its own line so ordinary windows stay short. Every
      * value is mean ms per tick; they add up to {@code tickMs} with {@code otherDims} and {@code rest}.
      * {@code entPlayers}/{@code entCarriage}/{@code entWorld} break {@code ent} down and are not
-     * added again; {@code top} is the costliest entity types. See scripts/perf/README.md.
+     * added again; {@code top} is the costliest entity types. The {@code ct*} fields after it break
+     * {@code chunkTick} down, and the {@code sp*} ones count what natural spawning did over the whole
+     * window (totals, not per tick). See scripts/perf/README.md.
      */
     private static void logPhases(ServerLevel level, TickPhaseClock.Window w, double tickMs,
-                                  double otherDimsMs, double restMs, String topTypes) {
-        StringBuilder sb = new StringBuilder(320);
+                                  double otherDimsMs, double restMs, String topTypes, long[] spawns,
+                                  List<TickPhaseClock.OtherLevel> otherLevels) {
+        StringBuilder sb = new StringBuilder(640);
         sb.append("[mspt.phases] dim=").append(level.dimension().location())
             .append(" tickMs=").append(ms1(tickMs));
         for (Phase p : Phase.values()) {
@@ -343,7 +366,34 @@ public final class TrainTickEvents {
         }
         sb.append(" otherDims=").append(ms1(otherDimsMs)).append(" rest=").append(ms1(restMs))
             .append(" top=").append(topTypes.isEmpty() ? "none" : topTypes);
+        for (TickPhaseClock.ChunkPart part : TickPhaseClock.ChunkPart.values()) {
+            sb.append(' ').append(part.label()).append('=').append(ms1(w.chunkPartMs(part)));
+        }
+        for (SpawnCounters.Step step : SpawnCounters.Step.values()) {
+            sb.append(' ').append(step.label()).append('=').append(spawns[step.ordinal()]);
+        }
+        NaturalSpawner.SpawnState caps = level.getChunkSource().getLastSpawnState();
+        sb.append(" spMonsters=").append(caps == null ? 0 : caps.getMobCategoryCounts().getInt(MobCategory.MONSTER))
+            .append(" spChunks=").append(caps == null ? 0 : caps.getSpawnableChunkCount())
+            .append(" spNear=").append(AmbientDensity.highestCount());
+        sb.append(" dims=").append(otherDims(otherLevels, w.ticks()));
         AsyncPerfLog.debug(PERF_LOGGER, "{}", sb.toString());
+    }
+
+    /**
+     * Every other level as {@code name:tickMs/physMs} (mean ms per tick: its whole tick, and the
+     * Sable step inside it), comma separated, or {@code none}. Last on the phases line.
+     */
+    static String otherDims(List<TickPhaseClock.OtherLevel> otherLevels, long ticks) {
+        StringBuilder sb = new StringBuilder();
+        for (TickPhaseClock.OtherLevel o : otherLevels) {
+            if (!(o.level() instanceof ServerLevel other)) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(other.dimension().location()).append(':')
+                .append(ms1(ticks <= 0 ? 0.0 : o.totalNanos() / 1_000_000.0 / ticks)).append('/')
+                .append(ms1(ticks <= 0 ? 0.0 : o.physNanos() / 1_000_000.0 / ticks));
+        }
+        return sb.length() == 0 ? "none" : sb.toString();
     }
 
     @SubscribeEvent
@@ -362,6 +412,9 @@ public final class TrainTickEvents {
         // A dead rider's server body rides on with its carriage, so the appender's keep-alive, the
         // entity trackers and the chunk view below all measure from where the client shows them.
         DeadRiderServerCarry.tick(level);
+
+        // Carriage plots get their POI data read ahead, so a stamp or a villager search never waits on disk.
+        games.brennan.dungeontrain.ship.sable.PlotPoiWarmup.onLevelTick(level);
 
         long t0 = System.nanoTime();
         long c0 = AppenderPhases.cpuNow();
@@ -401,6 +454,10 @@ public final class TrainTickEvents {
         // them; PortalTrainFreeze worked out who those are on this level's portal pass.
         PhysicsFreezeController.reconcile(level, trainsById,
             player -> games.brennan.dungeontrain.portal.PortalTrainFreeze.isSecluded(level, player));
+
+        // A ragdoll needs Sable's full substeps while it lands or it can end up inside the deck, and it
+        // lands within the 2 s the tuner's own window takes, so this looks every tick.
+        PhysicsSubstepTuner.tickLanding(level);
 
         // Distance gate for DESPAWNING carriage contents mobs — the mirror of the spawn gate in
         // TrainCarriageAppender. Sweeps the mobs of any carriage group no player has been near for a
@@ -442,15 +499,20 @@ public final class TrainTickEvents {
             int carriages = 0;
             for (List<Trains.Carriage> t : trainsById.values()) carriages += t.size();
 
+            // Drained unconditionally, so the window never spans more than one period. Before the
+            // tuner, which reads this window's time; substeps= is likewise what the window ran with,
+            // not what the tuner picks for the next one.
+            PhysicsStepTimer.Window physics = PhysicsStepTimer.drain();
+            double physMs = physics.avgStepMs(MSPT_LOG_PERIOD_TICKS);
+            int windowSubsteps = PhysicsSubstepTuner.currentSubsteps(level);
+
             // Adaptive physics-substep tuning keys off the same resident sub-level
-            // count sampled here (see PhysicsSubstepTuner / issue #642). Runs every
-            // period regardless of log level — the count is computed unconditionally.
-            PhysicsSubstepTuner.reconcile(level, carriages);
+            // count sampled here (see PhysicsSubstepTuner / issue #642), and off physMs. Runs
+            // every period regardless of log level — both are computed unconditionally.
+            PhysicsSubstepTuner.reconcile(level, carriages, physMs);
 
             logSweepPerf(level);
 
-            // Drained unconditionally too, so the window never spans more than one period.
-            PhysicsStepTimer.Window physics = PhysicsStepTimer.drain();
             // The non-physics suspects for a slow window (GC, synchronous chunk loads, entity load,
             // the worst single tick) — appended after the physics fields so older parsers keep
             // reading. See ServerLoadSampler and scripts/perf/README.md.
@@ -462,10 +524,18 @@ public final class TrainTickEvents {
             TickPhaseClock.Window phases = TickPhaseClock.drain(level);
             String topTypes = EntityTickSplit.drainTop(level, PHASES_TOP_TYPES, phases.ticks(),
                 type -> type instanceof EntityType<?> t ? EntityType.getKey(t).getPath() : "?");
+            long[] spawns = SpawnCounters.drain();
             double tickMs = load.tickMeanMs();
             double chunkMs = phases.levelMs(Phase.CHUNK_TICKETS) + phases.levelMs(Phase.CHUNK_TICK)
                 + phases.levelMs(Phase.CHUNK_UNLOAD);
             double restMs = tickMs - phases.totalMs() - load.otherDimsMs();
+            // Was the step waiting or working: the stepping thread's own CPU inside the native
+            // step, the other levels' Sable part, and how busy the machine was (CpuLoadSampler).
+            CpuLoadSampler.Window cpu = CpuLoadSampler.drain();
+            List<TickPhaseClock.OtherLevel> otherLevels = TickPhaseClock.drainOthers(level);
+            long otherPhysNanos = 0;
+            for (TickPhaseClock.OtherLevel o : otherLevels) otherPhysNanos += o.physNanos();
+            double otherDimsPhysMs = phases.ticks() <= 0 ? 0.0 : otherPhysNanos / 1_000_000.0 / phases.ticks();
             // secluded: carriages tracked only by players inside a dimensional carriage, which the
             // freeze counts as untracked (player log of 17 Oct 2026).
             // activeTracked/activeEntity/activeSettling, maxBodyLag and reanchors: why each
@@ -476,11 +546,12 @@ public final class TrainTickEvents {
             AsyncPerfLog.debug(PERF_LOGGER, "[mspt] dim={} avgTickMs={} carriages={} near={} trains={} physMs={} substeps={} blockChanges={} activeTracked={} activeEntity={} activeSettling={} frozen={} maxBodyLag={} reparks={} reanchors={} colliderRebuilds={} batchedBlockChanges={} blockChangeMs={}"
                     + " gcMs={} gcN={} heapUsedMb={} heapMaxMb={} chunkWaitMs={} chunkWaits={} chunksLoaded={} pendingChunkTasks={} entities={} onCarriages={} tickMaxMs={}"
                     + " stepDeferred={} secluded={}"
-                    + " tickMs={} entMs={} beMs={} chunkMs={} evMs={} otherDimsMs={} restMs={}",
+                    + " tickMs={} entMs={} beMs={} chunkMs={} evMs={} otherDimsMs={} restMs={}"
+                    + " physCpuMs={} physSteps={} physMaxMs={} otherDimsPhysMs={} procCores={} sysLoad={} cores={}",
                 level.dimension().location(), String.format("%.2f", avgTickMs), carriages,
                 countNearCarriages(level, trainsById), trainsById.size(),
-                String.format("%.2f", physics.avgStepMs(MSPT_LOG_PERIOD_TICKS)),
-                PhysicsSubstepTuner.currentSubsteps(level), physics.blockChanges(),
+                String.format("%.2f", physMs),
+                windowSubsteps, physics.blockChanges(),
                 PhysicsFreezeController.lastActiveTracked(), PhysicsFreezeController.lastActiveEntity(),
                 PhysicsFreezeController.lastActiveSettling(), PhysicsFreezeController.lastFrozen(),
                 String.format("%.1f", PhysicsFreezeController.lastMaxBodyLagBlocks()),
@@ -494,9 +565,13 @@ public final class TrainTickEvents {
                 physics.stepDeferredBlockChanges(), PhysicsFreezeController.lastSecluded(),
                 ms1(tickMs), ms1(phases.levelMs(Phase.ENTITIES)), ms1(phases.levelMs(Phase.BLOCK_ENTITIES)),
                 ms1(chunkMs), ms1(phases.levelMs(Phase.EV_PRE) + phases.levelMs(Phase.EV_POST)),
-                ms1(load.otherDimsMs()), ms1(restMs));
-            if (tickMs >= PHASES_LOG_TICK_MS || load.tickMaxMs() >= PHASES_LOG_TICK_MAX_MS) {
-                logPhases(level, phases, tickMs, load.otherDimsMs(), restMs, topTypes);
+                ms1(load.otherDimsMs()), ms1(restMs),
+                String.format(java.util.Locale.ROOT, "%.2f", physics.avgStepCpuMs(MSPT_LOG_PERIOD_TICKS)),
+                physics.steps(), ms1(physics.stepMaxMs()), ms1(otherDimsPhysMs),
+                String.format(java.util.Locale.ROOT, "%.2f", cpu.processCores()),
+                String.format(java.util.Locale.ROOT, "%.2f", cpu.systemLoad()), cpu.cores());
+            if (TickPhaseClock.LOG_EVERY_WINDOW || tickMs >= PHASES_LOG_TICK_MS || load.tickMaxMs() >= PHASES_LOG_TICK_MAX_MS) {
+                logPhases(level, phases, tickMs, load.otherDimsMs(), restMs, topTypes, spawns, otherLevels);
             }
         }
 
@@ -543,6 +618,7 @@ public final class TrainTickEvents {
         }
         long tAfterFluid = System.nanoTime();
         recordSweepPerf(tAfterFluid - tAfterWedged, blocksBroken);
+        pruneSweptBoxes(level.getGameTime());
 
         // ShipyardShifter intentionally NOT invoked on the per-carriage
         // architecture: it would shift each carriage's pivot independently
@@ -823,8 +899,9 @@ public final class TrainTickEvents {
     }
 
     /**
-     * Single per-cell pass over every resident carriage's footprint, doing two things with one
-     * traversal and one {@link LevelChunk#getBlockState} read per cell:
+     * Per-cell pass over each resident carriage's footprint: the columns it has just moved onto every
+     * tick, the whole footprint every few ticks ({@link SweepWindow}). Each cell read does two things with one
+     * {@link LevelChunk#getBlockState} read:
      *
      * <ol>
      *   <li><b>Break</b> any world block the carriage body is passing through — with drops, break
@@ -891,9 +968,11 @@ public final class TrainTickEvents {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         // Never block on chunk loading: see ChunkColumnCache for why hasChunkAt + getBlockState did.
         ChunkColumnCache<LevelChunk> chunks = new ChunkColumnCache<>(level.getChunkSource()::getChunkNow);
+        long gameTime = level.getGameTime();
         for (Trains.Carriage carriage : train) {
             ManagedShip ship = carriage.ship();
             if (!ship.isResident()) continue;
+            perfCarriages++;
             // Carriages a player has built on take the slower lookup that can tell their blocks from
             // the train's (see PlayerPlacedTrainBlocks); every other carriage pays nothing extra.
             ServerSubLevel playerBuilt = ship instanceof SableManagedShip sableShip
@@ -902,15 +981,21 @@ public final class TrainTickEvents {
                 ? sableShip.subLevel() : null;
 
             AABBdc box = ship.worldAABB();
-            int minX = Mth.floor(box.minX());
             int minY = Mth.floor(box.minY());
-            int minZ = Mth.floor(box.minZ());
-            int maxX = Mth.floor(box.maxX());
             int maxY = Mth.floor(box.maxY());
-            int maxZ = Mth.floor(box.maxZ());
+            // Only the columns the box has just moved onto, and the whole footprint every few ticks
+            // (see SweepWindow). The cell tests below are unchanged, so a column read here is judged
+            // exactly as it was when every column was read every tick.
+            SweepWindow.Box now = new SweepWindow.Box(
+                box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+            SweptBox before = lastSwept.put(ship.subLevelId(), new SweptBox(now, gameTime));
+            SweepWindow.Columns cols = SweepWindow.pick(
+                before == null ? null : before.box(), now, SweepWindow.fullDue(gameTime, ship.id()));
+            if (cols.isEmpty()) continue;
+            if (cols.equals(SweepWindow.full(now))) perfFullSweeps++;
 
-            for (int x = minX; x <= maxX; x++) {
-                for (int z = minZ; z <= maxZ; z++) {
+            for (int x = cols.minX(); x <= cols.maxX(); x++) {
+                for (int z = cols.minZ(); z <= cols.maxZ(); z++) {
                     // Resolved once per column and never force-loaded or waited on: a chunk still
                     // generating ahead of the train is skipped this tick and swept once it is FULL.
                     LevelChunk chunk = chunks.get(x, z);
@@ -1019,6 +1104,15 @@ public final class TrainTickEvents {
         return now >= last && now - last < BREAK_LOG_THROTTLE_TICKS;
     }
 
+    /**
+     * Forget boxes of carriages not swept for a while (unloaded, or left over from another world, whose
+     * clock may be behind this one's). Cheap: runs once per {@link #SWEPT_BOX_KEEP_TICKS}.
+     */
+    private static void pruneSweptBoxes(long gameTime) {
+        if (lastSwept.isEmpty() || gameTime % SWEPT_BOX_KEEP_TICKS != 0) return;
+        lastSwept.values().removeIf(b -> Math.abs(gameTime - b.gameTime()) > SWEPT_BOX_KEEP_TICKS);
+    }
+
     /** Fold one tick's footprint-sweep cost into the {@code [sweep.perf]} window. */
     private static void recordSweepPerf(long nanos, int broke) {
         perfNanos += nanos;
@@ -1053,14 +1147,15 @@ public final class TrainTickEvents {
      */
     private static void logSweepPerf(ServerLevel level) {
         if (perfTicks == 0) return;
-        AsyncPerfLog.debug(PERF_LOGGER, "[sweep.perf] dim={} breaking={} ticks={} avgMs={} maxMs={} cells/tick={} nonAir/tick={} lookups/tick={} breaks={} unloadedCols/tick={} deferred={}",
+        AsyncPerfLog.debug(PERF_LOGGER, "[sweep.perf] dim={} breaking={} ticks={} avgMs={} maxMs={} cells/tick={} nonAir/tick={} lookups/tick={} breaks={} unloadedCols/tick={} deferred={} carriages/tick={} fullSweeps/tick={}",
             level.dimension().location(),
             DungeonTrainWorldData.get(level).getEffectiveBreakBlocksOnContact() ? "ON" : "OFF",
             perfTicks,
             String.format("%.3f", perfNanos / 1_000_000.0 / perfTicks),
             String.format("%.3f", perfMaxNanos / 1_000_000.0),
             perfCells / perfTicks, perfNonAir / perfTicks, perfLookups / perfTicks, perfBreaks,
-            perfUnloadedCols / perfTicks, perfDeferredWrites);
+            perfUnloadedCols / perfTicks, perfDeferredWrites,
+            perfCarriages / perfTicks, perfFullSweeps / perfTicks);
         resetSweepPerfWindow();
     }
 
@@ -1080,6 +1175,8 @@ public final class TrainTickEvents {
         perfBreaks = 0;
         perfUnloadedCols = 0;
         perfDeferredWrites = 0;
+        perfCarriages = 0;
+        perfFullSweeps = 0;
         perfTicks = 0;
     }
 
@@ -1270,10 +1367,14 @@ public final class TrainTickEvents {
                 // Spare items a player tossed, dropped on death, or earned from a kill: they
                 // stay on the track to be picked up. See PlayerDropMarker.
                 && !PlayerDropMarker.isPlayerDrop(e)
+                // Spare a pearl, arrow or trident flying at the front of the train.
+                && !ThrownOrShot.is(e)
                 // Spare train passengers (e.g. PlayerMob): they fall off
                 // carriages by design and recover, so kill-ahead must not
                 // discard them on contact. See isTrainPassenger.
                 && !isTrainPassenger(e)
+                // A summoned minion catches its owner up by itself.
+                && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(e)
         );
         for (Entity e : victims) {
             e.discard();

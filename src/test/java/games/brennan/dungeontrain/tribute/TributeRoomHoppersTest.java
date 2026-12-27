@@ -35,4 +35,19 @@ class TributeRoomHoppersTest {
         assertFalse(TributeRoomHoppers.frozen(IN_ROOM, new BlockPos(40, 2, 40), Direction.DOWN));
         assertFalse(TributeRoomHoppers.frozen(p -> false, new BlockPos(4, 1, 4), Direction.DOWN));
     }
+
+    @Test
+    void onlyTheHopperUnderTheVisitedEnderChestIsFast() {
+        BlockPos enderChest = new BlockPos(5, 5, 11);
+        assertTrue(TributeRoomHoppers.fast(enderChest::equals, enderChest.below()));
+        assertFalse(TributeRoomHoppers.fast(enderChest::equals, enderChest.below(2)));
+        assertFalse(TributeRoomHoppers.fast(enderChest::equals, enderChest.above()));
+        assertFalse(TributeRoomHoppers.fast(enderChest::equals, enderChest.north()));
+        assertFalse(TributeRoomHoppers.fast(p -> false, enderChest.below()));
+    }
+
+    @Test
+    void fastIsTwiceVanillaSpeed() {
+        assertEquals(4, TributeRoomHoppers.FAST_COOLDOWN_TICKS);
+    }
 }

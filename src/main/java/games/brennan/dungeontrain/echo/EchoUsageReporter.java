@@ -49,11 +49,15 @@ public final class EchoUsageReporter {
         if (id == null) {
             return;
         }
+        if (!games.brennan.dungeontrain.event.UploadConsent.machine(mob.getServer())) {
+            return;
+        }
         JsonObject body = new JsonObject();
         body.addProperty("id", id);
         if (mob.level() instanceof ServerLevel level) {
             Player audience = level.getNearestPlayer(mob, AUDIENCE_RADIUS);
-            if (audience != null) {
+            // Who met the echo is said only for a player the relay may hear about.
+            if (audience instanceof net.minecraft.server.level.ServerPlayer met && games.brennan.dungeontrain.event.UploadConsent.allowed(met)) {
                 body.addProperty("byUuid", audience.getUUID().toString().replace("-", ""));
                 body.addProperty("byPlayer", audience.getGameProfile().getName());
                 addHackedKeys(body, mob, id, audience.getUUID());

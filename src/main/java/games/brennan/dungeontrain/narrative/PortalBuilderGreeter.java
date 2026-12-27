@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.editor.TemplateBuilderLookup;
 import games.brennan.dungeontrain.event.PortalCarriageEvents;
 import games.brennan.dungeontrain.template.BuilderCredit;
 import games.brennan.dungeontrain.track.variant.TrackKind;
+import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Map;
@@ -28,6 +29,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * ({@link TemplateBuilderLookup#track}). Nothing is fetched, so unlike the library greeter there is
  * no network-consent gate to wait on: the answer is known on the first scan, and a room with no
  * credit is simply silent.</p>
+ *
+ * <h2>Not in a drifting room</h2>
+ * <p>A drifting dimensional carriage ({@link SharedRoomRegistry#byPair}) gets no builder line: its
+ * credit is the drifting one, the players who changed it as it travelled.</p>
  */
 public final class PortalBuilderGreeter {
 
@@ -45,6 +50,12 @@ public final class PortalBuilderGreeter {
      */
     public static void tick(ServerPlayer player, int pairKey) {
         if (player == null) return;
+        if (SharedRoomRegistry.byPair(pairKey) != null) {
+            // A drifting room is credited by its own lines (SharedRoomEnterEvents), naming the players
+            // who shaped it on the rails; the template's editor builder would only talk over them.
+            GREETED.remove(player.getUUID());
+            return;
+        }
         Integer last = GREETED.get(player.getUUID());
         if (last != null && last == pairKey) return;
 

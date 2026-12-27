@@ -82,7 +82,7 @@ public final class ModRecommendReporter {
     private static void postToRelay(UUID playerId, ModRecommendPacket packet) {
         try {
             String uuid = playerId.toString().replace("-", "");
-            RelayOutbox.get().enqueue("/telemetry/mod-rec", buildPayload(uuid, packet).toString());
+            RelayOutbox.get().enqueue("/telemetry/mod-rec", buildPayload(uuid, packet).toString(), playerId);
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] mod recommendation telemetry failed to queue: {}", t.toString());
         }

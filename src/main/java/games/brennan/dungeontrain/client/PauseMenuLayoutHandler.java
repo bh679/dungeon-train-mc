@@ -9,7 +9,7 @@ import games.brennan.dungeontrain.client.menu.AbandonConfirmScreen;
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.shaders.ShaderMenuScreen;
 import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.menu.PauseMenuActionButton;
 import games.brennan.dungeontrain.client.version.VersionCheckState;
 import games.brennan.dungeontrain.client.version.VersionStatusButton;
@@ -94,6 +94,10 @@ public final class PauseMenuLayoutHandler {
     private static final Component FRESH_RUN_LABEL = Component.translatable("gui.dungeontrain.crash_recovery.fresh_run");
 
     private static final Component PERKS_LABEL = Component.translatable("gui.dungeontrain.perks.title");
+    /** Perks is tinted blue so it stands out from the grey mod rows (same blue as other blue buttons). */
+    private static final float PERKS_TINT_R = 0.45F;
+    private static final float PERKS_TINT_G = 0.60F;
+    private static final float PERKS_TINT_B = 1.25F;
     private static final Component MODS_KEY = Component.translatable("fml.menu.mods");
     private static final Component SHADERS_LABEL = Component.translatable("gui.dungeontrain.shaders.button");
 
@@ -268,14 +272,15 @@ public final class PauseMenuLayoutHandler {
      * their first look at it is the guided one on death. The P key still opens it.
      */
     private static boolean showPerksRow() {
-        return games.brennan.dungeontrain.perks.PerksGate.isOnClient()
-            && !games.brennan.dungeontrain.client.perks.PerkMenuSnapshot.current().unlocks().isEmpty();
+        return games.brennan.dungeonperks.perks.PerksGate.isOnClient()
+            && !games.brennan.dungeonperks.client.perks.PerkMenuSnapshot.current().unlocks().isEmpty();
     }
 
-    /** The perks constellation ({@link games.brennan.dungeontrain.client.perks.PerksScreen}), a full-slot row. */
+    /** The perks constellation ({@link games.brennan.dungeonperks.client.perks.PerksScreen}), a full-slot row. */
     private static void addPerksRow(ScreenEvent.Init.Post event, int slotX, int slotY, int slotW, int slotH) {
         event.addListener(new DarkTintedButton(slotX, slotY, slotW, slotH, PERKS_LABEL,
-                b -> games.brennan.dungeontrain.client.perks.PerksScreen.open(false)));
+                b -> games.brennan.dungeonperks.client.perks.PerksScreen.open(false),
+                PERKS_TINT_R, PERKS_TINT_G, PERKS_TINT_B));
     }
 
     /** Shift-revealed pair, splitting the slot: Exit to Title (grey) | Quit Game (dark grey). */
@@ -334,21 +339,20 @@ public final class PauseMenuLayoutHandler {
      * red Abandon button: that one ends the run by killing the player server-side and narrating the
      * death, and on a save that was written mid-crash the kill-then-death-screen path is the
      * fragile one. There is no run result here worth recording anyway — the run ended when the
-     * game did. The crash record is forgotten first so nothing is offered next launch.
+     * game did. Leaving the world forgets the crash record; until then backing out keeps the session.
      *
      * @return true when the row was added and the slot below it is now spoken for
      */
     private static boolean addFreshRunRow(ScreenEvent.Init.Post event, int x, int y, int width, int height) {
-        if (!CrashRunTracker.isSalvageSession()) {
+        // Not while other players are on the world: a fresh run would close it under them.
+        if (!CrashRunTracker.isSalvageSession() || !DeathScreenLayoutHandler.ownsWorld()) {
             return false;
         }
         Screen screen = event.getScreen();
         event.addListener(new DarkTintedButton(x, y, width, height, FRESH_RUN_LABEL, b -> {
-            LOGGER.info("PauseMenuLayout: salvage session over; starting a fresh run.");
-            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(screen, () -> {
-                CrashRunTracker.runEnded();
-                DeathScreenLayoutHandler.launchWorld(screen, false);
-            });
+            LOGGER.info("PauseMenuLayout: fresh run asked for from the salvage session.");
+            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(screen,
+                    () -> DeathScreenLayoutHandler.launchWorld(screen, false));
         }));
         return true;
     }
@@ -418,7 +422,7 @@ public final class PauseMenuLayoutHandler {
      * otherwise reboard straight into a fresh world, and a player who deliberately
      * ended the run should see the recap and pick what happens next.</p>
      */
-    private static void abandonRun() {
+    static void abandonRun() {
         InstantRespawnReboard.expectAbandonedRun();
         Minecraft.getInstance().setScreen(null);
         DungeonTrainNet.sendToServer(new AbandonRunPacket());

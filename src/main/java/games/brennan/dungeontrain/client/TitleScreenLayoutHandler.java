@@ -8,7 +8,7 @@ import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.builder.TrainBuilderMenuButton;
 import games.brennan.dungeontrain.client.builder.TrainBuilderScreen;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.shaders.ShaderMenuScreen;
 import games.brennan.dungeontrain.client.videotools.VideoToolsScreen;
 import games.brennan.dungeontrain.client.localization.LocalizationCredit;
@@ -105,6 +105,8 @@ public final class TitleScreenLayoutHandler {
         // And the per-launcher modpack listings behind the Versions page that label opens, so
         // the page is usually populated by the time anyone clicks.
         VersionCompareState.ensureFetched();
+        // Note which version this computer is running, for the loading screen's changelog range.
+        games.brennan.dungeontrain.client.loadingnews.LoadingChangelog.recordLaunch();
         // Same session-memoized title-screen trigger for the official-links overlay: one
         // anonymous relay GET so Discord/Patreon/payment/affiliate links stay current on
         // shipped jars, baked fallbacks when offline.

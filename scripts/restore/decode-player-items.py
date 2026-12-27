@@ -6,6 +6,8 @@ Inputs (any mix):
   --player  playerdata/<uuid>.dat  a multiplayer / LAN guest
   --ecp     <uuid>.dat           EnderChestPersistence outside store (gzip NBT,
                                  root keys = chest slots, e.g. "survival", "creative")
+                                 Also a copy from before a new run wiped a chest:
+                                 <gameDir>/dungeontrain/chest-wiped/<uuid>/first-<slot>.dat
   --backup  dungeontrain-backup-*.zip  DungeonBackup archive; its
                                  enderchestpersistence/<uuid>.dat is read like --ecp
 

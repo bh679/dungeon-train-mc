@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.portal;
 
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
+import games.brennan.dungeontrain.event.PortalCarriageEvents;
+import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.worldgen.SilentBlockOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -9,9 +11,11 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -144,6 +148,76 @@ public final class PortalEditMirror {
                 mirrored, corridors.size(), corridors);
         }
         return mirrored;
+    }
+
+    /**
+     * An explosion is about to clear {@code blown} in the world: break the blocks of the middle
+     * carriage that match what it breaks of a room.
+     *
+     * <p>The middle carriage has no twin, so {@link #onTwinExploded} never reaches it, and a room
+     * blown to pieces used to leave it standing whole between two wrecked ends. Which block
+     * of the room each of its blocks answers to is {@link PortalMiddleBlast}'s business.</p>
+     *
+     * <p>Nothing is dropped, because the room's own blocks already drop where they were blown up.
+     * It never severs the pair either: the middle is sealed space, and a hole in it contradicts
+     * nothing a player in either corridor can see.</p>
+     *
+     * @param blown the positions the explosion will destroy, as for {@link #onTwinExploded}
+     * @return how many blocks of middle carriages were broken
+     */
+    public static int onRoomExploded(ServerLevel level, List<BlockPos> blown) {
+        if (blown.isEmpty() || PortalPairIndex.isEmpty()) return 0;
+
+        CarriageDims dims = PortalPairIndex.all().iterator().next().dims();
+        BoundingBox area = BoundingBox.encapsulatingPositions(blown).orElse(null);
+        if (area == null) return 0;
+
+        Map<Integer, BoundingBox> rooms = PortalCarriageEvents.baseRoomsTouching(dims, area);
+        if (rooms.isEmpty()) return 0;
+
+        Set<BlockPos> cells = new HashSet<>(blown);
+        int broken = 0;
+        for (Map.Entry<Integer, BoundingBox> room : rooms.entrySet()) {
+            int here = breakMiddle(level, room.getKey(), room.getValue(), cells);
+            if (here > 0) {
+                LOGGER.info("[DungeonTrain] Portal explosion broke {} block(s) of pair {}'s middle carriage",
+                    here, room.getKey());
+            }
+            broken += here;
+        }
+        return broken;
+    }
+
+    /** Break the middle-carriage blocks of one pair whose matching room block is solid and blown up. */
+    private static int breakMiddle(ServerLevel level, int pairKey, BoundingBox room, Set<BlockPos> blown) {
+        PortalPairIndex.Entry end = PortalPairIndex.get(pairKey + PortalCarriageSelection.SLOT_ENTRY);
+        if (end == null) end = PortalPairIndex.get(pairKey + PortalCarriageSelection.SLOT_EXIT);
+        if (end == null) return 0;
+
+        CarriageDims dims = end.dims();
+        int length = PortalCorridorSize.centreWallWidth(dims, end.kind());
+        int shift = PortalCentreWall.minX(dims, end.kind())
+            + PortalCentreWall.shiftFromCorridor(dims, end.kind(), end.frames().role());
+
+        int broken = 0;
+        BlockPos.MutableBlockPos source = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < length; x++) {
+            int roomX = room.minX() + PortalMiddleBlast.roomCellFor(x, length, room.getXSpan());
+            for (int y = 0; y < dims.height(); y++) {
+                int roomY = room.minY() + PortalMiddleBlast.roomCellFor(y, dims.height(), room.getYSpan());
+                for (int z = 0; z < dims.width(); z++) {
+                    int roomZ = room.minZ() + PortalMiddleBlast.roomCellFor(z, dims.width(), room.getZSpan());
+                    source.set(roomX, roomY, roomZ);
+                    if (!blown.contains(source) || level.getBlockState(source).isAir()) continue;
+
+                    BlockPos target = end.plotPosOf(new int[] {x + shift, y, z});
+                    if (level.getBlockState(target).isAir()) continue;
+                    SilentBlockOps.clearBlockSilent(level, target);
+                    broken++;
+                }
+            }
+        }
+        return broken;
     }
 
     /** Sever-check then copy one twin cell into the carriage's plot; returns the shipyard target. */

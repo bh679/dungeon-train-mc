@@ -1,0 +1,17 @@
+{
+  "id": "cosmic-apple-first-description",
+  "version": "0.2613.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Cosmic Apples say what they do",
+  "summary": "Until you eat your first Cosmic Apple, its description reads \"Eat to activate a perk\". After that it tells you how many perk points it gives.",
+  "highlights": [],
+  "pr": 3541,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

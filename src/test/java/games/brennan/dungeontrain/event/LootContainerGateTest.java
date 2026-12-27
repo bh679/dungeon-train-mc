@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.registry.ModBlocks;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
@@ -34,6 +35,13 @@ class LootContainerGateTest {
         assertTrue(AchievementEvents.isLootContainer(Blocks.CHEST), "chest");
         assertTrue(AchievementEvents.isLootContainer(Blocks.TRAPPED_CHEST), "trapped chest");
         assertTrue(AchievementEvents.isLootContainer(Blocks.BARREL), "barrel");
+    }
+
+    @Test
+    @DisplayName("a Dungeon Chest counts as a chest")
+    void dungeonChestCounts() {
+        assertTrue(AchievementEvents.isLootContainer(ModBlocks.DUNGEON_CHEST.get()),
+            "dungeon chest");
     }
 
     @Test

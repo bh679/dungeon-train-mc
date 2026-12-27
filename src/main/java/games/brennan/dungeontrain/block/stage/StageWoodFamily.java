@@ -167,6 +167,98 @@ public enum StageWoodFamily {
         return blocks.get(kind);
     }
 
+    /**
+     * The BetterEnd pedestal (without {@code _pedestal}) closest in colour to this wood's planks. BetterEnd has
+     * no wooden pedestals, so a wood stage's {@code stage_pedestal} takes the stone that suits the wood.
+     */
+    public String pedestalStone() {
+        return switch (this) {
+            case OAK, BIRCH, BAMBOO, BAMBOO_MOSAIC, BE_LACUGROVE -> "flavolite";
+            case SPRUCE, JUNGLE, ACACIA, MANGROVE, CHERRY, BOP_REDWOOD, BOP_PALM, BOP_MAPLE, BN_NETHER_SAKURA,
+                 BN_WART, BN_WILLOW, BE_HELIX_TREE, BE_LUCERNIA -> "granite";
+            case DARK_OAK, BOP_HELLBARK -> "sulphuric_rock";
+            case CRIMSON, BOP_UMBRAN, BN_NETHER_REED, BE_DRAGON_TREE -> "violecite";
+            case WARPED, BE_UMBRELLA_TREE, BE_END_LOTUS -> "azure_jadestone";
+            case PALE_OAK, BN_NETHER_MUSHROOM -> "quartz";
+            case POPLAR, BOP_FIR, BOP_DEAD, BE_JELLYSHROOM -> "andesite";
+            case BOP_PINE, BOP_WILLOW, BN_ANCHOR_TREE -> "sandy_jadestone";
+            case BOP_JACARANDA, BN_GLOOMWOOD -> "diorite";
+            case BOP_MAHOGANY, BOP_MAGIC, BOP_EMPYREAL, BN_RUBEUS, BE_PYTHADENDRON, BE_TENANEA -> "purpur";
+            case BN_GLOOMWOOD_DARK, BN_MUSHROOM_FIR -> "umbralith";
+            case BN_STALAGNATE, BE_MOSSY_GLOWSHROOM -> "smaragdant_crystal";
+        };
+    }
+
+    /** The furniture pieces BetterNether and BetterEnd make from a wood: {@code <wood>_<suffix>}. */
+    public enum FurnitureKind {
+        CHAIR("chair"), TABURET("taburet"), BAR_STOOL("bar_stool");
+
+        private final String suffix;
+
+        FurnitureKind(String suffix) {
+            this.suffix = suffix;
+        }
+
+        public String suffix() {
+            return suffix;
+        }
+    }
+
+    /**
+     * The BetterNether / BetterEnd furniture {@code kind} for this wood. BetterNether makes it for the vanilla
+     * woods and its own, BetterEnd for its own; every other wood takes the closest in colour.
+     */
+    public String furniture(FurnitureKind kind) {
+        StageWoodFamily src = furnitureWood();
+        String ns = src.namespace.equals(VANILLA_NS) ? Mods.BN : src.namespace;
+        return ns + ":" + src.bareName() + "_" + kind.suffix();
+    }
+
+    /** The wood whose furniture this family uses: itself when BetterNether / BetterEnd make it. */
+    StageWoodFamily furnitureWood() {
+        return switch (this) {
+            case BAMBOO_MOSAIC -> BAMBOO;
+            case PALE_OAK, POPLAR, BOP_FIR -> BIRCH;
+            case BOP_PINE, BOP_WILLOW -> OAK;
+            case BOP_REDWOOD -> MANGROVE;
+            case BOP_MAHOGANY, BOP_JACARANDA, BOP_EMPYREAL -> CHERRY;
+            case BOP_PALM, BOP_MAPLE -> ACACIA;
+            case BOP_DEAD -> SPRUCE;
+            case BOP_MAGIC -> WARPED;
+            case BOP_UMBRAN, BOP_HELLBARK -> DARK_OAK;
+            default -> this;
+        };
+    }
+
+    /** VanillaBackport's shelf for this wood ({@code minecraft:<wood>_shelf}), or the closest in colour. */
+    public String shelf() {
+        return NS + shelfWood().id + "_shelf";
+    }
+
+    /** The vanilla / VanillaBackport wood whose shelf this family uses. */
+    StageWoodFamily shelfWood() {
+        return switch (this) {
+            case OAK, SPRUCE, BIRCH, JUNGLE, ACACIA, DARK_OAK, MANGROVE, CHERRY, BAMBOO, CRIMSON, WARPED,
+                 PALE_OAK, POPLAR -> this;
+            case BAMBOO_MOSAIC -> BAMBOO;
+            case BOP_FIR, BOP_DEAD, BE_LACUGROVE, BE_JELLYSHROOM -> BIRCH;
+            case BOP_PINE, BOP_WILLOW, BN_WILLOW, BN_ANCHOR_TREE -> OAK;
+            case BOP_REDWOOD, BN_WART, BN_NETHER_REED -> MANGROVE;
+            case BOP_JACARANDA, BOP_EMPYREAL, BN_NETHER_SAKURA, BE_TENANEA -> CHERRY;
+            case BOP_PALM, BOP_MAPLE, BE_HELIX_TREE -> ACACIA;
+            case BOP_MAHOGANY, BN_RUBEUS, BE_PYTHADENDRON, BE_DRAGON_TREE -> CRIMSON;
+            case BOP_MAGIC, BN_STALAGNATE, BE_MOSSY_GLOWSHROOM, BE_UMBRELLA_TREE, BE_END_LOTUS, BE_LUCERNIA -> WARPED;
+            case BOP_UMBRAN, BOP_HELLBARK, BN_GLOOMWOOD_DARK, BN_MUSHROOM_FIR -> DARK_OAK;
+            case BN_GLOOMWOOD, BN_NETHER_MUSHROOM -> SPRUCE;
+        };
+    }
+
+    /** {@link #id()} without its namespace. */
+    private String bareName() {
+        int colon = id.indexOf(':');
+        return colon < 0 ? id : id.substring(colon + 1);
+    }
+
     /** True when {@code blockId} is one of this family's 14 blocks. */
     public boolean contains(String blockId) {
         return blockId != null && blocks.containsValue(blockId);

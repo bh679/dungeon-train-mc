@@ -58,6 +58,16 @@ public final class SableEntityCarry {
         return was;
     }
 
+    /**
+     * Zero only the inherited velocity, keeping the tracking sub-level: the rider stays carried by
+     * position, but a carriage's one-tick jump cannot become a fling ({@code AfkRewindClientGuard}).
+     */
+    public static void zeroInheritedVelocity(Entity entity) {
+        if (entity instanceof LivingEntityMovementExtension living) {
+            living.sable$getInheritedVelocity().zero();
+        }
+    }
+
     /** The sub-level Sable is currently carrying {@code entity} on, or {@code null} for none. */
     public static SubLevel carrier(Entity entity) {
         return Sable.HELPER.getTrackingSubLevel(entity);

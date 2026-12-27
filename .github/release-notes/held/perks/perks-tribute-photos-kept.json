@@ -1,0 +1,18 @@
+{
+  "id": "perks-tribute-photos-kept",
+  "version": "0.2624.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Photos in your tribute room keep their pictures",
+  "summary": "Photos you left in your tribute room or Tribute Chest turned blank on your next run. Now they keep their pictures, and ones that already went blank come back where the picture can still be found.",
+  "highlights": [
+    "Works for photos in frames, chests, shulker boxes and albums"
+  ],
+  "pr": 3549,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

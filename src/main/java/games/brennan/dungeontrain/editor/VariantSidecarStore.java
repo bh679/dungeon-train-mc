@@ -25,10 +25,13 @@ import java.util.Map;
  * <p>Per-kind facades ({@code CarriageVariantBlocks.loadFor}, {@code TrackVariantBlocks.loadFor}, …)
  * build the address and call here; {@link BlockVariantPlot}'s adapters hold the address directly.</p>
  *
- * <p><b>Empty means delete.</b> A document with no cells and default mirror has nothing to persist,
- * so a save removes the file at whichever tier it is writing rather than leaving a stale
- * {@code "variants": {}} behind — a mirror-only sidecar (no cells, an axis toggled off its default)
- * is still written. The cache keeps the (empty) document either way.</p>
+ * <p><b>Empty means delete, unless something would show through.</b> A document with no cells and
+ * default mirror has nothing to persist, so a save removes the file rather than leaving a stale
+ * {@code "variants": {}} behind. The user tier has one exception: when another package or the bundled
+ * resource still holds variants, the empty document <em>is</em> written, because only a file there
+ * hides them — without it, cleared variants came back on the next load. {@link #delete} never writes
+ * one, so it returns a template to its shipped variants. A mirror-only sidecar (no cells, an axis
+ * toggled off its default) is always written. The cache keeps the (empty) document either way.</p>
  */
 public final class VariantSidecarStore {
 
@@ -130,15 +133,36 @@ public final class VariantSidecarStore {
         Path file = address.userPath();
         if (whole.isBlank()) {
             Files.deleteIfExists(file);
+            boolean hidesLowerTier = lowerTierShowsThrough(address);
+            if (hidesLowerTier) writeText(file, whole);
             CACHE.put(address.cacheKey(), whole);
-            LOGGER.info("[DungeonTrain] Cleared variant sidecar for {} (no entries, default mirror)", address.contextId());
+            LOGGER.info("[DungeonTrain] Cleared variant sidecar for {} (no entries, default mirror{})",
+                address.contextId(), hidesLowerTier ? "; empty file kept to hide the variants beneath it" : "");
             return;
         }
-        Files.createDirectories(file.getParent());
-        Files.writeString(file, whole.toJsonText(), StandardCharsets.UTF_8);
+        writeText(file, whole);
         CACHE.put(address.cacheKey(), whole);
         LOGGER.info("[DungeonTrain] Saved variant sidecar for {} ({} entries) to {}",
             address.contextId(), whole.size(), file);
+    }
+
+    /**
+     * Whether a load of {@code address}, whose own user-tier file has just been deleted, would find
+     * anything but a blank document in the tiers below. One that will not parse counts as something.
+     */
+    private static boolean lowerTierShowsThrough(VariantAddress address) {
+        try {
+            return !loadFromDisk(address).isBlank();
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Variant sidecar beneath {} could not be read, hiding it: {}",
+                address.contextId(), e.toString());
+            return true;
+        }
+    }
+
+    private static void writeText(Path file, VariantDoc whole) throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, whole.toJsonText(), StandardCharsets.UTF_8);
     }
 
     /**
@@ -153,13 +177,12 @@ public final class VariantSidecarStore {
             throw new IOException("Source tree not writable — are you running ./gradlew runClient from a checkout?");
         }
         if (whole.isBlank()) {
-            Files.deleteIfExists(file);
+            SourceTreeFiles.deleteWithClasspathTwin(file);
             LOGGER.info("[DungeonTrain] Cleared bundled variant sidecar for {} (no entries, default mirror)",
                 address.contextId());
             return;
         }
-        Files.createDirectories(file.getParent());
-        Files.writeString(file, whole.toJsonText(), StandardCharsets.UTF_8);
+        writeText(file, whole);
         LOGGER.info("[DungeonTrain] Wrote bundled variant sidecar for {} to {}", address.contextId(), file);
     }
 

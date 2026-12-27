@@ -17,10 +17,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Tells every player online when an update-page event is 24 hours, 1 hour and 10 minutes away, and
+ * Tells every player online when an update-page event is 24 hours, 12 hours, 1 hour and 10 minutes away, and
  * when it starts ({@link EventCountdown}). Checks once a second; the event list refreshes itself
- * every 15 minutes ({@link UpcomingEventsClient}). Kid-mode players are left out (events are
- * external livestreams), and so is anyone with the Event reminders switch off.
+ * every 15 minutes ({@link UpcomingEventsClient}). An event tagged for kids or for
+ * adults is said only to them, and nobody with the Event reminders switch off hears any.
  *
  * <p>What has been said is remembered for the server's life only, so a restart inside a stage's
  * short grace window may repeat that one line.</p>
@@ -60,12 +60,13 @@ public final class EventCountdownTicker {
     public static void broadcast(MinecraftServer server, UpcomingEvent event, EventCountdown.Stage stage) {
         Component line = EventCountdownText.line(event, stage);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            send(player, line, stage);
+            send(player, event, line, stage);
         }
     }
 
-    static void send(ServerPlayer player, Component line, EventCountdown.Stage stage) {
-        if (ContentModeMirror.isKid(player) || !ContentModeMirror.isEventRemindersOn(player.getUUID())) return;
+    static void send(ServerPlayer player, UpcomingEvent event, Component line, EventCountdown.Stage stage) {
+        if (!event.audience().includes(ContentModeMirror.isKid(player))) return;
+        if (!ContentModeMirror.isEventRemindersOn(player.getUUID())) return;
         player.sendSystemMessage(line);
         if (stage == EventCountdown.Stage.TEN_MIN || stage == EventCountdown.Stage.NOW) {
             player.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.MASTER, 0.6f, 1.0f);

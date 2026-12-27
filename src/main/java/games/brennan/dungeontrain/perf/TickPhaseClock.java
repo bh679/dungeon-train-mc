@@ -32,6 +32,9 @@ public final class TickPhaseClock {
     /** {@code /dungeontrain debug ticktimers <on|off>}: off stops the clock at the next tick. */
     public static volatile boolean ENABLED = true;
 
+    /** {@code /dungeontrain debug ticktimers all}: write {@code [mspt.phases]} every window, not only slow ones. */
+    public static volatile boolean LOG_EVERY_WINDOW = false;
+
     /** A slice of the tick. {@code level} phases are charged to the level being ticked. */
     public enum Phase {
         /** {@code ServerTickEvent.Pre} handlers, tick-rate manager, command functions. */
@@ -50,7 +53,7 @@ public final class TickPhaseClock {
         PENDING("pending", true),
         /** Chunk tickets: purge and distance-manager updates. */
         CHUNK_TICKETS("chunkTickets", true),
-        /** Mob spawning, random ticks, chunk broadcasts. */
+        /** Mob spawning, random ticks, chunk broadcasts, entity tracking: split by {@link ChunkPart}. */
         CHUNK_TICK("chunkTick", true),
         CHUNK_UNLOAD("chunkUnload", true),
         BLOCK_EVENTS("blockEvents", true),
@@ -86,8 +89,39 @@ public final class TickPhaseClock {
     /** Entity-tick time by who was ticking: a breakdown of {@link Phase#ENTITIES}, not extra time. */
     public enum EntityGroup { PLAYERS, CARRIAGE, WORLD }
 
+    /** A slice of {@link Phase#CHUNK_TICK}: the parts add up to it, and are not extra time. */
+    public enum ChunkPart {
+        /** Listing the loaded chunks. */
+        FILTER("ctFilter"),
+        /** Counting every entity against the mob caps. */
+        COUNT("ctCount"),
+        /** {@code NaturalSpawner.spawnForChunk}, spawn guards included. */
+        SPAWN("ctSpawn"),
+        /** {@code ServerLevel.tickChunk}: random ticks, ice and snow, lightning. */
+        BLOCKS("ctBlocks"),
+        /** Phantoms, patrols, cats, wandering traders. */
+        CUSTOM("ctCustom"),
+        /** Sending changed blocks to clients. */
+        BROADCAST("ctBroadcast"),
+        /** {@code ChunkMap.tick()}: who sees which entity, and their movement packets. */
+        TRACK("ctTrack"),
+        /** The rest: shuffling, and asking per chunk whether a player is near enough. */
+        REST("ctRest");
+
+        private final String label;
+
+        ChunkPart(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
+
     private static final int PHASES = Phase.values().length;
-    private static final int SLOTS = PHASES + EntityGroup.values().length;
+    private static final int CHUNK_PARTS_AT = PHASES + EntityGroup.values().length;
+    private static final int SLOTS = CHUNK_PARTS_AT + ChunkPart.values().length;
 
     private static final TickPhaseClock INSTANCE = new TickPhaseClock(System::nanoTime);
 
@@ -97,7 +131,12 @@ public final class TickPhaseClock {
         final long[] committed = new long[SLOTS];
         final long[] drained = new long[SLOTS];
         long drainedAtTick;
+        /** A second baseline, for {@link #drainOthers}: reading a level from another level's window leaves its own alone. */
+        final long[] drainedByOthers = new long[SLOTS];
     }
+
+    /** What one other level cost per tick over a window: its whole tick, and the Sable step inside it. */
+    public record OtherLevel(Object level, long totalNanos, long physNanos) {}
 
     /** One drained window: nanoseconds per phase for a level and for the server, over {@code ticks} ticks. */
     public record Window(long[] level, long[] server, long ticks) {
@@ -122,6 +161,11 @@ public final class TickPhaseClock {
             return perTickMs(level[PHASES + group.ordinal()]);
         }
 
+        /** Mean ms per tick of chunk ticking spent in {@code part}. */
+        public double chunkPartMs(ChunkPart part) {
+            return perTickMs(level[CHUNK_PARTS_AT + part.ordinal()]);
+        }
+
         /** Mean ms per tick over every phase: all the time the clock saw. */
         public double totalMs() {
             long sum = 0;
@@ -142,6 +186,8 @@ public final class TickPhaseClock {
     private Totals current;
     private Totals currentLevel;
     private Phase phase;
+    /** Which slice of {@link Phase#CHUNK_TICK} is running; kept across nested work, read only in that phase. */
+    private ChunkPart chunkPart = ChunkPart.REST;
     private long since;
     private Thread owner;
     private long committedTicks;
@@ -159,11 +205,13 @@ public final class TickPhaseClock {
     public static void exitLevel() { INSTANCE.exit(); }
     public static void mark(Phase next) { INSTANCE.switchTo(next); }
     public static void markChunk(Phase next) { INSTANCE.switchChunk(next); }
+    public static void markChunkPart(ChunkPart next) { INSTANCE.switchChunkPart(next); }
     public static Phase push(Phase nested) { return INSTANCE.pushPhase(nested); }
     public static void pop(Phase previous) { INSTANCE.popPhase(previous); }
     public static long entityNanosNow() { return INSTANCE.phaseNanosNow(Phase.ENTITIES); }
     public static void addEntityNanos(EntityGroup group, long n) { INSTANCE.addEntity(group, n); }
     public static Window drain(Object level) { return INSTANCE.drainWindow(level); }
+    public static java.util.List<OtherLevel> drainOthers(Object level) { return INSTANCE.drainOtherLevels(level); }
 
     // ---- the clock ----
 
@@ -224,6 +272,14 @@ public final class TickPhaseClock {
         if (current == null) return;
         if (phase != Phase.CHUNK_TICKETS && phase != Phase.CHUNK_TICK && phase != Phase.CHUNK_UNLOAD) return;
         switchTo(next);
+        chunkPart = ChunkPart.REST;
+    }
+
+    /** A marker inside chunk ticking; ignored anywhere else, like {@link #switchChunk}. */
+    void switchChunkPart(ChunkPart next) {
+        if (current == null || phase != Phase.CHUNK_TICK) return;
+        charge();
+        chunkPart = next;
     }
 
     /** Enter nested work; returns what to hand back to {@link #pop}, or {@code null} if the clock is not running here. */
@@ -265,6 +321,25 @@ public final class TickPhaseClock {
         return new Window(levelDelta, serverDelta, ticks);
     }
 
+    /**
+     * Every level but {@code level}: committed time since the last call, whole tick and physics.
+     * Keeps its own baseline, so a level that logs its own window still gets a full one.
+     */
+    java.util.List<OtherLevel> drainOtherLevels(Object level) {
+        java.util.List<OtherLevel> out = new java.util.ArrayList<>(levels.size());
+        for (Map.Entry<Object, Totals> e : levels.entrySet()) {
+            Object key = e.getKey();
+            if (key == null || key == level) continue;
+            Totals t = e.getValue();
+            long total = 0;
+            for (int i = 0; i < PHASES; i++) total += t.committed[i] - t.drainedByOthers[i];
+            long phys = t.committed[Phase.PHYS.ordinal()] - t.drainedByOthers[Phase.PHYS.ordinal()];
+            System.arraycopy(t.committed, 0, t.drainedByOthers, 0, SLOTS);
+            out.add(new OtherLevel(key, total, phys));
+        }
+        return out;
+    }
+
     private static void delta(Totals t, long[] out) {
         for (int i = 0; i < SLOTS; i++) {
             out[i] = t.committed[i] - t.drained[i];
@@ -275,6 +350,7 @@ public final class TickPhaseClock {
     private void charge() {
         long now = nanos.getAsLong();
         current.live[phase.ordinal()] += now - since;
+        if (phase == Phase.CHUNK_TICK) current.live[CHUNK_PARTS_AT + chunkPart.ordinal()] += now - since;
         since = now;
     }
 }

@@ -45,4 +45,21 @@ class TributeTvButtonTest {
             assertTrue(side.isInside(TributeTvButton.tvAbove(TributeTvButton.buttonCell(side, facing), facing)), facing.toString());
         }
     }
+
+    @Test
+    void theFullscreenButtonIsOneToTheViewersRight() {
+        // Facing south, the viewer looks north: their right is east.
+        assertEquals(new BlockPos(6, 1, 2), TributeTvButton.fullscreenCell(new BoundingBox(3, 2, 1, 7, 4, 1), Direction.SOUTH));
+        BoundingBox alongX = new BoundingBox(10, 5, 20, 14, 7, 20);
+        assertEquals(new BlockPos(11, 4, 19), TributeTvButton.fullscreenCell(alongX, Direction.NORTH));
+        BoundingBox alongZ = new BoundingBox(30, 5, 0, 30, 7, 4);
+        assertEquals(new BlockPos(31, 4, 1), TributeTvButton.fullscreenCell(alongZ, Direction.EAST));
+        assertEquals(new BlockPos(29, 4, 3), TributeTvButton.fullscreenCell(alongZ, Direction.WEST));
+    }
+
+    @Test
+    void aOneWideTvHasNoFullscreenButton() {
+        assertNull(TributeTvButton.fullscreenCell(new BoundingBox(5, 2, 1, 5, 2, 1), Direction.SOUTH));
+        assertNull(TributeTvButton.fullscreenCell(new BoundingBox(0, 0, 0, 2, 1, 0), Direction.UP));
+    }
 }

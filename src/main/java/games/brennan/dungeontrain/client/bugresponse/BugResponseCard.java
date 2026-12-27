@@ -8,6 +8,7 @@ import games.brennan.dungeontrain.client.version.compare.ChangelogTag;
 import games.brennan.dungeontrain.client.version.compare.FullSemver;
 import games.brennan.dungeontrain.client.version.compare.InstalledVersion;
 import games.brennan.dungeontrain.client.version.compare.Platform;
+import games.brennan.dungeontrain.client.version.compare.UpdatePage;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareState;
 import games.brennan.dungeontrain.narrative.PluralRules;
@@ -203,6 +204,10 @@ public final class BugResponseCard {
     private void buttonSteps(Result r, Font font, int inner, List<Step> steps) {
         // No Update button here: the death screen's final page already offers one beside Board anew.
         List<Button> buttons = new ArrayList<>();
+        if (r.kind() == Kind.MULTIPLAYER) {
+            buttons.add(new Button(Component.translatable(BugResponseChat.ROADMAP_KEY), Style.PLAIN,
+                    () -> openLink(UpdatePage.ROADMAP_URL)));
+        }
         if (r.curseforgeReview() && r.modrinthTarget().isPresent()) {
             buttons.add(new Button(Component.translatable(KEY + "button.get",
                     r.modrinthTarget().get().toString(), Platform.MODRINTH.displayName()), Style.MODRINTH,

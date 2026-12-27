@@ -45,10 +45,29 @@ public final class LiveFeedClient {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private static final HttpClient RELAY = HttpClient.newBuilder()
-        .version(HttpClient.Version.HTTP_1_1) // the relay is bare Node; avoid h2c
-        .connectTimeout(Duration.ofSeconds(8))
-        .build();
+    /** The relay calls' shared client: refreshed when idle, dead sockets retried (see {@link RelayConnection}). */
+    private static final RelayConnection RELAY = new RelayConnection("Live", LiveFeedClient::newRelayClient);
+
+    /**
+     * The POST routes safe to send again when a first send may or may not have reached the relay: each
+     * answers a repeat as it did the first (dp-relay: presign re-signs, stop/died/mark set their time once,
+     * died keeps the open takeover window, join/closecall/chat-died repeat quietly, takeover routes hand
+     * back the same ticket or poll, gift/viewers reads, gift/withdraw finds nothing left). Every other POST
+     * is sent once, on a fresh connection: chat lines and moments would post twice, a claim would start a
+     * second session, and gift/report routes answer a repeat with 409/404 that callers read as failure.
+     */
+    static final java.util.Set<String> RESENDABLE_POSTS = java.util.Set.of(
+        "/live/presign", "/live/stop", "/live/died/mark", "/live/died",
+        "/live/chat/join", "/live/closecall", "/live/chat/died",
+        "/live/gift/viewers", "/live/gift/withdraw",
+        "/live/takeover/accept", "/live/takeover/request", "/live/takeover/cancel");
+
+    private static HttpClient newRelayClient() {
+        return HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1) // the relay is bare Node; avoid h2c
+            .connectTimeout(Duration.ofSeconds(8))
+            .build();
+    }
     private static final HttpClient STORAGE = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10))
         .build();
@@ -92,6 +111,30 @@ public final class LiveFeedClient {
         if (body == null || !body.has("outputs") || !body.get("outputs").isJsonObject()) return Outputs.NONE_PAUSED;
         JsonObject o = body.getAsJsonObject("outputs");
         return new Outputs(paused(o, "twitch"), paused(o, "youtube"), paused(o, "kick"), paused(o, "restream"));
+    }
+
+    /**
+     * Whether a presign reply says this stream is on TikTok right now ({@code outputs.tiktok == "live"}, relay
+     * tiktok-live.js). TikTok is not fed by the relay: the relay says "live" only while TikTok itself reports the
+     * broadcast and the page that feeds it reports this very stream. Anything else, an older relay included, is
+     * false, so a player is never told they are on TikTok on a guess.
+     */
+    public static boolean parseTikTokLive(Result r) {
+        if (!r.ok() || !r.body().has("outputs") || !r.body().get("outputs").isJsonObject()) return false;
+        JsonObject o = r.body().getAsJsonObject("outputs");
+        return o.has("tiktok") && o.get("tiktok").isJsonPrimitive() && o.getAsJsonPrimitive("tiktok").isString()
+            && "live".equals(o.get("tiktok").getAsString());
+    }
+
+    /**
+     * Whether a presign reply says Kick does not get this stream right now ({@code outputs.kick}): our push there is
+     * off, or this streamer keeps Kick off. Null when the reply does not say (failed, or an older relay).
+     */
+    @Nullable
+    public static Boolean parseKickPaused(Result r) {
+        if (!r.ok() || !r.body().has("outputs") || !r.body().get("outputs").isJsonObject()) return null;
+        JsonObject o = r.body().getAsJsonObject("outputs");
+        return o.has("kick") ? paused(o, "kick") : null;
     }
 
     private static boolean paused(JsonObject o, String key) {
@@ -211,17 +254,26 @@ public final class LiveFeedClient {
                            @Nullable LogRequest logRequest, @Nullable Via via, @Nullable LiveTakeoverClient.PollLine poll,
                            @Nullable Moment moment, @Nullable RestartNotice restart, @Nullable Death death,
                            @Nullable Map<String, String> tr, @Nullable LinkedChannel channel, @Nullable String src,
-                           @Nullable String sourceId) {
+                           @Nullable String sourceId, @Nullable Honour honour) {
         /**
          * {@code tr}: the relay's translations of this line already known when it was read (locale → text), else null.
          * {@code channel}: the streamer's Twitch this line links, else null.
          * {@code src}: the language the line was found in (a language tag), for its translation's flag, else null.
          * {@code sourceId}: the relay's own name for the source ({@link Source#id}), kept so a source this build has
          * no constant for still finds its icon and colour in the relay's catalog ({@code LiveChatSources}); else null.
+         * {@code honour}: the flower this line says was planted for someone who died, else null.
          */
         public ChatLine {
             tr = tr == null || tr.isEmpty() ? null : Map.copyOf(tr);
             sourceId = Source.id(sourceId);
+        }
+
+        public ChatLine(long seq, long ts, String author, @Nullable String uuid, String content, Source source,
+                        @Nullable LogRequest logRequest, @Nullable Via via, @Nullable LiveTakeoverClient.PollLine poll,
+                        @Nullable Moment moment, @Nullable RestartNotice restart, @Nullable Death death,
+                        @Nullable Map<String, String> tr, @Nullable LinkedChannel channel, @Nullable String src,
+                        @Nullable String sourceId) {
+            this(seq, ts, author, uuid, content, source, logRequest, via, poll, moment, restart, death, tr, channel, src, sourceId, null);
         }
 
         public ChatLine(long seq, long ts, String author, @Nullable String uuid, String content, Source source,
@@ -366,6 +418,42 @@ public final class LiveFeedClient {
             if (json.length() <= MAX_DEATH_MESSAGE) message = json;
         }
         return new Death(name, message);
+    }
+
+    /**
+     * A flower planted for someone who died in the room ({@code POST /live/chat/honour}): {@code name} planted
+     * {@code flower} (English; {@code flowerKey} its lang key, null when the relay dropped it) for {@code target}, in
+     * the words numbered {@code verb} and {@code phrase}. The line's {@code content} is the whole sentence in English.
+     */
+    public record Honour(String name, String target, String flower, @Nullable String flowerKey, int verb, int phrase) {}
+
+    /** A block's or item's lang key, and nothing else the relay might name. */
+    private static final java.util.regex.Pattern FLOWER_KEY = java.util.regex.Pattern.compile("(?:block|item)\\.[a-z0-9_./-]{1,130}");
+    private static final int MAX_FLOWER = 40;
+
+    @Nullable
+    static Honour parseHonour(JsonObject m) {
+        if (!m.has("honour") || !m.get("honour").isJsonObject()) return null;
+        return readHonour(m.getAsJsonObject("honour"));
+    }
+
+    /** One tribute's fields, cleaned; null when a name or the flower is missing. */
+    @Nullable
+    public static Honour readHonour(JsonObject o) {
+        String name = LiveChatRules.clean(str(o, "name"), LiveChatRules.MAX_AUTHOR);
+        String target = LiveChatRules.clean(str(o, "target"), LiveChatRules.MAX_AUTHOR);
+        String flower = LiveChatRules.clean(str(o, "flower"), MAX_FLOWER);
+        if (name.isBlank() || target.isBlank() || flower.isBlank()) return null;
+        String key = str(o, "flowerKey");
+        return new Honour(name, target, flower, FLOWER_KEY.matcher(key).matches() ? key : null,
+            index(o, "verb"), index(o, "phrase"));
+    }
+
+    /** A small whole number, or -1 when {@code o} has none: the reader then shows the line's English. */
+    private static int index(JsonObject o, String k) {
+        if (!o.has(k) || !o.get(k).isJsonPrimitive() || !o.getAsJsonPrimitive(k).isNumber()) return -1;
+        double d = o.get(k).getAsDouble();
+        return d == Math.rint(d) && d >= 0 && d < 1000 ? (int) d : -1;
     }
 
     @Nullable
@@ -678,35 +766,37 @@ public final class LiveFeedClient {
         return DungeonTrain.relayBaseUrl();
     }
 
-    /** A plain claim: no takeover choice or ticket yet. */
-    public static CompletableFuture<Result> claim(UUID uuid, String name, String eyeId,
-                                                  LiveClaimInfo info, @Nullable Life life) {
-        return claim(uuid, name, eyeId, info, life, false, null, null, 0L, 0L, false);
-    }
-
     /**
      * Take the channel. This mod always asks to be told who holds it first ({@code confirmFlow}: a 409
      * the claim reads with {@link LiveTakeoverClient#parseBlocked}); {@code takeover} is the player's
      * "Take over" past the holder's protected minutes, {@code ticket} an approved takeover vote's pass,
      * {@code takeoverTicket} a won dead streamer's takeover ({@link #acceptTakeover}). Either ticket carries
-     * the claim past the relay's tenure check, once. {@code takeoverExtraMs} / {@code holderVoteExtraMs}
-     * are the Live Eye Safe Duration perk's extra protected minutes, added by the relay to its two windows.
+     * the claim past the relay's tenure check, once.
      * {@code mic}: this client can stream a microphone (support on and a capture device listed); the
      * reply's {@code mic} says whether it may ({@link #parseMic}).
+     * {@code streamOff}: the ids of the platforms the player keeps their stream off.
      */
     public static CompletableFuture<Result> claim(UUID uuid, String name, String eyeId,
                                                   LiveClaimInfo info, @Nullable Life life,
                                                   boolean takeover, @Nullable String ticket,
-                                                  @Nullable String takeoverTicket,
-                                                  long takeoverExtraMs, long holderVoteExtraMs, boolean mic) {
-        return post("/live/claim", claimBody(uuid, name, eyeId, info, life, takeover, ticket, takeoverTicket,
-            takeoverExtraMs, holderVoteExtraMs, mic));
+                                                  @Nullable String takeoverTicket, boolean mic, List<String> streamOff) {
+        return post("/live/claim", withStreamOff(claimBody(uuid, name, eyeId, info, life, takeover, ticket, takeoverTicket, mic), streamOff));
+    }
+
+    /**
+     * {@code body} saying which platforms this stream must not go to. The relay already has the player's switches
+     * (PublicPostsRelay); they travel with the claim too so one that never arrived can't let a stream through.
+     */
+    static JsonObject withStreamOff(JsonObject body, List<String> streamOff) {
+        JsonArray off = new JsonArray();
+        streamOff.forEach(off::add);
+        body.add("streamOff", off);
+        return body;
     }
 
     /** The claim's request body. Package-private for tests. */
     static JsonObject claimBody(UUID uuid, String name, String eyeId, @Nullable LiveClaimInfo info, @Nullable Life life,
-                                boolean takeover, @Nullable String ticket, @Nullable String takeoverTicket,
-                                long takeoverExtraMs, long holderVoteExtraMs, boolean mic) {
+                                boolean takeover, @Nullable String ticket, @Nullable String takeoverTicket, boolean mic) {
         JsonObject body = new JsonObject();
         body.addProperty("uuid", uuid.toString());
         body.addProperty("name", name);
@@ -728,9 +818,6 @@ public final class LiveFeedClient {
             body.addProperty("versionDot", info.versionDot());
             body.addProperty("chat", info.chat());
         }
-        // Live Eye Safe Duration perk: extra protected time, half per window. An older relay ignores them.
-        if (takeoverExtraMs > 0) body.addProperty("takeoverExtraMs", takeoverExtraMs);
-        if (holderVoteExtraMs > 0) body.addProperty("holderVoteExtraMs", holderVoteExtraMs);
         body.addProperty("mic", mic);
         return body;
     }
@@ -940,7 +1027,7 @@ public final class LiveFeedClient {
         String path = chatPath(since, room, lang, reads);
         HttpRequest req = HttpRequest.newBuilder(URI.create(base + path))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req);
+        return send(RELAY, req, true);
     }
 
     /**
@@ -950,7 +1037,7 @@ public final class LiveFeedClient {
     public static CompletableFuture<Result> chatSources(String base) {
         HttpRequest req = HttpRequest.newBuilder(URI.create(base + "/live/chat/sources"))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req);
+        return send(RELAY, req, true);
     }
 
     /** The chat read path: {@code since} when known, {@code room} when one stream's room is named. Pure. */
@@ -1071,17 +1158,54 @@ public final class LiveFeedClient {
     /**
      * This TV watcher died in the room: {@code text} vanilla's death message in English (for the website,
      * Discord and Twitch), {@code message} the same message as component JSON (null to send text only).
-     * 200 {@code posted}; 409 not_live; 404 from an older relay.
+     * {@code life} is the one that ended, for the flowers' one-life board. 200 {@code posted}; 409 not_live; 404 from an
+     * older relay.
      */
     public static CompletableFuture<Result> chatDied(String base, UUID uuid, String name, String text,
-                                                     @Nullable JsonObject message, @Nullable String room) {
-        JsonObject body = new JsonObject();
+                                                     @Nullable JsonObject message, @Nullable String room, @Nullable Life life) {
+        return post(base, "/live/chat/died", chatDiedBody(uuid, name, text, message, room, life));
+    }
+
+    static JsonObject chatDiedBody(UUID uuid, String name, String text, @Nullable JsonObject message, @Nullable String room,
+                                   @Nullable Life life) {
+        JsonObject body = withLife(new JsonObject(), life);
         withRoom(body, room);
         body.addProperty("uuid", uuid.toString());
         body.addProperty("name", name);
         body.addProperty("text", text);
         if (message != null) body.add("message", message);
-        return post(base, "/live/chat/died", body);
+        return body;
+    }
+
+    /** {@code body} with the life it happened in, for the relay's one-life boards; unchanged when there is none to say. */
+    private static JsonObject withLife(JsonObject body, @Nullable Life life) {
+        if (life == null || life.lifeId().isEmpty()) return body;
+        body.addProperty("lifeId", life.lifeId());
+        body.addProperty("freePlay", life.freePlay());
+        body.addProperty("version", life.version());
+        return body;
+    }
+
+    /**
+     * This player planted {@code flower} (English, {@code flowerKey} its lang key) for {@code target}, whose death the
+     * room was told as line {@code line}; {@code life} is the planter's, for their one-life board. 200 {@code posted}, false when the relay would not tell it; 404 from an older relay.
+     */
+    public static CompletableFuture<Result> chatHonour(String base, UUID uuid, String name, String target, long line,
+                                                       String flower, String flowerKey, @Nullable String room,
+                                                       @Nullable Life life) {
+        return post(base, "/live/chat/honour", chatHonourBody(uuid, name, target, line, flower, flowerKey, room, life));
+    }
+
+    static JsonObject chatHonourBody(UUID uuid, String name, String target, long line, String flower, String flowerKey,
+                                     @Nullable String room, @Nullable Life life) {
+        JsonObject body = withLife(new JsonObject(), life);
+        body.addProperty("uuid", uuid.toString());
+        body.addProperty("name", name);
+        body.addProperty("target", target);
+        body.addProperty("line", line);
+        body.addProperty("flower", flower);
+        body.addProperty("flowerKey", flowerKey);
+        return withRoom(body, room);
     }
 
     /**
@@ -1327,7 +1451,7 @@ public final class LiveFeedClient {
                     Via via = Via.parse(m.has("via") && !m.get("via").isJsonNull() ? m.get("via").getAsString() : null);
                     lines.add(new ChatLine(m.get("seq").getAsLong(), m.has("ts") ? m.get("ts").getAsLong() : 0L,
                         author.isBlank() ? "Someone" : author, uuid, content, source, parseLogRequest(m), via,
-                        LiveTakeoverClient.parsePollLine(m), parseMoment(m), parseRestart(m), parseDeath(m), parseTr(m), parseChannel(m), parseSrc(m), sourceName));
+                        LiveTakeoverClient.parsePollLine(m), parseMoment(m), parseRestart(m), parseDeath(m), parseTr(m), parseChannel(m), parseSrc(m), sourceName, parseHonour(m)));
                 }
             }
             List<Long> deleted = new ArrayList<>();
@@ -1417,7 +1541,7 @@ public final class LiveFeedClient {
         if (!ticket.matches("[0-9a-f]{16,128}")) return CompletableFuture.completedFuture(false);
         HttpRequest req = HttpRequest.newBuilder(URI.create(base() + "/live/takeover/verify?ticket=" + ticket + "&uuid=" + uuid))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req).handle((r, t) -> r != null && r.ok()
+        return send(RELAY, req, true).handle((r, t) -> r != null && r.ok()
             && r.body().has("valid") && r.body().get("valid").getAsBoolean());
     }
 
@@ -1482,7 +1606,7 @@ public final class LiveFeedClient {
         String path = withRemovedOffer(statusPath(viewer, ranked, name, headTv, secondSlot));
         HttpRequest req = HttpRequest.newBuilder(URI.create(viewerBase(channel) + path))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req);
+        return send(RELAY, req, true);
     }
 
     /**
@@ -1714,24 +1838,38 @@ public final class LiveFeedClient {
 
     /** GET {@code path} on the streamer's relay. */
     static CompletableFuture<Result> get(String path) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(base() + path))
-            .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req);
+        return getUrl(RELAY, base() + path);
     }
 
     private static CompletableFuture<Result> post(String base, String path, JsonObject body) {
+        return post(RELAY, base, path, body);
+    }
+
+    /** POST {@code body} to {@code base + path} on {@code relay}; resent on a dead socket only if {@link #RESENDABLE_POSTS} names it. */
+    static CompletableFuture<Result> post(RelayConnection relay, String base, String path, JsonObject body) {
         HttpRequest req = HttpRequest.newBuilder(URI.create(base + path))
             .timeout(RELAY_TIMEOUT)
             .header("Content-Type", "application/json")
             .header("Accept", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
             .build();
-        return send(RELAY, req);
+        return send(relay, req, RESENDABLE_POSTS.contains(path));
     }
 
-    private static CompletableFuture<Result> send(HttpClient client, HttpRequest req) {
+    /** GET {@code url} on {@code relay}; a read, so resent on a dead socket. */
+    static CompletableFuture<Result> getUrl(RelayConnection relay, String url) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+            .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
+        return send(relay, req, true);
+    }
+
+    /**
+     * Send {@code req} to the relay. {@code resendable}: safe to repeat, so the shared client is used and a
+     * dead socket is retried on a fresh one; otherwise it is sent once, on a fresh connection of its own.
+     */
+    private static CompletableFuture<Result> send(RelayConnection relay, HttpRequest req, boolean resendable) {
         try {
-            return client.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+            return (resendable ? relay.sendAsync(req, true) : relay.sendOnceFresh(req))
                 .thenApply(resp -> new Result(resp.statusCode(), parse(resp.body()), null))
                 .exceptionally(t -> {
                     LOGGER.debug("[DungeonTrain] live relay call failed: {}", t.toString());

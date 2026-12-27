@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
@@ -40,6 +42,9 @@ import org.jetbrains.annotations.Nullable;
  * not wander off, and does not burn in the editor's daylight. One left-click removes it, the way a
  * creative-mode block breaks. Live is the vanilla egg — a wandering mob — which is what every world
  * did before the setting existed.</p>
+ *
+ * <p>A wither <b>built</b> from soul sand and skulls follows the same setting ({@link #onEntityJoin}):
+ * vanilla creates it without any egg, so it is frozen as it joins the level.</p>
  *
  * <h2>Why the real entity and not a block</h2>
  * <p>{@code TemplateDecor} already captures every living entity in a plot and puts it back on every
@@ -199,6 +204,40 @@ public final class FrozenMobs {
         event.setUseItem(TriState.FALSE);
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    // --- Built withers --------------------------------------------------------------------------
+
+    /** The charge vanilla gives a wither it has just assembled from blocks ({@code makeInvulnerable}). */
+    static final int BUILT_WITHER_CHARGE_TICKS = 220;
+
+    /**
+     * Whether a wither joining the level is a freshly built one that Blocks should freeze. Eggs,
+     * {@code /summon} and template restores never arrive carrying exactly the build charge.
+     */
+    static boolean shouldFreezeBuilt(boolean loadedFromDisk, boolean alreadyFrozen, int chargeTicks,
+                                     boolean editorSpace, boolean blocksMode) {
+        return !loadedFromDisk && !alreadyFrozen && chargeTicks == BUILT_WITHER_CHARGE_TICKS
+            && editorSpace && blocksMode;
+    }
+
+    /**
+     * A wither built in editor space while Blocks is on stands frozen like an egg-placed one. Its
+     * charge is cleared and its health filled, because a mob with no AI never counts the charge
+     * down: it would stay small and flashing forever.
+     */
+    @SubscribeEvent
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (event.isCanceled()) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (!(event.getEntity() instanceof WitherBoss wither)) return;
+        int charge = wither.getInvulnerableTicks();
+        if (charge != BUILT_WITHER_CHARGE_TICKS || event.loadedFromDisk() || isFrozen(wither)) return;
+        BlockPos at = wither.blockPosition();
+        if (!shouldFreezeBuilt(false, false, charge, isEditorSpace(level, at), isBlocksMode(level, at))) return;
+        wither.setInvulnerableTicks(0);
+        wither.setHealth(wither.getMaxHealth());
+        freeze(wither, wither.getYRot());
     }
 
     // --- Breaking -------------------------------------------------------------------------------

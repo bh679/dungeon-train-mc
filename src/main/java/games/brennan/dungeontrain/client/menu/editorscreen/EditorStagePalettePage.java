@@ -103,16 +103,26 @@ public final class EditorStagePalettePage {
     /**
      * {@code rows} for the stage's Track Stage blocks: every {@code stage_*} cell renamed to its
      * {@code trackstage_*} twin, under a "Track palette" heading so the page says which set it edits.
+     * The Stage Pedestal, furniture and shelf have no track twins, so they are left out.
      */
     public static List<Row> trackRows(List<Row> rows) {
         List<Row> out = new ArrayList<>();
         out.add(Row.heading(EditorScreenLang.text(EditorScreenLang.STAGES_PALETTE_TRACK_TITLE)));
         for (Row r : rows) {
             List<String> names = new ArrayList<>(r.names().size());
-            for (String n : r.names()) names.add(trackName(n));
+            for (String n : r.names()) {
+                if (!carriageOnly(n)) names.add(trackName(n));
+            }
+            if (r.kind() == Kind.CELLS && names.isEmpty()) continue;
             out.add(new Row(r.kind(), r.text(), List.copyOf(names), r.familyOp()));
         }
         return out;
+    }
+
+    /** True for the carriage set's own slots, which have no {@code trackstage_*} twin. */
+    static boolean carriageOnly(String name) {
+        return name.equals(games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.PEDESTAL)
+            || games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.FURNITURE.contains(name);
     }
 
     /** {@code stage_x} → {@code trackstage_x}; anything else unchanged. */

@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The two world settings behind the X menu's quick toggles (the ▼ beside Settings): <b>Mirror</b> and
+ * The world settings behind the X menu's quick toggles (the ▼ beside Settings): <b>Mirror</b> and
  * <b>Frame</b>. Menus, the third, is the per-player Editor Menus mode and lives client-side.
  *
  * <p><b>Mirror</b> is a pause switch over every template's own X / Y / Z / V axes. While it is Off no
@@ -34,6 +34,8 @@ public final class EditorQuickToggles {
     private static volatile boolean mirrorOn = true;
     /** Mirror of the running world's Frame setting. */
     private static volatile boolean frameOn = true;
+    /** Mirror of the running world's Place by Weight setting (Off by default). */
+    private static volatile boolean weightedPlace = false;
 
     private EditorQuickToggles() {}
 
@@ -45,6 +47,21 @@ public final class EditorQuickToggles {
     /** False while Frame is Off: Contents plots stand without their carriage shell. */
     public static boolean frameOn() {
         return frameOn;
+    }
+
+    /**
+     * True while Settings → Place by Weight is On: an Effortless Building shape made with a variant
+     * clipboard places plain blocks, each cell rolled from the clipboard's weights, instead of variant cells.
+     */
+    public static boolean weightedPlaceOn() {
+        return weightedPlace;
+    }
+
+    /** Settings → Place by Weight On / Off: persist, move the fast path, tell every client. */
+    public static void setWeightedPlace(MinecraftServer server, boolean on) {
+        DungeonTrainWorldData.get(server.overworld()).setEditorWeightedPlace(on);
+        weightedPlace = on;
+        broadcast(server);
     }
 
     /** X menu → Mirror On / Off: persist, move the fast path, tell every client. */
@@ -79,7 +96,8 @@ public final class EditorQuickToggles {
     /** The packet every client's quick toggles and Settings row draw from. */
     public static EditorQuickTogglesPacket packet(MinecraftServer server) {
         DungeonTrainWorldData data = DungeonTrainWorldData.get(server.overworld());
-        return new EditorQuickTogglesPacket(data.isEditorMirrorOn(), data.isEditorFrameOn());
+        return new EditorQuickTogglesPacket(data.isEditorMirrorOn(), data.isEditorFrameOn(),
+            data.isEditorWeightedPlace());
     }
 
     /** Tell one player (login). */
@@ -99,12 +117,14 @@ public final class EditorQuickToggles {
         DungeonTrainWorldData data = DungeonTrainWorldData.get(server.overworld());
         mirrorOn = data.isEditorMirrorOn();
         frameOn = data.isEditorFrameOn();
+        weightedPlace = data.isEditorWeightedPlace();
     }
 
     /** No world running: the defaults. */
     static void reset() {
         mirrorOn = true;
         frameOn = true;
+        weightedPlace = false;
     }
 
     /**

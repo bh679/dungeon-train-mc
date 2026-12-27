@@ -144,4 +144,91 @@ final class PlayerBackupSpoolTest {
         assertEquals(List.of("body+proof"), sent);
         assertFalse(Files.exists(dir.resolve(u + PlayerBackupSpool.SUFFIX)));
     }
+
+    @Test
+    @DisplayName("the result comes once: true on a 2xx, false on anything else")
+    void resultOfFirstTry() {
+        List<Boolean> results = java.util.Collections.synchronizedList(new ArrayList<>());
+        AtomicInteger status = new AtomicInteger();
+        for (int s : new int[] {-1, 400, 404, 429, 500, 200}) {
+            status.set(s);
+            results.clear();
+            PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir.resolve("s" + status.get()), body -> status.get());
+            spool.submit(UUID.randomUUID(), () -> "body", results::add);
+            settle(spool);
+            assertEquals(List.of(s == 200), results, "HTTP " + s);
+            status.set(200);
+            spool.drain();
+            settle(spool);
+            assertEquals(1, results.size(), "a later try says nothing more");
+        }
+    }
+
+    @Test
+    @DisplayName("a backup that can't be built is a false result")
+    void unbuildableIsFalse() {
+        List<Boolean> results = java.util.Collections.synchronizedList(new ArrayList<>());
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> 200);
+        spool.submit(UUID.randomUUID(), () -> null, results::add);
+        spool.submit(UUID.randomUUID(), () -> { throw new IllegalStateException("broken"); }, results::add);
+        settle(spool);
+        assertEquals(List.of(false, false), results);
+    }
+
+    @Test
+    @DisplayName("an older backup being accepted does not count for the newer one")
+    void olderBackupDoesNotCount() throws Exception {
+        CountDownLatch sendingOld = new CountDownLatch(1);
+        CountDownLatch relayAnswers = new CountDownLatch(1);
+        List<Boolean> results = java.util.Collections.synchronizedList(new ArrayList<>());
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> {
+            if (!body.equals("old")) return 500;
+            sendingOld.countDown();
+            try {
+                relayAnswers.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return 200;
+        });
+        UUID u = UUID.randomUUID();
+        spool.submit(u, () -> "old");
+        assertTrue(sendingOld.await(5, TimeUnit.SECONDS));
+        spool.submit(u, () -> "new", results::add);
+        assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
+        relayAnswers.countDown();
+        settle(spool);
+        assertEquals(List.of(false), results);
+    }
+
+    @Test
+    @DisplayName("a newer backup nobody waits on still answers whoever waited on the one it replaced")
+    void newerBackupAnswersForOlder() throws Exception {
+        CountDownLatch sendingOld = new CountDownLatch(1);
+        CountDownLatch relayAnswers = new CountDownLatch(1);
+        List<Boolean> results = java.util.Collections.synchronizedList(new ArrayList<>());
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> {
+            if (!body.equals("old")) return 200;
+            sendingOld.countDown();
+            try {
+                relayAnswers.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return 500;
+        });
+        UUID u = UUID.randomUUID();
+        spool.submit(u, () -> "old", results::add);
+        assertTrue(sendingOld.await(5, TimeUnit.SECONDS));
+        spool.submit(u, () -> "new");
+        assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
+        relayAnswers.countDown();
+        settle(spool);
+        assertEquals(List.of(true), results);
+    }
+
+    private static void settle(PlayerBackupSpool spool) {
+        assertTrue(spool.awaitStores(Duration.ofSeconds(5)));
+        spool.awaitSends(Duration.ofSeconds(5));
+    }
 }

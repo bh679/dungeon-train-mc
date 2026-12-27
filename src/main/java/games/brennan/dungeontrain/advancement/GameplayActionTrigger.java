@@ -37,6 +37,11 @@ import java.util.Optional;
  *   <li>{@code entered_portal_room} — stood in a portal room's body, past its corridor, for 5s</li>
  *   <li>{@code distant_portal_exit} — left a portal room by a corridor far from the way in</li>
  *   <li>{@code ate_edible_backpack} — ate an edible backpack (either size)</li>
+ *   <li>{@code archive_unlock_<program>} — unlocked that Archive Bot program, or opened a bot with it
+ *       already unlocked ({@code archivebot/archive/ArchiveAdvancements})</li>
+ *   <li>{@code archive_printed_1} / {@code archive_printed_5} / {@code archive_printed_20} — printed that
+ *       many read books from My Reads; also fired on every bot open so older prints catch up
+ *       ({@code ArchiveAdvancements#grantPrints})</li>
  *   <li>{@code crafted_upgraded_backpack} — crafted the 3×3 compressed backpack</li>
  *   <li>{@code maxed_backpack_slots} — unlocked every backpack slot the config allows</li>
  *   <li>{@code no_container_100_carts} / {@code no_container_1000_carts} — carriages
@@ -57,6 +62,8 @@ import java.util.Optional;
  *   <li>{@code market_listed} / {@code market_made_offer} — listed an item, left an offer at a Riding
  *       Trader; {@code market_accepted_offer} / {@code market_offer_accepted} — collected the payment from
  *       an offer the player accepted / the item their accepted offer won ({@code market/MarketAdvancements})</li>
+ *   <li>{@code what_goes_up} — placed a gravity block that then fell up in the upside-down band
+ *       ({@code UpsideDownFallUpCredit})</li>
  * </ul>
  *
  * <p>Dark Room tab ({@code enchiridion/}), the Live Feed and Vista TVs:

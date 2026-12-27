@@ -217,6 +217,11 @@ public final class PlayerJoinEvents {
         return PENDING.containsKey(player);
     }
 
+    /** {@code player} has somewhere else to be (their tribute room): do not put them on the train. */
+    public static void cancelPlacement(UUID player) {
+        PENDING.remove(player);
+    }
+
     /**
      * Pre-computed placement from {@code TrainBootstrapEvents}. Read by
      * {@code PlayerFudgeSpawnMixin} to override vanilla's
@@ -285,7 +290,7 @@ public final class PlayerJoinEvents {
                 games.brennan.dungeontrain.worldgen.density.NetherBandContext.current();
         boolean othersideAvailable = bandCtx != null && bandCtx.netherCoreBiomes() != null
                 && bandCtx.netherCoreBiomes().hasOtherside();
-        DungeonTrainNet.sendTo(player, new VoidBandSyncPacket(bandData.dims().length(),
+        DungeonTrainNet.sendTo(player, new VoidBandSyncPacket(bandData.dims().length(), bandData.dims().width(),
                 bandData.startsWithTrain(), bandData.getTrainY(), WorldFloor.bedrockY(bandLevel),
                 bandData.getGenerationSeed(), othersideAvailable));
         // How far the reversed bands behind spawn have slid back (worldgen.ReverseSlide).
@@ -303,7 +308,9 @@ public final class PlayerJoinEvents {
         BuilderSpawn.startFlying(player);
         // If the intro cinematic will play, open the loading screen + freeze the
         // player from world-entry so they don't fall while the train settles.
-        CinematicIntroService.armPreloadIfNeeded(player);
+        // Not for someone going straight to their tribute room from the main menu: no train awaits them.
+        boolean toTributeRoom = games.brennan.dungeontrain.portal.tribute.TributeMenuVisit.awaits(player);
+        if (!toTributeRoom) CinematicIntroService.armPreloadIfNeeded(player);
         // Reopening an already-built Train Builder world: replay the arrival shot over the
         // template. A freshly created one is still void at this point — BuilderSetupPacket
         // triggers that one after it stamps.
@@ -321,7 +328,7 @@ public final class PlayerJoinEvents {
         // Otherwise every join to an editor or builder world burns MAX_RETRY_TICKS (5 s) of
         // per-tick lookups that can never succeed, and ends in a timeout log that reads like
         // a failure rather than "this world has no train by design".
-        if (bandData.startsWithTrain()) {
+        if (bandData.startsWithTrain() && !toTributeRoom) {
             PENDING.put(player.getUUID(), 0);
         }
     }
@@ -337,9 +344,11 @@ public final class PlayerJoinEvents {
             NetworkConsentMirror.forget(player.getUUID());
             PoliticalFilterMirror.forget(player.getUUID());
             ReadingLanguagesMirror.forget(player.getUUID());
+            games.brennan.dungeontrain.discord.WorldInfoReporter.onLeave(player); // reads the mode, so before it goes
             ContentModeMirror.forget(player.getUUID());
             BookAuthorChatMirror.forget(player.getUUID());
             PetProtectionMirror.forget(player.getUUID());
+            TrainCrawlMirror.forget(player.getUUID());
             SharedBookReadMirror.forget(player.getUUID());
             // Which library they were last told about. Dropped so somebody who logs out inside a
             // locked room is greeted again when they come back — the line is the only thing that

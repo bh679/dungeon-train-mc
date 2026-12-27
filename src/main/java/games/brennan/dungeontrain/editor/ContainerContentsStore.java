@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.editor;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.track.variant.TrackKind;
@@ -428,8 +429,10 @@ public final class ContainerContentsStore {
      * sidecar's source write — the dev-mode write-through that keeps the
      * bundled tier in lockstep with config-dir authoring.
      *
-     * <p>Skips writing when the store has no pools and no links — there's
-     * nothing to ship, and a spurious empty sidecar would muddy diffs.</p>
+     * <p>A store with no pools and no links has nothing to ship, so it leaves no file: an
+     * existing source copy is deleted (a cleared plot must not go on shipping its old loot) and
+     * none is created. Nothing sits beneath the bundled tier, so there is nothing an empty file
+     * would need to shadow.</p>
      *
      * @throws IOException if the source tree isn't writable (not running from
      *                     a dev checkout) or the write fails.
@@ -438,10 +441,15 @@ public final class ContainerContentsStore {
         if (!sourceTreeAvailable()) {
             throw new IOException("Source tree not writable — are you running ./gradlew runClient from a checkout?");
         }
+        writeSourceFile(sourcePathFor(plotKey));
+    }
+
+    /** {@link #saveToSource} against an explicit source file. Package-private for tests. */
+    synchronized void writeSourceFile(Path file) throws IOException {
         if (pools.isEmpty() && links.isEmpty()) {
+            deleteEmptySourceFile(plotKey, file);
             return;
         }
-        Path file = sourcePathFor(plotKey);
         Files.createDirectories(file.getParent());
         try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             w.write(toJsonText());
@@ -450,13 +458,22 @@ public final class ContainerContentsStore {
             plotKey, pools.size(), links.size(), file);
     }
 
+    /** Delete the source copy of a plot that has no loot left, with its exploded classpath copy. */
+    private static void deleteEmptySourceFile(String plotKey, Path file) throws IOException {
+        if (SourceTreeFiles.deleteWithClasspathTwin(file)) {
+            LOGGER.info("[DungeonTrain] Deleted bundled container contents store for {} (no pools or links left): {}",
+                plotKey, file);
+        }
+    }
+
     /**
      * Copy the per-install config-dir sidecar into the source tree so its
      * pools and links ship with the next mod build. Idempotent and best-effort:
      * returns {@code false} (without throwing) when no config-dir file exists,
      * so callers can invoke this unconditionally after promoting the parent
      * template without worrying about whether the plot had any authored
-     * container data.
+     * container data. A config-dir file with no pools and no links follows the
+     * {@link #saveToSource} rule: the source copy is deleted, never written empty.
      *
      * @return {@code true} if a file was copied, {@code false} if there was
      *         nothing to promote.
@@ -469,11 +486,38 @@ public final class ContainerContentsStore {
         if (!sourceTreeAvailable()) {
             throw new IOException("Source tree not writable — are you running ./gradlew runClient from a checkout?");
         }
-        Path dst = sourcePathFor(plotKey);
+        return promoteFile(plotKey, src, sourcePathFor(plotKey));
+    }
+
+    /** {@link #promoteFor} between explicit files. Package-private for tests. */
+    static boolean promoteFile(String plotKey, Path src, Path dst) throws IOException {
+        if (isEmptyDocument(Files.readString(src, StandardCharsets.UTF_8))) {
+            deleteEmptySourceFile(plotKey, dst);
+            return false;
+        }
         Files.createDirectories(dst.getParent());
         Files.copy(src, dst, StandardCopyOption.REPLACE_EXISTING);
         LOGGER.info("[DungeonTrain] Promoted container contents sidecar for {} from {} to {}", plotKey, src, dst);
         return true;
+    }
+
+    /**
+     * Whether {@code json} is a readable document with no pools and no links. Malformed text is
+     * <b>not</b> empty, so a damaged config file can never be read as "this plot's loot was cleared".
+     */
+    private static boolean isEmptyDocument(String json) {
+        try {
+            JsonElement root = JsonParser.parseString(json);
+            return root.isJsonObject()
+                && isAbsentOrEmpty(root.getAsJsonObject().get("pools"))
+                && isAbsentOrEmpty(root.getAsJsonObject().get("links"));
+        } catch (JsonParseException e) {
+            return false;
+        }
+    }
+
+    private static boolean isAbsentOrEmpty(@Nullable JsonElement block) {
+        return block == null || (block.isJsonObject() && block.getAsJsonObject().size() == 0);
     }
 
     /**

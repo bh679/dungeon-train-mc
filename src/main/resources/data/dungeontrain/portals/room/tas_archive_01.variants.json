@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 10,
+  "variants": {
+    "15,4,22": [{"state": "minecraft:shulker_box[facing=up]", "rotation": {"mode": "lock", "dirs": ["up"]}}, {"state": "dungeontrain:variant_placeholder", "weight": 100, "rotation": {"mode": "lock", "dirs": ["up"]}}, {"state": "minecraft:hay_block[axis=y]", "rotation": {"mode": "lock", "dirs": ["up"]}}]
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "selfWeight": 3,
   "variants": [
     {
@@ -25,6 +25,10 @@
     {
       "id": "fireside",
       "weight": 4
+    },
+    {
+      "id": "sermon",
+      "weight": 1
     }
   ]
 }

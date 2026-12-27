@@ -1,0 +1,22 @@
+{
+  "id": "perks-stash-before-leaving",
+  "version": "0.2622.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui",
+    "loot"
+  ],
+  "title": "Stash it before you go",
+  "summary": "Leaving a finished run now shows your Dungeon Chest first if it's empty, or if you left keys or emeralds somewhere else. Move what you want to keep straight into it, before the game tells you what you'll lose.",
+  "highlights": [
+    "Shows what's on you, in your Ender Chest, in your Tribute Chest and in the other chests in your tribute room",
+    "Works like any other chest screen, and comes up on the death screen too",
+    "Tick Don't ask again to turn it off"
+  ],
+  "pr": 3548,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

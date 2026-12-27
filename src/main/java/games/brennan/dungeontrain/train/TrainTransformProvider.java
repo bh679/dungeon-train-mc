@@ -179,6 +179,19 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
         return Math.max(0L, elapsed - Math.max(0L, frozenSinceSpawn));
     }
 
+    /**
+     * As {@link #effectiveElapsedTicks(long, long, long, long)}, less the ticks this train has been
+     * rolled back since this carriage's baseline — taken out <em>after</em> the clamp, so the answer may
+     * be negative (the carriage stands behind where it spawned). That is what lets every carriage of a
+     * train, old or newly appended, move back by exactly the same amount. See
+     * {@link TrainMotionFreeze#rewind}.
+     */
+    static long rewoundElapsedTicks(long currentGameTick, long spawnGameTick, long holdUntilTick,
+                                    long frozenSinceSpawn, long rewoundSinceSpawn) {
+        return effectiveElapsedTicks(currentGameTick, spawnGameTick, holdUntilTick, frozenSinceSpawn)
+            - Math.max(0L, rewoundSinceSpawn);
+    }
+
     private volatile Vector3d targetVelocity;
     private final BlockPos shipyardOrigin;
     private final ResourceKey<Level> dimensionKey;
@@ -249,6 +262,19 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
      * starts at the re-anchor. See {@link TrainMotionFreeze}.</p>
      */
     private long frozenTicksAtSpawn = 0L;
+
+    /**
+     * This train's running rewound-tick total ({@link TrainMotionFreeze#rewoundTicks}) at the moment
+     * {@link #spawnGameTick} was captured. Re-based wherever {@link #frozenTicksAtSpawn} is, for the
+     * same reason: a re-anchor bakes the rewind already done into the new spawn position.
+     */
+    private long rewoundTicksAtSpawn = 0L;
+
+    /** Rewound ticks seen on the previous transform, so the one-frame jump of a rewind skips the tripwire. */
+    private long lastSeenRewoundSinceSpawn = 0L;
+
+    /** Set when a rewind moved this carriage, cleared by the next physics probe. */
+    private boolean rewindJumpPending = false;
 
     // Set by {@link #setTargetVelocity} (any thread) when the velocity changes; consumed by the
     // next {@link #nextTransform}, which re-bases the anchor onto the current canonical position
@@ -454,6 +480,7 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
         if (this.spawnGameTick != -1L) return;
         this.spawnGameTick = currentGameTick;
         this.frozenTicksAtSpawn = TrainMotionFreeze.frozenTicks(trainId);
+        this.rewoundTicksAtSpawn = TrainMotionFreeze.rewoundTicks(trainId);
     }
 
     /**
@@ -995,6 +1022,7 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
             if (spawnGameTick == -1L) {
                 spawnGameTick = currentGameTick;
                 frozenTicksAtSpawn = TrainMotionFreeze.frozenTicks(trainId);
+                rewoundTicksAtSpawn = TrainMotionFreeze.rewoundTicks(trainId);
             }
             canonicalPos = new Vector3d(spawnWorldPos);
             // Apply any pre-seeded sub-block world-X nudge exactly once, now
@@ -1060,6 +1088,7 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
             spawnWorldPos.set(canonicalPos);
             spawnGameTick = currentGameTick;
             frozenTicksAtSpawn = TrainMotionFreeze.frozenTicks(trainId);
+            rewoundTicksAtSpawn = TrainMotionFreeze.rewoundTicks(trainId);
         }
         // Hold a freshly-(re)loaded carriage at its spawn position until this
         // dimension's world-load grace window expires, then advance smoothly
@@ -1072,8 +1101,13 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
         // simply not counted, so it neither advances now nor jumps when it starts again. Zero for
         // every train that has never frozen, which makes this line a no-op for all of them.
         long frozenSinceSpawn = TrainMotionFreeze.frozenTicks(trainId) - frozenTicksAtSpawn;
-        long elapsedTicks = effectiveElapsedTicks(currentGameTick, spawnGameTick, holdUntil,
-            frozenSinceSpawn);
+        // And stand back by every tick this train has been rolled back since the baseline (an AFK
+        // pause, AfkRewind) — after the clamp, so old and young carriages move back alike.
+        long rewoundSinceSpawn = TrainMotionFreeze.rewoundTicks(trainId) - rewoundTicksAtSpawn;
+        if (rewoundSinceSpawn != lastSeenRewoundSinceSpawn) rewindJumpPending = true;
+        lastSeenRewoundSinceSpawn = rewoundSinceSpawn;
+        long elapsedTicks = rewoundElapsedTicks(currentGameTick, spawnGameTick, holdUntil,
+            frozenSinceSpawn, rewoundSinceSpawn);
         canonicalPos.set(
             spawnWorldPos.x + targetVelocity.x() * elapsedTicks * PHYSICS_DT,
             spawnWorldPos.y + targetVelocity.y() * elapsedTicks * PHYSICS_DT,
@@ -1127,6 +1161,7 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
             // already baked into the position we just re-based onto. Carrying the old baseline
             // would subtract every one of them a second time.
             frozenTicksAtSpawn = TrainMotionFreeze.frozenTicks(trainId);
+            rewoundTicksAtSpawn = TrainMotionFreeze.rewoundTicks(trainId);
             if (prevEffectivePos != null) prevEffectivePos.set(canonicalPos);
         }
         lastNextTransformGameTick = currentGameTick;
@@ -1164,6 +1199,11 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
 
         String src = Math.abs(rawComDeltaX) < PIVOT_MOVE_EPSILON ? "ours" : "VS";
 
+        // A rewind is a deliberate one-frame jump: re-baseline instead of tripping.
+        if (rewindJumpPending) {
+            rewindJumpPending = false;
+            if (prevEffectivePos != null) prevEffectivePos.set(effPos.x(), effPos.y(), effPos.z());
+        }
         if (prevEffectivePos != null) {
             double dx = effPos.x() - prevEffectivePos.x;
             double dy = effPos.y() - prevEffectivePos.y;

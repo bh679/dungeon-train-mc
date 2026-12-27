@@ -7,6 +7,14 @@
       "name": "AntonioMacarely"
     }
   },
+  "anewbuildhehe": {
+    "weight": 1,
+    "mode": "void/exact/off/off/off/none/open/8/42/-1/55",
+    "builder": {
+      "uuid": "e79d74abff784cf8b96fa36e343dfcef",
+      "name": "AntonioMacarely"
+    }
+  },
   "author_fancy": {
     "weight": 1,
     "mode": "bedrock/exact/off/off/mix:20:20:0:0:1:12/day"
@@ -30,7 +38,7 @@
   },
   "backrooms": {
     "weight": 1,
-    "mode": "endless_repetition/dynamic/off/random:20:10/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
+    "mode": "endless_repetition/dynamic/off/random:45:10/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
   },
   "beam": {
     "weight": 3,
@@ -63,6 +71,20 @@
     "weight": 3,
     "minLevel": 3,
     "mode": "endless_repetition/exact/off/on:10"
+  },
+  "bridgeofdoom": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END"
+    ],
+    "mode": "bedrock/exact/off/off/off/none/sealed/0/52/0/0/dungeontrain:skybox_night",
+    "builder": {
+      "uuid": "e79d74abff784cf8b96fa36e343dfcef",
+      "name": "AntonioMacarely"
+    }
   },
   "chess": {
     "weight": 1,
@@ -168,6 +190,10 @@
       "name": "PouncingHen"
     }
   },
+  "cmra_hallway_left": {
+    "weight": 0,
+    "mode": "bedrock/exact/off/off/off/none/sealed/-6"
+  },
   "cmra_lobby": {
     "weight": 1,
     "name": "lobby",
@@ -176,7 +202,7 @@
       "name": "PouncingHen"
     }
   },
-  "crma": 1,
+  "crma": 2,
   "cubes": {
     "weight": 1,
     "mode": "endless_repetition/exact/off/on/off/end"
@@ -261,6 +287,11 @@
     "mode": "endless_repetition/dynamic"
   },
   "dreamcore": 1,
+  "dropper": {
+    "weight": 2,
+    "minLevel": 2,
+    "mode": "void/exact/off/off/off/none/sealed/0/57/0/0"
+  },
   "end": {
     "weight": 1,
     "mode": "void",
@@ -275,6 +306,29 @@
   },
   "evilhouse": {
     "weight": 1,
+    "builder": {
+      "uuid": "e79d74abff784cf8b96fa36e343dfcef",
+      "name": "AntonioMacarely"
+    }
+  },
+  "fakehouse": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "void",
     "builder": {
       "uuid": "e79d74abff784cf8b96fa36e343dfcef",
       "name": "AntonioMacarely"
@@ -460,6 +514,29 @@
     "weight": 1,
     "mode": "endless_repetition/dynamic/off/on:15"
   },
+  "newbuildxox": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "void/exact/off/off/off/cycle/open/0/0/0/1",
+    "builder": {
+      "uuid": "e79d74abff784cf8b96fa36e343dfcef",
+      "name": "AntonioMacarely"
+    }
+  },
   "nikeeta707dimensional1": {
     "weight": 2,
     "phases": [
@@ -496,6 +573,29 @@
   "nobeam": {
     "weight": 1,
     "mode": "void"
+  },
+  "normallookinghouse": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "void/exact/off/off/off/end/sealed/0/0/-10/0",
+    "builder": {
+      "uuid": "e79d74abff784cf8b96fa36e343dfcef",
+      "name": "AntonioMacarely"
+    }
   },
   "nostalgia": {
     "weight": 1,
@@ -843,6 +943,11 @@
     "minLevel": 10,
     "mode": "bedrock"
   },
+  "tntspleef": {
+    "weight": 2,
+    "minLevel": 2,
+    "mode": "void/exact/off/off/off/none/sealed/0/1"
+  },
   "traineditor": {
     "weight": 1,
     "minLevel": 5,
@@ -858,7 +963,7 @@
     "mode": "bedrock/exact/off/off/off/none/sealed/0/1"
   },
   "tribute": {
-    "weight": 1,
+    "weight": 2,
     "mode": "world_border/exact/off/off/off/day/sealed/0/2"
   },
   "tribute_entrance": {
@@ -904,6 +1009,29 @@
     "weight": 2,
     "minLevel": 2,
     "mode": "void/exact/off/off/off/day/sealed/0/3/0/11"
+  },
+  "wardencave": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "void",
+    "builder": {
+      "uuid": "e79d74abff784cf8b96fa36e343dfcef",
+      "name": "AntonioMacarely"
+    }
   },
   "waterparkour": {
     "weight": 2,

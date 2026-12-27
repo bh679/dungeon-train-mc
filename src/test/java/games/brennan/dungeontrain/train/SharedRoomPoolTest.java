@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -32,12 +33,12 @@ class SharedRoomPoolTest {
     @DisplayName("A buffered room is served only to the same stage, room name and size")
     void keyedByStageRoomAndSize() {
         SharedRoomPool.offerForTest("stone", "abandonedroom", SIZE, lease(1, SIZE));
-        assertNull(SharedRoomPool.poll("desert", "abandonedroom", SIZE), "another stage");
-        assertNull(SharedRoomPool.poll("stone", "backrooms", SIZE), "another room");
-        assertNull(SharedRoomPool.poll("stone", "abandonedroom", new Vec3i(16, 10, 14)), "another box");
-        assertNull(SharedRoomPool.poll("", "abandonedroom", SIZE), "no stage never draws");
-        assertEquals(1, SharedRoomPool.poll("stone", "abandonedroom", SIZE).id());
-        assertNull(SharedRoomPool.poll("stone", "abandonedroom", SIZE), "served once");
+        assertNull(SharedRoomPool.poll("desert", "abandonedroom", SIZE, Set.of()), "another stage");
+        assertNull(SharedRoomPool.poll("stone", "backrooms", SIZE, Set.of()), "another room");
+        assertNull(SharedRoomPool.poll("stone", "abandonedroom", new Vec3i(16, 10, 14), Set.of()), "another box");
+        assertNull(SharedRoomPool.poll("", "abandonedroom", SIZE, Set.of()), "no stage never draws");
+        assertEquals(1, SharedRoomPool.poll("stone", "abandonedroom", SIZE, Set.of()).id());
+        assertNull(SharedRoomPool.poll("stone", "abandonedroom", SIZE, Set.of()), "served once");
     }
 
     @Test
@@ -45,11 +46,11 @@ class SharedRoomPoolTest {
     void ownBuildsPerAuthor() {
         SharedRoomPool.offerOwnForTest("stone", "abandonedroom", SIZE, "alice", lease(1, SIZE));
         SharedRoomPool.offerOwnForTest("stone", "abandonedroom", SIZE, "bob", lease(2, SIZE));
-        assertNull(SharedRoomPool.pollOwn("stone", "abandonedroom", SIZE, List.of("carol")));
-        assertEquals(2, SharedRoomPool.pollOwn("stone", "abandonedroom", SIZE, List.of("bob", "alice")).id());
-        assertEquals(1, SharedRoomPool.pollOwn("stone", "abandonedroom", SIZE, List.of("bob", "alice")).id());
-        assertNull(SharedRoomPool.pollOwn("stone", "abandonedroom", SIZE, List.of("alice")));
-        assertNull(SharedRoomPool.poll("stone", "abandonedroom", SIZE), "own builds never leak into the shared draw");
+        assertNull(SharedRoomPool.pollOwn("stone", "abandonedroom", SIZE, List.of("carol"), Set.of()));
+        assertEquals(2, SharedRoomPool.pollOwn("stone", "abandonedroom", SIZE, List.of("bob", "alice"), Set.of()).id());
+        assertEquals(1, SharedRoomPool.pollOwn("stone", "abandonedroom", SIZE, List.of("bob", "alice"), Set.of()).id());
+        assertNull(SharedRoomPool.pollOwn("stone", "abandonedroom", SIZE, List.of("alice"), Set.of()));
+        assertNull(SharedRoomPool.poll("stone", "abandonedroom", SIZE, Set.of()), "own builds never leak into the shared draw");
     }
 
     @Test

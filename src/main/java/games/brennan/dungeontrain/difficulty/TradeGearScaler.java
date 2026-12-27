@@ -71,6 +71,7 @@ public final class TradeGearScaler {
         int statTier = posTier + rng.nextInt(statLookaheadMax(posTier) + 1);
         StatsModifier.applyStats(result, rng,
             ItemStatLevelScaling.primaryStatBonus(result, statTier));
+        StatsModifier.applyMaxDurability(result, rng, ItemStatLevelScaling.maxDurabilityFactor(result, statTier));
 
         ItemCost costA = offer.getItemCostA();
         if (enchantScaled) {

@@ -54,7 +54,7 @@ final class NapSealTest {
     /** Rewrites the file's sealed body with {@code edit} applied, keeping the old seal. */
     private void editBody(String slot, java.util.function.Consumer<CompoundTag> edit) throws Exception {
         CompoundTag root = rootOf(slot);
-        CompoundTag body = NapSeal.fromBytes(root.getByteArray(NapSeal.TAG_BODY));
+        CompoundTag body = NapSeal.fromBytes(root.getByteArray(NapSeal.TAG_BODY), NapSeal.MAX_OWN_BYTES);
         edit.accept(body);
         root.putByteArray(NapSeal.TAG_BODY, NapSeal.toBytes(body));
         NbtIo.writeCompressed(root, store.fileFor(player, slot));

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/white_cushion",
+    "layer1": "dungeontrain:item/stage_cushion_primary_mark"
+  }
+}

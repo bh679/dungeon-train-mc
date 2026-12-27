@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.PrefabTabState;
 import games.brennan.dungeontrain.editor.BlockVariantPrefabStore;
 import games.brennan.dungeontrain.editor.ContainerContentsEntry;
+import games.brennan.dungeontrain.editor.HiddenLootPrefabs;
 import games.brennan.dungeontrain.editor.LootPrefabStore;
 import games.brennan.dungeontrain.editor.PrefabDeletes;
 import games.brennan.dungeontrain.editor.VariantState;
@@ -106,6 +107,7 @@ public record PrefabRegistrySyncPacket(List<VariantEntry> variants, List<LootEnt
         }
         List<LootEntry> loot = new ArrayList<>();
         for (String id : LootPrefabStore.allIds()) {
+            if (HiddenLootPrefabs.isHidden(id)) continue;
             Optional<LootPrefabStore.Data> loaded = LootPrefabStore.load(id);
             if (loaded.isEmpty()) continue;
             LootPrefabStore.Data data = loaded.get();

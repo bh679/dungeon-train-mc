@@ -209,12 +209,32 @@ gives its own buffs, each with **its own range**.
 
 ## Trader
 
-### Persuade Enemy (tier 2) — SKIPPED 2026-10-28
+### Persuade Enemy (tier 2): BUILT 2026-12-15
 
-Too complicated for this pass (a per-mob table of anger sources and gift items). Stays "Coming
-soon". The draft that was set aside: point 1 stops every neutral mob starting on you; gifts
-(gold, flower, meat, bamboo, iron, chorus fruit, wheat) calm an angry neutral mob with a Calm
-chance easing toward 100% and spread to its pack within a growing range.
+Skipped on 2026-10-28, then settled with Brennan on 2026-12-15 as gifts only: neutral mobs are not
+made to ignore you.
+
+**How it works**
+- Use something a mob likes on it while it is after you: one is spent, and it can't target or hurt you
+  until the time runs out. The right gift always works; a wrong one does nothing and is not used.
+- **Time:** (10 + 5r) seconds x sqrt(10 / hearts the mob has left). Wearing a mob down first pays.
+- Hurting the mob ends it. Another gift starts the time again, it never adds up. Other players are
+  not covered, but can each distract the same mob.
+- A mob that is not after you is left to vanilla (piglins barter, wolves tame).
+- The BetterNether flying skull never picks a target, so it always counts as after you
+  (`tags/entity_type/persuade_never_targets`).
+- Second screen (`client/perks/PerkPane`): the Gifts button on the card's stat row swaps the details for a face
+  per gift group; pointing at a face shows the items it takes (`PersuadeGiftsPane`, `MobFaces`). A new group
+  needs a face there. Throwables has one too (`ThrowablesPane`), ender pearls last with the most health a swap allows; list any other perk's in `PerkPane`.
+- **Who likes what:** tag pairs `dungeontrain:persuade/<group>`, mobs under `tags/entity_type`, gifts
+  under `tags/item`; the group list is `PersuadeGifts`. Brennan's: zombies any meat (raw, cooked,
+  rotten), pillagers emeralds, Deep Dark mobs anything that makes noise.
+- In no group, so never: Ender Dragon, Wither, PlayerMobs and Echoes. Goats too (their ram picks no
+  target).
+
+**Details card**
+- Description: "Give an enemy something it likes to distract it." It doesn't say what they like.
+- Chips: `10 heart mob 25s`, `50 heart mob 11s` (at 3 points).
 
 ### Reroll Trades (tier 3) — CONFIRMED 2026-10-28
 
@@ -383,16 +403,30 @@ The Lover's Aura turned on enemies, with a range **per debuff**.
 
 ## Builder
 
-### Bonus Blocks (tier 2) — CONFIRMED 2026-10-29
+### Bonus Blocks (tier 1 since 2026-12-14; designed as tier 2) — CONFIRMED 2026-10-29
+
+**BUILT 2026-12-14** (`perks/effects/builder/BonusBlocks*`), with two changes from Brennan: one shared
+chest per carriage (not one per player), and each holder's share goes in only while that holder is at
+least a carriage away (not in it, not in the one beside it). Stack size doubles at 5, 10, 15 points as
+the table below says (the formula line under it is off by one). Also: blocks worth more than an
+emerald, disabled items and the Drifting Engine are never handed out, and the chest never uploads to
+the relay as part of the carriage's build.
+Bonus Blocks is now Builder's **tier 1**: on 2026-12-14 it swapped places, tier and links with Drift
+Chance, which became tier 2 (still Coming soon). The ladder below is unchanged.
 
 **Mechanics**
-- When another player's drifting (shared) carriage joins the train, a plain chest named
+- When a drifting (shared) carriage joins the train (newly spawned, another player's, or the Builder's
+  own coming back; widened by Brennan 2026-12-21), a plain chest named
   "Bonus Blocks" is set down at the first free floor spot by that carriage's door.
-- The chest holds that carriage's own most-used blocks: the top `Kinds` block types by count in
-  its template (full blocks and stairs/slabs/fences alike; no containers, no air, no rails).
+- The chest holds blocks that carriage does NOT have (changed by Brennan 2026-12-26; it used to hold the
+  carriage's own most-used ones): `Kinds` random full building blocks, minus every block type in the carriage
+  when the chest fills. Overworld blocks always; Nether and End blocks once the player is past the whole first
+  Nether or End band (`BonusBlocksPool`, lists in `data/dungeontrain/tags/block/bonus_blocks/`). The kinds are
+  fixed per carriage and player, so rejoining cannot reroll them.
   Each kind is one stack of a random size in the current `Stack size` range.
-- Once per carriage per life, tracked by carriage id in a per-life attachment. Never for the
-  Builder's own builds, never for rooms. The chest is an ordinary chest: break it, keep it.
+- Once per carriage per life, tracked by carriage name id in a per-life attachment. It counts when the
+  chest is first touched, so a chest nobody reached is put out again if the train is rebuilt. Never for a
+  carriage the Builder made that life by setting a Drifting Engine down, never for rooms. The chest is an ordinary chest: break it, keep it.
 - Ladder (no cap on kinds; stack size doubles every 5 points, 64 is the limit):
 
   | Pts | Kinds | Stack size (random, per kind) |
@@ -415,18 +449,28 @@ The Lover's Aura turned on enemies, with a range **per debuff**.
 **Build notes**
 - Hook the shared-carriage join (where a drifting carriage is attached to a player's train);
   check the owner is not the Builder and the per-life id set does not hold the carriage.
-- Palette: count block states in the carriage's template, collapse to block, drop containers /
-  air / rails / fluids, take the top `Kinds`.
 - Door spot: scan deck floor cells outward from the door for a solid block with two air above
   (`CarriageDeck.chunkInPlot` for the Sable plot); place `Blocks.CHEST` and set a custom name
   component on the block entity. Fill via `ChestBlockEntity.setItem`.
 
 ---
 
+### Veinminer (tier 2, id `veinminer`) — BUILT 2026-12-26 (replaces Own Carriage Return)
+
+Takes Own Carriage Return's star, tier and links. Code: `trainperks/builder/Veinminer*`, `train/CarriageFloorCells`.
+
+- Mining a block while sneaking also breaks 3 × points blocks of the same kind joined to it (faces, edges
+  and corners), nearest first: 4 at once at 1 point, 31 at 10 points. No cap; 32 extras per tick.
+- Each extra is broken as if mined by hand: own drop, tool wear, hunger and protection check. The extras
+  stop before the tool would break. Not in Creative.
+- Never the bottom layer of a train carriage (nor of its copy beside a dimensional carriage), and never a
+  block that holds something. Those break one at a time.
+- Card: `Blocks at once 4 → 7`.
+
 ## Warlock
 
 Settled 2026-11-26. Standless Brewing left Warlock for the new Alchemist class (`perks-alchemist.md`),
-so Warlock's path is Throwables → Sacrificial Lightning, with Teleport Player and Convert Mob beside it.
+so Warlock's path is Throwables → Sacrificial Lightning, with Convert Mob then Summon Mob beside it.
 Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksTest`).
 
 ### Throwables (tier 1) — CONFIRMED 2026-11-26
@@ -440,44 +484,49 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
   chicks still hatch.
 - **Damage:** ½♥ at 1 point, ½♥ more at 3, 6, 10, 15, 21 … (triangular numbers).
 - **Effect time:** 2·√r seconds, to one decimal (2.0, 2.8, 3.5, 4.0 … 6.3 at 10).
+- **Pearl swap (2026-12-15):** an ender pearl that hits a mob with 2♥ × points or less left swaps the
+  two: the player teleports as vanilla, the mob goes where they stood. Health is the only
+  rule: bosses swap too.
+- **Clay ball (2026-12-15):** Mining Fatigue II for the effect time.
+- **Nether brick, the item (2026-12-15):** Blindness for the effect time. A blinded mob lets go of, and can't
+  pick, a target more than 3 blocks from its body, then takes the chase up again. Never a boss (`BlindedMobs`).
+- **Wither skeleton skull (2026-12-15):** the fire charge's blast, and Wither II for 10 s on everything it
+  reaches, the thrower included, but nothing wholly behind a wall (`BlastReach`). Used on a block it is placed.
+- **Throw range (2026-12-15):** +10% a point, no cap, for every thrown item and wind charges (not tridents).
 
 **Details card**
 - Description: "Snowballs and other thrown things hurt or slow what they hit, and more things can
-  be thrown."
+  be thrown. Pearls trade places with weakened mobs, and everything flies further."
 - Chips: `Damage` (HEARTS, stepped: "→ 1♥ at 3 points") and `Duration` (SECONDS).
+- Chips, last two: `Pearl swap ≤` (HEARTS) and `Throw range` (PERCENT).
+- **Icons for words (2026-12-15):** the chips' labels are items (`PerkStats.registerStatIcon`); pointing at a
+  chip names it. All nine throws and the ender pearl lead the row as small icons. Pointing at one, there or on the Throws screen,
+  opens its details (`ThrowablesPane#details`, `HoverBox`).
 
 **Build notes**
 - `ThrowablesEvents`: `ProjectileImpactEvent` adds the damage and effect. Slimeballs and fire
   charges fly as a vanilla `Snowball` with `setItem`, so there is no new entity.
 
-### Teleport Player (tier 2) — CONFIRMED 2026-11-26
+### Summon Mob (tier 3, id `summon-mob`) — CONFIRMED 2026-12-15 (replaces Teleport Player)
 
 **How it works**
-- **Call a player** button on the details card (in play, with points). It opens a list: online
-  players first, then the PlayerMobs met this life, newest first, scrolling. With no one to call
-  the button greys out: "No one to call."
-- **Players:** the target gets "X wants to bring you to them. [Accept]" for 60 s. The cooldown
-  starts when they accept. Called to someone on the train, they land on the deck the way `/dtp`
-  lands a player.
-- **PlayerMobs** answer at once. One whose reaction to you is a greeting (likes you) always comes;
-  any other comes with chance friendliness × 10%. A refusal still starts the cooldown.
-- **Met** = within 16 blocks of you, or hit by you, this life. The list rides the player's
-  persistent data, so it resets each life and travels through naps. Each entry keeps a snapshot
-  (name, skin, feelings, gear), refreshed while you are near. A loaded mob is moved; an unloaded one,
-  or one from an earlier run in another world, is rebuilt from its snapshot, and the copy left in
-  its chunk vanishes when that chunk loads. Dead ones drop off.
-- **Cooldown:** 300 × 0.9^(r−1) seconds, whole seconds: 300, 270, 243 … 197 at 5, 116 at 10, 41 at
-  20. Never 0.
-
-**Details card**
-- Description: "Bring another player, or a PlayerMob you met this life, to you."
-- Chips: `Cooldown` (SECONDS). The Call a player button sits at the right of the bar.
+- Place a zombie, skeleton, wither skeleton, creeper, piglin or player head without sneaking: the head
+  is used up and its mob stands there as your minion. Sneak to place the head as a block. Dragon heads
+  always place. So does a wither skull on soul sand or soul soil, and any head in Peaceful.
+- A player head summons a PlayerMob with that skin and name; a plain one gets the default skin and a
+  made-up name. Every other minion gets a made-up name too.
+- **Gear:** a carriage mob's roll at the train's level, with no potion effects.
+- **Health:** half its mob's max hearts, gear and spawn bonuses included, at every point (Brennan, 2026-12-21).
+- **How many:** one per point. Past that the oldest goes. Death: all go. Free Play keeps them. One second
+  between summons.
+- **They** follow, teleport to you past 12 blocks, and fight what you hit and what hits you. Nothing on
+  your side hurts anything else on it. Creepers blow up on enemies, break nothing and are used up.
+- **Dying:** a puff of smoke and "<name> has fallen". No gear, loot, XP, kill credit or echo.
 
 **Build notes**
-- `TeleportCalls`, `MetPlayerMobs`, `WarlockCallData` (dead and called-away ids), packets
-  `TeleportCallPacket` (list, call, accept) and `TeleportListPacket`. Accept is a `ChatClick`
-  action, not a command. The client side is in `client/warlock/`.
-- The list keeps its newest 32 PlayerMobs. That is a storage bound, not a perk limit.
+- `perks/effects/warlock/minion/`: `MinionSummoning` (placing), `MinionRoster` (the list, in the player's
+  persistent data; it says which minions are real), `MinionKeeper` (limit, following, logout),
+  `MinionBrain` (goals), `MinionCombat` (targets, friendly fire, death). `Minions` answers who owns what.
 
 ### Sacrificial Lightning (tier 3, id `summon-lightning`) — CONFIRMED 2026-11-26 (replaces the melee-proc version of the same day)
 
@@ -521,11 +570,13 @@ Renamed from Summon Lightning (Brennan, 2026-11-26); the perk id stays `summon-l
   `SummonLightning.cast` re-checks range, line of sight, PvP and health; `client/warlock/SacrificialBoltClient`
   draws the bolts (vanilla's bolt shape, width scaled) and plays the thunder.
 
-### Convert Mob (tier 3) — CONFIRMED 2026-11-26
+### Convert Mob (tier 2) — CONFIRMED 2026-11-26
 
 **How it works**
 - Sneak and use an empty hand on a hostile mob. It fights hostile mobs within 16 blocks and never
   targets a player, wearing purple sparks, then turns back. One at a time: a new one releases the last.
+- With nothing to fight it walks after you from 10 blocks away (the wolf's distance). It never teleports
+  (removed 2026-12-15, at Brennan's request), so one left behind stays there. Shulkers stay put.
 - Not bosses (Wither, Ender Dragon, Warden, Elder Guardian, `c:bosses`), raid captains, PlayerMobs
   (Echoes included) or tamed mobs: "X won't be turned."
 - **Duration:** 15·√r seconds, one decimal (15, 21.2, 26 … 33.5 at 5, 47.4 at 10).

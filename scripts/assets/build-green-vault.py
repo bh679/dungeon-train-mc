@@ -194,10 +194,6 @@ def item_models() -> dict[Path, dict]:
             "parent": "minecraft:item/generated",
             "textures": {"layer0": "dungeontrain:item/dungeon_trial_key"},
         },
-        DT_MODELS / "item/tribute_key.json": {
-            "parent": "minecraft:item/generated",
-            "textures": {"layer0": "dungeontrain:item/tribute_key"},
-        },
     }
 
 
@@ -365,7 +361,7 @@ def write_textures(jar: Path) -> int:
 
 
 # The tribute faces are drawn in their own modules: the vault in tribute_vault.py (a locomotive in
-# vanilla's cage), the chest in tribute_chest.py and the key in tribute_key_art.py.
+# vanilla's cage), and the chest in tribute_chest.py.
 TRIBUTE_FACES = ("front_off", "front_on", "front_ejecting", "side_off", "side_on", "top", "top_ejecting", "bottom")
 
 
@@ -377,14 +373,11 @@ def write_tribute_textures(z: zipfile.ZipFile, block_dir: Path, key_dir: Path) -
     assert set(built) == set(TRIBUTE_FACES), sorted(built)
     for face, img in built.items():
         img.save(block_dir / f"vault_tribute_{face}.png")
-    import tribute_key_art
-
-    tribute_key_art.key(z.read("assets/minecraft/textures/item/trial_key.png")).save(key_dir / "tribute_key.png")
     import tribute_chest
 
     for face, img in tribute_chest.faces(lambda name: z.read(f"assets/minecraft/textures/block/{name}.png")).items():
         img.save(block_dir / f"tribute_chest_{face}.png")
-    return len(TRIBUTE_FACES) + 1 + len(CHEST_FACES)
+    return len(TRIBUTE_FACES) + len(CHEST_FACES)
 
 
 def main() -> int:

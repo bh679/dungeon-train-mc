@@ -200,6 +200,49 @@ final class ServerStallWatchdogTest {
         assertTrue(ServerStallWatchdog.isInsideTick(stack));
     }
 
+    /**
+     * The two "stalls" of 10 s and 16 s from a player log of 16 Dec 2026, both taken while a book was
+     * open: a paused server running queued chunk work looks exactly like a stalled one.
+     */
+    private static StackTraceElement[] pausedChunkWorkStack(StackTraceElement... top) {
+        List<StackTraceElement> frames = new ArrayList<>(List.of(top));
+        frames.addAll(List.of(
+            frame("net.minecraft.world.level.chunk.LevelChunk", "postProcessGeneration"),
+            frame("net.minecraft.server.level.ChunkMap", "lambda$prepareTickingChunk$27"),
+            frame("net.minecraft.server.level.ChunkResult$Success", "ifSuccess"),
+            frame("net.minecraft.server.level.ChunkMap", "lambda$prepareTickingChunk$28"),
+            frame("java.util.concurrent.CompletableFuture$UniApply", "tryFire"),
+            frame("java.util.concurrent.CompletableFuture$Completion", "run"),
+            frame("net.minecraft.util.thread.BlockableEventLoop", "doRunTask"),
+            frame("net.minecraft.server.level.ServerChunkCache$MainThreadExecutor", "pollTask"),
+            frame(SERVER, "pollTaskInternal"),
+            frame(SERVER, "waitUntilNextTick"),
+            frame(SERVER, "runServer")));
+        return frames.toArray(new StackTraceElement[0]);
+    }
+
+    @Test
+    @DisplayName("chunk work in a pause passes both stack tests, so only the loop count can tell it apart")
+    void pausedChunkWork_needsTheLoopCount() {
+        StackTraceElement[] spread = pausedChunkWorkStack(
+            frame("net.minecraft.world.level.chunk.PalettedContainer", "get"),
+            frame("dev.ryanhcode.sable.physics.impl.rapier.RapierPhysicsPipeline", "handleBlockChange"),
+            frame("net.minecraft.world.level.Level", "setBlock"),
+            frame("net.minecraft.world.level.material.FlowingFluid", "spreadTo"),
+            frame("net.minecraft.world.level.material.FluidState", "tick"));
+        StackTraceElement[] shapes = pausedChunkWorkStack(
+            frame("net.minecraft.world.level.chunk.PalettedContainer", "get"),
+            frame("net.minecraft.world.level.Level", "getBlockState"),
+            frame("net.minecraft.world.level.block.Block", "updateFromNeighbourShapes"));
+        for (StackTraceElement[] stack : List.of(spread, shapes)) {
+            assertFalse(ServerStallWatchdog.isIdleBetweenTicks(stack));
+            assertTrue(ServerStallWatchdog.isInsideTick(stack));
+        }
+        StallClock clock = new StallClock(0);
+        clock.restart(446, 100, 0);
+        assertTrue(clock.movedOn(446, 101, true));
+    }
+
     @Test
     @DisplayName("a mixin-wrapped tickServer frame still counts as tick work")
     void wrappedTickFrame_isInsideTick() {

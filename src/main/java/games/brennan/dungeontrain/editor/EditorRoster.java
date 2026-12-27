@@ -239,7 +239,7 @@ public final class EditorRoster {
     }
 
     /** The relay keys a roster row may be filed under, most likely first. */
-    static java.util.List<String> relayKeysFor(String categoryId, String groupModelId,
+    public static java.util.List<String> relayKeysFor(String categoryId, String groupModelId,
                                                String modelId, String modelName) {
         java.util.List<String> keys = new ArrayList<>(2);
         if (PlotCategory.WHOLE.id().equals(categoryId)) {

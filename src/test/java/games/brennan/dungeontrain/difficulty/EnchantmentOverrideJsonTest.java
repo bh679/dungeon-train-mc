@@ -111,12 +111,50 @@ final class EnchantmentOverrideJsonTest {
         check("thorns damage", maxDamage, maxLevel("thorns"), 5.0, 0.0, Double.POSITIVE_INFINITY);
     }
 
+    /** Share of a hit still blocked by armour that blocks {@code armour} of it, after Breach {@code level}. */
+    private static double breachBlocked(double armour, int level) throws IOException {
+        double blocked = armour;
+        for (JsonElement e : effects("breach").getAsJsonArray("minecraft:armor_effectiveness")) {
+            JsonObject effect = e.getAsJsonObject().getAsJsonObject("effect");
+            String type = effect.get("type").getAsString();
+            switch (type) {
+                case "minecraft:add" -> blocked += eval(effect.get("value"), level);
+                case "minecraft:multiply" -> blocked *= eval(effect.get("factor"), level);
+                default -> fail("unexpected effect type " + type);
+            }
+        }
+        return Math.max(0.0, Math.min(1.0, blocked));
+    }
+
     @Test
-    @DisplayName("Breach: armour ignored climbs toward 100%, never reaching it")
+    @DisplayName("Breach: vanilla to IV, then heavy armour blocks ever less but never nothing")
     void breach() throws IOException {
-        JsonElement value = effects("breach").getAsJsonArray("minecraft:armor_effectiveness").get(0)
-            .getAsJsonObject().getAsJsonObject("effect").get("value");
-        check("breach", value, maxLevel("breach"), -0.15, -0.15, -1.0);
+        int vanillaMax = maxLevel("breach");
+        for (double armour : new double[] {0.3, 0.6, 0.8, 0.89}) {
+            for (int level = 1; level <= TOP; level++) {
+                double vanilla = Math.max(0.0, armour - 0.15 * level);
+                double blocked = breachBlocked(armour, level);
+                String label = "breach " + level + " against " + armour;
+                if (level <= vanillaMax) assertEquals(vanilla, blocked, EPS, label);
+                else assertTrue(blocked >= vanilla - EPS, label + " beats vanilla's line");
+            }
+        }
+        for (int level = vanillaMax + 1; level <= TOP; level++) {
+            double blocked = breachBlocked(0.8, level);
+            assertTrue(blocked > 0.0, "breach " + level + " ignores all of 80% armour");
+            assertTrue(blocked < breachBlocked(0.8, level - 1), "breach not better at level " + level);
+        }
+    }
+
+    @Test
+    @DisplayName("Breach: the authored curve, share of a hit getting through 80% armour")
+    void breachAuthoredCurve() throws IOException {
+        double[] throughFromFive = {87.9, 92.8, 95.1, 96.3, 97.0, 97.5, 97.8, 98.1, 98.3, 98.4, 98.5, 98.6, 98.7,
+            98.7, 98.8, 98.8};
+        for (int i = 0; i < throughFromFive.length; i++) {
+            int level = i + 5;
+            assertEquals(throughFromFive[i], 100.0 * (1.0 - breachBlocked(0.8, level)), 0.06, "breach " + level);
+        }
     }
 
     @Test
@@ -145,6 +183,39 @@ final class EnchantmentOverrideJsonTest {
     }
 
     @Test
+    @DisplayName("Unbreaking armour: vanilla to III, then each level adds less than the last, toward 80%")
+    void unbreakingArmour() throws IOException {
+        JsonObject armour = effects("unbreaking").getAsJsonArray("minecraft:item_damage").get(0).getAsJsonObject();
+        assertEquals("#minecraft:enchantable/armor",
+            armour.getAsJsonObject("requirements").getAsJsonObject("predicate").get("items").getAsString());
+        JsonElement chance = armour.getAsJsonObject("effect").get("chance");
+        for (int level = 1; level <= 3; level++) {
+            assertEquals(0.4 * level / (level + 1), eval(chance, level), EPS, "vanilla level " + level);
+        }
+        double previousStep = eval(chance, 3) - eval(chance, 2);
+        for (int level = 4; level <= TOP; level++) {
+            double v = eval(chance, level);
+            double step = v - eval(chance, level - 1);
+            assertTrue(step > 0, "not better at level " + level);
+            assertTrue(step < previousStep, "level " + level + " adds as much as the level before");
+            assertTrue(v < EnchantSoftCurves.UNBREAKING_ARMOUR_LIMIT, "reached 80% at level " + level);
+            assertEquals(EnchantSoftCurves.unbreakingArmourSkip(level), v, EPS, "EnchantSoftCurves at level " + level);
+            previousStep = step;
+        }
+    }
+
+    @Test
+    @DisplayName("Unbreaking tools and weapons stay vanilla: skip level/(level+1)")
+    void unbreakingToolsVanilla() throws IOException {
+        JsonObject tools = effects("unbreaking").getAsJsonArray("minecraft:item_damage").get(1).getAsJsonObject();
+        assertEquals("minecraft:inverted", tools.getAsJsonObject("requirements").get("condition").getAsString());
+        JsonElement chance = tools.getAsJsonObject("effect").get("chance");
+        for (int level = 1; level <= TOP; level++) {
+            assertEquals((double) level / (level + 1), eval(chance, level), EPS, "tool level " + level);
+        }
+    }
+
+    @Test
     @DisplayName("each override keeps vanilla's max level")
     void maxLevelsAreVanilla() throws IOException {
         assertEquals(3, maxLevel("swift_sneak"));
@@ -155,5 +226,6 @@ final class EnchantmentOverrideJsonTest {
         assertEquals(4, maxLevel("blast_protection"));
         assertEquals(3, maxLevel("quick_charge"));
         assertEquals(2, maxLevel("frost_walker"));
+        assertEquals(3, maxLevel("unbreaking"));
     }
 }

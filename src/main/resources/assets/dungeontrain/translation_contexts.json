@@ -551,9 +551,6 @@
  "chat.dungeontrain.book_burns_author.copy": [
   "tooltip"
  ],
- "chat.dungeontrain.mailbox.arrived": [
-  "chat"
- ],
  "chat.dungeontrain.mailbox.not_yours": [
   "chat"
  ],
@@ -868,6 +865,9 @@
  "gui.dungeontrain.crash_recovery.body": [
   "screen"
  ],
+ "gui.dungeontrain.crash_recovery.body_perks": [
+  "screen"
+ ],
  "gui.dungeontrain.crash_recovery.warning": [
   "screen"
  ],
@@ -875,6 +875,9 @@
   "button"
  ],
  "gui.dungeontrain.crash_recovery.salvage.tooltip": [
+  "tooltip"
+ ],
+ "gui.dungeontrain.crash_recovery.salvage.tooltip_perks": [
   "tooltip"
  ],
  "gui.dungeontrain.crash_recovery.later": [
@@ -893,6 +896,9 @@
   "screen"
  ],
  "gui.dungeontrain.crash_recovery.hud.hint": [
+  "screen"
+ ],
+ "gui.dungeontrain.crash_recovery.hud.hint_perks": [
   "screen"
  ],
  "gui.dungeontrain.crash_recovery.fresh_run": [
@@ -1912,6 +1918,186 @@
  "gui.dungeontrain.loading.story.12.line.26": [
   "screen"
  ],
+ "gui.dungeontrain.loading.story.13.line.1": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.2": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.3": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.4": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.5": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.6": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.7": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.8": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.9": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.10": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.11": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.12": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.13": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.14": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.15": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.16": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.17": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.18": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.19": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.20": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.21": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.22": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.23": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.24": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.25": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.26": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.27": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.28": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.13.line.29": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.1": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.2": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.3": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.4": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.5": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.6": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.7": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.8": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.9": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.10": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.11": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.12": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.13": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.14": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.15": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.16": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.17": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.18": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.19": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.20": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.21": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.22": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.23": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.24": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.25": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.26": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.27": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.28": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.29": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.30": [
+  "screen"
+ ],
+ "gui.dungeontrain.loading.story.14.line.31": [
+  "screen"
+ ],
  "gui.dungeontrain.death.narr.platform_fallback": [
   "death_screen"
  ],
@@ -1991,42 +2177,6 @@
   "chat"
  ],
  "chat.dungeontrain.portal_builder.self": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.1": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.2": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.3": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.4": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.5": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.6": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.7": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.8": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.9": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.10": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.11": [
-  "chat"
- ],
- "chat.dungeontrain.advancements_hint.12": [
   "chat"
  ],
  "chat.dungeontrain.familiar_book.1": [
@@ -2113,16 +2263,13 @@
  "chat.dungeontrain.familiar_book.dur.s": [
   "chat"
  ],
- "chat.dungeontrain.deathnote.already": [
+ "chat.dungeontrain.note.already": [
   "chat"
  ],
  "chat.dungeontrain.deathnote.no_name": [
   "chat"
  ],
  "chat.dungeontrain.deathnote.taken": [
-  "chat"
- ],
- "chat.dungeontrain.lovenote.already": [
   "chat"
  ],
  "chat.dungeontrain.lovenote.no_name": [
@@ -3808,9 +3955,6 @@
   "screen"
  ],
  "gui.dungeontrain.ai_policy.not_ai.4": [
-  "screen"
- ],
- "gui.dungeontrain.ai_policy.not_ai.5": [
   "screen"
  ],
  "gui.dungeontrain.ai_policy.not_ai.6": [

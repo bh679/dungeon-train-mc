@@ -409,7 +409,9 @@ public final class CarriageVariantBlocks {
                 return mob.withHalf(mobHalf).withDifficulty(mobDiff).withLinkedLootPrefabId(mobLootPrefab)
                     .withCondition(parseCondition(obj.get("if"), contextId, contextPos))
                     .withSlime(parseSlime(obj.get("slime"), contextId, contextPos))
-                    .withVillager(parseVillager(obj.get("villager"), contextId, contextPos));
+                    .withVillager(parseVillager(obj.get("villager"), contextId, contextPos))
+                    // A white cushion row's colours (VariantCushions). Absent → white.
+                    .withBedColours(parseBedColours(obj.get("colours"), contextId, contextPos));
             }
             if (!obj.has("state") || !obj.get("state").isJsonPrimitive()) {
                 LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: object entry missing 'state' field, skipping.",
@@ -435,8 +437,18 @@ public final class CarriageVariantBlocks {
                 int raw = obj.get("weight").getAsInt();
                 weight = raw < 1 ? 1 : raw;
             }
+            int groupRef = parseGroupRef(obj.get("groupRef"));
+            boolean surfaces = hasSurfaceDirs(obj.get("rotation"));
             VariantRotation rotation = parseRotation(obj.get("rotation"),
-                RotationApplier.isCompass(base.state()), contextId, contextPos);
+                RotationApplier.isCompass(base.state()), surfaces ? SURFACE_DIRS_KEY : DIRS_KEY,
+                contextId, contextPos);
+            BlockState state = base.state();
+            // Older "dirs" on a button, lever or grindstone never named a surface. A reference row is
+            // left alone: its pin may come from another kind of block (GroupRefFacing sorts it out).
+            if (!surfaces && groupRef == 0) {
+                state = AttachFacing.legacyState(base.state(), rotation);
+                rotation = AttachFacing.legacyRotation(base.state(), rotation);
+            }
             String lootPrefab = null;
             if (obj.has("lootPrefab") && obj.get("lootPrefab").isJsonPrimitive()
                 && obj.get("lootPrefab").getAsJsonPrimitive().isString()) {
@@ -452,14 +464,6 @@ public final class CarriageVariantBlocks {
             VariantHalf half = parsedHalf != null
                 ? parsedHalf
                 : migrateHalfFromRotation(base.state(), rotation);
-            // v9 lock-group reference. The entry keeps its own state as the
-            // editor placeholder; the ref is what the picker follows.
-            int groupRef = 0;
-            if (obj.has("groupRef") && obj.get("groupRef").isJsonPrimitive()
-                && obj.get("groupRef").getAsJsonPrimitive().isNumber()) {
-                int rawRef = obj.get("groupRef").getAsInt();
-                groupRef = rawRef < 0 ? 0 : rawRef;
-            }
             // Additive redstone-toggle flag. Absent → derive from the captured
             // state so a hand-authored open=true / lit=true entry keeps
             // spawning active instead of being forced off by the default.
@@ -493,7 +497,7 @@ public final class CarriageVariantBlocks {
             // Additive respawn anchor charge range / white bed colours. Absent → as placed / white.
             VariantCharges charges = parseCharges(obj.get("charges"), contextId, contextPos);
             VariantBedColours bedColours = parseBedColours(obj.get("colours"), contextId, contextPos);
-            return new VariantState(base.state(), nbt, weight, rotation, lootPrefab, null, half,
+            return new VariantState(state, nbt, weight, rotation, lootPrefab, null, half,
                 VariantDifficulty.NONE, groupRef, active, connect, growth, painting, hung,
                 groupRef > 0 ? parseGroupStates(obj.get("groupStates"), blocks, contextId, contextPos) : List.of(),
                 condition, candles, pot, trapped, charges, bedColours)
@@ -503,6 +507,15 @@ public final class CarriageVariantBlocks {
         LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: unrecognized entry {}, skipping.",
             contextId, contextPos, el);
         return null;
+    }
+
+    /**
+     * v9 lock-group reference; 0 for none. The entry keeps its own state as the editor placeholder;
+     * the ref is what the picker follows.
+     */
+    private static int parseGroupRef(@javax.annotation.Nullable JsonElement el) {
+        if (el == null || !el.isJsonPrimitive() || !el.getAsJsonPrimitive().isNumber()) return 0;
+        return Math.max(0, el.getAsInt());
     }
 
     /**
@@ -600,6 +613,24 @@ public final class CarriageVariantBlocks {
             if (draw < acc) return i;
         }
         // Fallback for any rounding edge case — should never trigger because acc reaches total.
+        return weights.length - 1;
+    }
+
+    /**
+     * Unseeded weighted draw — for an editor tool that wants a fresh roll every time (Settings →
+     * Place by Weight) rather than the deterministic spawn roll. Weights below 1 count as 1, as in
+     * {@link #pickIndexFromWeights}.
+     */
+    public static int pickIndexFromWeights(int[] weights, Random random) {
+        if (weights.length == 0) throw new IllegalArgumentException("weights must be non-empty");
+        int total = 0;
+        for (int w : weights) total += Math.max(1, w);
+        int draw = random.nextInt(total);
+        int acc = 0;
+        for (int i = 0; i < weights.length; i++) {
+            acc += Math.max(1, weights[i]);
+            if (draw < acc) return i;
+        }
         return weights.length - 1;
     }
 
@@ -889,6 +920,18 @@ public final class CarriageVariantBlocks {
         }
     }
 
+    /** {@code "colours": [...]} for a white bed or white cushion row; nothing when white only. */
+    private static void appendColoursJson(StringBuilder sb, VariantBedColours colours) {
+        if (colours.isDefault()) return;
+        sb.append(", \"colours\": [");
+        List<String> names = colours.names();
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append("\"").append(names.get(i)).append("\"");
+        }
+        sb.append("]");
+    }
+
     public static void appendVariantJson(StringBuilder sb, VariantState s) {
         if (s.isMob()) {
             // v7 mob entry — "entity" instead of "state". The state field is
@@ -922,6 +965,7 @@ public final class CarriageVariantBlocks {
                 sb.append(", \"active\": \"").append(activeModeName(s.active().mode())).append("\"");
             }
             appendConditionJson(sb, s.condition());
+            appendColoursJson(sb, s.bedColours());
             appendSlimeJson(sb, s.slime());
             if (!s.villager().isDefault()) {
                 sb.append(", \"villager\": \"").append(s.villager().id()).append("\"");
@@ -949,7 +993,8 @@ public final class CarriageVariantBlocks {
         }
         if (!s.rotation().isDefault()) {
             sb.append(", \"rotation\": ");
-            appendRotationJson(sb, s.rotation(), RotationApplier.isCompass(s.state()));
+            appendRotationJson(sb, s.rotation(), RotationApplier.isCompass(s.state()),
+                AttachFacing.needsSurfaceKey(s.state(), s.rotation()) ? SURFACE_DIRS_KEY : DIRS_KEY);
         }
         if (s.linkedLootPrefabId() != null) {
             sb.append(", \"lootPrefab\": \"").append(escapeJson(s.linkedLootPrefabId())).append("\"");
@@ -997,15 +1042,7 @@ public final class CarriageVariantBlocks {
         if (!s.charges().isDefault()) {
             sb.append(", \"charges\": \"").append(s.charges().id()).append("\"");
         }
-        if (!s.bedColours().isDefault()) {
-            sb.append(", \"colours\": [");
-            List<String> names = s.bedColours().names();
-            for (int i = 0; i < names.size(); i++) {
-                if (i > 0) sb.append(", ");
-                sb.append("\"").append(names.get(i)).append("\"");
-            }
-            sb.append("]");
-        }
+        appendColoursJson(sb, s.bedColours());
         if (!s.sign().isDefault()) {
             sb.append(", \"sign\": \"").append(s.sign().id()).append("\"");
         }
@@ -1048,6 +1085,25 @@ public final class CarriageVariantBlocks {
      * only {@code "dirs"}.</p>
      */
     static VariantRotation parseRotation(JsonElement el, boolean compass, String contextId, BlockPos contextPos) {
+        return parseRotation(el, compass, DIRS_KEY, contextId, contextPos);
+    }
+
+    /** Direction list of a {@code "rotation"} element. */
+    private static final String DIRS_KEY = "dirs";
+
+    /**
+     * Direction list of a button, lever or grindstone whose directions name surfaces
+     * ({@link AttachFacing}: up = floor, down = roof). Kept apart from {@link #DIRS_KEY}, which on a
+     * floor or roof block only ever meant the way it lies, so older files keep their look.
+     */
+    private static final String SURFACE_DIRS_KEY = "attach";
+
+    private static boolean hasSurfaceDirs(JsonElement rotation) {
+        return rotation != null && rotation.isJsonObject() && rotation.getAsJsonObject().has(SURFACE_DIRS_KEY);
+    }
+
+    private static VariantRotation parseRotation(JsonElement el, boolean compass, String dirsKey,
+                                                 String contextId, BlockPos contextPos) {
         if (el == null || !el.isJsonObject()) return VariantRotation.NONE;
         JsonObject obj = el.getAsJsonObject();
         VariantRotation.Mode mode = VariantRotation.Mode.RANDOM;
@@ -1061,8 +1117,8 @@ public final class CarriageVariantBlocks {
             }
         }
         int dirMask = 0;
-        if (!compass && obj.has("dirs") && obj.get("dirs").isJsonArray()) {
-            for (JsonElement d : obj.getAsJsonArray("dirs")) {
+        if (!compass && obj.has(dirsKey) && obj.get(dirsKey).isJsonArray()) {
+            for (JsonElement d : obj.getAsJsonArray(dirsKey)) {
                 if (!d.isJsonPrimitive()) continue;
                 String name = d.getAsString().trim().toUpperCase(Locale.ROOT);
                 try {
@@ -1436,6 +1492,10 @@ public final class CarriageVariantBlocks {
      * collides with the {@code "dirs"} meaning.
      */
     static void appendRotationJson(StringBuilder sb, VariantRotation rot, boolean compass) {
+        appendRotationJson(sb, rot, compass, DIRS_KEY);
+    }
+
+    private static void appendRotationJson(StringBuilder sb, VariantRotation rot, boolean compass, String dirsKey) {
         sb.append("{\"mode\": \"").append(rot.mode().name().toLowerCase(Locale.ROOT)).append("\"");
         if (compass && rot.dirMask() != 0) {
             sb.append(", \"compass\": [");
@@ -1448,7 +1508,7 @@ public final class CarriageVariantBlocks {
             }
             sb.append("]");
         } else if (rot.dirMask() != 0) {
-            sb.append(", \"dirs\": [");
+            sb.append(", \"").append(dirsKey).append("\": [");
             boolean first = true;
             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
                 if ((rot.dirMask() & VariantRotation.maskOf(d)) == 0) continue;

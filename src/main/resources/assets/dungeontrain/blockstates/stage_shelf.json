@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "dungeontrain:block/stage_shelf",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "dungeontrain:block/stage_shelf"
+    },
+    "facing=south": {
+      "model": "dungeontrain:block/stage_shelf",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dungeontrain:block/stage_shelf",
+      "y": 270
+    }
+  }
+}

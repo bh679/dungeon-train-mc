@@ -5,8 +5,9 @@ Run by the agent on the feature branch during Gate 3, before merging, so the
 entry lands in the PR diff and squash-merges atomically. It writes one new file,
 `.github/release-notes/unreleased/<id>.json`, and nothing else, so two PRs (or a
 PR and a release) never conflict over the ledger. The shipped version is
-computed from gradle.properties using the same rule as version-bump.yml, so the
-logged `version` matches what CI assigns after the squash.
+computed from gradle.properties using the same rule as version-bump.yml, but the
+logged `version` is a provisional guess; version-bump.yml restamps it with the
+bump the merge really gets (restamp-merged.py), since other PRs may merge first.
 
 Usage:
   python3 scripts/release-notes/append-entry.py \

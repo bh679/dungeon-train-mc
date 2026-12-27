@@ -9,7 +9,7 @@
  ],
  "problems": [],
  "gaps": {
-  "flat": 24.3,
+  "flat": 24.9,
   "solid": 24.2
  },
  "perks": {
@@ -19,40 +19,28 @@
    "lift": 33.2,
    "at3d": null
   },
-  "extra-journal": {
-   "x": 410.6,
-   "y": 254.1,
-   "lift": 67,
+  "vote-weight": {
+   "x": 398.3,
+   "y": 250.2,
+   "lift": 89,
    "at3d": null
   },
   "extra-cam-shots": {
-   "x": 415.3,
-   "y": 188.8,
-   "lift": 93.3,
-   "at3d": null
-  },
-  "live-eye-armour": {
-   "x": 386.3,
-   "y": 255.2,
-   "lift": 60.4,
-   "at3d": null
-  },
-  "live-eye-safe-duration": {
-   "x": 379.6,
-   "y": 184.8,
-   "lift": 125.2,
+   "x": 397.7,
+   "y": 188.5,
+   "lift": 94,
    "at3d": null
   },
   "fav-author": {
-   "x": 361.4,
-   "y": 256,
-   "lift": 84.7,
+   "x": 373.6,
+   "y": 253.4,
+   "lift": 85.1,
    "at3d": null
   },
-  "vote-weight": {
-   "x": 343.8,
-   "y": 189.9,
-   "lift": 128.4,
+  "live-eye-armour": {
+   "x": 362.6,
+   "y": 192.3,
+   "lift": 87.3,
    "at3d": null
   },
   "friendliness": {
@@ -157,10 +145,10 @@
    "lift": 34.7,
    "at3d": null
   },
-  "cooking-time": {
-   "x": 345.5,
-   "y": 549,
-   "lift": 70.8,
+  "cook-time": {
+   "x": 347.6,
+   "y": 543.3,
+   "lift": 36,
    "at3d": null
   },
   "enchant-cost": {
@@ -235,10 +223,10 @@
    "lift": -196.1,
    "at3d": null
   },
-  "sprint-hunger": {
-   "x": 288.8,
-   "y": 539.4,
-   "lift": -42.3,
+  "cooking-time": {
+   "x": 284.3,
+   "y": 545,
+   "lift": -53.2,
    "at3d": null
   },
   "sprint-speed": {
@@ -283,16 +271,16 @@
    "lift": 229.6,
    "at3d": null
   },
-  "drift-chance": {
-   "x": 315.7,
-   "y": 420.4,
-   "lift": -5.2,
+  "bonus-blocks": {
+   "x": 309.2,
+   "y": 422,
+   "lift": -20.6,
    "at3d": null
   },
-  "own-carriage-return": {
-   "x": 233.4,
-   "y": 412.1,
-   "lift": -31.7,
+  "veinminer": {
+   "x": 250.4,
+   "y": 410.8,
+   "lift": 18.5,
    "at3d": null
   },
   "drift-reach": {
@@ -307,10 +295,10 @@
    "lift": -7.6,
    "at3d": null
   },
-  "bonus-blocks": {
-   "x": 238.7,
-   "y": 453.5,
-   "lift": -37.6,
+  "drift-chance": {
+   "x": 250.2,
+   "y": 449.6,
+   "lift": -9.6,
    "at3d": null
   },
   "drift-gift-repaid": {
@@ -343,16 +331,16 @@
    "lift": 150.6,
    "at3d": null
   },
-  "teleport-player": {
-   "x": 632.5,
-   "y": 411.2,
-   "lift": 274.4,
+  "convert-mob": {
+   "x": 586.5,
+   "y": 409,
+   "lift": 217.5,
    "at3d": null
   },
-  "convert-mob": {
-   "x": 663.5,
-   "y": 412.7,
-   "lift": 307.2,
+  "summon-mob": {
+   "x": 639.5,
+   "y": 411.6,
+   "lift": 274,
    "at3d": null
   },
   "summon-lightning": {

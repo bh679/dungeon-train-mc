@@ -28,7 +28,10 @@ final class TrackStagePlaceholderBlocksTest {
         List<String> track = TrackStagePlaceholderBlocks.names();
         assertEquals(69, track.size());
         List<String> expected = new ArrayList<>();
-        for (String name : stage) expected.add("trackstage_" + name.substring("stage_".length()));
+        for (String name : stage) {
+            if (name.equals(StagePlaceholderBlocks.PEDESTAL) || StagePlaceholderBlocks.FURNITURE.contains(name)) continue; // the carriage set's own slots
+            expected.add("trackstage_" + name.substring("stage_".length()));
+        }
         assertEquals(expected, track);
     }
 
@@ -40,7 +43,7 @@ final class TrackStagePlaceholderBlocksTest {
             "minecraft:oak_button", "minecraft:oak_pressure_plate", "birch");
         List<PlaceholderBlockSet.Placeholder> stage = StagePlaceholderBlocks.placeholders();
         List<PlaceholderBlockSet.Placeholder> track = TrackStagePlaceholderBlocks.placeholders();
-        for (int i = 0; i < stage.size(); i++) {
+        for (int i = 0; i < track.size(); i++) {
             if (stage.get(i).name().startsWith("stage_stone")) continue; // reads the block registry
             assertEquals(stage.get(i).target().apply(pal), track.get(i).target().apply(pal), track.get(i).name());
         }
@@ -52,7 +55,8 @@ final class TrackStagePlaceholderBlocksTest {
         List<String> names = StageBlocksTabLayout.trackNames();
         assertEquals(new HashSet<>(TrackStagePlaceholderBlocks.names()), new HashSet<>(names));
         assertEquals(TrackStagePlaceholderBlocks.names().size(), names.size());
-        assertEquals(StageBlocksTabLayout.rows().size(), StageBlocksTabLayout.trackRows().size());
+        // Stage Blocks has one row more: the furniture and shelf, which have no Track Stage twins.
+        assertEquals(StageBlocksTabLayout.rows().size() - 1, StageBlocksTabLayout.trackRows().size());
         List<String> padded = StageBlocksTabLayout.trackPadded(names, StageBlocksTabLayout.GAP);
         assertEquals(StageBlocksTabLayout.trackRows().size() * StageBlocksTabLayout.COLUMNS, padded.size());
         List<String> short_ = names.subList(1, names.size());

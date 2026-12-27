@@ -1,0 +1,17 @@
+{
+  "id": "apples-tidied-when-unneeded",
+  "version": "0.2338.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Spare apples tidy themselves away",
+  "summary": "Once nobody aboard can use another cosmic apple, the ones still sitting in the train's chests, barrels and pots quietly vanish, and any lying on the carriage floors are cleared away. When someone can use them again, after a new life or a new unlock, the ones from the chests and pots come back where they were.",
+  "highlights": [],
+  "pr": 3252,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

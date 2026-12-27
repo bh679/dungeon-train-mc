@@ -7,9 +7,11 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.SpawnDeckHoldPacket;
 import games.brennan.dungeontrain.portal.PortalCarriageSelection;
 import games.brennan.dungeontrain.portal.PortalRoomRescue;
+import games.brennan.dungeontrain.wind.TrainExposure;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
@@ -35,6 +37,13 @@ import java.util.Optional;
  *
  * <p>The hard reference to {@code DungeonTotemsApi} lives only in {@link #install()}; the caller
  * ({@code DungeonTrain.commonSetup}) gates on {@code ModList.isLoaded} and catches {@link Throwable}.</p>
+ *
+ * <p>{@link #shelteredFromPhantoms} tells Dungeon Totems when a rider is under cover from a Totem of Insomnia's
+ * phantoms (Dungeon Totems 0.32.0+): inside a carriage, by the wind's own carriage test
+ * ({@link TrainExposure#classifyCover}). The world's sky check can't see a carriage roof, since a carriage is a
+ * Sable sub-level, so without this the phantoms would swoop at a rider through the roof. Out on a roof, a flatbed
+ * or a coupling pad they swoop; anywhere else Dungeon Totems' own test (sky above the eyes) decides, so a tunnel
+ * still shelters you.</p>
  *
  * <p>{@link #vowOfPeace} puts the Pacifism curse on a player through {@code DungeonTotemsApi#curseAsSaved}
  * (Dungeon Totems 0.31.0+); its hard reference lives in {@link Hard}, behind the same guard.</p>
@@ -68,6 +77,13 @@ public final class DungeonTotemsBridge {
 
     public static void install() {
         DungeonTotemsApi.setRescueTarget(DungeonTotemsBridge::deckSpot);
+        DungeonTotemsApi.setPhantomShelter(DungeonTotemsBridge::shelteredFromPhantoms);
+    }
+
+    /** Inside a carriage counts as under cover; otherwise Dungeon Totems' sky test. */
+    private static boolean shelteredFromPhantoms(LivingEntity entity) {
+        TrainExposure.Result cover = TrainExposure.classifyCover(TrainExposure.subLevelUnder(entity.level(), entity), entity);
+        return cover == TrainExposure.Result.UNDER_COVER || DungeonTotemsApi.defaultSheltered(entity);
     }
 
     private static Optional<Vec3> deckSpot(ServerPlayer player) {

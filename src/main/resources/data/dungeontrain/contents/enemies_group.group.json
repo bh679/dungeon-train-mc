@@ -108,6 +108,10 @@
     {
       "id": "camp",
       "weight": 2
+    },
+    {
+      "id": "central",
+      "weight": 1
     }
   ]
 }

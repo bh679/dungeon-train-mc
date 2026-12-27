@@ -939,11 +939,12 @@ public final class PortalCarriageBuilder {
     public static RoomRoll rollRoom(ServerLevel level, int pairKey,
                                     games.brennan.dungeontrain.template.GateContext gateCtx,
                                     boolean ownShelfBoost,
-                                    net.minecraft.server.level.ServerPlayer rider) {
+                                    PortalRoomParty party) {
         long seed = level.getSeed();
         // A group with visit rules (ordered steps, seen again, weight after the Xth visit) draws for
-        // the rider; every other group ignores the view and draws by weight as it always has.
-        java.util.function.ToIntFunction<String> visits = PortalRoomVisits.viewFor(rider, pairKey);
+        // everyone the room is rolled for; every other group ignores the view and draws by weight
+        // as it always has.
+        java.util.function.ToIntFunction<String> visits = PortalRoomVisits.viewFor(party, pairKey);
         // A visit-ruled roll does not survive a restart (it read the rider's visits), so a pair that
         // already stood one reads its room back rather than rolling again.
         String recalled = games.brennan.dungeontrain.world.DungeonTrainWorldData.get(level).visitRuledPick(pairKey);
@@ -987,14 +988,15 @@ public final class PortalCarriageBuilder {
                                                 PortalTwinRegion region,
                                                 games.brennan.dungeontrain.template.GateContext gateCtx,
                                                 boolean ownShelfBoost,
-                                                net.minecraft.server.level.ServerPlayer rider) {
-        RoomRoll roll = rollRoom(level, pairKey, gateCtx, ownShelfBoost, rider);
+                                                PortalRoomParty party) {
+        RoomRoll roll = rollRoom(level, pairKey, gateCtx, ownShelfBoost, party);
         PortalOwnShelves.Outcome picked = roll.picked();
         java.util.function.LongFunction<String> pickAt = roll.pickAt();
         // Landing on an author room is one outcome; which of them stands is decided by the parent's
         // split and what fits it. See PortalAuthorRooms.
         PortalAuthorRooms.Planned authorRoom = PortalAuthorRooms.plan(
-            level, pairKey, picked.roomName(), picked.pinnedToSelf(), gateCtx, rider, pickAt);
+            level, pairKey, picked.roomName(), picked.pinnedToSelf(), gateCtx,
+            party.lead(), party.kidSafe(), pickAt);
         String roomName = authorRoom != null ? authorRoom.roomName() : picked.roomName();
         PortalRoomSettings settings = authorRoom != null ? authorRoom.settings() : PortalRoomSettings.of(roomName);
         if (authorRoom == null && picked.pinnedToSelf()) {
@@ -1010,10 +1012,13 @@ public final class PortalCarriageBuilder {
         // tick, by which time it is almost always in hand. See PortalChunkDoors.
         if (settings.mode().generatesTerrain()) {
             PortalChunkSlice slice = PortalChunkTerrain.slice(level, pairKey, roomName);
-            if (slice == null) return null;
+            // No ground anywhere it looked, and none coming: the room stands as its template, whose
+            // authored door heights already fit its own floor. Waiting on would leave the carriage
+            // leading nowhere for good.
+            if (slice == null && !PortalChunkTerrain.failed(pairKey, roomName)) return null;
             settings = framedEnclosure(level, roomName, pairKey, size, settings, gateCtx);
             // An Endless open chunk's doors stand on its plain, not on the sampled ground.
-            if (!settings.mode().laysGroundPlain()) {
+            if (slice != null && !settings.mode().laysGroundPlain()) {
                 settings = PortalChunkDoors.fit(settings, slice, dims, layoutFor(dims, kind), size);
             }
         }
@@ -2315,6 +2320,12 @@ public final class PortalCarriageBuilder {
         // what a cell's VariantCopyScope is asked about, and the one thing about this stamp the
         // scope can distinguish.
         boolean baseTile = PortalRoomTiling.Tile.BASE.equals(tile);
+        // The room's difficulty, read from pairKey (the entry corridor's real carriage index), the
+        // same frame its loot and PortalRoomMobs use. Mob entries whose authored band excludes it
+        // are dropped before the roll, as an ordinary carriage's are; rolling untiered let a room's
+        // late-game eggs (an elder guardian set to min 50) spawn from the very first level.
+        // Position + config only, so twin and exit copies still roll identically.
+        final int diffTier = games.brennan.dungeontrain.difficulty.DifficultyProgression.positionTier(pairKey);
         java.util.function.Predicate<BlockPos> within = games.brennan.dungeontrain.editor.GrowthPass
             .inside(roomOrigin, size.getX(), size.getY(), size.getZ()).and(pos -> !mask.covers(pos));
         // Connect styles (fence / wall / pane Auto or Lock) resolve when this scope closes, once the
@@ -2341,21 +2352,32 @@ public final class PortalCarriageBuilder {
                 // javadoc), so "untouched" put a random entry — often a stage block — in every
                 // copy. The roll is skipped, so the cell draws nothing from the seed here.
                 VariantState picked = sidecar.copyScopeAt(local).pickFor(baseTile,
-                    () -> sidecar.resolve(local, worldSeed, cellIndex));
-                if (picked == null) continue;
+                    () -> sidecar.resolve(local, worldSeed, cellIndex, diffTier));
+                if (picked == null) {
+                    // Every candidate was a mob out of band at this difficulty: the cell stays empty
+                    // rather than keeping the template block (an editor-preview pick, often the egg's
+                    // placeholder). Same as StairsPlatformStamp: a cell that is empty untiered too
+                    // is left alone, as before.
+                    if (sidecar.resolve(local, worldSeed, cellIndex) != null) {
+                        SilentBlockOps.setBlockSilentNoCascade(level, world, Blocks.AIR.defaultBlockState(), null);
+                    }
+                    continue;
+                }
                 // Every write below goes through the entry's authored facing / half / toggle, as the
                 // carriage stamp does — writing the captured state alone ignored the menu's T/B pick.
                 final int lockId = sidecar.lockIdAt(local);
                 final int rollIndex = cellIndex;
                 if (picked.isMob()) {
                     // The cell itself still has to go: a mob entry carries an empty-placeholder sentinel as
-                    // its state so every block applier blanks it without a special case.
+                    // its state so every block applier blanks it without a special case. A fish in a
+                    // pond is the exception: its cell stays water (WaterMobCell).
                     //
-                    // No-cascade: this cell really does become air, and an UPDATE_ALL air write breaks
+                    // No-cascade: this cell usually does become air, and an UPDATE_ALL air write breaks
                     // whatever was standing on it with drops — see the eviction note further down. An
                     // authored block left unsupported here simply stays put, which is the right trade for
                     // a room the author built.
-                    SilentBlockOps.setBlockSilentNoCascade(level, world, Blocks.AIR.defaultBlockState(), null);
+                    SilentBlockOps.setBlockSilentNoCascade(level, world,
+                        games.brennan.dungeontrain.editor.WaterMobCell.stateFor(level, world, picked), null);
                     if (PortalRoomMobs.spawn(level, world, picked, pairKey, tile, worldSeed, live)) {
                         live++;
                     }
@@ -2733,7 +2755,8 @@ public final class PortalCarriageBuilder {
             origin.getX(), origin.getY(), origin.getZ(),
             origin.getX() + size.getX(), origin.getY() + size.getY(), origin.getZ() + size.getZ());
         for (Entity entity : level.getEntities((Entity) null, box,
-                e -> !(e instanceof Player) && !TrainMembership.isOnTrain(e))) {
+                e -> !(e instanceof Player) && !TrainMembership.isOnTrain(e)
+                    && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(e))) {
             entity.discard();
         }
     }

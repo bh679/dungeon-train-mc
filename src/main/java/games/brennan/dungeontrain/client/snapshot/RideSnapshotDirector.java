@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.snapshot;
 
+import games.brennan.dungeontrain.client.crash.CrashRunTracker;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.CinematicCameraController;
 import games.brennan.dungeontrain.client.FramerateThrottle;
@@ -54,7 +55,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * ({@link SnapshotTag#BUILDING}) and arriving inside a Train Dimension
  * ({@link SnapshotTag#THRESHOLD}). A cue is handled before the aboard/near-a-carriage gate — a
  * Train Dimension's room body sits in the world basement, nowhere near a carriage — but is
- * otherwise held to the same cooldowns and performance gate as everything else.</p>
+ * otherwise held to the same cooldowns and performance gate as everything else. A flower planted for
+ * someone in the Live chat ({@link SnapshotTag#TRIBUTE}) is cued the same way from the client: its name
+ * is clicked with chat open, so the shot has to wait for chat to close.</p>
  *
  * <p><b>Arrival shot:</b> the very first capture of a run is guaranteed — once the player is aboard
  * and back in control (after the intro cinematic, which this director sits out, or immediately when
@@ -134,7 +137,7 @@ public final class RideSnapshotDirector {
     private static volatile boolean socialPending; // gift / interaction with a player-mob
     private static volatile boolean combatPending; // first strike on a mob
     private static volatile boolean potPending;    // hit a decorated pot
-    /** Tag cued by the server ({@code net.SnapshotCuePacket}), or null when nothing is outstanding. */
+    /** Tag cued by the server ({@code net.SnapshotCuePacket}) or the Live chat, or null when nothing is outstanding. */
     private static volatile SnapshotTag cuedTag;
     /** Reason text that came with {@link #cuedTag} — chat-log only. */
     private static volatile String cuedReason = "";
@@ -284,8 +287,8 @@ public final class RideSnapshotDirector {
     }
 
     /**
-     * Queue a shot the <em>server</em> has asked for — see {@code net.SnapshotCuePacket}. Called off
-     * the network thread's {@code enqueueWork}, so the fields are volatile and the work itself waits
+     * Queue a shot of a one-off moment, usually one the <em>server</em> has asked for — see
+     * {@code net.SnapshotCuePacket}. Called off the network thread's {@code enqueueWork}, so the fields are volatile and the work itself waits
      * for the next client tick.
      *
      * <p>Last cue wins: these moments are seconds apart at the closest, and a stale one is worth
@@ -458,11 +461,17 @@ public final class RideSnapshotDirector {
         RideSnapshotGallery.clear();
         RideSnapshotCapture.disposeTarget();
         reset();
+        // The same run reopened after a crash gets its photos back; the title screen set them aside.
+        String levelId = CrashRunTracker.currentLevelId();
+        RideSnapshotGallery.beginRun(levelId);
+        NapRideSnapshots.adoptCrashed(levelId);
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        RideSnapshotGallery.clear();
+        // A crash disconnects too, and its photos are wanted if the run is reopened.
+        if (CrashRunTracker.isCrashing()) RideSnapshotGallery.releaseKeepingFiles();
+        else RideSnapshotGallery.clear();
         RideSnapshotCapture.disposeTarget();
         reset();
     }

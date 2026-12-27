@@ -19,6 +19,7 @@
 # `version-type: release` — the one non-beta file on the listing. Callers:
 #   .github/workflows/release.yml              (mod → GitHub + Modrinth + CurseForge)
 #   .github/workflows/reupload-curseforge.yml  (mod → CurseForge recovery path)
+#   .github/workflows/reupload-modrinth.yml    (mod → Modrinth recovery path)
 #   scripts/modpack/publish-curseforge.sh      (CurseForge modpack)
 #   scripts/modpack/publish-modrinth.sh        (Modrinth modpack)
 set -euo pipefail
@@ -28,7 +29,7 @@ IS_TEST=false
 for arg in "$@"; do
   case "$arg" in
     --test) IS_TEST=true ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     -*) echo "release-type.sh: unknown option '$arg'" >&2; exit 2 ;;
     *) TAG="$arg" ;;
   esac

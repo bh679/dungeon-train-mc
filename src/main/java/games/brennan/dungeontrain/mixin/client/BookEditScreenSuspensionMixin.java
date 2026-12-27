@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.mixin.client;
 import games.brennan.dungeontrain.client.ClientBookSuspension;
 import games.brennan.dungeontrain.client.EditorStatusHudOverlay;
 import games.brennan.dungeontrain.narrative.BookSuspensionMessage;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -35,6 +36,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * this cannot get further. One rule, one sentence: while the train is refusing your writing, signing
  * is off. The lectern-letter editor is this same screen, so it is covered too.</p>
  *
+ * <p>The tribute room after a death refuses signing too, and first: the buttons go plain grey with their
+ * own tooltip ({@link TributeVisitGate}; the server refuses the packet as well).</p>
+ *
  * <p>Injected at the RETURN of vanilla's own {@code updateButtonVisibility()} — the single place that
  * sets these buttons' {@code active}/{@code visible} — so nothing fights over the state. {@code tick()}
  * re-runs it, which is what lets the button free itself the moment the window lapses with the screen
@@ -49,6 +53,11 @@ public abstract class BookEditScreenSuspensionMixin {
 
     @Inject(method = "updateButtonVisibility", at = @At("RETURN"))
     private void dungeontrain$greyOutSigningWhileSuspended(CallbackInfo ci) {
+        if (TributeVisitGate.onVisit(Minecraft.getInstance().player)) {
+            dungeontrain$refuseTheDead(this.signButton, "book.signButton");
+            dungeontrain$refuseTheDead(this.finalizeButton, "book.finalizeButton");
+            return;
+        }
         boolean suspended = ClientBookSuspension.isSuspended() && !dungeontrain$authoringInEditorPlot();
         dungeontrain$applyState(this.signButton, "book.signButton", suspended);
         dungeontrain$applyState(this.finalizeButton, "book.finalizeButton", suspended);
@@ -76,6 +85,14 @@ public abstract class BookEditScreenSuspensionMixin {
         }
         button.setMessage(Component.translatable(vanillaKey));
         button.setTooltip(null);
+    }
+
+    /** Plain grey and inactive, with why: the tribute room's refusal. */
+    private static void dungeontrain$refuseTheDead(Button button, String vanillaKey) {
+        if (button == null) return;
+        button.active = false;
+        button.setMessage(Component.translatable(vanillaKey));
+        button.setTooltip(Tooltip.create(Component.translatable("gui.dungeontrain.tribute_room.no_signing")));
     }
 
     /** True while the editor status HUD says this player is standing in an editor plot. */

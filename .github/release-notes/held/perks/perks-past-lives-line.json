@@ -1,0 +1,20 @@
+{
+  "id": "perks-past-lives-line",
+  "version": "0.2613.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui",
+    "advancements"
+  ],
+  "title": "Your past lives count too",
+  "summary": "Had advancements before perks arrived? Your first death with perks on now tells you how many you brought from past lives, and the unlock points they earned you.",
+  "highlights": [
+    "Shown once. After that, the screen tells you what this life earned"
+  ],
+  "pr": 3542,
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

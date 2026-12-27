@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VaultBlock;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class VaultLootTest {
 
     private static final ResourceLocation DIAMOND = ResourceLocation.withDefaultNamespace("diamond");
+    private static final ResourceLocation EMERALD = ResourceLocation.withDefaultNamespace("emerald");
     private static final BlockPos CELL = new BlockPos(3, 0, 2);
     private static final long SEED = 12345L;
 
@@ -171,6 +173,34 @@ final class VaultLootTest {
     }
 
     @Test
+    @DisplayName("a tribute vault takes a Trial Key, and its stamped NBT still makes a tribute vault")
+    void tributeVaultNbtRoundTrip() {
+        assertSame(Items.TRIAL_KEY, VaultLoot.keyItem(VaultLoot.TRIBUTE_KEY));
+        CompoundTag placed = VaultLoot.writeVault(diamondPool(VaultLoot.TRIBUTE_KEY), CELL, SEED, 0, 0, null, registries);
+        assertEquals("minecraft:trial_key", placed.getCompound("config").getCompound("key_item").getString("id"));
+        BlockState stamped = VaultLoot.stateForNbt(Blocks.VAULT.defaultBlockState(), placed);
+        assertTrue(VaultTribute.isTribute(stamped));
+        // A plain trial vault takes the same key and stays plain.
+        CompoundTag trial = VaultLoot.writeVault(diamondPool(ContainerContentsPool.DEFAULT_VAULT_KEY), CELL, SEED, 0, 0,
+            null, registries);
+        assertFalse(VaultTribute.isTribute(VaultLoot.stateForNbt(Blocks.VAULT.defaultBlockState(), trial)));
+    }
+
+    @Test
+    @DisplayName("a placed vault does not wait for the clock of the world it was saved in")
+    void savedClockDropped() {
+        CompoundTag serverData = new CompoundTag();
+        serverData.putLong("state_updating_resumes_at", 166228L);
+        serverData.putInt("total_ejections_needed", 2);
+        CompoundTag saved = new CompoundTag();
+        saved.put("server_data", serverData);
+        CompoundTag placed = VaultLoot.writeVault(diamondPool(VaultLoot.TRIBUTE_KEY), CELL, SEED, 0, 0, saved, registries);
+        assertFalse(placed.getCompound("server_data").contains("state_updating_resumes_at"));
+        assertEquals(2, placed.getCompound("server_data").getInt("total_ejections_needed"));
+        assertEquals(166228L, saved.getCompound("server_data").getLong("state_updating_resumes_at"));
+    }
+
+    @Test
     @DisplayName("vault NBT that DT never wrote keeps its block state")
     void foreignVaultNbtUntouched() {
         BlockState ominous = Blocks.VAULT.defaultBlockState().setValue(VaultBlock.OMINOUS, true);
@@ -257,7 +287,7 @@ final class VaultLootTest {
         ContainerContentsPool ominous = VaultLoot.defaultPool(VaultLoot.OMINOUS_KEY);
         assertEquals(2, ominous.fillMin());
         assertEquals(4, ominous.fillMax());
-        assertEquals(2347, ominous.totalWeight()); // 2345 less the Mirror (weight 1, 2026-11-12), less 63 from the camera/backpack cut (2026-11-22), plus 43 for the diamond spear (2026-11-25), less 18 in the 2026-12-03 tier pass (mace, trident, key, heavy core), plus 10 for the Zombification and Morphing potions (5 each, 2026-12-04), plus 25 for the tribute key (2026-12-09)
+        assertEquals(2327, ominous.totalWeight()); // 2345 less the Mirror (weight 1, 2026-11-12), less 63 from the camera/backpack cut (2026-11-22), plus 43 for the diamond spear (2026-11-25), less 18 in the 2026-12-03 tier pass (mace, trident, key, heavy core), plus 10 for the Zombification and Morphing potions (5 each, 2026-12-04), plus 25 for the tribute key (2026-12-09), less those 25 when it was removed (2026-12-14), plus 5 for the green key (10 -> 15, 2026-12-18)
         assertEquals(0.0013, expectedPerUnlock(ominous, "heavy_core"), 0.0005);
 
         Set<ResourceLocation> removed = Set.of(
@@ -314,11 +344,32 @@ final class VaultLootTest {
     @DisplayName("the green vault keeps the heavy core and mace at their per-opening odds, and the spawn eggs at their weights")
     void greenVaultRaritiesKeepTheirOdds() {
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
-        assertEquals(9897, green.totalWeight()); // 2026-12-03 editor passes: key and three shulkers added, books 20% per vault, weights retuned with the Best tier; carrot, crossbow, golden backpack, random totem and flow banner back at half weight; plus 400 for the Zombification and Morphing potions (200 each, 2026-12-04)
+        assertEquals(9957, green.totalWeight()); // 2026-12-26: plus 60 for the Riding Trader egg; 2026-12-03 editor passes: key and three shulkers added, books 20% per vault, weights retuned with the Best tier; carrot, crossbow, golden backpack, random totem and flow banner back at half weight; plus 400 for the Zombification and Morphing potions (200 each, 2026-12-04)
         assertEquals(10, entry(green, "minecraft", "heavy_core").weight());
         assertEquals(5, entry(green, "minecraft", "mace").weight());
-        assertEquals(22, green.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))
-            .mapToInt(ContainerContentsEntry::weight).sum());
+        assertEquals(22, otherEggWeight(green));
+    }
+
+    @Test
+    @DisplayName("about one green vault in twenty gives the Riding Trader egg, both tiers counted")
+    void greenVaultRidingTraderEggOdds() {
+        ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
+        double missMain = 1 - eggShare(green);
+        // The main tier drops three to five items; the Best tier drops one.
+        double missAllMain = (Math.pow(missMain, 3) + Math.pow(missMain, 4) + Math.pow(missMain, 5)) / 3;
+        assertEquals(0.05, 1 - missAllMain * (1 - eggShare(green.best())), 0.001);
+    }
+
+    /** The chance one drop from {@code pool} is the Riding Trader egg. */
+    private static double eggShare(ContainerContentsPool pool) {
+        return entry(pool, "dungeontrain", "riding_trader_spawn_egg").weight() / (double) pool.totalWeight();
+    }
+
+    /** The weight of every spawn egg in {@code pool} but the Riding Trader's. */
+    private static int otherEggWeight(ContainerContentsPool pool) {
+        return pool.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))
+            .filter(e -> !e.itemId().getPath().equals("riding_trader_spawn_egg"))
+            .mapToInt(ContainerContentsEntry::weight).sum();
     }
 
     @Test
@@ -433,5 +484,98 @@ final class VaultLootTest {
         assertEquals(2000, VaultLoot.greenDiff(0));
         assertEquals(2150, VaultLoot.greenDiff(150));
         assertEquals(-2150, VaultLoot.greenDiff(-150));
+    }
+
+    @Test
+    @DisplayName("the shown item's entries weigh ten times as much; every other entry, the range, key and Best tier are kept")
+    void shownItemWeightTimesTen() {
+        ContainerContentsEntry diamond = new ContainerContentsEntry(DIAMOND, 2, 3).withEnchantmentChance(77);
+        ContainerContentsEntry diamondAgain = new ContainerContentsEntry(DIAMOND, 5, 4);
+        ContainerContentsEntry emerald = new ContainerContentsEntry(EMERALD, 1, 5);
+        ContainerContentsPool best = new ContainerContentsPool(List.of(new ContainerContentsEntry(DIAMOND, 1, 2)), 1, 1);
+        ContainerContentsPool pool = new ContainerContentsPool(
+            List.of(diamond, emerald, diamondAgain), 1, 3, VaultLoot.GREEN_KEY, best);
+
+        ContainerContentsPool boosted = VaultLoot.withShownItemBoosted(pool, new ItemStack(Items.DIAMOND));
+
+        assertEquals(List.of(diamond.withWeight(30), emerald, diamondAgain.withWeight(40)), boosted.entries());
+        assertEquals(1, boosted.fillMin());
+        assertEquals(3, boosted.fillMax());
+        assertEquals(VaultLoot.GREEN_KEY, boosted.vaultKey());
+        assertEquals(best, boosted.best(), "the Best tier is not boosted");
+        assertEquals(List.of(diamond, emerald, diamondAgain), pool.entries(), "the stored pool is not touched");
+    }
+
+    @Test
+    @DisplayName("nothing on show, or an item the pool lacks, changes no weight")
+    void noShownItemNoBoost() {
+        ContainerContentsPool pool = new ContainerContentsPool(
+            List.of(new ContainerContentsEntry(DIAMOND, 1, 1), ContainerContentsEntry.air(2)));
+        assertSame(pool, VaultLoot.withShownItemBoosted(pool, ItemStack.EMPTY));
+        assertEquals(pool.entries(), VaultLoot.withShownItemBoosted(pool, new ItemStack(Items.EMERALD)).entries());
+    }
+
+    @Test
+    @DisplayName("of two equal items, the one on show lands ten times in eleven")
+    void shownItemWinsTenInEleven() {
+        ContainerContentsPool pool = new ContainerContentsPool(List.of(
+            new ContainerContentsEntry(DIAMOND, 1, 1), new ContainerContentsEntry(EMERALD, 1, 1)));
+        ContainerContentsPool boosted = VaultLoot.withShownItemBoosted(pool, new ItemStack(Items.EMERALD));
+
+        int rolls = 30_000;
+        int emeralds = 0;
+        for (int seed = 0; seed < rolls; seed++) {
+            ContainerContentsEntry picked = ContainerContentsRoller.pickFiltered(boosted, e -> true, CELL, seed, 0, 0);
+            if (picked.itemId().equals(EMERALD)) emeralds++;
+        }
+        assertEquals(10.0 / 11.0, emeralds / (double) rolls, 0.02);
+    }
+
+    /** Share of 3000 players whose one-item reward from a real vault showing {@code shown} is an emerald. */
+    private static double emeraldShare(ItemStack shown) {
+        ContainerContentsPool pool = new ContainerContentsPool(List.of(
+            new ContainerContentsEntry(DIAMOND, 1, 1), new ContainerContentsEntry(EMERALD, 1, 1)),
+            1, 1, ContainerContentsPool.DEFAULT_VAULT_KEY);
+        CompoundTag placed = VaultLoot.writeVault(pool, CELL, SEED, 0, 0, null, registries);
+        VaultBlockEntity vault = new VaultBlockEntity(BlockPos.ZERO, Blocks.VAULT.defaultBlockState());
+        vault.getPersistentData().put(VaultLoot.TAG_VAULT,
+            placed.getCompound("NeoForgeData").getCompound(VaultLoot.TAG_VAULT));
+        vault.getSharedData().setDisplayItem(shown);
+
+        int players = 3000;
+        int emeralds = 0;
+        for (int i = 0; i < players; i++) {
+            List<ItemStack> reward = VaultLoot.rollForPlayer(vault, new UUID(i * 31L, i), registries).orElseThrow();
+            if (reward.get(0).is(Items.EMERALD)) emeralds++;
+        }
+        return emeralds / (double) players;
+    }
+
+    @Test
+    @DisplayName("a real vault's reward leans hard to the item it is showing, and is even with nothing on show")
+    void rollReadsTheVaultsShownItem() {
+        assertEquals(0.5, emeraldShare(ItemStack.EMPTY), 0.05);
+        assertEquals(10.0 / 11.0, emeraldShare(new ItemStack(Items.EMERALD)), 0.03);
+        assertEquals(1.0 / 11.0, emeraldShare(new ItemStack(Items.DIAMOND)), 0.03);
+    }
+
+    @Test
+    @DisplayName("a reward keeps at most two keys, across separate drops, and every other item in order")
+    void rewardKeyLimit() {
+        List<ItemStack> reward = List.of(new ItemStack(Items.TRIAL_KEY, 1), new ItemStack(Items.DIAMOND, 5),
+            new ItemStack(Items.TRIAL_KEY, 2), new ItemStack(Items.EMERALD), new ItemStack(Items.TRIAL_KEY, 2));
+        List<ItemStack> limited = VaultLoot.limitItem(reward, Items.TRIAL_KEY, VaultLoot.GREEN_KEY_LIMIT);
+        assertEquals(List.of(Items.TRIAL_KEY, Items.DIAMOND, Items.TRIAL_KEY, Items.EMERALD),
+            limited.stream().map(ItemStack::getItem).toList());
+        assertEquals(List.of(1, 5, 1, 1), limited.stream().map(ItemStack::getCount).toList());
+        assertEquals(2, reward.get(2).getCount()); // the rolled stacks are left alone
+    }
+
+    @Test
+    @DisplayName("a reward with two keys or fewer is unchanged by the key limit")
+    void rewardKeyLimitLeavesTwoAlone() {
+        List<ItemStack> limited = VaultLoot.limitItem(
+            List.of(new ItemStack(Items.TRIAL_KEY, 2), new ItemStack(Items.DIAMOND)), Items.TRIAL_KEY, 2);
+        assertEquals(List.of(2, 1), limited.stream().map(ItemStack::getCount).toList());
     }
 }

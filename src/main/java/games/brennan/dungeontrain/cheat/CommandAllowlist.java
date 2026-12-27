@@ -76,10 +76,9 @@ public final class CommandAllowlist {
      * — putting the config back the way it shipped is the opposite of cheating, so
      * the fix must never taint the run it repairs.
      * {@code /playanimation} and {@code /stopsound} (cosmetic, no gameplay
-     * effect) are exempt too. {@code /customcontent} is exempt for the same
-     * reason as {@code /fixaisconfig}: it is what the Free Play notice links to
-     * for turning custom editor content OFF, and tainting a player for clicking
-     * the way <em>out</em> of Free Play would be exactly backwards. {@code /weather} is deliberately <b>not</b>
+     * effect) are exempt too. {@code /customcontent} is exempt because
+     * turning custom editor content OFF gives a player nothing, and turning it ON
+     * asks its own Free Play question ({@code CustomContentCommand}). {@code /weather} is deliberately <b>not</b>
      * exempt — unlike a dedicated server, DT's Free Play system relies on
      * cheat commands actually reaching a normal player (see the class
      * javadoc), so weather changes still need to gate behind the Free Play
@@ -107,7 +106,7 @@ public final class CommandAllowlist {
         "help", "me", "msg", "tell", "w", "teammsg", "tm", "trigger", "list",
         "feedback", "bug", "log", "fixaisconfig", "fixconfig", "customcontent", "new-world",
         "playanimation", "stopsound", "dtbackup", "dtrestore", "dungeonbackup", "liveappeal", "livereport",
-        "reportcarriage", "reporthack", "dtrebuild", "e4steam", "e4mc");
+        "reportcarriage", "reporthack", "dtrebuild", "e4steam", "e4mc", "socials");
 
     /**
      * Roots DT registers <b>client-side only</b> ({@code RegisterClientCommandsEvent}) that players type
@@ -169,13 +168,13 @@ public final class CommandAllowlist {
     static final Set<String> SERVER_DT_DEBUG_READONLY = Set.of(
         "", "scan", "date-periods", "stage-placeholders", "track-stage-placeholders",
         "track-stage-placeholders #", "editor-locate", "editor-layer",
-        "physicsfreeze status", "physicsfreeze rooms status", "colliderbatch status",
+        "physicsfreeze status", "physicsfreeze rooms status", "colliderbatch status", "trackside status", "defer-contents status",
         "substep-tuner status", "contentsdespawn status", "gen-timing status", "mirror-drain status",
-        "band-earlyout status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
+        "band-earlyout status", "band-spawn-gate status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
         "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
         "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump",
-        "mixin-guards", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
-        "event-countdown", "sampler-pool", "mailbox status", "perk list", "carriage-id", "hacked info",
+        "mixin-guards", "fair-play", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
+        "event-countdown", "sampler-pool", "mailbox status", "perk list", "apples", "apples report", "carriage-id", "archive-bots status", "hacked info",
         "nap-gate # show", "market status", "market quote", "market box", "market browse",
         "market browse #", "market listing #", "lost-city-templates", "lost-city-templates status",
         "lost-city-templates at #", "cycle-layout", "cycle-layout #", "band-advancements",
@@ -183,8 +182,10 @@ public final class CommandAllowlist {
         "portal-sites probe-end #", "author-rooms", "author-rooms #", "author-rooms # #",
         "vault-roll enchants", "vault-roll trial", "vault-roll trial #", "vault-roll ominous",
         "vault-roll ominous #", "vault-roll green", "vault-roll green #",
+        // Rolls loot off-world on far carriage indices and reports the Live Eye share.
+        "live-eye-boost status", "live-eye-boost sample #", "live-eye-boost sample # #",
         // Switches that only change what goes to the server log (or set a flag to its own value).
-        "ticktimers status", "ticktimers on", "ticktimers off", "gen-timing on", "gen-timing off",
+        "ticktimers status", "ticktimers on", "ticktimers off", "ticktimers all", "ticktimers slow", "gen-timing on", "gen-timing off",
         "loot-rolls on", "loot-rolls off", "seamgap-trace on", "seamgap-trace off",
         "trains-trace on", "trains-trace off", "contents-entities on", "contents-entities off",
         // Asks for the caller's editor scan; needs a player, so it fails from the console.

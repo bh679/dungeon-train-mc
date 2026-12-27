@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -79,26 +80,27 @@ public final class SharedRoomPool {
         return demand;
     }
 
-    /** Pop a buffered lease of this exact room for the planner, or null when none is ready. */
-    public static PoolLease poll(String stage, String roomName, Vec3i size) {
+    /** Pop a buffered lease of this exact room that is not in {@code shown}, or null when none is ready. */
+    public static PoolLease poll(String stage, String roomName, Vec3i size, Set<Integer> shown) {
         if (stage == null || stage.isEmpty()) return null;
-        return takeMatching(BUFFER.get(keyOf(stage, roomName, size)), size);
+        return takeMatching(BUFFER.get(keyOf(stage, roomName, size)), size, shown);
     }
 
     /** Pop a buffered lease of this room authored by one of {@code ownerUuids}, first refusal in order. */
-    public static PoolLease pollOwn(String stage, String roomName, Vec3i size, Collection<String> ownerUuids) {
+    public static PoolLease pollOwn(String stage, String roomName, Vec3i size, Collection<String> ownerUuids,
+                                    Set<Integer> shown) {
         if (stage == null || stage.isEmpty() || ownerUuids == null) return null;
         String key = keyOf(stage, roomName, size);
         for (String owner : ownerUuids) {
             if (owner == null || owner.isEmpty()) continue;
-            PoolLease l = takeMatching(OWN_BUFFER.get(ownKey(key, owner)), size);
+            PoolLease l = takeMatching(OWN_BUFFER.get(ownKey(key, owner)), size, shown);
             if (l != null) return l;
         }
         return null;
     }
 
-    private static PoolLease takeMatching(Queue<PoolLease> q, Vec3i size) {
-        PoolLease l = q == null ? null : q.poll();
+    private static PoolLease takeMatching(Queue<PoolLease> q, Vec3i size, Set<Integer> shown) {
+        PoolLease l = BufferedLeases.pollUnshown(q, shown, SharedRoomPool::returnLease);
         if (l == null) return null;
         if (l.l() != size.getX() || l.h() != size.getY() || l.w() != size.getZ()) {
             LOGGER.warn("[DungeonTrain] buffered room lease id={} dims {}x{}x{} != requested {}x{}x{} — returning it unused.",

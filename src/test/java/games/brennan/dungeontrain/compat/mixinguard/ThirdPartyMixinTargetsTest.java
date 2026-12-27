@@ -27,14 +27,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pins {@link ThirdPartyMixinTargets} to the library jars DT is built against. If a WorldWeaver / BCLib /
- * BetterEnd / TerraBlender / Deeper Darker bump moves something a mixin hooks, the first test fails here rather than the
+ * BetterEnd / TerraBlender / Deeper Darker / Moonlight bump moves something a mixin hooks, the first test fails here rather than the
  * mixin silently skipping itself (and the feature falling back) for every player.
  */
 final class ThirdPartyMixinTargetsTest {
 
     private static final List<String> GUARDED_CONFIGS = List.of(
             "dungeontrain.betterend.mixins.json", "dungeontrain.terrablender.mixins.json",
-            "dungeontrain.deeperdarker.mixins.json");
+            "dungeontrain.deeperdarker.mixins.json", "dungeontrain.moonlight.mixins.json");
     private static final String PLUGIN = "games.brennan.dungeontrain.mixin.ThirdPartyMixinPlugin";
     private static final String MIXIN_ANNOTATION = "Lorg/spongepowered/asm/mixin/Mixin;";
 
@@ -122,6 +122,7 @@ final class ThirdPartyMixinTargetsTest {
         assertEquals("terrablender", ThirdPartyMixinTargets.libraryOf("terrablender.api.SurfaceRuleManager"));
         assertEquals("deeperdarker", ThirdPartyMixinTargets.libraryOf("com.kyanite.deeperdarker.content.blocks.OthersidePortalBlock"));
         assertEquals("deeperdarker", ThirdPartyMixinTargets.libraryOf("com.kyanite.deeperdarker.world.otherside.OthersideTeleporter"));
+        assertEquals("moonlight", ThirdPartyMixinTargets.libraryOf("net.mehvahdjukaar.moonlight.api.client.model.platform.ExtraModelDataImpl"));
         assertEquals(null, ThirdPartyMixinTargets.libraryOf("net.minecraft.core.Registry"));
     }
 

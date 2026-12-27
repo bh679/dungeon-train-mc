@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.advancement;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
-import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.discord.MilestoneAdvancementReporter;
 import games.brennan.dungeontrain.net.relay.AdvancementFirstClient;
 import games.brennan.dungeontrain.player.DifficultyPartition;
@@ -40,7 +39,7 @@ public final class FirstEverAdvancements {
     private FirstEverAdvancements() {}
 
     /** Does this id take part? Every {@code dungeontrain:*} advancement, the Secrete Menu included, but not the editor tab. */
-    static boolean eligible(ResourceLocation id) {
+    public static boolean eligible(ResourceLocation id) {
         return DungeonTrain.MOD_ID.equals(id.getNamespace()) && !id.getPath().startsWith("editor/");
     }
 
@@ -52,7 +51,7 @@ public final class FirstEverAdvancements {
     public static void onUnverifiedEarn(ServerPlayer player, AdvancementHolder advancement, int onTrust) {
         ResourceLocation id = advancement.id();
         if (!eligible(id) || onTrust <= 0) return;
-        if (!DungeonTrainConfig.isWorldInfoToRelay()) return;
+        if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) return;
         if (RunIntegrity.isOffRecord(player)) return;            // onEarn's Free Play report covers it
         AdvancementFirstClient.reportUnverified(player.getUUID(), player.getGameProfile().getName(), id.toString(),
             DifficultyPartition.keyFor(player.level()), onTrust);
@@ -70,7 +69,7 @@ public final class FirstEverAdvancements {
                               long challengeTicks) {
         ResourceLocation id = advancement.id();
         if (!eligible(id)) return;
-        if (!DungeonTrainConfig.isWorldInfoToRelay()) return;   // the relay is what knows; no relay, no firsts
+        if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) return;   // the relay is what knows; no relay, no firsts
         if (RunIntegrity.isOffRecord(player)) {                  // Free Play earns are not feats
             AdvancementFirstClient.reportFreePlay(player.getUUID(), id.toString());
             return;

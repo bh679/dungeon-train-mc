@@ -45,8 +45,10 @@ class MarketAccountTest {
 
     @Test
     void aFailedProofIsTryAgainNotSignIn() {
-        // Only a signed-in host must prove, so a missing proof means the relay or Mojang didn't answer.
-        assertEquals("unreachable", MarketAccount.missingAccountError(true));
-        assertEquals("not_signed_in", MarketAccount.missingAccountError(false));
+        // Only a signed-in host must prove, so a missing proof is never "sign in".
+        assertEquals("not_proven", MarketAccount.missingAccountError(true, true), "Mojang refused or held back");
+        assertEquals("unreachable", MarketAccount.missingAccountError(true, false), "the relay didn't answer");
+        assertEquals("not_signed_in", MarketAccount.missingAccountError(false, true));
+        assertEquals("not_signed_in", MarketAccount.missingAccountError(false, false));
     }
 }

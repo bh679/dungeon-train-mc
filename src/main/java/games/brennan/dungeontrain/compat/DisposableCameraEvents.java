@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.compat;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.effects.archivist.ArchivistCamera;
+import games.brennan.dungeonperks.perks.effects.archivist.ArchivistCamera;
 import games.brennan.dungeontrain.compat.photo.OwnPhotoTribute;
 import games.brennan.dungeontrain.compat.photo.SharedPhotos;
 import games.brennan.dungeontrain.event.StartingBookEvents;
@@ -13,6 +13,7 @@ import io.github.mortuusars.exposure.world.camera.frame.Frame;
 import io.github.mortuusars.exposure.world.entity.CameraOperator;
 import io.github.mortuusars.exposure.world.item.StackedPhotographsItem;
 import io.github.mortuusars.exposure.world.item.camera.CameraItem;
+import io.github.mortuusars.exposure.world.item.camera.ShutterState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -102,6 +103,7 @@ public final class DisposableCameraEvents {
 
     private static void tickCamera(ServerPlayer player, Inventory inventory, int slot, ItemStack camera) {
         long now = player.level().getGameTime();
+        settleForeignClock(camera, (CameraItem) camera.getItem(), now);
         Frame onStack = camera.get(Exposure.DataComponents.PHOTOGRAPH_FRAME);
         if (onStack != null) {
             takeFrame(player, camera, onStack, now);
@@ -133,6 +135,23 @@ public final class DisposableCameraEvents {
     }
 
     /**
+     * A camera shot under another world's clock (an echo's, from a world further along) has its shutter
+     * and print times still in the future here, so it would wait forever: shot, unraisable, never printed.
+     * Close such a shutter and bring the stamps to now, so the shot finishes from this tick.
+     */
+    private static void settleForeignClock(ItemStack camera, CameraItem item, long now) {
+        ShutterState shutter = item.getShutter().getState(camera);
+        if (shutter.isOpen() && DisposableCamera.fromAnotherClock(shutter.openedAtTick(), now)) {
+            item.getShutter().setState(camera, ShutterState.closed());
+        }
+        for (String key : new String[] {DisposableCamera.NBT_SHOT_TICK, DisposableCamera.NBT_PRINT_START}) {
+            if (DisposableCamera.fromAnotherClock(DisposableCamera.tick(camera, key), now)) {
+                DisposableCamera.setTick(camera, key, now);
+            }
+        }
+    }
+
+    /**
      * Moves the shot's frame off the camera stack, where Polaroid would print it, into DT's own data.
      * Also takes a frame left on a camera mid-print by an older DT.
      */
@@ -157,7 +176,7 @@ public final class DisposableCameraEvents {
      */
     private static void startPrint(ServerPlayer player, CameraItem item, ItemStack camera, long now) {
         if (item.isActive(camera)) {
-            item.deactivate(player, camera);
+            ExposureViewfinder.lower(player, item, camera);
             ((CameraOperator) player).removeActiveExposureCamera();
         }
         player.getCooldowns().removeCooldown(item);
@@ -167,7 +186,7 @@ public final class DisposableCameraEvents {
     /**
      * The print animation is done: in one tick the photograph takes the camera's slot and the camera drops
      * and burns. With an Extra Cam-Shots reload left, the camera stays, reloaded, and the photograph goes
-     * to the inventory instead (dropped at the player's feet when it is full).
+     * to the player instead ({@link #handOver}).
      */
     private static void printAndBurn(ServerPlayer player, Inventory inventory, int slot, ItemStack camera) {
         Optional<Frame> pending = DisposableCamera.pendingFrame(camera, player.registryAccess());
@@ -188,16 +207,28 @@ public final class DisposableCameraEvents {
         photograph.set(Exposure.DataComponents.PHOTOGRAPH_FRAME, frame);
         photograph.set(Exposure.DataComponents.PHOTOGRAPH_TYPE, frame.type());
         photograph.setPopTime(Inventory.POP_TIME_DURATION);
+        // Stamps the badges and the upload key on the print, so it comes before the hand-over.
+        SharedPhotos.queueUpload(player, photograph);
         if (reloaded) {
-            if (!inventory.add(photograph.copy())) player.drop(photograph.copy(), false);
+            handOver(player, inventory, photograph.copy());
         } else {
             inventory.setItem(slot, photograph);
         }
-        SharedPhotos.queueUpload(player, photograph);
         OwnPhotoTribute.sync(player);
         player.level().playSound(null, player, Exposure.SoundEvents.PHOTOGRAPH_RUSTLE.get(), SoundSource.PLAYERS,
             0.6f, player.level().getRandom().nextFloat() * 0.2f + 1.0f);
         Exposure.CriteriaTriggers.FRAME_PRINTED.get().trigger(player, player.blockPosition(), frame, photograph);
+    }
+
+    /**
+     * Gives the player a print their reloaded camera's slot has no room for: the inventory, then the unlocked
+     * backpack slots, and with no room in either, dropped at their feet unburnt so they can make room for it.
+     * The free slot is checked first because in creative {@code Inventory.add} deletes what doesn't fit.
+     */
+    private static void handOver(ServerPlayer player, Inventory inventory, ItemStack photograph) {
+        if (inventory.getFreeSlot() >= 0 && inventory.add(photograph)) return;
+        ItemStack left = BackpackRoom.insert(player, photograph);
+        if (!left.isEmpty()) StartingBookEvents.dropUnburnt(player, left);
     }
 
     /** A disposable camera's slide can't be taken out or topped up. */

@@ -2,20 +2,24 @@ package games.brennan.dungeontrain.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.event.CheatDetectionEvents;
 import games.brennan.dungeontrain.event.CustomContentPromptEvents;
 import games.brennan.dungeontrain.world.CustomContentChoice;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * {@code /customcontent <on|off|status>} — turn custom Train Editor content on
  * or off for this world, and report what is installed.
  *
- * <p>This is the reversible half of the join-time prompt: the chat notices link
- * straight here, and a player who picked "Disable" (or ticked Remember and later
- * changed their mind) can flip back without editing files.</p>
+ * <p>The chat notices link straight here, so a player who picked "Disable" (or ticked Remember and
+ * later changed their mind) can switch without editing files. What loads can be switched back and
+ * forth; Free Play can't. Turning the content on makes the world Free Play for good
+ * ({@link EditorContentIntegrity#isWorldFreePlay}), so a Ranked run is asked first.</p>
  *
  * <p><b>A root command with {@code requires(s -> true)}, not a {@code /dt}
  * subcommand</b> — deliberately, and for the same reason {@code /fixaisconfig}
@@ -26,8 +30,7 @@ import net.minecraft.network.chat.Component;
  * prompt itself, which any player may answer.</p>
  *
  * <p><b>Must stay in {@code CommandAllowlist.ALLOWED_ROOTS}.</b> This is what the
- * "turn it off" link runs — a player clicking it to <em>leave</em> Free Play must
- * not be permanently marked for doing so.</p>
+ * "turn it off" link runs, and {@code on} asks its own Free Play question.</p>
  */
 public final class CustomContentCommand {
 
@@ -39,7 +42,7 @@ public final class CustomContentCommand {
             .then(Commands.literal("status")
                 .executes(ctx -> runStatus(ctx.getSource())))
             .then(Commands.literal("on")
-                .executes(ctx -> runSet(ctx.getSource(), CustomContentChoice.ALLOW)))
+                .executes(ctx -> runOn(ctx.getSource())))
             .then(Commands.literal("off")
                 .executes(ctx -> runSet(ctx.getSource(), CustomContentChoice.DISABLE)))
             .executes(ctx -> runStatus(ctx.getSource())));
@@ -66,15 +69,27 @@ public final class CustomContentCommand {
         return 1;
     }
 
+    /** Confirmed first by a player whose run still counts; a server console has nobody to ask. */
+    private static int runOn(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null || !EditorContentIntegrity.hasCustomContent()
+                || EditorContentIntegrity.isWorldFreePlay() || RunIntegrity.isCheated(player)) {
+            return runSet(source, CustomContentChoice.ALLOW);
+        }
+        CheatDetectionEvents.requestFreePlayConfirm(player, "/customcontent on",
+            Component.translatable("chat.dungeontrain.free_play.cause.custom_content"),
+            () -> runSet(source, CustomContentChoice.ALLOW));
+        return 1;
+    }
+
     private static int runSet(CommandSourceStack source, CustomContentChoice choice) {
         if (!EditorContentIntegrity.hasCustomContent()) {
             source.sendFailure(Component.translatable("commands.dungeontrain.customcontent.none"));
             return 0;
         }
         boolean flipped = EditorContentIntegrity.setWorldChoice(source.getServer(), choice);
-        // Settle Free Play before reporting: turning the content off is exactly how a player whose
-        // only taint was an editor session gets their run back, and how anyone still wearing the
-        // badge for a cause that has now gone away loses it. See CustomContentPromptEvents.
+        // Settle Free Play before reporting: turning the content on is what makes the world Free Play,
+        // for everyone on it. See CustomContentPromptEvents.
         CustomContentPromptEvents.onChoiceApplied(source.getServer());
         boolean suppressed = choice.suppressesContent();
         if (!flipped) {

@@ -154,4 +154,45 @@ final class EditorConfigDiffTest {
 
         assertEquals(before, EditorConfigDiff.scan(root));
     }
+
+    @Test
+    @DisplayName("Weight files outside the write directory are keyed by absolute path and restore")
+    void outsideFilesUndo(@TempDir Path tmp) throws IOException {
+        Path root = tmp.resolve("pack");
+        Path shipped = tmp.resolve("src/main/resources/data/dungeontrain/tracks/weights.json");
+        write(root, "stages.json", "{}");
+        write(tmp, "src/main/resources/data/dungeontrain/tracks/weights.json", "{\"a\":1}");
+        List<Path> outside = List.of(shipped, root.resolve("stages.json"), tmp.resolve("missing.json"));
+
+        Map<String, String> before = EditorConfigDiff.scanOutside(root, outside);
+        // Files already under the root are the relative scan's job, and a missing one is absent.
+        assertEquals(Map.of(shipped.toAbsolutePath().normalize().toString(), "{\"a\":1}"), before);
+
+        Files.writeString(shipped, "{\"a\":7}", StandardCharsets.UTF_8);
+        List<EditorEditHistory.FileSnapshot> diff =
+            EditorConfigDiff.diff(before, EditorConfigDiff.scanOutside(root, outside));
+        assertEquals(1, diff.size());
+        assertEquals("{\"a\":7}", EditorConfigDiff.read(root, diff.get(0).relPath()));
+
+        assertTrue(EditorConfigDiff.restore(root, diff.get(0)));
+        assertEquals("{\"a\":1}", Files.readString(shipped, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    @DisplayName("An outside weight file the action created is deleted by undo")
+    void outsideFileCreationUndoesToAbsence(@TempDir Path tmp) throws IOException {
+        Path root = tmp.resolve("pack");
+        Path userWeights = tmp.resolve("user/weights.json");
+        List<Path> outside = List.of(userWeights);
+
+        Map<String, String> before = EditorConfigDiff.scanOutside(root, outside);
+        write(tmp, "user/weights.json", "{\"standard\":3}");
+        List<EditorEditHistory.FileSnapshot> diff =
+            EditorConfigDiff.diff(before, EditorConfigDiff.scanOutside(root, outside));
+
+        assertEquals(1, diff.size());
+        assertNull(diff.get(0).beforeJson());
+        assertTrue(EditorConfigDiff.restore(root, diff.get(0)));
+        assertFalse(Files.exists(userWeights));
+    }
 }

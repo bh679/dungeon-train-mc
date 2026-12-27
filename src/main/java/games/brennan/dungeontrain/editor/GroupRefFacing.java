@@ -37,6 +37,7 @@ public final class GroupRefFacing {
         BlockState base = terminal.state();
         if (base == null || !RotationApplier.canRotate(base)) return terminal;
         if (RotationApplier.isCompass(base) != RotationApplier.isCompass(ref.state())) return terminal;
+        if (AttachFacing.isAttach(base) && !pinsSurface(ref)) return applySide(ref, terminal);
         if ((RotationApplier.validDirMask(base) & ref.rotation().dirMask()) == 0) return terminal;
         // Turn the state too, not just the rotation field: the editor preview and anything else that
         // sets state() straight into the world would otherwise show the group's own facing.
@@ -44,21 +45,54 @@ public final class GroupRefFacing {
         return terminal.withState(turned, terminal.blockEntityNbt()).withRotation(ref.rotation());
     }
 
+    /** True when {@code ref} was pinned from a button, lever or grindstone, so its slot is a surface. */
+    private static boolean pinsSurface(VariantState ref) {
+        return AttachFacing.isAttach(ref.state()) && RotationApplier.slotOf(ref.state()) == slotOf(ref);
+    }
+
+    /**
+     * A button, lever or grindstone under a pin that names a side, not a surface (from stairs, say):
+     * on a wall it turns to that side; on a floor or roof it stays there and only lies that way.
+     */
+    private static VariantState applySide(VariantState ref, VariantState terminal) {
+        int slot = slotOf(ref);
+        if (!AttachFacing.isHorizontal(slot)) return terminal;
+        BlockState base = terminal.state();
+        VariantState turned = terminal.withState(
+            RotationApplier.turnKeepingSurface(base, slot), terminal.blockEntityNbt());
+        return AttachFacing.mayLeaveWall(base, terminal.rotation())
+            ? turned
+            : turned.withState(RotationApplier.applySlot(base, slot), terminal.blockEntityNbt())
+                .withRotation(ref.rotation());
+    }
+
     /**
      * The block a reference row shows: the first rotatable option of the group turned to
-     * {@code rotation}, else the first option as it is. {@code options} must not be empty.
+     * {@code rotation}, else the first option as it is. {@code options} must not be empty. For a side,
+     * a block that has only sides is preferred to a button or lever on a floor or roof, which that
+     * side would move to a wall.
      */
     public static BlockState placeholder(List<VariantState> options, VariantRotation rotation) {
         BlockState first = options.get(0).state();
         if (rotation == null || rotation.isDefault()) return first;
         int slot = Integer.numberOfTrailingZeros(rotation.dirMask());
+        BlockState turned = AttachFacing.isHorizontal(slot) ? turnedOption(options, rotation, slot, true) : null;
+        if (turned == null) turned = turnedOption(options, rotation, slot, false);
+        return turned == null ? first : turned;
+    }
+
+    /** The first option that can take {@code slot}, turned to it; {@code null} when none can. */
+    private static @javax.annotation.Nullable BlockState turnedOption(
+        List<VariantState> options, VariantRotation rotation, int slot, boolean skipOffWall
+    ) {
         for (VariantState o : options) {
             BlockState s = o.state();
+            if (skipOffWall && AttachFacing.isAttach(s) && AttachFacing.mayLeaveWall(s, o.rotation())) continue;
             if (o.isMob() || o.isGroupRef() || s == null || !RotationApplier.canRotate(s)) continue;
             BlockState turned = RotationApplier.applySlot(s, slot);
             if (turned != s || (RotationApplier.validDirMask(s) & rotation.dirMask()) != 0) return turned;
         }
-        return first;
+        return null;
     }
 
     /** True when {@code a} and {@code b} reference the same group at the same facing. */

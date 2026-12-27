@@ -78,6 +78,11 @@ public final class SkyboxHoleReopen {
      *                  — the same meshes the punch drew at {@code AFTER_SKY}
      */
     public static void run(Runnable drawCubes) {
+        run(drawCubes, STILL_VISIBLE_BIT);
+    }
+
+    /** {@link #run(Runnable)} marking with a stencil bit of the caller's choice, left set on return. */
+    static void run(Runnable drawCubes, int bit) {
         boolean depthMaskWas = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean probe = games.brennan.dungeontrain.client.ShaderDiagnostics.recording();
         float before = probe ? readCentreDepth() : 0.0F;
@@ -92,7 +97,7 @@ public final class SkyboxHoleReopen {
         RenderSystem.applyModelViewMatrix();
         try {
             // Mark: stencil the pixels where a cube face is still the frontmost surface.
-            SkyboxStencil.beginMarkPass(STILL_VISIBLE_BIT);
+            SkyboxStencil.beginMarkPass(bit);
             RenderSystem.setShader(GameRenderer::getPositionShader);
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             RenderSystem.disableBlend();
@@ -112,7 +117,7 @@ public final class SkyboxHoleReopen {
             // its geometry says — the same draw that demonstrably wrote the punch, rather than a
             // hand-built clip-space quad whose fate under a pack's vertex shader is unknown.
             SkyboxStencil.beginSkyPass();
-            RenderSystem.stencilFunc(GL11.GL_EQUAL, STILL_VISIBLE_BIT, STILL_VISIBLE_BIT);
+            RenderSystem.stencilFunc(GL11.GL_EQUAL, bit, bit);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
             RenderSystem.depthMask(true);
             GL11.glDepthRange(1.0, 1.0);

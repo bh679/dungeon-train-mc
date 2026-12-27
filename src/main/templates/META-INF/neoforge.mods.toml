@@ -332,6 +332,15 @@ logoFile="logo.png"
     ordering="AFTER"
     side="BOTH"
 
+# Dungeon Perks: the perk system, jarJar'd INSIDE this jar. DT hosts it (META-INF/services) and loads AFTER
+# it, so DT's own perk resources (lang, textures, tags) override the mod's copies. BOTH sides: perk packets.
+[[dependencies.${mod_id}]]
+    modId="dungeonperks"
+    type="required"
+    versionRange="[${dungeonperks_min_version},)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Pigman Villagers — hybrid sibling: jarJar'd INSIDE this jar (Modrinth / manual installs) AND a
 # required external download on CurseForge, where the CF app's top-level copy replaces the nested one. Adds a synced entity-data flag to Villager, so it must be on BOTH sides. Range keys off the
 # FLOOR so a separately installed copy is checked like the other siblings.
@@ -530,6 +539,12 @@ logoFile="logo.png"
 [[mixins]]
     config="${mod_id}.deeperdarker.mixins.json"
 
+# Moonlight (required dep, client only) — locks the model-data key map that Fast Paintings fills from several
+# chunk-building threads at once, which could crash the client (see mixin/moonlight/ExtraModelDataBuilderMixin).
+# Gated by ThirdPartyMixinPlugin like Deeper Darker's.
+[[mixins]]
+    config="${mod_id}.moonlight.mixins.json"
+
 # Vista (required dep) — TVs toggle on a redstone pulse or an empty-hand click instead of
 # following a steady signal (see compat/vista/TvPowerToggle).
 [[mixins]]
@@ -577,7 +592,8 @@ logoFile="logo.png"
 
 # Nemo's Inventory Sorting (modpack companion, not a dependency) puts its Drop All button under Standless
 # Brewing's Brew button in the survival inventory. dungeontrain.nemo.mixins.json, gated by NemoMixinPlugin,
-# lays Nemo's three buttons out evenly beside it while it shows. No-op without Nemo.
+# lays Nemo's three buttons out evenly beside it while it shows, and keeps Nemo's chest search from painting
+# over backpack slots that are not showing. No-op without Nemo.
 [[mixins]]
     config="${mod_id}.nemo.mixins.json"
 
@@ -611,6 +627,12 @@ logoFile="logo.png"
 # wind (client/wind/WindVisuals). @Pseudo, so DT has no compile dependency on Windy.
 [[mixins]]
     config="${mod_id}.windy.mixins.json"
+
+# Replay Mod / ReForgedPlay (client). Sable Ragdolls asks every client player isInvisible(), and Replay Mod's
+# camera throws there until it watches someone, so replays dropped with a network error on open.
+# dungeontrain.replaymod.mixins.json is gated by ReplayModMixinPlugin (only with Replay Mod installed). @Pseudo.
+[[mixins]]
+    config="${mod_id}.replaymod.mixins.json"
 
 # Stream-muted music mods (Show the Lyrics, Dango Music, Concerto: ApprovedModList#streamMuted). Their lyrics
 # are drawn into the frame Live Eye captures, so dungeontrain.musicmods.mixins.json (gated by

@@ -1,0 +1,10 @@
+{
+  "id": "the_wind",
+  "title": "O Vento",
+  "author": "Um Passageiro Despenteado",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "Ouvi dizer que há muito vento nas profundezas do comboio.\n\nUm vento tão forte que te sopra para fora do comboio.\n\n\nParece refrescante, de uma forma um pouco estranha.\n\nComo se o comboio te tivesse tirado o chão."
+  ]
+}

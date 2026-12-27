@@ -1,0 +1,18 @@
+{
+  "id": "sky-edge-solid-line",
+  "version": "0.2590.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui",
+    "performance"
+  ],
+  "title": "A calmer edge for your perk sky",
+  "summary": "New option, Sky edge: swap the moving sparks round your perk sky for one still white line. It's a little lighter on your computer too. Find it in Options, Dungeon Train, Train.",
+  "highlights": [],
+  "pr": 3516,
+  "date": "2026-12-19",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

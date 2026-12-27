@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Reproduce the collapsed-count merge (#2541) and show the post-merge refresh mends it.
+"""Show that two key-adding branches no longer conflict on the translation counts (#2541).
 
-Two branches cut from the same commit each add one lang key and run
-``stamp-provenance.py --sync``, which moves every generated count by the same +1. Squash-
-merged one after the other, git keeps that identical edit once: main holds two new keys but
-counts one higher, and ``check-provenance.py`` fails. The script then runs the exact command
-version-bump.yml runs after every merge (``--refresh``) and asserts:
+Two branches cut from the same commit each add one lang key and run ``stamp-provenance.py
+--sync``. That used to move every generated count by the same +1 in ~21 files: once one branch
+merged, the other conflicted (or, squash-merged clean, git kept the identical edit once and main
+counted one short). Now ``--sync`` leaves the generated files alone, so the script asserts, in
+both merge orders:
 
-  * check-provenance.py passes again;
-  * the refresh touched only the generated files (credits, contributors, manifests);
-  * no sidecar moved, so every author/reviewer, and with them human credit, is unchanged.
+  * each branch changes only lang files and sidecars, and passes check-generated-untouched.py;
+  * after the first squash and version-bump.yml's ``--refresh`` on main, the second branch merges
+    main in with no conflict;
+  * after both squashes and the refresh, main counts both keys and ``check-provenance.py
+    --check-generated`` passes, with no author or reviewer moved by the refresh.
 
-Both merge orders are exercised. Everything happens in a throwaway clone of HEAD (the full
-tree, narrative data included: a partial copy would drop book entries from the manifests),
-so the working checkout is never touched. Commit first: uncommitted changes are not cloned.
+Everything happens in a throwaway clone of HEAD (the full tree, narrative data included: a partial
+copy would drop book entries from the manifests), so the working checkout is never touched. Commit
+first: uncommitted changes are not cloned.
 
 Usage:
   python3 scripts/localization/repro-collapsed-counts.py [--keep]
@@ -34,7 +36,7 @@ GENERATED = (f"{ASSETS}/localization_credits/", f"{ASSETS}/translation_contribut
              f"{ASSETS}/localization_provenance/")
 AI_AUTHOR = "Opus 5.5 (Claude)"
 # One anchor per branch, far apart in the lang files: real PRs add keys in different places,
-# so the lang files and sidecars merge cleanly and only the count lines collide.
+# so the lang files and sidecars merge cleanly (only the count lines used to collide).
 BRANCHES = {
     "repro/a": ("gui.dungeontrain.repro_collapse_a", 200),
     "repro/b": ("gui.dungeontrain.repro_collapse_b", 3000),
@@ -50,7 +52,15 @@ def git(cwd: Path, *args: str, check: bool = True) -> str:
 
 
 def check_provenance(clone: Path) -> subprocess.CompletedProcess:
-    return sh(clone, sys.executable, "scripts/localization/check-provenance.py", check=False)
+    return sh(clone, sys.executable, "scripts/localization/check-provenance.py",
+              "--check-generated", check=False)
+
+
+def refresh_and_commit(clone: Path, what: str) -> None:
+    """What version-bump.yml does on main after a merge."""
+    sh(clone, sys.executable, "scripts/localization/stamp-provenance.py", "--refresh")
+    git(clone, "add", "-A")
+    git(clone, "commit", "-qm", f"version-bump refresh after {what}", check=False)
 
 
 def add_key(clone: Path, key: str, anchor_line: int) -> None:
@@ -69,10 +79,14 @@ def make_branch(clone: Path, base: str, name: str, key: str, anchor: int) -> Non
     add_key(clone, key, anchor)
     sh(clone, sys.executable, "scripts/localization/stamp-provenance.py",
        "--sync", "--author", AI_AUTHOR)
-    proc = check_provenance(clone)
-    assert proc.returncode == 0, f"{name} should pass on its own:\n{proc.stdout}{proc.stderr}"
+    changed = git(clone, "diff", "--name-only").splitlines()
+    touched = [c for c in changed if c.startswith(GENERATED)]
+    assert not touched, f"{name}: --sync wrote generated files: {touched}"
     git(clone, "add", "-A")
     git(clone, "commit", "-qm", f"add {key}")
+    guard = sh(clone, sys.executable, "scripts/localization/check-generated-untouched.py",
+               "--base", base, check=False)
+    assert guard.returncode == 0, f"{name}: guard tripped:\n{guard.stderr}"
 
 
 def sidecar_credit(clone: Path) -> dict:
@@ -91,36 +105,37 @@ def total_keys(clone: Path, locale: str = "de_de") -> int:
 
 def run_order(clone: Path, base: str, order: list[str]) -> None:
     print(f"\n== merge order: {' then '.join(order)}")
+    first, second = order
     git(clone, "checkout", "-q", "-B", "main", base)
     before = total_keys(clone)
-    for name in order:
-        merged = sh(clone, "git", "merge", "--squash", name, check=False)
-        assert merged.returncode == 0, f"squash of {name} conflicted:\n{merged.stdout}"
-        git(clone, "commit", "-qm", f"squash {name}")
-
-    after = total_keys(clone)
-    proc = check_provenance(clone)
-    print(f"   after both merges: total_keys {before} -> {after} (two keys added)")
-    assert after == before + 1, "expected the identical +1 edits to collapse into one"
-    assert proc.returncode != 0, "check-provenance should fail on the collapsed counts"
-    print("   check-provenance.py: FAIL (reproduced the collapse)")
-
     credit_before = sidecar_credit(clone)
-    # Exactly what version-bump.yml (and build.yml's main-only step) runs.
-    sh(clone, sys.executable, "scripts/localization/stamp-provenance.py", "--refresh")
+
+    merged = sh(clone, "git", "merge", "--squash", first, check=False)
+    assert merged.returncode == 0, f"squash of {first} conflicted:\n{merged.stdout}"
+    git(clone, "commit", "-qm", f"squash {first}")
+    refresh_and_commit(clone, first)
+    assert total_keys(clone) == before + 1
+
+    # The second PR catches up with main: this is the merge that used to conflict.
+    git(clone, "checkout", "-q", "-B", f"{second}-work", second)
+    caught_up = sh(clone, "git", "merge", "--no-edit", "main", check=False)
+    assert caught_up.returncode == 0, f"{second} conflicted merging main:\n{caught_up.stdout}"
+    print(f"   {second} merged main after {first} landed: no conflict")
+
+    git(clone, "checkout", "-q", "main")
+    merged = sh(clone, "git", "merge", "--squash", f"{second}-work", check=False)
+    assert merged.returncode == 0, f"squash of {second} conflicted:\n{merged.stdout}"
+    git(clone, "commit", "-qm", f"squash {second}")
+    refresh_and_commit(clone, second)
 
     proc = check_provenance(clone)
-    assert proc.returncode == 0, f"still failing after --refresh:\n{proc.stdout}{proc.stderr}"
-    assert total_keys(clone) == before + 2
-    changed = (git(clone, "diff", "--name-only").splitlines()
-               + git(clone, "ls-files", "--others", "--exclude-standard").splitlines())
-    stray = [c for c in changed if not c.startswith(GENERATED)]
-    assert not stray, f"--refresh touched non-generated files: {stray}"
-    assert sidecar_credit(clone) == credit_before, "--refresh moved an author or reviewer"
-    print(f"   after --refresh: total_keys {total_keys(clone)}; check-provenance.py: OK")
-    print(f"   {len(changed)} generated file(s) rewritten, 0 sidecars touched, "
-          f"{len(credit_before)} author/reviewer stamps unchanged")
-    git(clone, "checkout", "-q", "--", ".")
+    assert proc.returncode == 0, f"check failed after both:\n{proc.stdout}{proc.stderr}"
+    assert total_keys(clone) == before + 2, "main should count both new keys"
+    added = {k for k in sidecar_credit(clone)} - set(credit_before)
+    kept = {k: v for k, v in sidecar_credit(clone).items() if k not in added}
+    assert kept == credit_before, "--refresh moved an author or reviewer"
+    print(f"   after both merges + refresh: total_keys {before} -> {total_keys(clone)}; "
+          f"check-provenance.py --check-generated: OK")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -151,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nclone kept at {clone}")
         else:
             shutil.rmtree(tmp, ignore_errors=True)
-    print("\nOK: both orders collapse the counts on merge, and the post-merge refresh mends them.")
+    print("\nOK: in both orders the second branch merges main with no conflict, and main counts both keys.")
     return 0
 
 

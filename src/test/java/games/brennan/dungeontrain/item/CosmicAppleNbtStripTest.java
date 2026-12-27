@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.item;
 
+import games.brennan.dungeonperks.perks.item.CosmicAppleItem;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -16,7 +17,13 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -131,6 +138,41 @@ class CosmicAppleNbtStripTest {
         assertTrue(out.getList("set", Tag.TAG_COMPOUND).getCompound(0).getCompound("b")
             .getList("Items", Tag.TAG_COMPOUND).isEmpty());
         assertFalse(out.getList("ents", Tag.TAG_COMPOUND).getCompound(0).getCompound("n").contains("Item"));
+    }
+
+    /**
+     * Every item Dungeon Perks' PerkItems registers is a Cosmic Apple tier, and each is one the id match knows, so a
+     * new tier can't slip past the strip. (PerkItems registers nothing else; if it ever does, check the item's type.)
+     */
+    @Test
+    void everyRegisteredAppleTierIsInTheIdSet() throws IllegalAccessException {
+        Set<String> registered = new HashSet<>();
+        for (java.lang.reflect.Field f : games.brennan.dungeonperks.perks.registry.PerkItems.class.getFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())
+                && f.get(null) instanceof net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder) {
+                registered.add(holder.getId().toString());
+            }
+        }
+        assertFalse(registered.isEmpty(), "found no PerkItems registrations");
+        assertEquals(registered, CosmicAppleNbtStrip.APPLE_IDS);
+    }
+
+    /** The real id match needs no registry: the release's fingerprint tool runs it without starting Minecraft. */
+    @Test
+    void realAppleIdsAreStrippedByIdAlone() {
+        CompoundTag apple = new CompoundTag();
+        apple.putString("id", "dungeontrain:violet_core");
+        apple.putInt("count", 1);
+        apple.putByte("Slot", (byte) 3);
+        CompoundTag pot = new CompoundTag();
+        pot.putString("id", "minecraft:decorated_pot");
+        CompoundTag chest = chest(apple, pot);
+        CompoundTag out = CosmicAppleNbtStrip.withoutApples(chest);
+        ListTag items = out.getList("Items", Tag.TAG_COMPOUND);
+        assertEquals(1, items.size());
+        assertEquals("minecraft:decorated_pot", items.getCompound(0).getString("id"));
+        CompoundTag plain = chest(pot.copy());
+        assertSame(plain, CosmicAppleNbtStrip.withoutApples(plain));
     }
 
     private static CompoundTag save(ItemStack stack) {

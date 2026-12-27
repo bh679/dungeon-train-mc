@@ -1,8 +1,11 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
+import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
+import games.brennan.dungeonperks.client.perks.draw.TvRedrawPolicy;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.DeathScreenLayoutHandler;
-import games.brennan.dungeontrain.client.perks.PerksHud;
+import games.brennan.dungeonperks.client.perks.PerksHud;
+import games.brennan.dungeonperks.client.perks.PerksScreen;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.TributeRoomVisitEndPacket;
 import games.brennan.dungeontrain.net.TributeRoomVisitPacket;
@@ -65,6 +68,12 @@ public final class TributeTvVisit {
     @Nullable private static NarrativeDeathScreen recapScreen;
     /** The perks menu the visit opened on, kept so the TV can go back to it from the recap's last page. */
     @Nullable private static Screen perksScreen;
+    /** The death perks menu, held while the recap is on the window before the room ({@link #holdPerks}). */
+    @Nullable private static Screen heldPerks;
+    /** This visit began from the recap on the window (Exit / Done), not from the perks menu. */
+    private static boolean recapFirst;
+    /** The room did not come for this death: the recap on the window keeps its own ways out. */
+    private static boolean roomRefused;
     @Nullable private static BoundingBox screenBox;
     private static List<BoundingBox> tubes = List.of();
     /** How black the tube walk has the view, 0..1; held at 1 once a far end has ended the visit. */
@@ -98,12 +107,51 @@ public final class TributeTvVisit {
         Minecraft mc = Minecraft.getInstance();
         reset();
         recap = next;
-        texture = new ScreenToTexture(games.brennan.dungeontrain.client.perks.PerksScreen.SKY_BG);
+        texture = new ScreenToTexture(games.brennan.dungeonperks.client.perks.PerksScreen.SKY_BG);
         texture.attach(perks);
         perksScreen = perks;
         setPhase(Phase.AWAITING_ROOM);
         mc.setScreen(new TributeArrivalScreen());
         DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
+    }
+
+    /**
+     * Next pressed on the death perks menu: the recap comes up on the window, and the menu is kept so
+     * the TV can go back to it once the player is in the room ({@link #beginFromRecap}).
+     */
+    public static void holdPerks(Screen perks) {
+        heldPerks = perks;
+        roomRefused = false;
+    }
+
+    /**
+     * Exit or Done on the recap while dead: into the tribute room, the TV carrying on with the very page
+     * the window showed. As {@link #begin}, nothing goes black: the page dissolves into the TV.
+     */
+    public static void beginFromRecap(NarrativeDeathScreen page) {
+        Minecraft mc = Minecraft.getInstance();
+        Screen perks = heldPerks;
+        reset();
+        perksScreen = perks;
+        recapScreen = page;
+        recapFirst = true;
+        recap = () -> page;
+        texture = new ScreenToTexture(games.brennan.dungeonperks.client.perks.PerksScreen.SKY_BG);
+        texture.attach(page);
+        setPhase(Phase.AWAITING_ROOM);
+        mc.setScreen(new TributeArrivalScreen());
+        DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
+    }
+
+    /** Whether {@code screen} is the recap whose Exit or Done is moving the player into the room right now. */
+    public static boolean arrivingFrom(Screen screen) {
+        return recapFirst && recapScreen != null && recapScreen == screen
+            && (phase == Phase.AWAITING_ROOM || phase == Phase.FADING_IN);
+    }
+
+    /** Whether the room was refused this death, so the recap keeps its old ways out. */
+    public static boolean roomRefused() {
+        return roomRefused;
     }
 
     /**
@@ -192,6 +240,36 @@ public final class TributeTvVisit {
         screenFacing = packet.facing();
         tubes = packet.tubes();
         if (phase == Phase.AWAITING_ROOM) LOGGER.info("[DungeonTrain] tribute room: TV at {}, tubes {}", screenBox, tubes);
+        // Not asked for from a death: the server stood us back in a visit that was cut short. There is no
+        // recap to show any more, but the tubes still lead out.
+        if (phase == Phase.IDLE) {
+            setPhase(Phase.WATCHING);
+            showUnlockMenuOnTv();
+        }
+    }
+
+    /**
+     * A visit with no death before it (from the main menu, or stood back after a crash) has no recap, so
+     * the TV shows the unlock menu, not static. The menu is built on the window and handed straight to the
+     * TV, as {@link #begin} does, and whatever the window showed is put back.
+     */
+    private static void showUnlockMenuOnTv() {
+        if (perksScreen != null || !games.brennan.dungeonperks.perks.PerksGate.isOnClient()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        Screen before = mc.screen;
+        try {
+            PerksScreen.openForDeath(() -> null);
+            if (!(mc.screen instanceof PerksScreen menu)) return;
+            ScreenToTexture picture = new ScreenToTexture(PerksScreen.SKY_BG);
+            picture.attach(menu);
+            texture = picture;
+            perksScreen = menu;
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] tribute room: the unlock menu could not be put on the TV", e);
+        } finally {
+            if (mc.screen != before) mc.setScreen(before);
+        }
     }
 
     /** The server saved the room. Singleplayer owns the run's end from here; a server has placed us already. */
@@ -237,6 +315,7 @@ public final class TributeTvVisit {
                 if (!(mc.screen instanceof TributeArrivalScreen)) mc.setScreen(new TributeArrivalScreen());
                 if (now - phaseAtMs >= TributeArrivalScreen.FADE_IN_MS) {
                     setPhase(Phase.WATCHING);
+                    noteVisited(mc);
                     if (mc.screen instanceof TributeArrivalScreen) mc.setScreen(null);
                     PerksHud.onMenuClosed();
                 }
@@ -289,7 +368,7 @@ public final class TributeTvVisit {
             tubeHeld = true;
             // Perks on: the new run starts empty, so ask first when there is something to lose.
             // Going back puts them back in the room, not blind at the tube's far end.
-            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(null, () -> {
+            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmTributeThen(null, () -> {
                 LOGGER.info("[DungeonTrain] tribute room: walked out through a tube — boarding anew");
                 TributeArrivalScreen black = new TributeArrivalScreen();
                 mc.setScreen(black);
@@ -471,6 +550,21 @@ public final class TributeTvVisit {
     }
 
     /**
+     * The fullscreen button under the TV pressed: whatever the TV shows comes up on the window, the perks
+     * menu or the recap ({@link #leaveZoom} takes it back down). {@code false} when it is not this visit's TV.
+     */
+    public static boolean pressFullscreen(BlockPos tv) {
+        if (!ownsClick(tv)) return false;
+        Minecraft.getInstance().setScreen(texture.screen());
+        return true;
+    }
+
+    /** Whether {@code screen} is up on the window right now, lifted off this visit's TV. */
+    public static boolean isLifted(Screen screen) {
+        return phase == Phase.WATCHING && zoomed() && texture.screen() == screen;
+    }
+
+    /**
      * Next Screen pressed on the perks menu while it shows on the TV: the TV switches to the recap.
      * {@code false} when {@code perks} is not the menu this visit is showing, so the menu closes as usual.
      */
@@ -519,9 +613,43 @@ public final class TributeTvVisit {
         texture.attach(perksScreen);
     }
 
+    /**
+     * Whether a perks menu being opened should be the unlock menu instead: the run is over and the player is
+     * in the room, so there are no more points to put into perks, only perks to unlock. {@code deathMenu}:
+     * the one opening is the unlock menu already.
+     */
+    static boolean opensUnlockMenu(Phase phase, boolean deathMenu) {
+        return phase == Phase.WATCHING && !deathMenu;
+    }
+
+    static boolean opensUnlockMenu(PerksScreen opening) {
+        return opensUnlockMenu(phase, opening.isDeathMenu());
+    }
+
+    /**
+     * The visit's unlock menu, about to come up on the window: the one the TV shows, put back on the TV first
+     * if the recap was on it, so Esc and the exit chip take it down again ({@link #leaveZoom}). Null when
+     * this visit has none yet (stood back in the room after a crash or a rejoin): {@link #openNewUnlockMenu}.
+     */
+    @Nullable
+    static Screen unlockMenuForWindow() {
+        if (perksScreen != null && texture != null && texture.screen() != perksScreen) {
+            if (recapScreen != null) recapScreen.blurTextField();
+            texture.attach(perksScreen);
+        }
+        return perksScreen;
+    }
+
+    /** An unlock menu for a visit that never had one, kept for the next time. Closing it goes back to the room. */
+    static void openNewUnlockMenu() {
+        if (phase != Phase.WATCHING || perksScreen != null) return;
+        PerksScreen.openForDeath(() -> null);
+        if (Minecraft.getInstance().screen instanceof PerksScreen menu) perksScreen = menu;
+    }
+
     /** Whether {@code screen} is this visit's own recap with the perks menu to go back to: the ✦ chip. */
     public static boolean canShowPerks(Screen screen) {
-        return games.brennan.dungeontrain.perks.PerksGate.isOnClient() && perksScreen != null
+        return games.brennan.dungeonperks.perks.PerksGate.isOnClient() && perksScreen != null
             && recapScreen != null && recapScreen == screen && phase == Phase.WATCHING;
     }
 
@@ -600,7 +728,35 @@ public final class TributeTvVisit {
     public static void leave(boolean quitGame) {
         // Perks on: leaving a finished run wipes the Ender Chest, so ask first when there is something to lose.
         Minecraft mc = Minecraft.getInstance();
-        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmLeaveThen(mc.screen, () -> leaveNow(quitGame));
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmTributeLeaveThen(mc.screen, () -> {
+            if (quitGame) {
+                leaveNow(true);
+                return;
+            }
+            // To the title screen through the feedback questions and Contribute, as Save and Quit does.
+            resendSurveyQuestions(mc);
+            mc.setScreen(NarrativeDeathScreen.afterTribute(() -> leaveNow(false), () -> leaveNow(true)));
+        });
+    }
+
+    /**
+     * Ask the integrated server for the feedback questions again, the way a nap does before its
+     * farewell ({@code NapService#sendSurveyQuestions}): the death's set may have been cleared since.
+     * They land a tick later, and the farewell rebuilds its pages when they do.
+     */
+    private static void resendSurveyQuestions(Minecraft mc) {
+        net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        java.util.UUID id = mc.player.getUUID();
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) return;
+            try {
+                games.brennan.discordpresence.survey.SurveyManager.get().onPlayerDeath(player);
+            } catch (RuntimeException e) {
+                LOGGER.warn("[DungeonTrain] tribute room: survey questions could not be sent", e);
+            }
+        });
     }
 
     private static void leaveNow(boolean quitGame) {
@@ -627,7 +783,7 @@ public final class TributeTvVisit {
     public static void reboard() {
         Minecraft mc = Minecraft.getInstance();
         // Perks on: the new run starts empty, so ask first when there is something to lose.
-        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(mc.screen, TributeTvVisit::reboardNow);
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmTributeThen(mc.screen, TributeTvVisit::reboardNow, () -> {});
     }
 
     private static void reboardNow() {
@@ -643,18 +799,42 @@ public final class TributeTvVisit {
         DeathScreenLayoutHandler.launchWorld(black, false, true);
     }
 
+    /**
+     * The player is in the room and can see it: from here their older Ender Chest items are theirs to save or
+     * lose. Not when the server moves them in, which can be after this screen gave up on the room. The server
+     * thread notes it. Only singleplayer wipes the chest, and its server is in this process, so a remote server
+     * is not told: it would have no use for it.
+     */
+    private static void noteVisited(Minecraft mc) {
+        net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        games.brennan.dungeontrain.player.LoseAllOnDeath.noteVisit(server, mc.player.getUUID());
+    }
+
     /** Something went wrong before the room stood: the old full-screen recap, so nobody is left on black. */
     private static void fallBack(String why) {
         LOGGER.warn("[DungeonTrain] tribute room: falling back to the recap — {}", why);
         Supplier<Screen> next = recap;
+        boolean fromRecap = recapFirst;
+        NarrativeDeathScreen page = recapScreen;
         reset();
         PerksHud.onMenuClosed();
+        if (fromRecap && page != null) {
+            // Back to the same page on the window, with Board anew and Leave as before the room existed.
+            roomRefused = true;
+            Minecraft.getInstance().setScreen(page);
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (next != null) mc.setScreen(next.get());
         else if (mc.screen instanceof TributeArrivalScreen) mc.setScreen(null);
     }
 
-    /** Forget everything: logging out, a fallback, the run ending. Render thread. */
+    /**
+     * Forget everything: logging out, a fallback, the run ending. Render thread. All but {@link #roomRefused},
+     * which holds for the whole death ({@link #holdPerks} clears it at the next): the server's own "no room" can
+     * still come in after a fallback and land here, and the recap must not offer the room again.
+     */
     public static void reset() {
         if (texture != null) {
             texture.close();
@@ -664,6 +844,8 @@ public final class TributeTvVisit {
         recap = null;
         recapScreen = null;
         perksScreen = null;
+        heldPerks = null;
+        recapFirst = false;
         screenBox = null;
         tubes = List.of();
         tubeBlack = 0f;

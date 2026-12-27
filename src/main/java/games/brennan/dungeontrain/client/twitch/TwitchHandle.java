@@ -19,6 +19,8 @@ import java.util.regex.Pattern;
 public final class TwitchHandle {
 
     private static final Pattern URL = Pattern.compile("(?i)(?:https?://)?(?:www\\.|m\\.)?twitch\\.tv/([A-Za-z0-9_]{3,25})(?![A-Za-z0-9_])");
+    /** A whole box holding one channel URL, with whatever path or query it was copied with. */
+    private static final Pattern FIELD_URL = Pattern.compile("(?i)(?:https?://)?(?:www\\.|m\\.)?twitch\\.tv/([A-Za-z0-9_]{3,25})(?:[/?#]\\S*)?");
     private static final Pattern AT = Pattern.compile("(?<![A-Za-z0-9_])@([A-Za-z0-9_]{3,25})(?![A-Za-z0-9_])");
     private static final Pattern BARE = Pattern.compile("[A-Za-z0-9_]{3,25}");
 
@@ -58,6 +60,19 @@ public final class TwitchHandle {
         }
         if (allowBare && BARE.matcher(text).matches()) return accept(text).filter(l -> !ignore.contains(l));
         return Optional.empty();
+    }
+
+    /**
+     * The channel in a settings box asking for one: a twitch.tv URL, {@code @name} or a bare name, and
+     * nothing else in the box. Unlike {@link #find} it never picks a name out of something longer, so
+     * {@code youtube.com/@name} is not a Twitch channel.
+     */
+    public static Optional<String> fromField(String text) {
+        if (text == null) return Optional.empty();
+        String t = text.strip();
+        Matcher url = FIELD_URL.matcher(t);
+        if (url.matches()) return accept(url.group(1));
+        return accept(t.startsWith("@") ? t.substring(1) : t);
     }
 
     /**

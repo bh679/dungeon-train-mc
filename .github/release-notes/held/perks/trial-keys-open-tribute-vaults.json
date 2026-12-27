@@ -1,0 +1,18 @@
+{
+  "id": "trial-keys-open-tribute-vaults",
+  "version": "0.2398.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Trial Keys open more at tribute vaults",
+  "summary": "The Tribute Key is gone. Bring an ordinary Trial Key to a tribute vault instead and it pays out twice as much from your Tribute Chest. Any Tribute Keys you already had are now Trial Keys, including the ones in your Dungeon Chest, which now has one key slot fewer.",
+  "highlights": [],
+  "pr": 3321,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,7 +16,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import java.util.List;
 
 /**
- * Tells the player in chat when one of their photos or deaths is posted as a story on our socials:
+ * Tells the player in chat when one of their photos or deaths is posted as a story on our socials, or their
+ * stream is in a Daily Reel ({@code Your stream is in our Daily Reel! Watch it on: Instagram, YouTube}):
  * {@code [Dungeon Train] Your death at carriage 412 is on our Instagram and Facebook stories!}, each
  * platform name a link to the post there. One line per story, however many platforms it went to. The
  * same note lands in their inbox from the relay.
@@ -36,6 +38,7 @@ public final class PublicPostNotifier {
     static final String DEATH_KEY = "chat.dungeontrain.public_posts.death";
     static final String DEATH_PLAIN_KEY = "chat.dungeontrain.public_posts.death.plain";
     static final String PHOTO_KEY = "chat.dungeontrain.public_posts.photo";
+    static final String REEL_KEY = "chat.dungeontrain.public_posts.reel";
     static final String PHOTO_PLAIN_KEY = "chat.dungeontrain.public_posts.photo.plain";
     /** Suffix for the two-platform form of each key above ("…on our %s and %s stories!"). */
     static final String TWO = ".two";
@@ -83,8 +86,9 @@ public final class PublicPostNotifier {
     /** The chat line for one story, each platform name a link. Pure, so it is unit-tested. */
     static Component message(PublicPostsRelay.Featured item) {
         List<PublicPostsRelay.Link> links = item.links();
+        if (item.isReel()) return prefixed(Component.translatable(REEL_KEY, linkList(links)));
         boolean two = links.size() >= 2;
-        // A third platform would need its own phrasing; the relay posts to two today, so name the first two.
+        // A third platform would need its own phrasing; stories go to two today, so name the first two.
         Object[] names = two
             ? new Object[] {link(links.get(0)), link(links.get(1))}
             : new Object[] {link(links.get(0))};
@@ -97,8 +101,22 @@ public final class PublicPostNotifier {
             key = item.title() != null ? PHOTO_KEY : PHOTO_PLAIN_KEY;
             args = item.title() != null ? prepend(item.title(), names) : names;
         }
-        Component line = Component.translatable(two ? key + TWO : key, args).withStyle(ChatFormatting.WHITE);
-        return Component.translatable(PREFIX_KEY).withStyle(ChatFormatting.GOLD).append(" ").append(line);
+        return prefixed(Component.translatable(two ? key + TWO : key, args));
+    }
+
+    private static Component prefixed(MutableComponent line) {
+        return Component.translatable(PREFIX_KEY).withStyle(ChatFormatting.GOLD).append(" ")
+            .append(line.withStyle(ChatFormatting.WHITE));
+    }
+
+    /** Every platform's link, separated by commas. */
+    private static Component linkList(List<PublicPostsRelay.Link> links) {
+        MutableComponent out = Component.empty();
+        for (int i = 0; i < links.size(); i++) {
+            if (i > 0) out.append(", ");
+            out.append(link(links.get(i)));
+        }
+        return out;
     }
 
     /** A platform's name as a link: aqua, underlined, opens the post, the address on hover. */
@@ -118,8 +136,14 @@ public final class PublicPostNotifier {
 
     /** The platform's own name, which stays untranslated. */
     static String platformName(String platform) {
-        if ("instagram".equals(platform)) return "Instagram";
-        if ("facebook".equals(platform)) return "Facebook";
-        return "Discord";
+        return switch (platform) {
+            case "instagram" -> "Instagram";
+            case "facebook" -> "Facebook";
+            case "youtube" -> "YouTube";
+            case "threads" -> "Threads";
+            case "bluesky" -> "Bluesky";
+            case "tiktok" -> "TikTok";
+            default -> "Discord";
+        };
     }
 }

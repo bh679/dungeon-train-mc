@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.tributeroom;
 
+import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.NarrativeDeathScreen;
 import games.brennan.dungeontrain.client.live.LiveFeedSource;
@@ -144,6 +145,12 @@ public final class TributeTvShowcase {
         if (e.recap().tvOnLastPage()) e.recap().tvRestart();
         else e.recap().tvAdvance();
         return true;
+    }
+
+    /** The fullscreen button under the TV pressed: its page comes up on the window. {@code false} when not ours. */
+    public static boolean pressFullscreen(BlockPos tv) {
+        Entry e = at(tv);
+        return e != null && lift(e.recap());
     }
 
     public static boolean onTvScrolled(double dx, double dy) {

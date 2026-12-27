@@ -114,10 +114,8 @@ public final class MarketWire {
         d.addProperty("count", stack.getCount());
         d.addProperty("hash", componentHash(stack, registries));
         blob.flatMap(MarketHash::ofBlob).ifPresent(h -> d.addProperty("hash2", h));
-        Optional<String> key = nameKey(stack);
-        key.ifPresent(k -> d.addProperty("key", k));
-        String name = key.flatMap(EnglishNames::of).orElseGet(() -> stack.getHoverName().getString());
-        d.addProperty("name", clip(SellerText.plain(name), 100));
+        nameKey(stack).ifPresent(k -> d.addProperty("key", k));
+        d.addProperty("name", clip(SellerText.plain(englishName(stack)), 100));
         d.addProperty("summary", clip(summary(stack), 300));
         d.addProperty("value", Math.max(0, valueSixteenths));
         return d;
@@ -131,6 +129,15 @@ public final class MarketWire {
      * viewer can read it in their language: no custom name (an AIN name is one), and a hover name that
      * is one key with no arguments and nothing appended. Empty otherwise: that name travels as text.
      */
+    /**
+     * The stack's name in English when the game's language system gave it ({@link #nameKey}, read through
+     * {@link EnglishNames}), whatever language this game runs in; otherwise its hover name as is (a player's
+     * custom name, or a composed one), which the relay may translate.
+     */
+    public static String englishName(ItemStack stack) {
+        return nameKey(stack).flatMap(EnglishNames::of).orElseGet(() -> stack.getHoverName().getString());
+    }
+
     static Optional<String> nameKey(ItemStack stack) {
         if (stack.isEmpty() || stack.has(DataComponents.CUSTOM_NAME)) return Optional.empty();
         Component name = stack.getHoverName();

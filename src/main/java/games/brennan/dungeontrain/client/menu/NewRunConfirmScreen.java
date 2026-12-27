@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu;
 
+import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.registry.ModBlocks;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -8,6 +9,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -23,8 +25,9 @@ import java.util.List;
  *   <li><b>right, red</b>: the new run starts empty, with what is carried and what is in the Ender Chest
  *       laid out below, most valuable first. Its button goes on.</li>
  * </ul>
- * Hovering the red button washes the screen red and sets the items alight. Opened only when there is
- * something to lose ({@link NewRunWarning}).
+ * The red button takes ten seconds to arm ({@link ConfirmCountdown}), unless the player turned the
+ * countdowns off ({@link ClientDisplayConfig#isConfirmCountdowns}). Hovering it washes the screen red
+ * and sets the items alight. Opened only when there is something to lose ({@link NewRunWarning}).
  */
 @OnlyIn(Dist.CLIENT)
 public final class NewRunConfirmScreen extends Screen {
@@ -53,13 +56,19 @@ public final class NewRunConfirmScreen extends Screen {
     private static final Component KEEP = Component.translatable("gui.dungeontrain.new_run_confirm.keep");
     private static final Component KEEP_BODY = Component.translatable("gui.dungeontrain.new_run_confirm.keep_body");
     private static final Component LOSS = Component.translatable("gui.dungeontrain.new_run_confirm.loss");
+    /** Instead of {@link #LOSS} while older Ender Chest items are safe: the grids show all that goes. */
+    private static final Component LOSS_SHOWN = Component.translatable("gui.dungeontrain.new_run_confirm.loss_shown");
     private static final Component ON_YOU = Component.translatable("gui.dungeontrain.new_run_confirm.on_you");
     private static final Component ENDER_CHEST = Component.translatable("gui.dungeontrain.new_run_confirm.ender_chest");
 
     private final Screen lastScreen;
     private final List<ItemStack> carried;
     private final List<ItemStack> enderChest;
+    /** Ender Chest items from before perks that this run does not take. */
+    private final int safe;
     private final Runnable proceed;
+    /** Here, not on the button: a resize rebuilds the buttons and must not restart the wait. */
+    private final ConfirmCountdown countdown;
     private final Runnable onBack;
     /** Leaving a finished run (Main Menu, Quit) rather than boarding the next one. */
     private final boolean leaving;
@@ -74,18 +83,22 @@ public final class NewRunConfirmScreen extends Screen {
      * @param lastScreen where the new run was asked for; Go back returns there, untouched
      * @param leaving    worded for leaving a finished run (Main Menu, Quit) instead of boarding the next
      * @param carried    what the player carries
-     * @param enderChest what is in their Ender Chest
+     * @param enderChest what would go from their Ender Chest
+     * @param safe       how many older items in it stay
+     * @param waitMs     how long the red button counts down first; 0 for no wait
      * @param proceed    the new run itself, run once confirmed, with {@code lastScreen} back up first
      * @param onBack     run when the player backs out, after {@code lastScreen} is back up
      */
     public NewRunConfirmScreen(Screen lastScreen, boolean leaving, List<ItemStack> carried, List<ItemStack> enderChest,
-                               Runnable proceed, Runnable onBack) {
+                               int safe, long waitMs, Runnable proceed, Runnable onBack) {
         super(Component.translatable(leaving ? "gui.dungeontrain.new_run_confirm.title_leave"
                 : "gui.dungeontrain.new_run_confirm.title"));
         this.leaving = leaving;
         this.lastScreen = lastScreen;
         this.carried = List.copyOf(carried);
         this.enderChest = List.copyOf(enderChest);
+        this.safe = safe;
+        this.countdown = new ConfirmCountdown(Util.getMillis(), waitMs);
         this.proceed = proceed;
         this.onBack = onBack;
     }
@@ -100,7 +113,11 @@ public final class NewRunConfirmScreen extends Screen {
         keep = new AbandonCard(this.font, cardW, GOLD_BORDER)
                 .text(new ItemStack(ModBlocks.DUNGEON_CHEST_ITEM.get()), KEEP, GOLD)
                 .text(ItemStack.EMPTY, KEEP_BODY, LIGHT);
-        fatal = new AbandonCard(this.font, cardW, RED_BORDER).text(ItemStack.EMPTY, LOSS, RED);
+        if (safe > 0) {
+            keep.text(new ItemStack(Items.ENDER_CHEST),
+                    Component.translatable("gui.dungeontrain.new_run_confirm.older_safe", safe), GOLD);
+        }
+        fatal = new AbandonCard(this.font, cardW, RED_BORDER).text(ItemStack.EMPTY, safe > 0 ? LOSS_SHOWN : LOSS, RED);
 
         AbandonInventoryGrid onYou = AbandonInventoryGrid.of(carried);
         AbandonInventoryGrid inChest = AbandonInventoryGrid.of(enderChest);
@@ -143,12 +160,11 @@ public final class NewRunConfirmScreen extends Screen {
                         Component.translatable("gui.dungeontrain.new_run_confirm.back"),
                         b -> this.onClose())
                 .bounds(keep.x() + AbandonCard.PAD, keep.buttonY(), w, AbandonCard.BUTTON_H).build());
-        board = this.addRenderableWidget(new ColorTintedButton(
+        board = this.addRenderableWidget(new ConfirmCountdownButton(
                 fatal.x() + AbandonCard.PAD, fatal.buttonY(), w, AbandonCard.BUTTON_H,
                 Component.translatable(leaving ? "gui.dungeontrain.new_run_confirm.yes_leave"
                         : "gui.dungeontrain.new_run_confirm.yes"),
-                1.0F, 0.30F, 0.30F,
-                b -> proceedNow()));
+                countdown, this::proceedNow));
     }
 
     @Override

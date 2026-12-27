@@ -214,7 +214,21 @@
     "dungeontrain:enchiridion/photobomb": true,
     "dungeontrain:dungeon_train/void_starting_book": true,
     "dungeontrain:dungeon_train/come_along_with_me": true,
-    "dungeontrain:dungeon_train/replied_shared_book": true
+    "dungeontrain:dungeon_train/replied_shared_book": true,
+    "dungeontrain:dungeon_train/what_goes_up": true,
+    "dungeontrain:dungeon_train/archive_life_stats": true,
+    "dungeontrain:dungeon_train/archive_my_stats": true,
+    "dungeontrain:dungeon_train/archive_leaderboards": true,
+    "dungeontrain:dungeon_train/archive_my_books": true,
+    "dungeontrain:dungeon_train/archive_my_reads": true,
+    "dungeontrain:dungeon_train/archive_reset_perks": true,
+    "dungeontrain:dungeon_train/archive_printed": true,
+    "dungeontrain:dungeon_train/archive_printed_5": true,
+    "dungeontrain:dungeon_train/archive_printed_20": true
+  },
+  "startAgainReset": {
+    "dungeontrain:dungeon_train/the_creator_answers": false,
+    "dungeontrain:dungeon_train/all_out_of_secrets": false
   },
   "visibility": {
     "dungeontrain:enchiridion/cave_painting": "always",
@@ -228,7 +242,11 @@
     "dungeontrain:dungeon_train/all_out_of_secrets": "earned",
     "dungeontrain:dungeon_train/secrete_menu": "earned",
     "dungeontrain:dungeon_train/help_i_cant_get_off": "earned",
-    "dungeontrain:enchiridion/photobomb": "always"
+    "dungeontrain:enchiridion/photobomb": "always",
+    "dungeontrain:dungeon_train/cosmic_apple": "earned",
+    "dungeontrain:dungeon_train/train_inside_a_train": "earned",
+    "dungeontrain:dungeon_train/not_quite_undying": "totem",
+    "dungeontrain:dungeon_train/party_of_one": "totem"
   },
   "complete": {
     "dungeontrain:dungeon_train/train_explored": "dungeontrain:dungeon_train/tab_train_explorer",

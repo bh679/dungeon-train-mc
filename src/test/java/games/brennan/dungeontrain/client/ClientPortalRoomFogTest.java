@@ -1,6 +1,9 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.net.PortalRoomDepthPacket;
 import games.brennan.dungeontrain.net.PortalRoomFogPacket;
+import games.brennan.dungeontrain.portal.PortalRoomOccupancy;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -52,8 +55,14 @@ class ClientPortalRoomFogTest {
         return value;
     }
 
+    @AfterEach
+    void forgetTheStructure() {
+        ClientPortalRoomDepth.reset();
+    }
+
     @BeforeEach
     void clear() {
+        ClientPortalRoomDepth.reset();
         ClientPortalRoomFog.reset();
     }
 
@@ -299,5 +308,36 @@ class ClientPortalRoomFogTest {
         ClientPortalRoomFog.update(ROOM);
         assertTrue(settled(CORRIDOR_X, -55, 0, 1.0f) < VANILLA_FAR);
         assertEquals(0.0f, settled(CORRIDOR_X, -55, 0, NO_CROSSING));
+    }
+
+    /** The structure {@link #ROOM} belongs to: wider than its fog, its box ending two rows higher. */
+    private static final PortalRoomDepthPacket STRUCTURE =
+        new PortalRoomDepthPacket(-60, -61, -60, 60, -47, 60, 0, 130, 0);
+
+    @Test
+    @DisplayName("climbing onto the roof keeps the room's fog, through the gap over its ceiling too")
+    void roofKeepsTheFog() {
+        ClientPortalRoomDepth.update(STRUCTURE);
+        ClientPortalRoomFog.update(ROOM);
+        assertEquals(65.0f, settled(0, -48, 0), 0.5f, "between the ceiling and the box's top");
+        assertEquals(65.0f, settled(0, -45, 0), 0.5f, "standing on the roof");
+    }
+
+    @Test
+    @DisplayName("past the roof margin, or off the roof's edge, the fog is gone")
+    void roofFogEnds() {
+        ClientPortalRoomDepth.update(STRUCTURE);
+        ClientPortalRoomFog.update(ROOM);
+        assertEquals(0.0f, settled(0, -47 + PortalRoomOccupancy.CAMERA_ROOF_MARGIN + 0.1, 0));
+        assertEquals(0.0f, settled(55, -45, 0));
+    }
+
+    @Test
+    @DisplayName("a Void room's corridor still ramps, rather than jumping to the roof's fog")
+    void corridorInTheClearanceStillRamps() {
+        ClientPortalRoomDepth.update(STRUCTURE);
+        ClientPortalRoomFog.update(VOID_ROOM);
+        // Over the fog's own rows, under the structure's top, out past the room's walls.
+        assertEquals(VANILLA_FAR + (50.0f - VANILLA_FAR) * 0.5f, settled(40, -48, 0, 0.5f), 0.5f);
     }
 }

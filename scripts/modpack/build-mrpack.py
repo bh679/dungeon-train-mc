@@ -308,11 +308,12 @@ def build_index(
 ) -> dict:
     """Assemble the Modrinth modpack index dict (pure; no network)."""
     mc_version = gradle_props.get("minecraft_version")
-    neo_version = gradle_props.get("neo_version")
+    # The pack's own NeoForge, not neo_version: that one is the minimum the mod accepts.
+    neo_version = gradle_props.get("modpack_neo_version")
     if not mc_version:
         raise ValueError("minecraft_version missing from gradle.properties")
     if not neo_version:
-        raise ValueError("neo_version missing from gradle.properties")
+        raise ValueError("modpack_neo_version missing from gradle.properties")
 
     # Tolerate a leading "v" so the caller can pass the release tag verbatim.
     pack_version = version[1:] if version.startswith("v") else version

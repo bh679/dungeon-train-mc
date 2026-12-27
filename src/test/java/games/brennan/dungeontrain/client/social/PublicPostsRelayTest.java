@@ -1,10 +1,15 @@
 package games.brennan.dungeontrain.client.social;
 
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,5 +49,40 @@ class PublicPostsRelayTest {
     void unreadableBodyIsEmpty() {
         assertTrue(PublicPostsRelay.parseFeatured("not json").isEmpty());
         assertTrue(PublicPostsRelay.parseFeatured("{}").isEmpty());
+    }
+
+    @Test
+    void aReelNamesEveryPlatformAsALink() {
+        PublicPostsRelay.Featured reel = PublicPostsRelay.parseFeatured("""
+            {"items":[{"id":"social-reel-1","kind":"reel","links":[
+              {"platform":"instagram","url":"https://ig.test/1"},
+              {"platform":"youtube","url":"https://yt.test/1"},
+              {"platform":"bluesky","url":"https://bsky.test/1"}]}]}""").get(0);
+        Component line = PublicPostNotifier.message(reel);
+        assertTrue(line.toString().contains(PublicPostNotifier.REEL_KEY));
+        Component names = (Component) ((TranslatableContents) line.getSiblings().get(1).getContents()).getArgs()[0];
+        assertEquals("Instagram, YouTube, Bluesky", names.getString());
+        assertEquals(List.of("https://ig.test/1", "https://yt.test/1", "https://bsky.test/1"), names.getSiblings().stream()
+            .map(c -> c.getStyle().getClickEvent()).filter(Objects::nonNull).map(ClickEvent::getValue).toList());
+    }
+
+    @Test
+    void sendsTheSwitchesThatAreOffAndOnlyOnesItKnows() {
+        assertEquals("{\"uuid\":\"u\",\"on\":true,\"off\":[]}", SwitchSync.body("u", true, List.of()).toString());
+        assertEquals("{\"uuid\":\"u\",\"on\":false,\"off\":[\"kick:stream\",\"discord:post\"]}",
+            SwitchSync.body("u", false, List.of("discord:post", "mastodon:post", "kick:stream", "kick:post")).toString());
+    }
+
+    @Test
+    void readsWhetherTheRelayWantsAProof() {
+        assertTrue(PublicPostsRelay.needsProof("{\"ok\":true,\"needsProof\":true}"));
+        for (String no : List.of("{\"ok\":true,\"needsProof\":false}", "{\"ok\":true}", "", "[]", "not json")) assertFalse(PublicPostsRelay.needsProof(no), no);
+    }
+
+    @Test
+    void readsWhichPlatformsAreWaitingOnFollowers() {
+        assertEquals(List.of("facebook", "tiktok"), PublicPostsRelay.parseWaiting("{\"ok\":true,\"waiting\":[\"facebook\",\"tiktok\"]}"));
+        assertEquals(List.of(), PublicPostsRelay.parseWaiting("{\"ok\":true,\"waiting\":[]}"));
+        for (String bad : List.of("{\"error\":\"not_found\"}", "", "nope")) assertNull(PublicPostsRelay.parseWaiting(bad), bad);
     }
 }

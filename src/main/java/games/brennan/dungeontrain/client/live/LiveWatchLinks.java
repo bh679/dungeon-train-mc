@@ -20,8 +20,8 @@ import java.util.List;
  * relay simulcasts to Twitch, YouTube and Kick and the website's live page plays; every other build
  * streams on the dev cap, which only the website's livedev page plays.
  *
- * <p>Only platforms the push really reaches today are listed. Facebook, TikTok and Instagram join once
- * they can go live (follower gates, per-stream keys). A platform the relay says is paused right now
+ * <p>Only platforms the push really reaches today are listed. Facebook and Instagram join once
+ * they can go live (follower gates, per-stream keys). TikTok has its own later line, {@link #alsoOnTikTok}. A platform the relay says is paused right now
  * ({@link LiveFeedClient.Outputs}, the claim reply's {@code outputs}) is left out, so nobody is sent to a
  * dead channel; an older relay that says nothing leaves them all in.</p>
  */
@@ -30,6 +30,7 @@ final class LiveWatchLinks {
     static final String TWITCH_URL = "https://twitch.tv/brennanhattongames";
     static final String YOUTUBE_URL = "https://www.youtube.com/@dungeontrain";
     static final String KICK_URL = "https://kick.com/dungeontrain";
+    static final String TIKTOK_URL = "https://www.tiktok.com/@dungeontrain/live";
     static final String TV_URL = "https://dungeon.training/live/";
     static final String DEV_TV_URL = "https://dungeon.training/livedev/";
 
@@ -88,6 +89,16 @@ final class LiveWatchLinks {
             ? Component.translatable("chat.dungeontrain.live.watch_link_own", row, ownLink(own))
             : Component.translatable("chat.dungeontrain.live.watch_link", row);
         return line.withStyle(ChatFormatting.GREEN);
+    }
+
+    /**
+     * "You are also live on [TikTok]": said once, later than the going-live line, when the relay reports TikTok is
+     * showing this stream ({@link LiveFeedClient#parseTikTokLive}). TikTok is fed by hand, not by the relay's push,
+     * so it is never in {@link #destinations}.
+     */
+    static Component alsoOnTikTok() {
+        Destination tiktok = new Destination(LiveChatRules.Icon.TIKTOK, "chat.dungeontrain.live.link.tiktok", TIKTOK_URL);
+        return Component.translatable("chat.dungeontrain.live.also_on", iconRow(List.of(tiktok))).withStyle(ChatFormatting.GREEN);
     }
 
     /** The logos, one space apart. */

@@ -1,0 +1,17 @@
+{
+  "id": "dungeon-chest-backpack-slots",
+  "version": "0.2500.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Backpack slots in the Dungeon Chest",
+  "summary": "Your backpack slots now show beside the Dungeon Chest, like in any other chest, so you can move gear straight between the two.",
+  "highlights": [],
+  "pr": 3422,
+  "date": "2026-12-17",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

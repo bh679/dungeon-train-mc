@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.trader.consign;
 
+import games.brennan.dungeontrain.market.HackedTradeCheck;
 import games.brennan.dungeontrain.registry.ModMenuTypes;
 import games.brennan.dungeontrain.trader.broker.BrokerEntity;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -195,7 +196,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
         var inv = player.getInventory();
         for (int k = 0; k < inv.items.size() && need > 0; k++) {
             ItemStack st = inv.items.get(k);
-            if (st.isEmpty() || Untradable.holds(st) || !matches.test(st)) continue;
+            if (st.isEmpty() || notTradable(st) || !matches.test(st)) continue;
             int take = Math.min(need, st.getCount());
             ItemStack moved = st.split(take);
             if (current.isEmpty()) current = moved;
@@ -208,6 +209,11 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
         return got >= want ? FLASH_NONE : got > 0 ? FLASH_SHORT : FLASH_MISSING;
     }
 
+    /** Never goes in a market slot: untradable, or hacked and not verified (hack policy). */
+    static boolean notTradable(ItemStack stack) {
+        return Untradable.holds(stack) || HackedTradeCheck.holdsUnverifiedHack(stack);
+    }
+
     /** Puts up to {@code want} of the matching item from the inventory on the cursor. False when there is none. */
     boolean pickToCursor(Player player, int want, java.util.function.Predicate<ItemStack> matches) {
         if (!getCarried().isEmpty() || paymentLocked()) return false;
@@ -216,7 +222,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
         int need = want;
         for (int k = 0; k < inv.items.size() && need > 0; k++) {
             ItemStack st = inv.items.get(k);
-            if (st.isEmpty() || Untradable.holds(st) || !matches.test(st)) continue;
+            if (st.isEmpty() || notTradable(st) || !matches.test(st)) continue;
             if (!carried.isEmpty() && !ItemStack.isSameItemSameComponents(carried, st)) continue;
             ItemStack moved = st.split(Math.min(need, st.getCount()));
             if (carried.isEmpty()) carried = moved;
@@ -326,7 +332,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            if (!isLive(getContainerSlot()) || Untradable.holds(stack)) return false;
+            if (!isLive(getContainerSlot()) || notTradable(stack)) return false;
             if (getContainerSlot() >= OFFER_FIRST && paymentLocked()) return false;
             return getContainerSlot() != BOOK_SLOT || isBook(stack);
         }

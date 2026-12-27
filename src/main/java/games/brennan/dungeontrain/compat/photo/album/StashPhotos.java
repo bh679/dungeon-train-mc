@@ -2,11 +2,17 @@ package games.brennan.dungeontrain.compat.photo.album;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.compat.photo.PhotoPngCodec;
 import io.github.mortuusars.exposure.Exposure;
 import io.github.mortuusars.exposure.ExposureServer;
+import io.github.mortuusars.exposure.data.ColorPalettes;
 import io.github.mortuusars.exposure.world.camera.frame.Frame;
 import io.github.mortuusars.exposure.world.item.component.StackedPhotographs;
+import io.github.mortuusars.exposure.world.item.component.album.AlbumContent;
+import io.github.mortuusars.exposure.world.item.component.album.AlbumPage;
+import io.github.mortuusars.exposure.world.item.component.album.SignedAlbumContent;
+import io.github.mortuusars.exposure.world.item.component.album.SignedAlbumPage;
 import io.github.mortuusars.exposure.world.level.storage.ExposureData;
 import io.github.mortuusars.exposure.world.level.storage.ExposureIdentifier;
 import net.minecraft.core.component.DataComponents;
@@ -50,6 +56,10 @@ import java.util.stream.Stream;
  * re-pointed at {@link AlbumImageHash#exposureId}; after ECP restores the chest, those pictures are
  * lent to the new world. Photographer and capture details on the stack are kept — only the picture's
  * name changes.</p>
+ *
+ * <p>An album's pages are walked the same way. One found on the train names pictures only the world it
+ * was found in holds, so they are kept here too, and one already blank has its pictures fetched from
+ * the relay again ({@link AlbumPictureRescue}).</p>
  *
  * <p>Photos stashed before this existed are recovered from any other world in {@code saves/} that
  * still holds their picture (singleplayer only). A photo whose picture is nowhere stays as it is.</p>
@@ -97,13 +107,17 @@ public final class StashPhotos {
     /** Before ECP checkpoints the chest (autosave, /save-all, logout save). */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onSave(PlayerEvent.SaveToFile event) {
-        if (event.getEntity() instanceof ServerPlayer player) settle(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        settle(player);
+        ChestWrites.aboutToSave(player);
     }
 
     /** Before ECP's logout save. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) settle(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        settle(player);
+        ChestWrites.aboutToSave(player);
     }
 
     @SubscribeEvent
@@ -121,16 +135,19 @@ public final class StashPhotos {
     static void settle(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
-        PlayerEnderChestContainer chest = player.getEnderChestInventory();
         try {
-            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                ItemStack stack = chest.getItem(slot);
-                if (stack.isEmpty()) continue;
-                ItemStack settled = settleStack(server, stack, 0);
-                if (settled != stack) chest.setItem(slot, settled);
-            }
+            ChestWrites.write(player, "photos", () -> settleAll(server, player.getEnderChestInventory()));
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Ender Chest photos of {} not kept: {}", player.getGameProfile().getName(), e.toString());
+        }
+    }
+
+    private static void settleAll(MinecraftServer server, PlayerEnderChestContainer chest) {
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            ItemStack stack = chest.getItem(slot);
+            if (stack.isEmpty()) continue;
+            ItemStack settled = settleStack(server, stack, 0);
+            if (settled != stack) chest.setItem(slot, settled);
         }
     }
 
@@ -143,12 +160,12 @@ public final class StashPhotos {
     }
 
     /**
-     * {@code stack} with every photograph frame in it (its own, a stack's pages, a box's or bundle's
-     * contents) passed through {@code settle}: itself when no frame changed, else a copy.
+     * {@code stack} with every photograph frame in it (its own, a stack's, an album's pages, a box's or
+     * bundle's contents) passed through {@code settle}: itself when no frame changed, else a copy.
      */
     static ItemStack mapStack(ItemStack stack, int depth, UnaryOperator<Frame> settle) {
         if (stack.isEmpty() || depth > MAX_DEPTH) return stack;
-        ItemStack out = mapBox(mapBundle(stack, depth, settle), depth, settle);
+        ItemStack out = mapAlbum(mapBox(mapBundle(stack, depth, settle), depth, settle), settle);
         if (out != stack) return out;
         StackedPhotographs stacked = stack.get(Exposure.DataComponents.STACKED_PHOTOGRAPHS);
         if (stacked != null && !stacked.isEmpty()) {
@@ -202,6 +219,37 @@ public final class StashPhotos {
         return copy;
     }
 
+    /** An album's pages settled, notes and order kept: one found on the train (signed), or one still open to edits. */
+    private static ItemStack mapAlbum(ItemStack stack, UnaryOperator<Frame> settle) {
+        SignedAlbumContent signed = stack.get(Exposure.DataComponents.SIGNED_ALBUM_CONTENT);
+        if (signed != null) {
+            List<SignedAlbumPage> pages = new ArrayList<>(signed.pages().size());
+            boolean changed = false;
+            for (SignedAlbumPage page : signed.pages()) {
+                ItemStack photo = mapPhoto(page.photograph(), settle);
+                changed |= photo != page.photograph();
+                pages.add(photo == page.photograph() ? page : new SignedAlbumPage(photo, page.note()));
+            }
+            if (!changed) return stack;
+            ItemStack copy = stack.copy();
+            copy.set(Exposure.DataComponents.SIGNED_ALBUM_CONTENT, new SignedAlbumContent(signed.title(), signed.author(), pages));
+            return copy;
+        }
+        AlbumContent album = stack.get(Exposure.DataComponents.ALBUM_CONTENT);
+        if (album == null) return stack;
+        List<AlbumPage> pages = new ArrayList<>(album.pages().size());
+        boolean changed = false;
+        for (AlbumPage page : album.pages()) {
+            ItemStack photo = mapPhoto(page.photograph(), settle);
+            changed |= photo != page.photograph();
+            pages.add(photo == page.photograph() ? page : new AlbumPage(photo, page.note()));
+        }
+        if (!changed) return stack;
+        ItemStack copy = stack.copy();
+        copy.set(Exposure.DataComponents.ALBUM_CONTENT, new AlbumContent(pages));
+        return copy;
+    }
+
     private static ItemStack mapPhoto(ItemStack photo, UnaryOperator<Frame> settle) {
         Frame frame = photo.get(Exposure.DataComponents.PHOTOGRAPH_FRAME);
         if (frame == null) return photo;
@@ -217,10 +265,10 @@ public final class StashPhotos {
      * {@code frame} itself when its picture is already kept (lent to this world) or can't be had,
      * else a copy re-pointed at the kept picture. Photographer and capture details are kept.
      */
-    private static Frame settleFrame(MinecraftServer server, Frame frame) {
+    static Frame settleFrame(MinecraftServer server, Frame frame) {
         Optional<String> known = AlbumPageImages.knownHash(frame);
         if (known.isPresent()) {
-            lend(server, known.get());
+            keepAndLend(server, known.get());
             return frame;
         }
         String id = AlbumPageImages.exposureId(frame);
@@ -250,9 +298,53 @@ public final class StashPhotos {
 
     // ---- pictures in and out of worlds ---------------------------------------------
 
-    /** Lend a kept picture to this world: from memory, the stash store, or an album. */
-    static void lend(MinecraftServer server, String hash) {
-        AlbumWorldBridge.lend(server, hash, () -> AlbumPictureCache.get().picture(hash).or(() ->
+    /**
+     * A photo already on a kept picture's id, about to cross worlds or just arrived from one: the stash
+     * store keeps its picture too. Such a picture came from an album, and nothing else holds it for
+     * long: a found album's is only in this world, and {@link AlbumStore} drops one its album let go.
+     */
+    static void keepAndLend(MinecraftServer server, String hash) {
+        if (!StashPhotoStore.get().has(hash)) {
+            pngFor(server, hash).ifPresent(png -> StashPhotoStore.get().put(hash, png));
+        }
+        show(server, hash);
+    }
+
+    /** Lend a kept picture to this world, or have it fetched from the relay when this computer holds it nowhere. */
+    private static void show(MinecraftServer server, String hash) {
+        if (!lend(server, hash)) AlbumPictureRescue.request(server, hash);
+    }
+
+    /** An album or photo was taken in hand: every album picture on it is shown in this world. */
+    static void showInHand(MinecraftServer server, ItemStack held) {
+        if (held.isEmpty() || !(held.has(Exposure.DataComponents.SIGNED_ALBUM_CONTENT)
+                || held.has(Exposure.DataComponents.ALBUM_CONTENT)
+                || held.has(Exposure.DataComponents.STACKED_PHOTOGRAPHS)
+                || held.has(Exposure.DataComponents.PHOTOGRAPH_FRAME))) return;
+        mapStack(held, 0, frame -> {
+            AlbumPageImages.knownHash(frame).ifPresent(hash -> show(server, hash));
+            return frame;
+        });
+    }
+
+    /** The PNG of an album picture: an album's on this computer, else read out of this world. */
+    private static Optional<byte[]> pngFor(MinecraftServer server, String hash) {
+        Optional<byte[]> album = AlbumStore.get().image(hash);
+        if (album.isPresent()) return album;
+        ExposureData data = CarriedPhotos.stored(server, AlbumImageHash.exposureId(hash));
+        if (data == null) return Optional.empty();
+        try {
+            int[] palette = ColorPalettes.get(server.registryAccess(), data.getPaletteId()).value().colors();
+            return Optional.of(PhotoPngCodec.encode(data.getWidth(), data.getHeight(), data.getPixels(), palette));
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Album picture {} not encoded: {}", hash, e.toString());
+            return Optional.empty();
+        }
+    }
+
+    /** Lend a kept picture to this world: from memory, the stash store, or an album. False when none has it. */
+    static boolean lend(MinecraftServer server, String hash) {
+        return AlbumWorldBridge.lend(server, hash, () -> AlbumPictureCache.get().picture(hash).or(() ->
                 StashPhotoStore.get().image(hash).or(() -> AlbumStore.get().image(hash)).flatMap(png -> {
                     try {
                         PhotoPngCodec.Decoded decoded = PhotoPngCodec.decode(png);

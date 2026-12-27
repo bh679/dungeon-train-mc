@@ -39,4 +39,22 @@ class MarketFeeTest {
     void hugeValuesDoNotOverflow() {
         assertEquals(Integer.MAX_VALUE, MarketFee.emeralds(Long.MAX_VALUE / 4096, 9));
     }
+
+    @Test
+    void anElytraCostsItsFullWorthDoubledPerOpenListing() {
+        long elytra = 40L * 16;
+        assertEquals(40, MarketFee.emeralds(elytra, elytra, 0));
+        assertEquals(80, MarketFee.emeralds(elytra, elytra, 1));
+        assertEquals(160, MarketFee.emeralds(elytra, elytra, 2));
+        assertEquals(502, MarketFee.emeralds(502L * 16, 502L * 16, 0), "Mending + Unbreaking III");
+        assertEquals(10, MarketFee.emeralds(4L * 16, 4L * 16, 0), "a worn-out elytra still pays the minimum");
+    }
+
+    @Test
+    void aBoxPaysFullWorthOnlyForTheElytrasInIt() {
+        // 1000 emeralds of other things (30) plus a 40-emerald elytra (40).
+        assertEquals(70, MarketFee.emeralds(THOUSAND_EMERALDS + 40L * 16, 40L * 16, 0));
+        assertEquals(MarketFee.emeralds(THOUSAND_EMERALDS, 0), MarketFee.emeralds(THOUSAND_EMERALDS, 0, 0));
+        assertEquals(Integer.MAX_VALUE, MarketFee.emeralds(Long.MAX_VALUE / 4096, Long.MAX_VALUE / 4096, 9));
+    }
 }

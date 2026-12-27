@@ -10,7 +10,10 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.MultiBlockVariants;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.debug.DebugFlags;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
+import games.brennan.dungeontrain.difficulty.BabyZombies;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
+import games.brennan.dungeontrain.difficulty.SpearUsers;
 import games.brennan.dungeontrain.editor.CarriageContentsGroupStore;
 import games.brennan.dungeontrain.editor.CarriageContentsStore;
 import games.brennan.dungeontrain.portal.PortalCarriageBuilder;
@@ -25,6 +28,7 @@ import games.brennan.dungeontrain.editor.EntityVariantApplicator;
 import games.brennan.dungeontrain.editor.LootPrefabStore;
 import games.brennan.dungeontrain.editor.VariantConditions;
 import games.brennan.dungeontrain.editor.VariantState;
+import games.brennan.dungeontrain.editor.WaterMobCell;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
 import games.brennan.dungeontrain.template.FlipOptions;
 import games.brennan.dungeontrain.compat.PaintingTransformProcessor;
@@ -44,6 +48,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -103,6 +109,34 @@ public final class CarriageContentsPlacer {
     }
 
     /**
+     * Mark {@code entity} as contents of carriage {@code carriagePIdx}, dropping any carriage tag it
+     * already carries. A mob saved in the editor keeps the tag of the plot it stood in; with two tags
+     * {@link TrainMembership#carriageIndexOf} may read the old one, which made traders deep in the
+     * train spawn at the level of its start.
+     */
+    static void setContentsTag(Entity entity, int carriagePIdx) {
+        for (String old : List.copyOf(entity.getTags())) {
+            if (old.startsWith(DT_CONTENTS_TAG_PREFIX)) entity.removeTag(old);
+        }
+        entity.addTag(contentsTagFor(carriagePIdx));
+    }
+
+    /**
+     * The saved-NBT side of {@link #setContentsTag}: removes every carriage tag from
+     * {@code entityNbt} and its riders, leaving all other tags alone.
+     */
+    static void stripBakedContentsTags(CompoundTag entityNbt) {
+        if (entityNbt.contains("Tags", Tag.TAG_LIST)) {
+            ListTag tags = entityNbt.getList("Tags", Tag.TAG_STRING);
+            tags.removeIf(t -> t.getAsString().startsWith(DT_CONTENTS_TAG_PREFIX));
+            if (tags.isEmpty()) entityNbt.remove("Tags");
+        }
+        for (Tag rider : entityNbt.getList("Passengers", Tag.TAG_COMPOUND)) {
+            stripBakedContentsTags((CompoundTag) rider);
+        }
+    }
+
+    /**
      * NBT keys stamped on every spawned contents entity so the diagnostic
      * sampler can compare current position against original spawn pos.
      * All four are absolute world coords in shipyard space.
@@ -113,6 +147,9 @@ public final class CarriageContentsPlacer {
     public static final String NBT_SPAWN_GAME_TICK = "DungeonTrainSpawnGameTick";
     /** Carriage pIdx the entity was spawned for. Redundant with the tag but cheap. */
     public static final String NBT_SPAWN_CARRIAGE_PIDX = "DungeonTrainSpawnPIdx";
+
+    /** On an extra hostile ({@link ExtraHostileSpawner}): the level its gear and buffs roll at, in place of the run's. */
+    public static final String NBT_SPAWN_LEVEL = "DungeonTrainSpawnLevel";
 
     private CarriageContentsPlacer() {}
 
@@ -700,6 +737,15 @@ public final class CarriageContentsPlacer {
                     }
                     continue;
                 }
+                // A fish authored into water keeps its cell's water; the mob pass spawns it later. The
+                // editor's own stamps are left alone: water written there is saved with the template.
+                if (picked.isMob() && carriageIndex != EDITOR_SENTINEL_PIDX) {
+                    net.minecraft.world.level.block.state.BlockState cell = WaterMobCell.stateFor(level, world, picked);
+                    if (!cell.isAir()) {
+                        SilentBlockOps.setBlockSilent(level, world, cell);
+                        continue;
+                    }
+                }
                 int lockId = sidecar.lockIdAt(entry.localPos());
                 // A two-space cell (door / bed / tall plant) expands to both spaces in the authored
                 // local frame; each lands through the same flip as the cell itself.
@@ -847,7 +893,8 @@ public final class CarriageContentsPlacer {
         if (be == null) return;
         net.minecraft.nbt.CompoundTag baseNbt = be.saveWithFullMetadata(level.registryAccess());
         net.minecraft.nbt.CompoundTag rolled = games.brennan.dungeontrain.editor.ContainerContentsRoller.roll(
-            pool, state, localPos, seed, carriageIndex, baseNbt,
+            games.brennan.dungeontrain.editor.ContainerContentsPlacement.poolToPlace(pool, state, carriageIndex),
+            state, localPos, seed, carriageIndex, baseNbt,
             level.registryAccess(), level);
         if (rolled == null) return;
         be.loadCustomOnly(rolled, level.registryAccess());
@@ -1057,6 +1104,10 @@ public final class CarriageContentsPlacer {
             stripBakedVillagerState(entityNbt);
             // Same for a hostile mob AIN named while it stood in the editor.
             games.brennan.dungeontrain.event.HostileTrainNameEvents.stripBakedHostileName(entityNbt);
+            // An Archive Bot placed in the editor: each copy rolls its own name and holds no books.
+            if ("dungeontrain:archive_bot".equals(entityNbt.getString("id"))) {
+                games.brennan.dungeontrain.archivebot.ArchiveBotEntity.stripBakedState(entityNbt);
+            }
             // Fresh UUID so spawning the same template at N carriages doesn't
             // collide on the UUID index (MC silently drops duplicate UUIDs).
             entityNbt.putUUID("UUID", UUID.randomUUID());
@@ -1087,6 +1138,8 @@ public final class CarriageContentsPlacer {
             // Persistent vanilla tag — survives save/load and chunk reload.
             // The CompoundTag "Tags" list is the NBT-side form of
             // {@code Entity.getTags()} and is read back by Entity.load.
+            // The editor's own carriage tag goes first, or the entity would claim two carriages.
+            stripBakedContentsTags(entityNbt);
             ListTag tagList = entityNbt.contains("Tags", Tag.TAG_LIST)
                 ? entityNbt.getList("Tags", Tag.TAG_STRING)
                 : new ListTag();
@@ -1121,6 +1174,13 @@ public final class CarriageContentsPlacer {
                     continue;
                 }
                 Entity entity = created.get();
+                // No Riding Trader until a player has reached the End.
+                if (games.brennan.dungeontrain.trader.broker.RidingTraderUnlock.withholds(level, entity,
+                        carriagePIdx == EDITOR_SENTINEL_PIDX || CarriageTestSession.isTestStamp(carriagePIdx))) {
+                    LOGGER.info("[DungeonTrain] Contents: Riding Trader withheld (End not reached) pIdx={}",
+                        carriagePIdx);
+                    continue;
+                }
                 // Gentle onboarding: suppress a (rare) baked hostile in the no-hostiles stage, or
                 // replace it with a small slime/magma cube in the slimes stage; else spawn authored.
                 if (tryHandleOnboardingHostile(level, entity, new Vec3(worldX, worldY, worldZ), carriagePIdx,
@@ -1450,7 +1510,7 @@ public final class CarriageContentsPlacer {
      * {@code PersistenceRequired} on mobs (vanilla distance despawn). Does not touch the UUID.
      */
     private static void stampContentsEntity(Entity entity, Vec3 pos, long spawnTick, int carriagePIdx) {
-        entity.addTag(contentsTagFor(carriagePIdx));
+        setContentsTag(entity, carriagePIdx);
         CompoundTag persistent = entity.getPersistentData();
         persistent.putDouble(NBT_SPAWN_SHIPYARD_X, pos.x);
         persistent.putDouble(NBT_SPAWN_SHIPYARD_Y, pos.y);
@@ -1629,6 +1689,14 @@ public final class CarriageContentsPlacer {
                                                VariantState picked, int carriagePIdx, long seed,
                                                boolean asAuthored) {
         if (picked == null || !picked.isMob()) return null;
+        // PlayerMobs wait until a player has reached Diff-Level 1 once. Editor previews (sentinel
+        // pIdx) and test carriages still spawn them as authored.
+        if (!asAuthored && carriagePIdx != EDITOR_SENTINEL_PIDX
+                && "playermob:player_mob".equals(picked.entityId().toString())
+                && !games.brennan.dungeontrain.difficulty.ProgressionUnlocks.isUnlocked(level.getServer(),
+                    games.brennan.dungeontrain.difficulty.ProgressionUnlocks.Unlock.PLAYER_MOBS)) {
+            return null;
+        }
         Optional<EntityType<?>> typeOpt = EntityType.byString(picked.entityId().toString());
         if (typeOpt.isEmpty()) {
             LOGGER.warn("[DungeonTrain] Mob-variant: unknown entity id '{}' at {} pIdx={} — skipping.",
@@ -1641,6 +1709,11 @@ public final class CarriageContentsPlacer {
             // An unpatterned tropical fish takes a common pattern from the seed (finalizeSpawn is skipped).
             CompoundTag mobNbt = games.brennan.dungeontrain.editor.VariantFish.withPattern(
                 picked.entityId(), withEndSlimeType(picked, level), seed ^ worldPos.asLong());
+            // A cushion row: its colour, rolled for a white one (a stage colour reads the stage in scope).
+            if (games.brennan.dungeontrain.editor.VariantCushions.isCushion(picked.entityId())) {
+                mobNbt = games.brennan.dungeontrain.editor.VariantCushions.spawnNbt(picked, worldPos.asLong(),
+                    seed, carriagePIdx, StagePlacementScope.current());
+            }
             if (mobNbt != null) {
                 CompoundTag spawnNbt = games.brennan.dungeontrain.editor.FrozenMobs.thaw(mobNbt.copy());
                 spawnNbt.putString("id", picked.entityId().toString());
@@ -1662,6 +1735,13 @@ public final class CarriageContentsPlacer {
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Mob-variant: spawn threw for {} at {} pIdx={}: {}",
                 picked.entityId(), worldPos, carriagePIdx, t.toString());
+            return null;
+        }
+        // No Riding Trader until a player has reached the End.
+        if (games.brennan.dungeontrain.trader.broker.RidingTraderUnlock.withholds(level, entity,
+                asAuthored || carriagePIdx == EDITOR_SENTINEL_PIDX)) {
+            LOGGER.info("[DungeonTrain] Mob-variant: Riding Trader withheld (End not reached) at {} pIdx={}",
+                worldPos, carriagePIdx);
             return null;
         }
         // Gentle onboarding: in the no-hostiles stage suppress an authored hostile entirely; in the
@@ -1709,8 +1789,7 @@ public final class CarriageContentsPlacer {
             // finalizeSpawn would clobber it) and Slimes (DT rolled their size above).
             if (shouldPopulateDefaultEquipment(picked.blockEntityNbt() != null, entity instanceof Slime)) {
                 try {
-                    mob.finalizeSpawn(level, level.getCurrentDifficultyAt(worldPos),
-                        MobSpawnType.SPAWN_EGG, null);
+                    finalizeForDifficulty(level, mob, worldPos);
                 } catch (Throwable t) {
                     LOGGER.warn("[DungeonTrain] Mob-variant: finalizeSpawn threw for {} at {} pIdx={}: {}",
                         picked.entityId(), worldPos, carriagePIdx, t.toString());
@@ -1786,6 +1865,74 @@ public final class CarriageContentsPlacer {
         // turned farmer, green particles). Rebuild it for the new profession, as vanilla does
         // whenever a profession changes.
         villager.refreshBrain(level);
+    }
+
+    /**
+     * Add one extra hostile ({@link ExtraHostileSpawner}) at {@code floorPos} (shipyard coords), carrying the same
+     * contents identity as a room's own mobs plus the {@link #NBT_SPAWN_LEVEL} its gear and buffs roll at.
+     * {@code slimeSize} only matters to a slime.
+     *
+     * @return {@code true} when the mob was added to the level
+     */
+    static boolean spawnExtraHostile(ServerLevel level, BlockPos floorPos, EntityType<?> type, int slimeSize,
+                                     int carriagePIdx, int spawnLevel, RandomSource rng) {
+        if (!(type.create(level) instanceof Mob mob)) {
+            LOGGER.warn("[DungeonTrain] Extra hostile: {} did not create a mob pIdx={}",
+                EntityType.getKey(type), carriagePIdx);
+            return false;
+        }
+        Vec3 pos = Vec3.atBottomCenterOf(floorPos);
+        mob.moveTo(pos.x, pos.y, pos.z, rng.nextFloat() * 360.0f, 0.0f);
+        if (mob instanceof Slime slime) {
+            slime.setSize(slimeSize, true);
+        } else if (DungeonTrainConfig.getDifficultyEnabled()) {
+            finalizeAtLevel(level, mob, floorPos, spawnLevel);
+        } else {
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(floorPos), MobSpawnType.SPAWN_EGG, null);
+        }
+        dropRidersOutOfAir(level, mob);
+        long spawnTick = level.getGameTime();
+        mob.getSelfAndPassengers().forEach(e -> {
+            stampContentsEntity(e, pos, spawnTick, carriagePIdx);
+            e.getPersistentData().putInt(NBT_SPAWN_LEVEL, spawnLevel);
+        });
+        reidentifyUnadded(mob);
+        if (!level.tryAddFreshEntityWithPassengers(mob)) {
+            LOGGER.warn("[DungeonTrain] Extra hostile: level rejected {} at {} pIdx={}",
+                EntityType.getKey(type), floorPos, carriagePIdx);
+            return false;
+        }
+        return true;
+    }
+
+    /** The spot was checked for the mob alone, so a rider (a spider's skeleton) only stays if there is air for it too. */
+    private static void dropRidersOutOfAir(ServerLevel level, Mob mob) {
+        for (Entity rider : List.copyOf(mob.getPassengers())) {
+            if (CarriageSpawnSpot.onlyAir(level, mob.getBoundingBox().expandTowards(0.0, rider.getBbHeight(), 0.0))) continue;
+            rider.stopRiding();
+            rider.discard();
+        }
+    }
+
+    /**
+     * Vanilla's {@code finalizeSpawn(SPAWN_EGG)}, with baby zombies and their spears held back to the
+     * live difficulty level ({@link BabyZombies}, {@link SpearUsers}). Plain vanilla when difficulty is off.
+     */
+    private static void finalizeForDifficulty(ServerLevel level, Mob mob, BlockPos worldPos) {
+        DifficultyInstance difficulty = level.getCurrentDifficultyAt(worldPos);
+        if (!DungeonTrainConfig.getDifficultyEnabled()) {
+            mob.finalizeSpawn(level, difficulty, MobSpawnType.SPAWN_EGG, null);
+            return;
+        }
+        finalizeAtLevel(level, mob, worldPos, DifficultyProgression.currentTier(level));
+    }
+
+    /** {@link #finalizeForDifficulty}'s rules at a level of the caller's choosing. */
+    private static void finalizeAtLevel(ServerLevel level, Mob mob, BlockPos worldPos, int diffLevel) {
+        DifficultyInstance difficulty = level.getCurrentDifficultyAt(worldPos);
+        mob.finalizeSpawn(level, difficulty, MobSpawnType.SPAWN_EGG,
+            BabyZombies.groupDataFor(mob, diffLevel, level.getRandom()));
+        SpearUsers.thinDefaultSpear(mob, diffLevel, level.getRandom());
     }
 
     /**

@@ -1,5 +1,51 @@
 {
+  "gui.dungeontrain.other_difficulty_chest.items_on": { "1": { "label": "the difficulties whose chest holds items, with commas between them", "examples": ["Normal", "Easy, Normal"] } },
+  "chat.dungeontrain.progress_follow.added.one": { "1": { "label": "how many advancements were added (always 1)", "examples": ["1"] } },
+  "chat.dungeontrain.progress_follow.added.other": { "1": { "label": "how many advancements were added", "examples": ["12", "140"] } },
+  "gui.dungeontrain.version_mismatch.versions": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] }, "2": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.behind": { "1": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.ahead": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] } },
+  "gui.dungeontrain.version_mismatch.ahead.or": { "1": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.get": { "1": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.reason.behind": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] }, "2": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.reason.ahead": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] }, "2": { "label": "the version the host of the world has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.reason.same": { "1": { "label": "the version this player has, with its leading v", "examples": ["v0.2780.0", "v0.2795.0"] } },
+  "gui.dungeontrain.version_mismatch.host.behind": { "1": { "label": "the name of the player who was turned away", "examples": ["Alex", "Steve"] }, "2": { "label": "the version the turned-away player has, with its leading v", "examples": ["v0.2795.0", "v0.2780.0"] }, "3": { "label": "the version this player (the host) has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.host.ahead": { "1": { "label": "the name of the player who was turned away", "examples": ["Alex", "Steve"] }, "2": { "label": "the version the turned-away player has, with its leading v", "examples": ["v0.2795.0", "v0.2780.0"] }, "3": { "label": "the version this player (the host) has, with its leading v", "examples": ["v0.2792.0", "v0.2794.0"] } },
+  "gui.dungeontrain.version_mismatch.host.same": { "1": { "label": "the name of the player who was turned away", "examples": ["Alex", "Steve"] }, "2": { "label": "the version the turned-away player has, with its leading v", "examples": ["v0.2795.0", "v0.2780.0"] } },
+  "gui.dungeontrain.dungeon_chest.set": { "1": { "label": "the set number, from 1 up", "examples": ["1", "2"] } },
+  "gui.dungeontrain.dungeon_chest.unlock": { "1": { "label": "the number of the next set", "examples": ["2", "3"] } },
+  "gui.dungeontrain.dungeon_chest.take_now": { "1": { "label": "how many emeralds taking the item now costs", "examples": ["20", "124"] } },
+  "gui.dungeontrain.tribute_chest.available_from": { "1": { "label": "the first carriage whose Tribute Vault gives the item without a key", "examples": ["115", "1,005"] } },
+  "gui.dungeontrain.dungeon_chest.free_from": { "1": { "label": "the carriage the item costs nothing from", "examples": ["460", "1,500"] } },
+  "command.dungeontrain.socials.unknown": { "1": { "label": "the words /socials takes, comma separated (never translated)", "examples": ["youtube, tiktok, instagram, x, threads, bluesky, twitch, kick, facebook, discord"] } },
+  "command.dungeontrain.socials.wait": { "1": { "label": "how long until /socials can be used again", "examples": ["40s", "4m 20s"] } },
+  "chat.dungeontrain.hack_report.sent_many": {
+    "1": { "label": "how many items the report carried", "examples": ["3", "12"] }
+  },
+  "chat.dungeontrain.hack_report.sent_inside": {
+    "1": { "label": "how many of those were found inside a shulker box, bundle or backpack", "examples": ["2", "9"] }
+  },
+  "screen.dungeontrain.hack_report_picker.summary": {
+    "1": { "label": "how many inventory slots are ticked", "examples": ["1", "4"] }
+  },
+  "screen.dungeontrain.hack_report_picker.summary_inside": {
+    "1": { "label": "how many inventory slots are ticked", "examples": ["2", "5"] },
+    "2": { "label": "how many items are packed inside the ticked containers", "examples": ["27", "8"] }
+  },
   "chat.dungeontrain.hack_report.prompt": {
+    "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
+  },
+  "chat.dungeontrain.hack_report.outcome_keep_item": { "1": { "label": "the reported item's name, as plain text", "examples": ["Netherite Sword", "Elytra"] } },
+  "chat.dungeontrain.hack_report.outcome_keep_items": { "1": { "label": "the reported items' names, comma separated, with +N when there are more", "examples": ["Netherite Sword, Elytra", "Elytra, Totem of Undying, Diamond Sword +3"] } },
+  "chat.dungeontrain.hack_report.outcome_keep_later_item": { "1": { "label": "the reported item's name, as plain text", "examples": ["Netherite Sword", "Elytra"] } },
+  "chat.dungeontrain.hack_report.outcome_keep_later_items": { "1": { "label": "the reported items' names, comma separated, with +N when there are more", "examples": ["Netherite Sword, Elytra", "Elytra, Totem of Undying, Diamond Sword +3"] } },
+  "chat.dungeontrain.hack_report.outcome_reviewed_item": { "1": { "label": "the reported item's name, as plain text", "examples": ["Netherite Sword", "Elytra"] } },
+  "chat.dungeontrain.hack_report.outcome_reviewed_items": { "1": { "label": "the reported items' names, comma separated, with +N when there are more", "examples": ["Netherite Sword, Elytra", "Elytra, Totem of Undying, Diamond Sword +3"] } },
+  "chat.dungeontrain.hack_report.removed": {
+    "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
+  },
+  "chat.dungeontrain.hack_report.removed_unreported": {
     "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
   },
   "chat.dungeontrain.editor.test_setting_value": {
@@ -36,13 +82,7 @@
   "commands.dungeontrain.perks.display.set": {
     "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
   },
-  "commands.dungeontrain.perks.display.set_auto": {
-    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
-  },
   "commands.dungeontrain.perks.display.current": {
-    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
-  },
-  "commands.dungeontrain.perks.display.current_auto": {
     "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
   },
   "gui.dungeontrain.editor_menu.dates.title": {
@@ -63,6 +103,16 @@
   "chat.dungeontrain.editor.unknown_period": {
     "1": { "label": "what the player typed", "examples": ["xmas", "easter2"] }
   },
+  "gui.dungeontrain.new_run_confirm.older_safe": {
+    "1": {
+      "label": "how many items",
+      "examples": [
+        "41",
+        "3",
+        "128"
+      ]
+    }
+  },
   "gui.dungeontrain.tribute_webhook.renaming": {
     "1": { "label": "the webhook's name as the player typed it, or 'Webhook 3' if it has none", "examples": ["Family server", "Webhook 3"] }
   },
@@ -73,6 +123,9 @@
     "1": { "label": "the saved video's file name, a clickable link; never translated", "examples": ["death-2026-11-21_23-58-04.mp4"] }
   },
   "chat.dungeontrain.event.in_24h": {
+    "1": { "label": "the event's name, from the website, never translated; shown in bold", "examples": ["AshSeven goes for Everything Burrito"] }
+  },
+  "chat.dungeontrain.event.in_12h": {
     "1": { "label": "the event's name, from the website, never translated; shown in bold", "examples": ["AshSeven goes for Everything Burrito"] }
   },
   "chat.dungeontrain.event.in_1h": {
@@ -190,6 +243,9 @@
         "Facebook"
       ]
     }
+  },
+  "chat.dungeontrain.public_posts.reel": {
+    "1": { "label": "the social platforms' names, never translated; each shown as a link", "examples": ["Instagram, Facebook, YouTube, Threads, Bluesky"] }
   },
   "chat.dungeontrain.public_posts.death.plain": {
     "1": {
@@ -384,6 +440,15 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.player_run": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.player_used": {
     "1": {
       "label": "the name of the player who went into Free Play",
@@ -400,7 +465,39 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.player_used_run": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    },
+    "2": {
+      "label": "the command or mod they used",
+      "examples": [
+        "/give",
+        "Effortless Building"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.player_switched": {
+    "1": {
+      "label": "the name of the player who went into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    },
+    "2": {
+      "label": "the game mode they switched to",
+      "examples": [
+        "Creative Mode",
+        "Spectator Mode"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.player_switched_run": {
     "1": {
       "label": "the name of the player who went into Free Play",
       "examples": [
@@ -1087,126 +1184,6 @@
       ]
     }
   },
-  "chat.dungeontrain.advancements_hint.1": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.10": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.11": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.12": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.2": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.3": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.4": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.5": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.6": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.7": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.8": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancements_hint.9": {
-    "1": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L",
-        "F",
-        "Right Ctrl"
-      ]
-    }
-  },
   "chat.dungeontrain.book_burns_author": {
     "1": {
       "label": "the name of the author credited on the burning book",
@@ -1277,6 +1254,77 @@
       "examples": [
         "412 MB",
         "950 MB"
+      ]
+    }
+  },
+  "gui.dungeontrain.loading.story.14.line.20": {
+    "1": {
+      "label": "how many changes the changelog holds, already grouped for the language",
+      "examples": [
+        "2,724",
+        "3,050"
+      ]
+    },
+    "2": {
+      "label": "how many months those changes cover, always 8 or more",
+      "examples": [
+        "8",
+        "12"
+      ]
+    }
+  },
+  "gui.dungeontrain.loading.story.14.line.21": {
+    "1": {
+      "label": "the average number of changes a day",
+      "examples": [
+        "11",
+        "9"
+      ]
+    }
+  },
+  "gui.dungeontrain.loading.changelog.since": {
+    "1": {
+      "label": "the Dungeon Train version this computer last ran before this one",
+      "examples": [
+        "0.2665.0",
+        "1.2.0"
+      ]
+    },
+    "2": {
+      "label": "which change this is, counting from 1",
+      "examples": [
+        "3",
+        "1"
+      ]
+    },
+    "3": {
+      "label": "how many changes there are in all",
+      "examples": [
+        "14",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.loading.changelog.release": {
+    "1": {
+      "label": "the version number of the Dungeon Train release these changes came in",
+      "examples": [
+        "0.2671.0",
+        "1.2.0"
+      ]
+    },
+    "2": {
+      "label": "which change this is, counting from 1",
+      "examples": [
+        "3",
+        "1"
+      ]
+    },
+    "3": {
+      "label": "how many changes there are in all",
+      "examples": [
+        "14",
+        "2"
       ]
     }
   },
@@ -1361,6 +1409,10 @@
   "gui.dungeontrain.options.stream.preview.click": {
     "1": { "label": "the setting's current value, the same word its Options button shows (On/Off, a name choice or a size)", "examples": ["ON", "Minecraft", "100%"] },
     "2": { "label": "the value one click changes it to, in the same form", "examples": ["OFF", "Discord", "150%"] }
+  },
+  "gui.dungeontrain.options.stream_platforms.and": {
+    "1": { "label": "the platforms the player's stream goes to except the last, separated by commas, names never translated", "examples": ["Twitch", "Twitch, YouTube"] },
+    "2": { "label": "the last of those platforms", "examples": ["YouTube", "Kick"] }
   },
   "gui.dungeontrain.options.ffmpeg.downloading_percent": {
     "1": {
@@ -1658,6 +1710,16 @@
       ]
     }
   },
+  "album.dungeontrain.photo_by": {
+    "1": {
+      "label": "the player (or named mob) who took the photo",
+      "examples": [
+        "Steve",
+        "Alex",
+        "Notch"
+      ]
+    }
+  },
   "item.dungeontrain.player_album.name": {
     "1": {
       "label": "the player whose photo album it is",
@@ -1747,18 +1809,36 @@
       ]
     }
   },
-  "chat.dungeontrain.deathnote.already": {
+  "chat.dungeontrain.deathnote.taken": {
     "1": {
-      "label": "the player already named on a Death Note this life",
+      "label": "the player named on the Death Note",
       "examples": [
         "Steve",
         "Alex"
       ]
     }
   },
-  "chat.dungeontrain.deathnote.taken": {
+  "gui.dungeontrain.world_paused.guest.1": {
     "1": {
-      "label": "the player named on the Death Note",
+      "label": "the name of the player hosting the world",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.world_paused.begin": {
+    "1": {
+      "label": "the name of the player hosting the world",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.world_paused.end": {
+    "1": {
+      "label": "the name of the player hosting the world",
       "examples": [
         "Steve",
         "Alex"
@@ -1796,6 +1876,13 @@
       "examples": [
         "Hard",
         "Easy"
+      ]
+    },
+    "2": {
+      "label": "the difficulty the player was on before the restart",
+      "examples": [
+        "Normal",
+        "Hard"
       ]
     }
   },
@@ -2510,6 +2597,15 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.server_command_run": {
+    "1": {
+      "label": "the command the server ran",
+      "examples": [
+        "/give",
+        "/effect"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.world_setting": {
     "1": {
       "label": "the setting's technical name",
@@ -2585,15 +2681,6 @@
       "examples": [
         "1",
         "3"
-      ]
-    }
-  },
-  "chat.dungeontrain.lovenote.already": {
-    "1": {
-      "label": "the player already named on a Love Note this life",
-      "examples": [
-        "Steve",
-        "Alex"
       ]
     }
   },
@@ -4476,6 +4563,15 @@
       ]
     }
   },
+  "effect.dungeontrain.perks.more": {
+    "1": {
+      "label": "how many more perks there are",
+      "examples": [
+        "3",
+        "12"
+      ]
+    }
+  },
   "gui.dungeontrain.ai_policy.used.3": {
     "1": {
       "label": "a link to the Discord channel the change logs are posted in",
@@ -5350,6 +5446,15 @@
       ]
     }
   },
+  "gui.dungeontrain.difficulty_confirm.loss_server_perks": {
+    "1": {
+      "label": "the difficulty the server switches to at the restart",
+      "examples": [
+        "Hard",
+        "Easy"
+      ]
+    }
+  },
   "gui.dungeontrain.difficulty_confirm.kept": {
     "1": {
       "label": "a difficulty name",
@@ -5370,13 +5475,21 @@
       ]
     }
   },
-  "gui.dungeontrain.difficulty_confirm.restart_dies": {
+  "gui.dungeontrain.difficulty_confirm.abandon_dies": {
     "1": {
       "label": "the difficulty the run being abandoned was played on",
       "examples": [
         "Normal",
         "Hard",
         "Easy"
+      ]
+    },
+    "2": {
+      "label": "the difficulty the next run starts on",
+      "examples": [
+        "Hard",
+        "Peaceful",
+        "Normal"
       ]
     }
   },
@@ -5702,6 +5815,7 @@
       ]
     }
   },
+  "gui.dungeontrain.live.pause_offer.countdown": { "1": { "label": "the time left, in minutes and seconds", "examples": ["1:42", "0:16"] } },
   "gui.dungeontrain.live.mic_hint": {
     "1": {
       "label": "the name of the key bound to Toggle Live Eye Mic, as the game shows it",
@@ -6780,6 +6894,22 @@
       ]
     }
   },
+  "gui.dungeontrain.nap_restored.when": {
+    "1": {
+      "label": "the day the nap was taken",
+      "examples": [
+        "3 Dec",
+        "21 Nov"
+      ]
+    },
+    "2": {
+      "label": "the carriage number the player napped on",
+      "examples": [
+        "412",
+        "37"
+      ]
+    }
+  },
   "gui.dungeontrain.crash_recovery.world": {
     "1": {
       "label": "the crashed world's name",
@@ -7482,6 +7612,15 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.editor.better_nether_tabs": {
+    "1": {
+      "label": "ON or OFF, already translated",
+      "examples": [
+        "ON",
+        "OFF"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_menu.editor.mod_block_tabs": {
     "1": {
       "label": "ON or OFF, already translated",
@@ -8078,6 +8217,15 @@
       "examples": [
         "2",
         "16"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.block_variant.cushion_stage_n": {
+    "1": {
+      "label": "which stage colour the cushion takes: 1 or 2",
+      "examples": [
+        "1",
+        "2"
       ]
     }
   },
@@ -15166,6 +15314,30 @@
       ]
     }
   },
+  "gui.dungeontrain.renamed_sell.title": {
+    "1": {
+      "label": "the name the player gave the item on an anvil",
+      "examples": [
+        "Grandpa's Sword",
+        "Lucky Pick"
+      ]
+    }
+  },
+  "gui.dungeontrain.journeymap_radar.body": {
+    "1": {
+      "label": "the shared Free Play explanation (translated once, under gui.dungeontrain.free_play.explained)",
+      "examples": [
+        {
+          "key": "effect.dungeontrain.free_play.desc.1",
+          "args": []
+        },
+        {
+          "key": "gui.dungeontrain.free_play.safe_space",
+          "args": []
+        }
+      ]
+    }
+  },
   "gui.dungeontrain.death.update_button": {
     "1": {
       "label": "the newest version on any launcher, without the leading v",
@@ -16730,6 +16902,22 @@
       ]
     }
   },
+  "chat.dungeontrain.editor_bar.clipboard.weighted_placed": {
+    "1": {
+      "label": "number of blocks placed",
+      "examples": [
+        "8",
+        "24"
+      ]
+    },
+    "2": {
+      "label": "outside-plot suffix (may be empty)",
+      "examples": [
+        "",
+        " — 2 outside plot"
+      ]
+    }
+  },
   "chat.dungeontrain.first_ever": {
     "1": {
       "label": "the advancement's title",
@@ -16927,6 +17115,15 @@
       ]
     }
   },
+  "gui.dungeontrain.earned_photos.page.before_n": {
+    "1": {
+      "label": "which older set of photos this page shows, counted from the first",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
   "gui.dungeontrain.totem_pole.count": {
     "1": {
       "label": "how many kinds of Dungeon Totem have saved the player, out of all of them",
@@ -17009,6 +17206,15 @@
       ]
     }
   },
+  "gui.dungeontrain.live.typing": {
+    "1": {
+      "label": "the broadcaster's name (Minecraft or Discord, as they chose)",
+      "examples": [
+        "Steve",
+        "brennan_hatton"
+      ]
+    }
+  },
   "gui.dungeontrain.live.name_tag": {
     "1": {
       "label": "the broadcaster's name (Minecraft or Discord, as they chose), shown in bold",
@@ -17064,6 +17270,19 @@
         "Options / Dungeon Train / General / Livestreaming"
       ]
     }
+  },
+  "gui.dungeontrain.clean_hud.on": {
+    "1": { "label": "the key that turns the clean HUD on and off", "examples": ["U", "F6"] }
+  },
+  "gui.dungeontrain.video_tools.clean_hud.key": {
+    "1": { "label": "the key that turns the clean HUD on and off", "examples": ["U", "F6"] }
+  },
+  "chat.dungeontrain.live.viewer_hidden": {
+    "1": { "label": "the key that shows and hides the live viewer", "examples": ["O", "F6"] },
+    "2": { "label": "the clickable settings path, already translated (chat.dungeontrain.live.viewer_hidden.path)", "examples": ["Options / Dungeon Train / Stream / Live viewer"] }
+  },
+  "chat.dungeontrain.live.viewer_hidden_no_key": {
+    "1": { "label": "the clickable settings path, already translated (chat.dungeontrain.live.viewer_hidden.path)", "examples": ["Options / Dungeon Train / Stream / Live viewer"] }
   },
   "chat.dungeontrain.live.mic_off_hint": {
     "1": {
@@ -17299,6 +17518,14 @@
       ]
     }
   },
+  "chat.dungeontrain.live.also_on": {
+    "1": {
+      "label": "the clickable TikTok logo, shown as a small icon, not a word",
+      "examples": [
+        "[TikTok]"
+      ]
+    }
+  },
   "advancements.dungeontrain.enchiridion.prime_time.description": {
     "1": {
       "label": "minutes, from the requirement",
@@ -17393,6 +17620,22 @@
       "label": "the 6-character link code, shown as a clickable code",
       "examples": [
         "K7QX2M"
+      ]
+    }
+  },
+  "chat.dungeontrain.twitch.channel_taken": {
+    "1": {
+      "label": "the /twitch command to run, shown as a clickable command",
+      "examples": [
+        "/twitch"
+      ]
+    }
+  },
+  "gui.dungeontrain.options.account.twitch.type.saved": {
+    "1": {
+      "label": "the Twitch channel name that was saved",
+      "examples": [
+        "steve_streams"
       ]
     }
   },
@@ -18576,36 +18819,12 @@
       ]
     }
   },
-  "chat.dungeontrain.advancement_revealed": {
-    "1": {
-      "label": "the advancements just revealed, as a comma-separated list of their names",
-      "examples": [
-        "[Weather the Storm]",
-        "[Off the Rails], [Night Shift] +2 more"
-      ]
-    }
-  },
   "chat.dungeontrain.advancement_revealed_more": {
     "1": {
       "label": "how many more revealed advancements were left off the list",
       "examples": [
         "2",
         "11"
-      ]
-    }
-  },
-  "chat.dungeontrain.advancement_tab_unlocked": {
-    "1": {
-      "label": "the name of the advancement tab that just opened",
-      "examples": [
-        "Secrete Menu",
-        "Train Explorer"
-      ]
-    },
-    "2": {
-      "label": "the advancements key, as this player has it bound",
-      "examples": [
-        "L"
       ]
     }
   },
@@ -18861,6 +19080,236 @@
       ]
     }
   },
+  "book.dungeontrain.flower_tribute.cover": {
+    "1": {
+      "label": "the dead player the flowers were planted for",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "book.dungeontrain.flower_tribute.count.one": {
+    "1": {
+      "label": "how many flowers were planted",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "book.dungeontrain.flower_tribute.count.other": {
+    "1": {
+      "label": "how many flowers were planted",
+      "examples": [
+        "2",
+        "14"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hover": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.0": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.1": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.2": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.3": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.4": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.flower.a": {
+    "1": {
+      "label": "a flower's name, as the game words it",
+      "examples": [
+        "Poppy",
+        "Allium"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.flower.an": {
+    "1": {
+      "label": "a flower's name, as the game words it",
+      "examples": [
+        "Poppy",
+        "Allium"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.verb.0": {
+    "1": {
+      "label": "the player who planted the flower",
+      "examples": [
+        "Alice",
+        "Bo"
+      ]
+    },
+    "2": {
+      "label": "the flower, from the line \"a %s\"",
+      "examples": [
+        "a Poppy",
+        "an Allium"
+      ]
+    },
+    "3": {
+      "label": "why, from the \"to honour %s\" lines",
+      "examples": [
+        "to honour Steve",
+        "to send love to Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.verb.1": {
+    "1": {
+      "label": "the player who planted the flower",
+      "examples": [
+        "Alice",
+        "Bo"
+      ]
+    },
+    "2": {
+      "label": "the flower, from the line \"a %s\"",
+      "examples": [
+        "a Poppy",
+        "an Allium"
+      ]
+    },
+    "3": {
+      "label": "why, from the \"to honour %s\" lines",
+      "examples": [
+        "to honour Steve",
+        "to send love to Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.verb.2": {
+    "1": {
+      "label": "the player who planted the flower",
+      "examples": [
+        "Alice",
+        "Bo"
+      ]
+    },
+    "2": {
+      "label": "the flower, from the line \"a %s\"",
+      "examples": [
+        "a Poppy",
+        "an Allium"
+      ]
+    },
+    "3": {
+      "label": "why, from the \"to honour %s\" lines",
+      "examples": [
+        "to honour Steve",
+        "to send love to Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.0": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.1": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.2": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.3": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.4": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.5": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.phrase.6": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.live_room.now": {
     "1": {
       "label": "which of the two live streams: 1 or 2",
@@ -18910,6 +19359,92 @@
       "examples": [
         "2.5",
         "12.5"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.ender_pearl": {
+    "1": {
+      "label": "the most health a mob can have left for the pearl to swap with it, with its heart",
+      "examples": [
+        "2 ♥",
+        "20 ♥"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.snowball": {
+    "1": {
+      "label": "how long the snowball freezes what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.slimeball": {
+    "1": {
+      "label": "how long the slimeball slows what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.magma_cream": {
+    "1": {
+      "label": "how long the magma cream sets fire to what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.fire_charge": {
+    "1": {
+      "label": "how strong the explosion is (a block of TNT is 4)",
+      "examples": [
+        "1",
+        "2.5"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.egg": {
+    "1": {
+      "label": "how long the egg turns what it hits into a chicken, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    },
+    "2": {
+      "label": "the chance, in percent, that it does",
+      "examples": [
+        "20",
+        "24"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.nether_brick": {
+    "1": {
+      "label": "how long the nether brick blinds what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.effect": {
+    "1": {
+      "label": "a potion effect and its level",
+      "examples": [
+        "Mining Fatigue II",
+        "Wither II"
+      ]
+    },
+    "2": {
+      "label": "how long it lasts, with its unit",
+      "examples": [
+        "2s",
+        "10s"
       ]
     }
   },
@@ -19204,6 +19739,15 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.refused.gate_total": {
+    "1": {
+      "label": "points that must be spent on perks in total",
+      "examples": [
+        "50",
+        "100"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.ap.one": {
     "1": {
       "label": "how many Advancement Points (one)",
@@ -19218,6 +19762,23 @@
       "examples": [
         "0",
         "5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.ap_more.one": {
+    "1": {
+      "label": "how many Advancement Points are left to spend (one)",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.ap_more.other": {
+    "1": {
+      "label": "how many Advancement Points are left to spend",
+      "examples": [
+        "5",
+        "12"
       ]
     }
   },
@@ -19289,9 +19850,9 @@
   },
   "gui.dungeontrain.perks.card.gate": {
     "1": {
-      "label": "a number of Advancement Points, already worded (\"1 Advancement Point\", \"5 Advancement Points\")",
+      "label": "a number of Advancement Points, already worded (\"1 more Advancement Point\", \"5 more Advancement Points\")",
       "examples": [
-        "40 Advancement Points"
+        "40 more Advancement Points"
       ]
     },
     "2": {
@@ -19384,6 +19945,22 @@
       "examples": [
         "1",
         "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.stack_size_range": {
+    "1": {
+      "label": "the smallest stack, a number of items",
+      "examples": [
+        "2",
+        "16"
+      ]
+    },
+    "2": {
+      "label": "the largest stack, a number of items",
+      "examples": [
+        "8",
+        "64"
       ]
     }
   },
@@ -19497,6 +20074,112 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.throws.tip.freeze": {
+    "1": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    },
+    "2": {
+      "label": "an effect and its level",
+      "examples": [
+        "Slowness II",
+        "Wither II"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.effect": {
+    "1": {
+      "label": "an effect and its level",
+      "examples": [
+        "Slowness II",
+        "Wither II"
+      ]
+    },
+    "2": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.blind": {
+    "1": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.blind_mobs": {
+    "1": {
+      "label": "a number of blocks",
+      "examples": [
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.chicken": {
+    "1": {
+      "label": "a percentage",
+      "examples": [
+        "24%"
+      ]
+    },
+    "2": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.burn": {
+    "1": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.blast": {
+    "1": {
+      "label": "the size of the explosion",
+      "examples": [
+        "1.5",
+        "4"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.swap": {
+    "1": {
+      "label": "a number of hearts",
+      "examples": [
+        "6"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.wither": {
+    "1": {
+      "label": "an effect and its level",
+      "examples": [
+        "Slowness II",
+        "Wither II"
+      ]
+    },
+    "2": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.stat.unit.seconds": {
     "1": {
       "label": "a number of seconds",
@@ -19543,6 +20226,18 @@
         "1.5"
       ]
     }
+  },
+  "gui.dungeontrain.perks.pane.max": {
+    "1": { "label": "how many levels past the normal maximum", "examples": ["1", "3"] }
+  },
+  "gui.dungeontrain.perks.pane.level": {
+    "1": { "label": "how many extra levels, only ever 1", "examples": ["1"] }
+  },
+  "gui.dungeontrain.perks.pane.levels": {
+    "1": { "label": "how many extra levels, 2 or more", "examples": ["2", "4"] }
+  },
+  "gui.dungeontrain.perks.pane.at_points": {
+    "1": { "label": "the perk points this opens at", "examples": ["10", "30"] }
   },
   "gui.dungeontrain.perks.stat.unit.blocks": {
     "1": {
@@ -19594,6 +20289,22 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.aura.count": {
+    "1": {
+      "label": "how many of the aura's effects are on",
+      "examples": [
+        "1",
+        "2"
+      ]
+    },
+    "2": {
+      "label": "how many can be on at once",
+      "examples": [
+        "2",
+        "10"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.aura.buff.level": {
     "1": {
       "label": "an effect level as a Roman numeral",
@@ -19634,6 +20345,15 @@
       "examples": [
         "1 advancement",
         "4 advancements"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.story.past": {
+    "1": {
+      "label": "how many advancements earned in lives before this one, already worded (\"71 advancements\")",
+      "examples": [
+        "1 advancement",
+        "71 advancements"
       ]
     }
   },
@@ -19911,6 +20631,15 @@
       ]
     }
   },
+  "tooltip.dungeontrain.provenance.echo_drop": {
+    "1": {
+      "label": "which drop it is: how many times that echo has dropped its gear, counting this one",
+      "examples": [
+        "1",
+        "12"
+      ]
+    }
+  },
   "tooltip.dungeontrain.provenance.old.1": {
     "1": {
       "label": "the first player the train saw holding this old item",
@@ -20051,15 +20780,6 @@
       "examples": [
         "3",
         "40"
-      ]
-    }
-  },
-  "gui.dungeontrain.dungeon_chest.emeralds": {
-    "1": {
-      "label": "how many emeralds are kept in the chest, with thousands separators",
-      "examples": [
-        "12",
-        "1,240"
       ]
     }
   },
@@ -20224,21 +20944,8 @@
   "gui.dungeontrain.warlock.convert.immune": {
     "1": { "label": "a mob's name", "examples": ["Wither", "Steve"] }
   },
-  "gui.dungeontrain.warlock.call.playermob": {
-    "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
-  },
-  "gui.dungeontrain.warlock.call.request": {
-    "1": { "label": "the calling player's name", "examples": ["Brennan", "Alex"] },
-    "2": { "label": "the clickable [Accept] button", "examples": ["[Accept]"] }
-  },
-  "gui.dungeontrain.warlock.call.sent": {
-    "1": { "label": "a player's name", "examples": ["Brennan", "Alex"] }
-  },
-  "gui.dungeontrain.warlock.call.arrived": {
-    "1": { "label": "a player's or PlayerMob's name", "examples": ["Brennan", "Alex"] }
-  },
-  "gui.dungeontrain.warlock.call.refused": {
-    "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
+  "gui.dungeontrain.warlock.minion.fallen": {
+    "1": { "label": "a summoned mob's name", "examples": ["Alex", "Grimjaw"] }
   },
   "gui.dungeontrain.broker.offers.many": {"1": {"label": "how many offers a listing has (2 or more)", "examples": ["2", "7"]}},
   "gui.dungeontrain.broker.offer.detail.for": {"1": {"label": "the item you listed, which the offer is for", "examples": ["Diamond Sword", "Red Shulker Box"]}},
@@ -20262,5 +20969,65 @@
   },
   "chat.dungeontrain.editor.stairs_platform_unknown": {
     "1": { "label": "the template's name", "examples": ["default", "wide_deck"] }
+  },
+  "gui.dungeontrain.archive.program.archive.how": {
+    "1": { "label": "how many books need sorting", "examples": ["5"] }
+  },
+  "gui.dungeontrain.archive.program.board.how": {
+    "1": { "label": "how many books need sorting", "examples": ["50"] }
+  },
+  "gui.dungeontrain.archive.boards.you": {
+    "1": { "label": "your rank on this leaderboard", "examples": ["4", "27"] },
+    "2": { "label": "your score, already formatted (a time, a count or a distance)", "examples": ["2:08:23", "18044m"] }
+  },
+  "gui.dungeontrain.archive.firsts.unclaimed.short": {
+    "1": { "label": "how many world firsts nobody has claimed yet", "examples": ["156", "12"] }
+  },
+  "gui.dungeontrain.archive.firsts.of": {
+    "1": { "label": "how many world firsts nobody has claimed yet", "examples": ["156", "12"] },
+    "2": { "label": "how many world firsts there are in total", "examples": ["298", "310"] }
+  },
+  "gui.dungeontrain.archive.firsts.items_found.short": {
+    "1": { "label": "how many number 1 items have been found", "examples": ["3", "9"] }
+  },
+  "gui.dungeontrain.archive.firsts.you_hold": {
+    "1": { "label": "how many of the listed firsts the player holds", "examples": ["2", "14"] }
+  },
+  "gui.dungeontrain.archive.firsts.item_list": {
+    "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
+  },
+  "gui.dungeontrain.archive.firsts.number_one": {
+    "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
+  },
+  "gui.dungeontrain.archive.reads.points": {
+    "1": { "label": "how many books the player can print", "examples": ["0", "3"] }
+  },
+  "gui.dungeontrain.archive.reads.request": {
+    "1": { "label": "how many more of the item the bot still wants", "examples": ["28", "3"] },
+    "2": { "label": "the item's name, already translated (Paper, Ink Sac, Leather, Book, Written Book, Book and Quill, Glow Ink Sac)", "examples": ["Paper", "Ink Sac"] }
+  },
+  "gui.dungeontrain.archive.reads.page": {
+    "1": { "label": "the page of the list shown", "examples": ["1", "2"] },
+    "2": { "label": "how many pages the list has", "examples": ["3", "12"] }
+  },
+  "gui.dungeontrain.archive.reads.by": {
+    "1": { "label": "the book's author, a name as written", "examples": ["Tess Ironside", "A Passenger"] }
+  },
+  "gui.dungeontrain.archive.reset.used": {
+    "1": { "label": "how many Advancement Points the player has spent on perks", "examples": ["20", "122"] }
+  },
+  "gui.dungeontrain.archive.reset.confirm.body": {
+    "1": { "label": "how many Advancement Points the player gets back", "examples": ["20", "122"] }
+  },
+  "gui.dungeontrain.crash_recovery.recovered.body_waits": {
+    "1": { "label": "the kind of run: Free Play, Ranked, or a difficulty, already translated", "examples": ["Free Play", "Ranked", "Hard"] }
+  },
+  "advancements.dungeontrain.lost_to.converted_mob": {
+    "1": { "label": "the player's converted mob: its name, or its kind already translated", "examples": ["Gribble", "Old Morrow"] },
+    "2": { "label": "what it killed: a name, or a kind of mob already translated", "examples": ["Creeper", "Zombie"] }
+  },
+  "advancements.dungeontrain.lost_to.summoned_mob": {
+    "1": { "label": "the player's summoned mob: its name, or its kind already translated", "examples": ["Gribble", "Old Morrow"] },
+    "2": { "label": "what it killed: a name, or a kind of mob already translated", "examples": ["Creeper", "Zombie"] }
   }
 }

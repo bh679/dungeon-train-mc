@@ -37,11 +37,13 @@ public final class LiveFeedClientConfig {
     public static final ModConfigSpec.BooleanValue LIVE_MOMENT_BOOKS;
     public static final ModConfigSpec.BooleanValue TWITCH_SHOUTOUT_HINT;
     public static final ModConfigSpec.BooleanValue MIC_HINT;
+    public static final ModConfigSpec.BooleanValue WORN_TV_ONCE;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> STREAM_MUTED_NOTICE_SEEN;
     public static final ModConfigSpec.IntValue CAPTURE_WIDTH;
     public static final ModConfigSpec.IntValue CAPTURE_FPS;
     public static final ModConfigSpec.IntValue BITRATE_KBPS;
     public static final ModConfigSpec.BooleanValue SAVE_BANDWIDTH;
+    public static final ModConfigSpec.BooleanValue CONSTANT_BITRATE;
     public static final ModConfigSpec.EnumValue<PreviewPlacement> STREAM_PREVIEW_PLACEMENT;
     public static final ModConfigSpec.BooleanValue ADAPTIVE_QUALITY;
     public static final ModConfigSpec.IntValue LEARNED_UPLOAD_KBPS;
@@ -70,6 +72,8 @@ public final class LiveFeedClientConfig {
     /** The pinned feed's sizes, as fractions of {@code headViewerWidth}: two smaller, normal, one bigger. */
     static final float[] HEAD_VIEWER_SIZES = {0.5f, 0.75f, 1f, 1.5f};
     static final int NORMAL_SIZE = 2;
+    /** The streamer's own box starts at the smallest: it covers their game. */
+    static final int STREAMING_SIZE = 0;
 
     /** The Options → Stream video sizes, as broadcast widths: 360p, 480p, 540p, 720p, 1080p (all even). */
     static final List<Integer> CAPTURE_SIZES = List.of(640, 854, 960, 1280, 1920);
@@ -144,6 +148,9 @@ public final class LiveFeedClientConfig {
         MIC_HINT = b
             .comment("When you go live with your microphone off (on a stream with sound), say in chat where to turn it on. Turned on mid-stream, the voice joins that stream.")
             .define("micHint", true);
+        WORN_TV_ONCE = b
+            .comment("Set once you have worn a TV on your head. Until then, a Live chat line sent while looking at a TV is followed by a tip to wear one. Managed automatically.")
+            .define("wornTvOnce", false);
         STREAM_MUTED_NOTICE_SEEN = b
             .comment("Music mods you asked not to be told about again: the title-screen notice that their music and lyrics stay off your Live Eye stream. It shows again when a new one is installed. Managed automatically; empty it to see the notice again.")
             .defineListAllowEmpty("streamMutedNoticeSeen", () -> java.util.List.<String>of(), () -> "", o -> o instanceof String);
@@ -159,6 +166,9 @@ public final class LiveFeedClientConfig {
         SAVE_BANDWIDTH = b
             .comment("Compress the stream harder on your own computer: a slower x264 preset at about half of bitrateKbps, for roughly the same picture with less upload. Costs CPU and so frame rate. Off by default; takes effect from your next stream.")
             .define("saveBandwidth", false);
+        CONSTANT_BITRATE = b
+            .comment("Send the stream at a constant bitrate, even while the picture is still, as Kick asks. Only for a stream that goes to Kick. Off = a still picture uses less upload, and encoding costs a little less CPU. On by default; takes effect from your next stream.")
+            .define("constantBitrate", true);
         STREAM_PREVIEW_PLACEMENT = b
             .comment("Where the Options Stream tab shows its 'What viewers see' preview: PINNED_BELOW (fixed under the rows, which scroll), UNDER_LIST or ABOVE_LIST (inside the list, scrolling with it), or OFF (no preview, and no frame copies for it).")
             .defineEnum("streamPreviewPlacement", PreviewPlacement.PINNED_BELOW);
@@ -194,7 +204,8 @@ public final class LiveFeedClientConfig {
             .defineInRange("headViewerSizeWatching", NORMAL_SIZE, 0, HEAD_VIEWER_SIZES.length - 1);
         HEAD_VIEWER_SIZE_STREAMING = b
             .comment("Pinned feed size while you stream (wearing the camcorder) — smaller by default, since it covers your own view. Same scale as headViewerSizeWatching.")
-            .defineInRange("headViewerSizeStreaming", NORMAL_SIZE - 1, 0, HEAD_VIEWER_SIZES.length - 1);
+            // A new key: the old "headViewerSizeStreaming" was saved as 1 for everyone, which the smaller default would never reach.
+            .defineInRange("headViewerSizeWhileStreaming", STREAMING_SIZE, 0, HEAD_VIEWER_SIZES.length - 1);
         b.pop();
         SPEC = b.build();
     }
@@ -268,6 +279,9 @@ public final class LiveFeedClientConfig {
     /** Whether the encoder trades CPU for upload (slower preset, lower bitrate). Off unless the player turns it on. */
     public static boolean saveBandwidth() { return loaded() && SAVE_BANDWIDTH.get(); }
 
+    /** Whether the encoder pads still pictures up to the bitrate. On unless the player turns it off. */
+    public static boolean constantBitrate() { return !loaded() || CONSTANT_BITRATE.get(); }
+
     /** Where the Options Stream tab shows its viewer preview. Pinned below by default. */
     public static PreviewPlacement streamPreviewPlacement() {
         return loaded() ? STREAM_PREVIEW_PLACEMENT.get() : PreviewPlacement.PINNED_BELOW;
@@ -295,6 +309,12 @@ public final class LiveFeedClientConfig {
         if (!loaded() || SAVE_BANDWIDTH.get() == value) return;
         SAVE_BANDWIDTH.set(value);
         SAVE_BANDWIDTH.save();
+    }
+
+    public static void setConstantBitrate(boolean value) {
+        if (!loaded() || CONSTANT_BITRATE.get() == value) return;
+        CONSTANT_BITRATE.set(value);
+        CONSTANT_BITRATE.save();
     }
 
     public static void setStreamAudio(boolean value) {
@@ -430,6 +450,16 @@ public final class LiveFeedClientConfig {
         MIC_HINT.save();
     }
 
+    /** Whether this player has ever worn a TV on their head: the "wear a TV" tip ({@code LiveTvLook}) is then never shown. */
+    public static boolean wornTv() { return loaded() && WORN_TV_ONCE.get(); }
+
+    /** A TV is on the head: remembered for good. */
+    public static void markWornTv() {
+        if (!loaded() || WORN_TV_ONCE.get()) return;
+        WORN_TV_ONCE.set(true);
+        WORN_TV_ONCE.save();
+    }
+
     /** The Discord live chat switch as set; {@code LiveChatBridge} still forces it off in Kid mode. */
     public static boolean liveChat() { return !loaded() || LIVE_CHAT.get(); }
 
@@ -501,16 +531,20 @@ public final class LiveFeedClientConfig {
     /** Hotkey: flip the pinned viewer and persist it. Returns the new value. */
     public static boolean toggleHeadViewer() {
         boolean next = !headViewerEnabled();
-        if (loaded()) {
-            HEAD_VIEWER_ENABLED.set(next);
-            HEAD_VIEWER_ENABLED.save();
-        }
+        setHeadViewerEnabled(next);
         return next;
+    }
+
+    /** Options row: show or hide the pinned viewer, the same switch as the hotkey; persisted. */
+    public static void setHeadViewerEnabled(boolean value) {
+        if (!loaded() || HEAD_VIEWER_ENABLED.get() == value) return;
+        HEAD_VIEWER_ENABLED.set(value);
+        HEAD_VIEWER_ENABLED.save();
     }
 
     /** The pinned feed's size index for the current mode. */
     public static int headViewerSize(boolean streaming) {
-        if (!loaded()) return streaming ? NORMAL_SIZE - 1 : NORMAL_SIZE;
+        if (!loaded()) return streaming ? STREAMING_SIZE : NORMAL_SIZE;
         return (streaming ? HEAD_VIEWER_SIZE_STREAMING : HEAD_VIEWER_SIZE_WATCHING).get();
     }
 

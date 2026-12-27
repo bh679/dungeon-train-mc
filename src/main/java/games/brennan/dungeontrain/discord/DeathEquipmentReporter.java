@@ -48,7 +48,7 @@ public final class DeathEquipmentReporter {
     public static void report(ServerPlayer player, ItemStack armorHead, ItemStack armorChest,
                               ItemStack armorLegs, ItemStack armorFeet) {
         try {
-            if (!DungeonTrainConfig.isWorldInfoToRelay()) {
+            if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) {
                 return;
             }
             ItemStack mainHand = player.getItemBySlot(EquipmentSlot.MAINHAND);

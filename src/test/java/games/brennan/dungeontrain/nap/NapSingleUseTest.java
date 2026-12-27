@@ -121,7 +121,7 @@ final class NapSingleUseTest {
         store.consume(player, SLOT, n);
 
         CompoundTag root = NbtIo.readCompressed(copy, NbtAccounter.unlimitedHeap());
-        CompoundTag tag = NapSeal.fromBytes(root.getByteArray(NapSeal.TAG_BODY));
+        CompoundTag tag = NapSeal.fromBytes(root.getByteArray(NapSeal.TAG_BODY), NapSeal.MAX_OWN_BYTES);
         tag.putUUID("napId", UUID.randomUUID());
         root.putByteArray(NapSeal.TAG_BODY, NapSeal.toBytes(tag));
         NbtIo.writeCompressed(root, store.fileFor(player, SLOT));

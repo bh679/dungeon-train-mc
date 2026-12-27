@@ -1,13 +1,16 @@
 package games.brennan.dungeontrain.tribute;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModBlocks;
+import games.brennan.dungeontrain.tribute.stash.TributeStashMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -50,7 +53,11 @@ public final class TributeHopperCapabilities {
     @Nullable
     private static IItemHandler enderChestAt(@Nullable Level level, BlockPos pos) {
         ServerPlayer visitor = visitorAt(level, pos);
-        return visitor == null ? null : new EnderChestHopperOutput(visitor.getEnderChestInventory());
+        if (visitor == null) return null;
+        // No hopper ever carries a Cosmic Apple out of an Ender Chest: any there goes first.
+        games.brennan.dungeontrain.item.CosmicAppleEnderChestSweep.clean(visitor);
+        return new EnderChestHopperOutput(visitor.getEnderChestInventory(),
+            take -> ChestWrites.write(visitor, "hopper", take));
     }
 
     @Nullable
@@ -60,6 +67,13 @@ public final class TributeHopperCapabilities {
         return new TributeChestHopperInput(visitor, TributeRoomKeys.keyFor((ServerLevel) level, visitor));
     }
 
+    /** Whether {@code pos} is an Ender Chest that hoppers can pull a death visitor's items from. */
+    static boolean isVisitedEnderChest(Level level, BlockPos pos) {
+        return !TributeRoomVisitSessions.isEmpty()
+            && level.getBlockState(pos).is(Blocks.ENDER_CHEST)
+            && visitorAt(level, pos) != null;
+    }
+
     /** The player whose death visit's room holds {@code pos}, when they are here in the same level. */
     @Nullable
     private static ServerPlayer visitorAt(@Nullable Level level, BlockPos pos) {
@@ -67,7 +81,9 @@ public final class TributeHopperCapabilities {
         UUID owner = ownerOf(roomsByVisitor(), pos);
         if (owner == null) return null;
         ServerPlayer player = server.getServer().getPlayerList().getPlayer(owner);
-        return player != null && player.serverLevel() == server ? player : null;
+        if (player == null || player.serverLevel() != server) return null;
+        // Looking at both chests on their way out: a hopper would empty one under their mouse.
+        return player.containerMenu instanceof TributeStashMenu ? null : player;
     }
 
     private static Map<UUID, BoundingBox> roomsByVisitor() {

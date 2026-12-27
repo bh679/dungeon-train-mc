@@ -101,31 +101,37 @@ public final class AuthorBookPool {
      * fails whichever way the race lands: a writer's own fetch landing first serves their unapproved
      * books into another player's room, and a stranger's fetch landing first makes
      * {@link #isFetched} answer yes so the writer never sees their own.</p>
+     *
+     * <p><b>Kid safe is part of it for the same reason.</b> The relay answers {@code kidsafe=1} with
+     * the Kid safe subset of a shelf, so the full shelf and the narrowed one are two catalogues. Under
+     * one key, whichever was fetched first stood for both: a shelf fetched for adults was handed to a
+     * later Kid safe reader as it was, and no narrowed request was ever sent.</p>
      */
-    private static String keyFor(String token, boolean mine) {
-        return mine ? token + "|mine" : token;
+    private static String keyFor(String token, boolean mine, boolean kidSafe) {
+        String key = mine ? token + "|mine" : token;
+        return kidSafe ? key + "|kid" : key;
     }
 
     /** This author's books, or an empty list when none have been fetched (or the author has none). */
-    public static List<SharedBookPool.PoolBook> booksFor(String token, boolean mine) {
+    public static List<SharedBookPool.PoolBook> booksFor(String token, boolean mine, boolean kidSafe) {
         if (token == null || token.isBlank()) return List.of();
         synchronized (CATALOGUES) {
-            List<SharedBookPool.PoolBook> hit = CATALOGUES.get(keyFor(token, mine));
+            List<SharedBookPool.PoolBook> hit = CATALOGUES.get(keyFor(token, mine, kidSafe));
             return hit == null ? List.of() : hit;
         }
     }
 
     /** True once a fetch for {@code token} has completed, whatever it found — including nothing. */
-    public static boolean isFetched(String token, boolean mine) {
+    public static boolean isFetched(String token, boolean mine, boolean kidSafe) {
         if (token == null || token.isBlank()) return false;
         synchronized (CATALOGUES) {
-            return CATALOGUES.containsKey(keyFor(token, mine));
+            return CATALOGUES.containsKey(keyFor(token, mine, kidSafe));
         }
     }
 
     /** True while a fetch for {@code token} is on its way. */
-    public static boolean isFetching(String token, boolean mine) {
-        return token != null && IN_FLIGHT.contains(keyFor(token, mine));
+    public static boolean isFetching(String token, boolean mine, boolean kidSafe) {
+        return token != null && IN_FLIGHT.contains(keyFor(token, mine, kidSafe));
     }
 
     /**
@@ -139,7 +145,8 @@ public final class AuthorBookPool {
      * @param hostLang the host's raw client locale, for language-matched delivery. The relay falls
      *                 back to this author's OWN language rather than to English when they wrote in
      *                 neither — a locked room is that person's library whatever they wrote in.
-     * @param kidSafe  narrow to kid-safe books, on the same reasoning as {@link SharedBookPool}
+     * @param kidSafe  narrow to kid-safe books, on the same reasoning as {@link SharedBookPool};
+     *                 also part of what the result is remembered under, see {@link #keyFor}
      * @param owner    the reader whose OWN shelf this is, or {@code null} for anybody else's. When set
      *                 the request goes out as {@code mine=1&uuid=…} instead of {@code author=…}: the
      *                 relay then serves that player their own books INCLUDING the ones it withholds
@@ -150,8 +157,8 @@ public final class AuthorBookPool {
     public static void refreshAsync(String token, String hostLang, boolean kidSafe, UUID owner) {
         if (token == null || token.isBlank()) return;
         boolean mine = owner != null;
-        String key = keyFor(token, mine);
-        if (isFetched(token, mine) || !IN_FLIGHT.add(key)) return;
+        String key = keyFor(token, mine, kidSafe);
+        if (isFetched(token, mine, kidSafe) || !IN_FLIGHT.add(key)) return;
         try {
             // Two different questions, and deliberately two different queries. `author=<token>` asks
             // for a person's PUBLIC shelf and is what every ordinary room sends. `mine=1&uuid=` asks
@@ -183,7 +190,7 @@ public final class AuthorBookPool {
                                 return;
                             }
                             List<SharedBookPool.PoolBook> books = parse(resp.body());
-                            put(token, mine, books);
+                            put(token, mine, kidSafe, books);
                             LOGGER.info("[DungeonTrain] author catalogue fetched: {} book(s)", books.size());
                         } catch (Throwable t) {
                             // A malformed reply is NOT cached: an author whose catalogue never parsed
@@ -222,9 +229,9 @@ public final class AuthorBookPool {
     }
 
     /** Publish a catalogue (immutable, wholesale) under {@code token}. */
-    static void put(String token, boolean mine, List<SharedBookPool.PoolBook> books) {
+    static void put(String token, boolean mine, boolean kidSafe, List<SharedBookPool.PoolBook> books) {
         synchronized (CATALOGUES) {
-            CATALOGUES.put(keyFor(token, mine), List.copyOf(books));
+            CATALOGUES.put(keyFor(token, mine, kidSafe), List.copyOf(books));
         }
     }
 

@@ -1,0 +1,48 @@
+{
+  "values": [
+    "#minecraft:zombies",
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:drowned",
+    "minecraft:zombie_villager",
+    "minecraft:zombified_piglin",
+    "minecraft:zoglin",
+    "minecraft:zombie_horse",
+    {
+      "id": "minecraft:camel_husk",
+      "required": false
+    },
+    {
+      "id": "minecraft:zombie_nautilus",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:cherry_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:dark_oak_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:icy_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:miner_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:savanna_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:swamp_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:crimson_walker",
+      "required": false
+    }
+  ]
+}

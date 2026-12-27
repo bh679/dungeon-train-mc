@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -49,13 +50,46 @@ final class NapSlotTest {
     @Test
     @DisplayName("a Test mode nap wakes only in a test slot, and only a Test mode nap wakes there")
     void testModeNapsKeptApart() {
-        String test = games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE;
-        String testSlot = NapSlot.keyFor(false, Difficulty.HARD, true);
+        String test = games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE;
+        String testSlot = NapSlot.keyFor(false, Difficulty.HARD, test);
         assertTrue(NapSlot.matches(testSlot, nap(false, test)));
         assertFalse(NapSlot.matches(NapSlot.key(false, Difficulty.HARD), nap(false, test)), "test nap into a live slot");
         assertFalse(NapSlot.matches(NapSlot.key(false, Difficulty.NORMAL), nap(false, test)));
         assertFalse(NapSlot.matches(testSlot, nap(false, "hard")), "live nap into a test slot");
         assertFalse(NapSlot.matches(testSlot, nap(true, test)), "a Free Play test nap keeps to its own kind");
         assertTrue(NapSlot.matches(testSlot, nap(false, test), false), "kind unchecked still matches");
+    }
+
+    @Test
+    @DisplayName("an empty Survival slot gives way to the Free Play one only when an installed mod made the session Free Play")
+    void whenEmpty() {
+        assertEquals("freeplay-hard", NapSlot.whenEmpty("survival-hard", true));
+        assertEquals("survival-hard", NapSlot.whenEmpty("survival-hard", false));
+        assertEquals("freeplay-hard", NapSlot.whenEmpty("freeplay-hard", true));
+    }
+
+    @Test
+    @DisplayName("The next run wakes its own slot first, and the Free Play one only when a mod makes it so")
+    void toWake() {
+        assertEquals("survival-hard", NapSlot.toWake("survival-hard", "survival-hard"::equals, () -> true));
+        assertEquals("freeplay-hard", NapSlot.toWake("survival-hard", s -> false, () -> true));
+        assertEquals("survival-hard", NapSlot.toWake("survival-hard", s -> false, () -> false));
+        assertEquals("freeplay-hard", NapSlot.toWake("freeplay-hard", s -> false, () -> false));
+    }
+
+    @Test
+    @DisplayName("Mods are only looked at when the slot is empty")
+    void modsAskedLast() {
+        NapSlot.toWake("survival-hard", s -> true, () -> {
+            throw new AssertionError("asked about mods with a nap already found");
+        });
+    }
+
+    @Test
+    @DisplayName("A slot reads back as its kind and its difficulty")
+    void slotParts() {
+        assertTrue(NapSlot.isFreePlay(NapSlot.key(true, Difficulty.HARD)));
+        assertFalse(NapSlot.isFreePlay(NapSlot.key(false, Difficulty.HARD)));
+        assertEquals("hard", NapSlot.profileOf(NapSlot.key(true, Difficulty.HARD)));
     }
 }

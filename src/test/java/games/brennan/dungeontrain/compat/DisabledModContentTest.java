@@ -39,16 +39,22 @@ final class DisabledModContentTest {
     }
 
     @Test
-    @DisplayName("every BetterNether / BetterEnd ore placed feature is vetoed")
+    @DisplayName("BetterEnd's metal ores are vetoed; its amber and dragon bone and BetterNether's ores generate")
     void oreFeaturesVetoed() {
-        List<String> ores = List.of(
-            "betternether:cincinnasite_ore", "betternether:nether_lapis_ore", "betternether:nether_redstone_ore",
-            "betternether:nether_ruby_ore", "betternether:nether_ruby_rare_ore",
-            "betternether:nether_ruby_large_ore", "betternether:nether_ruby_soul_ore",
-            "betterend:amber_ore", "betterend:dragon_bone_ore", "betterend:ender_ore", "betterend:thallasium_ore");
+        List<String> ores = List.of("betterend:ender_ore", "betterend:thallasium_ore");
         for (String ore : ores) {
             assertTrue(DisabledModContent.isDisabledOreFeature(id(ore)), ore);
         }
+        List<String> kept = List.of(
+            "betternether:cincinnasite_ore", "betternether:nether_lapis_ore", "betternether:nether_redstone_ore",
+            "betternether:nether_ruby_ore", "betternether:nether_ruby_rare_ore",
+            "betternether:nether_ruby_large_ore", "betternether:nether_ruby_soul_ore",
+            "betterend:amber_ore", "betterend:dragon_bone_ore");
+        for (String ore : kept) {
+            assertFalse(DisabledModContent.isDisabledOreFeature(id(ore)), ore);
+        }
+        assertFalse(DisabledModContent.isDisabledOreBlock(id("betterend:amber_ore")));
+        assertTrue(DisabledModContent.isDisabledOreBlock(id("betterend:thallasium_ore")));
     }
 
     @Test
@@ -79,6 +85,8 @@ final class DisabledModContentTest {
     @DisplayName("gear-class items in a covered namespace are disabled; vanilla gear is not")
     void gearByClass() {
         assertTrue(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_excavator"), true));
+        assertTrue(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_sword"), true));
+        assertTrue(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_helmet"), true));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:elytra_armored"), true));
         assertTrue(DisabledModContent.isDisabledItem(id("biomesoplenty:some_future_sword"), true));
         assertFalse(DisabledModContent.isDisabledItem(id("minecraft:diamond_sword"), true));
@@ -86,22 +94,25 @@ final class DisabledModContentTest {
     }
 
     @Test
-    @DisplayName("ore blocks, gear metals and BetterEnd tool parts are disabled by id; gems and blocks are kept")
+    @DisplayName("ore blocks, gear metals and BetterEnd tool parts are disabled by id; gems, blocks and BetterNether's ores and ingot are kept")
     void idRules() {
-        assertTrue(DisabledModContent.isDisabledItem(id("betternether:nether_ruby_ore"), false));
+        assertFalse(DisabledModContent.isDisabledItem(id("betternether:nether_ruby_ore"), false));
+        assertFalse(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_ore"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:thallasium_ore"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:terminite_axe_head"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:aeternium_hammer_head"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:thallasium_sword_blade"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:terminite_sword_handle"), false));
 
-        assertTrue(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_ingot"), false));
+        assertFalse(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_ingot"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:thallasium_ingot"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:terminite_ingot"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:aeternium_ingot"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:thallasium_nugget"), false));
         assertTrue(DisabledModContent.isDisabledItem(id("betterend:terminite_nugget"), false));
-        assertTrue(DisabledModContent.isDisabledItem(id("betterend:raw_amber"), false));
+        assertFalse(DisabledModContent.isDisabledItem(id("betterend:raw_amber"), false));
+        assertFalse(DisabledModContent.isDisabledItem(id("betterend:amber_ore"), false));
+        assertTrue(DisabledModContent.isDisabledItem(id("betterend:raw_terminite"), false));
 
         assertFalse(DisabledModContent.isDisabledItem(id("betternether:nether_ruby"), false));
         assertFalse(DisabledModContent.isDisabledItem(id("betternether:cincinnasite_block"), false));
@@ -200,10 +211,28 @@ final class DisabledModContentTest {
     }
 
     @Test
-    @DisplayName("those tabs and their search entries ship hidden")
-    void creativeSettingsDefaultOff() {
+    @DisplayName("the other mods' tabs and their search entries ship hidden; BetterNether's ship shown")
+    void creativeSettingsDefaults() {
         assertFalse(games.brennan.dungeontrain.config.ClientDisplayConfig.DEFAULT_CREATIVE_MOD_BLOCK_TABS);
         assertFalse(games.brennan.dungeontrain.config.ClientDisplayConfig.DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH);
+        assertTrue(games.brennan.dungeontrain.config.ClientDisplayConfig.DEFAULT_BETTER_NETHER_TABS);
+    }
+
+    @Test
+    @DisplayName("BetterNether's tabs leave the mod-tab settings' hands while their own setting is on")
+    void betterNetherTabsOwnSetting() {
+        for (String tab : List.of("betternether:blocks_tab", "betternether:items_tab", "betternether:nature_tab")) {
+            assertTrue(DisabledModContent.isBetterNetherTab(id(tab)), tab);
+            assertFalse(DisabledModContent.isHiddenModCreativeTab(id(tab), true), tab);
+            assertTrue(DisabledModContent.isHiddenModCreativeTab(id(tab), false), tab);
+        }
+        for (String tab : List.of("betterend:blocks_tab", "biomesoplenty:main", "exposure:exposure")) {
+            assertFalse(DisabledModContent.isBetterNetherTab(id(tab)), tab);
+            assertTrue(DisabledModContent.isHiddenModCreativeTab(id(tab), true), tab);
+        }
+        assertFalse(DisabledModContent.isHiddenModCreativeTab(id("minecraft:building_blocks"), false));
+        assertFalse(DisabledModContent.isBetterNetherTab(null));
+        assertFalse(DisabledModContent.isHiddenModCreativeTab(null, true));
     }
 
     /** Every non-vanilla enchantment in the jars DT builds against (BetterNether + BetterEnd). */
@@ -244,12 +273,12 @@ final class DisabledModContentTest {
     }
 
     private static final List<String> DISABLED_BLOCKS = List.of(
-        "betternether:pig_statue_respawner", "betternether:cincinnasite_anvil", "betterend:respawn_obelisk", "betterend:infusion_pedestal",
+        "betterend:respawn_obelisk", "betterend:infusion_pedestal",
         "betterend:aeternium_anvil", "betterend:terminite_anvil", "betterend:thallasium_anvil",
         "betterend:end_stone_smelter");
 
     @Test
-    @DisplayName("respawn statues, the infusion pedestal, the mods' anvils and BetterEnd's smelter are off as blocks and items")
+    @DisplayName("BetterEnd's respawn obelisk, infusion pedestal, anvils and smelter are off as blocks and items")
     void disabledBlocks() {
         for (String b : DISABLED_BLOCKS) {
             assertTrue(DisabledModContent.isDisabledBlock(id(b)), b);
@@ -257,6 +286,7 @@ final class DisabledModContentTest {
         }
         for (String kept : List.of("betterend:purpur_pedestal", "betterend:flavolite_pedestal",
                 "betternether:cincinnasite_forge", "minecraft:anvil",
+                "betternether:pig_statue_respawner", "betternether:cincinnasite_anvil",
                 "minecraft:respawn_anchor")) {
             assertFalse(DisabledModContent.isDisabledBlock(id(kept)), kept);
             assertFalse(DisabledModContent.isDisabledItem(id(kept), false), kept);
@@ -312,5 +342,20 @@ final class DisabledModContentTest {
         assertTrue(DisabledModContent.isMobOnlyItem(id("piglinproliferation:buckler")));
         assertFalse(DisabledModContent.isMobOnlyItem(id("exposure:camera")));
         assertFalse(DisabledModContent.isDisabledItem(id("piglinproliferation:travelers_compass"), false));
+    }
+
+    @Test
+    void onlyTheStaffIsUnusableInLiveRuns() {
+        assertTrue(DisabledModContent.isUnusableInLiveRuns(id("deeperdarker:sonorous_staff")));
+        assertFalse(DisabledModContent.isUnusableInLiveRuns(id("minecraft:bow")));
+        assertFalse(DisabledModContent.isUnusableInLiveRuns(id("exposure_polaroid:instant_camera")));
+        assertFalse(DisabledModContent.isUnusableInLiveRuns(null));
+    }
+
+    @Test
+    void theStaffIsBlockedInLiveRunsAndAllowedInFreePlay() {
+        assertTrue(DisabledItemUseGate.blocks(id("deeperdarker:sonorous_staff"), false));
+        assertFalse(DisabledItemUseGate.blocks(id("deeperdarker:sonorous_staff"), true));
+        assertFalse(DisabledItemUseGate.blocks(id("minecraft:bow"), false));
     }
 }

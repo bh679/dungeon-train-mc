@@ -2,8 +2,10 @@ package games.brennan.dungeontrain.compat;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.chest.ChestWrites;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.player.DifficultyPartition;
+import games.brennan.dungeontrain.player.EnderChestCommit;
 import games.brennan.dungeontrain.player.EnderChestLabel;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.nbt.CompoundTag;
@@ -103,7 +105,19 @@ public final class EnderChestLockBridge {
      * restore (player-backups on the relay).
      */
     public static String effectiveSlotKey(ServerPlayer player) {
-        String mode = player.gameMode.getGameModeForPlayer().getSerializedName();
+        return slotKey(player, player.gameMode.getGameModeForPlayer());
+    }
+
+    /**
+     * Is {@code player} locked onto the Free Play Ender Chest? True for every cause of Free Play.
+     */
+    public static boolean usesFreePlayChest(ServerPlayer player) {
+        return RunIntegrity.isCheated(player);
+    }
+
+    /** {@link #effectiveSlotKey} as it would be in game mode {@code gameMode}. */
+    public static String slotKey(ServerPlayer player, GameType gameMode) {
+        String mode = gameMode.getSerializedName();
         if (!active) return mode;
         String override = overrideSlotKey(player, mode);
         return override != null ? override : mode;
@@ -111,13 +125,14 @@ public final class EnderChestLockBridge {
 
     /** DT's slot-key override, or null to keep {@code defaultKey}. See {@link #install()}. */
     private static String overrideSlotKey(ServerPlayer player, String defaultKey) {
-        if (RunIntegrity.isCheated(player)) {
+        if (usesFreePlayChest(player)) {
             return FREE_PLAY_SLOT;
         }
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
-            // Test mode is its own profile, like a difficulty — whatever the isolation config, so
-            // a test world can never read or write a live chest (ECP takes any slot string).
-            return defaultKey + DifficultyPartition.suffixFor(games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE);
+        String held = games.brennan.dungeontrain.cheat.OffRecordWorld.profile();
+        if (held != null) {
+            // Test mode and Server Test are each their own profile, like a difficulty — whatever the
+            // isolation config, so such a world can never read or write a live chest (ECP takes any slot string).
+            return defaultKey + DifficultyPartition.suffixFor(held);
         }
         if (!DungeonTrainConfig.getDifficultyIsolatedStash()) {
             return null; // defer to the plain game-mode key
@@ -139,7 +154,11 @@ public final class EnderChestLockBridge {
                 player.getName().getString());
             return;
         }
-        EnderChestStore.refreshSlot(player);
+        ChestWrites.swap(player, () -> {
+            EnderChestCommit.swap(player, () -> EnderChestStore.refreshSlot(player));
+        });
+        // The chest now live may be one an apple was left in: it never keeps one.
+        games.brennan.dungeontrain.item.CosmicAppleEnderChestSweep.clean(player);
     }
 
     /**
@@ -158,6 +177,13 @@ public final class EnderChestLockBridge {
     static void settle(ServerPlayer player) {
         SETTLED.add(player.getUUID());
         engage(player);
+        // Only now: before the swap the live chest could still be another slot's own.
+        if (active) {
+            EnderChestCommit.joined(player);
+            ChestWrites.joined(player);
+            games.brennan.dungeontrain.item.CosmicAppleEnderChestSweep.clean(player);
+            games.brennan.dungeontrain.player.LoseAllOnDeath.noteOlderItems(player);
+        }
     }
 
     /** {@code uuid} is logging out: ECP is about to save and evict them, so no more swaps. */
@@ -217,8 +243,11 @@ public final class EnderChestLockBridge {
         if (!active) {
             return Optional.empty();
         }
-        boolean cheated = RunIntegrity.isCheated(player);
-        if (!cheated && games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+        boolean cheated = usesFreePlayChest(player);
+        if (!cheated && games.brennan.dungeontrain.cheat.ServerTest.isWorld()) {
+            return EnderChestLabel.serverTestTitle(baseTitle);
+        }
+        if (!cheated && games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             return EnderChestLabel.testModeTitle(baseTitle);
         }
         return EnderChestLabel.titleFor(

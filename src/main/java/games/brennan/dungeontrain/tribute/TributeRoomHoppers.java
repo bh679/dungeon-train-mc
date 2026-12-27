@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 
 import java.util.function.Predicate;
 
@@ -14,10 +15,26 @@ import java.util.function.Predicate;
  * live train ({@link TributeRoomRegistry}) is look-only, so a hopper there does nothing, and neither does a
  * hopper just outside one that would pull from or push into it. Asked by {@code mixin.HopperTributeRoomMixin}
  * before every hopper move; the items stay where they are.
+ *
+ * <p>On that death visit the hopper under the Ender Chest runs at twice a hopper's normal speed
+ * ({@link #fast}).</p>
  */
 public final class TributeRoomHoppers {
 
+    /** Ticks the hopper under a visited Ender Chest waits after a move: half of vanilla's 8. */
+    public static final int FAST_COOLDOWN_TICKS = HopperBlockEntity.MOVE_ITEM_SPEED / 2;
+
     private TributeRoomHoppers() {}
+
+    /** Whether the hopper at {@code pos} pulls from a death visitor's Ender Chest. */
+    public static boolean fast(Level level, BlockPos pos) {
+        return fast(p -> TributeHopperCapabilities.isVisitedEnderChest(level, p), pos);
+    }
+
+    /** Pure: what the hopper pulls from (above) is a visited Ender Chest. */
+    static boolean fast(Predicate<BlockPos> visitedEnderChest, BlockPos pos) {
+        return visitedEnderChest.test(pos.above());
+    }
 
     /** Whether the hopper at {@code pos}, facing {@code facing}, is stopped. One map check when no room stands. */
     public static boolean frozen(Level level, BlockPos pos, Direction facing) {

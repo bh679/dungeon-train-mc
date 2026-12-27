@@ -194,4 +194,78 @@ class PoolSelectionTest {
         assertEquals("", rows.get(1).author());
         assertEquals(SharedPhotos.VIEWS_MAX, rows.get(1).viewsLeft());
     }
+
+    @Test
+    @DisplayName("frames hang a never-hung photo before one already hung")
+    void leastRecentlyHungPrefersNeverHung() {
+        java.util.Map<Integer, Long> hung = java.util.Map.of(1, 5L, 3, 7L);
+        assertEquals(1, PoolSelection.leastRecentlyHung(List.of(1, 2, 3), hung, 0L));
+        assertEquals(1, PoolSelection.leastRecentlyHung(List.of(1, 2, 3), hung, 99L));
+    }
+
+    @Test
+    @DisplayName("with every photo hung, frames take the one hung longest ago")
+    void leastRecentlyHungTakesOldest() {
+        java.util.Map<Integer, Long> hung = java.util.Map.of(1, 9L, 2, 4L, 3, 6L);
+        assertEquals(1, PoolSelection.leastRecentlyHung(List.of(1, 2, 3), hung, 12345L));
+    }
+
+    @Test
+    @DisplayName("ties are broken by the seed, and an empty pool has no pick")
+    void leastRecentlyHungTiesAndEmpty() {
+        assertEquals(0, PoolSelection.leastRecentlyHung(List.of(4, 5, 6), java.util.Map.of(), 0L));
+        assertEquals(2, PoolSelection.leastRecentlyHung(List.of(4, 5, 6), java.util.Map.of(), 5L));
+        assertEquals(1, PoolSelection.leastRecentlyHung(List.of(4, 5, 6), java.util.Map.of(), -2L));
+        assertEquals(-1, PoolSelection.leastRecentlyHung(List.of(), java.util.Map.of(), 0L));
+    }
+
+    @Test
+    @DisplayName("hanging round a pool shows every photo once before any repeats")
+    void leastRecentlyHungCyclesThePool() {
+        List<Integer> ids = List.of(10, 11, 12, 13);
+        java.util.Map<Integer, Long> hung = new java.util.HashMap<>();
+        java.util.Set<Integer> shown = new java.util.HashSet<>();
+        for (long t = 1; t <= ids.size(); t++) {
+            int id = ids.get(PoolSelection.leastRecentlyHung(ids, hung, t * 7919L));
+            assertTrue(shown.add(id), "repeated " + id + " before the pool went round");
+            hung.put(id, t);
+        }
+    }
+
+    private static List<Integer> photoIds(List<PoolPhoto> photos) { return photos.stream().map(PoolPhoto::id).toList(); }
+
+    @Test
+    @DisplayName("frames hang pool photos first, and unopened chest photos only once the pool is empty")
+    void hangablePrefersPool() {
+        List<PoolPhoto> pool = heldPool(2);
+        List<PoolPhoto> chest = List.of(held(row(7), 0L, "a"));
+        assertSame(pool, PoolSelection.hangable(pool, chest));
+        assertSame(chest, PoolSelection.hangable(List.of(), chest));
+        assertTrue(PoolSelection.hangable(List.of(), List.of()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("chest photos are remembered newest last, the oldest dropped over the cap, none twice")
+    void remembersChestPhotosUpToCap() {
+        List<PoolPhoto> kept = List.of();
+        for (int id = 1; id <= 5; id++) kept = PoolSelection.remember(kept, held(row(id), 0L, "a"), 3);
+        assertEquals(List.of(3, 4, 5), photoIds(kept));
+        assertEquals(List.of(4, 5, 3), photoIds(PoolSelection.remember(kept, held(row(3), 1L, "a"), 3)));
+    }
+
+    @Test
+    @DisplayName("a photographer's own tributed photo is never remembered for frames")
+    void neverRemembersOwed() {
+        List<PoolPhoto> kept = heldPool(1);
+        assertSame(kept, PoolSelection.remember(kept, held(row(9, "Someone", 1), 0L, "a"), 3));
+    }
+
+    @Test
+    @DisplayName("unopened chest photos go when opened, when stale, and when a newcomer was never checked")
+    void unopenedChestPhotosArePruned() {
+        List<PoolPhoto> kept = List.of(held(row(1), 0L, "a", "b"), held(row(2), HOUR, "a", "b"), held(row(3), HOUR, "a"));
+        assertEquals(List.of(1, 3), photoIds(PoolSelection.without(kept, Set.of(2))));
+        assertEquals(List.of(2, 3), photoIds(PoolSelection.prune(kept, HOUR + 1, HOUR, Set.of("a"), List.of())));
+        assertEquals(List.of(2), photoIds(PoolSelection.prune(kept, HOUR + 1, HOUR, Set.of("a", "b"), List.of())));
+    }
 }

@@ -109,13 +109,13 @@ public final class CarriedPhotos {
 
     /**
      * {@code frame} noting where its picture is kept, or itself when it already does (the kept file is
-     * refreshed), when its picture came from an album or the Ender Chest (those stores keep it), or when
+     * refreshed), when its picture came from an album or the Ender Chest (the stash store keeps it), or when
      * this world does not hold the picture.
      */
     private static Frame keepFrame(MinecraftServer server, Frame frame) {
         Optional<String> album = AlbumPageImages.knownHash(frame);
         if (album.isPresent()) {
-            StashPhotos.lend(server, album.get());
+            StashPhotos.keepAndLend(server, album.get());
             return frame;
         }
         String id = AlbumPageImages.exposureId(frame);
@@ -136,7 +136,7 @@ public final class CarriedPhotos {
         return KeptPicture.mark(frame, hash, data.getPaletteId(), ColorPalettes.DEFAULT.location());
     }
 
-    private static void mapInventory(Inventory inventory, UnaryOperator<Frame> settle) {
+    static void mapInventory(Inventory inventory, UnaryOperator<Frame> settle) {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack.isEmpty()) continue;
@@ -210,10 +210,10 @@ public final class CarriedPhotos {
      * {@link ExposureIdGuard} could steer it, or one carried in from elsewhere), a copy re-pointed at
      * the kept picture's own id ({@link AlbumImageHash#exposureId}).
      */
-    private static Frame lendFrame(MinecraftServer server, Frame frame) {
+    static Frame lendFrame(MinecraftServer server, Frame frame) {
         Optional<String> album = AlbumPageImages.knownHash(frame);
         if (album.isPresent()) {
-            StashPhotos.lend(server, album.get());
+            StashPhotos.keepAndLend(server, album.get());
             return frame;
         }
         Optional<String> noted = KeptPicture.hash(frame);

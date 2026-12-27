@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.compat;
 import games.brennan.dungeontrain.advancement.PlayerMobSocialTracker;
 import games.brennan.dungeontrain.echo.RemoteEchoEncounters;
 import games.brennan.dungeontrain.event.DeathNoteEvents;
-import games.brennan.dungeontrain.perks.effects.lover.GoodGifterPlayerMobs;
+import games.brennan.dungeonperks.perks.effects.lover.GoodGifterPlayerMobs;
 import games.brennan.playermob.compat.PlayerMobSocialHooks;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.server.level.ServerPlayer;

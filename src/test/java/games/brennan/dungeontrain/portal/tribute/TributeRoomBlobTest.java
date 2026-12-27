@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.portal.tribute;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,80 @@ class TributeRoomBlobTest {
         snap.putInt("w", w);
         snap.put("cells", new ListTag());
         return snap;
+    }
+
+    private static CompoundTag item(String id) {
+        CompoundTag item = new CompoundTag();
+        item.putString("id", id);
+        item.putInt("count", 1);
+        return item;
+    }
+
+    /** A room with a chest holding an apple and bread, a shulker in it holding another apple, and a framed apple. */
+    private static CompoundTag roomWithApples() {
+        CompoundTag snap = snapshot(11, 7, 13);
+        CompoundTag shulker = item("minecraft:shulker_box");
+        CompoundTag parts = new CompoundTag();
+        ListTag inside = new ListTag();
+        CompoundTag wrapped = new CompoundTag();
+        wrapped.putInt("slot", 0);
+        wrapped.put("item", item("dungeontrain:violet_core"));
+        inside.add(wrapped);
+        parts.put("minecraft:container", inside);
+        shulker.put("components", parts);
+        ListTag items = new ListTag();
+        CompoundTag apple = item("dungeontrain:cosmic_apple");
+        apple.putByte("Slot", (byte) 0);
+        items.add(apple);
+        CompoundTag bread = item("minecraft:bread");
+        bread.putByte("Slot", (byte) 1);
+        items.add(bread);
+        shulker.putByte("Slot", (byte) 2);
+        items.add(shulker);
+        CompoundTag chest = new CompoundTag();
+        chest.putString("id", "minecraft:chest");
+        chest.put("Items", items);
+        CompoundTag cell = new CompoundTag();
+        cell.put("b", chest);
+        ListTag cells = new ListTag();
+        cells.add(cell);
+        snap.put("cells", cells);
+        CompoundTag frame = new CompoundTag();
+        frame.putString("id", "minecraft:item_frame");
+        frame.put("Item", item("dungeontrain:celestial_bite"));
+        CompoundTag ent = new CompoundTag();
+        ent.put("n", frame);
+        ListTag ents = new ListTag();
+        ents.add(ent);
+        snap.put("ents", ents);
+        return snap;
+    }
+
+    @Test
+    void neverHoldsCosmicApples() {
+        TributeRoomBlob blob = new TributeRoomBlob("abc", "Brennan", roomWithApples(), 3, 1234L, "normal");
+        String kept = blob.snapshot().toString();
+        assertFalse(kept.contains("dungeontrain:cosmic_apple"), kept);
+        assertFalse(kept.contains("dungeontrain:violet_core"), kept);
+        assertFalse(kept.contains("dungeontrain:celestial_bite"), kept);
+        assertTrue(kept.contains("minecraft:bread"), kept);
+        assertTrue(kept.contains("minecraft:shulker_box"), kept);
+        assertTrue(kept.contains("minecraft:item_frame"), kept);
+    }
+
+    @Test
+    void aSavedFileWithApplesLosesThemWhenRead() {
+        CompoundTag file = new TributeRoomBlob("abc", "Brennan", snapshot(11, 7, 13), 3, 1234L, "normal").encode();
+        file.put(TributeRoomBlob.TAG_SNAPSHOT, roomWithApples());
+        String read = TributeRoomBlob.decode(file).snapshot().toString();
+        assertFalse(read.contains("dungeontrain:cosmic_apple"), read);
+        assertTrue(read.contains("minecraft:bread"), read);
+    }
+
+    @Test
+    void aSaveCarriesNoApples() {
+        TributeRoomBlob saved = TributeRoomBlob.initial("abc", "", snapshot(11, 7, 13)).saved(roomWithApples(), "Brennan", 9L, "normal");
+        assertFalse(saved.encode().toString().contains("dungeontrain:cosmic_apple"));
     }
 
     @Test
@@ -74,5 +149,19 @@ class TributeRoomBlobTest {
         TributeRoomBlob saved = back.saved(snapshot(11, 7, 13), "Brennan", 99L, "hard");
         assertTrue(saved.hasReport(), "a save keeps the last death");
         assertFalse(TributeRoomBlob.initial("abc", "", snapshot(11, 7, 13)).hasReport());
+    }
+
+    @Test
+    void withSnapshotIsTheSameSave() {
+        TributeRoomBlob blob = new TributeRoomBlob("abc", "Brennan", snapshot(11, 7, 13), 3, 1234L, "normal")
+            .withReport(new byte[]{1}, "fell", 5L);
+        assertSame(blob, blob.withSnapshot(blob.snapshot()));
+        CompoundTag other = snapshot(11, 7, 13);
+        other.putString("extra", "x");
+        TributeRoomBlob shown = blob.withSnapshot(other);
+        assertEquals(other, shown.snapshot());
+        assertEquals(3, shown.revision(), "putting pictures back is not a save");
+        assertEquals(1234L, shown.savedAtMs());
+        assertTrue(shown.hasReport());
     }
 }

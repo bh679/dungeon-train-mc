@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.player.EnderChestExpansion;
 import games.brennan.dungeontrain.player.FreePlayEnderChestMenu;
@@ -65,7 +64,7 @@ public abstract class EnderChestBlockLabelMixin {
         try {
             if (!(player instanceof ServerPlayer serverPlayer)
                     || !EnderChestExpansion.available()
-                    || !RunIntegrity.isCheated(serverPlayer)) {
+                    || !EnderChestLockBridge.usesFreePlayChest(serverPlayer)) {
                 return null;
             }
             FreePlayEnderChestMenu.open(serverPlayer, labelled.getDisplayName());

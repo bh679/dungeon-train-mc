@@ -100,7 +100,7 @@ SPDX id for it, so it needs both `license_id` and `license_url` as above. `live_
 upload: leave them in place, as that is how a later caption edit finds the image.
 
 `LISTING.md` holds the page text and nothing else. A good shape is: first section, what it does,
-what it doesn't do, setup. See `LISTING.md` in `bh679/dtmodverify-mc` for the tone.
+setup. See `LISTING.md` in `bh679/dtmodverify-mc` for the tone.
 
 Read the mod's code before claiming anything it does. Also say plainly if it sends anything over
 the network: store reviewers and players both look for that.
@@ -275,6 +275,10 @@ page is named for the count ("17 Custom Mods"), so a new mod also renames it. It
 7. Open the dp-relay PR (`npm test` must pass), merge after his yes, then deploy the relay
    (`scripts/deploy-relay.sh`, for the download counts) and the pages
    (`scripts/deploy-public-pages.sh`). Check the live card, page and footer link.
+
+In this repo, add the new project's id and slug to
+`src/main/resources/assets/dungeontrain/own_projects.json` (CurseForge, and Modrinth once listed), so its
+pages are clickable when someone types them in game chat.
 
 ## 11. Follow up on review
 

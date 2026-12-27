@@ -63,4 +63,28 @@ final class VaultRarityTest {
         assertEquals(VaultRarity.Kind.TRIBUTE,
             VaultRarity.kindOf(trial.setValue(games.brennan.dungeontrain.block.VaultTribute.TRIBUTE, true)));
     }
+
+    @Test
+    @DisplayName("a plain trial vault numbers its tridents, and only those")
+    void trialVaultTridentsNumbered() {
+        assertTrue(VaultRarity.isNumbered(VaultRarity.Kind.TRIAL, id("minecraft:trident")));
+        assertFalse(VaultRarity.isNumbered(VaultRarity.Kind.TRIAL, id("minecraft:mace")));
+        assertFalse(VaultRarity.isNumbered(VaultRarity.Kind.TRIAL, id("minecraft:heavy_core")));
+        assertFalse(VaultRarity.isNumbered(VaultRarity.Kind.TRIAL, id("minecraft:fox_spawn_egg")));
+        assertFalse(VaultRarity.isNumbered(VaultRarity.Kind.TRIBUTE, id("minecraft:trident")));
+        for (VaultRarity.Kind kind : new VaultRarity.Kind[] {VaultRarity.Kind.OMINOUS, VaultRarity.Kind.GREEN}) {
+            assertTrue(VaultRarity.isNumbered(kind, id("minecraft:trident")));
+            assertTrue(VaultRarity.isNumbered(kind, id("minecraft:mace")));
+            assertTrue(VaultRarity.isNumbered(kind, id("minecraft:fox_spawn_egg")));
+        }
+    }
+
+    @Test
+    @DisplayName("the rare item list holds the fixed three, and only spawn eggs besides")
+    void rareItemList() {
+        java.util.List<String> all = VaultRarity.rareItems();
+        assertTrue(all.containsAll(VaultRarity.RARE_IDS));
+        assertTrue(all.stream().allMatch(i -> VaultRarity.RARE_IDS.contains(i) || i.endsWith(VaultRarity.SPAWN_EGG_SUFFIX)));
+        assertTrue(all.equals(all.stream().sorted().distinct().toList()));
+    }
 }

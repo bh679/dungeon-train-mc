@@ -17,7 +17,8 @@ import java.util.List;
 
 /**
  * Vault rewards carry stronger stats than other loot, by vault type: damage and armor take the full
- * boost, attack speed and toughness half of it. A Dungeon Trial (green) vault's reward is also rolled
+ * boost, attack speed and toughness half of it, and max durability the full boost on the part it
+ * rolled above vanilla. A Dungeon Trial (green) vault's reward is also rolled
  * {@code VaultLoot#GREEN_CARRIAGE_BONUS} carriages further on before its multiplier applies.
  *
  * <p>Applied to the finished reward as the vault hands it over ({@code VaultServerMixin}), so it covers
@@ -65,7 +66,7 @@ public final class VaultStatBoost {
         return out;
     }
 
-    /** A copy of {@code stack} with its combat stats at {@code tier}; the stack itself when it has none. */
+    /** A copy of {@code stack} with its stats at {@code tier}; the stack itself when there is nothing to boost. */
     public static ItemStack boosted(ItemStack stack, Tier tier) {
         if (tier.primary == 1.0 && tier.secondary == 1.0) return stack;
         ItemAttributeModifiers current = stack.getOrDefault(
@@ -80,11 +81,29 @@ public final class VaultStatBoost {
             changed |= next != entry;
             rebuilt.add(next);
         }
-        if (!changed) return stack;
+        int max = stack.getMaxDamage();
+        int boostedMax = boostedMaxDurability(
+            stack.getItem().components().getOrDefault(DataComponents.MAX_DAMAGE, 0), max, tier.primary);
+        if (!changed && boostedMax == max) return stack;
 
         ItemStack out = stack.copy();
-        out.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(rebuilt, current.showInTooltip()));
+        if (changed) {
+            out.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(rebuilt, current.showInTooltip()));
+        }
+        if (boostedMax != max) {
+            out.set(DataComponents.MAX_DAMAGE, boostedMax);
+            // Same wear percentage on the bigger max.
+            if (stack.getDamageValue() > 0) {
+                out.setDamageValue((int) ((long) stack.getDamageValue() * boostedMax / max));
+            }
+        }
         return out;
+    }
+
+    /** {@code max} with the part above {@code vanilla} multiplied; unchanged when nothing was rolled on top. Pure. */
+    static int boostedMaxDurability(int vanilla, int max, double multiplier) {
+        if (vanilla <= 0 || max <= vanilla) return max;
+        return (int) Math.min(Integer.MAX_VALUE, vanilla + Math.round((max - vanilla) * multiplier));
     }
 
     /** {@code entry} at {@code tier}; the entry itself unless it is an added amount of one of the combat stats. */

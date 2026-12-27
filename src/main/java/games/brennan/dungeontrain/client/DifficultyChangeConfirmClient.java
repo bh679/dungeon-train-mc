@@ -1,8 +1,8 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.menu.AbandonConfirmScreen;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.editor.EditorWorldLayout;
-import games.brennan.dungeontrain.net.AbandonRunPacket;
 import games.brennan.dungeontrain.net.DifficultyConfirmResponsePacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import net.minecraft.ChatFormatting;
@@ -23,8 +23,8 @@ import net.minecraft.world.Difficulty;
  *   <li><b>Save for next run</b> — {@link #saveForNextRun}: remember the difficulty locally
  *       ({@link ClientDisplayConfig#setNewRunDifficulty}); this run carries on unchanged and the next
  *       world starts on it.</li>
- *   <li><b>Abandon run &amp; restart now</b> — {@link #restartNow}: remember it, end the run the way
- *       the pause menu's Abandon does, and reboard straight into a fresh world on it.</li>
+ *   <li><b>Abandon this run</b> — {@link #abandonFor}: remember it and abandon the run exactly as the
+ *       pause menu does; the next run, boarded from there as ever, starts on it.</li>
  * </ul>
  * <p>Both decline the held change on the server: the current world's difficulty never moves, so the
  * dying run's stats, advancements and gear stay on the difficulty it was played on. On a dedicated
@@ -49,7 +49,7 @@ public final class DifficultyChangeConfirmClient {
     }
 
     /**
-     * True in a singleplayer Dungeon Train run — the one place "abandon and restart now" means
+     * True in a singleplayer Dungeon Train run — the one place "abandon this run" means
      * something: the client can create the next world, and the world is a run (not the Train Editor).
      */
     public static boolean isRunWorld() {
@@ -89,28 +89,19 @@ public final class DifficultyChangeConfirmClient {
     }
 
     /**
-     * "Abandon run &amp; restart now": the held change is declined (this run ends on the difficulty it
-     * was played on), then the run is abandoned and the death reboards into a fresh world on
-     * {@code to} — see {@link InstantRespawnReboard#expectRestartRun()}.
+     * "Abandon this run": the pause menu's own abandon, confirmation and all, with {@code to} remembered for
+     * the run after. The held change is declined, so this run ends on the difficulty it was played on.
+     * Staying aboard is a Cancel: back to where the difficulty prompt opened, change dropped.
      */
-    static void restartNow(Difficulty to) {
-        // Perks on: the new run starts empty and wipes the Ender Chest, so ask first when there is
-        // something to lose. Backing out is a Cancel: back to where the difficulty prompt opened, change dropped.
-        Minecraft mc = Minecraft.getInstance();
-        net.minecraft.client.gui.screens.Screen parent = mc.screen instanceof DifficultyChangeConfirmScreen prompt
-                ? prompt.parent() : mc.screen;
-        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(parent, () -> restartNowConfirmed(to),
-                DifficultyChangeConfirmClient::cancel);
-    }
-
-    private static void restartNowConfirmed(Difficulty to) {
-        DungeonTrainNet.sendToServer(new DifficultyConfirmResponsePacket(false));
-        ClientDisplayConfig.setNewRunDifficulty(to);
-        InstantRespawnReboard.expectRestartRun();
-        // Close every screen first — in singleplayer that unpauses the integrated server so it can
-        // process the kill (same order as PauseMenuLayoutHandler's abandon).
-        Minecraft.getInstance().setScreen(null);
-        DungeonTrainNet.sendToServer(new AbandonRunPacket());
+    static void abandonFor(Difficulty to, DifficultyChangeConfirmScreen prompt) {
+        Minecraft.getInstance().setScreen(new AbandonConfirmScreen(prompt.parent(), () -> {
+            DungeonTrainNet.sendToServer(new DifficultyConfirmResponsePacket(false));
+            ClientDisplayConfig.setNewRunDifficulty(to);
+            PauseMenuLayoutHandler.abandonRun();
+        }, () -> {
+            cancel();
+            prompt.resyncVanillaButton();
+        }));
     }
 
     /**

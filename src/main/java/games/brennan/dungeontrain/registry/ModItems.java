@@ -8,7 +8,6 @@ import games.brennan.dungeontrain.item.LiveCassetteItem;
 import games.brennan.dungeontrain.item.LiveHeadpieceItem;
 import games.brennan.dungeontrain.item.VariantClipboardItem;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
@@ -50,6 +49,18 @@ public final class ModItems {
         () -> new VariantClipboardItem(new Item.Properties().stacksTo(1))
     );
 
+    /** Stage Cushion (Primary): adds a cushion row in the stage's accent colour to a variant cell. */
+    public static final DeferredItem<Item> STAGE_CUSHION_PRIMARY = ITEMS.register(
+        games.brennan.dungeontrain.item.StageCushionItem.NAMES.get(0),
+        () -> new games.brennan.dungeontrain.item.StageCushionItem(new Item.Properties(), 0)
+    );
+
+    /** Stage Cushion (Secondary): the same, in the stage's second accent colour. */
+    public static final DeferredItem<Item> STAGE_CUSHION_SECONDARY = ITEMS.register(
+        games.brennan.dungeontrain.item.StageCushionItem.NAMES.get(1),
+        () -> new games.brennan.dungeontrain.item.StageCushionItem(new Item.Properties(), 1)
+    );
+
     /**
      * Editor-only placeholder. Never appears in survival inventories — at
      * chest spawn time {@code ContainerContentsRoller.rollItemStack}
@@ -74,26 +85,6 @@ public final class ModItems {
      * {@link games.brennan.dungeontrain.narrative.RandomBookRegistry} so the
      * slot is never wasted.
      */
-    /**
-     * Edible loot finds, three tiers of active perk points for this life
-     * ({@link games.brennan.dungeontrain.item.CosmicAppleItem}); deeper carriages hold the rarer ones
-     * ({@link games.brennan.dungeontrain.perks.CosmicAppleDrops}).
-     */
-    public static final DeferredItem<Item> COSMIC_APPLE = ITEMS.register(
-        "cosmic_apple",
-        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(new Item.Properties().stacksTo(8), 1)
-    );
-    public static final DeferredItem<Item> CELESTIAL_BITE = ITEMS.register(
-        "celestial_bite",
-        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(
-            new Item.Properties().stacksTo(8).rarity(Rarity.RARE), 5)
-    );
-    public static final DeferredItem<Item> VIOLET_CORE = ITEMS.register(
-        "violet_core",
-        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(
-            new Item.Properties().stacksTo(8).rarity(Rarity.EPIC), 10)
-    );
-
     public static final DeferredItem<Item> RANDOM_PLAYERBOOK = ITEMS.register(
         "random_playerbook",
         () -> new Item(new Item.Properties().stacksTo(1))
@@ -330,15 +321,6 @@ public final class ModItems {
         () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))
     );
 
-    /**
-     * The key to a tribute vault ({@code block.VaultTribute}): the vault opens without one, and pays twice
-     * as much with it ({@code tribute.TributeVaultPayout}). {@code editor.VaultLoot#TRIBUTE_KEY} names it.
-     */
-    public static final DeferredItem<Item> TRIBUTE_KEY = ITEMS.register(
-        "tribute_key",
-        () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))
-    );
-
     public static final DeferredItem<Item> KNOCKBACK_SLIME = ITEMS.register(
         "knockback_slime",
         () -> new KnockbackSlimeItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))
@@ -359,11 +341,18 @@ public final class ModItems {
 
     /**
      * The Riding Trader (consignment trader) spawn egg. A trader spawned from it rolls its own name and
-     * coat from its UUID, like one seated by the train. Shown in the vanilla Spawn Eggs tab.
+     * coat from its UUID, like one seated by the train. Shown in the vanilla Spawn Eggs tab. Its
+     * picture is drawn (VanillaBackport's egg style), so both tint colours are white to leave it as is.
      */
     public static final DeferredItem<Item> RIDING_TRADER_SPAWN_EGG = ITEMS.register(
         "riding_trader_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.BROKER, 0x2E2340, 0xD8C07A, new Item.Properties())
+        () -> new DeferredSpawnEggItem(ModEntities.BROKER, 0xFFFFFF, 0xFFFFFF, new Item.Properties())
+    );
+
+    /** The Archive Bot spawn egg: how editors place one (bots never spawn on their own). */
+    public static final DeferredItem<Item> ARCHIVE_BOT_SPAWN_EGG = ITEMS.register(
+        "archive_bot_spawn_egg",
+        () -> new DeferredSpawnEggItem(ModEntities.ARCHIVE_BOT, 0xD9CDB0, 0x3F6B4A, new Item.Properties())
     );
 
     private static CompoundTag bucklerBruteNbt() {
@@ -392,6 +381,9 @@ public final class ModItems {
 
     /** Call from the mod constructor to attach the {@link DeferredRegister} to the mod-event bus. */
     public static void register(IEventBus modBus) {
+        // The Tribute Key is gone: a Trial Key does its job at a tribute vault. Saved copies load as Trial Keys.
+        ITEMS.addAlias(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "tribute_key"),
+            net.minecraft.resources.ResourceLocation.withDefaultNamespace("trial_key"));
         ITEMS.register(modBus);
     }
 
@@ -413,6 +405,7 @@ public final class ModItems {
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(BUCKLER_PIGLIN_BRUTE_SPAWN_EGG.get());
             event.accept(RIDING_TRADER_SPAWN_EGG.get());
+            event.accept(ARCHIVE_BOT_SPAWN_EGG.get());
         }
     }
 }

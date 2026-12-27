@@ -1,10 +1,16 @@
 package games.brennan.dungeontrain.nap;
 
+import games.brennan.dungeonperks.perks.effects.tank.TankTotemPerk;
+import games.brennan.dungeontrain.compat.EchoLifeCarry;
+import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import games.brennan.dungeontrain.world.WorldDataFixtures;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
+import games.brennan.playermob.player.PlayerLifeRecord;
+import games.brennan.playermob.player.PlayerLifeStore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
@@ -34,6 +40,8 @@ class CrashNapBuilderTest {
     private static final String LEVEL = "Dungeon Train 1764118560000";
     private static final long NOW = 1_764_118_999_000L;
     private static final int HARD = 3;
+    /** The crashed world's clock: five hours. */
+    private static final long WORLD_AGE = 360_000L;
 
     private static CrashNapBuilder.Result build(Path dir) {
         return CrashNapBuilder.build(dir, LEVEL, OWNER, "test", null, NOW);
@@ -63,6 +71,7 @@ class CrashNapBuilderTest {
     private static void level(Path dir, CompoundTag embedded, int difficulty) throws Exception {
         CompoundTag data = new CompoundTag();
         data.putByte("Difficulty", (byte) difficulty);
+        data.putLong("Time", WORLD_AGE);
         if (embedded != null) data.put("Player", embedded);
         CompoundTag root = new CompoundTag();
         root.put("Data", data);
@@ -120,6 +129,18 @@ class CrashNapBuilderTest {
     void crashIsNotCountedAsANapSave(@TempDir Path dir) throws Exception {
         crashedRun(dir);
         assertEquals(2, PlayerRunState.napSavesIn(built(build(dir)).runExtras()));
+    }
+
+    @Test
+    void aPerkCooldownKeepsItsTimeLeft(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        CompoundTag timers = new CompoundTag();
+        timers.putLong(TankTotemPerk.READY_AT_TAG, WORLD_AGE + 14_400);
+        CompoundTag player = player(56_240.5, "minecraft:overworld", 14f, -90f);
+        player.put(NapPerkTimers.PERSISTENT_DATA, timers);
+        level(dir, player, HARD);
+        assertEquals(14_400, built(build(dir)).player().getCompound(NapPerkTimers.PERSISTENT_DATA)
+            .getLong(TankTotemPerk.READY_AT_TAG), "12 minutes left on the next world's clock, which starts at 0");
     }
 
     @Test
@@ -225,6 +246,58 @@ class CrashNapBuilderTest {
     }
 
     @Test
+    void aWorldFlaggedFreePlayGoesToTheFreePlaySlot(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        DungeonTrainWorldData flagged = WorldDataFixtures.fresh();
+        flagged.markKeepInventoryUsed();
+        saved(dir, DungeonTrainWorldData.NAME, flagged.save(new CompoundTag(), null));
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertTrue(b.nap().cheated(), "the woken run must carry the old world's Free Play");
+        assertEquals("freeplay-hard", b.slot());
+    }
+
+    /** Reopened after a force-close, then crashed for real: the rest is what the run was all along. */
+    @Test
+    void aRankedWorldReopenedUnfinishedStaysRanked(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        CompoundTag record = reopened(dir);
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertFalse(b.nap().cheated());
+        assertEquals("survival-hard", b.slot());
+        record.putBoolean("wasFreePlay", true);
+        net.minecraft.nbt.NbtIo.writeCompressed(record, dir.resolve("data/dungeontrain_reopened.dat"));
+        b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertTrue(b.nap().cheated(), "its run was Free Play before");
+        assertEquals("freeplay-hard", b.slot());
+    }
+
+    private static CompoundTag reopened(Path dir) throws Exception {
+        CompoundTag record = new CompoundTag();
+        record.putLong("since", 1);
+        Files.createDirectories(dir.resolve("data"));
+        net.minecraft.nbt.NbtIo.writeCompressed(record, dir.resolve("data/dungeontrain_reopened.dat"));
+        return record;
+    }
+
+    @Test
+    void anUnreadableWorldFileIsRefused(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        Path d = dir.resolve("data");
+        Files.createDirectories(d);
+        Files.write(d.resolve(DungeonTrainWorldData.NAME + ".dat"), new byte[] {1, 2, 3, 4});
+        assertInstanceOf(CrashNapBuilder.Refused.class, build(dir));
+    }
+
+    @Test
+    void aMissingWorldFileStillWakesLive(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        Files.deleteIfExists(dir.resolve("data").resolve(DungeonTrainWorldData.NAME + ".dat"));
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertFalse(b.nap().cheated());
+        assertEquals("survival-hard", b.slot());
+    }
+
+    @Test
     void aPerksTestWorldKeepsItsOwnSlot(@TempDir Path dir) throws Exception {
         crashedRun(dir);
         CompoundTag world = new CompoundTag();
@@ -285,5 +358,75 @@ class CrashNapBuilderTest {
     @Test
     void narrativeExportIsEmptyWithoutSavedData() {
         assertTrue(NarrativeProgressData.exportFrom(new CompoundTag(), OWNER).isEmpty());
+    }
+
+    @Test
+    void theMarketRecordComesAlong(@TempDir Path dir) throws Exception {
+        level(dir, player(1000, "minecraft:overworld", 20f, 0f), HARD);
+        assertNull(built(build(dir)).market(), "never ran the market");
+        CompoundTag mark = new CompoundTag();
+        mark.putString("worldId", "ab".repeat(16));
+        saved(dir, "dungeontrain_market_world", mark);
+        Files.writeString(dir.resolve("data").resolve("dungeontrain_market_ledger.json"),
+            "{\"worldId\":\"" + "ab".repeat(16) + "\",\"counter\":9,\"closed\":false,\"players\":{\"" + OWNER + "\":4}}");
+        assertEquals(new games.brennan.dungeontrain.market.MarketHandOver("ab".repeat(16), 9, false, false, 4), built(build(dir)).market());
+    }
+
+    /** Zantek2, 2026-12-17: custom content made the session Free Play, and only the badge was in the save. */
+    @Test
+    void aRunWithOnlyTheFreePlayBadgeGoesToTheFreePlaySlot(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        assertEquals("survival-hard", assertInstanceOf(CrashNapBuilder.Built.class, build(dir)).slot());
+        CompoundTag p = player(56_240.5, "minecraft:overworld", 14f, 0f);
+        ListTag effects = new ListTag();
+        CompoundTag badge = new CompoundTag();
+        badge.putString("id", "dungeontrain:free_play");
+        effects.add(badge);
+        p.put("active_effects", effects);
+        level(dir, p, HARD);
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertTrue(b.nap().cheated());
+        assertEquals("freeplay-hard", b.slot());
+    }
+
+    @Test
+    void theEchoRecordComesAlong(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        assertTrue(built(build(dir)).echoLife().isEmpty(), "never dealt with a PlayerMob");
+        PlayerLifeStore life = new PlayerLifeStore();
+        life.credit(OWNER, PlayerLifeRecord.Signal.ATTACK, 30f);
+        saved(dir, EchoLifeCarry.DATA_NAME, life.save(new CompoundTag(), null));
+        assertEquals(30f, PlayerLifeStore.load(built(build(dir)).echoLife(), null).current(OWNER).damageDealt());
+    }
+
+    @Test
+    void thePotAppleClockComesAlong(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        assertTrue(built(build(dir)).potApple().isEmpty(), "no apple clock saved yet");
+        CompoundTag entry = new CompoundTag();
+        entry.putUUID("Id", OWNER);
+        entry.putLong("Ticks", 22_800L);
+        entry.putInt("Owed", 1);
+        entry.putInt("Given", 2);
+        CompoundTag other = new CompoundTag();
+        other.putUUID("Id", UUID.randomUUID());
+        other.putLong("Ticks", 77L);
+        ListTag players = new ListTag();
+        players.add(other);
+        players.add(entry);
+        CompoundTag state = new CompoundTag();
+        state.put("Players", players);
+        saved(dir, TimedPotAppleState.NAME, state);
+        CompoundTag carried = built(build(dir)).potApple();
+        assertEquals(22_800L, carried.getLong("Ticks"));
+        assertEquals(1, carried.getInt("Owed"));
+        assertEquals(2, carried.getInt("Given"));
+    }
+
+    @Test
+    void anUnreadableEchoRecordStillMakesANap(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        Files.writeString(dir.resolve("data").resolve(EchoLifeCarry.DATA_NAME + ".dat"), "not nbt");
+        assertTrue(built(build(dir)).echoLife().isEmpty());
     }
 }

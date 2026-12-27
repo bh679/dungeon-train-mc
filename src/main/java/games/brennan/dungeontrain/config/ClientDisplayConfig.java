@@ -1,10 +1,14 @@
 package games.brennan.dungeontrain.config;
 
 import games.brennan.dungeontrain.narrative.ReadingLanguages;
+import games.brennan.dungeonperks.perks.PerkEffectsView;
 import games.brennan.dungeontrain.client.BookAuthorChatSyncClient;
 import games.brennan.dungeontrain.client.moty.ModOfTheYear;
 import games.brennan.dungeontrain.client.PetProtectionSyncClient;
+import games.brennan.dungeontrain.client.TrainCrawlSyncClient;
+import games.brennan.dungeontrain.client.dhperf.DhPerformanceMode;
 import games.brennan.dungeontrain.client.FramerateThrottle;
+import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import net.minecraft.world.Difficulty;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
@@ -82,7 +86,10 @@ public final class ClientDisplayConfig {
      */
     public static final boolean DEFAULT_EDITOR_PLOT_LIGHTING = true;
 
-    /** The biome mods' own creative tabs are hidden unless asked for. See {@link #isCreativeModBlockTabs()}. */
+    /** BetterNether's creative tabs are shown, and searchable, unless turned off. See {@link #isBetterNetherTabs()}. */
+    public static final boolean DEFAULT_BETTER_NETHER_TABS = true;
+
+    /** The other bundled mods' creative tabs are hidden unless asked for. See {@link #isCreativeModBlockTabs()}. */
     public static final boolean DEFAULT_CREATIVE_MOD_BLOCK_TABS = false;
 
     /** Those tabs' contents are left out of creative search unless asked for. See {@link #isCreativeModBlocksInSearch()}. */
@@ -176,11 +183,14 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue DEVELOPER_POPUP_SHOWN_BEFORE;
     public static final ModConfigSpec.BooleanValue DEVELOPER_POPUP_OPTED_OUT;
     public static final ModConfigSpec.BooleanValue FREE_PLAY_CONFIRM_OPTED_OUT;
+    /** "Don't ask me this again" on {@code client/menu/TributeLeaveConfirmScreen}. */
+    public static final ModConfigSpec.BooleanValue TRIBUTE_LEAVE_CONFIRM_OPTED_OUT;
+    /** "Don't ask again" on {@code client/dungeonchest/TributeStashScreen}. */
+    public static final ModConfigSpec.BooleanValue STASH_SCREEN_OPTED_OUT;
     public static final ModConfigSpec.BooleanValue OWN_BOOK_BOOST_CONFIRM_OPTED_OUT;
     public static final ModConfigSpec.BooleanValue DEV_CONSENT_GRANTED;
     public static final ModConfigSpec.DoubleValue DEV_CONSENT_GRANT_SESSION;
     public static final ModConfigSpec.DoubleValue DEV_CONSENT_LAST_MSG_TO_DEV;
-    public static final ModConfigSpec.BooleanValue OPENED_ADVANCEMENTS_BEFORE;
     public static final ModConfigSpec.BooleanValue RIDE_SNAPSHOTS_ENABLED;
     public static final ModConfigSpec.IntValue RIDE_SNAPSHOT_INTERVAL_SECONDS;
     public static final ModConfigSpec.IntValue RIDE_SNAPSHOT_MAX_STORED;
@@ -234,6 +244,14 @@ public final class ClientDisplayConfig {
 
     /** How many blocks either side of a void band DH stays hidden — the approach, and past its far edge. */
     public static final ModConfigSpec.IntValue VOID_BANDS_DISTANT_HORIZONS_MARGIN;
+    /**
+     * How Dungeon Train treats Distant Horizons when the game runs slow: AUTO lowers it by hardware
+     * guess and measured frame rate and tick rate, ON never touches it, OFF keeps it from drawing or
+     * building. See {@code client.dhperf.DhPerformanceController}.
+     */
+    public static final ModConfigSpec.EnumValue<DhPerformanceMode> DISTANT_HORIZONS_PERFORMANCE;
+    /** Where AUTO settled on this machine, written by the game ({@code DhPerformanceController}). */
+    public static final ModConfigSpec.ConfigValue<String> DISTANT_HORIZONS_PERFORMANCE_STATE;
 
     public static final ModConfigSpec.BooleanValue FRAMERATE_THROTTLE_ENABLED;
     public static final ModConfigSpec.IntValue FRAMERATE_THROTTLE_FPS;
@@ -277,6 +295,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue CREATIVE_MOD_BLOCK_TABS;
     /** Whether those tabs' contents are searchable. See {@link #isCreativeModBlocksInSearch()}. */
     public static final ModConfigSpec.BooleanValue CREATIVE_MOD_BLOCKS_IN_SEARCH;
+    /** Whether BetterNether's creative tabs are drawn and searchable. See {@link #isBetterNetherTabs()}. */
+    public static final ModConfigSpec.BooleanValue BETTER_NETHER_TABS;
     /** Whether Just Enough Items is shown. See {@link #isJeiEnabled()}. */
     public static final ModConfigSpec.BooleanValue JEI_ENABLED;
     /**
@@ -322,6 +342,7 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<ContentMode> CONTENT_MODE;
     public static final ModConfigSpec.BooleanValue DEV_CHAT_ENABLED;
     public static final ModConfigSpec.BooleanValue PUBLIC_POSTS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> SOCIALS_OFF;
     /**
      * The config deviation the player last chose to keep, as a stable signature (see
      * {@code ConfigDeviationPromptHandler}). Empty when they have never dismissed the launch
@@ -341,11 +362,30 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue BOOK_COPY_BUTTON;
     /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
     public static final ModConfigSpec.BooleanValue PROTECT_OWN_PETS;
+    /** Low blocks on the train may drop this player into a crawl. See {@code SubLevelPoseFit}. */
+    public static final ModConfigSpec.BooleanValue TRAIN_CRAWL;
+    public static final ModConfigSpec.BooleanValue TRAIN_CRAWL_FIXED;
+    /** Whether other players may meet this player's tribute rooms, and what the relay was last told ({@code TributeRoomShareClient}). */
+    public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARED;
+    public static final ModConfigSpec.BooleanValue TRIBUTE_ROOM_SHARE_TOLD;
+    /** The same, per account ({@code TributeRoomShareTold}); the flag above is read only until this has an entry. */
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> TRIBUTE_ROOM_SHARE_TOLD_BY;
+    /** Sable: Ragdolls' own "Ragdoll" key. Off (unassigned) by default — see {@code client.RagdollKeybindDefault}. */
+    public static final ModConfigSpec.BooleanValue RAGDOLL_KEY;
+    /** The wait on the red buttons that end a run or lose items. See {@link #isConfirmCountdowns()}. */
+    public static final ModConfigSpec.BooleanValue CONFIRM_COUNTDOWNS;
     /** Chat line when a new Dungeon Train release lands mid-session — see {@code LiveUpdateNotice}. */
     public static final ModConfigSpec.BooleanValue UPDATE_NOTICE_CHAT;
+    public static final ModConfigSpec.EnumValue<LoadingChangelogMode> LOADING_CHANGELOG;
+    /** Set once an old saved OFF has become DEFAULT, so an OFF chosen later stays: {@link #moveLoadingChangelogToDefault}. */
+    public static final ModConfigSpec.BooleanValue LOADING_CHANGELOG_MOVED;
+    /** How fast the loading screen's stories and updates play, in percent. See {@link #getLoadingTextSpeedPercent()}. */
+    public static final ModConfigSpec.IntValue LOADING_TEXT_SPEED;
     public static final ModConfigSpec.BooleanValue EVENT_REMINDERS;
     /** Once-a-session boot card + chat line when the game has too little memory — see {@code LowMemoryNotice}. */
     public static final ModConfigSpec.BooleanValue LOW_MEMORY_NOTICE_CHAT;
+    /** Which low-storage warnings show on screen — see {@code LowDiskSpaceWarning}. */
+    public static final ModConfigSpec.EnumValue<LowDiskWarningMode> LOW_DISK_WARNING;
     /**
      * LEGACY: the Java runtime the player said "don't show again" to on DT's own Java security
      * warning, before it moved to the bundled MC Java Safety Check mod. Kept only so
@@ -364,6 +404,20 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.ConfigValue<String> STAR_LAYOUT;
     /** The Engine Star layouts a player can pick (client/enginestar/EngineStarLayoutChoice ids); the first is the default. */
     public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
+    /** Draw the perk sky's edge as one still line instead of moving sparks — see {@link #isSolidSkyEdge()}. */
+    public static final ModConfigSpec.BooleanValue SOLID_SKY_EDGE;
+    /** Let the perk sky's edge creep in 20 steps a second instead of every frame — see {@link #isFasterSky()}. */
+    public static final ModConfigSpec.BooleanValue FASTER_SKY;
+    /** May the sky offer {@link #FASTER_SKY} when it slows the game ({@code client/perf/SkyLagPrompt})? */
+    public static final ModConfigSpec.BooleanValue FASTER_SKY_OFFER;
+    /** How perks show among the effects, by {@link PerkEffectsView} id — see {@link #getPerkEffects()}. */
+    public static final ModConfigSpec.ConfigValue<String> PERK_EFFECTS;
+    /** The player's editor Settings choices, as {@code EditorPrefs} text — see {@link #getEditorSettings()}. */
+    public static final ModConfigSpec.ConfigValue<String> EDITOR_SETTINGS;
+    /** The old on/off for one effect per perk, read only so a player who turned it on keeps it. */
+    public static final ModConfigSpec.BooleanValue PERK_EFFECTS_EACH;
+    /** One Perks effect unless the player picks one per perk. */
+    public static final boolean DEFAULT_PERK_EFFECTS_EACH = false;
 
     /**
      * Where each of the editor's three author-facing menus draws — see {@link EditorMenuSpace}.
@@ -445,11 +499,12 @@ public final class ClientDisplayConfig {
         DEVELOPER_POPUP_SHOWN_BEFORE = pair.getLeft().developerPopupShownBefore;
         DEVELOPER_POPUP_OPTED_OUT = pair.getLeft().developerPopupOptedOut;
         FREE_PLAY_CONFIRM_OPTED_OUT = pair.getLeft().freePlayConfirmOptedOut;
+        TRIBUTE_LEAVE_CONFIRM_OPTED_OUT = pair.getLeft().tributeLeaveConfirmOptedOut;
+        STASH_SCREEN_OPTED_OUT = pair.getLeft().stashScreenOptedOut;
         OWN_BOOK_BOOST_CONFIRM_OPTED_OUT = pair.getLeft().ownBookBoostConfirmOptedOut;
         DEV_CONSENT_GRANTED = pair.getLeft().devConsentGranted;
         DEV_CONSENT_GRANT_SESSION = pair.getLeft().devConsentGrantSession;
         DEV_CONSENT_LAST_MSG_TO_DEV = pair.getLeft().devConsentLastMsgToDev;
-        OPENED_ADVANCEMENTS_BEFORE = pair.getLeft().openedAdvancementsBefore;
         RIDE_SNAPSHOTS_ENABLED = pair.getLeft().rideSnapshotsEnabled;
         RIDE_SNAPSHOT_INTERVAL_SECONDS = pair.getLeft().rideSnapshotIntervalSeconds;
         RIDE_SNAPSHOT_MAX_STORED = pair.getLeft().rideSnapshotMaxStored;
@@ -469,6 +524,8 @@ public final class ClientDisplayConfig {
         STACKS_HIDE_DISTANT_HORIZONS = pair.getLeft().stacksHideDistantHorizons;
         SUNK_ATTIC_HIDE_DISTANT_HORIZONS = pair.getLeft().sunkAtticHideDistantHorizons;
         VOID_BANDS_DISTANT_HORIZONS_MARGIN = pair.getLeft().voidBandsDistantHorizonsMargin;
+        DISTANT_HORIZONS_PERFORMANCE = pair.getLeft().distantHorizonsPerformance;
+        DISTANT_HORIZONS_PERFORMANCE_STATE = pair.getLeft().distantHorizonsPerformanceState;
         FRAMERATE_THROTTLE_ENABLED = pair.getLeft().framerateThrottleEnabled;
         FRAMERATE_THROTTLE_FPS = pair.getLeft().framerateThrottleFps;
         AFK_PAUSE_ENABLED = pair.getLeft().afkPauseEnabled;
@@ -495,6 +552,7 @@ public final class ClientDisplayConfig {
         CREATIVE_SHIFT_CLICK_TO_HOTBAR = pair.getLeft().creativeShiftClickToHotbar;
         CREATIVE_MOD_BLOCK_TABS = pair.getLeft().creativeModBlockTabs;
         CREATIVE_MOD_BLOCKS_IN_SEARCH = pair.getLeft().creativeModBlocksInSearch;
+        BETTER_NETHER_TABS = pair.getLeft().betterNetherTabs;
         JEI_ENABLED = pair.getLeft().jeiEnabled;
         SHARED_BOOKS_READ = pair.getLeft().sharedBooksRead;
         SHARED_BOOKS_LANGUAGES = pair.getLeft().sharedBooksLanguages;
@@ -513,6 +571,7 @@ public final class ClientDisplayConfig {
         CONTENT_MODE = pair.getLeft().contentMode;
         DEV_CHAT_ENABLED = pair.getLeft().devChatEnabled;
         PUBLIC_POSTS = pair.getLeft().publicPosts;
+        SOCIALS_OFF = pair.getLeft().socialsOff;
         CUSTOM_CONTENT_PREFERENCE = pair.getLeft().customContentPreference;
         CUSTOM_CONTENT_LAST_ANSWER = pair.getLeft().customContentLastAnswer;
         NEW_RUN_DIFFICULTY = pair.getLeft().newRunDifficulty;
@@ -521,15 +580,32 @@ public final class ClientDisplayConfig {
         BOOK_AUTHOR_BURN_CHAT = pair.getLeft().bookAuthorBurnChat;
         BOOK_COPY_BUTTON = pair.getLeft().bookCopyButton;
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
+        TRAIN_CRAWL = pair.getLeft().trainCrawl;
+        TRAIN_CRAWL_FIXED = pair.getLeft().trainCrawlFixed;
+        TRIBUTE_ROOM_SHARED = pair.getLeft().tributeRoomShared;
+        TRIBUTE_ROOM_SHARE_TOLD = pair.getLeft().tributeRoomShareTold;
+        TRIBUTE_ROOM_SHARE_TOLD_BY = pair.getLeft().tributeRoomShareToldBy;
+        RAGDOLL_KEY = pair.getLeft().ragdollKey;
+        CONFIRM_COUNTDOWNS = pair.getLeft().confirmCountdowns;
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
+        LOADING_CHANGELOG = pair.getLeft().loadingChangelog;
+        LOADING_CHANGELOG_MOVED = pair.getLeft().loadingChangelogMoved;
+        LOADING_TEXT_SPEED = pair.getLeft().loadingTextSpeed;
         EVENT_REMINDERS = pair.getLeft().eventReminders;
         LOW_MEMORY_NOTICE_CHAT = pair.getLeft().lowMemoryNoticeChat;
+        LOW_DISK_WARNING = pair.getLeft().lowDiskWarning;
         JAVA_RCE_WARNING_DISMISSED_FOR = pair.getLeft().javaRceWarningDismissedFor;
         DISCORD_RICH_PRESENCE = pair.getLeft().discordRichPresence;
         DEV_HUD = pair.getLeft().devHud;
         HIDE_OTHER_ADVANCEMENT_TABS = pair.getLeft().hideOtherAdvancementTabs;
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
         STAR_LAYOUT = pair.getLeft().starLayout;
+        SOLID_SKY_EDGE = pair.getLeft().solidSkyEdge;
+        FASTER_SKY = pair.getLeft().fasterSky;
+        FASTER_SKY_OFFER = pair.getLeft().fasterSkyOffer;
+        PERK_EFFECTS = pair.getLeft().perkEffects;
+        EDITOR_SETTINGS = pair.getLeft().editorSettings;
+        PERK_EFFECTS_EACH = pair.getLeft().perkEffectsEach;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
         TEMPLATE_BLOCKS_MENU_SPACE = pair.getLeft().templateBlocksMenuSpace;
         CONTAINER_CONTENTS_MENU_SPACE = pair.getLeft().containerContentsMenuSpace;
@@ -569,6 +645,18 @@ public final class ClientDisplayConfig {
                 .define("optedOut", false);
         b.pop();
 
+        b.push("tributeLeaveConfirm");
+        ModConfigSpec.BooleanValue tributeLeaveConfirmOptedOut = b
+                .comment("Whether the player has ticked \"Don't ask me this again\" on the second confirmation shown when leaving the tribute room with items to lose. When true, only the first one shows. Reset by editing this back to false.")
+                .define("optedOut", false);
+        b.pop();
+
+        b.push("stashScreen");
+        ModConfigSpec.BooleanValue stashScreenOptedOut = b
+                .comment("Whether the player has ticked \"Don't ask again\" on the Dungeon Chest screen shown when leaving a finished run with items worth stashing. When true, it never shows. Reset by editing this back to false.")
+                .define("optedOut", false);
+        b.pop();
+
         b.push("ownBookBoostConfirm");
         ModConfigSpec.BooleanValue ownBookBoostConfirmOptedOut = b
                 .comment("Whether the player has ticked \"Don't show this again\" on the confirmation shown before boosting their own book (which costs 10 Book Boosts). When true, the star spends at once. Reset by editing this back to false.")
@@ -585,12 +673,6 @@ public final class ClientDisplayConfig {
         ModConfigSpec.DoubleValue devConsentLastMsgToDev = b
                 .comment("Internal: wall-clock millis of the player's last message to the dev (in-game chat after consent, or a menu-chat send). Anchors the 20-minute consent window. Managed automatically.")
                 .defineInRange("lastMessageToDevMillis", 0.0, 0.0, Double.MAX_VALUE);
-        b.pop();
-
-        b.push("advancementsHint");
-        ModConfigSpec.BooleanValue openedAdvancementsBefore = b
-                .comment("Whether the player has ever opened the advancements screen on this install. While false, earning a Dungeon Train gameplay advancement shows a one-line chat hint reminding the player of the (rebindable) key that opens advancements. Flips to true the first time the advancements screen is closed, permanently silencing the hint. Reset this to false to see the hint again.")
-                .define("openedBefore", false);
         b.pop();
 
         b.push("rideSnapshots");
@@ -638,7 +720,7 @@ public final class ClientDisplayConfig {
                 .defineInRange("hideMarginBlocks", DEFAULT_DISTANT_HORIZONS_HIDE_MARGIN,
                         MIN_DISTANT_HORIZONS_HIDE_MARGIN, MAX_DISTANT_HORIZONS_HIDE_MARGIN);
         ModConfigSpec.BooleanValue portalRoomHideDistantHorizons = b
-                .comment("Stop Distant Horizons drawing while you are inside a dimensional carriage - a portal room, or the corridor leading into one. A room is stamped in twin space at the coordinates of the carriage it stands in for, and DH draws its own LODs of the overworld around exactly those coordinates, so the room's sky comes with the surface world's horizon behind it. Worst in a Chunk Dimension room, which is itself a sampled slice of terrain that DH then contradicts. Set false to let DH draw inside rooms anyway. Does nothing if Distant Horizons is not installed, and never touches DH's own settings or its stored LOD data.")
+                .comment("Stop Distant Horizons drawing while you are inside a dimensional carriage - a portal room, the corridor leading into one, or anywhere else under the world's bedrock, such as on top of the room. A room is stamped in twin space at the coordinates of the carriage it stands in for, and DH draws its own LODs of the overworld around exactly those coordinates, so the room's sky comes with the surface world's horizon behind it. Worst in a Chunk Dimension room, which is itself a sampled slice of terrain that DH then contradicts. Set false to let DH draw inside rooms anyway. Does nothing if Distant Horizons is not installed, and never touches DH's own settings or its stored LOD data.")
                 .define("hideInPortalRooms", true);
         ModConfigSpec.BooleanValue chuncksHideDistantHorizons = b
                 .comment("Stop Distant Horizons drawing while you are in, or approaching, the section of the track where the world breaks into scattered chunks. Set false to let DH draw there anyway. Does nothing if Distant Horizons is not installed, and never touches DH's own settings or its stored LOD data.")
@@ -656,6 +738,16 @@ public final class ClientDisplayConfig {
                 .comment("How many blocks either side of the chunks, spheres and stacks sections DH stays hidden. A section comes into DH's draw distance well before you reach it, so this covers the way in (and the same distance past its far end). Raise it if you run a very large DH render distance; 0 cuts DH out exactly at the sections' edges.")
                 .defineInRange("strangeBandsHideMarginBlocks", DEFAULT_DISTANT_HORIZONS_HIDE_MARGIN,
                         MIN_DISTANT_HORIZONS_HIDE_MARGIN, MAX_DISTANT_HORIZONS_HIDE_MARGIN);
+        ModConfigSpec.EnumValue<DhPerformanceMode> distantHorizonsPerformance = b
+                .comment("What Dungeon Train does with Distant Horizons when the game runs slow.",
+                         "AUTO: starts lower on weak graphics chips, then lowers its detail, stops it building and finally stops it drawing if your frame rate or tick rate stays low. It climbs back when there is room.",
+                         "ON: Dungeon Train never changes Distant Horizons for performance. AUTO switches itself to ON when your own Distant Horizons settings differ from its defaults.",
+                         "OFF: Distant Horizons neither draws nor builds distant terrain while a world is open.",
+                         "Nothing here is ever written to Distant Horizons' own settings. Change it in-game via Options > Dungeon Train > Performance.")
+                .defineEnum("performance", DhPerformanceMode.AUTO);
+        ModConfigSpec.ConfigValue<String> distantHorizonsPerformanceState = b
+                .comment("Written by the game: where AUTO settled on this machine. Clear it (or pick AUTO again in-game) to measure afresh.")
+                .define("performanceState", "");
         b.pop();
 
         b.push("framerateThrottle");
@@ -670,7 +762,7 @@ public final class ClientDisplayConfig {
 
         b.push("afkPause");
         ModConfigSpec.BooleanValue afkPauseEnabled = b
-                .comment("Open the pause menu when you go AFK: no key, click or mouse movement for 2 minutes, or 5 minutes with a screen open (a book, a chest, the inventory). Your time on the train stops sooner, after 30 seconds of a still mouse, whether or not the menu opens. Never in Free Play. In singleplayer this freezes the world, so the train does not carry you into danger while you are away. In multiplayer it only opens the menu. Set false to never pause automatically.")
+                .comment("Open the pause menu when you go AFK: no key, click or mouse movement for 2 minutes, or 5 minutes with a screen open (a book, a chest, the inventory). Your time on the train stops sooner, after 30 seconds of a still mouse, whether or not the menu opens. Never in Free Play. In singleplayer outside Free Play the pause always happens, whatever this says, and the train first goes back to where you stepped away; losing window focus pauses too. In multiplayer, a world you opened to LAN included, it only opens the menu, and being away for 5 minutes takes you out of the game whatever this says. Set false to never open the menu automatically in multiplayer.")
                 .define("enabled", true);
         b.pop();
 
@@ -763,14 +855,18 @@ public final class ClientDisplayConfig {
                          "Turn this off for pure vanilla creative-menu behaviour.")
                 .define("shiftClickToHotbar", true);
         ModConfigSpec.BooleanValue creativeModBlockTabs = b
-                .comment("Show the creative tabs the bundled mods add — BetterNether, BetterEnd, Biomes O' Plenty,",
-                         "VanillaBackport and Exposure. Off by default, which keeps the creative menu on the vanilla and Dungeon",
-                         "Train tabs. Set in-game from Options > Dungeon Train > Mods.")
+                .comment("Show the creative tabs the other bundled mods add — BetterEnd, Biomes O' Plenty, VanillaBackport,",
+                         "Exposure and Creeper Overhaul. Off by default. BetterNether's tabs have their own setting,",
+                         "betterNetherTabs. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlockTabs", DEFAULT_CREATIVE_MOD_BLOCK_TABS);
         ModConfigSpec.BooleanValue creativeModBlocksInSearch = b
                 .comment("List the contents of those biome-mod tabs in the creative search tab. Off by default.",
-                         "Independent of modBlockTabs. Set in-game from Options > Dungeon Train > Mods.")
+                         "Always on while modBlockTabs is on. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlocksInSearch", DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH);
+        ModConfigSpec.BooleanValue betterNetherTabs = b
+                .comment("Show BetterNether's creative tabs and list their contents in the creative search. On by default.",
+                         "Independent of modBlockTabs and modBlocksInSearch. Set in-game from Options > Dungeon Train > Mods.")
+                .define("betterNetherTabs", DEFAULT_BETTER_NETHER_TABS);
         b.pop();
 
         b.push("mods");
@@ -887,6 +983,12 @@ public final class ClientDisplayConfig {
                          "them off Discord and the socials. A switch on the first-launch consent card (on for Adult,",
                          "off for Kid) and an Options row; synced to the server and the relay.")
                 .define("publicPosts", true);
+        ModConfigSpec.ConfigValue<List<? extends String>> socialsOff = b
+                .comment("The platforms you keep off, from Options -> Dungeon Train... -> Account -> Socials: for example",
+                         "\"kick:stream\" (your Live Eye stream never goes to our Kick) or \"instagram:post\" (nothing of",
+                         "yours is posted to our Instagram). Synced to the relay. Empty = everything is on.")
+                .defineListAllowEmpty("socialsOff", () -> List.<String>of(), () -> "",
+                        o -> o instanceof String);
         b.pop();
 
         b.push("customContent");
@@ -1017,6 +1119,43 @@ public final class ClientDisplayConfig {
                          "punches, sweeps and arrows pass them by. Explosions (TNT you lit) still hurt them, and",
                          "other players and mobs can still hurt them. Toggle in-game via Options > Dungeon Train > General. On by default.")
                 .define("protectOwnPets", true);
+        ModConfigSpec.BooleanValue trainCrawl = b
+                .comment("On the train, jumping under a low ceiling or running at a low block can drop you into a crawl.",
+                         "Turn it off to stay standing whenever you fit. Toggle in-game via Options > Dungeon Train > General. On by default.")
+                .define("trainCrawl", true);
+        ModConfigSpec.BooleanValue trainCrawlFixed = b
+                .comment("The Train Crawl setting's third choice, FIXED, on trial: with trainCrawl on, starting a sprint",
+                         "right beside a low gap in the train also crawls under it, from any side. Pick it in-game by clicking the",
+                         "Train Crawl setting until it reads FIXED. Off by default.")
+                .define("trainCrawlFixed", false);
+        b.pop();
+
+        b.push("tributeRoom");
+        ModConfigSpec.BooleanValue tributeRoomShared = b
+                .comment("Let other players find your tribute room on their trains. They never see what is in your chests.",
+                         "Toggle in-game via Options > Dungeon Train > General. On by default.")
+                .define("shareMyTributeRoom", true);
+        ModConfigSpec.BooleanValue tributeRoomShareTold = b
+                .comment("What the server was last told about the setting above. Kept by the game.")
+                .define("shareMyTributeRoomTold", true);
+        ModConfigSpec.ConfigValue<List<? extends String>> tributeRoomShareToldBy = b
+                .comment("What the server was last told about the setting above, per account. Kept by the game.")
+                .defineListAllowEmpty("shareMyTributeRoomToldBy", () -> List.<String>of(), () -> "",
+                        o -> o instanceof String);
+        b.pop();
+
+        b.push("ragdoll");
+        ModConfigSpec.BooleanValue ragdollKey = b
+                .comment("Sable: Ragdolls' key that ragdolls yourself. Off by default: the key stays unassigned.",
+                         "On assigns H (or keep your own key from Controls). Toggle in-game via Options > Dungeon Train > Mods.")
+                .define("ragdollKey", false);
+        b.pop();
+
+        b.push("confirmations");
+        ModConfigSpec.BooleanValue confirmCountdowns = b
+                .comment("Make the red buttons that end your run or lose your items (Step off and die, Lose it all and board)",
+                         "count down before they work. Toggle in-game via Options > Dungeon Train > General. On by default.")
+                .define("countdowns", true);
         b.pop();
 
         b.push("updates");
@@ -1026,8 +1165,23 @@ public final class ClientDisplayConfig {
                          "announced, never the small automatic patch releases. Checks update.json on GitHub",
                          "every 10 minutes while you are in a world; nothing about you is sent. On by default.")
                 .define("updateNoticeChat", true);
+        ModConfigSpec.EnumValue<LoadingChangelogMode> loadingChangelog = b
+                .comment("What the loading screen's story line shows. DEFAULT: the usual stories, then the same as ON once",
+                         "every story has been shown twice. OFF: the usual stories. ON: what changed since the",
+                         "version you last played on this computer, each change once, then the stories again. ONLY: the",
+                         "changelog on every loading screen, never the stories. The changelog is the one the Versions",
+                         "page downloads from GitHub at the title screen; without it the stories show.")
+                .defineEnum("loadingChangelog", LoadingChangelogMode.DEFAULT);
+        ModConfigSpec.BooleanValue loadingChangelogMoved = b
+                .comment("Set by the game: loadingChangelog's old default, OFF, has been changed to DEFAULT once.")
+                .define("loadingChangelogMoved", false);
+        ModConfigSpec.IntValue loadingTextSpeed = b
+                .comment("How fast stories and updates play on the loading screen, in percent of the normal speed.",
+                         "The screen waits for the text to finish once the world is ready, so slower text can mean a",
+                         "longer wait (Space skips it).")
+                .defineInRange("loadingTextSpeedPercent", DEFAULT_LOADING_TEXT_SPEED, MIN_LOADING_TEXT_SPEED, MAX_LOADING_TEXT_SPEED);
         ModConfigSpec.BooleanValue eventReminders = b
-                .comment("Event reminders: chat lines 24 hours, 1 hour and 10 minutes before a community event on",
+                .comment("Event reminders: chat lines 24 hours, 12 hours, 1 hour and 10 minutes before a community event on",
                          "dungeon.training/update, and when it starts. Synced to the server, which skips you when",
                          "this is off. On by default.")
                 .define("eventReminders", true);
@@ -1036,6 +1190,11 @@ public final class ClientDisplayConfig {
                          "has been given less than 5 GB of memory on a computer with 8 GB or more, suggesting you",
                          "allocate 6 GB or more in your launcher. Nothing is sent anywhere. On by default.")
                 .define("lowMemoryNoticeChat", true);
+        ModConfigSpec.EnumValue<LowDiskWarningMode> lowDiskWarning = b
+                .comment("Which warnings show when the drive holding the game is nearly full. ALL: a chat line and a",
+                         "popup under 5 GB and again under 1 GB. CRITICAL_ONLY: only under 1 GB. POPUP_ONLY: the",
+                         "popup without the chat line. OFF: nothing. A full drive can crash the game. Default ALL.")
+                .defineEnum("lowDiskWarning", LowDiskWarningMode.ALL);
         ModConfigSpec.ConfigValue<String> javaRceWarningDismissedFor = b
                 .comment("Legacy: moved to config/mcjavasafetycheck-client.toml (warningDismissedFor).",
                          "Dungeon Train hands this value over once and then empties it.")
@@ -1077,6 +1236,37 @@ public final class ClientDisplayConfig {
                          "changes your own view; the perks are the same. Set in Options > Dungeon Train > Train",
                          "(shown where perks are on). " + String.join(" | ", STAR_LAYOUT_IDS) + ". Default bands.")
                 .define("starLayout", STAR_LAYOUT_IDS.get(0), v -> v instanceof String str && STAR_LAYOUT_IDS.contains(str));
+        ModConfigSpec.BooleanValue solidSkyEdge = b
+                .comment("Draw the edge of the perk sky as one still white line instead of moving sparks, which is",
+                         "faster. Only changes your own view. Set in Options > Dungeon Train > Train (shown where",
+                         "perks are on). Off by default.")
+                .define("solidSkyEdge", false);
+        ModConfigSpec.BooleanValue fasterSky = b
+                .comment("Draw the perk sky with less work: its edge moves 20 times a second instead of every frame.",
+                         "Only changes your own view. Set in Options > Dungeon Train > Performance (shown where perks",
+                         "are on). Off by default.")
+                .define("fasterSky", false);
+        ModConfigSpec.BooleanValue fasterSkyOffer = b
+                .comment("Offer fasterSky in chat when the perk sky slows your game. The offer's No thanks button turns",
+                         "this off. On by default.")
+                .define("fasterSkyOffer", true);
+        ModConfigSpec.ConfigValue<String> perkEffects = b
+                .comment("How your perks show among your effects: one (the one Perks effect), each (one effect per",
+                         "perk, its item icon, name and rank) or few (one per perk until you have "
+                             + PerkEffectsView.COLLAPSE_AT + ", then the one",
+                         "Perks effect). Only changes your own view. Set in Options > Dungeon Train > Train (shown",
+                         "where perks are on). Default few.")
+                .define("perkEffects", PerkEffectsView.DEFAULT,
+                        v -> v instanceof String str && PerkEffectsView.IDS.contains(str));
+        ModConfigSpec.ConfigValue<String> editorSettings = b
+                .comment("Your editor Settings choices (Editor Menus, Welcome Panel, Frame, Redstone and the rest), kept",
+                         "here so they follow you into every world. Written by the game as you change them in the",
+                         "editor's Settings; empty until you have opened an editor world. Leave it to the game.")
+                .define("editorSettings", "", v -> v instanceof String);
+        ModConfigSpec.BooleanValue perkEffectsEach = b
+                .comment("Replaced by perkEffects. True here still means each while perkEffects is the default;",
+                         "changing perkEffects in game clears it.")
+                .define("perkEffectsEach", DEFAULT_PERK_EFFECTS_EACH);
         b.pop();
 
         b.push("run");
@@ -1092,7 +1282,9 @@ public final class ClientDisplayConfig {
         b.pop();
 
         return new Holder(allScale, worldspaceChannel, hudChannel, developerPopupShownBefore, developerPopupOptedOut, freePlayConfirmOptedOut,
-                ownBookBoostConfirmOptedOut, devConsentGranted, devConsentGrantSession, devConsentLastMsgToDev, openedAdvancementsBefore,
+                tributeLeaveConfirmOptedOut,
+                stashScreenOptedOut,
+                ownBookBoostConfirmOptedOut, devConsentGranted, devConsentGrantSession, devConsentLastMsgToDev,
                 rideSnapshotsEnabled, rideSnapshotIntervalSeconds, rideSnapshotMaxStored, rideSnapshotChatLog,
                 rideSnapshotMinFps, rideSnapshotMinTps,
                 rideSnapshotDiskOffload, rideSnapshotFlushMinFps, rideSnapshotFlushMinTps, rideSnapshotMaxOnDisk,
@@ -1101,20 +1293,20 @@ public final class ClientDisplayConfig {
                 portalRoomHideDistantHorizons,
                 chuncksHideDistantHorizons, spheresHideDistantHorizons, stacksHideDistantHorizons,
                 sunkAtticHideDistantHorizons,
-                voidBandsDistantHorizonsMargin,
+                voidBandsDistantHorizonsMargin, distantHorizonsPerformance, distantHorizonsPerformanceState,
                 framerateThrottleEnabled, framerateThrottleFps, afkPauseEnabled, trainEngineVolume, windVolume, windScreenEffects, skyboxPunchEnabled, skyboxBlocksOn, portalCrossingFade, portalRoomSurfaceCoordinates, portalTwinSealCulling, shaderCrossingLift, shaderCrossfade, scribbleColorPickerVisible, scribbleFileButtonsVisible, scribbleInsertPageButtonVisible, betterXSuppressStartupScreens, cinematicHotkeyEnabled, deathRecordingEnabled, creativeShiftClickToHotbar,
-                creativeModBlockTabs, creativeModBlocksInSearch, jeiEnabled, deleteWorldOnReboard,
+                creativeModBlockTabs, creativeModBlocksInSearch, betterNetherTabs, jeiEnabled, deleteWorldOnReboard,
                 builderTilesPerRow,
                 menuRenderDistance,
                 editorPlotLighting,
                 sharedBooksRead, sharedBooksLanguages, sharedBooksGameLanguageWeight,
                 deathScreenLastNps, deathFormAnsweredIds, deathFormMutedIds,
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
-                politicalFilter, contentMode, devChatEnabled, publicPosts, customContentPreference,
+                politicalFilter, contentMode, devChatEnabled, publicPosts, socialsOff, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat, eventReminders,
-                lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                starLayout,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, trainCrawlFixed, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, loadingTextSpeed, eventReminders,
+                lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
+                starLayout, solidSkyEdge, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
@@ -1231,6 +1423,32 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         FREE_PLAY_CONFIRM_OPTED_OUT.set(value);
         FREE_PLAY_CONFIRM_OPTED_OUT.save();
+    }
+
+    // ----- Tribute room second confirmation opt-out (see client/menu/TributeLeaveConfirmScreen) -----
+
+    /** Has the player ticked "Don't ask me this again" on the tribute room's second confirmation? */
+    public static boolean isTributeLeaveConfirmOptedOut() {
+        return isLoaded() && TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.get();
+    }
+
+    public static void setTributeLeaveConfirmOptedOut(boolean value) {
+        if (!isLoaded()) return;
+        TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.set(value);
+        TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.save();
+    }
+
+    // ----- Stash screen opt-out (see client/dungeonchest/TributeStashScreen) -----
+
+    /** Has the player ticked "Don't ask again" on the stash screen? */
+    public static boolean isStashScreenOptedOut() {
+        return isLoaded() && STASH_SCREEN_OPTED_OUT.get();
+    }
+
+    public static void setStashScreenOptedOut(boolean value) {
+        if (!isLoaded()) return;
+        STASH_SCREEN_OPTED_OUT.set(value);
+        STASH_SCREEN_OPTED_OUT.save();
     }
 
     // ----- Own-book boost confirmation opt-out (see client/BookBoostConfirm) -----
@@ -1358,22 +1576,6 @@ public final class ClientDisplayConfig {
         DEV_CONSENT_GRANTED.save();
     }
 
-    // ----- Advancements keybind hint state -----
-
-    /**
-     * Has the player ever opened the advancements screen on this install? While
-     * {@code false}, earning a Dungeon Train gameplay advancement surfaces a
-     * one-line chat hint pointing at the (rebindable) advancements keybind.
-     */
-    public static boolean isOpenedAdvancementsBefore() {
-        return isLoaded() && OPENED_ADVANCEMENTS_BEFORE.get();
-    }
-
-    /**
-     * Persist the "opened advancements" flag. Idempotent: skips the
-     * {@code .save()} (a TOML write) when the value is unchanged, because this
-     * is called on every advancements-screen close, not just the first.
-     */
     /** The player's most recent NPS ("recommend") answer (0-10), or -1 if never answered. */
     public static int getLastNpsScore() {
         return isLoaded() ? DEATH_SCREEN_LAST_NPS.get() : -1;
@@ -1484,16 +1686,9 @@ public final class ClientDisplayConfig {
         return true;
     }
 
-    public static void setOpenedAdvancementsBefore(boolean value) {
-        if (!isLoaded()) return;
-        if (OPENED_ADVANCEMENTS_BEFORE.get() == value) return;
-        OPENED_ADVANCEMENTS_BEFORE.set(value);
-        OPENED_ADVANCEMENTS_BEFORE.save();
-    }
-
     /**
      * Put every "you have seen this once already" client flag back to its first-run value: the
-     * advancements-keybind hint, the developer-popup and Free Play confirm opt-outs, and the last NPS
+     * developer-popup, Free Play and tribute-room confirm opt-outs, and the last NPS
      * answer. Used by the Video Tools profile reset, whose whole job is making the mod behave as if
      * this install had never been played.
      *
@@ -1506,9 +1701,10 @@ public final class ClientDisplayConfig {
      */
     public static boolean hasFirstRunFlagsSet() {
         if (!isLoaded()) return false;
-        return OPENED_ADVANCEMENTS_BEFORE.get()
-            || DEVELOPER_POPUP_OPTED_OUT.get()
+        return DEVELOPER_POPUP_OPTED_OUT.get()
             || FREE_PLAY_CONFIRM_OPTED_OUT.get()
+            || TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.get()
+            || STASH_SCREEN_OPTED_OUT.get()
             || DEATH_SCREEN_LAST_NPS.get() >= 0
             || !DEATH_FORM_ANSWERED_IDS.get().isEmpty()
             || !DEATH_FORM_MUTED_IDS.get().isEmpty()
@@ -1521,9 +1717,9 @@ public final class ClientDisplayConfig {
 
     public static void resetFirstRunFlags() {
         if (!isLoaded()) return;
-        OPENED_ADVANCEMENTS_BEFORE.set(false);
         DEVELOPER_POPUP_OPTED_OUT.set(false);
         FREE_PLAY_CONFIRM_OPTED_OUT.set(false);
+        TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.set(false);
         DEATH_SCREEN_LAST_NPS.set(-1);
         DEATH_FORM_ANSWERED_IDS.set(List.<String>of());
         DEATH_FORM_MUTED_IDS.set(List.<String>of());
@@ -1532,7 +1728,7 @@ public final class ClientDisplayConfig {
         MOTY_VOTED.set(false);
         MOTY_MOD_NOMINATED.set(false);
         MOTY_MOD_VOTED.set(false);
-        OPENED_ADVANCEMENTS_BEFORE.save();
+        DEVELOPER_POPUP_OPTED_OUT.save();
     }
 
     // ----- Ride snapshots (third-person photos used as death-screen backgrounds) -----
@@ -1612,11 +1808,90 @@ public final class ClientDisplayConfig {
         return !isLoaded() || PROTECT_OWN_PETS.get();
     }
 
+    /** May other players meet this player's tribute rooms? Unloaded reads as on, the default. */
+    public static boolean isTributeRoomShared() {
+        return !isLoaded() || TRIBUTE_ROOM_SHARED.get();
+    }
+
+    public static void setTributeRoomShared(boolean value) {
+        if (!isLoaded()) return;
+        TRIBUTE_ROOM_SHARED.set(value);
+        TRIBUTE_ROOM_SHARED.save();
+        games.brennan.dungeontrain.client.TributeRoomShareClient.sync();
+    }
+
+    /** What the relay was last told about it. */
+    public static boolean isTributeRoomShareTold() {
+        return !isLoaded() || TRIBUTE_ROOM_SHARE_TOLD.get();
+    }
+
+    /** What the relay was last told, per account ({@code TributeRoomShareTold}); empty pre-load. */
+    public static List<String> tributeRoomShareToldBy() {
+        return isLoaded() ? List.copyOf(TRIBUTE_ROOM_SHARE_TOLD_BY.get()) : List.of();
+    }
+
+    public static void setTributeRoomShareToldBy(List<String> entries) {
+        if (!isLoaded() || tributeRoomShareToldBy().equals(entries)) return;
+        TRIBUTE_ROOM_SHARE_TOLD_BY.set(List.copyOf(entries));
+        TRIBUTE_ROOM_SHARE_TOLD_BY.save();
+    }
+
+    /** Is Sable: Ragdolls' self-ragdoll key on? Off by default; unloaded reads as off. */
+    public static boolean isRagdollKeyEnabled() {
+        return isLoaded() && RAGDOLL_KEY.get();
+    }
+
+    public static void setRagdollKeyEnabled(boolean value) {
+        if (!isLoaded()) return;
+        RAGDOLL_KEY.set(value);
+        RAGDOLL_KEY.save();
+    }
+
     public static void setProtectOwnPets(boolean value) {
         if (!isLoaded()) return;
         PROTECT_OWN_PETS.set(value);
         PROTECT_OWN_PETS.save();
         PetProtectionSyncClient.syncNow();
+    }
+
+    /**
+     * May low blocks on the train drop this player into a crawl? True for {@link TrainCrawlMode#ON}
+     * and {@link TrainCrawlMode#FIXED}; off keeps them standing whenever they fit.
+     */
+    public static boolean isTrainCrawlEnabled() {
+        return getTrainCrawlMode().crawls();
+    }
+
+    /**
+     * This player's Train Crawl choice. ON by default. Saved as two switches so a choice made
+     * before FIXED existed still reads as it was. Mirrored to the server by
+     * {@link TrainCrawlSyncClient}. Unloaded reads as ON, matching the server's default.
+     */
+    public static TrainCrawlMode getTrainCrawlMode() {
+        if (!isLoaded()) return TrainCrawlMode.ON;
+        return TrainCrawlMode.of(TRAIN_CRAWL.get(), TRAIN_CRAWL_FIXED.get());
+    }
+
+    public static void setTrainCrawlMode(TrainCrawlMode mode) {
+        if (!isLoaded() || mode == null) return;
+        TRAIN_CRAWL.set(mode.crawls());
+        TRAIN_CRAWL_FIXED.set(mode == TrainCrawlMode.FIXED);
+        TRAIN_CRAWL.save();
+        TrainCrawlSyncClient.syncNow();
+    }
+
+    /**
+     * Do the red buttons of the "Step off the train?" and "Board a new train?" screens count down before
+     * they work? On by default. Toggled from Options &gt; Dungeon Train &gt; General.
+     */
+    public static boolean isConfirmCountdowns() {
+        return !isLoaded() || CONFIRM_COUNTDOWNS.get();
+    }
+
+    public static void setConfirmCountdowns(boolean value) {
+        if (!isLoaded()) return;
+        CONFIRM_COUNTDOWNS.set(value);
+        CONFIRM_COUNTDOWNS.save();
     }
 
     public static boolean isUpdateNoticeChatEnabled() {
@@ -1627,6 +1902,48 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         UPDATE_NOTICE_CHAT.set(value);
         UPDATE_NOTICE_CHAT.save();
+    }
+
+    /** What the loading screen's story line shows. Pre-load, {@link LoadingChangelogMode#OFF}. */
+    public static LoadingChangelogMode getLoadingChangelogMode() {
+        return isLoaded() ? LOADING_CHANGELOG.get() : LoadingChangelogMode.OFF;
+    }
+
+    public static void setLoadingChangelogMode(LoadingChangelogMode value) {
+        if (!isLoaded() || value == null || LOADING_CHANGELOG.get() == value) return;
+        LOADING_CHANGELOG.set(value);
+        LOADING_CHANGELOG.save();
+    }
+
+    /** Range and default of {@link #getLoadingTextSpeedPercent()}. */
+    public static final int MIN_LOADING_TEXT_SPEED = 50;
+    public static final int MAX_LOADING_TEXT_SPEED = 300;
+    public static final int DEFAULT_LOADING_TEXT_SPEED = 100;
+
+    /** {@code percent} held to the range the loading text speed can have. */
+    public static int clampLoadingTextSpeed(int percent) {
+        return Math.max(MIN_LOADING_TEXT_SPEED, Math.min(MAX_LOADING_TEXT_SPEED, percent));
+    }
+
+    /** How fast the loading screen's stories and updates play, in percent; the default before the config loads. */
+    public static int getLoadingTextSpeedPercent() {
+        return isLoaded() ? clampLoadingTextSpeed(LOADING_TEXT_SPEED.get()) : DEFAULT_LOADING_TEXT_SPEED;
+    }
+
+    public static void setLoadingTextSpeedPercent(int percent) {
+        if (!isLoaded()) return;
+        int clamped = clampLoadingTextSpeed(percent);
+        if (LOADING_TEXT_SPEED.get() == clamped) return;
+        LOADING_TEXT_SPEED.set(clamped);
+        LOADING_TEXT_SPEED.save();
+    }
+
+    /** Once per install: an OFF saved while OFF was the default becomes DEFAULT. No-op pre-load and after the first time. */
+    public static void moveLoadingChangelogToDefault() {
+        if (!isLoaded() || LOADING_CHANGELOG_MOVED.get()) return;
+        setLoadingChangelogMode(LOADING_CHANGELOG.get().movedToDefault(false));
+        LOADING_CHANGELOG_MOVED.set(true);
+        LOADING_CHANGELOG_MOVED.save();
     }
 
     /**
@@ -1691,6 +2008,107 @@ public final class ClientDisplayConfig {
         return STAR_LAYOUT_IDS.contains(id) ? id : STAR_LAYOUT_IDS.get(0);
     }
 
+    /**
+     * How perks show among the effects (a {@link PerkEffectsView} id); the default until the config loads. A player
+     * who turned on the old per-perk switch and has not picked since still gets each.
+     */
+    public static String getPerkEffects() {
+        if (!isLoaded()) return PerkEffectsView.DEFAULT;
+        String id = PERK_EFFECTS.get();
+        if (!PerkEffectsView.IDS.contains(id)) id = PerkEffectsView.DEFAULT;
+        if (PerkEffectsView.DEFAULT.equals(id) && PERK_EFFECTS_EACH.get()) return PerkEffectsView.EACH;
+        return id;
+    }
+
+    /**
+     * The player's saved editor Settings choices as {@code EditorPrefs} text; empty until the config
+     * loads or before anything was saved, which means "change nothing".
+     */
+    public static String getEditorSettings() {
+        if (!isLoaded()) return "";
+        String text = EDITOR_SETTINGS.get();
+        return text == null ? "" : text;
+    }
+
+    /** Persist the editor Settings choices. Skips the TOML write when unchanged. */
+    public static void setEditorSettings(String text) {
+        if (!isLoaded() || text == null) return;
+        if (text.equals(EDITOR_SETTINGS.get())) return;
+        EDITOR_SETTINGS.set(text);
+        EDITOR_SETTINGS.save();
+    }
+
+    /** Persist the perk-effects choice and retire the old switch. Skips the TOML write when unchanged. */
+    public static void setPerkEffects(String id) {
+        if (!isLoaded() || !PerkEffectsView.IDS.contains(id)) return;
+        if (!id.equals(PERK_EFFECTS.get())) {
+            PERK_EFFECTS.set(id);
+            PERK_EFFECTS.save();
+        }
+        setCreativeFlag(PERK_EFFECTS_EACH, false);
+    }
+
+    /** Is the perk sky's edge one still line (faster), not moving sparks? Off until the config loads. */
+    public static boolean isSolidSkyEdge() {
+        return isLoaded() && SOLID_SKY_EDGE.get();
+    }
+
+    public static void setSolidSkyEdge(boolean value) {
+        if (!isLoaded()) return;
+        SOLID_SKY_EDGE.set(value);
+        SOLID_SKY_EDGE.save();
+    }
+
+    /** The Distant Horizons performance choice; AUTO until the config loads. */
+    public static DhPerformanceMode getDistantHorizonsPerformance() {
+        return isLoaded() ? DISTANT_HORIZONS_PERFORMANCE.get() : DhPerformanceMode.AUTO;
+    }
+
+    /**
+     * Sets the choice. Picking a value also forgets where AUTO had settled, so choosing AUTO again
+     * measures this machine afresh.
+     */
+    public static void setDistantHorizonsPerformance(DhPerformanceMode mode) {
+        if (!isLoaded() || mode == null) return;
+        DISTANT_HORIZONS_PERFORMANCE.set(mode);
+        DISTANT_HORIZONS_PERFORMANCE_STATE.set("");
+        DISTANT_HORIZONS_PERFORMANCE.save();
+    }
+
+    /** Where AUTO settled, as {@code DhPerformanceController} wrote it; empty when it has not. */
+    public static String getDistantHorizonsPerformanceState() {
+        return isLoaded() ? DISTANT_HORIZONS_PERFORMANCE_STATE.get() : "";
+    }
+
+    public static void setDistantHorizonsPerformanceState(String state) {
+        if (!isLoaded() || state == null || state.equals(DISTANT_HORIZONS_PERFORMANCE_STATE.get())) return;
+        DISTANT_HORIZONS_PERFORMANCE_STATE.set(state);
+        DISTANT_HORIZONS_PERFORMANCE_STATE.save();
+    }
+
+    /** Does the perk sky's edge creep in steps (faster), not every frame? Off until the config loads. */
+    public static boolean isFasterSky() {
+        return isLoaded() && FASTER_SKY.get();
+    }
+
+    public static void setFasterSky(boolean value) {
+        if (!isLoaded()) return;
+        FASTER_SKY.set(value);
+        FASTER_SKY.save();
+    }
+
+    /** May chat offer {@link #isFasterSky() the faster sky}: it is off, and the player has not said no? */
+    public static boolean mayOfferFasterSky() {
+        return isLoaded() && !FASTER_SKY.get() && FASTER_SKY_OFFER.get();
+    }
+
+    /** The player said no thanks: never offer it again. */
+    public static void stopOfferingFasterSky() {
+        if (!isLoaded()) return;
+        FASTER_SKY_OFFER.set(false);
+        FASTER_SKY_OFFER.save();
+    }
+
     public static void setStarLayout(String id) {
         if (!isLoaded() || !STAR_LAYOUT_IDS.contains(id)) return;
         STAR_LAYOUT.set(id);
@@ -1711,6 +2129,17 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         LOW_MEMORY_NOTICE_CHAT.set(value);
         LOW_MEMORY_NOTICE_CHAT.save();
+    }
+
+    /** Which low-storage warnings show. Pre-load, {@link LowDiskWarningMode#ALL}. */
+    public static LowDiskWarningMode getLowDiskWarningMode() {
+        return isLoaded() ? LOW_DISK_WARNING.get() : LowDiskWarningMode.ALL;
+    }
+
+    public static void setLowDiskWarningMode(LowDiskWarningMode value) {
+        if (!isLoaded() || value == null || LOW_DISK_WARNING.get() == value) return;
+        LOW_DISK_WARNING.set(value);
+        LOW_DISK_WARNING.save();
     }
 
     public static String getJavaRceWarningDismissedFor() {
@@ -2099,6 +2528,19 @@ public final class ClientDisplayConfig {
         setCreativeFlag(CREATIVE_MOD_BLOCK_TABS, on);
     }
 
+    /**
+     * Are BetterNether's creative tabs drawn, and their contents listed in the creative search? Defaults to
+     * {@link #DEFAULT_BETTER_NETHER_TABS}, pre-load included. Independent of the two settings above.
+     */
+    public static boolean isBetterNetherTabs() {
+        return isLoaded() ? BETTER_NETHER_TABS.get() : DEFAULT_BETTER_NETHER_TABS;
+    }
+
+    /** Persist the BetterNether-tabs preference. Idempotent — skips the TOML write when unchanged. */
+    public static void setBetterNetherTabs(boolean on) {
+        setCreativeFlag(BETTER_NETHER_TABS, on);
+    }
+
     /** Persist the mod-blocks-in-search preference. Idempotent — skips the TOML write when unchanged. */
     public static void setCreativeModBlocksInSearch(boolean on) {
         setCreativeFlag(CREATIVE_MOD_BLOCKS_IN_SEARCH, on);
@@ -2345,6 +2787,18 @@ public final class ClientDisplayConfig {
         PUBLIC_POSTS.save();
     }
 
+    /** The platform switches that are off ({@code SocialPlatform#key}); empty pre-load, like an untouched install. */
+    public static List<String> socialsOff() {
+        return isLoaded() ? List.copyOf(SOCIALS_OFF.get()) : List.of();
+    }
+
+    /** Persist the platform switches that are off. Idempotent; no-op pre-load. */
+    public static void setSocialsOff(List<String> off) {
+        if (!isLoaded() || socialsOff().equals(off)) return;
+        SOCIALS_OFF.set(List.copyOf(off));
+        SOCIALS_OFF.save();
+    }
+
     // ----- Custom Train Editor content prompt (see CustomContentPromptClient) -----
 
     /**
@@ -2578,11 +3032,12 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue developerPopupShownBefore,
             ModConfigSpec.BooleanValue developerPopupOptedOut,
             ModConfigSpec.BooleanValue freePlayConfirmOptedOut,
+            ModConfigSpec.BooleanValue tributeLeaveConfirmOptedOut,
+            ModConfigSpec.BooleanValue stashScreenOptedOut,
             ModConfigSpec.BooleanValue ownBookBoostConfirmOptedOut,
             ModConfigSpec.BooleanValue devConsentGranted,
             ModConfigSpec.DoubleValue devConsentGrantSession,
             ModConfigSpec.DoubleValue devConsentLastMsgToDev,
-            ModConfigSpec.BooleanValue openedAdvancementsBefore,
             ModConfigSpec.BooleanValue rideSnapshotsEnabled,
             ModConfigSpec.IntValue rideSnapshotIntervalSeconds,
             ModConfigSpec.IntValue rideSnapshotMaxStored,
@@ -2602,6 +3057,8 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue stacksHideDistantHorizons,
             ModConfigSpec.BooleanValue sunkAtticHideDistantHorizons,
             ModConfigSpec.IntValue voidBandsDistantHorizonsMargin,
+            ModConfigSpec.EnumValue<DhPerformanceMode> distantHorizonsPerformance,
+            ModConfigSpec.ConfigValue<String> distantHorizonsPerformanceState,
             ModConfigSpec.BooleanValue framerateThrottleEnabled,
             ModConfigSpec.IntValue framerateThrottleFps,
             ModConfigSpec.BooleanValue afkPauseEnabled,
@@ -2624,6 +3081,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue creativeShiftClickToHotbar,
             ModConfigSpec.BooleanValue creativeModBlockTabs,
             ModConfigSpec.BooleanValue creativeModBlocksInSearch,
+            ModConfigSpec.BooleanValue betterNetherTabs,
             ModConfigSpec.BooleanValue jeiEnabled,
             ModConfigSpec.BooleanValue deleteWorldOnReboard,
             ModConfigSpec.IntValue builderTilesPerRow,
@@ -2644,6 +3102,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.EnumValue<ContentMode> contentMode,
             ModConfigSpec.BooleanValue devChatEnabled,
             ModConfigSpec.BooleanValue publicPosts,
+            ModConfigSpec.ConfigValue<List<? extends String>> socialsOff,
             ModConfigSpec.EnumValue<CustomContentPreference> customContentPreference,
             ModConfigSpec.EnumValue<CustomContentPreference> customContentLastAnswer,
             ModConfigSpec.ConfigValue<String> configDeviationAcknowledged,
@@ -2651,15 +3110,32 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue bookAuthorBurnChat,
             ModConfigSpec.BooleanValue bookCopyButton,
             ModConfigSpec.BooleanValue protectOwnPets,
+            ModConfigSpec.BooleanValue trainCrawl,
+            ModConfigSpec.BooleanValue trainCrawlFixed,
+            ModConfigSpec.BooleanValue tributeRoomShared,
+            ModConfigSpec.BooleanValue tributeRoomShareTold,
+            ModConfigSpec.ConfigValue<List<? extends String>> tributeRoomShareToldBy,
+            ModConfigSpec.BooleanValue ragdollKey,
+            ModConfigSpec.BooleanValue confirmCountdowns,
             ModConfigSpec.BooleanValue updateNoticeChat,
+            ModConfigSpec.EnumValue<LoadingChangelogMode> loadingChangelog,
+            ModConfigSpec.BooleanValue loadingChangelogMoved,
+            ModConfigSpec.IntValue loadingTextSpeed,
             ModConfigSpec.BooleanValue eventReminders,
             ModConfigSpec.BooleanValue lowMemoryNoticeChat,
+            ModConfigSpec.EnumValue<LowDiskWarningMode> lowDiskWarning,
             ModConfigSpec.ConfigValue<String> javaRceWarningDismissedFor,
             ModConfigSpec.BooleanValue discordRichPresence,
             ModConfigSpec.BooleanValue devHud,
             ModConfigSpec.BooleanValue hideOtherAdvancementTabs,
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
             ModConfigSpec.ConfigValue<String> starLayout,
+            ModConfigSpec.BooleanValue solidSkyEdge,
+            ModConfigSpec.BooleanValue fasterSky,
+            ModConfigSpec.BooleanValue fasterSkyOffer,
+            ModConfigSpec.ConfigValue<String> perkEffects,
+            ModConfigSpec.ConfigValue<String> editorSettings,
+            ModConfigSpec.BooleanValue perkEffectsEach,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> templateBlocksMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> containerContentsMenuSpace,

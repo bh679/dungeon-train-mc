@@ -31,7 +31,8 @@ import org.joml.Matrix4f;
 
 /**
  * Draws a World Border dimensional carriage's border: vanilla's forcefield stripes on the four sides
- * of the room box, blue while the player is inside it, red while they are through it.
+ * of the room box, blue while the player is inside it, red while they are through it
+ * and for a moment after they build past the edge of their own tribute room.
  *
  * <p><b>Vanilla's look, DT's wall.</b> The texture, the two colours, the additive blend, the
  * two-block stripe repeat and the three-second scroll are vanilla's {@code renderWorldBorder}. The
@@ -77,7 +78,8 @@ public final class PortalRoomBorderRenderer {
             redness = 0.0f;
             return;
         }
-        float target = isThrough(region, player.getBoundingBox()) ? 1.0f : 0.0f;
+        boolean red = isThrough(region, player.getBoundingBox()) || ClientPortalRoomBorder.alerting(Util.getMillis());
+        float target = red ? 1.0f : 0.0f;
         redness += Mth.clamp(target - redness, -EASE_PER_TICK, EASE_PER_TICK);
     }
 

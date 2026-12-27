@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.train.CarriageSpace;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
@@ -28,7 +29,9 @@ public final class TrainSpawnGuard {
 
     private TrainSpawnGuard() {}
 
-    @SubscribeEvent
+    // receiveCanceled: another mod may cancel this event to skip vanilla's finishing step (Piglin Proliferation
+    // does, for about half its zombified piglins). That mob still spawns, so the guard must still see it.
+    @SubscribeEvent(receiveCanceled = true)
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         MobSpawnType type = event.getSpawnType();
         if (type != MobSpawnType.NATURAL && type != MobSpawnType.CHUNK_GENERATION) return;
@@ -39,6 +42,7 @@ public final class TrainSpawnGuard {
             .makeBoundingBox(event.getX(), event.getY(), event.getZ());
         if (CarriageSpace.overlapsAnyCarriage(level, box)) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_TRAIN);
         }
     }
 }

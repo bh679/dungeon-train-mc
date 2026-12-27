@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.EchoMendingEvents;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.difficulty.DifficultyApplier;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
@@ -270,6 +271,7 @@ public final class DeathNoteEchoSpawner {
             CompoundTag gear = NoteAuthorGear.decode(authorGear);
             if (gear != null) {
                 int placed = NoteAuthorGear.applyTo(mob, gear, level.registryAccess());
+                if (authorUuid != null) EchoMendingEvents.onNoteEchoGeared(mob, authorUuid, gear);
                 mob.addTag(DifficultyApplier.APPLIED_TAG); // nothing may roll difficulty gear onto it later
                 LOGGER.debug("[DungeonTrain] Note echo of {} wears the author's death gear ({} stack(s)).",
                         authorName, placed);

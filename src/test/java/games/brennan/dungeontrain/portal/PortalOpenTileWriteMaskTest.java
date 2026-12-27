@@ -133,6 +133,26 @@ class PortalOpenTileWriteMaskTest {
     }
 
     @Test
+    @DisplayName("A remembered copy is restored with its floor and roof, even under Single")
+    void endlessOpen_restoreWritesThePlanesEvenUnderSingle() {
+        for (Vec3i size : roomSizes()) {
+            PortalStructure structure = structure(PortalRoomMode.ENDLESS_OPEN, size);
+            for (PortalRoomGround.Rows ground : new PortalRoomGround.Rows[]{
+                    PortalRoomGround.Rows.FLOOR,
+                    new PortalRoomGround(PortalRoomGround.Level.ENTER, true).rows(3, size.getY())}) {
+                PortalCorridorMask restore = PortalRoomTiler.restoreWriteMaskFor(
+                    structure, PortalCorridorMask.NONE, ORIGIN, size, ground);
+                for (int y = 0; y < size.getY(); y++) {
+                    boolean plane = ground.contains(y) || y == size.getY() - 1;
+                    assertEquals(!plane, restore.covers(ORIGIN.getX(), ORIGIN.getY() + y, ORIGIN.getZ()),
+                        size + " " + ground + " at row " + y + ": the Single whole-tile mask here left "
+                            + "a restored copy with no floor, a hole the player falls through");
+                }
+            }
+        }
+    }
+
+    @Test
     @DisplayName("Single still leaves the clear mask alone — the tile is emptied of rock as ever")
     void endlessOpen_singleLeavesTheClearMaskAlone() {
         Vec3i size = PortalRoomLayout.builtInSize(CarriageDims.DEFAULT);

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.editor;
 
+import games.brennan.dungeontrain.narrative.ShelfBookLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -35,5 +36,7 @@ public final class ChiseledBookshelfSync {
             state = state.setValue(property, !cbs.getItem(i).isEmpty());
         }
         level.setBlock(pos, state, Block.UPDATE_ALL);
+        // The books are in: give the shelf its real ones now, so their titles read right on the shelf.
+        ShelfBookLoader.onFilled(cbs);
     }
 }

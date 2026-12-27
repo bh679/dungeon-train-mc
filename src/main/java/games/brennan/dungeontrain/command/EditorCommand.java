@@ -772,6 +772,9 @@ public final class EditorCommand {
             .then(Commands.literal("frame")
                 .then(Commands.literal("on").executes(ctx -> runFrame(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> runFrame(ctx.getSource(), false))))
+            .then(Commands.literal("weightedplace")
+                .then(Commands.literal("on").executes(ctx -> runWeightedPlace(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> runWeightedPlace(ctx.getSource(), false))))
             .then(Commands.literal("carriage-contents")
                 .then(Commands.argument("variant", StringArgumentType.word())
                     .suggests(CARRIAGE_VARIANT_SUGGESTIONS)
@@ -4205,6 +4208,18 @@ public final class EditorCommand {
         games.brennan.dungeontrain.editor.EditorQuickToggles.setFrame(source.getServer(), on);
         source.sendSuccess(() -> Component.translatable(on
                 ? "chat.dungeontrain.editor.frame_on" : "chat.dungeontrain.editor.frame_off")
+            .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.YELLOW), false);
+        return 1;
+    }
+
+    /**
+     * Settings → Place by Weight On / Off for this world: whether an Effortless Building shape made
+     * with a variant clipboard places plain blocks rolled cell by cell from the clipboard's weights.
+     */
+    private static int runWeightedPlace(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.editor.EditorQuickToggles.setWeightedPlace(source.getServer(), on);
+        source.sendSuccess(() -> Component.translatable(on
+                ? "chat.dungeontrain.editor.weighted_place_on" : "chat.dungeontrain.editor.weighted_place_off")
             .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.YELLOW), false);
         return 1;
     }

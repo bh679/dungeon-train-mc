@@ -92,7 +92,7 @@ final class ClientOptionsTabTest {
         // Stream is their home; Performance repeats them for players who came there to stop lag.
         Set<ClientOptionsTab.Row> sharedWithPerformance = Set.of(ClientOptionsTab.Row.LIVE_FEED_VIEWING,
                 ClientOptionsTab.Row.LIVESTREAM, ClientOptionsTab.Row.STREAM_SIZE, ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH,
-                ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG);
+                ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.STREAM_STEADY_UPLOAD);
         for (boolean chinese : BOOLS) {
             for (boolean translate : BOOLS) {
                 List<ClientOptionsTab.Row> seen = new ArrayList<>();
@@ -124,11 +124,11 @@ final class ClientOptionsTabTest {
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: ninety-three rows (five repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: one hundred and six rows (six repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(93, rows.size());
+        assertEquals(106, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -145,9 +145,11 @@ final class ClientOptionsTabTest {
     void tributeWebhookClosesAccount() {
         List<ClientOptionsTab.Row> account = ClientOptionsTab.rowsFor(ClientOptionsTab.ACCOUNT, false, false, true);
         assertEquals(List.of(ClientOptionsTab.Row.SHOW_NAME, ClientOptionsTab.Row.CREDITED_NAME, ClientOptionsTab.Row.DISCORD_ACCOUNT, ClientOptionsTab.Row.DISCORD_STATUS,
-                ClientOptionsTab.Row.TWITCH_ACCOUNT, ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD,
+                ClientOptionsTab.Row.TWITCH_ACCOUNT, ClientOptionsTab.Row.ACCOUNT_SECTION_SOCIALS, ClientOptionsTab.Row.PUBLIC_POSTS,
+                ClientOptionsTab.Row.SOCIAL_PLATFORMS, ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD,
                 ClientOptionsTab.Row.TRIBUTE_WEBHOOK), account);
         assertTrue(ClientOptionsTab.isHeading(ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD));
+        assertTrue(ClientOptionsTab.isHeading(ClientOptionsTab.Row.ACCOUNT_SECTION_SOCIALS));
     }
 
     @Test
@@ -160,11 +162,15 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.CONTENT_MODE,
                         ClientOptionsTab.Row.POLITICAL_FILTER,
                         ClientOptionsTab.Row.DEV_CHAT,
-                        ClientOptionsTab.Row.PUBLIC_POSTS,
                         ClientOptionsTab.Row.BOOK_AUTHOR_CHAT,
+                        ClientOptionsTab.Row.SHARE_TRIBUTE_ROOM,
                         ClientOptionsTab.Row.UPDATE_NOTICE_CHAT,
+                        ClientOptionsTab.Row.LOADING_CHANGELOG,
+                        ClientOptionsTab.Row.LOADING_TEXT_SPEED,
                         ClientOptionsTab.Row.EVENT_REMINDERS,
                         ClientOptionsTab.Row.PROTECT_OWN_PETS,
+                        ClientOptionsTab.Row.TRAIN_CRAWL,
+                        ClientOptionsTab.Row.CONFIRM_COUNTDOWNS,
                         ClientOptionsTab.Row.MENU_BACKDROP,
                         ClientOptionsTab.Row.DEATH_RECORDING,
                         ClientOptionsTab.Row.CINEMATIC_HOTKEY,
@@ -195,12 +201,13 @@ final class ClientOptionsTabTest {
     }
 
     @Test
-    @DisplayName("The low-memory notice leads the Performance tab, then the Live Feed's costs, above the tips")
+    @DisplayName("The low-memory and low-storage warnings lead the Performance tab, then the Live Feed's costs, above the tips")
     void lowMemoryNoticeLeadsPerformance() {
-        assertEquals(List.of(ClientOptionsTab.Row.LOW_MEMORY_NOTICE_CHAT,
+        assertEquals(List.of(ClientOptionsTab.Row.LOW_MEMORY_NOTICE_CHAT, ClientOptionsTab.Row.LOW_DISK_WARNING,
                         ClientOptionsTab.Row.LIVE_FEED_VIEWING, ClientOptionsTab.Row.LIVESTREAM,
                         ClientOptionsTab.Row.STREAM_SIZE, ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH,
-                        ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.DROP_UNTOUCHED_WORLD_GEN,
+                        ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.STREAM_STEADY_UPLOAD,
+                        ClientOptionsTab.Row.DROP_UNTOUCHED_WORLD_GEN,
                         ClientOptionsTab.Row.PERFORMANCE_TIPS),
                 ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, true));
         assertFalse(ClientOptionsTab.rowsFor(ClientOptionsTab.GENERAL, true, true, true)
@@ -255,12 +262,13 @@ final class ClientOptionsTabTest {
     void allConditions_surfaceEveryRow() {
         List<ClientOptionsTab.Row> rows = new ArrayList<>();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
-            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
+            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true, true));
         }
 
-        // 91 rows (section titles and the perks-only Star layout included), five (the Live Feed's frame-rate costs) listed on
+        // 100 rows (section titles, the perks-only Perk effects, Sky edge, Star layout and Faster sky, and the
+        // Distant Horizons row included), six (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(101, rows.size());
+        assertEquals(119, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -268,14 +276,14 @@ final class ClientOptionsTabTest {
     @Test
     @DisplayName("The Stream tab holds Livestreaming and the what-viewers-see rows in titled sections; General no longer does")
     void streamTabRows() {
-        assertEquals(List.of(ClientOptionsTab.Row.STREAM_SECTION_BROADCAST, ClientOptionsTab.Row.LIVESTREAM,
+        assertEquals(List.of(ClientOptionsTab.Row.STREAM_SECTION_BROADCAST, ClientOptionsTab.Row.LIVESTREAM, ClientOptionsTab.Row.STREAM_PLATFORMS,
                         ClientOptionsTab.Row.STREAM_GUI, ClientOptionsTab.Row.STREAM_CHAT, ClientOptionsTab.Row.STREAM_NAME_TAG,
                         ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.STREAM_AUDIO,
                         ClientOptionsTab.Row.STREAM_SECTION_SOUND, ClientOptionsTab.Row.STREAM_VOLUME, ClientOptionsTab.Row.MIC_MIX,
                         ClientOptionsTab.Row.STREAM_SECTION_MIC, ClientOptionsTab.Row.MIC_SUPPORT, ClientOptionsTab.Row.MIC_DEVICE,
                         ClientOptionsTab.Row.MIC_MODE, ClientOptionsTab.Row.MIC_HINT,
                         ClientOptionsTab.Row.STREAM_SECTION_PICTURE, ClientOptionsTab.Row.STREAM_SIZE,
-                        ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH, ClientOptionsTab.Row.STREAM_PREVIEW,
+                        ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH, ClientOptionsTab.Row.STREAM_STEADY_UPLOAD, ClientOptionsTab.Row.STREAM_PREVIEW,
                         ClientOptionsTab.Row.STREAM_SECTION_CHAT, ClientOptionsTab.Row.LIVE_CHAT,
                         ClientOptionsTab.Row.LIVE_CHAT_TRANSLATION, ClientOptionsTab.Row.LIVE_MOMENT_ADVANCEMENTS, ClientOptionsTab.Row.LIVE_MOMENT_PHOTOS,
                         ClientOptionsTab.Row.LIVE_MOMENT_BOOKS, ClientOptionsTab.Row.TWITCH_HINT,
@@ -283,7 +291,7 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.WORN_TV_STREAMS, ClientOptionsTab.Row.STREAMER_BOX_STREAMS,
                         ClientOptionsTab.Row.TV_STREAM_SOUND, ClientOptionsTab.Row.TV_SOUND_ON_TRAIN,
                         ClientOptionsTab.Row.MUTED_STREAMERS,
-                        ClientOptionsTab.Row.HEAD_VIEWER_SIZE, ClientOptionsTab.Row.HEAD_VIEWER_NAMES, ClientOptionsTab.Row.HEAD_VIEWER_SIZE_STREAMING,
+                        ClientOptionsTab.Row.HEAD_VIEWER, ClientOptionsTab.Row.HEAD_VIEWER_SIZE, ClientOptionsTab.Row.HEAD_VIEWER_NAMES, ClientOptionsTab.Row.HEAD_VIEWER_SIZE_STREAMING,
                         ClientOptionsTab.Row.FFMPEG),
                 ClientOptionsTab.rowsFor(ClientOptionsTab.STREAM, false, false, true));
         // Every section title is a heading, and every heading opens a section that has rows under it.
@@ -475,7 +483,7 @@ final class ClientOptionsTabTest {
                 .getAsJsonObject();
         for (ClientOptionsTab.Row row : ClientOptionsTab.Row.values()) {
             if (row == ClientOptionsTab.Row.DISCORD_ACCOUNT || row == ClientOptionsTab.Row.TWITCH_ACCOUNT || row == ClientOptionsTab.Row.PERFORMANCE_TIPS
-                    || row == ClientOptionsTab.Row.MOD_SETTINGS) {
+                    || row == ClientOptionsTab.Row.MOD_SETTINGS || row == ClientOptionsTab.Row.SOCIAL_PLATFORMS) {
                 assertNull(row.captionKey(), row + " stands for several rows and has no caption of its own");
                 continue;
             }
@@ -511,22 +519,33 @@ final class ClientOptionsTabTest {
         assertEquals(0, ClientOptionsTab.pinnedListHeight(50, 830), "never negative");
     }
 
-    // ---- Star layout: perks-on worlds only, last on the Train tab ----
+    // ---- Perk effects + Sky edge + Star layout (Train) and Faster sky (Performance): perks-on worlds only ----
 
     @Test
-    @DisplayName("Star layout shows only where perks are on, last on the Train tab, and nowhere else")
+    @DisplayName("Perk effects, Sky edge, then Star layout end the Train tab, and Faster sky precedes the Performance tips, only where perks are on")
     void starLayoutOnlyWithPerks() {
         for (boolean chinese : BOOLS) for (boolean translate : BOOLS) for (boolean writable : BOOLS) for (boolean dev : BOOLS) {
             for (ClientOptionsTab tab : ClientOptionsTab.values()) {
                 List<ClientOptionsTab.Row> off = ClientOptionsTab.rowsFor(tab, chinese, translate, writable, dev, false);
                 List<ClientOptionsTab.Row> on = ClientOptionsTab.rowsFor(tab, chinese, translate, writable, dev, true);
                 assertFalse(off.contains(ClientOptionsTab.Row.STAR_LAYOUT), tab + ": shown with perks off");
+                assertFalse(off.contains(ClientOptionsTab.Row.PERK_EFFECTS), tab + ": perk effects shown with perks off");
+                assertFalse(off.contains(ClientOptionsTab.Row.SKY_EDGE), tab + ": sky edge shown with perks off");
+                assertFalse(off.contains(ClientOptionsTab.Row.FASTER_SKY), tab + ": faster sky shown with perks off");
+                if (tab == ClientOptionsTab.PERFORMANCE) {
+                    assertEquals(ClientOptionsTab.Row.PERFORMANCE_TIPS, on.get(on.size() - 1), "the tips stay last");
+                    assertEquals(ClientOptionsTab.Row.FASTER_SKY, on.get(on.size() - 2), "Faster sky sits just before them");
+                    assertEquals(off.subList(0, off.size() - 1), on.subList(0, on.size() - 2), "and changes nothing before it");
+                    continue;
+                }
                 if (tab != ClientOptionsTab.TRAIN) {
                     assertEquals(off, on, tab + ": perks change a tab they shouldn't");
                     continue;
                 }
                 assertEquals(ClientOptionsTab.Row.STAR_LAYOUT, on.get(on.size() - 1), "Star layout is the Train tab's last row");
-                assertEquals(off, on.subList(0, on.size() - 1), "and changes nothing before it");
+                assertEquals(ClientOptionsTab.Row.SKY_EDGE, on.get(on.size() - 2), "Sky edge sits just before it");
+                assertEquals(ClientOptionsTab.Row.PERK_EFFECTS, on.get(on.size() - 3), "and Perk effects before that");
+                assertEquals(off, on.subList(0, on.size() - 3), "and they change nothing before them");
             }
         }
     }
@@ -540,6 +559,36 @@ final class ClientOptionsTabTest {
         assertFalse(survival.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
         assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS));
         assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
-        assertEquals(survival.size() + 2, creative.size());
+        assertFalse(survival.contains(ClientOptionsTab.Row.BETTER_NETHER_TABS));
+        assertTrue(creative.contains(ClientOptionsTab.Row.BETTER_NETHER_TABS));
+        assertEquals(survival.size() + 3, creative.size());
+    }
+
+    @Test
+    @DisplayName("Mods tab: the Ragdoll key switch follows the Weapon Master key")
+    void ragdollKeyRow() {
+        for (boolean creative : new boolean[] {false, true}) {
+            List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true, false, false, creative);
+            int wm = rows.indexOf(ClientOptionsTab.Row.WEAPON_MASTER_KEY);
+            assertTrue(wm >= 0);
+            assertEquals(ClientOptionsTab.Row.RAGDOLL_KEY, rows.get(wm + 1));
+        }
+    }
+
+    /** The Distant Horizons row shows only with the mod installed, and sits right over the tips. */
+    @Test
+    void distantHorizonsRowNeedsTheMod() {
+        assertFalse(ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, true, false, true, false, false)
+                .contains(ClientOptionsTab.Row.DH_PERFORMANCE));
+        List<ClientOptionsTab.Row> rows =
+                ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, true, false, true, false, true);
+        int at = rows.indexOf(ClientOptionsTab.Row.DH_PERFORMANCE);
+        assertTrue(at >= 0);
+        assertEquals(ClientOptionsTab.Row.PERFORMANCE_TIPS, rows.get(at + 1));
+        for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+            if (tab == ClientOptionsTab.PERFORMANCE) continue;
+            assertFalse(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true, true)
+                    .contains(ClientOptionsTab.Row.DH_PERFORMANCE), tab.name());
+        }
     }
 }

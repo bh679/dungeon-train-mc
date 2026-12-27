@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -84,6 +85,19 @@ public final class RelayOutbox {
             "/telemetry/book-read", "/telemetry/run-summary", "/telemetry/death",
             "/telemetry/world-info", "/telemetry/death-equipment", "/telemetry/death-detail",
             "/telemetry/death-inventory", "/telemetry/builder-time", "/telemetry/portal-stats");
+    /** Paths whose POST carries the player's proof when there is one ({@link RequestProof}), added as it is sent. */
+    static final Set<String> PROOF_PATHS = Set.of(
+            "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack", "/chest/change", "/telemetry/run-summary",
+            InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH, RoomRestoreClient.ACK_PATH);
+    /**
+     * The proof paths the relay also takes a server voucher on ({@link PlayerVouchers}): what a server
+     * sends about a player who joined it. Everything else of a player's needs their own proof.
+     */
+    static final Set<String> VOUCHER_PATHS = Set.of(
+            "/hacks/report", "/hacks/detect", "/hacks/outcomes/ack", "/chest/change", "/telemetry/run-summary");
+    /** Paths whose 403 means "send it with a proof": held for a later try, not dropped. */
+    static final Set<String> HELD_ON_403_PATHS = Set.of(InventoryRestoreClient.ACK_PATH, NapRestoreClient.ACK_PATH,
+            RoomRestoreClient.ACK_PATH);
     private static final String BATCH_PATH = "/telemetry/batch";
     /** Batch-POST statuses that mean "this relay can't take the batch" → deliver the items individually. */
     private static final Set<Integer> BATCH_FALLBACK_STATUSES = Set.of(404, 405, 413, 501);
@@ -162,7 +176,12 @@ public final class RelayOutbox {
      */
     private final Map<String, Integer> pathCaps = new ConcurrentHashMap<>();
 
-    private record Item(String key, String path, String body, long createdAtMs) {}
+    /** {@code owner} is the player the item came from (null for server-made records). */
+    private record Item(String key, String path, String body, long createdAtMs, String owner) {}
+
+    /** Last time an over-cap eviction was logged; one WARN a minute is enough to show it happened. */
+    private long lastEvictLogMs;
+    private int evictedSinceLog;
 
     /** Package-private for tests — inject the file location, single transport, relay base, and clock. */
     RelayOutbox(Supplier<Path> fileSupplier, Sender sender, Supplier<String> baseUrl, LongSupplier nowMs) {
@@ -215,11 +234,20 @@ public final class RelayOutbox {
      * Callers keep their own consent gate — nothing reaches here the player hasn't consented to.
      */
     public void enqueue(String path, String body) {
+        enqueue(path, body, null);
+    }
+
+    /**
+     * As {@link #enqueue(String, String)}, tagged with the player it came from. When the queue is over
+     * {@link #MAX_ITEMS} the fullest kind loses first, and within it the player holding the most, so one
+     * player or one kind can only ever push out its own items.
+     */
+    public void enqueue(String path, String body, UUID owner) {
         if (path == null || path.isBlank() || body == null || body.isBlank()) {
             return;
         }
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
-            // Test mode is off the record: nothing it does is queued, so nothing can flush later
+        if (games.brennan.dungeontrain.cheat.OffRecordWorld.isApart()) {
+            // Test mode and Server Test are off the record: nothing it does is queued, so nothing can flush later
             // from a live world either.
             return;
         }
@@ -227,7 +255,7 @@ public final class RelayOutbox {
         synchronized (this) {
             ensureLoaded();
             String key = UUID.randomUUID().toString(); // dedup handle + relay idempotency key
-            pending.put(key, new Item(key, path, body, nowMs.getAsLong()));
+            pending.put(key, new Item(key, path, body, nowMs.getAsLong(), owner == null ? null : owner.toString()));
             evictPath(path);
             evict();
             save();
@@ -309,11 +337,32 @@ public final class RelayOutbox {
         if (!inFlight.add(it.key())) {
             return; // a prior flush is still delivering this one
         }
+        if (!PROOF_PATHS.contains(it.path())) {
+            dispatch(base, it, it.body(), status -> { });
+            return;
+        }
+        // The proof goes on a copy made here: the stored item, its file and the handlers never hold it.
+        UUID player = RequestProof.uuidOf(it.body());
+        proofFor(it, player, base).thenAccept(proof ->
+            dispatch(base, it, RequestProof.addTo(it.body(), proof), status -> {
+                if (status == 403) RequestProof.refused(player, base, proof);
+            }));
+    }
+
+    /** The proof to send with {@code it}: the player's own, or on a voucher path the voucher they handed this server. */
+    private static CompletableFuture<SharedCarriageClient.OwnerProof> proofFor(Item it, UUID player, String base) {
+        return VOUCHER_PATHS.contains(it.path())
+                ? RequestProof.obtainOrVoucher(player, base)
+                : RequestProof.obtain(player, base);
+    }
+
+    /** POST {@code body} for {@code it}, whose key is already reserved; {@code onStatus} hears the relay's answer. */
+    private void dispatch(String base, Item it, String body, IntConsumer onStatus) {
         String url = base + it.path();
         ResponseHandler handler = responseHandlers.get(it.path());
         try {
             if (handler != null) {
-                bodySender.send(url, it.body()).whenComplete((resp, t) -> {
+                bodySender.send(url, body).whenComplete((resp, t) -> {
                     inFlight.remove(it.key());
                     if (t != null || resp == null) {
                         return; // transport failed unexpectedly → keep for the next flush
@@ -326,13 +375,15 @@ public final class RelayOutbox {
                         LOGGER.debug("[DungeonTrain] relay outbox response handler for {} threw: {}",
                                 it.path(), ht.toString());
                     }
+                    onStatus.accept(resp.status());
                     onResult(it, resp.status());
                 });
                 return;
             }
-            sender.send(url, it.body()).whenComplete((status, t) -> {
+            sender.send(url, body).whenComplete((status, t) -> {
                 inFlight.remove(it.key());
                 if (t == null && status != null) {
+                    onStatus.accept(status);
                     onResult(it, status);
                 }
                 // else: send future failed unexpectedly → keep for the next flush
@@ -360,8 +411,25 @@ public final class RelayOutbox {
         if (toSend.isEmpty()) {
             return;
         }
+        // Proofs go on copies of the bodies made here, as in sendOne: the stored items never hold one.
+        Map<String, String> proven = new ConcurrentHashMap<>();
+        List<CompletableFuture<Void>> waits = new ArrayList<>();
+        for (Item it : toSend) {
+            if (!PROOF_PATHS.contains(it.path())) continue;
+            waits.add(proofFor(it, RequestProof.uuidOf(it.body()), base)
+                    .thenAccept(proof -> {
+                        if (proof != null) proven.put(it.key(), RequestProof.addTo(it.body(), proof));
+                    })
+                    .exceptionally(t -> null));
+        }
+        CompletableFuture.allOf(waits.toArray(CompletableFuture[]::new))
+                .whenComplete((v, t) -> postBatch(base, toSend, proven));
+    }
+
+    /** POST the reserved {@code toSend} as one batch; {@code proven} holds the bodies that carry a proof, by key. */
+    private void postBatch(String base, List<Item> toSend, Map<String, String> proven) {
         String url = base + BATCH_PATH;
-        String ndjson = buildNdjson(toSend);
+        String ndjson = buildNdjson(toSend, proven);
         try {
             batchSender.send(url, ndjson).whenComplete((res, t) -> {
                 for (Item it : toSend) {
@@ -408,14 +476,16 @@ public final class RelayOutbox {
     }
 
     /** Build the NDJSON batch body — one {@code {path,key,body}} object per item (body inlined as JSON). */
-    private static String buildNdjson(List<Item> items) {
+    // An item whose key is in {@code bodies} is sent with that body (it carries a proof) in place of its stored one.
+    static String buildNdjson(List<Item> items, Map<String, String> bodies) {
         StringBuilder sb = new StringBuilder();
         for (Item it : items) {
             JsonObject line = new JsonObject();
             line.addProperty("path", it.path());
             line.addProperty("key", it.key());
+            String body = bodies.getOrDefault(it.key(), it.body());
             try {
-                line.add("body", JsonParser.parseString(it.body()));
+                line.add("body", JsonParser.parseString(body));
             } catch (Exception e) {
                 line.addProperty("body", it.body()); // non-JSON body (shouldn't happen) → send as-is; relay 400s it
             }
@@ -469,10 +539,14 @@ public final class RelayOutbox {
 
     /** Paths whose 404 means "relay not updated yet": held until it is (or {@link #MAX_AGE_MS}), not dropped. */
     static final String HELD_ON_404_PREFIX = "/hacks/";
+    /** The archive's unlock and sort records: kept until the relay that stores them is deployed. */
+    static final String HELD_ON_404_ARCHIVE = "/archive/";
 
-    /** {@link #isRetryable(int)}, plus a 404 on a {@link #HELD_ON_404_PREFIX} path. */
+    /** {@link #isRetryable(int)}, plus a 404 on a path held until the relay knows it and a 403 that wants a proof. */
     static boolean isRetryable(String path, int status) {
-        return isRetryable(status) || (status == 404 && path != null && path.startsWith(HELD_ON_404_PREFIX));
+        return isRetryable(status) || (status == 403 && path != null && HELD_ON_403_PATHS.contains(path))
+            || (status == 404 && path != null
+            && (path.startsWith(HELD_ON_404_PREFIX) || path.startsWith(HELD_ON_404_ARCHIVE)));
     }
 
     /** A negative (network) result, request-timeout, rate-limit, or any 5xx is worth retrying later. */
@@ -520,13 +594,58 @@ public final class RelayOutbox {
                 changed = true;
             }
         }
-        Iterator<String> bySize = pending.keySet().iterator();
-        while (pending.size() > MAX_ITEMS && bySize.hasNext()) {
-            bySize.next();
-            bySize.remove();
+        int dropped = 0;
+        while (pending.size() > MAX_ITEMS) {
+            String victim = fairVictim();
+            if (victim == null) break; // everything left is in flight
+            pending.remove(victim);
+            dropped++;
+        }
+        if (dropped > 0) {
             changed = true;
+            noteEvicted(dropped);
         }
         return changed;
+    }
+
+    /**
+     * The item to drop when over the cap: the oldest one of the owner holding the most items of the kind
+     * (path) holding the most. Ties go to the older group. In-flight items are never picked.
+     */
+    private String fairVictim() {
+        Map<String, Integer> perPath = new java.util.HashMap<>();
+        Map<String, Integer> perOwner = new java.util.HashMap<>();
+        for (Item it : pending.values()) {
+            if (inFlight.contains(it.key())) continue;
+            perPath.merge(it.path(), 1, Integer::sum);
+            perOwner.merge(it.path() + '\n' + it.owner(), 1, Integer::sum);
+        }
+        String path = null;
+        int most = 0;
+        for (Item it : pending.values()) { // oldest first, so a strict > keeps the older group on a tie
+            Integer n = perPath.get(it.path());
+            if (n != null && n > most) { most = n; path = it.path(); }
+        }
+        if (path == null) return null;
+        String victim = null;
+        most = 0;
+        for (Item it : pending.values()) {
+            if (!it.path().equals(path) || inFlight.contains(it.key())) continue;
+            int n = perOwner.get(it.path() + '\n' + it.owner());
+            if (n > most) { most = n; victim = it.key(); }
+        }
+        return victim;
+    }
+
+    private void noteEvicted(int dropped) {
+        evictedSinceLog += dropped;
+        long now = nowMs.getAsLong();
+        if (now - lastEvictLogMs >= 60_000L) {
+            LOGGER.warn("[DungeonTrain] relay outbox full: dropped {} queued record(s) from the fullest kind.",
+                evictedSinceLog);
+            lastEvictLogMs = now;
+            evictedSinceLog = 0;
+        }
     }
 
     // --- persistence (best-effort) ---
@@ -560,7 +679,7 @@ public final class RelayOutbox {
                     String body = optString(o, "body");
                     long createdAtMs = optLong(o, "createdAtMs", nowMs.getAsLong());
                     if (key != null && path != null && !path.isBlank() && body != null && !body.isBlank()) {
-                        pending.put(key, new Item(key, path, body, createdAtMs));
+                        pending.put(key, new Item(key, path, body, createdAtMs, optString(o, "owner")));
                     }
                 }
             }
@@ -585,6 +704,7 @@ public final class RelayOutbox {
                 o.addProperty("path", it.path());
                 o.addProperty("body", it.body());
                 o.addProperty("createdAtMs", it.createdAtMs());
+                if (it.owner() != null) o.addProperty("owner", it.owner());
                 arr.add(o);
             }
             JsonObject obj = new JsonObject();

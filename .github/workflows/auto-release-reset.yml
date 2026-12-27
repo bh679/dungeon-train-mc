@@ -64,48 +64,16 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Rewrite state.json
+      # main moves while a release finishes, so one push was often rejected. The script
+      # starts from the newest main on every attempt and retries (scripts/auto-release/
+      # reset-anchor.sh, tested by test_reset_anchor.py).
+      - name: Rewrite state.json, commit and push
         if: steps.trig.outputs.auto != 'true'
         env:
           ANCHOR: ${{ github.event.workflow_run.updated_at }}
           TAG: ${{ steps.trig.outputs.tag }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          import os
-          from datetime import datetime
-
-          anchor_in = os.environ["ANCHOR"]
-          if anchor_in.endswith("Z"):
-              dt = datetime.fromisoformat(anchor_in[:-1] + "+00:00")
-          else:
-              dt = datetime.fromisoformat(anchor_in)
-          anchor_iso = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-          state = {
-              "schedule_anchor": anchor_iso,
-              "last_auto_release_at": None,
-              "last_anchor_source": f"real_release_{os.environ['TAG']}",
-              "cascade_stopped": False,
-          }
-          with open(".github/auto-release/state.json", "w") as f:
-              json.dump(state, f, indent=2)
-              f.write("\n")
-          PY
-
-      - name: Commit and push
-        if: steps.trig.outputs.auto != 'true'
-        env:
-          TAG: ${{ steps.trig.outputs.tag }}
-        run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet .github/auto-release/state.json; then
-            echo "No state change — skipping commit."
-            exit 0
-          fi
-          git add .github/auto-release/state.json
-          git commit -m "chore(auto): reset cascade anchor after $TAG [skip ci]"
-          git push origin HEAD:main
+          scripts/auto-release/reset-anchor.sh

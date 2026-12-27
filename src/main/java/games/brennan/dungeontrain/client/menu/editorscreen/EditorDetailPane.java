@@ -55,6 +55,8 @@ public final class EditorDetailPane {
     private final VersionStrip versions = new VersionStrip();
     /** The relay row of the selected template, and the version of it being shown (0 = as it is now). */
     private int relayId;
+    /** The player's own relay row for the selection, which a later world finds by name. */
+    private int ownRelayId;
     private int seq;
 
     /** The selected template's numbers, for the Loot page; null until its tile has been read. */
@@ -217,7 +219,8 @@ public final class EditorDetailPane {
         // Never read off My Builds for one: the dev and live relays number rows independently, so a
         // live build can share its id with one of this player's own dev builds and read as "mine".
         boolean staged = ctx.hasSelection() && ctx.selection().category() == PlotCategory.WORKBENCH;
-        BuilderProfilePacket.Entry own = staged ? null : BuilderProfileState.ownBuild(relayId);
+        ownRelayId = staged ? 0 : EditorScreenActions.ownRelayId(ctx, relayId);
+        BuilderProfilePacket.Entry own = staged ? null : BuilderProfileState.ownBuild(ownRelayId);
         BuilderProfilePacket.Entry other = staged && relayId > 0 ? EditorCreatorBuilds.byId(relayId) : null;
         // The server's answer is cached by relay id alone, so a staged build asks afresh on selection
         // rather than inheriting an answer given about the other relay's row of the same number.
@@ -233,7 +236,7 @@ public final class EditorDetailPane {
         reviewComment = shownEntry == null ? "" : shownEntry.reviewComment();
         reviewVersion = shownEntry == null ? "" : shownEntry.reviewVersion();
         reviewVersionOp = shownEntry == null ? "" : shownEntry.reviewVersionOp();
-        submitAnswer = own != null ? BuilderSubmitHintsRequests.peek(relayId, "", false)
+        submitAnswer = own != null ? BuilderSubmitHintsRequests.peek(ownRelayId, "", false)
             : other != null ? BuilderSubmitHintsRequests.peek(relayId, EditorCreatorBuilds.ownerOf(other), reviewLive)
             : BuilderSubmitHintsRequests.Answer.UNKNOWN;
         int submitPages = shownEntry == null ? 0 : 1;
@@ -453,8 +456,9 @@ public final class EditorDetailPane {
 
     /** Open the selection's answers for editing — the Submitted answers page's Edit button. */
     public void openNoteEditor() {
-        if (relayId <= 0 || !submitAnswer.canEdit()) return;
-        BuilderSubmitNoteScreen.openEditor(relayId, "", false, net.minecraft.network.chat.Component.literal(shownName),
+        int id = relayId > 0 ? relayId : ownRelayId;
+        if (id <= 0 || !submitAnswer.canEdit()) return;
+        BuilderSubmitNoteScreen.openEditor(id, "", false, net.minecraft.network.chat.Component.literal(shownName),
             submitAnswer.hints(), submitNote);
     }
 

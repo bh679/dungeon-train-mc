@@ -7,6 +7,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Connects the hacked-item detector ({@link HackSweep}) to the hacked-item flag ({@link HackedItem}): a
@@ -27,7 +28,12 @@ public final class HackedFlagSink implements HackSweep.FlagSink {
 
     @Override
     public Optional<String> markHacked(ItemStack stack, String reason) {
-        return Optional.ofNullable(HackedItem.markHacked(stack, reason));
+        return markHacked(stack, reason, null);
+    }
+
+    @Override
+    public Optional<String> markHacked(ItemStack stack, String reason, UUID finder) {
+        return Optional.ofNullable(HackedItem.markHacked(stack, reason, finder));
     }
 
     @SubscribeEvent

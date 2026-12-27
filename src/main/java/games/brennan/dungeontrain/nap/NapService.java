@@ -3,12 +3,20 @@ package games.brennan.dungeontrain.nap;
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.survey.SurveyManager;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestCommit;
+import games.brennan.dungeontrain.backup.NapBackupUpload;
+import games.brennan.dungeontrain.backup.PlayerBackupEvents;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.compat.PlayerMobLifeBridge;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
+import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.event.RunStatsEvents;
+import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
+import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.NapBackupResultPacket;
 import games.brennan.dungeontrain.net.NapSavedPacket;
 import games.brennan.dungeontrain.net.ShowNapPromptPacket;
 import games.brennan.dungeontrain.player.PlayerRunState;
@@ -40,6 +48,10 @@ import java.util.UUID;
  * tell the client to leave and delete the world ({@link NapSavedPacket}), after the feedback survey and
  * Contribute page ({@code NarrativeDeathScreen#afterNap}).
  *
+ * <p>Each offer also backs the player up to the relay and tells the client how that went
+ * ({@link NapBackupResultPacket}). With the copy stored Main Menu skips its confirmation; without one it
+ * asks first, and its Try Online Backup takes another backup ({@link #onTryBackup}).</p>
+ *
  * <p>The offer is remembered per player with the bed it came from, so an answer only counts for a
  * prompt the server actually sent, and the bed is checked again before saving: it could have been
  * broken while the screen was open.</p>
@@ -50,6 +62,9 @@ public final class NapService {
 
     /** {@code TrainRelocation}'s calibrated carriage length, for the carriage number only. */
     static final double BLOCKS_PER_CARRIAGE = games.brennan.dungeontrain.event.TrainRelocation.BLOCKS_PER_CARRIAGE;
+
+    /** What the relay is told caused the backup taken for an offer. */
+    private static final String BACKUP_TRIGGER = "nap_prompt";
 
     private record Offer(BlockPos bedPos, boolean night) {}
 
@@ -72,15 +87,44 @@ public final class NapService {
 
     /** Ask {@code player} about a nap at the bed or anchor at {@code spot}, if it and the run allow one. */
     public static Outcome offer(ServerPlayer player, BlockPos spot, boolean night) {
-        if (!NapEligibility.runAllowsNap(player) || levelIdOf(player.getServer()) == null) return Outcome.NONE;
+        MinecraftServer server = player.getServer();
+        if (!NapEligibility.runAllowsNap(player) || levelIdOf(server) == null) return Outcome.NONE;
         if (!NapEligibility.spotWorks(player.serverLevel(), spot)) return Outcome.NONE;
-        if (NapEligibility.monstersNearby(player, spot)) return Outcome.MONSTERS;
+        if (NapEligibility.restBlocked(player, spot)) return Outcome.MONSTERS;
         if (NapGuests.othersSaved(player.getServer(), player.getUUID())) return Outcome.GUESTS;
-        OFFERS.put(player.getUUID(), new Offer(spot.immutable(), night));
+        Offer offer = new Offer(spot.immutable(), night);
+        OFFERS.put(player.getUUID(), offer);
         LOGGER.info("[DungeonTrain] Nap offered to {} ({}) at {}", player.getName().getString(),
             night ? "night" : "day", spot);
-        DungeonTrainNet.sendTo(player, new ShowNapPromptPacket(night));
+        // Prompt first: the backup's result must find it open.
+        DungeonTrainNet.sendTo(player, new ShowNapPromptPacket(night, NetworkConsentMirror.isGranted(player)));
+        backUp(player, offer);
         return Outcome.OFFERED;
+    }
+
+    /** Try Online Backup on the confirmation: another backup for the prompt that is open, if one is. */
+    public static void onTryBackup(ServerPlayer player) {
+        Offer offer = OFFERS.get(player.getUUID());
+        if (offer == null) return;
+        if (!backUp(player, offer)) DungeonTrainNet.sendTo(player, new NapBackupResultPacket(false));
+    }
+
+    /** Back the player up for {@code offer}, its result going to their prompt. False without internet consent. */
+    private static boolean backUp(ServerPlayer player, Offer offer) {
+        MinecraftServer server = player.getServer();
+        UUID playerId = player.getUUID();
+        return PlayerBackupEvents.backUpNow(player, BACKUP_TRIGGER, stored -> backupResult(server, playerId, offer, stored));
+    }
+
+    /** How the backup for {@code offer} went: tell its prompt, if that is still the open one. Any thread. */
+    private static void backupResult(MinecraftServer server, UUID playerId, Offer offer, boolean stored) {
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+            if (player == null || OFFERS.get(playerId) != offer) return;
+            LOGGER.info("[DungeonTrain] Nap offer: {} is {}", player.getName().getString(),
+                stored ? "backed up, no confirmation needed" : "not backed up, Main Menu asks first");
+            DungeonTrainNet.sendTo(player, new NapBackupResultPacket(stored));
+        });
     }
 
     /** The line for a world holding another player, or null for any other outcome. */
@@ -114,6 +158,13 @@ public final class NapService {
             refuse(player, "no longer eligible");
             return;
         }
+        // The prompt doesn't pause the game, so a mob may have walked up to the anchor or obelisk since.
+        if (NapEligibility.isAnchorOrObelisk(player.level().getBlockState(offer.bedPos()))
+            && NapEligibility.hostilesNearby(player, offer.bedPos())) {
+            LOGGER.info("[DungeonTrain] Nap for {} refused: hostile mobs nearby", player.getName().getString());
+            player.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
+            return;
+        }
         if (NapGuests.othersSaved(player.getServer(), player.getUUID())) {
             refuse(player, "another player is saved in this world");
             return;
@@ -122,20 +173,79 @@ public final class NapService {
             refuse(player, "another player is connecting");
             return;
         }
-        NapSnapshot nap = capture(player, levelId, offer.bedPos());
+        String failure = save(player, levelId, offer.bedPos());
+        if (failure != null) {
+            refuse(player, failure);
+            return;
+        }
+        sendSurveyQuestions(player);
+        sendLifetimeStats(player);
+        DungeonTrainNet.sendTo(player, new NapSavedPacket(levelId));
+    }
+
+    /**
+     * Write {@code player}'s nap for the world {@code levelId}, taken at {@code spot}. Returns null once
+     * it is saved, or why it could not be. The caller has already checked the nap is allowed.
+     */
+    private static String save(ServerPlayer player, String levelId, BlockPos spot) {
+        // The nap carries the player off in a file of its own, so their Dungeon Chest is written first.
+        if (!DungeonChestCommit.now(player)) return "the player could not be saved";
+        NapSnapshot captured = capture(player, levelId, spot);
+        NapSnapshot nap = captured.withMarket(MarketService.handOver(player));
         try {
-            NapStore.local().save(player.getUUID(), NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeontrain.perks.PerksGate.isTestWorld()), nap);
+            String slot = NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeontrain.cheat.OffRecordWorld.profile());
+            NapStore.local().save(player.getUUID(), slot, nap, NapBackupUpload.onSaved(
+                NetworkConsentMirror.isGranted(player), player.getUUID(), player.getGameProfile().getName(), slot, nap,
+                NapBackupUpload.TRIGGER_NAP));
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] Nap for {} could not be saved", player.getName().getString(), e);
-            refuse(player, "save failed");
-            return;
+            MarketService.takeBack();
+            return "save failed";
         }
         LOGGER.info("[DungeonTrain] Nap {} saved for {}: save=#{} x={} carriage={} band={} direction={} cheated={}",
             nap.napId(), player.getName().getString(), PlayerRunState.napSavesIn(nap.runExtras()),
             Math.round(nap.x()), nap.carriage(), nap.band(), nap.direction(), nap.cheated());
-        sendSurveyQuestions(player);
-        sendLifetimeStats(player);
-        DungeonTrainNet.sendTo(player, new NapSavedPacket(levelId));
+        return null;
+    }
+
+    /**
+     * A bed save without the bed, for the host alone on a shared world who has been idle too long
+     * ({@code event/MultiplayerAfk}). Every rule a bed has still applies: a run that allows a nap, the
+     * player on the train, no hostile mob nearby (the stricter anchor test, since no band is ruled
+     * out by a bed that would explode), and nobody else saved in or joining this world. Returns the
+     * world's id once the nap is saved, or null when a bed would have refused; the caller then only
+     * saves and closes the world.
+     */
+    public static String afkSave(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        String levelId = levelIdOf(server);
+        BlockPos spot = player.blockPosition();
+        String refusal = afkRefusal(levelId != null, NapEligibility.runAllowsNap(player),
+            () -> NapEligibility.playerOnTrain(player),
+            () -> NapEligibility.hostilesNearby(player, spot),
+            () -> NapGuests.othersSaved(server, player.getUUID()),
+            () -> NapGuests.othersConnected(server));
+        if (refusal == null) refusal = save(player, levelId, spot);
+        if (refusal != null) {
+            LOGGER.info("[DungeonTrain] AFK bed save for {} not taken: {}", player.getName().getString(), refusal);
+            return null;
+        }
+        OFFERS.remove(player.getUUID());
+        return levelId;
+    }
+
+    /** Why an AFK bed save is refused, or null when it may go ahead. Checked in a bed's own order. */
+    static String afkRefusal(boolean generatedWorld, boolean runAllows, java.util.function.BooleanSupplier onTrain,
+                             java.util.function.BooleanSupplier hostilesNearby,
+                             java.util.function.BooleanSupplier othersSaved,
+                             java.util.function.BooleanSupplier othersConnected) {
+        if (!generatedWorld) return "not a generated run world";
+        if (!runAllows) return "the run does not allow a nap";
+        if (!onTrain.getAsBoolean()) return "not on the train";
+        if (hostilesNearby.getAsBoolean()) return "hostile mobs nearby";
+        if (othersSaved.getAsBoolean()) return "another player is saved in this world";
+        if (othersConnected.getAsBoolean()) return "another player is connecting";
+        return null;
     }
 
     /** Lifetime totals for the farewell's "a life ongoing" page, sent ahead of {@link NapSavedPacket}. */
@@ -177,9 +287,10 @@ public final class NapService {
     static NapSnapshot capture(ServerPlayer player, String levelId, BlockPos bedPos) {
         MinecraftServer server = player.getServer();
         keepCarriedPhotos(player);
-        CompoundTag playerTag = player.saveWithoutId(new CompoundTag());
+        CompoundTag playerTag = NapPerkTimers.rebased(player.saveWithoutId(new CompoundTag()), server.overworld().getGameTime());
         // The train's X (the bed's, as the carriage stands now), not wherever the player happens to be.
-        double x = NapEligibility.trainWorldX(player.serverLevel(), bedPos, player.getX());
+        NapTrainSpot spot = NapTrainSpot.at(player.serverLevel(), bedPos);
+        double x = spot.xOr(player.getX());
         String band = "";
         try {
             band = BandLabel.bandAt(server.overworld(), Mth.floor(x));
@@ -211,13 +322,27 @@ public final class NapService {
         return new NapSnapshot(UUID.randomUUID(), System.currentTimeMillis(), modVersion(),
             levelId, playerTag, x, (int) Math.floor(x / BLOCKS_PER_CARRIAGE), band, facingAlongX(player),
             BoardingProgressData.get(server.overworld()).travelledCarriageIndex(), RunIntegrity.isCheated(player),
-            // Test mode records its own profile in place of the difficulty, so NapSlot can never match
-            // a test nap to a live slot.
-            games.brennan.dungeontrain.perks.PerksGate.isTestWorld() ? games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE : server.getWorldData().getDifficulty().getKey(),
+            // Test mode and Server Test record their own profile in place of the difficulty, so NapSlot
+            // can never match such a nap to a live slot.
+            games.brennan.dungeontrain.cheat.OffRecordWorld.profileOr(server.getWorldData().getDifficulty().getKey()),
             advancements, stats, narrative,
             runExtras, difficultyOffset).withPlace(placeAt(server, x))
             // The bed's carriage number, so the woken train numbers on from here instead of from 0.
-            .withPIdx(games.brennan.dungeontrain.train.TrainCarriageAppender.lastCarriageIndex(player.getUUID()));
+            .withPIdx(spot.carriageOr(
+                games.brennan.dungeontrain.train.TrainCarriageAppender.lastCarriageIndex(player.getUUID())))
+            // How they treated PlayerMobs so far, which the echo of this life is made from.
+            .withEchoLife(PlayerMobLifeBridge.exportLife(player))
+            .withPotApple(potApple(player));
+    }
+
+    /** The player's pot apple clock and apples owed, for the world they wake in; empty when unreadable. */
+    private static CompoundTag potApple(ServerPlayer player) {
+        try {
+            return TimedPotAppleState.get(player.getServer()).exportFor(player.getUUID());
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap: pot apple progress not carried", e);
+            return new CompoundTag();
+        }
     }
 
     /** The train's band place at {@code x} plus the world's reverse-slide state, or null with no layout. */

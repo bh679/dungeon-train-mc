@@ -36,8 +36,37 @@ class CarriagePetsTest {
     }
 
     @Test
+    void tamedHorsesStayPutLikeASittingPet() {
+        assertTrue(CarriagePets.staysPut(true, false, false), "a tamed horse is never sent to its owner");
+        assertFalse(CarriagePets.staysPut(false, false, false), "a wild horse is not a pet");
+    }
+
+    @Test
+    void dogsStayOnlyWhenOrderedToSit() {
+        assertTrue(CarriagePets.staysPut(true, true, true));
+        assertFalse(CarriagePets.staysPut(true, true, false));
+    }
+
+    @Test
     void wildEntitiesAreUnaffected() {
         assertTrue(mayUpload(false, false));
         assertTrue(mayUpload(false, true));
+    }
+
+    private static final java.util.UUID DOG = new java.util.UUID(1, 1);
+
+    private static net.minecraft.nbt.CompoundTag stored(Boolean sitting) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putUUID("UUID", DOG);
+        if (sitting != null) tag.putBoolean("Sitting", sitting);
+        return tag;
+    }
+
+    @Test
+    void aStoredPetDriftsOnlyWhenAnUploadReallyHadIt() {
+        assertTrue(CarriagePets.leftWithCarriage(stored(true), java.util.Set.of(DOG)));
+        assertFalse(CarriagePets.leftWithCarriage(stored(true), java.util.Set.of()), "never confirmed: it goes to its owner");
+        assertFalse(CarriagePets.leftWithCarriage(stored(false), java.util.Set.of(DOG)), "it has stood up since");
+        assertTrue(CarriagePets.leftWithCarriage(stored(null), java.util.Set.of(DOG)), "a horse has no sit order");
     }
 }

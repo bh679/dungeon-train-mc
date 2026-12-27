@@ -73,4 +73,36 @@ final class PatternCensorTest {
         assertEquals("", PatternCensor.censor(null).text());
         assertTrue(PatternCensor.censor("example.com 0412345678").hits().size() == 2);
     }
+
+    @Test
+    void ourOwnAddressesStay() {
+        for (String ours : new String[] {"https://dungeon.training/perks", "see www.brennanhatton.com.", "photos.brennan.games",
+            "https://modrinth.com/mod/dungeon-train", "curseforge.com/projects/1556213",
+            "https://www.curseforge.com/minecraft/mc-mods/keep-trim"}) {
+            assertEquals(ours, PatternCensor.censor(ours).text());
+            assertEquals(ours, PatternCensor.censorTail(ours + " ").text().strip());
+        }
+    }
+
+    @Test
+    void nothingHidesBehindOurAddresses() {
+        for (String[] c : new String[][] {
+            {"https://dungeon.training|https://evil.com", "https://evil.com"},
+            {"https://dungeon.training/?u=evil.com", "evil.com"},
+            {"https://dungeon.training@evil.com", "evil.com"},
+            {"https://dungeon.training.evil.com/x", "evil.com"},
+            {"dungeon.training/0412345678", "0412345678"},
+            {"https://modrinth.com/mod/sodium", "modrinth.com"},
+            {"modrinth.com/mod/dungeon-train and evil.com", "evil.com"}}) {
+            String out = PatternCensor.censor(c[0]).text();
+            assertFalse(out.contains(c[1]), c[0] + " gave " + out);
+        }
+    }
+
+    @Test
+    @DisplayName("/socials' line stays readable on air: every Platform@handle label survives")
+    void socialsLineSurvives() {
+        String line = games.brennan.dungeontrain.chat.OfficialSocials.line(games.brennan.dungeontrain.chat.OfficialSocials.ALL);
+        assertFalse(PatternCensor.censor(line).changed(), PatternCensor.censor(line).text());
+    }
 }

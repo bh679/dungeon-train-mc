@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.client.crash;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.discordpresence.config.DiscordPresenceClientConfig;
+import games.brennan.dungeontrain.backup.NapBackupUpload;
 import games.brennan.dungeontrain.client.RunWorldCleanup;
 import games.brennan.dungeontrain.data.CrashRunState;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
@@ -23,8 +25,7 @@ import java.util.UUID;
  * world at the same band and depth with what the player had on them. The crashed world is then a
  * napped world, which the title-screen sweep deletes.
  *
- * <p>Only for a real crash ({@link CrashEvidence}), only for a run that was live (not an old-style
- * salvage session), and never over another nap waiting in the same slot. Anything else, and every
+ * <p>Only for a real crash ({@link CrashEvidence}), a salvage session's included, and never over another nap waiting in the same slot. Anything else, and every
  * failure, leaves the run for the Salvage card, so nobody is worse off than before. Client-only.</p>
  */
 final class CrashNapRecovery {
@@ -33,26 +34,25 @@ final class CrashNapRecovery {
 
     private CrashNapRecovery() {}
 
-    /** True when {@code run} was turned into a nap (the record is then cleared). */
-    static boolean tryRecover(Minecraft mc, CrashRunState.RunState run) {
+    /** The slot {@code run}'s nap was saved in, once it was turned into one (the record is then cleared); else empty. */
+    static Optional<String> tryRecover(Minecraft mc, CrashRunState.RunState run) {
         try {
             return recover(mc, run);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Crash recovery: could not turn '{}' into a nap; offering salvage.",
                 run.levelId(), e);
-            return false;
+            return Optional.empty();
         }
     }
 
-    private static boolean recover(Minecraft mc, CrashRunState.RunState run) {
-        if (run.status() != CrashRunState.Status.ACTIVE) return false;
+    private static Optional<String> recover(Minecraft mc, CrashRunState.RunState run) {
         Path gameDir = mc.gameDirectory.toPath().toAbsolutePath().normalize();
         Path workingDir = Path.of("").toAbsolutePath().normalize();
         Optional<Path> evidence = CrashEvidence.find(gameDir, List.of(gameDir, workingDir), run.startedAtEpochMs());
         if (evidence.isEmpty()) {
             LOGGER.info("[DungeonTrain] Crash recovery: no crash report or JVM log since '{}' started; offering salvage.",
                 run.levelId());
-            return false;
+            return Optional.empty();
         }
         UUID owner = mc.getUser().getProfileId();
         Path levelDir = mc.getLevelSource().getLevelPath(run.levelId());
@@ -61,28 +61,39 @@ final class CrashNapRecovery {
         if (result instanceof CrashNapBuilder.Refused refused) {
             LOGGER.info("[DungeonTrain] Crash recovery: '{}' not turned into a nap ({}); offering salvage.",
                 run.levelId(), refused.why());
-            return false;
+            return Optional.empty();
         }
         CrashNapBuilder.Built built = (CrashNapBuilder.Built) result;
         NapStore store = NapStore.local();
         if (store.hasFile(owner, built.slot())) {
             LOGGER.info("[DungeonTrain] Crash recovery: a nap already waits in slot {}; offering salvage for '{}'.",
                 built.slot(), run.levelId());
-            return false;
+            return Optional.empty();
         }
         NapSnapshot nap = built.nap();
         try {
-            store.save(owner, built.slot(), nap);
+            store.save(owner, built.slot(), nap, NapBackupUpload.onSaved(internetGranted(), owner,
+                mc.getUser().getName(), built.slot(), nap, NapBackupUpload.TRIGGER_CRASH_NAP));
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] Crash recovery: nap for '{}' could not be saved; offering salvage.",
                 run.levelId(), e);
-            return false;
+            return Optional.empty();
         }
         CrashRunState.clear(PlayerDataPaths.root());
         LOGGER.info("[DungeonTrain] Crash recovery: '{}' crashed ({}); saved as nap {} ({}) at x={} carriage={} depth={}",
             run.levelId(), evidence.get().getFileName(), nap.napId(), built.slot(), Math.round(nap.x()),
             nap.carriage(), nap.worldDepth());
         RunWorldCleanup.sweepNappedAsync(mc);
-        return true;
+        return Optional.of(built.slot());
+    }
+
+    /** The player's internet consent, read on the client (no server runs at the title screen). Off if unreadable. */
+    private static boolean internetGranted() {
+        try {
+            return DiscordPresenceClientConfig.isGranted();
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] Crash recovery: consent unreadable, nap not backed up: {}", t.toString());
+            return false;
+        }
     }
 }

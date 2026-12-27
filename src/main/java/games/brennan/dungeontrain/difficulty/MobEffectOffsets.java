@@ -11,7 +11,7 @@ import java.util.OptionalInt;
  * How many difficulty levels later each hostile's potion buffs start, so a mob that only begins
  * spawning deep into the run is not buffed the moment it appears. The effect curve in
  * {@link ProceduralTiers} is read at {@code level - offset} for that mob (chance and amplifier cap
- * both shift); gear is not affected.
+ * both shift); gear is not affected, except a baby's armor.
  *
  * <p>Generated from the bundled carriage contents (weights, groups, stage gates, variant
  * {@code difficulty.min}, template-baked mobs and the Gloomslate pot mobs) by
@@ -22,8 +22,11 @@ import java.util.OptionalInt;
  */
 public final class MobEffectOffsets {
 
-    /** Extra levels a baby mob waits for its buffs, on top of its type's offset. */
-    public static final int BABY_OFFSET = 5;
+    /**
+     * Extra levels a baby mob waits for its buffs, on top of its type's offset. Its armor waits this long too
+     * ({@link DifficultyApplier}).
+     */
+    public static final int BABY_OFFSET = 10;
 
     private static final Map<String, Integer> OFFSETS = Map.ofEntries(
             Map.entry("luminous_monsters:miner_zombie", 0),

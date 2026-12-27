@@ -106,8 +106,8 @@ public final class PortalSwapDiagnostics {
         /** Chunks present but nothing solid under the landing, so the twin is not actually stamped there. */
         NO_LANDING("nothing to stand on at the destination — the corridor is not stamped there"),
 
-        /** No twin at all: the pocket structure could not be placed for this pair. */
-        NO_TWIN_STRUCTURE("this pair has no twin structure — there is no room for one under this world"),
+        /** No twin at all: the pocket structure is not placed for this pair (yet); the detail says why. */
+        NO_TWIN_STRUCTURE("this pair has no twin structure"),
 
         /** The group's sub-level has been culled, so its last pose cannot be trusted. */
         GROUP_NOT_RESIDENT("the carriage group's sub-level is culled — its pose is stale"),

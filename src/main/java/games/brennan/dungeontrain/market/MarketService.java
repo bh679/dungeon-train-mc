@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.nap.NapWake;
 import games.brennan.dungeontrain.trader.consign.EmeraldPrice;
 import games.brennan.dungeontrain.trader.consign.Untradable;
 import net.minecraft.server.MinecraftServer;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * The consignment trader market, as the trader and his screens use it. Every consignment trader is a
@@ -46,6 +48,8 @@ public final class MarketService {
 
     /** Stacks per ask, payment and offer (the relay's limit). */
     public static final int MAX_STACKS = 8;
+    /** Chat line: items from a deal stayed with the Riding Trader because the inventory and backpack were full. */
+    public static final String LEFT_WITH_TRADER = "chat.dungeontrain.broker.left_with_trader";
 
     private static volatile MarketClient client;
     /**
@@ -90,6 +94,9 @@ public final class MarketService {
     public static boolean isOpenFor(ServerPlayer player) {
         MarketLedger l = ledger();
         if (!enabled() || l == null) return false;
+        // Between two worlds: the nap is taken, or not yet saved into this one. Asked before the ledger, which
+        // would remember a "no" for good.
+        if (l.isHandedOver() || NapWake.isWaking(player.getUUID())) return false;
         MarketPlayerData d = MarketEscrows.data(player);
         return l.admits(player.getUUID(), d.worldId(), d.seq()) == MarketLedger.Admission.OPEN;
     }
@@ -99,8 +106,9 @@ public final class MarketService {
     static void start(MinecraftServer server) {
         if (!enabled()) return;
         String marked = MarketWorldMark.read(server);
-        MarketLedger ledger = MarketLedger.load(server.getWorldPath(LevelResource.ROOT).resolve("data"), marked);
-        if (marked == null && !ledger.isClosed()) MarketWorldMark.write(server, ledger.worldId());
+        MarketHandOver.Carried carried = NapWake.carriedMarket().orElse(null);
+        MarketLedger ledger = MarketLedger.load(server.getWorldPath(LevelResource.ROOT).resolve("data"), marked, carried);
+        if (marked == null && (carried != null || !ledger.isClosed())) MarketWorldMark.write(server, ledger.worldId());
         client = new MarketClient(MarketService::baseUrl, ledger);
     }
 
@@ -114,6 +122,24 @@ public final class MarketService {
             // Its trade records are written in the background: finish them before a reopened world loads it.
             c.ledger().close(java.time.Duration.ofSeconds(2));
         }
+    }
+
+    /**
+     * {@code player} is napping and this world ends: its market record, for the nap to carry. From here on this
+     * world sends no market call, so nothing can move past what the nap holds; {@link #takeBack} undoes it when
+     * the nap isn't saved. Null when this world never ran the market. Server thread.
+     */
+    @Nullable
+    public static MarketHandOver handOver(ServerPlayer player) {
+        MarketLedger l = ledger();
+        if (l != null) return l.handOver(player.getUUID());
+        return MarketHandOver.read(player.server.getWorldPath(LevelResource.ROOT), player.getUUID());
+    }
+
+    /** The nap wasn't saved: this world's market goes on. */
+    public static void takeBack() {
+        MarketLedger l = ledger();
+        if (l != null) l.takeBack();
     }
 
     static String baseUrl() {
@@ -284,7 +310,8 @@ public final class MarketService {
     /** What listing {@code stack} would cost right now: {@code open, max, percent, fee, value}. Reads the box. */
     public static CompletableFuture<MarketResult> quote(ServerPlayer player, ItemStack stack) {
         long value = MarketValue.of(stack);
-        return box(player).thenApply(r -> r.ok() ? MarketResult.success(quoteFor(value, r.data().get("open").getAsInt())) : r);
+        long elytra = MarketValue.elytraPart(stack);
+        return box(player).thenApply(r -> r.ok() ? MarketResult.success(quoteFor(value, elytra, r.data().get("open").getAsInt())) : r);
     }
 
     /**
@@ -293,16 +320,22 @@ public final class MarketService {
      */
     public static CompletableFuture<MarketResult> quote(ServerPlayer player, ItemStack stack, int openKnown) {
         if (!isOpenFor(player)) return CompletableFuture.completedFuture(MarketResult.failure("unavailable"));
-        return CompletableFuture.completedFuture(MarketResult.success(quoteFor(MarketValue.of(stack), Math.max(0, openKnown))));
+        return CompletableFuture.completedFuture(MarketResult.success(
+            quoteFor(MarketValue.of(stack), MarketValue.elytraPart(stack), Math.max(0, openKnown))));
     }
 
     /** The quote body for an item worth {@code value} with {@code open} listings open. Pure. */
     static JsonObject quoteFor(long value, int open) {
+        return quoteFor(value, 0, open);
+    }
+
+    /** As {@link #quoteFor(long, int)}, where {@code elytra} of the value is elytras. Pure. */
+    static JsonObject quoteFor(long value, long elytra, int open) {
         JsonObject q = new JsonObject();
         q.addProperty("open", open);
         q.addProperty("max", MarketFee.MAX_OPEN_LISTINGS);
         q.addProperty("percent", MarketFee.percent(open));
-        q.addProperty("fee", MarketFee.emeralds(value, open));
+        q.addProperty("fee", MarketFee.emeralds(value, elytra, open));
         q.addProperty("value", value);
         return q;
     }
@@ -323,6 +356,7 @@ public final class MarketService {
             || (ask != null && ask.stream().anyMatch(s -> s != null && Untradable.holds(s)))) {
             return refused(player, List.of(stack), UNTRADABLE);
         }
+        if (HackedTradeCheck.holdsUnverifiedHack(stack)) return refused(player, List.of(stack), HackedTradeCheck.HACKED);
         if (!canTravel(player, List.of(stack))) return refused(player, List.of(stack), TOO_BIG);
         if (ask != null && !ask.isEmpty() && clean(ask) == null) return refused(player, List.of(stack), "bad_ask");
         ask = ask == null ? null : clean(ask);
@@ -330,7 +364,7 @@ public final class MarketService {
         boolean hasPrice = price > 0;
         if (price < 0 || price > EmeraldPrice.MAX) return refused(player, List.of(stack), "bad_ask");
         if (!hasAsk && !hasPrice && (book == null || book.isBlank())) return refused(player, List.of(stack), "no_terms");
-        int fee = MarketFee.emeralds(MarketValue.of(stack), openBefore);
+        int fee = MarketFee.emeralds(MarketValue.of(stack), MarketValue.elytraPart(stack), openBefore);
         if (fee < 0) return refused(player, List.of(stack), "too_many_listings");
         // The trader's fee is the seller's alone, taken from the inventory: emeralds or blocks, with change.
         if (!MarketGive.takeEmeraldValue(player, fee)) return refused(player, List.of(stack), "need_emeralds");
@@ -356,6 +390,7 @@ public final class MarketService {
         if (payment == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpenFor(player)) return refused(player, payment, "unavailable");
         if (payment.stream().anyMatch(MarketService::refusedOnDelivery)) return refused(player, payment, UNTRADABLE);
+        if (payment.stream().anyMatch(HackedTradeCheck::holdsUnverifiedHack)) return refused(player, payment, HackedTradeCheck.HACKED);
         if (!canTravel(player, payment)) return refused(player, payment, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
@@ -365,7 +400,7 @@ public final class MarketService {
             String lotId = r.data().get("lotId").getAsString();
             ServerPlayer p = server.getPlayerList().getPlayer(player.getUUID());
             if (p == null) return CompletableFuture.completedFuture(r);
-            return collect(p, List.of(lotId)).thenApply(c -> r);
+            return collect(p, List.of(lotId)).thenApply(c -> tellLeft(server, player.getUUID(), c, 1, r));
         });
     }
 
@@ -375,6 +410,7 @@ public final class MarketService {
         if (items == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpenFor(player)) return refused(player, items, "unavailable");
         if (items.stream().anyMatch(MarketService::refusedOnDelivery)) return refused(player, items, UNTRADABLE);
+        if (items.stream().anyMatch(HackedTradeCheck::holdsUnverifiedHack)) return refused(player, items, HackedTradeCheck.HACKED);
         if (!canTravel(player, items)) return refused(player, items, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
@@ -420,8 +456,23 @@ public final class MarketService {
             r.data().getAsJsonArray("lotIds").forEach(e -> lotIds.add(e.getAsString()));
             ServerPlayer p = server.getPlayerList().getPlayer(player.getUUID());
             if (p == null || lotIds.isEmpty()) return CompletableFuture.completedFuture(r);
-            return collect(p, lotIds).thenApply(c -> r);
+            return collect(p, lotIds).thenApply(c -> tellLeft(server, player.getUUID(), c, lotIds.size(), r));
         });
+    }
+
+    /**
+     * After an on-the-spot collect: when some of the {@code requested} lots stayed in the Collect box because
+     * the inventory and backpack were full, say so in chat. Returns {@code r} unchanged. Server thread.
+     */
+    private static MarketResult tellLeft(MinecraftServer server, UUID playerId, MarketResult collected, int requested,
+                                         MarketResult r) {
+        if (MarketDelivery.leftForLackOfRoom(collected, requested) == 0) return r;
+        ServerPlayer p = server.getPlayerList().getPlayer(playerId);
+        if (p != null) {
+            p.sendSystemMessage(net.minecraft.network.chat.Component.translatable(LEFT_WITH_TRADER)
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+        return r;
     }
 
     public static CompletableFuture<MarketResult> reject(ServerPlayer player, String offerId) {
@@ -479,6 +530,11 @@ public final class MarketService {
      */
     static void resumeVisit(ServerPlayer player) {
         MarketVisits.load(player).ifPresent(v -> {
+            if (NapWake.isWaking(player.getUUID())) {
+                // Its trader went with the napped world. The first pass once the wake is saved ends the visit.
+                if (v.trader() != null) MarketVisits.markGone(v.trader());
+                return;
+            }
             if (MarketVisits.isGone(v.trader()) && NetworkConsentMirror.isGranted(player)) closeVisit(player);
         });
     }
@@ -582,8 +638,9 @@ public final class MarketService {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (acc.isEmpty() || p == null) return;
             List<String> tokens = MarketEscrows.data(p).deliveredFor(acc.get().key());
-            // Ack only what is saved: an ack, then a crash before the autosave, would lose the item.
-            if (!tokens.isEmpty() && MarketSave.now(p)) MarketDelivery.ack(server, c, id, acc.get(), tokens);
+            // Ack only what is saved: an ack, then a crash before the autosave, would lose the item. A collect
+            // already saved these tokens with the items; save again only if the record changed since.
+            if (!tokens.isEmpty() && (MarketSave.isSaved(p) || MarketSave.now(p))) MarketDelivery.ack(server, c, id, acc.get(), tokens);
             refreshNews(server, c, id, acc.get());
             if (visitId != null) {
                 JsonObject b = acc.get().body();
@@ -599,7 +656,7 @@ public final class MarketService {
                                                           int fee, JsonObject req) {
         MinecraftServer server = player.getServer();
         UUID id = player.getUUID();
-        Optional<MarketPlayerData.Escrow> opened = MarketEscrows.open(player, "", kind, items, fee, req);
+        Optional<MarketPlayerData.Escrow> opened = MarketEscrows.open(player, MarketAccount.keyFor(player), kind, items, fee, req);
         if (opened.isEmpty()) {
             MarketEscrows.giveBack(player, items, fee);
             return CompletableFuture.completedFuture(MarketResult.failure("save_failed"));
@@ -607,10 +664,12 @@ public final class MarketService {
         MarketClient c = client;
         return MarketAccount.resolve(player, baseUrl()).thenComposeAsync(acc -> {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (acc.isEmpty() || p == null) return CompletableFuture.completedFuture(MarketResult.failure("pending"));
-            MarketPlayerData.Escrow e = MarketEscrows.bind(p, opened.get(), acc.get().key());
+            MarketPlayerData.Escrow e = opened.get();
+            if (acc.isEmpty() || p == null || !MarketEscrows.mayResendAs(e, acc.get().key())) {
+                return CompletableFuture.completedFuture(MarketResult.failure("pending"));
+            }
             return MarketEscrows.send(c, acc.get(), e, server.registryAccess())
-                .thenApplyAsync(r -> MarketEscrows.settle(server, id, e, r), server);
+                .thenApplyAsync(r -> MarketEscrows.settle(server, id, e, r, false), server);
         }, server);
     }
 
@@ -675,23 +734,67 @@ public final class MarketService {
         MarketClient c = client;
         MinecraftServer server = player.getServer();
         if (!isOpenFor(player) || server == null) return CompletableFuture.completedFuture(MarketResult.failure("unavailable"));
-        String missing = MarketAccount.missingAccountError(MarketAccount.mustProve(player));
+        boolean mustProve = MarketAccount.mustProve(player);
         return MarketAccount.resolve(player, baseUrl()).thenComposeAsync((Optional<MarketAccount.Account> acc) ->
-            acc.isEmpty() ? CompletableFuture.completedFuture(MarketResult.failure(missing)) : fn.apply(c, acc.get()),
+            // Judged after the attempt, so it sees the join outcome the attempt just recorded.
+            acc.isEmpty() ? CompletableFuture.completedFuture(MarketResult.failure(MarketAccount.missingAccountError(mustProve)))
+                : fn.apply(c, acc.get()),
             server);
     }
 
     private static CompletableFuture<MarketResult> read(ServerPlayer player, MarketClient c, String sub, JsonObject body) {
-        return c.read(sub, body, player.getUUID()).thenApplyAsync(MarketService::toResult, player.getServer());
+        return withFreshProof(player, body, b -> c.read(sub, b, player.getUUID()));
     }
 
     private static CompletableFuture<MarketResult> mutate(ServerPlayer player, MarketClient c, String sub, JsonObject body) {
         body.addProperty("idem", UUID.randomUUID().toString().replace("-", ""));
-        return c.mutate(sub, body, player.getUUID()).thenApplyAsync(MarketService::toResult, player.getServer());
+        return withFreshProof(player, body, b -> c.mutate(sub, b, player.getUUID()));
+    }
+
+    /**
+     * Send {@code body}; if the relay no longer accepts the sign-in proof it carried (it forgot it, as on a
+     * restart; {@link MarketClient} has already dropped it from the cache), prove again and send the same
+     * call once more. The relay checks the account before it acts, so the refused call never ran; a mutation
+     * keeps its idempotency key all the same. One call only, never a chain: a chain may hold a step that
+     * already went through.
+     */
+    private static CompletableFuture<MarketResult> withFreshProof(ServerPlayer player, JsonObject body,
+            Function<JsonObject, CompletableFuture<MarketClient.Reply>> send) {
+        MinecraftServer server = player.getServer();
+        return send.apply(body).thenComposeAsync(r -> {
+            if (!r.notProven()) return CompletableFuture.completedFuture(r);
+            // Resolved on the server thread, as MarketAccount.resolve requires.
+            return MarketAccount.resolve(player, baseUrl()).thenCompose(acc -> {
+                JsonObject retry = retryBody(body, acc.map(MarketAccount.Account::serverId).orElse(null));
+                return retry == null ? CompletableFuture.completedFuture(r) : send.apply(retry);
+            });
+        }, server).thenApplyAsync(MarketService::toResult, server);
+    }
+
+    /**
+     * The body to send again after {@code refused} came back not proven: a copy carrying {@code freshServerId},
+     * or null when there is no fresh proof to send (none could be had, or it is the one just refused).
+     */
+    static JsonObject retryBody(JsonObject refused, @Nullable String freshServerId) {
+        if (freshServerId == null || !refused.has("serverId")) return null;
+        if (freshServerId.equals(refused.get("serverId").getAsString())) return null;
+        JsonObject b = refused.deepCopy();
+        b.addProperty("serverId", freshServerId);
+        return b;
     }
 
     private static MarketResult toResult(MarketClient.Reply r) {
         if (r.ok()) return MarketResult.success(r.json());
-        return MarketResult.failure(r.retryable() ? "unreachable" : r.error());
+        return MarketResult.failure(failureCode(r));
+    }
+
+    /**
+     * The code a failed reply shows as. A proof the relay refused, with no fresh one to send instead, is
+     * "couldn't confirm your account", not an unreachable market: checked before {@code retryable()},
+     * which a 403 also is.
+     */
+    static String failureCode(MarketClient.Reply r) {
+        if (r.notProven()) return "not_proven";
+        return r.retryable() ? "unreachable" : r.error();
     }
 }

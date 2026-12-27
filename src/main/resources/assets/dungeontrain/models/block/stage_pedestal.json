@@ -1,0 +1,10 @@
+{
+  "parent": "betterend:block/pedestal_default",
+  "textures": {
+    "base": "dungeontrain:block/stage_stone_side",
+    "bottom": "dungeontrain:block/stage_stone_bottom",
+    "particle": "dungeontrain:block/stage_stone_side",
+    "pillar": "dungeontrain:block/stage_stone_side",
+    "top": "dungeontrain:block/stage_stone_top"
+  }
+}

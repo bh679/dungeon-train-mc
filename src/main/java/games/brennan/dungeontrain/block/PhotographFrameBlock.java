@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.compat.photo.FramePhotoRemoval;
 import games.brennan.dungeontrain.compat.photo.PhotoFrameLayout;
 import games.brennan.dungeontrain.compat.photo.RandomFramePhotos;
 import games.brennan.dungeontrain.compat.photo.TestFramePhoto;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import games.brennan.dungeontrain.registry.ModItems;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
@@ -13,6 +14,7 @@ import io.github.mortuusars.exposure.Exposure;
 import io.github.mortuusars.exposure.world.item.PhotographItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -215,11 +217,17 @@ public class PhotographFrameBlock extends Block implements EntityBlock {
      * block entity when the <em>block</em> changes, so a stamp that turns a single frame's master into
      * a cell of a bigger frame (a re-rolled or flipped template) would otherwise keep the old photo
      * there — and the client would go on drawing it.
+     *
+     * <p>A frame can also fall with nobody breaking it (its wall was sand, and it fell), so its owner's
+     * tribute room hears of it here. A stamp takes nothing out of a room.</p>
      */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (newState.getBlock() instanceof PhotographFrameBlock && !isMaster(newState)) {
             level.removeBlockEntity(pos);
+        }
+        if (isMaster(state) && !newState.is(this) && !CarriageStampGuard.isActive() && level instanceof ServerLevel serverLevel) {
+            TributeRoomLiveEdits.recordCameOut(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
@@ -277,8 +285,7 @@ public class PhotographFrameBlock extends Block implements EntityBlock {
         PhotographFrameBlockEntity be = masterEntity(level, pos, state);
         if (be == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         // The random-photo placeholder hangs like a photo, for template authors; a train stamp swaps it.
-        if ((stack.getItem() instanceof PhotographItem || stack.is(ModItems.RANDOM_PLAYERPHOTO.get()))
-                && !be.hasPhoto()) {
+        if (isPhoto(stack) && !be.hasPhoto()) {
             if (!level.isClientSide) {
                 if (stack.is(ModItems.RANDOM_PLAYERPHOTO.get())) TestFramePhoto.ensureSaved(level.registryAccess());
                 be.setPhoto(stack);
@@ -309,6 +316,21 @@ public class PhotographFrameBlock extends Block implements EntityBlock {
         if (be == null || !be.hasPhoto()) return InteractionResult.PASS;
         rotate(level, pos, be);
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Whether {@code stack} hangs in a frame: a photograph, or the editor's placeholder for one. */
+    private static boolean isPhoto(ItemStack stack) {
+        return stack.getItem() instanceof PhotographItem || stack.is(ModItems.RANDOM_PLAYERPHOTO.get());
+    }
+
+    /** Whether right-clicking {@code be} with {@code stack} changes it: {@link #useItemOn}'s cases, asked ahead of the click. */
+    public static boolean changesOnUse(PhotographFrameBlockEntity be, ItemStack stack) {
+        return changesOnUse(be.hasPhoto(), be.glowing(), isPhoto(stack), stack.is(Items.GLOW_INK_SAC));
+    }
+
+    /** The rule of {@link #changesOnUse(PhotographFrameBlockEntity, ItemStack)}. Pure. A frame with a photo always turns it. */
+    static boolean changesOnUse(boolean hasPhoto, boolean glowing, boolean photoInHand, boolean glowInkInHand) {
+        return hasPhoto || photoInHand || (glowInkInHand && !glowing);
     }
 
     private static void rotate(Level level, BlockPos pos, PhotographFrameBlockEntity be) {

@@ -45,7 +45,8 @@ final class AuthorRoomsDebug {
             Optional<String> parent = PortalAuthorRooms.parentOf(picked);
             if (parent.isEmpty()) continue;
             landed++;
-            PortalAuthorRoomPick.Choice c = PortalAuthorRooms.decide(level, key, parent.get(), false, null, rider);
+            PortalAuthorRoomPick.Choice c = PortalAuthorRooms.decide(level, key, parent.get(), false, null, rider,
+                rider != null && games.brennan.dungeontrain.event.ContentModeMirror.isKid(rider));
             if (c == null) continue;
             shares.merge(c.share().id(), 1, Integer::sum);
             rooms.merge(c.share().id() + "->" + c.roomName(), 1, Integer::sum);

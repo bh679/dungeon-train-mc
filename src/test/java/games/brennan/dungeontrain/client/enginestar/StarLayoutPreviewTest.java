@@ -1,8 +1,10 @@
 package games.brennan.dungeontrain.client.enginestar;
 
+import games.brennan.dungeonperks.client.enginestar.*;
+
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
-import games.brennan.dungeontrain.perks.PerkTree;
-import games.brennan.dungeontrain.perks.PerkTreeLoader;
+import games.brennan.dungeonperks.perks.PerkTree;
+import games.brennan.dungeonperks.perks.PerkTreeLoader;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

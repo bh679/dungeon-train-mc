@@ -13,13 +13,13 @@ package games.brennan.dungeontrain.world;
  *       {@link #DISABLE}, so the run stays Live: Free Play is something a
  *       player opts into, never the default. The only difference is that the
  *       prompt still appears.</li>
- *   <li>{@link #ALLOW} — play with the custom content. The run is Free Play
- *       for as long as custom content is actually present
- *       ({@code EditorContentIntegrity}), so removing the packages restores
- *       normal play with no world edit.</li>
+ *   <li>{@link #ALLOW} — play with the custom content. The world is
+ *       Free Play from the moment custom content is actually present
+ *       ({@code EditorContentIntegrity}), and stays so for good: removing the
+ *       packages or answering again does not bring the Ranked run back.</li>
  *   <li>{@link #DISABLE} — suppress every enabled package for this world.
  *       {@code UserContentPaths.searchDirs} goes empty, so all content
- *       resolves to the bundled classpath tier and the run is not Free Play.</li>
+ *       resolves to the bundled classpath tier and this never makes the run Free Play.</li>
  *   <li>{@link #DEV_IGNORE} — the developer's answer: play with the custom
  *       content <em>and</em> stay Live. Honoured only on a dev build
  *       ({@code DungeonTrain.isDevBuild()}); a release build reads it exactly as

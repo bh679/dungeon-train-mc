@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "betternether:naga",
+      "required": false
+    },
+    {
+      "id": "betternether:skull",
+      "required": false
+    }
+  ]
+}

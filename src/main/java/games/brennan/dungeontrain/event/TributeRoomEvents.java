@@ -40,7 +40,7 @@ public final class TributeRoomEvents {
         net.minecraft.server.level.ServerLevel overworld = player.getServer() == null ? null
             : player.getServer().getLevel(net.minecraft.world.level.Level.OVERWORLD);
         if (overworld != null) {
-            games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Pose pose = session.pose();
+            games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Pose pose = games.brennan.dungeontrain.portal.tribute.TributeRoomVisitService.standingPose(overworld, session);
             player.teleportTo(overworld, pose.x(), pose.y(), pose.z(), pose.yaw(), pose.pitch());
         }
     }
@@ -66,7 +66,7 @@ public final class TributeRoomEvents {
     public static void onLivingDeathPrepare(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.isCanceled()) return;
         net.minecraft.server.MinecraftServer server = player.getServer();
-        if (server == null || server.isHardcore() || !games.brennan.dungeontrain.perks.PerksGate.isOn()) return;
+        if (server == null || server.isHardcore() || !games.brennan.dungeonperks.perks.PerksGate.isOn()) return;
         if (TributeRoomVisitSessions.isVisiting(player.getUUID())) return;
         server.execute(() -> {
             if (player.hasDisconnected() || !player.isDeadOrDying()) return;
@@ -98,9 +98,10 @@ public final class TributeRoomEvents {
         if (player.getServer() != null) {
             games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.flushOwner(player.getServer(), player.getUUID());
         }
+        // Before the death it followed is forgotten: that rides with the room.
+        TributeRoomVisitService.leave(player);
         TributeRoomDeathKit.forget(player.getUUID());
         games.brennan.dungeontrain.portal.tribute.LastDeathReports.forget(player.getUUID());
-        if (TributeRoomVisitSessions.isVisiting(player.getUUID())) TributeRoomVisitService.end(player, true);
         TributeRoomVisitService.discardPrepared(player);
     }
 
@@ -118,12 +119,14 @@ public final class TributeRoomEvents {
         TributeRoomVisitService.tick(event.getServer());
         games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.tick(event.getServer());
         games.brennan.dungeontrain.portal.tribute.TributeSiteCache.tick(event.getServer());
+        games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.tick(event.getServer());
     }
 
     /** A perks world gets the kept visit site written in, or starts keeping one ({@code TributeSiteCache}). */
     @SubscribeEvent
     public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
         games.brennan.dungeontrain.portal.tribute.TributeSiteCache.onServerStarted(event.getServer());
+        games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.onServerStarted(event.getServer());
     }
 
     /**
@@ -144,7 +147,9 @@ public final class TributeRoomEvents {
         games.brennan.dungeontrain.portal.tribute.TributeSiteCache.clear();
         TributeRoomDeathKit.clear();
         games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.clear();
+        games.brennan.dungeontrain.portal.tribute.TributeRoomGuestBlocks.clear();
         games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.clear();
         games.brennan.dungeontrain.portal.tribute.LastDeathReports.clear();
+        games.brennan.dungeontrain.portal.tribute.FoundTributeRooms.reset();
     }
 }

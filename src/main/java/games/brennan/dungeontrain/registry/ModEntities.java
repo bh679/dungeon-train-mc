@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
 import games.brennan.dungeontrain.trader.broker.BrokerEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -26,6 +27,15 @@ public final class ModEntities {
             .clientTrackingRange(10)
             .build(DungeonTrain.MOD_ID + ":riding_trader"));
 
+    /** The Archive Bot: see {@link ArchiveBotEntity}. Copper-golem sized; placed by editors, never spawned naturally. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ArchiveBotEntity>> ARCHIVE_BOT =
+        ENTITY_TYPES.register("archive_bot", () -> EntityType.Builder
+            .<ArchiveBotEntity>of(ArchiveBotEntity::new, MobCategory.CREATURE)
+            .sized(0.6f, 1.0f)
+            .eyeHeight(0.85f)
+            .clientTrackingRange(10)
+            .build(DungeonTrain.MOD_ID + ":archive_bot"));
+
     private ModEntities() {}
 
     /** Call from the mod constructor to attach the register and attributes to the mod-event bus. */
@@ -36,5 +46,6 @@ public final class ModEntities {
 
     private static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(BROKER.get(), Mob.createMobAttributes().build());
+        event.put(ARCHIVE_BOT.get(), ArchiveBotEntity.createAttributes().build());
     }
 }

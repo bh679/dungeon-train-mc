@@ -8,8 +8,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * Right-clicks on a {@link DisabledModContent#DISABLED_BLOCKS disabled block} do nothing outside Creative. Hiding
- * the item can't reach the copies the mods' own structures place — Respawner Statues in BetterNether cities,
- * Respawn Obelisks in BetterEnd villages, smelters in its houses — so the click itself is swallowed: no spawn
+ * the item can't reach the copies the mods' own structures place — Respawn Obelisks in BetterEnd villages, smelters in its houses — so the click itself is swallowed: no spawn
  * point, no ritual, no menu. Creative players keep the click so builders can still work with the blocks.
  */
 public final class DisabledBlockUseGate {

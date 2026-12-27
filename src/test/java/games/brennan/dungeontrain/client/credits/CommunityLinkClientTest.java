@@ -102,4 +102,21 @@ final class CommunityLinkClientTest {
         assertEquals("", CommunityLinkClient.parseStatus(200,
                 "{\"ok\":true,\"linked\":false,\"discordName\":\"x\"}").discordName());
     }
+
+    @Test
+    @DisplayName("the unlink body carries the held report keys once each; the answers map to done, refused, gone or an older relay")
+    void unlink() {
+        String k = "K".repeat(43), p = "P".repeat(43);
+        assertEquals("{\"uuid\":\"abc\",\"keys\":[\"" + k + "\",\"" + p + "\"]}",
+            CommunityLinkClient.buildUnlinkPayload("abc", k, p).toString());
+        assertEquals("{\"uuid\":\"abc\",\"keys\":[\"" + k + "\"]}", CommunityLinkClient.buildUnlinkPayload("abc", k, k).toString());
+        assertEquals("{\"uuid\":\"abc\",\"keys\":[]}", CommunityLinkClient.buildUnlinkPayload("abc", null, null).toString());
+        assertEquals(Error.NONE, CommunityLinkClient.parseUnlink(200, "{\"ok\":true}"));
+        assertEquals(Error.FORBIDDEN, CommunityLinkClient.parseUnlink(403, "{\"error\":\"forbidden\"}"));
+        assertEquals(Error.NOT_LINKED, CommunityLinkClient.parseUnlink(404, "{\"error\":\"not_linked\"}"));
+        assertEquals(Error.UNSUPPORTED, CommunityLinkClient.parseUnlink(404, "Not found"), "an older relay");
+        assertEquals(Error.UNSUPPORTED, CommunityLinkClient.parseUnlink(405, ""));
+        assertEquals(Error.DISABLED, CommunityLinkClient.parseUnlink(503, "{}"));
+        assertEquals(Error.FAILED, CommunityLinkClient.parseUnlink(500, ""));
+    }
 }

@@ -1,0 +1,8 @@
+{
+  "_comment": "Textures inside OUR jars that are not our artwork, so dungeon.training/textures/ lists them without hosting the picture (players see it from their own files, like any other mod's). Python regexes matched from the start of the path after 'assets/'.",
+  "patterns": [
+    "dungeontrain/textures/font/emoji/",
+    "dungeontrain/textures/gui/bilibili\\.png",
+    "dungeontrain/textures/gui/live/google_translate_badge\\.png"
+  ]
+}

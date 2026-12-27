@@ -65,13 +65,13 @@ class AuthorBookPoolTest {
     @Test
     @DisplayName("Fetched-but-empty is not the same as never fetched")
     void emptyCatalogueIsStillAnAnswer() {
-        assertFalse(AuthorBookPool.isFetched("pnobody", false));
+        assertFalse(AuthorBookPool.isFetched("pnobody", false, false));
 
         // The relay said this author has nothing servable here. Caching that is what lets a room
         // rotate to somebody else instead of asking again on every single pickup.
-        AuthorBookPool.put("pnobody", false, List.of());
-        assertTrue(AuthorBookPool.isFetched("pnobody", false));
-        assertTrue(AuthorBookPool.booksFor("pnobody", false).isEmpty());
+        AuthorBookPool.put("pnobody", false, false, List.of());
+        assertTrue(AuthorBookPool.isFetched("pnobody", false, false));
+        assertTrue(AuthorBookPool.booksFor("pnobody", false, false).isEmpty());
     }
 
     @Test
@@ -79,35 +79,35 @@ class AuthorBookPoolTest {
     void publishedCataloguesAreImmutable() {
         List<SharedBookPool.PoolBook> source = new java.util.ArrayList<>(AuthorBookPool.parse(
             "{\"ok\":true,\"books\":[{\"id\":1,\"title\":\"T\",\"author\":\"A\",\"pages\":[\"p\"]}]}"));
-        AuthorBookPool.put("ptoken", false, source);
+        AuthorBookPool.put("ptoken", false, false, source);
         source.clear();   // the caller's list moving on must not empty a room's library
 
-        assertEquals(1, AuthorBookPool.booksFor("ptoken", false).size());
+        assertEquals(1, AuthorBookPool.booksFor("ptoken", false, false).size());
     }
 
     @Test
     @DisplayName("Catalogues are bounded — a long session cannot grow them without limit")
     void cachedCataloguesAreBounded() {
         for (int i = 0; i < AuthorBookPool.MAX_CATALOGUES + 4; i++) {
-            AuthorBookPool.put("token-" + i, false, List.of());
+            AuthorBookPool.put("token-" + i, false, false, List.of());
         }
         int live = 0;
         for (int i = 0; i < AuthorBookPool.MAX_CATALOGUES + 4; i++) {
-            if (AuthorBookPool.isFetched("token-" + i, false)) live++;
+            if (AuthorBookPool.isFetched("token-" + i, false, false)) live++;
         }
         assertEquals(AuthorBookPool.MAX_CATALOGUES, live);
         // The most recent survive; the first rooms visited are the ones dropped.
-        assertTrue(AuthorBookPool.isFetched("token-" + (AuthorBookPool.MAX_CATALOGUES + 3), false));
-        assertFalse(AuthorBookPool.isFetched("token-0", false));
+        assertTrue(AuthorBookPool.isFetched("token-" + (AuthorBookPool.MAX_CATALOGUES + 3), false, false));
+        assertFalse(AuthorBookPool.isFetched("token-0", false, false));
     }
 
     @Test
     @DisplayName("An unknown token is empty, never null")
     void unknownTokenIsEmpty() {
-        assertTrue(AuthorBookPool.booksFor("nope", false).isEmpty());
-        assertTrue(AuthorBookPool.booksFor(null, false).isEmpty());
-        assertTrue(AuthorBookPool.booksFor("  ", false).isEmpty());
-        assertFalse(AuthorBookPool.isFetching(null, false));
+        assertTrue(AuthorBookPool.booksFor("nope", false, false).isEmpty());
+        assertTrue(AuthorBookPool.booksFor(null, false, false).isEmpty());
+        assertTrue(AuthorBookPool.booksFor("  ", false, false).isEmpty());
+        assertFalse(AuthorBookPool.isFetching(null, false, false));
     }
 
     @Test
@@ -121,30 +121,54 @@ class AuthorBookPoolTest {
         List<SharedBookPool.PoolBook> withheld = AuthorBookPool.parse(
             "{\"ok\":true,\"books\":[" +
             "{\"id\":1,\"title\":\"Mine\",\"author\":\"A\",\"pages\":[\"p\"],\"status\":\"rejected\"}]}");
-        AuthorBookPool.put("ptoken", true, withheld);
+        AuthorBookPool.put("ptoken", true, false, withheld);
 
         // A stranger's room asking about the same author has not fetched anything...
-        assertFalse(AuthorBookPool.isFetched("ptoken", false),
+        assertFalse(AuthorBookPool.isFetched("ptoken", false, false),
             "the writer's own fetch must not answer for a stranger's");
-        assertTrue(AuthorBookPool.booksFor("ptoken", false).isEmpty(),
+        assertTrue(AuthorBookPool.booksFor("ptoken", false, false).isEmpty(),
             "and must never hand a stranger's room the withheld books");
 
         // ...and once it has, the two coexist rather than overwriting each other.
-        AuthorBookPool.put("ptoken", false, List.of());
-        assertTrue(AuthorBookPool.isFetched("ptoken", true));
-        assertEquals(1, AuthorBookPool.booksFor("ptoken", true).size(),
+        AuthorBookPool.put("ptoken", false, false, List.of());
+        assertTrue(AuthorBookPool.isFetched("ptoken", true, false));
+        assertEquals(1, AuthorBookPool.booksFor("ptoken", true, false).size(),
             "the writer's own catalogue survives a stranger's fetch of the same author");
-        assertTrue(AuthorBookPool.booksFor("ptoken", false).isEmpty());
+        assertTrue(AuthorBookPool.booksFor("ptoken", false, false).isEmpty());
+    }
+
+    @Test
+    @DisplayName("A shelf fetched for adults is not a Kid safe shelf, and the other way round")
+    void kidSafeAndFullDoNotShareACacheEntry() {
+        List<SharedBookPool.PoolBook> full = AuthorBookPool.parse(
+            "{\"ok\":true,\"books\":[" +
+            "{\"id\":1,\"title\":\"Grown up\",\"author\":\"A\",\"pages\":[\"p\"]}," +
+            "{\"id\":2,\"title\":\"For all\",\"author\":\"A\",\"pages\":[\"p\"],\"kidSafe\":true}]}");
+        AuthorBookPool.put("ptoken", false, false, full);
+
+        assertFalse(AuthorBookPool.isFetched("ptoken", false, true),
+            "the full shelf must not answer for the Kid safe one, or the narrowed request is never sent");
+        assertTrue(AuthorBookPool.booksFor("ptoken", false, true).isEmpty(),
+            "and a Kid safe reader must never be handed the full shelf");
+
+        AuthorBookPool.put("ptoken", false, true, full.subList(1, 2));
+        assertEquals(1, AuthorBookPool.booksFor("ptoken", false, true).size());
+        assertEquals(2, AuthorBookPool.booksFor("ptoken", false, false).size(),
+            "the full shelf survives the Kid safe fetch of the same author");
+
+        // The writer's own shelf splits the same way.
+        AuthorBookPool.put("ptoken", true, false, full);
+        assertFalse(AuthorBookPool.isFetched("ptoken", true, true));
     }
 
     @Test
     @DisplayName("The reverse race too: a stranger's fetch must not starve the writer's own")
     void publicFetchDoesNotSatisfyMine() {
-        AuthorBookPool.put("ptoken", false, List.of());
-        assertTrue(AuthorBookPool.isFetched("ptoken", false));
+        AuthorBookPool.put("ptoken", false, false, List.of());
+        assertTrue(AuthorBookPool.isFetched("ptoken", false, false));
         // Without this, isFetched short-circuits the writer's refresh and they never see their own
         // withheld books at all — the same bug, failing quiet instead of loud.
-        assertFalse(AuthorBookPool.isFetched("ptoken", true));
+        assertFalse(AuthorBookPool.isFetched("ptoken", true, false));
     }
 
     @Test

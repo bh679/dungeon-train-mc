@@ -1,0 +1,17 @@
+{
+  "id": "eating-speed-replaces-cooking-time",
+  "version": "0.2382.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Eating Speed",
+  "summary": "Cooking Time is now Eating Speed. Eating and drinking take less time: food, stews, edible backpacks, cosmic apples, potions, milk and honey bottles. One point takes 80% of the time, and each point after shaves a little more, down to a quarter of the time at 10 points. Points you already spent on Cooking Time carry over. Furnaces and campfires now cook at their normal speed.",
+  "highlights": [],
+  "pr": 3304,
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

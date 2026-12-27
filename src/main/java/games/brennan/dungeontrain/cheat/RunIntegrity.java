@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -101,11 +102,13 @@ public final class RunIntegrity {
      * Free Play behaviour.
      */
     public static boolean isCheated(ServerPlayer player) {
-        return AisDataIntegrity.isSessionFreePlay()
+        return UncleanWorld.isWorldFreePlay()
+            || AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || CheatModIntegrity.isSessionFreePlay()
             || UnapprovedModIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
+            || EditorContentIntegrity.isWorldFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
@@ -113,12 +116,15 @@ public final class RunIntegrity {
             || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
             || ProfileIntegrity.isPlayerFreePlay(player)
+            || OperatorIntegrity.isOperatorFreePlay(player)
+            || ClientModIntegrity.isPlayerFreePlay(player)
             || isPermanentlyCheated(player);
     }
 
     /**
-     * Is this run kept off the live record? True in Free Play ({@link #isCheated}) and in Test mode
-     * (a perks test world, {@link games.brennan.dungeontrain.perks.PerksGate#isTestWorld}).
+     * Is this run kept off the live record? True in Free Play ({@link #isCheated}), in Test mode
+     * (a perks test world, {@link games.brennan.dungeonperks.perks.PerksGate#isTestWorld}) and in a
+     * Server Test world ({@link ServerTest}).
      *
      * <p>Test mode is live play plus perks: none of Free Play's behaviour (commands, prompts, the
      * Free Play badge or chest), but like Free Play nothing it does may reach the live record. So
@@ -132,7 +138,7 @@ public final class RunIntegrity {
 
     /** The world-only half of {@link #isOffRecord}, for callers with no player (relay queue, config gates). */
     public static boolean isOffRecordWorld() {
-        return games.brennan.dungeontrain.perks.PerksGate.isTestWorld();
+        return OffRecordWorld.isApart();
     }
 
     /**
@@ -177,10 +183,13 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || UncleanWorld.isWorldFreePlay()
             || ServerCommandIntegrity.isWorldFreePlay()
             || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
             || ProfileIntegrity.isPlayerFreePlay(player)
+            || OperatorIntegrity.isOperatorFreePlay(player)
+            || ClientModIntegrity.isPlayerFreePlay(player)
             || isPermanentlyCheated(player);
     }
 
@@ -201,15 +210,30 @@ public final class RunIntegrity {
         return AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
+            || EditorContentIntegrity.isWorldFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || UncleanWorld.isWorldFreePlay()
             || ServerCommandIntegrity.isWorldFreePlay()
             || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay();
     }
 
     public static void markCheated(ServerPlayer player, Component cause) {
+        mark(player, cause, true);
+    }
+
+    /**
+     * {@link #markCheated} for a player who merely <em>has</em> cheats. On a dedicated server that
+     * costs the operator alone, so nothing spreads; everywhere else it is {@link #markCheated}.
+     */
+    static void markOperator(ServerPlayer player, Component cause) {
+        mark(player, cause, !SharedWorldFairPlay.isActive());
+    }
+
+    /** @param spreads whether this reaches everyone else on the world too */
+    private static void mark(ServerPlayer player, Component cause, boolean spreads) {
         // Idempotence keys off the permanent attachment, NOT isCheated(): during
         // a session-only config taint a tainting action must still be recorded
         // permanently, or restoring the config would forget it.
@@ -224,7 +248,15 @@ public final class RunIntegrity {
         player.setData(ModDataAttachments.FREE_PLAY_CAUSE.get(), cause);
         // One player in Free Play puts everyone on the world in Free Play: mark the world and bring
         // everyone else online into line (badge, Ender Chest, a chat line naming who and why).
-        PlayerFreePlayIntegrity.markWorld(player, cause, wasVisible);
+        if (!spreads) {
+            // An operator on a dedicated server: theirs alone.
+        } else if (SharedWorldFairPlay.isActive()) {
+            // A dedicated server: the runs alive now, not the world for good.
+            SharedWorldFairPlay.onCheatCommand(player.getServer(),
+                PlayerFreePlayIntegrity.thirdPersonForRun(player.getGameProfile().getName(), cause), player);
+        } else {
+            PlayerFreePlayIntegrity.markWorld(player, cause, wasVisible);
+        }
         applyFreePlayEffect(player);
         LOGGER.info("[DungeonTrain] Run is now Free Play for {} — {}",
             player.getName().getString(), cause.getString());
@@ -247,6 +279,7 @@ public final class RunIntegrity {
      * world now, so everyone else follows. No-op otherwise. Called at login.
      */
     public static void spreadToWorld(ServerPlayer player) {
+        if (SharedWorldFairPlay.isActive()) return; // a dedicated server's world is never marked
         if (!isPermanentlyCheated(player) || PlayerFreePlayIntegrity.isWorldFreePlay()) return;
         PlayerFreePlayIntegrity.markWorld(player, recordedCause(player), isVisiblySessionFreePlay());
     }
@@ -337,10 +370,26 @@ public final class RunIntegrity {
 
     /** The {@code Test} badge on exactly while the world is a perks test world. */
     public static void reconcileTestModeEffect(ServerPlayer player) {
-        if (isOffRecordWorld()) {
+        if (games.brennan.dungeonperks.perks.PerksGate.isTestWorld()) {
             applyTestModeEffect(player);
         } else {
             player.removeEffect(ModMobEffects.TEST_MODE);
+        }
+    }
+
+    /** Apply the permanent {@code Server Test} marker effect, as {@link #applyTestModeEffect} does Test mode's. */
+    public static void applyServerTestEffect(ServerPlayer player) {
+        player.addEffect(new MobEffectInstance(
+            ModMobEffects.SERVER_TEST, -1, 0,
+            /* ambient */ true, /* visible particles */ false, /* showIcon */ true));
+    }
+
+    /** The {@code Server Test} badge on exactly while the world is a Server Test world. */
+    public static void reconcileServerTestEffect(ServerPlayer player) {
+        if (ServerTest.isWorld()) {
+            applyServerTestEffect(player);
+        } else {
+            player.removeEffect(ModMobEffects.SERVER_TEST);
         }
     }
 
@@ -375,6 +424,8 @@ public final class RunIntegrity {
         }
         if (EditorContentIntegrity.isSessionFreePlay()) {
             causes.add(sessionCause("custom_content", EditorContentIntegrity.contentPackageNames()));
+        } else if (EditorContentIntegrity.isWorldFreePlay()) {
+            causes.add(sessionCause("custom_content_played", List.of()));
         }
         if (OperatorIntegrity.isSessionFreePlay()) {
             // Names the operators, which matters most here: this is the one taint a player can be
@@ -386,6 +437,9 @@ public final class RunIntegrity {
         }
         if (KeepInventoryIntegrity.isWorldFreePlay()) {
             causes.add(sessionCause("keep_inventory", List.of()));
+        }
+        if (UncleanWorld.isWorldFreePlay()) {
+            causes.add(new FreePlayCause(UncleanWorld.cause(), null));
         }
         if (ServerCommandIntegrity.isWorldFreePlay()) {
             causes.add(new FreePlayCause(ServerCommandIntegrity.cause(), null));
@@ -401,8 +455,18 @@ public final class RunIntegrity {
         if (ProfileIntegrity.isPlayerFreePlay(player)) {
             causes.add(new FreePlayCause(ProfileIntegrity.cause(), null));
         }
+        causes.addAll(ClientModIntegrity.causes(player));
+        if (OperatorIntegrity.isOperatorFreePlay(player) && !isPermanentlyCheated(player)) {
+            // The moment between a respawn and the next sweep; after it the stamp below says the same.
+            causes.add(sessionCause("operator_self", List.of()));
+        }
         if (isPermanentlyCheated(player)) {
-            causes.add(new FreePlayCause(recordedCause(player), null));
+            Component recorded = recordedCause(player);
+            // The player who confirmed "/customcontent on" has it recorded too. The world's own line
+            // above already says it, and stays right once the content is off.
+            if (!EditorContentIntegrity.isWorldFreePlay() || !isCustomContentCause(recorded)) {
+                causes.add(new FreePlayCause(recorded, null));
+            }
         }
         return List.copyOf(causes);
     }
@@ -410,6 +474,12 @@ public final class RunIntegrity {
     /** Push the current answer to {@link #freePlayCauses} to this player's tooltip. */
     private static void syncCauses(ServerPlayer player) {
         DungeonTrainNet.sendTo(player, new FreePlayCausePacket(freePlayCauses(player)));
+    }
+
+    /** Is this the "custom content is in use" line? Package-private for unit tests. */
+    static boolean isCustomContentCause(Component cause) {
+        return cause.getContents() instanceof TranslatableContents text
+            && "chat.dungeontrain.free_play.cause.custom_content".equals(text.getKey());
     }
 
     /** One of the session/world taints, whose cause phrase is a bare {@code cause.<key>} line. */

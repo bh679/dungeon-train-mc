@@ -125,6 +125,8 @@ public final class VariantClipboardItem extends Item {
     private static final String NBT_WEIGHT = "w";
     private static final String NBT_ROT_MODE = "rm";
     private static final String NBT_ROT_DIRS = "rd";
+    /** Set when a button, lever or grindstone's directions name surfaces ({@code AttachFacing}). */
+    private static final String NBT_ROT_SURFACES = "rs";
     /** Per-entry loot-prefab link id (v6 schema). Absent when the entry has no link. */
     private static final String NBT_LOOT_PREFAB = "lp";
     /** Per-entry entity id (v7 schema, mob entries). Absent for block entries. */
@@ -290,32 +292,10 @@ public final class VariantClipboardItem extends Item {
         // captures the player's placed base block as the first variant
         // without replacing the world block.
         VariantState first = states.get(0);
-        boolean firstIsSentinel = CarriageVariantBlocks.isEmptyPlaceholder(first.state());
-        BlockState placeholderState = firstIsSentinel
-            ? CarriageVariantBlocks.emptyPlaceholder()
-            : first.state();
-        serverLevel.setBlock(placePos, placeholderState, 3);
-        if (!firstIsSentinel && first.hasBlockEntityData()) {
-            BlockEntity be = serverLevel.getBlockEntity(placePos);
-            if (be != null) {
-                CompoundTag merged = first.blockEntityNbt().copy();
-                merged.putInt("x", placePos.getX());
-                merged.putInt("y", placePos.getY());
-                merged.putInt("z", placePos.getZ());
-                be.loadWithComponents(merged, serverLevel.registryAccess());
-                be.setChanged();
-            }
-        }
-        // A door / bed / tall plant placeholder is only one half on its own — add the partner
-        // half so the pasted cell reads as the whole block (only into an empty space; never over
-        // a build).
-        if (!firstIsSentinel && games.brennan.dungeontrain.editor.MultiBlockFootprint.isMultiSpace(first.state())) {
-            BlockPos partnerPos = placePos.offset(
-                games.brennan.dungeontrain.editor.MultiBlockFootprint.partnerOffset(first.state()));
-            if (serverLevel.getBlockState(partnerPos).canBeReplaced()) {
-                games.brennan.dungeontrain.worldgen.SilentBlockOps.setBlockSilent(serverLevel, partnerPos,
-                    games.brennan.dungeontrain.editor.MultiBlockFootprint.partnerState(first.state()));
-            }
+        if (CarriageVariantBlocks.isEmptyPlaceholder(first.state())) {
+            serverLevel.setBlock(placePos, CarriageVariantBlocks.emptyPlaceholder(), 3);
+        } else {
+            placeEntryBlock(serverLevel, placePos, first);
         }
 
         // Write to the sidecar (states first, then lockId so setLockId's
@@ -375,6 +355,34 @@ public final class VariantClipboardItem extends Item {
             ContainerContentsStore.loadFor(plot.key()).putPool(localPos, pool);
         }
         return new PasteOutcome(states.size(), lockId, pool, null, null);
+    }
+
+    /**
+     * Place one variant entry's own block at {@code placePos}: its state, its block-entity NBT, and —
+     * for a door / bed / tall plant — the partner half (only into an empty space; never over a
+     * build). Used for the clipboard's placeholder and for Place by Weight's plain blocks.
+     */
+    public static void placeEntryBlock(ServerLevel serverLevel, BlockPos placePos, VariantState entry) {
+        serverLevel.setBlock(placePos, entry.state(), 3);
+        if (entry.hasBlockEntityData()) {
+            BlockEntity be = serverLevel.getBlockEntity(placePos);
+            if (be != null) {
+                CompoundTag merged = entry.blockEntityNbt().copy();
+                merged.putInt("x", placePos.getX());
+                merged.putInt("y", placePos.getY());
+                merged.putInt("z", placePos.getZ());
+                be.loadWithComponents(merged, serverLevel.registryAccess());
+                be.setChanged();
+            }
+        }
+        if (games.brennan.dungeontrain.editor.MultiBlockFootprint.isMultiSpace(entry.state())) {
+            BlockPos partnerPos = placePos.offset(
+                games.brennan.dungeontrain.editor.MultiBlockFootprint.partnerOffset(entry.state()));
+            if (serverLevel.getBlockState(partnerPos).canBeReplaced()) {
+                games.brennan.dungeontrain.worldgen.SilentBlockOps.setBlockSilent(serverLevel, partnerPos,
+                    games.brennan.dungeontrain.editor.MultiBlockFootprint.partnerState(entry.state()));
+            }
+        }
     }
 
     /**
@@ -517,6 +525,9 @@ public final class VariantClipboardItem extends Item {
             if (!rot.isDefault()) {
                 entry.putByte(NBT_ROT_MODE, (byte) rot.mode().ordinal());
                 entry.putByte(NBT_ROT_DIRS, (byte) rot.dirMask());
+                if (games.brennan.dungeontrain.editor.AttachFacing.isAttach(s.state())) {
+                    entry.putBoolean(NBT_ROT_SURFACES, true);
+                }
             }
             if (s.linkedLootPrefabId() != null) {
                 entry.putString(NBT_LOOT_PREFAB, s.linkedLootPrefabId());
@@ -746,7 +757,10 @@ public final class VariantClipboardItem extends Item {
                         ? new games.brennan.dungeontrain.editor.VariantSlime(entry.getInt(NBT_SLIME))
                         : games.brennan.dungeontrain.editor.VariantSlime.NONE)
                     .withVillager(games.brennan.dungeontrain.editor.VariantVillager.Mode.fromOrdinal(
-                        entry.contains(NBT_VILLAGER, Tag.TAG_BYTE) ? entry.getByte(NBT_VILLAGER) : 0)));
+                        entry.contains(NBT_VILLAGER, Tag.TAG_BYTE) ? entry.getByte(NBT_VILLAGER) : 0))
+                    .withBedColours(entry.contains(NBT_BED_COLOURS, Tag.TAG_INT)
+                        ? new games.brennan.dungeontrain.editor.VariantBedColours(entry.getInt(NBT_BED_COLOURS))
+                        : games.brennan.dungeontrain.editor.VariantBedColours.WHITE_ONLY));
                 continue;
             }
             String stateStr = entry.getString(NBT_STATE);
@@ -758,6 +772,12 @@ public final class VariantClipboardItem extends Item {
                 LOGGER.warn("[DungeonTrain] VariantClipboard: skipping bad state '{}' ({})",
                     stateStr, e.getMessage());
                 continue;
+            }
+            // A clipboard made before surfaces were offered: its directions only turned the block.
+            if (!entry.getBoolean(NBT_ROT_SURFACES) && !entry.contains(NBT_GROUP_REF, Tag.TAG_INT)) {
+                BlockState captured = state;
+                state = games.brennan.dungeontrain.editor.AttachFacing.legacyState(captured, rotation);
+                rotation = games.brennan.dungeontrain.editor.AttachFacing.legacyRotation(captured, rotation);
             }
             String lootPrefab = null;
             if (entry.contains(NBT_LOOT_PREFAB, Tag.TAG_STRING)) {

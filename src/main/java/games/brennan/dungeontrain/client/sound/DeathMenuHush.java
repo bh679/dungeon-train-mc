@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.sound;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.client.perks.PerksScreen;
+import games.brennan.dungeonperks.client.perks.PerksScreen;
 import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;

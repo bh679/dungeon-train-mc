@@ -35,6 +35,8 @@ public final class RolledItemsFingerprint {
     private static final String NBT_NEOFORGE_DATA = "NeoForgeData";
     private static final String NBT_ITEMS = "Items";
     private static final String NBT_SINGLE_ITEM = "item";
+    /** A BetterEnd pedestal's one stack ({@link ContainerContentsRoller#NBT_PEDESTAL_ITEM}). */
+    private static final String NBT_PEDESTAL_ITEM = ContainerContentsRoller.NBT_PEDESTAL_ITEM;
     private static final String NBT_SLOT = "Slot";
 
     private RolledItemsFingerprint() {}
@@ -91,6 +93,9 @@ public final class RolledItemsFingerprint {
         }
         if (beNbt.contains(NBT_SINGLE_ITEM, Tag.TAG_COMPOUND)) {
             return OptionalInt.of(slotHash(beNbt.getCompound(NBT_SINGLE_ITEM), 0, registries));
+        }
+        if (beNbt.contains(NBT_PEDESTAL_ITEM, Tag.TAG_COMPOUND)) {
+            return OptionalInt.of(slotHash(beNbt.getCompound(NBT_PEDESTAL_ITEM), 0, registries));
         }
         return OptionalInt.empty();
     }

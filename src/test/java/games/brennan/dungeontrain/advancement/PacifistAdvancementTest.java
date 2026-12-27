@@ -11,33 +11,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * ({@link PacifistAdvancement#shouldGrant}). The full
  * {@code checkAndGrant}/{@code grant} path needs a live {@code ServerPlayer}
  * and {@code ServerAdvancementManager}, so these tests exercise the part that
- * actually encodes the rule — "past the carriage threshold AND zero damage
- * dealt this life".
+ * actually encodes the rule — "past the carriage threshold AND nobody harmed
+ * this life".
  */
 final class PacifistAdvancementTest {
 
     @Test
-    @DisplayName("Below the threshold never grants, damage or not")
+    @DisplayName("Below the threshold never grants, harm or not")
     void belowThreshold() {
-        assertFalse(PacifistAdvancement.shouldGrant(0, 0.0, 100));
-        assertFalse(PacifistAdvancement.shouldGrant(99, 0.0, 100));
-        assertFalse(PacifistAdvancement.shouldGrant(99, 5.0, 100));
+        assertFalse(PacifistAdvancement.shouldGrant(0, true, 100));
+        assertFalse(PacifistAdvancement.shouldGrant(99, true, 100));
+        assertFalse(PacifistAdvancement.shouldGrant(99, false, 100));
     }
 
     @Test
-    @DisplayName("At/above the threshold grants only with zero damage dealt")
+    @DisplayName("At/above the threshold grants only with nobody harmed")
     void atOrAboveThreshold() {
-        assertFalse(PacifistAdvancement.shouldGrant(100, 0.1, 100));
-        assertFalse(PacifistAdvancement.shouldGrant(1000, 5.0, 100));
-        assertTrue(PacifistAdvancement.shouldGrant(100, 0.0, 100));
-        assertTrue(PacifistAdvancement.shouldGrant(250, 0.0, 100));
+        assertFalse(PacifistAdvancement.shouldGrant(100, false, 100));
+        assertFalse(PacifistAdvancement.shouldGrant(1000, false, 100));
+        assertTrue(PacifistAdvancement.shouldGrant(100, true, 100));
+        assertTrue(PacifistAdvancement.shouldGrant(250, true, 100));
     }
 
     @Test
     @DisplayName("Any damage dealt this life blocks every tier, not just the current one")
     void anyDamageBlocksAllTiers() {
-        assertFalse(PacifistAdvancement.shouldGrant(1000, 0.5, 100));
-        assertFalse(PacifistAdvancement.shouldGrant(1000, 0.5, 250));
-        assertFalse(PacifistAdvancement.shouldGrant(1000, 0.5, 1000));
+        assertFalse(PacifistAdvancement.shouldGrant(1000, false, 100));
+        assertFalse(PacifistAdvancement.shouldGrant(1000, false, 250));
+        assertFalse(PacifistAdvancement.shouldGrant(1000, false, 1000));
     }
 }

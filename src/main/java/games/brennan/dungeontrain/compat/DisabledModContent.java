@@ -31,7 +31,11 @@ import java.util.regex.Pattern;
  * ({@link #isDisabledEnchantment}) — today BetterNether's Obsidian Breaker and Ruby Fire and BetterEnd's
  * Resonance and End Veil — kept out of the enchanting table and villager books by the {@code remove} lists in
  * {@code data/minecraft/tags/enchantment/}, and stripped from loot and creative here. And a handful of the mods'
- * blocks ({@link #DISABLED_BLOCKS}) — respawn statues, the ritual pedestal, the mods' anvils and the gear chain's smelter.
+ * blocks ({@link #DISABLED_BLOCKS}) — BetterEnd's respawn obelisk, ritual pedestal, anvils and the gear chain's smelter.
+ *
+ * <p>BetterNether's ores and its cincinnasite ingot are the exception ({@link #ORE_KEPT_NAMESPACES}): they generate and
+ * craft as the mod ships them, so cincinnasite and every block made from it are in the game. Its gear is still off.
+ * So are BetterEnd's amber ore, raw amber and dragon bone ({@link #KEPT_ORE_IDS}).</p>
  *
  * <p>Single source of truth for five enforcement points: recipes ({@code RecipeManagerDisableMixin}),
  * loot ({@link StripDisabledItemsLootModifier}), ore placement ({@code ChunkGeneratorDecorationMixin})
@@ -57,10 +61,14 @@ public final class DisabledModContent {
     static final Set<String> KEPT_MOD_ENCHANTMENTS = Set.of(
         "deeperdarker:sculk_smite", "deeperdarker:catalysis", "deeperdarker:reverberation");
 
-    /** Mods whose own creative tabs are hidden by default: the ones above, plus VanillaBackport — its gear is
-     *  kept — and Exposure with its Polaroid add-on, whose one item players get is DT's own disposable camera, and Creeper Overhaul (its spawn eggs and tiny cactus). */
+    /** BetterNether's namespace: its tabs show by default, under a setting of their own ({@link #isBetterNetherTab}). */
+    private static final String BETTER_NETHER = "betternether";
+
+    /** Mods whose own creative tabs the mod-tab settings decide on: the ones above, plus VanillaBackport — its gear is
+     *  kept — and Exposure with its Polaroid add-on, whose one item players get is DT's own disposable camera, and Creeper
+     *  Overhaul (its spawn eggs and tiny cactus). BetterNether's show by default ({@link #isHiddenModCreativeTab}). */
     private static final Set<String> HIDDEN_TAB_NAMESPACES =
-        Set.of("betternether", "betterend", "biomesoplenty", "vanillabackport", "exposure", "exposure_polaroid",
+        Set.of(BETTER_NETHER, "betterend", "biomesoplenty", "vanillabackport", "exposure", "exposure_polaroid",
             "creeperoverhaul");
 
     /**
@@ -76,6 +84,21 @@ public final class DisabledModContent {
      */
     public static final Set<String> JEI_EXTRA_ITEMS = Set.of("betternether:cincinnasite_forge");
 
+    /**
+     * Mods whose ores (placed features, ore blocks and their items) and metals ({@link #METAL}) are kept, though
+     * their gear stays off: BetterNether's cincinnasite, nether ruby, lapis and redstone ores, and the
+     * cincinnasite ingot its building blocks are crafted from.
+     */
+    static final Set<String> ORE_KEPT_NAMESPACES = Set.of("betternether");
+
+    /**
+     * Ores of a disabled mod kept one by one, by id (placed feature, block or item): BetterEnd's amber ore and its
+     * raw amber drop (four craft an amber gem), and its {@code dragon_bone_ore} feature, which places Dragon Bone
+     * Blocks in the Dragon Graveyards. Thallasium and ender ore, and the thallasium ingot and nugget, stay off.
+     */
+    static final Set<String> KEPT_ORE_IDS =
+        Set.of("betterend:amber_ore", "betterend:raw_amber", "betterend:dragon_bone_ore");
+
     /** Ore blocks and ore placed features: {@code cincinnasite_ore}, {@code nether_ruby_large_ore}, … */
     private static final Pattern ORE = Pattern.compile("(?:^|.*_)ore$");
 
@@ -85,7 +108,7 @@ public final class DisabledModContent {
         Pattern.compile(".*_(?:axe|hammer|hoe|pickaxe|shovel)_head$|.*_sword_(?:blade|handle)$");
 
     /** Gear metals: ingots, nuggets and raw ore drops ({@code cincinnasite_ingot}, {@code thallasium_nugget},
-     *  {@code raw_amber}). Gems (nether ruby, amber) are kept — decorative blocks are made from them. */
+     *  any {@code raw_*} drop). Gems (nether ruby, amber) are kept — decorative blocks are made from them. */
     private static final Pattern METAL = Pattern.compile(".*_(?:ingot|nugget)$|^raw_.*");
 
     /** Smithing templates — the mods' templates only upgrade or assemble their gear. */
@@ -107,7 +130,7 @@ public final class DisabledModContent {
      * DT is the Live Feed, which it tunes to by itself. Hiding the two cassettes also strips Vista's own chest and
      * creeper tape drops ({@code vista:inject/*}), which arrive through the same loot tables. Vista's Mirror is
      * out of the game too: no bundled template or DT loot pool places one, and a mirror a player already holds is
-     * kept. The music disc is left as Vista ships it; Picture Tape is too, except that it can't be crafted
+     * kept, and never counts as hacked ({@code provenance.HackCheck#PLACED_BY_DT}). The music disc is left as Vista ships it; Picture Tape is too, except that it can't be crafted
      * ({@link #DISABLED_RECIPES}).</p>
      *
      * <p>And Deeper Darker's Sonorous Staff and Sculk Transmitters (plain and all sixteen dyed): disabled for now.
@@ -141,20 +164,26 @@ public final class DisabledModContent {
      */
     static final Set<String> MOB_ONLY_ITEMS = Set.of("piglinproliferation:buckler");
 
+    /**
+     * Items whose held use (right-click, charge, release) does nothing in a live run: Deeper Darker's Sonorous
+     * Staff, whose sonic blast the game isn't balanced around. Its own list, not {@link #isDisabledItem}, because
+     * some disabled items are ones players fairly hold and use. Enforced by {@link DisabledItemUseGate}.
+     */
+    static final Set<String> UNUSABLE_IN_LIVE_RUNS = Set.of("deeperdarker:sonorous_staff");
+
     /** Deeper Darker's Sculk Transmitter and every dyed one ({@code <dye>_sculk_transmitter}): off for now. */
     static final Pattern SCULK_TRANSMITTER = Pattern.compile("^(\\w+_)?sculk_transmitter$");
 
     /**
-     * Blocks turned off outright: BetterNether's Respawner Statue and BetterEnd's Respawn Obelisk (both set a
-     * respawn point, around DT's own death rules), BetterEnd's Infusion Pedestal (ritual crafting), its
-     * Thallasium/Terminite/Aeternium Anvils and End Stone Smelter (the dead gear chain), and BetterNether's
-     * Cincinnasite Anvil (craftable from the cincinnasite its band structures are built of). Their items share the
+     * Blocks turned off outright: BetterEnd's Respawn Obelisk (it sets a respawn point, around DT's own death
+     * rules), its Infusion Pedestal (ritual crafting), and its Thallasium/Terminite/Aeternium Anvils and End Stone
+     * Smelter (the dead gear chain). BetterNether's Respawner Statue and Cincinnasite Anvil work as the mod ships
+     * them. Their items share the
      * block's id, so {@link #isDisabledItem} hides them; copies placed by the mods' own structures are kept
-     * from working by {@link DisabledBlockUseGate}.
+     * from working by {@link DisabledBlockUseGate}. The obelisk is DT's End nap spot all the same (obelisk rooms
+     * place it), so holding one never counts as hacked ({@code provenance.HackCheck#PLACED_BY_DT}).
      */
     static final Set<String> DISABLED_BLOCKS = Set.of(
-        "betternether:pig_statue_respawner",
-        "betternether:cincinnasite_anvil",
         "betterend:respawn_obelisk",
         "betterend:infusion_pedestal",
         "betterend:aeternium_anvil",
@@ -182,14 +211,21 @@ public final class DisabledModContent {
         return blockId != null && DISABLED_BLOCKS.contains(blockId.toString());
     }
 
+    /** An item that can't be used in a live run ({@link #UNUSABLE_IN_LIVE_RUNS}). */
+    public static boolean isUnusableInLiveRuns(ResourceLocation itemId) {
+        return itemId != null && UNUSABLE_IN_LIVE_RUNS.contains(itemId.toString());
+    }
+
     /** A disabled mod's ore placed feature — vetoed at decoration time. */
     public static boolean isDisabledOreFeature(ResourceLocation placedFeature) {
         return placedFeature != null
             && NAMESPACES.contains(placedFeature.getNamespace())
+            && !ORE_KEPT_NAMESPACES.contains(placedFeature.getNamespace())
+            && !KEPT_ORE_IDS.contains(placedFeature.toString())
             && ORE.matcher(placedFeature.getPath()).matches();
     }
 
-    /** A disabled mod's ore block ({@code betternether:cincinnasite_ore}, …) — its ore features never place it. */
+    /** A disabled mod's ore block ({@code betterend:thallasium_ore}, …) — its ore features never place it. */
     public static boolean isDisabledOreBlock(ResourceLocation blockId) {
         return isDisabledOreFeature(blockId);
     }
@@ -199,6 +235,19 @@ public final class DisabledModContent {
      *  the client's two creative settings say otherwise — see {@link DisabledModCreativeTabs}. */
     public static boolean isBiomeModCreativeTab(ResourceLocation tabId) {
         return tabId != null && HIDDEN_TAB_NAMESPACES.contains(tabId.getNamespace());
+    }
+
+    /** A BetterNether creative tab ({@code betternether:blocks_tab}, …), which has a setting of its own. */
+    public static boolean isBetterNetherTab(ResourceLocation tabId) {
+        return tabId != null && BETTER_NETHER.equals(tabId.getNamespace());
+    }
+
+    /**
+     * A biome mod's tab that the two mod-tab settings decide on: every {@link #isBiomeModCreativeTab} tab, less
+     * BetterNether's while {@code betterNetherShown}, which then shows and is searchable whatever those say.
+     */
+    public static boolean isHiddenModCreativeTab(ResourceLocation tabId, boolean betterNetherShown) {
+        return isBiomeModCreativeTab(tabId) && !(betterNetherShown && isBetterNetherTab(tabId));
     }
 
     /** An item of a mod that fills vanilla's tabs instead of its own ({@link #HIDDEN_ITEM_NAMESPACES}). */
@@ -309,10 +358,12 @@ public final class DisabledModContent {
         if (SMITHING_TEMPLATE.matcher(path).matches()) {
             return !KEPT_TEMPLATES.contains(id.toString());
         }
-        return gearClass
-            || ORE.matcher(path).matches()
-            || METAL.matcher(path).matches()
-            || TOOL_PART.matcher(path).matches();
+        if (gearClass || TOOL_PART.matcher(path).matches()) {
+            return true;
+        }
+        return !ORE_KEPT_NAMESPACES.contains(id.getNamespace())
+            && !KEPT_ORE_IDS.contains(id.toString())
+            && (ORE.matcher(path).matches() || METAL.matcher(path).matches());
     }
 
     /** Armour, melee weapons (swords, maces, tridents), ranged weapons, shields and every tiered tool. */

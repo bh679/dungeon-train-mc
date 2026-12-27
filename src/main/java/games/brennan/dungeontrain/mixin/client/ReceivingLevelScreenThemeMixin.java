@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.mixin.client;
 
 import games.brennan.dungeontrain.client.LoadingScreenTheme;
 import games.brennan.dungeontrain.client.LoadingSequenceProgress;
-import games.brennan.dungeontrain.client.LoadingStories;
 import games.brennan.dungeontrain.client.builder.BuilderWorldCheck;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -63,7 +62,7 @@ public abstract class ReceivingLevelScreenThemeMixin {
         LoadingScreenTheme.drawTitle(g, font, Component.translatable("gui.dungeontrain.loading.title"), cx, cy - 30);
         LoadingScreenTheme.drawFillingTrain(g, font, railLeft, railW, railY, progress, animNanos);
         LoadingScreenTheme.drawPercent(g, font, progress, cx, cy + 34);
-        LoadingScreenTheme.drawTip(g, font, LoadingStories.currentLine(), cx, cy + 52, TIP_MAX_WIDTH);
+        LoadingScreenTheme.drawStoryLine(g, font, cx, cy + 52, TIP_MAX_WIDTH, 1.0f);
 
         ci.cancel();
     }

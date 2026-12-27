@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * How the Stage Blocks (and Track Stage Blocks) creative tabs are laid out, each group starting at
- * the left edge of a row: the wood solids with their stairs and slab, the wood fittings, the stone
+ * the left edge of a row: the wood solids with their stairs and slab, the wood fittings, the furniture and shelf (Stage Blocks only), the stone
  * kinds two to a row (block, stairs, slab, wall — a blank slot between the pair, so the shapes line
  * up as columns), terracotta beside concrete, glass, then the numbered blocks and shapes as one run
  * along the bottom.
@@ -107,6 +107,14 @@ public final class StageBlocksTabLayout {
         rows.add(List.of(px + "fence", px + "fence_gate", px + "wood_button",
             px + "wood_pressure_plate", px + "door", px + "trapdoor"));
 
+        // Furniture and shelf: the carriage set only.
+        if (px.equals("stage_")) {
+            List<String> f = StagePlaceholderBlocks.FURNITURE;
+            // Seats, the shelf, then the two Stage Cushion items (not placeholders: see StageCushionItem).
+            rows.add(pair(pair(f.subList(0, 3), f.subList(3, 4)),
+                games.brennan.dungeontrain.item.StageCushionItem.NAMES));
+        }
+
         List<List<String>> stones = new ArrayList<>();
         for (StoneKind kind : StoneKind.values()) {
             String base = PlaceholderBlockSet.stoneName(px, kind);
@@ -128,7 +136,8 @@ public final class StageBlocksTabLayout {
         List<String> glass = new ArrayList<>();
         for (String role : StagePlaceholderBlocks.GLASS_ROLES) glass.add(px + "glass_" + role);
         for (String role : StagePlaceholderBlocks.GLASS_ROLES) glass.add(px + "glass_pane_" + role);
-        rows.add(glass);
+        // Only the carriage set has a pedestal; it sits after the glass.
+        rows.add(px.equals("stage_") ? pair(glass, List.of(StagePlaceholderBlocks.PEDESTAL)) : glass);
 
         // The numbered blocks and their shapes last, along the bottom of the tab.
         for (int from = 0; from < numbered.size(); from += COLUMNS) {

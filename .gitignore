@@ -45,6 +45,7 @@ test-results/
 scripts/deptest/server/
 scripts/deptest/neoforge-installer.jar
 scripts/deptest/playermob-old.jar
+scripts/deptest/tradeeverything-old.jar
 scripts/deptest/watut.jar
 scripts/deptest/coroutil.jar
 
@@ -57,6 +58,7 @@ localization/review/
 .claude/scheduled_tasks.lock
 
 run-server/
+run-guest/
 
 # javac argfile dumps (written when a compile is invoked by hand, never wanted)
 javac.*.args

@@ -5,6 +5,7 @@
     "headingDeg": 90.0,
     "sneakFactor": 0.35,
     "airFactor": 2.5,
+    "elytraFactor": 1.0,
     "visualLeadTicks": 40,
     "multipliers": {
       "player": 1.0,

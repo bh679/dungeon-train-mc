@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -30,18 +31,18 @@ class SharedGroupPoolTest {
     @Test
     void aGroupIsOnlyServedIntoItsOwnStageAndBox() {
         SharedGroupPool.offerForTest("stone", BOX, lease(1, BOX));
-        assertNull(SharedGroupPool.poll("desert", BOX), "not another stage's");
-        assertNull(SharedGroupPool.poll("stone", OTHER_BOX), "not another group size's");
-        assertEquals(1, SharedGroupPool.poll("stone", BOX).id());
-        assertNull(SharedGroupPool.poll("stone", BOX), "each build is served once");
+        assertNull(SharedGroupPool.poll("desert", BOX, Set.of()), "not another stage's");
+        assertNull(SharedGroupPool.poll("stone", OTHER_BOX, Set.of()), "not another group size's");
+        assertEquals(1, SharedGroupPool.poll("stone", BOX, Set.of()).id());
+        assertNull(SharedGroupPool.poll("stone", BOX, Set.of()), "each build is served once");
     }
 
     @Test
     void ownBuildsAreKeptPerAuthor() {
         SharedGroupPool.offerOwnForTest("stone", BOX, "alice", lease(1, BOX));
-        assertNull(SharedGroupPool.pollOwn("stone", BOX, List.of("bob")));
-        assertNull(SharedGroupPool.poll("stone", BOX), "an own build is not spent on the ordinary pool");
-        assertEquals(1, SharedGroupPool.pollOwn("stone", BOX, List.of("bob", "alice")).id());
+        assertNull(SharedGroupPool.pollOwn("stone", BOX, List.of("bob"), Set.of()));
+        assertNull(SharedGroupPool.poll("stone", BOX, Set.of()), "an own build is not spent on the ordinary pool");
+        assertEquals(1, SharedGroupPool.pollOwn("stone", BOX, List.of("bob", "alice"), Set.of()).id());
     }
 
     @Test

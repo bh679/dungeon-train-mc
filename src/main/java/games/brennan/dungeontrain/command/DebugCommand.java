@@ -21,6 +21,7 @@ import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.ship.Shipyards;
 import games.brennan.dungeontrain.ship.sable.ColliderBatch;
+import games.brennan.dungeontrain.ship.sable.TracksideColliderFilter;
 import games.brennan.dungeontrain.ship.sable.PhysicsFreezeController;
 import games.brennan.dungeontrain.perf.TickPhaseClock;
 import games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner;
@@ -122,19 +123,49 @@ public final class DebugCommand {
                 .then(Commands.literal("on").executes(ctx -> setColliderBatch(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setColliderBatch(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> colliderBatchStatus(ctx.getSource()))))
+            // /dungeontrain debug defer-contents <on|off|status> — toggles PendingContentsFill: a group
+            // built far from every player gets its contents on the next tick. `off` fills every group on
+            // the tick it is built, as before. A/B inside one ride: compare [stuck.appender] per tick.
+            .then(Commands.literal("defer-contents")
+                .then(Commands.literal("on").executes(ctx -> setDeferContents(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setDeferContents(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> deferContentsStatus(ctx.getSource()))))
+            // /dungeontrain debug trackside <on|off|status> — toggles TracksideColliderFilter, which keeps
+            // the world blocks touching the train's sides out of Sable's physics. Switching re-uploads the
+            // sections beside the track. A/B: park the train in a forest and compare [mspt] physMs=.
+            .then(Commands.literal("trackside")
+                .then(Commands.literal("on").executes(ctx -> setTrackside(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setTrackside(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> tracksideStatus(ctx.getSource()))))
             // /dungeontrain debug substep-tuner <on|off|status> — toggles the adaptive Sable
-            // substepsPerTick tuner (2→1 on a real train, see PhysicsSubstepTuner). `off` restores
+            // substepsPerTick tuner (2→1 on a long or slow train, see PhysicsSubstepTuner). `off` restores
             // Sable's baseline next reconcile. Drives the Gate 2 matched-toggle A/B: same ride,
             // compare [mspt] physMs= and avgTickMs= at equal carriages= with it on vs off.
+            // /dungeontrain debug sealedspawns <on|off> — off lets natural-spawn tries run in the empty
+            // basement again (SealedSpawnStarts). Same-ride A/B: compare [mspt.phases] ctSpawn=.
+            .then(Commands.literal("sealedspawns")
+                .then(Commands.literal("on").executes(ctx -> setSealedSpawns(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setSealedSpawns(ctx.getSource(), false))))
+            // /dungeontrain debug band-spawn-gate <on|off|status> — off leaves band spawn refusals to the late
+            // FinalizeSpawn handlers again (BandSpawnListGate). Same-ride A/B: compare [mspt.phases]
+            // spBuilt= and ctSpawn= inside a band.
+            .then(Commands.literal("band-spawn-gate")
+                .then(Commands.literal("on").executes(ctx -> setBandSpawnGate(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setBandSpawnGate(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> setBandSpawnGate(ctx.getSource(),
+                    games.brennan.dungeontrain.event.BandSpawnListGate.ENABLED))))
             // /dungeontrain debug ticktimers <on|off|status> — toggles TickPhaseClock, the per-phase
             // tick timing behind [mspt] entMs=/beMs=/chunkMs=/evMs= and [mspt.phases]. Drives the
             // Gate 2 overhead A/B: same ride, compare [mspt] tickMs= with it on vs off.
+            // `all` writes [mspt.phases] every window instead of only slow ones (`slow` undoes it).
             // `stall <ms>` (dev builds only) sleeps the server thread so ServerStallWatchdog can be
             // seen to tell a real stall (watchdogLateMs near 0) from a process pause.
             .then(Commands.literal("ticktimers")
                 .then(Commands.literal("on").executes(ctx -> setTickTimers(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setTickTimers(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> setTickTimers(ctx.getSource(), TickPhaseClock.ENABLED)))
+                .then(Commands.literal("all").executes(ctx -> logEveryWindow(ctx.getSource(), true)))
+                .then(Commands.literal("slow").executes(ctx -> logEveryWindow(ctx.getSource(), false)))
                 .then(Commands.literal("stall")
                     .then(Commands.argument("ms", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 60_000))
                         .executes(ctx -> stallServerThread(ctx.getSource(),
@@ -250,6 +281,8 @@ public final class DebugCommand {
             .then(WindDebug.build())
             // /dungeontrain debug perk set|unlock|clear|list: dev builds only (perks/Perks).
             .then(PerkDebug.build())
+            // /dungeontrain debug apples [report|seed]: dev builds only, the leftover-apple cleanup (perks/AppleCleanup).
+            .then(AppleCleanupDebug.build())
             // /dungeontrain debug carriage-id [rebuild <id>|verify|back] — the id of the carriage you're in,
             // that carriage's group stood up again from an id, and a cell-by-cell check against the train.
             .then(CarriageIdDebug.build())
@@ -259,6 +292,10 @@ public final class DebugCommand {
             // /dungeontrain debug mixin-guards — the guarded WorldWeaver/BCLib/BetterEnd/TerraBlender mixins
             // that are off this boot and what each falls back to. Also logged at INFO for RCON runs.
             .then(Commands.literal("mixin-guards").executes(ctx -> MixinGuardsDebug.report(ctx.getSource())))
+            // /dungeontrain debug fair-play — each online player's Free Play state and why, for a server
+            // admin. Read-only, so it is clean from the console. Also logged at INFO for RCON runs.
+            .then(Commands.literal("fair-play").executes(ctx ->
+                games.brennan.dungeontrain.cheat.SharedWorldFairPlay.report(ctx.getSource())))
             // /dungeontrain debug hack-check — dev-build self-test of hacked-item detection (HackCheckDebug).
             .then(HackCheckDebug.build())
             // /dungeontrain debug lost-city-templates [status|reset|reach|legacy] — the Big Lost City template
@@ -312,6 +349,11 @@ public final class DebugCommand {
                 .then(Commands.literal("pack")
                     .then(Commands.literal("open").executes(ctx -> BrokerDebug.pack(ctx.getSource(), true)))
                     .then(Commands.literal("close").executes(ctx -> BrokerDebug.pack(ctx.getSource(), false)))))
+            // /dungeontrain debug archive-bots spawn|status|interact: test Archive Bots without a GUI.
+            .then(Commands.literal("archive-bots")
+                .then(Commands.literal("spawn").executes(ctx -> ArchiveBotDebug.spawn(ctx.getSource())))
+                .then(Commands.literal("status").executes(ctx -> ArchiveBotDebug.status(ctx.getSource())))
+                .then(Commands.literal("interact").executes(ctx -> ArchiveBotDebug.interact(ctx.getSource()))))
             // /dungeontrain debug transition-flatbeds — each band transition's world X, timing and the
             // carriage(s) its flatbed claimed (or the lead rider's predicted carriage while pending).
             .then(Commands.literal("transition-flatbeds").executes(ctx -> TransitionFlatbedsDebug.report(ctx.getSource())))
@@ -439,6 +481,8 @@ public final class DebugCommand {
             // /dungeontrain debug vault-roll <trial|ominous|green> [times] — rolls a vault type's default
             // reward as that many players and logs every item ([DT-vault-roll]); chat gets the tally.
             .then(VaultRollDebug.node())
+            // /dungeontrain debug live-eye-boost status | sample <prefab> [rolls] | stream start|stop (LiveEyeBoostDebug).
+            .then(LiveEyeBoostDebug.node())
             // /dungeontrain debug hacked <mark|info|registry>: the hacked-item flag (provenance.HackedItem).
             .then(HackedDebug.node())
             // /dungeontrain debug lucky-gear <level> [count] [entity] — runs the carriage difficulty pass on
@@ -633,11 +677,63 @@ public final class DebugCommand {
         return 1;
     }
 
+    private static int setDeferContents(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.train.PendingContentsFill.setEnabled(on);
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Contents on the next tick " + (on ? "ON" : "OFF, every group is filled on the tick it is built")
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int deferContentsStatus(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Contents on the next tick "
+                + (games.brennan.dungeontrain.train.PendingContentsFill.enabled() ? "ON" : "OFF")), false);
+        return 1;
+    }
+
+    private static int setTrackside(CommandSourceStack source, boolean on) {
+        TracksideColliderFilter.ENABLED = on;
+        int sections = TracksideColliderFilter.reupload(source.getServer().overworld());
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Trackside filter " + (on ? "ON" : "OFF") + " — " + sections + " section(s) uploaded again"
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int tracksideStatus(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Trackside filter " + (TracksideColliderFilter.ENABLED ? "ON" : "OFF")), false);
+        return 1;
+    }
+
     private static int setTickTimers(CommandSourceStack source, boolean on) {
         TickPhaseClock.ENABLED = on;
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Tick timers " + (on ? "ON" : "OFF — [mspt] phase fields read 0 from the next tick")
         ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int setSealedSpawns(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.spawn.SealedSpawnStarts.ENABLED = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Skipping spawn tries under the bedrock " + (on ? "ON" : "OFF")), true);
+        return 1;
+    }
+
+    private static int setBandSpawnGate(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.event.BandSpawnListGate.ENABLED = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Refusing band spawns at the spawn list " + (on ? "ON" : "OFF")), true);
+        return 1;
+    }
+
+    /** {@code all}: the {@code [mspt.phases]} line every window, so a healthy ride can be measured; {@code slow}: the default. */
+    private static int logEveryWindow(CommandSourceStack source, boolean all) {
+        TickPhaseClock.LOG_EVERY_WINDOW = all;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Tick phase split logged for " + (all ? "every window" : "slow windows only")), true);
         return 1;
     }
 
@@ -665,9 +761,11 @@ public final class DebugCommand {
 
     private static int substepTunerStatus(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal(String.format(
-            "[DungeonTrain] Substep-tuner %s — residents=%d substeps=%d (live overworld=%d)",
+            "[DungeonTrain] Substep-tuner %s — residents=%d physMs=%.1f substeps=%d reason=%s landing=%.1fs (live overworld=%d)",
             PhysicsSubstepTuner.ENABLED ? "ON" : "OFF",
-            PhysicsSubstepTuner.lastResidents(), PhysicsSubstepTuner.lastSubsteps(),
+            PhysicsSubstepTuner.lastResidents(), PhysicsSubstepTuner.lastPhysMs(),
+            PhysicsSubstepTuner.lastSubsteps(), PhysicsSubstepTuner.lastReason().name().toLowerCase(java.util.Locale.ROOT),
+            PhysicsSubstepTuner.landingTicks(source.getServer().overworld()) / 20.0,
             PhysicsSubstepTuner.currentSubsteps(source.getServer().overworld()))), false);
         return 1;
     }

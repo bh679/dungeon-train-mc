@@ -3,7 +3,9 @@ package games.brennan.dungeontrain.event;
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.discord.DeathField;
 import games.brennan.discordpresence.discord.DiscordService;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.advancement.AdvancementCredit;
 import games.brennan.dungeontrain.advancement.AllAtOnceAdvancement;
 import games.brennan.dungeontrain.advancement.GlobalPlayerStats;
 import games.brennan.dungeontrain.advancement.LifeDisqualification;
@@ -228,8 +230,9 @@ public final class RunStatsEvents {
         // lifetime displacement counter below and by every reporter that describes this death.
         RunPosition pos = screenedPosition(player, run);
         // Every death counts as a game played, Free Play included — unlike the lifetime counters
-        // below, this one answers "how much has this player played", not "how did they score".
-        GlobalPlayerStats.addGames(id, 1L);
+        // below, this one answers "how much has this player played", not "how did they score". A perks
+        // test world or a Server Test world is kept apart from all of it.
+        if (!games.brennan.dungeontrain.cheat.OffRecordWorld.isApart()) GlobalPlayerStats.addGames(id, 1L);
         long lifeDeaths;
         long lifeDisplacement;
         if (cheated) {
@@ -619,7 +622,10 @@ public final class RunStatsEvents {
         long lifeEchos = GlobalPlayerStats.totalEchos(id);
         long lifeAdvancements = countDungeonTrainAdvancements(player);
         // This life's advancements that earn unlock points, and what they earned (the perks menu's opening line).
-        int[] lifeUnlock = games.brennan.dungeontrain.perks.PerkPointEvents.pointsFor(player, run.earnedAdvancements());
+        int[] lifeUnlock = games.brennan.dungeonperks.perks.PerkPointEvents.pointsFor(player, run.earnedAdvancements());
+        // The same for the lives before it, on any difficulty.
+        int[] pastUnlock = games.brennan.dungeonperks.perks.PerkPointEvents.pointsFor(player,
+            AdvancementCredit.before(AdvancementCredit.of(player).ids(), run.earnedAdvancements()));
         double lifeDamageDealt = GlobalPlayerStats.totalDamageDealt(id);
         double lifeDamageTaken = GlobalPlayerStats.totalDamageTaken(id);
         if (previousLivesOnly) {
@@ -681,6 +687,8 @@ public final class RunStatsEvents {
                 run.tributeEmeralds(),
                 lifeUnlock[0],
                 lifeUnlock[1],
+                pastUnlock[0],
+                pastUnlock[1],
                 echo
         );
     }
@@ -746,6 +754,7 @@ public final class RunStatsEvents {
         if (stack.isEmpty()) return;
         if (!(stack.getItem() instanceof WrittenBookItem)) return;
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksRead(games.brennan.dungeontrain.nap.NapGateData.step(player));
+        games.brennan.dungeontrain.archivebot.archive.ArchiveReadRecorder.onHeldBookRead(player, stack);
     }
 
     /**
@@ -770,10 +779,11 @@ public final class RunStatsEvents {
         }
         if (event.getSource().getEntity() instanceof ServerPlayer dealer && dealer != victim) {
             PlayerRunState dealerRun = dealer.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
-            boolean firstDamageThisLife = dealerRun.damageDealt() == 0.0;
+            boolean wasPacifist = dealerRun.harmedNobody();
             dealerRun.addDamageDealt(amount);
-            // The first point of damage this life closes every pacifist tier until the next one.
-            if (firstDamageThisLife) {
+            // The first point of damage this life closes every pacifist tier until the next one
+            // (unless a summoned or converted mob's kill already has: MinionKillEvents).
+            if (wasPacifist) {
                 LifeDisqualification.notify(dealer, LifeDisqualification.pacifistTiers());
                 AllAtOnceAdvancement.markLost(dealer);
             }
@@ -846,8 +856,9 @@ public final class RunStatsEvents {
         }
     }
 
+    /** A PlayerMob met on the way; one the player summoned as a minion is nobody new. */
     private static boolean isPlayerMob(Entity entity) {
-        return entity != null
+        return entity != null && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(entity)
             && PLAYERMOB_NAMESPACE.equals(EntityType.getKey(entity.getType()).getNamespace());
     }
 }

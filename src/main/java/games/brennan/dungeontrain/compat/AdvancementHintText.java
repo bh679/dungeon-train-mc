@@ -124,7 +124,10 @@ public final class AdvancementHintText {
         }
         if (LifeDisqualificationClient.isDisqualified(id)) {
             // Nothing left to track once it is gone — the red line is the whole footer.
-            return text.append("\n").append(Component.translatable(DISQUALIFIED_KEY).withStyle(ChatFormatting.RED));
+            text.append("\n").append(Component.translatable(DISQUALIFIED_KEY).withStyle(ChatFormatting.RED));
+            LifeDisqualificationClient.lostReason(id).ifPresent(why ->
+                text.append("\n").append(Component.empty().append(why).withStyle(ChatFormatting.RED)));
+            return text;
         }
         if (isTrackable(id)) {
             String key = TrackedAdvancements.isTracked(id) ? TRACK_TRACKING_KEY : TRACK_CLICK_KEY;

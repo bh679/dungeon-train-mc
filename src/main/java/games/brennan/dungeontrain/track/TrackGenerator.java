@@ -1662,7 +1662,7 @@ public final class TrackGenerator {
             TrackKind.ADJUNCT_STAIRS_PLATFORM, worldSeed, centerX,
             GateContext.atWorldX(serverLevel, centerX));
         Optional<BoundingBox> platform = stampStairsBesidePillarWorldgen(level, serverLevel, template,
-            stairsSidecar, platformName, centerX, deepestGroundY, g, worldSeed, flipped);
+            stairsSidecar, stairsName, platformName, centerX, deepestGroundY, g, worldSeed, flipped);
         platform.ifPresent(b -> StairsLocationData.get(serverLevel).record(platformBox(b,
             StairsLocationData.Kind.PILLAR_STAIRS)));
     }
@@ -1703,6 +1703,7 @@ public final class TrackGenerator {
         ServerLevel serverLevel,
         StructureTemplate template,
         VariantDoc stairsSidecar,
+        String stairsName,
         String platformName,
         int centerX,
         int groundY,
@@ -1715,7 +1716,7 @@ public final class TrackGenerator {
             centerX, upStairsCentreZ(flipped, g), upStairsTopInclusive(g), flipped, /*carve*/ false,
             g.trackZMin(), g.trackZMax(), stairsChunk(level, centerX, upStairsCentreZ(flipped, g)), worldSeed);
         stampStairsDescendingWorldgen(
-            level, template, stairsSidecar,
+            level, template, stairsSidecar, stairsName,
             centerX - 1, upStairsOriginZ(flipped, g), upStairsTopInclusive(g), groundY,
             flipped, worldSeed, centerX, /*region*/ null
         );
@@ -1744,6 +1745,7 @@ public final class TrackGenerator {
         WorldGenLevel level,
         StructureTemplate template,
         VariantDoc stairsSidecar,
+        String stairsName,
         int originX, int originZ,
         int topInclusive, int floorY,
         boolean flipped,
@@ -1753,6 +1755,9 @@ public final class TrackGenerator {
         int stampOriginZ = !flipped ? originZ + STAIRS_Z - 1 : originZ;
         // The track stage this pillar's Track Stage blocks resolve in: its own spot's band.
         games.brennan.dungeontrain.template.TrackStage stageId = TrackStageResolution.stageAt(GateContext.atWorldX(level.getLevel(), centerX));
+        String stairsPlotKey = games.brennan.dungeontrain.editor.BlockVariantPlot.trackKey(
+            TrackKind.ADJUNCT_STAIRS, stairsName);
+        int diffIndex = games.brennan.dungeontrain.tunnel.TunnelPlacer.diffIndexForTile(level.getLevel(), centerX);
 
         // Grown columns stay inside the shaft; the scope grows them once every copy is stamped, so a
         // copy stamped later cannot cut one off.
@@ -1807,6 +1812,9 @@ public final class TrackGenerator {
                 // need it, and BE wiring through WorldGenLevel is awkward).
                 if (!stairsSidecar.isEmpty()) {
                     int templateBaseY = currentTop - (STAIRS_Y - 1);
+                    // Every copy down the shaft picks the same variants, so each copy's loot rolls on
+                    // its own seed, or a column of chests would all hold the same items.
+                    long rollSeed = worldSeed + templateBaseY * 0x9E3779B97F4A7C15L;
                     for (var entry : stairsSidecar.entries()) {
                         int lx = entry.localPos().getX();
                         int ly = entry.localPos().getY();
@@ -1831,7 +1839,10 @@ public final class TrackGenerator {
                                 entry.localPos(), worldSeed, centerX,
                                 stairsSidecar.lockIdAt(entry.localPos()),
                                 stairsSidecar.rotationLockIdAt(entry.localPos())), stageId);
-                        level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
+                        // A chest rolls its linked prefab or pool; signs keep their authored NBT.
+                        games.brennan.dungeontrain.editor.ContainerContentsPlacement.placeWorldgen(level, wpos,
+                            rotated, picked.blockEntityNbt(), stairsPlotKey, entry.localPos(), rollSeed, centerX,
+                            diffIndex, picked.linkedLootPrefabId());
                         games.brennan.dungeontrain.editor.ConnectPass.note(level, wpos, picked, rotated);
                         games.brennan.dungeontrain.editor.GrowthPass.note(growTarget, wpos, picked, rotated,
                             entry.localPos(), worldSeed, centerX, shaft::isInside);
@@ -2088,7 +2099,7 @@ public final class TrackGenerator {
             if (templateOpt.isEmpty()) continue;
             String platformName = TrackVariantRegistry.pickName(
                 TrackKind.ADJUNCT_STAIRS_PLATFORM, worldSeed, centerX, GateContext.atWorldX(serverLevel, centerX));
-            stampDownStairsWorldgen(level, serverLevel, templateOpt.get(), stairsSidecar(stairsName),
+            stampDownStairsWorldgen(level, serverLevel, templateOpt.get(), stairsSidecar(stairsName), stairsName,
                 /*entrance*/ null, platformName, centerX, site.flipped(), site.surfaceY(), g, worldSeed, region);
             GenDeterminismLog.log("downstairs", "repair worldX=%d fromChunk=%d,%d", centerX, chunkX, chunkZ);
         }
@@ -2134,7 +2145,7 @@ public final class TrackGenerator {
             TrackKind.ADJUNCT_STAIRS_PLATFORM, worldSeed, centerX,
             GateContext.atWorldX(serverLevel, centerX));
         Optional<BoundingBox> platform = stampDownStairsWorldgen(level, serverLevel, templateOpt.get(),
-            stairsSidecar(stairsName), entranceName, platformName, centerX, flipped, surfaceY, g, worldSeed,
+            stairsSidecar(stairsName), stairsName, entranceName, platformName, centerX, flipped, surfaceY, g, worldSeed,
             /*region*/ null);
         // So a neighbouring chunk whose tunnel pass runs later can put back what it overwrote.
         DownStairsSiteData.get(serverLevel).record(new DownStairsSiteData.Site(centerX, flipped, surfaceY,
@@ -2177,6 +2188,7 @@ public final class TrackGenerator {
         ServerLevel serverLevel,
         StructureTemplate template,
         VariantDoc stairsSidecar,
+        String stairsName,
         String entranceName,
         String platformName,
         int centerX,
@@ -2244,7 +2256,7 @@ public final class TrackGenerator {
                 g.trackZMin(), g.trackZMax(), stairsChunk(level, centerX, downStairsCenterZ(flipped, g)), worldSeed);
 
         stampStairsDescendingWorldgen(
-            level, template, stairsSidecar,
+            level, template, stairsSidecar, stairsName,
             originX, originZ, topInclusive, floorY,
             flipped, worldSeed, centerX, region
         );
@@ -2392,6 +2404,10 @@ public final class TrackGenerator {
             TemplateDecor.replace(level, stampOrigin, template, settings, null);
             // Sidecar pass — same shape as stairs stamp.
             if (!sidecar.isEmpty()) {
+                String entrancePlotKey = games.brennan.dungeontrain.editor.BlockVariantPlot.trackKey(
+                    TrackKind.ADJUNCT_STAIRS_ENTRANCE, entranceName);
+                int entranceDiffIndex =
+                    games.brennan.dungeontrain.tunnel.TunnelPlacer.diffIndexForTile(serverLevel, centerX);
                 BoundingBox box = new BoundingBox(minX, entranceBaseY, minZ,
                     minX + PillarAdjunct.STAIRS_ENTRANCE.xSize() - 1,
                     entranceBaseY + PillarAdjunct.STAIRS_ENTRANCE.ySize() - 1,
@@ -2422,7 +2438,9 @@ public final class TrackGenerator {
                                 entry.localPos(), worldSeed, centerX,
                                 sidecar.lockIdAt(entry.localPos()), sidecar.rotationLockIdAt(entry.localPos())),
                             stageId);
-                        level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
+                        games.brennan.dungeontrain.editor.ContainerContentsPlacement.placeWorldgen(level, wpos,
+                            rotated, picked.blockEntityNbt(), entrancePlotKey, entry.localPos(), worldSeed, centerX,
+                            entranceDiffIndex, picked.linkedLootPrefabId());
                         games.brennan.dungeontrain.editor.ConnectPass.note(level, wpos, picked, rotated);
                         games.brennan.dungeontrain.editor.GrowthPass.note(growTarget, wpos, picked, rotated,
                             entry.localPos(), worldSeed, centerX, box::isInside);

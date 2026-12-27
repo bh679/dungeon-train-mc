@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.event.TrackPresenceEvents.PresenceStep;
 import games.brennan.dungeontrain.event.TrackPresenceEvents.State;
+import games.brennan.dungeontrain.track.TrackGeometry;
+import games.brennan.dungeontrain.train.CarriageDims;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -219,5 +221,32 @@ final class TrackPresenceStepTest {
 
         PresenceStep off = offSide(placed.next());
         assertTrue(off.leftTrain());
+    }
+
+    // ---- where the rail bed and the corridor end ----
+
+    /** Default train: floor at y 78, seven wide, so the bed is y 76 and spans z 0 to 7. */
+    private static final TrackGeometry TRACK = TrackGeometry.from(CarriageDims.DEFAULT, 78);
+
+    @Test
+    @DisplayName("feet on the bed count as on the rails, up to the carriage floor and across its width")
+    void railBed_bounds() {
+        assertTrue(TrackPresenceEvents.isOnRailBed(TRACK, 77.0, 3.5));
+        assertTrue(TrackPresenceEvents.isOnRailBed(TRACK, 77.0, 0.0));
+        assertTrue(TrackPresenceEvents.isOnRailBed(TRACK, 77.0, 7.0));
+        assertFalse(TrackPresenceEvents.isOnRailBed(TRACK, 77.0, -0.1));
+        assertFalse(TrackPresenceEvents.isOnRailBed(TRACK, 77.0, 7.1));
+        assertFalse(TrackPresenceEvents.isOnRailBed(TRACK, 75.9, 3.5));
+        assertFalse(TrackPresenceEvents.isOnRailBed(TRACK, 79.0, 3.5));
+    }
+
+    @Test
+    @DisplayName("off the corridor starts one block past either edge")
+    void corridor_bounds() {
+        assertFalse(TrackPresenceEvents.isOffCorridor(TRACK, 3.5));
+        assertFalse(TrackPresenceEvents.isOffCorridor(TRACK, -1.0));
+        assertFalse(TrackPresenceEvents.isOffCorridor(TRACK, 8.0));
+        assertTrue(TrackPresenceEvents.isOffCorridor(TRACK, -1.1));
+        assertTrue(TrackPresenceEvents.isOffCorridor(TRACK, 8.1));
     }
 }

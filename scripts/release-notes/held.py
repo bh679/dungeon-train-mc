@@ -131,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         version, ids = launch(args.batch, current)
         print(f"Launched held/{args.batch}: {len(ids)} entr(y/ies) into unreleased/ as v{version}.")
-        print("Also flip PerksGate.LAUNCHED (or the batch's own switch) in the same PR.")
+        print("Also flip PerksLaunch.LAUNCHED (or the batch's own switch) in the same PR.")
     else:
         root = held_root()
         names = sorted(os.listdir(root)) if os.path.isdir(root) else []

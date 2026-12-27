@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Unit tests for check-pins.py — the dependency version-pin drift guard.
 
-Covers both contracts the script enforces: the Sable version *chain* (exact equality) and
-the un-bundled sibling mods' minimum-version *floors* (modpack pin >= declared floor).
+Covers the contracts the script enforces: the Sable version *chain* (exact equality), the
+un-bundled sibling mods' minimum-version *floors* (modpack pin >= declared floor), and the
+modpacks' NeoForge (at or above the minimum DT accepts).
 
 Invokes the script as a CLI (matching test_check_relations.py) against isolated temp files,
 plus one check against the real repo so the shipped pins can't silently drift.
@@ -23,6 +24,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
 def gradle_props(sable_version=None, sable_mod_version=None, **extra):
     """A minimal gradle.properties fragment with (optionally) the two Sable keys.
 
+    Both NeoForge keys are present and valid unless overridden (``None`` drops one).
     Extra keyword args become additional ``key=value`` lines — used to supply sibling
     ``<mod>_min_version`` floors.
     """
@@ -31,7 +33,8 @@ def gradle_props(sable_version=None, sable_mod_version=None, **extra):
         lines.append(f"sable_version={sable_version}")
     if sable_mod_version is not None:
         lines.append(f"sable_mod_version={sable_mod_version}")
-    lines.extend(f"{k}={v}" for k, v in extra.items())
+    extra = {"neo_version": "21.1.230", "modpack_neo_version": "21.1.268", **extra}
+    lines.extend(f"{k}={v}" for k, v in extra.items() if v is not None)
     return "\n".join(lines) + "\n"
 
 
@@ -285,8 +288,42 @@ def test_floor_violation_still_fails_even_though_lag_is_only_a_warning():
     assert "at least 0.85.0" in proc.stderr
 
 
+def _run_neo(**neo):
+    return run(gradle_props("2.0.2+mc1.21.1", "2.0.2", **neo), {"sable": sable_ok()})
+
+
+def test_modpack_neoforge_equal_to_minimum_passes():
+    proc = _run_neo(neo_version="21.1.230", modpack_neo_version="21.1.230")
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_modpack_neoforge_newer_than_minimum_passes():
+    """Numeric, not text: 21.1.1000 is newer than 21.1.230."""
+    proc = _run_neo(neo_version="21.1.230", modpack_neo_version="21.1.1000")
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_modpack_neoforge_older_than_minimum_fails():
+    proc = _run_neo(neo_version="21.1.230", modpack_neo_version="21.1.99")
+    assert proc.returncode == 1
+    assert "modpack_neo_version=21.1.99 is older" in proc.stderr
+
+
+def test_missing_neoforge_keys_fail():
+    for key in ("neo_version", "modpack_neo_version"):
+        proc = _run_neo(**{key: None})
+        assert proc.returncode == 1
+        assert f"{key} missing" in proc.stderr
+
+
+def test_non_numeric_modpack_neoforge_fails():
+    proc = _run_neo(modpack_neo_version="latest")
+    assert proc.returncode == 1
+    assert "modpack_neo_version" in proc.stderr
+
+
 def test_real_repo_pins_are_consistent():
-    """The shipped repo must satisfy both invariants — Sable chain and sibling floors."""
+    """The shipped repo must satisfy every invariant: Sable, sibling floors and NeoForge."""
     proc = subprocess.run(
         [sys.executable, SCRIPT,
          "--gradle-properties", os.path.join(REPO_ROOT, "gradle.properties"),

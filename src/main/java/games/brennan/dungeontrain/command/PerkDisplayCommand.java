@@ -2,9 +2,9 @@ package games.brennan.dungeontrain.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.ArgumentBuilder;
-import games.brennan.dungeontrain.perks.PerkDisplay;
-import games.brennan.dungeontrain.perks.PerkDisplayMode;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerkDisplay;
+import games.brennan.dungeonperks.perks.PerkDisplayMode;
+import games.brennan.dungeonperks.perks.PerksGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -45,9 +45,7 @@ public final class PerkDisplayCommand {
             return 0;
         }
         PerkDisplay.set(player, mode);
-        Component msg = mode == PerkDisplayMode.AUTO
-            ? Component.translatable(KEY_PREFIX + "set_auto", modeName(PerkDisplay.resolve(player)))
-            : Component.translatable(KEY_PREFIX + "set", modeName(mode));
+        Component msg = Component.translatable(KEY_PREFIX + "set", modeName(PerkDisplay.resolve(player)));
         source.sendSuccess(() -> msg.copy().withStyle(ChatFormatting.LIGHT_PURPLE), false);
         return 1;
     }
@@ -59,9 +57,7 @@ public final class PerkDisplayCommand {
             source.sendFailure(Component.translatable("commands.dungeontrain.perks.off"));
             return 0;
         }
-        boolean auto = PerkDisplay.setting(player) == PerkDisplayMode.AUTO;
-        Component msg = Component.translatable(KEY_PREFIX + (auto ? "current_auto" : "current"),
-            modeName(PerkDisplay.resolve(player)));
+        Component msg = Component.translatable(KEY_PREFIX + "current", modeName(PerkDisplay.resolve(player)));
         source.sendSuccess(() -> msg.copy().withStyle(ChatFormatting.LIGHT_PURPLE), false);
         return 1;
     }

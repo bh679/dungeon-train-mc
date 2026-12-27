@@ -185,7 +185,7 @@ public final class TrackTestScene {
         // A test shows the platform's mobs as authored, onboarding aside.
         try (StairsPlatformMobs.Scope test = StairsPlatformMobs.testScene()) {
             TrackGenerator.stampStairsBesidePillarWorldgen(level, level, template.get(),
-                TrackGenerator.stairsSidecar(name), roll.nameFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, centreX),
+                TrackGenerator.stairsSidecar(name), name, roll.nameFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, centreX),
                 centreX, groundY, g, roll.stairsSeed(), /*flipped*/ false);
         }
     }
@@ -234,7 +234,7 @@ public final class TrackTestScene {
             return;
         }
         try (StairsPlatformMobs.Scope test = StairsPlatformMobs.testScene()) {
-            TrackGenerator.stampDownStairsWorldgen(level, level, template.get(), TrackGenerator.stairsSidecar(name),
+            TrackGenerator.stampDownStairsWorldgen(level, level, template.get(), TrackGenerator.stairsSidecar(name), name,
                 roll.nameFor(TrackKind.ADJUNCT_STAIRS_ENTRANCE, centreX),
                 roll.nameFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, centreX), centreX, /*flipped*/ true,
                 corner.getY() + TrackTestLayout.surfaceY(), g, roll.stairsSeed(), /*region*/ null);

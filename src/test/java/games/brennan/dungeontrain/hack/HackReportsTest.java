@@ -197,4 +197,23 @@ class HackReportsTest {
         HackReports.holdPrompt(who, "k0");
         assertEquals(HackReports.MAX_HELD_PROMPTS, HackReports.heldPrompts(who).size());
     }
+
+    @Test
+    @DisplayName("Picked items nothing flagged are named after the comment, within the comment limit")
+    void withPickedNamesThem() {
+        assertEquals("[Picked, not flagged: minecraft:dirt x64]",
+            HackReports.withPicked("", java.util.List.of("minecraft:dirt x64")));
+        assertEquals("dupes [Picked, not flagged: a, b]", HackReports.withPicked("dupes", java.util.List.of("a", "b")));
+        String long_ = "x".repeat(HackReports.MAX_COMMENT);
+        assertEquals(HackReports.MAX_COMMENT, HackReports.withPicked(long_, java.util.List.of("a")).length());
+    }
+
+    @Test
+    @DisplayName("A report names a language-system item in English and keeps a custom name as written")
+    void itemNameEnglishOrAsWritten() {
+        assertEquals("Netherite Sword", HackReports.itemJson(new ItemStack(Items.NETHERITE_SWORD), null).get("name").getAsString());
+        ItemStack named = new ItemStack(Items.NETHERITE_SWORD);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("独角兽，哀悼之刃"));
+        assertEquals("独角兽，哀悼之刃", HackReports.itemJson(named, null).get("name").getAsString());
+    }
 }

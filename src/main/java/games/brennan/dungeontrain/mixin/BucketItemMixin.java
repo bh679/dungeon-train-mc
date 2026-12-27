@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.mixin;
 
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import games.brennan.dungeontrain.client.ClientNetherBand;
 import games.brennan.dungeontrain.worldgen.NetherBand;
 import net.minecraft.core.BlockPos;
@@ -14,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -32,7 +35,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * no water placed — when the target column reads as the Nether core
  * ({@link NetherBand#isInNetherBiome}), and only for water (lava buckets stay normal). The inject
  * runs on both sides like vanilla's own branch, so the acting player hears/sees the effect with
- * no placement misprediction; the core check is side-aware (server: authoritative band data;
+ * no placement misprediction; a carriage block is measured at its world position, so it works on the
+ * train too; the core check is side-aware (server: authoritative band data;
  * client: the synced {@link ClientNetherBand}). The {@code !ultraWarm} guard means we only ever
  * <i>add</i> behaviour the overworld lacks — the real Nether is left to vanilla.</p>
  */
@@ -50,7 +54,7 @@ public abstract class BucketItemMixin {
                                                     ItemStack container, CallbackInfoReturnable<Boolean> cir) {
         if (level.dimensionType().ultraWarm()) return;          // real Nether: vanilla already handles it
         if (!this.content.is(FluidTags.WATER)) return;          // lava etc. behave normally in the core
-        if (!dungeontrain$inNetherCore(level, pos.getX())) return;
+        if (!dungeontrain$inNetherCore(level, dungeontrain$worldX(level, pos))) return;
 
         // Verbatim copy of vanilla's ultraWarm branch — runs on both sides, just like vanilla.
         int x = pos.getX();
@@ -63,6 +67,18 @@ public abstract class BucketItemMixin {
                     0.0, 0.0, 0.0);
         }
         cir.setReturnValue(true); // water consumed, nothing placed
+    }
+
+    /**
+     * World X of {@code pos}: a carriage block sits at its Sable plot coordinates, far from the band, so
+     * it is measured where the carriage holds it now. Any other block is its own X.
+     */
+    @Unique
+    private static int dungeontrain$worldX(Level level, BlockPos pos) {
+        SubLevel carriage = Sable.HELPER.getContaining(level, pos);
+        if (carriage == null) return pos.getX();
+        Vec3 world = carriage.logicalPose().transformPosition(Vec3.atCenterOf(pos));
+        return (int) Math.floor(world.x);
     }
 
     /** Side-aware "is this world-X inside the Nether core?" — server uses band data, client the synced cache. */

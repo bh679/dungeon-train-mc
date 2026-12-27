@@ -1,0 +1,17 @@
+{
+  "id": "perks-button-blue-pause-menu",
+  "version": "0.2335.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Blue Perks button",
+  "summary": "The Perks button on the pause menu is now blue, so it is easy to spot among the other buttons.",
+  "highlights": [],
+  "pr": 3247,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

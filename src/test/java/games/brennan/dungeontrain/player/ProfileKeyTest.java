@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.player;
 
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,8 +22,8 @@ final class ProfileKeyTest {
     @Test
     @DisplayName("a test world's profile is the test profile, whatever the difficulty")
     void testWorldProfile() {
-        assertEquals(PerksGate.TEST_PROFILE, ProfileKey.of(true, "hard"));
-        assertEquals("hard", ProfileKey.of(false, "hard"));
+        assertEquals(PerksGate.TEST_PROFILE, ProfileKey.of(PerksGate.TEST_PROFILE, "hard"));
+        assertEquals("hard", ProfileKey.of(null, "hard"));
     }
 
     @Test

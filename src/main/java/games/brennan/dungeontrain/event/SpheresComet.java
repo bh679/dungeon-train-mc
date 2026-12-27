@@ -164,10 +164,11 @@ record SpheresComet(int id, Vec3 pos, Vec3 velocity, int age) {
      */
     Optional<SpheresComet> step(ServerLevel level, List<Trains.Carriage> carriages) {
         Vec3 next = pos.add(velocity);
-        Vec3 hit = firstHit(level, carriages, pos, next);
-        if (hit != null) {
+        Hit struck = firstHit(level, carriages, pos, next);
+        if (struck != null) {
+            Vec3 hit = struck.at();
             LOGGER.debug("[DungeonTrain] Comet {} hit at {} after {} ticks", id, hit, age + 1);
-            tell(level, pos, CometPacket.landed(id, hit.x, hit.y, hit.z));
+            tell(level, pos, CometPacket.landed(id, struck.train(), hit.x, hit.y, hit.z));
             level.explode(null, hit.x, hit.y, hit.z, EXPLOSION_POWER, true, Level.ExplosionInteraction.TNT);
             return Optional.empty();
         }
@@ -196,9 +197,12 @@ record SpheresComet(int id, Vec3 pos, Vec3 velocity, int age) {
         }
     }
 
+    /** Where a comet came down, and whether that was on the train rather than a world block. */
+    private record Hit(Vec3 at, boolean train) {}
+
     /** Where the segment {@code from → to} first meets a carriage or a loaded world block, or null. */
     @Nullable
-    private static Vec3 firstHit(ServerLevel level, List<Trains.Carriage> carriages, Vec3 from, Vec3 to) {
+    private static Hit firstHit(ServerLevel level, List<Trains.Carriage> carriages, Vec3 from, Vec3 to) {
         Vec3 best = null;
         double bestDist = Double.MAX_VALUE;
         for (Trains.Carriage c : carriages) {
@@ -210,12 +214,12 @@ record SpheresComet(int id, Vec3 pos, Vec3 velocity, int age) {
                 bestDist = from.distanceToSqr(best);
             }
         }
-        if (best != null) return best;
+        if (best != null) return new Hit(best, true);
         // Never sync-load a chunk to find out: a comet over unloaded ground just flies on until it burns out.
         if (!level.hasChunkAt(BlockPos.containing(from)) || !level.hasChunkAt(BlockPos.containing(to))) return null;
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
                 CollisionContext.empty()));
-        return block.getType() == HitResult.Type.BLOCK ? block.getLocation() : null;
+        return block.getType() == HitResult.Type.BLOCK ? new Hit(block.getLocation(), false) : null;
     }
 
     /** The train's velocity in blocks per tick (target velocity is blocks per second). */

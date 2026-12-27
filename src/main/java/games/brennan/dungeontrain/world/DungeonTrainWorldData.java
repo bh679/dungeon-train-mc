@@ -64,9 +64,15 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_PLAYER_MOB_SPAWN_OVERRIDE = "playerMobSpawnOneInOverride";
     private static final String TAG_PLAYER_MOB_BEHIND_SPAWN_OVERRIDE = "playerMobBehindSpawnPercentOverride";
     private static final String TAG_JOIN_REPORT_POSTED = "joinReportPosted";
+    private static final String TAG_CARRIAGE_POOL_FREE_PLAY = "carriagePoolFreePlay";
     private static final String TAG_BREAK_BLOCKS_ON_CONTACT_OVERRIDE = "breakBlocksOnContactOverride";
     private static final String TAG_USED_CARRIAGE_IDS = "usedSharedCarriageIds";
     private static final String TAG_OWN_SHELF_PAIRS = "ownShelfPairs";
+    private static final String TAG_TRIBUTE_ROOM_PICKS = "tributeRoomPicks";
+    /** A pair that drew no stranger's tribute room: one of this computer's stands there, or the bare one. */
+    public static final int OWN_TRIBUTE_ROOM = 0;
+    private static final int MAX_TRIBUTE_ROOM_PICKS = 256;
+    private static final String TAG_TRIBUTE_ROOM_OWNERS = "tributeRoomOwners";
     private static final String TAG_AUTHOR_ROOM_PICKS = "authorRoomPicks";
     private static final String TAG_VISIT_RULED_PICKS = "visitRuledRoomPicks";
     private static final String TAG_BUILDER_MODE = "builderMode";
@@ -85,16 +91,22 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_CUSTOM_CONTENT_CHOICE = "customContentChoice";
     private static final String TAG_PORTAL_RATE_TUNED = "portalRateTuned";
     private static final String TAG_KEEP_INVENTORY_USED = "keepInventoryUsed";
+    private static final String TAG_CUSTOM_CONTENT_PLAYED = "customContentPlayed";
     private static final String TAG_SERVER_COMMAND_FREE_PLAY = "serverCommandFreePlay";
     private static final String TAG_WORLD_SETTING_FREE_PLAY = "worldSettingFreePlay";
+    private static final String TAG_FAIR_PLAY_EVENTS = "fairPlayEvents";
+    private static final String TAG_FAIR_PLAY_EVENT_CAUSE = "fairPlayEventCause";
+    private static final String TAG_JOURNEYMAP_RADAR_ON = "journeyMapRadarOn";
     private static final String TAG_PLAYER_FREE_PLAY = "playerFreePlay";
     private static final String TAG_PERKS_TEST = "perksTest";
+    private static final String TAG_SERVER_TEST = "serverTest";
     private static final String TAG_PLAYER_FREE_PLAY_NAME = "playerFreePlayName";
     private static final String TAG_PLAYER_FREE_PLAY_CAUSE = "playerFreePlayCause";
     private static final String TAG_FREE_PLAY_BACKFILL_DONE = "freePlayBackfillDone";
     private static final String TAG_HELP_PANEL_DISMISSED = "editorHelpPanelDismissed";
     private static final String TAG_PORTAL_TEST_RESEED = "portalTestReseed";
     private static final String TAG_EDITOR_MIRROR_ON = "editorMirrorOn";
+    private static final String TAG_EDITOR_WEIGHTED_PLACE = "editorWeightedPlace";
     private static final String TAG_EDITOR_FRAME_ON = "editorFrameOn";
     private static final String TAG_DEBUG_GRANTS = "DebugGrants";
     private static final String TAG_EDITOR_PLOTS_STAMPED = "editorPlotsStamped";
@@ -275,6 +287,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private Boolean breakBlocksOnContactOverride;
     /** Per-world one-shot: true once the join-info report (DT version + train seed + mods) has been posted to Discord. */
     private boolean joinReportPosted;
+    /** Per-world, never cleared: true once a Free Play player has been seen here (see SharedCarriageMode). */
+    private boolean carriagePoolFreePlay;
     /**
      * Per-world admin difficulty travelled-offset (carriages) — the authoritative copy of
      * {@code DungeonTrainConfig.DIFFICULTY_TRAVELLED_OFFSET}, which is a GLOBAL server-config
@@ -321,6 +335,15 @@ public final class DungeonTrainWorldData extends SavedData {
     private boolean keepInventoryUsed = false;
 
     /**
+     * Has this world been played with custom Train Editor content? Read through
+     * {@code EditorContentIntegrity}, which mirrors it into a static.
+     *
+     * <p><b>One-way.</b> What was collected on the custom train is in the save, so turning the content off
+     * or removing it does not make the world Ranked again.</p>
+     */
+    private boolean customContentPlayed = false;
+
+    /**
      * The first tainting command run on this world from the <b>server side</b> (console, RCON, a
      * command block) — e.g. {@code "/give"} — or empty when there has been none. Non-empty means the
      * whole world is Free Play. Read through {@code ServerCommandIntegrity}. <b>One-way.</b>
@@ -334,6 +357,14 @@ public final class DungeonTrainWorldData extends SavedData {
      * {@code WorldSettingsIntegrity}. <b>One-way.</b>
      */
     private String worldSettingFreePlay = "";
+
+    /**
+     * True once a player on this world said yes to turning JourneyMap's entity radar on. Until then
+     * DT holds the radar off ({@code compat.journeymap.JourneyMapRadarLock}); after it the world is
+     * Free Play and the radar is left as the player sets it. Read through
+     * {@code JourneyMapRadarIntegrity}. <b>One-way.</b>
+     */
+    private boolean journeyMapRadarOn = false;
 
     /**
      * True once any player on this world has gone Free Play for good (their {@code RUN_CHEATED}
@@ -351,6 +382,13 @@ public final class DungeonTrainWorldData extends SavedData {
      */
     private boolean perksTest = false;
 
+    /**
+     * True once a dedicated server has run this world while servers were still being tested
+     * ({@code cheat/ServerTest}). Never cleared, so the world stays Server Test wherever it is opened
+     * later. Read through {@code ServerTest}, which mirrors it into a static.
+     */
+    private boolean serverTest = false;
+
     /** Who first put this world into Free Play ({@link #playerFreePlay}); empty when unknown. */
     private String playerFreePlayName = "";
 
@@ -359,6 +397,16 @@ public final class DungeonTrainWorldData extends SavedData {
      * own language. Empty when unknown (a world backfilled from saves made before this existed).
      */
     private String playerFreePlayCauseJson = "";
+
+    /**
+     * Dedicated servers only: how many times a cheat command has put every living run on this world
+     * into Free Play. A player whose own seen count is lower was alive for one of them, so their
+     * run is Free Play; a run that starts later is not. Read through {@code SharedWorldFairPlay}.
+     */
+    private int fairPlayEvents = 0;
+
+    /** Why the latest of those happened, as component JSON; empty when there has been none. */
+    private String fairPlayEventCauseJson = "";
 
     /** True once the one-time scan of saved players for an existing Free Play taint has run. */
     private boolean freePlayBackfillDone = false;
@@ -385,6 +433,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private boolean editorMirrorOn = true;
     /** X menu quick toggle / Settings → Frame. Off clears the carriage shell round Contents plots. */
     private boolean editorFrameOn = true;
+    /** Settings → Place by Weight. On: Effortless Building clipboard shapes place plain blocks rolled by weight. */
+    private boolean editorWeightedPlace = false;
     /**
      * The editor Settings that keep an editing value and a test value — Observers, Redstone, TNT,
      * Fluid flow, Auto fly, Mobs. See {@code EditorModeSetting}; go through
@@ -433,6 +483,10 @@ public final class DungeonTrainWorldData extends SavedData {
      * re-rolled without it could come back as a different room. Serialized as a flat int array.
      */
     private final java.util.Set<Integer> ownShelfPairs = new java.util.LinkedHashSet<>();
+    /** Whose tribute room each pair drew: the relay's id of a stranger's, or {@link #OWN_TRIBUTE_ROOM}. */
+    private final java.util.Map<Integer, Integer> tributeRoomPicks = new java.util.LinkedHashMap<>();
+    /** Whose own tribute room (dashless uuid) each pair last stood, so a room recalled after a restart is still theirs. */
+    private final java.util.Map<Integer, String> tributeRoomOwners = new java.util.LinkedHashMap<>();
 
     /** Most author-room picks remembered; well past the pairs that can stand at once. */
     private static final int MAX_AUTHOR_ROOM_PICKS = 512;
@@ -619,6 +673,8 @@ public final class DungeonTrainWorldData extends SavedData {
         if (tag.contains(TAG_JOIN_REPORT_POSTED)) {
             data.joinReportPosted = tag.getBoolean(TAG_JOIN_REPORT_POSTED);
         }
+        // Absent on worlds saved before it existed → false: they taint the next time a Free Play player is seen.
+        data.carriagePoolFreePlay = tag.getBoolean(TAG_CARRIAGE_POOL_FREE_PLAY);
         // Absent on worlds saved before the offset became per-world → 0 → fully automatic,
         // which is exactly the reset those worlds should get.
         if (tag.contains(TAG_DIFFICULTY_TRAVELLED_OFFSET)) {
@@ -638,22 +694,32 @@ public final class DungeonTrainWorldData extends SavedData {
         // Absent on every world saved before this was tracked → false. Those worlds latch on the
         // next tick anyway if the rule is still on, so nothing is missed.
         data.keepInventoryUsed = tag.getBoolean(TAG_KEEP_INVENTORY_USED);
+        // Absent on every world saved before this was tracked → false: one whose content is already gone
+        // keeps the Ranked run it was given back, one still running with it latches as it loads.
+        data.customContentPlayed = tag.getBoolean(TAG_CUSTOM_CONTENT_PLAYED);
         // Absent on every world saved before these were tracked → "" (clean). A world still running
         // with an easier setting latches again within a second of loading.
         data.serverCommandFreePlay = tag.getString(TAG_SERVER_COMMAND_FREE_PLAY);
         data.worldSettingFreePlay = tag.getString(TAG_WORLD_SETTING_FREE_PLAY);
+        data.journeyMapRadarOn = tag.getBoolean(TAG_JOURNEYMAP_RADAR_ON);
         // Absent on every world saved before Free Play went world-wide → false, and the backfill
         // flag false too, so PlayerFreePlayIntegrity scans that world's players once on load.
         data.playerFreePlay = tag.getBoolean(TAG_PLAYER_FREE_PLAY);
         data.perksTest = tag.getBoolean(TAG_PERKS_TEST);
+        data.serverTest = tag.getBoolean(TAG_SERVER_TEST);
         data.playerFreePlayName = tag.getString(TAG_PLAYER_FREE_PLAY_NAME);
         data.playerFreePlayCauseJson = tag.getString(TAG_PLAYER_FREE_PLAY_CAUSE);
         data.freePlayBackfillDone = tag.getBoolean(TAG_FREE_PLAY_BACKFILL_DONE);
+        data.fairPlayEvents = tag.getInt(TAG_FAIR_PLAY_EVENTS);
+        data.fairPlayEventCauseJson = tag.getString(TAG_FAIR_PLAY_EVENT_CAUSE);
         // getIntArray returns an empty array for an absent key, so worlds saved before shared carriages
         // simply start having placed nothing.
         data.usedCarriageIds.loadFrom(tag.getIntArray(TAG_USED_CARRIAGE_IDS));
         // Empty for an absent key too, so a world saved before this was tracked has boosted nothing.
         for (int pairKey : tag.getIntArray(TAG_OWN_SHELF_PAIRS)) data.ownShelfPairs.add(pairKey);
+        int[] tributePicks = tag.getIntArray(TAG_TRIBUTE_ROOM_PICKS);
+        for (int i = 0; i + 1 < tributePicks.length; i += 2) data.tributeRoomPicks.put(tributePicks[i], tributePicks[i + 1]);
+        data.tributeRoomOwners.putAll(decodeTributeRoomOwners(tag.getCompound(TAG_TRIBUTE_ROOM_OWNERS)));
         // Absent on every world saved before author rooms were rolled together → nothing remembered.
         net.minecraft.nbt.CompoundTag picks = tag.getCompound(TAG_AUTHOR_ROOM_PICKS);
         for (String key : picks.getAllKeys()) {
@@ -750,6 +816,9 @@ public final class DungeonTrainWorldData extends SavedData {
         if (tag.contains(TAG_EDITOR_FRAME_ON)) {
             data.editorFrameOn = tag.getBoolean(TAG_EDITOR_FRAME_ON);
         }
+        if (tag.contains(TAG_EDITOR_WEIGHTED_PLACE)) {
+            data.editorWeightedPlace = tag.getBoolean(TAG_EDITOR_WEIGHTED_PLACE);
+        }
         if (tag.contains(TAG_HELP_PANEL_DISMISSED)) {
             net.minecraft.nbt.ListTag dismissed =
                     tag.getList(TAG_HELP_PANEL_DISMISSED, net.minecraft.nbt.Tag.TAG_STRING);
@@ -795,6 +864,7 @@ public final class DungeonTrainWorldData extends SavedData {
             tag.putBoolean(DungeonTrainSave.PRESET_MARKER_TAG, dungeonTrainPreset);
         }
         tag.putBoolean(TAG_JOIN_REPORT_POSTED, joinReportPosted);
+        tag.putBoolean(TAG_CARRIAGE_POOL_FREE_PLAY, carriagePoolFreePlay);
         tag.putBoolean(TAG_EDITOR_PLOTS_STAMPED, editorPlotsStamped);
         tag.putString(TAG_EDITOR_STAMPED_CATEGORY, editorStampedCategory);
         tag.putString(TAG_EDITOR_CONTENTS_SIZE, editorContentsSize);
@@ -802,18 +872,30 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putString(TAG_CUSTOM_CONTENT_CHOICE, customContentChoice.nbtId());
         tag.putBoolean(TAG_PORTAL_RATE_TUNED, portalRateTuned);
         tag.putBoolean(TAG_KEEP_INVENTORY_USED, keepInventoryUsed);
+        tag.putBoolean(TAG_CUSTOM_CONTENT_PLAYED, customContentPlayed);
         tag.putString(TAG_SERVER_COMMAND_FREE_PLAY, serverCommandFreePlay);
         tag.putString(TAG_WORLD_SETTING_FREE_PLAY, worldSettingFreePlay);
+        tag.putBoolean(TAG_JOURNEYMAP_RADAR_ON, journeyMapRadarOn);
         tag.putBoolean(TAG_PLAYER_FREE_PLAY, playerFreePlay);
         tag.putBoolean(TAG_PERKS_TEST, perksTest);
+        tag.putBoolean(TAG_SERVER_TEST, serverTest);
         tag.putString(TAG_PLAYER_FREE_PLAY_NAME, playerFreePlayName);
         tag.putString(TAG_PLAYER_FREE_PLAY_CAUSE, playerFreePlayCauseJson);
         tag.putBoolean(TAG_FREE_PLAY_BACKFILL_DONE, freePlayBackfillDone);
+        if (fairPlayEvents > 0) {
+            tag.putInt(TAG_FAIR_PLAY_EVENTS, fairPlayEvents);
+            tag.putString(TAG_FAIR_PLAY_EVENT_CAUSE, fairPlayEventCauseJson);
+        }
         tag.putIntArray(TAG_USED_CARRIAGE_IDS, usedCarriageIds.toIntArray());
         if (!ownShelfPairs.isEmpty()) {
             tag.putIntArray(TAG_OWN_SHELF_PAIRS,
                 ownShelfPairs.stream().mapToInt(Integer::intValue).toArray());
         }
+        if (!tributeRoomPicks.isEmpty()) {
+            tag.putIntArray(TAG_TRIBUTE_ROOM_PICKS, tributeRoomPicks.entrySet().stream()
+                .flatMapToInt(e -> java.util.stream.IntStream.of(e.getKey(), e.getValue())).toArray());
+        }
+        if (!tributeRoomOwners.isEmpty()) tag.put(TAG_TRIBUTE_ROOM_OWNERS, encodeTributeRoomOwners(tributeRoomOwners));
         if (!authorRoomPicks.isEmpty()) {
             net.minecraft.nbt.CompoundTag picks = new net.minecraft.nbt.CompoundTag();
             authorRoomPicks.forEach((pairKey, pick) -> picks.putString(Integer.toString(pairKey), pick));
@@ -888,6 +970,7 @@ public final class DungeonTrainWorldData extends SavedData {
         editorModeSettings.save(tag);
         if (!editorMirrorOn) tag.putBoolean(TAG_EDITOR_MIRROR_ON, false);
         if (!editorFrameOn) tag.putBoolean(TAG_EDITOR_FRAME_ON, false);
+        if (editorWeightedPlace) tag.putBoolean(TAG_EDITOR_WEIGHTED_PLACE, true);
         return tag;
     }
 
@@ -922,6 +1005,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void setEditorFrameOn(boolean on) {
         if (editorFrameOn == on) return;
         editorFrameOn = on;
+        setDirty();
+    }
+
+    /** True when Settings → Place by Weight is On: Effortless Building clipboard shapes place plain blocks by weight. */
+    public boolean isEditorWeightedPlace() {
+        return editorWeightedPlace;
+    }
+
+    /** Settings → Place by Weight On / Off. Go through {@code EditorQuickToggles.setWeightedPlace}, which tells every client. */
+    public void setEditorWeightedPlace(boolean on) {
+        if (editorWeightedPlace == on) return;
+        editorWeightedPlace = on;
         setDirty();
     }
 
@@ -1275,6 +1370,20 @@ public final class DungeonTrainWorldData extends SavedData {
         return customContentChoice;
     }
 
+    /**
+     * Does a saved {@code data} compound of this SavedData carry any of the world's permanent Free Play
+     * flags? Read from disk when the world itself isn't open (crash recovery), so the keys and their
+     * types stay here, next to {@link #save}. Two of the six are labels: set means non-empty.
+     */
+    public static boolean isFreePlayFlagged(CompoundTag data) {
+        return data.getBoolean(TAG_PORTAL_RATE_TUNED)
+            || data.getBoolean(TAG_KEEP_INVENTORY_USED)
+            || data.getBoolean(TAG_CUSTOM_CONTENT_PLAYED)
+            || !data.getString(TAG_SERVER_COMMAND_FREE_PLAY).isEmpty()
+            || !data.getString(TAG_WORLD_SETTING_FREE_PLAY).isEmpty()
+            || data.getBoolean(TAG_PLAYER_FREE_PLAY);
+    }
+
     /** True once this world's portal rate has been retuned — see {@link #portalRateTuned}. */
     public boolean isPortalRateTuned() {
         return portalRateTuned;
@@ -1296,6 +1405,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markKeepInventoryUsed() {
         if (keepInventoryUsed) return;
         keepInventoryUsed = true;
+        setDirty();
+    }
+
+    /** True once this world has been played with custom content — see {@link #customContentPlayed}. */
+    public boolean isCustomContentPlayed() {
+        return customContentPlayed;
+    }
+
+    /** Record that custom content was in play. One-way: there is no path back to false. */
+    public void markCustomContentPlayed() {
+        if (customContentPlayed) return;
+        customContentPlayed = true;
         setDirty();
     }
 
@@ -1323,6 +1444,18 @@ public final class DungeonTrainWorldData extends SavedData {
         setDirty();
     }
 
+    /** True once JourneyMap's entity radar was turned on here — see {@link #journeyMapRadarOn}. */
+    public boolean isJourneyMapRadarOn() {
+        return journeyMapRadarOn;
+    }
+
+    /** Record the yes. One-way: there is no path back to false. */
+    public void markJourneyMapRadarOn() {
+        if (journeyMapRadarOn) return;
+        journeyMapRadarOn = true;
+        setDirty();
+    }
+
     /** True for a perks test world — see {@link #perksTest}. */
     public boolean isPerksTest() {
         return perksTest;
@@ -1332,6 +1465,18 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markPerksTest() {
         if (perksTest) return;
         perksTest = true;
+        setDirty();
+    }
+
+    /** True for a Server Test world: see {@link #serverTest}. */
+    public boolean isServerTest() {
+        return serverTest;
+    }
+
+    /** Make this world a Server Test world. One-way. */
+    public void markServerTest() {
+        if (serverTest) return;
+        serverTest = true;
         setDirty();
     }
 
@@ -1360,6 +1505,24 @@ public final class DungeonTrainWorldData extends SavedData {
         playerFreePlayName = name == null ? "" : name;
         playerFreePlayCauseJson = causeJson == null ? "" : causeJson;
         setDirty();
+    }
+
+    /** See {@link #fairPlayEvents}. */
+    public int fairPlayEvents() {
+        return fairPlayEvents;
+    }
+
+    /** See {@link #fairPlayEventCauseJson}. */
+    public String fairPlayEventCauseJson() {
+        return fairPlayEventCauseJson;
+    }
+
+    /** Count one more such event and keep its cause; returns the new count. */
+    public int addFairPlayEvent(String causeJson) {
+        fairPlayEvents++;
+        fairPlayEventCauseJson = causeJson == null ? "" : causeJson;
+        setDirty();
+        return fairPlayEvents;
     }
 
     /** True once the saved players have been scanned for an earlier Free Play taint. */
@@ -1545,6 +1708,21 @@ public final class DungeonTrainWorldData extends SavedData {
     }
 
     /**
+     * True once a Free Play player has been in this world: from then on it draws from and contributes to
+     * the Free Play shared-carriage pool for good, even after that player leaves (see SharedCarriageMode).
+     */
+    public boolean carriagePoolFreePlay() {
+        return carriagePoolFreePlay;
+    }
+
+    /** Taint this world's shared-carriage pool for good. Never cleared. */
+    public void markCarriagePoolFreePlay() {
+        if (carriagePoolFreePlay) return;
+        carriagePoolFreePlay = true;
+        setDirty();
+    }
+
+    /**
      * Record that this world has placed the shared carriage with relay id {@code id}, so it is never
      * placed here again.
      *
@@ -1564,6 +1742,63 @@ public final class DungeonTrainWorldData extends SavedData {
     /** Remember that {@code pairKey}'s room was rolled with the own-books library weighted up. */
     public void markOwnShelfPair(int pairKey) {
         if (ownShelfPairs.add(pairKey)) setDirty();
+    }
+
+    /** Whose tribute room each pair drew ({@link #OWN_TRIBUTE_ROOM} or a relay id), by pair key. Read only. */
+    public java.util.Map<Integer, Integer> tributeRoomPicks() {
+        return java.util.Collections.unmodifiableMap(tributeRoomPicks);
+    }
+
+    /** Remember whose tribute room {@code pairKey} drew. The oldest are forgotten first: the train is long past them. */
+    public void rememberTributeRoomPick(int pairKey, int id) {
+        Integer before = tributeRoomPicks.put(pairKey, id);
+        if (before != null && before == id) return;
+        while (tributeRoomPicks.size() > MAX_TRIBUTE_ROOM_PICKS) {
+            tributeRoomPicks.remove(tributeRoomPicks.keySet().iterator().next());
+        }
+        setDirty();
+    }
+
+    /** Whose own tribute room {@code pairKey} last stood (dashless uuid), or null when none was recorded. */
+    @org.jetbrains.annotations.Nullable
+    public String tributeRoomOwner(int pairKey) {
+        return tributeRoomOwners.get(pairKey);
+    }
+
+    /** Remember whose own tribute room {@code pairKey} stands. The oldest are forgotten first: the train is long past them. */
+    public void rememberTributeRoomOwner(int pairKey, String owner) {
+        if (owner == null || owner.isEmpty() || owner.equals(tributeRoomOwners.put(pairKey, owner))) return;
+        while (tributeRoomOwners.size() > MAX_TRIBUTE_ROOM_PICKS) {
+            tributeRoomOwners.remove(tributeRoomOwners.keySet().iterator().next());
+        }
+        setDirty();
+    }
+
+    /** Pure: the owners map as saved, pair key to dashless uuid. */
+    static net.minecraft.nbt.CompoundTag encodeTributeRoomOwners(java.util.Map<Integer, String> owners) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        owners.forEach((pairKey, owner) -> tag.putString(Integer.toString(pairKey), owner));
+        return tag;
+    }
+
+    /** Pure: the reverse of {@link #encodeTributeRoomOwners}; entries that are not a pair key and an owner are skipped. */
+    static java.util.Map<Integer, String> decodeTributeRoomOwners(net.minecraft.nbt.CompoundTag tag) {
+        java.util.Map<Integer, String> owners = new java.util.LinkedHashMap<>();
+        for (String name : tag.getAllKeys()) {
+            String owner = tag.getString(name);
+            if (owner.isEmpty()) continue;
+            try {
+                owners.put(Integer.parseInt(name), owner);
+            } catch (NumberFormatException e) {
+                // Not one of ours: a hand-edited or damaged entry is dropped, the rest still load.
+            }
+        }
+        return owners;
+    }
+
+    /** {@code pairKey} draws its tribute room afresh next time. */
+    public void forgetTributeRoomPick(int pairKey) {
+        if (tributeRoomPicks.remove(pairKey) != null) setDirty();
     }
 
     /** The room {@code pairKey} rolled through a group's visit rules, or null. */

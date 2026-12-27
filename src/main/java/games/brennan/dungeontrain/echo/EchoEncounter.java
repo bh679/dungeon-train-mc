@@ -42,6 +42,8 @@ final class EchoEncounter {
     final Set<String> mentionedItemNames;
     /** Descriptors of items the echo acquired mid-encounter that bettered its gear, in order. */
     final List<String> acquiredItems = new ArrayList<>();
+    /** Display name of what the primary player killed the echo with; {@code null} = bare hand / no kill. */
+    String killWeapon = null;
     /** The primary player's first chat near the echo, when contents are shown; {@code null} = note-only. */
     String chatLine = null;
 
@@ -56,9 +58,11 @@ final class EchoEncounter {
     private final EnumSet<EchoEvent> seen = EnumSet.noneOf(EchoEvent.class);
 
     /** Most recent tick the primary player struck the echo (for shove-vs-fall classification). */
-    long lastStruckByPlayerTick = Long.MIN_VALUE;
-    /** Last observed carriage-deck support, or {@code null} until first sampled. */
-    Boolean lastOnDeck = null;
+    long lastStruckByPlayerTick = DeckDeparture.NEVER_STRUCK;
+    /** Whether the echo is aboard, going over the side, or gone. */
+    DeckDeparture deck = DeckDeparture.start(false);
+    /** Ship id of the carriage last seen under the echo; {@code null} = none yet. */
+    Long lastDeckShipId = null;
     /** Stage C: the captured screenshot of the echo, or {@code null} for the text-only post. */
     byte[] photo = null;
     /**

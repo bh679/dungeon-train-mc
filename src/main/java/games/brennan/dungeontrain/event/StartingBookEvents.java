@@ -23,6 +23,7 @@ import games.brennan.dungeontrain.narrative.NoteKind;
 import games.brennan.dungeontrain.narrative.LeaderboardBookTag;
 import games.brennan.dungeontrain.narrative.LetterBookTag;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
+import games.brennan.dungeontrain.narrative.PerkWelcomeBook;
 import games.brennan.dungeontrain.narrative.PlayerPlayedMarker;
 import games.brennan.dungeontrain.narrative.PlayerWrittenBookTag;
 import games.brennan.dungeontrain.narrative.RandomBookTag;
@@ -239,6 +240,8 @@ public final class StartingBookEvents {
     public static final String ENTITY_TAG_SPAWN_BOOK = "dt_starting_spawn_book";
     /** Item-entity persistent flag: dropped by a PlayerMob (hand-over, gift, spill, death loot) — a photo so dropped is never ignited. */
     public static final String ENTITY_TAG_HANDED_PHOTO = "dungeontrain:playermob_drop";
+    /** Item-entity persistent flag: loot a pot gave up outside its own spill ({@link #markLootDrop}) — a photo so dropped is never ignited. */
+    static final String ENTITY_TAG_LOOT_PHOTO = "dungeontrain:loot_drop";
 
     private StartingBookEvents() {}
 
@@ -250,6 +253,8 @@ public final class StartingBookEvents {
         if (overworld == null) return;
         NarrativeProgressData data = NarrativeProgressData.get(overworld);
         if (data.hasReceivedStartingBook(player.getUUID())) return;
+        // Straight to the tribute room from the main menu: the strike waits for the train, if they ever board it.
+        if (games.brennan.dungeontrain.portal.tribute.TributeMenuVisit.awaits(player)) return;
         // Defer — see class javadoc for the timing rationale. Context resolved
         // at fire time (null here) so we see the freshest world state.
         PENDING_STRIKE.put(player.getUUID(), new PendingStrike(STRIKE_DELAY_TICKS, null));
@@ -313,7 +318,11 @@ public final class StartingBookEvents {
                     if (CinematicIntroService.isCinematicActive(player.getUUID())) {
                         ps.ticksRemaining = 0; // stay pending; re-check next tick
                     } else {
-                        StartingBookContext ctx = ps.context != null ? ps.context : resolveLoginContext(player);
+                        // The perk book comes first: resolving the login context would use up its turn.
+                        StartingBookContext ctx =
+                            PerkWelcomeBookEvents.deliveryFor(player) == PerkWelcomeBook.Delivery.ALWAYS
+                                ? StartingBookContext.PERKS
+                                : ps.context != null ? ps.context : resolveLoginContext(player);
                         fireLightningAndDropBook(player, ctx, /*markSeen*/ true);
                         it.remove();
                     }
@@ -572,6 +581,7 @@ public final class StartingBookEvents {
             if (StartingBookRegistry.isDefaultPoolBook(id.basename())) {
                 PlayerPlayedMarker.markWelcomeBookRead(player.getUUID(), id.basename());
             }
+            PerkWelcomeBookEvents.onWelcomeBookRead(player, id.basename());
             ServerLevel overworld = overworldOf(player);
             if (overworld == null) return;
             NarrativeProgressData data = NarrativeProgressData.get(overworld);
@@ -752,6 +762,9 @@ public final class StartingBookEvents {
             // Nor a photo won from a vault: it lands for the player who unlocked it, and burns as normal
             // once viewed or dropped again (VaultEjection).
             boolean vaultEject = games.brennan.dungeontrain.compat.photo.VaultEjection.inProgress();
+            // Nor a photo from a pot's Lucky bonus or carried by a pot mob: those spawn after their drops event
+            // returns, outside any scope above, so the entity itself carries the mark (markLootDrop).
+            boolean lootDrop = item.getPersistentData().getBoolean(ENTITY_TAG_LOOT_PHOTO);
             // A found photo (the relay pool's) burns on a player's drop too — it was never theirs to keep.
             if ((games.brennan.dungeontrain.compat.DisposableCamera.holdsBurnAfterViewing(stack)
                         || stack.is(games.brennan.dungeontrain.registry.ModItems.FOUND_PHOTOGRAPH.get()))
@@ -759,6 +772,7 @@ public final class StartingBookEvents {
                     && !containerSpill
                     && !frameRemoval
                     && !vaultEject
+                    && !lootDrop
                     && !BURN_ENTITIES.containsKey(item.getUUID())) {
                 igniteItem(item, FlameVariant.DEFAULT);
                 // Opt-in author credit, as for a book: the photographer is named as it catches fire.
@@ -790,6 +804,27 @@ public final class StartingBookEvents {
                 && item.getOwner() instanceof ServerPlayer owner) {
             markStartingBookBurned(owner);
         }
+    }
+
+    /**
+     * Marks an item entity as loot, so a photo in it lands intact for the player to pick up; it burns as
+     * normal once viewed or dropped again. The mark is on the entity, so it goes when the item is picked up.
+     */
+    static void markLootDrop(ItemEntity drop) {
+        drop.getPersistentData().putBoolean(ENTITY_TAG_LOOT_PHOTO, true);
+    }
+
+    /**
+     * Drops {@code stack} at {@code player}'s feet as loot ({@link #markLootDrop}): a photo they had no room
+     * for, not one they threw away. Marked before it joins the level, which is when a drop is ignited.
+     */
+    public static void dropUnburnt(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        ItemEntity dropped = new ItemEntity(player.serverLevel(), player.getX(), player.getY() + 0.3, player.getZ(),
+                stack, 0, 0, 0);
+        markLootDrop(dropped);
+        dropped.setDefaultPickUpDelay();
+        player.serverLevel().addFreshEntity(dropped);
     }
 
     /**
@@ -932,14 +967,16 @@ public final class StartingBookEvents {
         // seen-set. Other contexts just roll their (context, fallback)
         // pair.
         Optional<ItemStack> bookOpt;
+        boolean withPerkBooks =
+            PerkWelcomeBookEvents.deliveryFor(player) == PerkWelcomeBook.Delivery.RANDOM;
         if (context == StartingBookContext.RESPAWN) {
             ServerLevel overworld = overworldOf(player);
             if (overworld != null) {
                 bookOpt = StartingBookFactory.rollForRespawn(seed, NarrativeProgressData.get(overworld),
-                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
+                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()), withPerkBooks);
             } else {
                 bookOpt = StartingBookFactory.rollFromPool(seed, context,
-                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
+                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()), withPerkBooks);
             }
         } else if (context == StartingBookContext.NETHER || context == StartingBookContext.END) {
             // Per-installation dimension cycling: pick an unseen Nether/End
@@ -955,7 +992,7 @@ public final class StartingBookEvents {
             // DEFAULT (and any context that falls back to it) is delivered in tiers from this
             // player's per-installation reads — see StartingBookTiers.
             bookOpt = StartingBookFactory.rollFromPool(seed, context,
-                PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
+                PlayerPlayedMarker.readWelcomeBooks(player.getUUID()), withPerkBooks);
         }
         if (bookOpt.isEmpty()) {
             LOGGER.warn("[DungeonTrain] StartingBook: rollFromPool empty for context {} (zero total weight in pool + default fallback?) — skipping strike for {}",

@@ -4,11 +4,12 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import games.brennan.dungeontrain.block.VaultGreen;
 import games.brennan.dungeontrain.difficulty.VaultStatBoost;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.editor.VaultLuck;
 import games.brennan.dungeontrain.loot.VaultFinds;
-import games.brennan.dungeontrain.perks.effects.hoarder.HoarderLuck;
+import games.brennan.dungeonperks.perks.effects.hoarder.HoarderLuck;
 import games.brennan.dungeontrain.tribute.TributeVaultOpen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -63,7 +64,7 @@ public abstract class VaultServerMixin {
     private static void dungeontrain$tributeBegin(ServerLevel level, BlockPos pos, BlockState state, VaultConfig config,
                                                   VaultServerData serverData, VaultSharedData sharedData,
                                                   Player player, ItemStack stack, CallbackInfo ci) {
-        TributeVaultOpen.begin(TributeVaultOpen.isTributeVault(state) && TributeVaultOpen.isKey(stack, config.keyItem()));
+        TributeVaultOpen.begin(TributeVaultOpen.isTributeVault(state) && TributeVaultOpen.isKey(stack));
     }
 
     @Inject(method = "tryInsertKey", at = @At("RETURN"))
@@ -87,7 +88,7 @@ public abstract class VaultServerMixin {
                                                      Operation<Void> original,
                                                      @Local(argsOnly = true) BlockState state,
                                                      @Local(argsOnly = true) VaultConfig config) {
-        if (TributeVaultOpen.isTributeVault(state) && !TributeVaultOpen.isKey(stack, config.keyItem())) return;
+        if (TributeVaultOpen.isTributeVault(state) && !TributeVaultOpen.isKey(stack)) return;
         original.call(stack, amount, entity);
     }
 
@@ -119,6 +120,8 @@ public abstract class VaultServerMixin {
         // A tribute vault hands back the player's own items as they were stored: no luck, boost or finds.
         if (TributeVaultOpen.isTributeVault(state)) return rewards;
         List<ItemStack> all = withLuckyRolls(rewards, level, config, pos, player);
+        // Counted over the whole reward, so neither several key drops nor Luck's extra rolls beat the limit.
+        if (VaultGreen.isGreen(state)) all = VaultLoot.limitGreenKeys(all);
         // Vanilla ejects from the list's end: a pool vault's list is reversed so Basic comes out first, Best last.
         if (VaultLoot.hasPool(level.getBlockEntity(pos))) all = VaultLoot.ejectOrder(all);
         List<ItemStack> boosted = VaultStatBoost.boosted(all, VaultStatBoost.tierOf(state));

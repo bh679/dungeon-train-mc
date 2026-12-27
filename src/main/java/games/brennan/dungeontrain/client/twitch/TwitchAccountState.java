@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * What this client last heard from the relay about the player's Twitch link — linked or not, which
@@ -101,6 +102,27 @@ public final class TwitchAccountState {
     /** Flip the title/category opt-in; {@code onChange} runs on the render thread with the result applied. */
     public static void setTitle(boolean on, Runnable onChange) {
         TwitchLinkClient.setSettings(null, on).whenComplete((s, err) -> onClient(() -> apply(s, err, onChange)));
+    }
+
+    /**
+     * Save a handle the player typed (no Twitch sign-in: shout-outs only); {@code onDone} runs on the render
+     * thread with the relay's answer, after a good one is applied here.
+     */
+    public static void saveTyped(String login, Consumer<TwitchLinkClient.Status> onDone) {
+        TwitchLinkClient.claim(login).whenComplete((s, err) -> onClient(() -> {
+            TwitchLinkClient.Status answer = err == null && s != null ? s : TwitchLinkClient.Status.of(TwitchLinkClient.Error.FAILED);
+            if (answer.ok()) {
+                if (inFlight) staleInFlight = true; // that request was asked before this save
+                status = answer;
+                phase = Phase.READY;
+                error = TwitchLinkClient.Error.NONE;
+                toggleFailed = false;
+            } else if (answer.error() == TwitchLinkClient.Error.ALREADY_VERIFIED) {
+                refresh(() -> onDone.accept(answer)); // signed in meanwhile: show that link instead
+                return;
+            }
+            onDone.accept(answer);
+        }));
     }
 
     private static void apply(TwitchLinkClient.Status s, Throwable err, Runnable onChange) {

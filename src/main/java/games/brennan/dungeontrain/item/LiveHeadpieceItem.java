@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.item;
 
+import games.brennan.dungeontrain.portal.tribute.TributeVisitGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -23,7 +24,8 @@ import java.util.List;
  * draws any non-armour head item with the model's {@code head} display, so the camcorder model is
  * visible to other players. The server-side {@code LiveFeedEvents} sees the equipment change and
  * tells this client to start streaming; taking it off stops the stream and burns it away, as does
- * being cut off by another streamer. Found in chests ({@code ContainerContentsRoller}).</p>
+ * being cut off by another streamer. It does not go on in the tribute room after a death
+ * ({@link TributeVisitGate}). Found in chests ({@code ContainerContentsRoller}).</p>
  */
 public class LiveHeadpieceItem extends Item implements Equipable {
 
@@ -36,15 +38,16 @@ public class LiveHeadpieceItem extends Item implements Equipable {
         return EquipmentSlot.HEAD;
     }
 
-    /** Right-click equips, the way armour does. */
+    /** Right-click equips, the way armour does. Vanilla's swap never asks {@link #canEquip}, so the tribute room is refused here too. */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        if (TributeVisitGate.onVisit(player)) return InteractionResultHolder.fail(player.getItemInHand(hand));
         return this.swapWithEquipmentSlot(this, level, player, hand);
     }
 
     @Override
     public boolean canEquip(ItemStack stack, EquipmentSlot slot, LivingEntity entity) {
-        return slot == EquipmentSlot.HEAD;
+        return slot == EquipmentSlot.HEAD && !TributeVisitGate.onVisit(entity);
     }
 
     @Override

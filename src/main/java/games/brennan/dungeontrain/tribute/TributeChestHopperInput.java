@@ -1,10 +1,14 @@
 package games.brennan.dungeontrain.tribute;
 
+import games.brennan.dungeonperks.perks.item.CosmicAppleHoldings;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitCheckpoints;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
+
+import java.util.function.Predicate;
 
 /**
  * A death visitor's Tribute Chest as a hopper sees it ({@link TributeHopperCapabilities}): items only go in.
@@ -39,12 +43,25 @@ final class TributeChestHopperInput implements IItemHandler {
 
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        if (stack.isEmpty() || slot < 0 || slot >= TributeChestStore.SIZE) return stack;
+        if (stack.isEmpty() || slot < 0 || slot >= TributeChestStore.SIZE || !isItemValid(slot, stack)) return stack;
+        // The chest's file can't be read right now: taking it for empty would store this item over the rest.
+        if (!readable()) return stack;
+        // The chest is read and nothing has moved: a visit's record that could not read it earlier knows it now.
+        if (!simulate) TributeVisitCheckpoints.tributeChestRead(owner);
         ItemStack inSlot = getStackInSlot(slot);
+        return insert(inSlot, stack, simulate, now -> put(slot, inSlot, now));
+    }
+
+    /**
+     * What is left of {@code stack} after as much as fits goes on top of {@code inSlot}. {@code put} stores the
+     * slot's new stack and answers whether it reached disk: when it did not, nothing was taken. Pure.
+     */
+    static ItemStack insert(ItemStack inSlot, ItemStack stack, boolean simulate, Predicate<ItemStack> put) {
         int room = room(inSlot, stack);
         if (room <= 0) return stack;
         int moved = Math.min(room, stack.getCount());
-        if (!simulate) put(slot, inSlot.isEmpty() ? stack.copyWithCount(moved) : inSlot.copyWithCount(inSlot.getCount() + moved));
+        ItemStack now = inSlot.isEmpty() ? stack.copyWithCount(moved) : inSlot.copyWithCount(inSlot.getCount() + moved);
+        if (!simulate && !put.test(now)) return stack;
         return moved == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - moved);
     }
 
@@ -55,17 +72,21 @@ final class TributeChestHopperInput implements IItemHandler {
         return inSlot.getMaxStackSize() - inSlot.getCount();
     }
 
-    private void put(int slot, ItemStack stack) {
+    /** False when the chest could not be written: the slot is as it was ({@code before}), in memory too. */
+    private boolean put(int slot, ItemStack before, ItemStack stack) {
         TributeChestMenu open = TributeChestMenu.openOn(owner.getUUID(), key);
         if (open != null) {
             Container chest = open.chest();
             chest.setItem(slot, stack);
-            open.storeNow();
-            return;
+            if (open.storeNow()) return true;
+            chest.setItem(slot, before);
+            return false;
         }
         TributeChestContents contents = stored();
         contents.set(slot, stack);
-        TributeChests.save(owner.getUUID(), key, contents, owner.registryAccess());
+        if (TributeChests.save(owner.getUUID(), key, contents, owner.registryAccess())) return true;
+        contents.set(slot, before);
+        return false;
     }
 
     @Override
@@ -80,11 +101,18 @@ final class TributeChestHopperInput implements IItemHandler {
 
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
-        return true;
+        // A Cosmic Apple never keeps in a tribute room, nor in a box or bundle on its way in.
+        return !CosmicAppleHoldings.holdsApple(stack);
     }
 
     private TributeChestContents stored() {
-        if (stored == null) stored = TributeChests.load(owner.getUUID(), key, owner.registryAccess());
-        return stored;
+        if (stored == null) stored = TributeChests.tryLoad(owner.getUUID(), key, owner.registryAccess());
+        // Only to look at: insertItem refuses while the chest can't be read, and this is not remembered.
+        return stored != null ? stored : TributeChestContents.parse(new net.minecraft.nbt.ListTag(), owner.registryAccess());
+    }
+
+    private boolean readable() {
+        return TributeChestMenu.openOn(owner.getUUID(), key) != null || stored != null
+            || TributeChests.tryLoad(owner.getUUID(), key, owner.registryAccess()) != null;
     }
 }

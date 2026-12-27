@@ -11,10 +11,13 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * The list of ride photos a nap carries ({@link NapRideSnapshots}), as {@code index.json} beside them,
- * and which old nap folders to drop. Pure, so it is unit tested without a client.
+ * The list of ride photos kept for a run ({@link NapRideSnapshots}, {@link RideSnapshotGallery}), as
+ * {@code index.json} beside them, and which old folders to drop. Pure, so it is unit tested without a client.
  */
 final class NapRideIndex {
+
+    /** The list's file name, in a nap folder and in the live run's folder alike. */
+    static final String FILE = "index.json";
 
     /** Folders kept at most (a nap per slot, a few slots); older ones beyond this are dropped. */
     static final int MAX_FOLDERS = 4;
@@ -54,7 +57,8 @@ final class NapRideIndex {
         }
     }
 
-    private record Index(int version, List<Entry> photos) {}
+    /** {@code levelId}: the save folder the photos were taken in; absent in a nap's list, whose folder names it. */
+    private record Index(int version, String levelId, List<Entry> photos) {}
 
     /** A nap folder on disk: its name and when it was last written. */
     record Folder(String name, long modifiedMs) {}
@@ -70,7 +74,22 @@ final class NapRideIndex {
     }
 
     static String toJson(List<Entry> photos) {
-        return GSON.toJson(new Index(1, List.copyOf(photos)));
+        return toJson(null, photos);
+    }
+
+    static String toJson(String levelId, List<Entry> photos) {
+        return GSON.toJson(new Index(1, levelId, List.copyOf(photos)));
+    }
+
+    /** Whether {@code json} is a readable list of at least one photo taken in {@code levelId}. */
+    static boolean isFor(String json, String levelId) {
+        if (levelId == null) return false;
+        try {
+            Index index = GSON.fromJson(json, Index.class);
+            return index != null && levelId.equals(index.levelId()) && !fromJson(json).isEmpty();
+        } catch (JsonParseException e) {
+            return false;
+        }
     }
 
     /** The valid entries in {@code json}, in order; empty for unreadable input. */

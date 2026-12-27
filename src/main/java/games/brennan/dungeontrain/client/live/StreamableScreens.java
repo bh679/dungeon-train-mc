@@ -1,10 +1,17 @@
 package games.brennan.dungeontrain.client.live;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.client.archivebot.ArchiveBotScreen;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import games.brennan.dungeontrain.mixin.client.AnvilScreenNameAccessor;
 import games.brennan.dungeontrain.mixin.client.CreativeModeInventoryScreenAccessor;
+import games.brennan.dungeontrain.moderation.CompiledWords;
+import games.brennan.dungeontrain.moderation.LiveWordList;
+import games.brennan.dungeontrain.moderation.PatternCensor;
+import games.brennan.dungeontrain.moderation.TextCensor;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
@@ -18,13 +25,15 @@ import java.util.Set;
 
 /**
  * The menus a Live Eye stream may show while Show GUI to viewers is on: inventories and containers,
- * the pause menu, advancements, books and lecterns, Exposure's photos and albums, and the death
- * screens. Anything else — the chat box, signs, anvils, command blocks, album signing, other mods'
- * screens — is read before it draws ({@link StreamCapture}), and so is a listed menu while the player
- * is typing into it (a focused text box, an album note, the creative search tab, a recipe book
- * search). What the player types never goes out — except into a book, which the Live Eye word filter
- * masks as it is typed ({@link LiveTextCensorClient#bookFiltered}); where it does not, the book stays
- * off the stream too.
+ * the pause menu, advancements, the perks menu, books and lecterns, Exposure's photos and albums, the
+ * Archive Bot's menu, and the death screens. Anything else — the chat box, signs, command blocks, album
+ * signing, other mods' screens — is read before it draws ({@link StreamCapture}), and so is a listed
+ * menu while the player is typing into it (a focused text box, an album note, the creative search tab,
+ * a recipe book search, the Archive Bot's "Other" answer). What the player types never goes out —
+ * except into a book, which the Live Eye word filter masks as it is typed
+ * ({@link LiveTextCensorClient#bookFiltered}); where it does not, the book stays off the stream too —
+ * and into an anvil's name box, which is always focused: the anvil shows unless the name holds a word or
+ * link the filter would mask ({@link #cleanName}).
  *
  * <p>Matched by class name, superclasses included, so Better Advancements and Exposure need no
  * compile-time link. NeoForge runs with Mojang names, so vanilla names match in production too.</p>
@@ -44,20 +53,20 @@ public final class StreamableScreens {
         // Reading a book or a lectern (LecternScreen), and writing one while the word filter is on
         "net.minecraft.client.gui.screens.inventory.BookViewScreen",
         BOOK_EDIT,
+        // The perks constellation, opened in play or after death
+        "games.brennan.dungeonperks.client.perks.PerksScreen",
         // A photograph held up to view, or one opened full size from an album (ChildPhotographScreen)
         "io.github.mortuusars.exposure.client.gui.screen.PhotographScreen",
         // A signed album, or one on a lectern (LecternAlbumScreen); the album itself is a container
         "io.github.mortuusars.exposure.client.gui.screen.album.AlbumViewScreen",
+        // The Archive Bot's menu, except while its "Other" answer is typed (ArchiveBotScreen#typing)
+        "games.brennan.dungeontrain.client.archivebot.ArchiveBotScreen",
         // The death screens, for a stream that carries on after death (LivePostMortem): the moment,
         // the recap pages and their ride photos. The recap's feedback and mod-recommendation boxes
         // fall under the typing rule like any other text box.
         "games.brennan.dungeontrain.client.DeathMomentScreen",
         "games.brennan.dungeontrain.client.NarrativeDeathScreen",
         "games.brennan.dungeontrain.client.snapshot.RideGalleryScreen");
-
-    /** …unless it is, or extends, one of these: a container with a text field of its own. */
-    static final Set<String> UNLISTED = Set.of(
-        "net.minecraft.client.gui.screens.inventory.AnvilScreen");
 
     /** Exposure's album note box: its own widget, not an {@link EditBox}, and not word-filtered. */
     static final String EXPOSURE_TEXT_BOX = "io.github.mortuusars.exposure.client.gui.screen.element.textbox.TextBox";
@@ -66,6 +75,18 @@ public final class StreamableScreens {
     @Nullable
     private static Field recipeSearchField;
     private static boolean recipeSearchResolved;
+
+    /** The last name {@link #cleanName} judged: asked several times a frame while an anvil is open. */
+    @Nullable
+    private static volatile NameVerdict lastName;
+
+    /** A name's verdict, and the two word lists that gave it. */
+    private record NameVerdict(String name, CompiledWords strike, CompiledWords mild, boolean clean) {
+        /** The same name against the same lists; a new list from the relay is always a new object. */
+        boolean answers(String asked, CompiledWords strikeNow, CompiledWords mildNow) {
+            return strike == strikeNow && mild == mildNow && name.equals(asked);
+        }
+    }
 
     private StreamableScreens() {}
 
@@ -81,7 +102,6 @@ public final class StreamableScreens {
      */
     static boolean shown(Set<String> lineage, boolean typing) {
         if (typing) return false;
-        for (String name : lineage) if (UNLISTED.contains(name)) return false;
         for (String name : lineage) if (LISTED.contains(name)) return true;
         return false;
     }
@@ -92,14 +112,43 @@ public final class StreamableScreens {
         return names;
     }
 
-    private static boolean typing(Screen screen) {
+    /** The player is typing into {@code screen}, or it shows what they typed. */
+    static boolean typing(Screen screen) {
         GuiEventListener focused = screen.getFocused();
+        if (screen instanceof AnvilScreen) {
+            EditBox name = ((AnvilScreenNameAccessor) screen).dungeontrain$getName();
+            if (name == null || !cleanName(name.getValue())) return true;
+            if (focused == name) return false;
+        }
         if (focused instanceof EditBox) return true;
         if (focused != null && lineage(focused.getClass()).contains(EXPOSURE_TEXT_BOX)) return true;
         if (lineage(screen.getClass()).contains(BOOK_EDIT) && !LiveTextCensorClient.bookFiltered()) return true;
+        if (screen instanceof ArchiveBotScreen bot && bot.typing()) return true;
         if (screen instanceof CreativeModeInventoryScreen && creativeSearchTab()) return true;
         if (screen instanceof RecipeUpdateListener listener) return recipeSearchInUse(listener.getRecipeBookComponent());
         return false;
+    }
+
+    /**
+     * True when the word filter would leave an anvil's item name alone. Checked as a finished line, not as
+     * one still being typed: a name is often a single word, which the as-you-type check waits on. The name
+     * is never rewritten and earns no strike. A filter fault keeps the anvil off the stream.
+     */
+    static boolean cleanName(String name) {
+        try {
+            return cleanName(name, LiveWordList.effective(), LiveWordList.mild());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** {@link #cleanName(String)} against these lists, from memory when neither they nor the name changed. */
+    static boolean cleanName(String name, CompiledWords strike, CompiledWords mild) {
+        NameVerdict last = lastName;
+        if (last != null && last.answers(name, strike, mild)) return last.clean();
+        boolean clean = !TextCensor.censor(name, strike, mild).changed() && !PatternCensor.censor(name).changed();
+        lastName = new NameVerdict(name, strike, mild, clean);
+        return clean;
     }
 
     /** The creative tab on show has a search box (vanilla's search tab, or a mod tab with one). */

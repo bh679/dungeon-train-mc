@@ -83,6 +83,7 @@ public final class ProgressCreditingGrants {
         "minecraft:impossible",
         "minecraft:consume_item", // eating a cosmic apple: done standing still
         "minecraft:inventory_changed",
+        "minecraft:recipe_crafted", // crafting Holy Senity: done standing still
         // Dungeon Totems: a totem saving you, its curse lifting, a morph form — all follow a near-death
         // or a timer, not the player getting anywhere.
         "minecraft:used_totem",

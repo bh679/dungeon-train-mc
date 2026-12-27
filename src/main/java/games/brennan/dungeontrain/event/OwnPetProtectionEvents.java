@@ -18,12 +18,15 @@ import java.util.UUID;
  *
  * <p>Vanilla lets you punch, sweep or shoot your own tamed wolf or horse, and on a
  * cramped carriage that mostly happens by accident: a sweep while fighting beside your dog, an
- * arrow through your cat. Two hooks close it:</p>
+ * arrow through your cat. Three hooks close it:</p>
  * <ul>
  *   <li>{@link AttackEntityEvent} stops the melee swing itself, so there is no knockback, no crit
  *   sound and no weapon wear either.</li>
- *   <li>{@link LivingIncomingDamageEvent} catches the rest of what the owner <i>causes</i>: sweep
- *   hits, arrows and tridents, thrown potions ({@code source.getEntity()} is the shooter, not the
+ *   <li>{@link #isSparedBySweep} makes sword sweeps skip the pet. Blocking the damage is not enough:
+ *   vanilla knocks a swept mob back before it deals the damage, and sets it alight (Fire Aspect)
+ *   even when the damage was cancelled.</li>
+ *   <li>{@link LivingIncomingDamageEvent} catches the rest of what the owner <i>causes</i>: arrows
+ *   and tridents, thrown potions ({@code source.getEntity()} is the shooter, not the
  *   projectile). Explosions are let through on purpose: TNT the owner lit still hurts the pet.</li>
  * </ul>
  *
@@ -48,6 +51,11 @@ public final class OwnPetProtectionEvents {
         // Explosions still count: TNT you lit next to your dog is on you.
         if (event.getSource().is(DamageTypeTags.IS_EXPLOSION)) return;
         if (isOwnersPet(event.getSource().getEntity(), event.getEntity())) event.setCanceled(true);
+    }
+
+    /** True when {@code attacker}'s sword sweep should pass {@code target} by. Used by {@code PlayerSweepFriendMixin}. */
+    public static boolean isSparedBySweep(Player attacker, Entity target) {
+        return isOwnersPet(attacker, target);
     }
 
     private static boolean isOwnersPet(@Nullable Entity attacker, Entity target) {

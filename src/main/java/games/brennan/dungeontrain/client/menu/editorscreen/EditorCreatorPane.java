@@ -364,7 +364,9 @@ public final class EditorCreatorPane {
     private static boolean isMine(BuilderProfilePacket.Entry entry) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.player == null || entry.ownerUuid().isEmpty()) return false;
-        return mc.player.getUUID().toString().equals(entry.ownerUuid());
+        // Dashes aside: the relay stores the id without them.
+        return games.brennan.dungeontrain.builder.relay.BuilderNoteEdits.sameOwner(
+            mc.player.getUUID().toString(), entry.ownerUuid());
     }
 
     /**

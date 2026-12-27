@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.live;
 
+import games.brennan.dungeontrain.chat.LiveChatTexts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -36,7 +37,7 @@ class LiveDeathAnnounceTest {
         MutableComponent killer = Component.literal("Zombie").withStyle(ChatFormatting.RED);
         Component death = Component.translatable("death.attack.mob", victim, killer).append(Component.literal("!").withStyle(ChatFormatting.BOLD));
 
-        MutableComponent out = LiveDeathAnnounce.plain(death);
+        MutableComponent out = LiveChatTexts.plain(death);
         TranslatableContents t = assertInstanceOf(TranslatableContents.class, out.getContents());
         assertEquals("death.attack.mob", t.getKey());
         assertEquals(2, t.getArgs().length);

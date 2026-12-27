@@ -1,0 +1,10 @@
+{
+  "id": "tribute_vault",
+  "title": "Coffre-fort du tribut",
+  "author": "Un porteur de clé",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "Ça y est ! Je sais, et je dois le partager !\n\nC'est un coffre-fort qui puise dans tes propres objets.\n\nLa source, c'est TON coffre de tribut !\n\n\nQu'est-ce qui en sort exactement ?\n\nJ'ai mené des expériences.\n\nC'est la valeur de l'objet qui décide.\n\nPlus tu avances dans le train, plus tu peux en tirer de valeur !"
+  ]
+}

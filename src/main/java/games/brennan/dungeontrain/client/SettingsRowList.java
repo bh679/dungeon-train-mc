@@ -52,13 +52,13 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
     /** Air between the controls of a several-control row. */
     public static final int CONTROLS_GAP = 2;
 
-    private static final int ICON = 16;
-    private static final int ICON_GAP = 6;
+    static final int ICON = 16;
+    static final int ICON_GAP = 6;
     /** Air between the hint's end and the control. */
-    private static final int TEXT_GAP = 6;
-    private static final int NAME_COLOR = 0xFFFFFFFF;
+    static final int TEXT_GAP = 6;
+    static final int NAME_COLOR = 0xFFFFFFFF;
     /** Same grey {@code PerformanceTipRow} dims a tip that does not apply. */
-    private static final int HINT_COLOR = 0xFF9A9A9A;
+    static final int HINT_COLOR = 0xFF9A9A9A;
     private static final String ELLIPSIS = "…";
     /** A row a chat link pointed at: solid for {@link #HIGHLIGHT_HOLD_MS}, then fading out by {@link #HIGHLIGHT_MS}. */
     static final long HIGHLIGHT_HOLD_MS = 1000;
@@ -96,6 +96,16 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
         Entry entry = new SettingEntry(icon, name, hint, List.copyOf(controls), false, tooltip);
         addEntry(entry);
         return entry;
+    }
+
+    /** A row that lays itself out, like the Socials section's platforms. */
+    public void addRow(Entry entry) {
+        addEntry(entry);
+    }
+
+    /** Change the hint of a setting row, e.g. one that sums up switches elsewhere. */
+    public void setHint(Entry entry, Component hint) {
+        if (entry instanceof SettingEntry setting) setting.hint = hint;
     }
 
     /** A row that is not a setting — a caption or a tip line — drawn at the full row width. */
@@ -194,7 +204,7 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
     // ------------------------------------------------------------------
 
     /** What sits at the left end of a setting row: an item drawn by the item renderer, or a GUI sprite. */
-    public sealed interface Icon {
+    public interface Icon {
         void draw(GuiGraphics g, int x, int y);
 
         static Icon item(ItemLike item) {
@@ -226,6 +236,20 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
     // Entries
     // ------------------------------------------------------------------
 
+    /**
+     * {@code text} on one line, cut with an ellipsis when it would not fit — a hint that outgrows
+     * its room in some locale reads as cut, and the tooltip (the hint itself, for a row with no
+     * explanation of its own) carries the whole of it.
+     */
+    static FormattedCharSequence oneLine(Font font, Component text, int width) {
+        if (font.width(text) <= width) {
+            return text.getVisualOrderText();
+        }
+        String plain = text.getString();
+        String cut = font.plainSubstrByWidth(plain, width - font.width(ELLIPSIS)).stripTrailing();
+        return Component.literal(cut + ELLIPSIS).withStyle(text.getStyle()).getVisualOrderText();
+    }
+
     public abstract static class Entry extends ContainerObjectSelectionList.Entry<Entry> {
     }
 
@@ -233,7 +257,7 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
 
         private final Icon icon;
         private final Component name;
-        private final Component hint;
+        private Component hint;
         /** The first control: what {@link #applyUnsavedChanges} looks at. */
         private final AbstractWidget control;
         private final List<AbstractWidget> controls;
@@ -275,8 +299,8 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
             int textW = controlsX - TEXT_GAP - textX;
             // Two 9px lines inside the 24px row: name at the top, hint under it.
             int nameY = top + (height - 2 * font.lineHeight - 1) / 2;
-            g.drawString(font, oneLine(name, textW), textX, nameY, NAME_COLOR, true);
-            g.drawString(font, oneLine(hint, textW), textX, nameY + font.lineHeight + 1, HINT_COLOR, false);
+            g.drawString(font, oneLine(font, name, textW), textX, nameY, NAME_COLOR, true);
+            g.drawString(font, oneLine(font, hint, textW), textX, nameY + font.lineHeight + 1, HINT_COLOR, false);
 
             for (AbstractWidget c : controls) c.render(g, mouseX, mouseY, partialTick);
 
@@ -288,20 +312,6 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
                     screen.setTooltipForNextRenderPass(tooltip.toCharSequence(Minecraft.getInstance()));
                 }
             }
-        }
-
-        /**
-         * {@code text} on one line, cut with an ellipsis when it would not fit — a hint that outgrows
-         * its room in some locale reads as cut, and the tooltip (the hint itself, for a row with no
-         * explanation of its own) carries the whole of it.
-         */
-        private FormattedCharSequence oneLine(Component text, int width) {
-            if (font.width(text) <= width) {
-                return text.getVisualOrderText();
-            }
-            String plain = text.getString();
-            String cut = font.plainSubstrByWidth(plain, width - font.width(ELLIPSIS)).stripTrailing();
-            return Component.literal(cut + ELLIPSIS).withStyle(text.getStyle()).getVisualOrderText();
         }
 
         @Override

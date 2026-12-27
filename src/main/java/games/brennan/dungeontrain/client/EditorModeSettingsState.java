@@ -20,6 +20,11 @@ public final class EditorModeSettingsState {
         settings = next;
     }
 
+    /** Both modes' values as last pushed — what {@link EditorPrefsSyncClient} records. */
+    public static EditorModeSettings settings() {
+        return settings;
+    }
+
     /**
      * The mode the Settings rows edit: TEST while this player stands in a Test-the-Carriage copy
      * (carriage and portal tests both report it through {@link PortalTestSessionState}).

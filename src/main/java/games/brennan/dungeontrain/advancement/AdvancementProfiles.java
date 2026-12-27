@@ -4,7 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.discord.DiscordService;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
-import games.brennan.dungeontrain.perks.PerksGate;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.advancements.AdvancementHolder;
@@ -85,10 +85,13 @@ public final class AdvancementProfiles {
      * The persist policy: an advancement is persisted iff it appears in the advancements screen (has a
      * display). This captures vanilla, Dungeon Train, and other mods' advancements alike, while
      * excluding the hidden display-less {@code recipes/*} tree — the same partition
-     * {@link CompletionistAdvancement} uses to skip recipe-style advancements.
+     * {@link CompletionistAdvancement} uses to skip recipe-style advancements. The one display-less
+     * exceptions are {@link TotemReveal#MARKER} and {@link GreenKeyReveal#MARKER}, so a first totem and a
+     * first green key are remembered in every world.
      */
     public static boolean shouldPersist(AdvancementHolder holder) {
-        return holder.value().display().isPresent();
+        return holder.value().display().isPresent() || TotemReveal.MARKER.equals(holder.id())
+            || GreenKeyReveal.MARKER.equals(holder.id());
     }
 
     /**
@@ -96,7 +99,8 @@ public final class AdvancementProfiles {
      * profile in a perks test world (its own, whatever the difficulty, like its perk unlocks).
      */
     public static String currentKey(ServerPlayer player) {
-        if (PerksGate.isTestWorld()) return PerksGate.TEST_PROFILE;
+        String held = games.brennan.dungeontrain.cheat.OffRecordWorld.profile();
+        if (held != null) return held;
         return DungeonTrainConfig.getDifficultyIsolatedStash()
             ? DifficultyPartition.keyFor(player.level())
             : DifficultyPartition.LEGACY_KEY;
@@ -110,13 +114,13 @@ public final class AdvancementProfiles {
      * the profile it used to mirror on login. Test and Free Play together bank nothing, as Free Play.
      */
     static boolean persists(ServerPlayer player, AdvancementHolder holder, String partition) {
-        return persists(RunIntegrity.persistsAdvancement(player, holder), PerksGate.isTestWorld(), partition);
+        return persists(RunIntegrity.persistsAdvancement(player, holder), games.brennan.dungeontrain.cheat.OffRecordWorld.profile(), partition);
     }
 
     /** {@link #persists(ServerPlayer, AdvancementHolder, String)} without the player, for tests. */
-    static boolean persists(boolean integrityAllows, boolean testWorld, String partition) {
+    static boolean persists(boolean integrityAllows, String heldProfile, String partition) {
         if (!integrityAllows) return false;
-        return !testWorld || PerksGate.TEST_PROFILE.equals(partition) || GlobalAchievementStore.SHARED.equals(partition);
+        return heldProfile == null || heldProfile.equals(partition) || GlobalAchievementStore.SHARED.equals(partition);
     }
 
     /** The partition {@code id} is banked in for {@code player}: shared for the editor tab, else their profile. */
@@ -147,7 +151,35 @@ public final class AdvancementProfiles {
         return !replaying
             && shouldPersist(advancement)
             && persists(player, advancement, partitionFor(player, advancement.id()))
+            // Finished on a tree that took part of it in Free Play: not a live-run earn.
+            && !touchedInFreePlay(player, advancement.id())
             && GlobalAchievementStore.append(player.getUUID(), partitionFor(player, advancement.id()), advancement.id());
+    }
+
+    /**
+     * Remember that {@code id} moved on this world's tree during Free Play (an earn or a criterion), so
+     * {@link #absorb} and {@link #absorbCriteria} never bank it from this tree later. Replays and swaps
+     * move what is already banked, so they are not noted.
+     */
+    public static void noteFreePlay(ServerPlayer player, AdvancementHolder holder) {
+        if (replaying || clearing || !shouldPersist(holder)) return;
+        if (!RunIntegrity.isCheated(player) || GlobalAchievementStore.isShared(holder.id())) return;
+        List<ResourceLocation> noted = player.getData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get());
+        List<ResourceLocation> next = withNoted(noted, holder.id());
+        if (next != noted) player.setData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get(), next);
+    }
+
+    /** {@code noted} plus {@code id}, or {@code noted} itself when it already holds it. */
+    static List<ResourceLocation> withNoted(List<ResourceLocation> noted, ResourceLocation id) {
+        if (noted.contains(id)) return noted;
+        List<ResourceLocation> next = new ArrayList<>(noted);
+        next.add(id);
+        return List.copyOf(next);
+    }
+
+    /** Did {@code id} move on this world's tree during Free Play ({@link #noteFreePlay})? */
+    static boolean touchedInFreePlay(ServerPlayer player, ResourceLocation id) {
+        return player.getData(ModDataAttachments.FREE_PLAY_ADVANCEMENTS.get()).contains(id);
     }
 
     /**
@@ -159,12 +191,73 @@ public final class AdvancementProfiles {
     public static void alignOnLogin(ServerPlayer player) {
         String from = treeKey(player);
         String to = currentKey(player);
+        clearIfReset(player, from);
         if (!from.equals(to)) {
             LOGGER.info("[DungeonTrain] Advancement tree for {} mirrors the {} profile but the world is {} — swapping",
                 player.getName().getString(), from, to);
             swapTree(player, from, to);
         }
         player.setData(ModDataAttachments.ADVANCEMENT_PARTITION.get(), to);
+        markCurrentAttempt(player);
+    }
+
+    /**
+     * This world's tree was last played before {@code profileKey}'s latest reset ({@link BurritoClock}'s
+     * attempt number has moved on): clear what the reset cleared, before {@link #absorb} would bank it
+     * back. What has been earned since is banked, so the replay restores it.
+     */
+    private static void clearIfReset(ServerPlayer player, String profileKey) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        int tree = player.getData(ModDataAttachments.ADVANCEMENT_ATTEMPT.get());
+        int current = BurritoClock.attempt(player.getUUID(), profileKey);
+        if (tree >= current) return;
+        int cleared = revokeQuietly(player, StartAgainAdvancement.resetSet(server.getAdvancements()));
+        if (cleared == 0) return;
+        LOGGER.info("[DungeonTrain] This world's advancements for {} are from before the {} profile's reset "
+            + "(attempt {} of {}): cleared {}", player.getName().getString(), profileKey, tree, current, cleared);
+    }
+
+    /** This world's tree is up to date with the profile's latest reset. */
+    public static void markCurrentAttempt(ServerPlayer player) {
+        player.setData(ModDataAttachments.ADVANCEMENT_ATTEMPT.get(),
+            BurritoClock.attempt(player.getUUID(), currentKey(player)));
+    }
+
+    /**
+     * A reset: revoke {@code targets} on this world's tree and strike them, finished or half-finished, from
+     * the player's profile now. Waiting for the logout reconcile would let a crash undo the reset.
+     *
+     * @return how many advancements lost at least one criterion
+     */
+    static int clearAndStrike(ServerPlayer player, List<AdvancementHolder> targets) {
+        int cleared = revokeQuietly(player, targets);
+        UUID uuid = player.getUUID();
+        String profileKey = currentKey(player);
+        for (AdvancementHolder holder : targets) {
+            GlobalAchievementStore.remove(uuid, profileKey, holder.id());
+            GlobalCriteriaProgress.removeAdvancement(uuid, profileKey, holder.id());
+        }
+        return cleared;
+    }
+
+    /** Revoke {@code targets} on the live tree without the criteria store hearing each one. */
+    private static int revokeQuietly(ServerPlayer player, List<AdvancementHolder> targets) {
+        boolean wasClearing = clearing;
+        clearing = true;
+        try {
+            int cleared = 0;
+            for (AdvancementHolder holder : targets) {
+                boolean any = false;
+                for (String criterion : holder.value().criteria().keySet()) {
+                    any |= player.getAdvancements().revoke(holder, criterion);
+                }
+                if (any) cleared++;
+            }
+            return cleared;
+        } finally {
+            clearing = wasClearing;
+        }
     }
 
     /**
@@ -189,6 +282,8 @@ public final class AdvancementProfiles {
             // cross-world profile; editor/* authoring still flows through.
             String into = GlobalAchievementStore.isShared(holder.id()) ? GlobalAchievementStore.SHARED : profileKey;
             if (!persists(player, holder, into)) continue;
+            // Earned here in Free Play: the tree has it, the record must not.
+            if (touchedInFreePlay(player, holder.id())) continue;
             if (!player.getAdvancements().getOrStartProgress(holder).isDone()) continue;
             (GlobalAchievementStore.isShared(holder.id()) ? shared : profile).add(holder.id());
         }
@@ -298,16 +393,27 @@ public final class AdvancementProfiles {
         UUID uuid = player.getUUID();
         String partition = partitionFor(player, holder.id());
         boolean persists = persists(player, holder, partition);
+        if (granted && !persists) noteFreePlay(player, holder);
         if (progress.isDone()) {
             // Only once the finished advancement itself is banked: a cheated finish isn't, so the
             // honest progress behind it stays.
-            if (persists) GlobalCriteriaProgress.removeAdvancement(uuid, partition, holder.id());
+            // A finish that took part of it in Free Play isn't banked ({@link #record}): its clean
+            // criteria stay, this last one with them, so another world can finish it honestly.
+            if (persists && touchedInFreePlay(player, holder.id())) {
+                if (granted) GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), List.of(criterion));
+            } else if (persists) {
+                GlobalCriteriaProgress.removeAdvancement(uuid, partition, holder.id());
+            }
             return;
         }
         if (persists) {
             // Everything this world holds, not just the new criterion, so a revoke from a finished
-            // advancement leaves the rest of it banked rather than nothing.
-            GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), completedCriteria(progress));
+            // advancement leaves the rest of it banked rather than nothing. Not when part of it came in
+            // Free Play: then only this clean criterion is banked.
+            List<String> held = touchedInFreePlay(player, holder.id())
+                ? (granted ? List.of(criterion) : List.of())
+                : completedCriteria(progress);
+            if (!held.isEmpty()) GlobalCriteriaProgress.addAll(uuid, partition, holder.id(), held);
         }
         if (!granted) GlobalCriteriaProgress.removeCriterion(uuid, partition, holder.id(), criterion);
     }
@@ -326,6 +432,8 @@ public final class AdvancementProfiles {
             if (!tracksCriteria(holder)) continue;
             String partition = GlobalAchievementStore.isShared(holder.id()) ? GlobalAchievementStore.SHARED : profileKey;
             if (!persists(player, holder, partition)) continue;
+            // Criteria gained here in Free Play stay off the record; ones from clean play were banked when earned.
+            if (touchedInFreePlay(player, holder.id())) continue;
             AdvancementProgress progress = player.getAdvancements().getOrStartProgress(holder);
             if (progress.isDone()) continue;
             List<String> held = completedCriteria(progress);
@@ -400,6 +508,25 @@ public final class AdvancementProfiles {
         if (server == null || from.equals(to)) return;
         swapTree(player, from, to);
         player.setData(ModDataAttachments.ADVANCEMENT_PARTITION.get(), to);
+        // The level may still report the old difficulty here, so by name rather than markCurrentAttempt.
+        player.setData(ModDataAttachments.ADVANCEMENT_ATTEMPT.get(), BurritoClock.attempt(player.getUUID(), to));
+        settleLiveTree(player, server);
+    }
+
+    /**
+     * Put what the current profile's stores hold onto the live tree now, mid-game: after a restore added
+     * to them ({@link ProgressBackup}). Silent, like the login replay.
+     */
+    static void replayOntoLiveTree(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        replay(player, currentKey(player));
+        replayCriteria(player, currentKey(player));
+        settleLiveTree(player, server);
+    }
+
+    /** Re-derive everything that reads a tree just replayed mid-game, and resync the client without toasts. */
+    private static void settleLiveTree(ServerPlayer player, MinecraftServer server) {
         // The same tail login runs after its replay — each reads the tree that was just swapped.
         silently(server, () -> {
             TabGateways.sync(player);

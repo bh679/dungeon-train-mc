@@ -1,9 +1,17 @@
 package games.brennan.dungeontrain.player;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import games.brennan.dungeontrain.client.social.SocialPlatform;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -104,5 +112,69 @@ final class ServerLiveStatusTest {
         assertFalse(ServerLiveStatus.twoStreamsIn(new JsonObject()), "absent");
         assertFalse(ServerLiveStatus.twoStreamsIn(bad), "malformed");
         assertFalse(ServerLiveStatus.twoStreamsIn(null));
+    }
+
+    @Test
+    @DisplayName("the platforms a stream keeps off; with two streams, only those both keep off")
+    void platformsOffInAStatus() {
+        assertEquals(Set.of("tiktok", "kick"), off("{'streamOff':['kick','tiktok']}", false));
+        String both = "{'streamOff':['kick','tiktok'],'second':{'streamOff':['tiktok','twitch']}}";
+        assertEquals(Set.of("tiktok"), off(both, true));
+        assertEquals(Set.of("tiktok", "kick"), off(both, false), "no second stream: its block is not read");
+        assertEquals(Set.of(), off("{'streamOff':['tiktok'],'second':{}}", true), "the second goes everywhere");
+        assertEquals(Set.of(), off("{'streamOff':['tiktok']}", true), "second block missing");
+    }
+
+    @Test
+    void platformsOffReadsDefensively() {
+        assertEquals(Set.of(), ServerLiveStatus.platformsOffIn(null, true));
+        assertEquals(Set.of(), off("{}", false), "absent");
+        assertEquals(Set.of(), off("{'streamOff':'tiktok'}", false), "not a list");
+        assertEquals(Set.of(), off("{'streamOff':null}", false));
+        assertEquals(Set.of("tiktok"), off("{'streamOff':['tiktok','tiktok','myspace',null,3,{},[]]}", false));
+        assertEquals(Set.of(), off("{'streamOff':['tiktok'],'second':7}", true), "malformed second");
+    }
+
+    @Test
+    @DisplayName("a platform counts only while we are connected to it")
+    void platformsOffNeedAConnection() {
+        String off = "'streamOff':['facebook','instagram','tiktok','twitch']";
+        assertEquals(Set.of("twitch"), connectedOff("{" + off + ",'connected':['twitch','youtube','kick']}", false));
+        assertEquals(Set.of("twitch", "tiktok"), connectedOff("{" + off + ",'connected':['tiktok','twitch']}", false));
+        assertEquals(Set.of(), connectedOff("{'connected':['twitch']}", false), "connected and not kept off");
+        for (String none : new String[] {"", ",'connected':[]", ",'connected':null", ",'connected':'twitch'", ",'connected':{'twitch':true}"}) {
+            assertEquals(Set.of(), connectedOff("{" + off + none + "}", false), none);
+        }
+        String two = "{" + off + ",'connected':['twitch','tiktok'],'second':{'streamOff':['facebook','twitch'],'connected':['facebook']}}";
+        assertEquals(Set.of("twitch"), connectedOff(two, true), "both keep off Facebook, and we are not there");
+    }
+
+    @Test
+    void platformsOffNeedsAFreshLiveAnswer() {
+        long at = 1_000_000L;
+        Set<String> tiktok = Set.of("tiktok");
+        assertEquals(tiktok, ServerLiveStatus.platformsOff(tiktok, true, at, at + 1_000L));
+        assertEquals(Set.of(), ServerLiveStatus.platformsOff(tiktok, true, at, at + ServerLiveStatus.STALE_MS), "stale");
+        assertEquals(Set.of(), ServerLiveStatus.platformsOff(tiktok, false, at, at + 1_000L), "nobody live");
+    }
+
+    @Test
+    @DisplayName("the known platforms are exactly those with a Streams switch")
+    void streamPlatformsMatchTheSwitches() {
+        assertEquals(Arrays.stream(SocialPlatform.values()).filter(p -> p.has(SocialPlatform.Kind.STREAM))
+            .map(SocialPlatform::id).collect(Collectors.toSet()), ServerLiveStatus.STREAM_PLATFORMS);
+    }
+
+    /** {@link #connectedOff} while we are connected everywhere. */
+    private static Set<String> off(String json, boolean secondLive) {
+        JsonObject body = JsonParser.parseString(json.replace('\'', '"')).getAsJsonObject();
+        JsonArray all = new JsonArray();
+        ServerLiveStatus.STREAM_PLATFORMS.forEach(all::add);
+        body.add("connected", all);
+        return ServerLiveStatus.platformsOffIn(body, secondLive);
+    }
+
+    private static Set<String> connectedOff(String json, boolean secondLive) {
+        return ServerLiveStatus.platformsOffIn(JsonParser.parseString(json.replace('\'', '"')).getAsJsonObject(), secondLive);
     }
 }

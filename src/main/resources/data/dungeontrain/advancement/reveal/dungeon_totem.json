@@ -1,0 +1,35 @@
+{
+  "criteria": {
+    "held": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "dungeontotems:weakness_totem",
+              "dungeontotems:fatigue_totem",
+              "dungeontotems:heartbreak_totem",
+              "dungeontotems:blindness_totem",
+              "dungeontotems:morphing_totem",
+              "dungeontotems:zombification_totem",
+              "dungeontotems:rage_totem",
+              "dungeontotems:loneliness_totem",
+              "dungeontotems:pacifism_totem",
+              "dungeontotems:melon_diet_totem",
+              "dungeontotems:restraint_totem",
+              "dungeontotems:void_totem",
+              "dungeontotems:feather_totem",
+              "dungeontotems:boom_totem",
+              "dungeontotems:fire_totem",
+              "dungeontotems:hunger_totem",
+              "dungeontotems:slowness_totem",
+              "dungeontotems:breathlessness_totem",
+              "dungeontotems:insomnia_totem"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "sends_telemetry_event": false
+}

@@ -42,6 +42,8 @@ public final class LanguageFlags {
 
     /** The most flags a line of the reader's own ends with; the other languages become {@code +N}. */
     static final int MAX_REACH_FLAGS = 3;
+    /** Between a line of the reader's own and the languages it went out in. */
+    static final String REACH_ARROW = "→ ";
 
     private LanguageFlags() {}
 
@@ -98,21 +100,18 @@ public final class LanguageFlags {
     }
 
     /**
-     * What goes before the text of a line of the reader's own: a flag per language it reached with that translation on
-     * hover, then {@code +N} naming the others on hover; null when it reached none. Before the text, as a hover changes
-     * its length: a flag after it would move out from under the mouse.
+     * What goes after the text of a line of the reader's own: an arrow, a flag per language it reached with that
+     * translation as its tooltip, then {@code +N} naming the others on hover; null when it reached none. After an arrow,
+     * as flags before the text read as a guess at the player's country.
      */
     @Nullable
     static MutableComponent reach(@Nullable Map<String, String> tr, @Nullable String src, @Nullable String reader) {
         Reach reach = reachOf(tr, src, reader);
         if (reach.flagged().isEmpty() && reach.rest().isEmpty()) return null;
-        MutableComponent out = Component.empty();
-        for (String tag : reach.flagged()) {
-            if (!out.getSiblings().isEmpty()) out.append(" ");
-            out.append(flag(tag, tr.get(tag)));
-        }
+        MutableComponent out = Component.empty().append(Component.literal(REACH_ARROW).withStyle(ChatFormatting.GRAY));
+        for (String tag : reach.flagged()) out.append(flag(tag, tr.get(tag)));
         if (reach.rest().isEmpty()) return out;
-        if (!out.getSiblings().isEmpty()) out.append(" ");
+        if (!reach.flagged().isEmpty()) out.append(" ");
         String names = reach.rest().stream().map(LiveChatTranslations::langName).collect(Collectors.joining(", "));
         return out.append(Component.literal("+" + reach.rest().size()).withStyle(s -> s.withColor(ChatFormatting.GRAY)
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(names)))));

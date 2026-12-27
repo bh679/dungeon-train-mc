@@ -14,8 +14,11 @@ import java.util.concurrent.atomic.LongAdder;
  * reports the per-block updates it deferred over a carriage stamp ({@link #batchedBlockChanges}) and
  * the whole-section uploads it replaced them with ({@link #colliderRebuilds}). Drained once
  * per {@code [mspt]} window by {@code TrainTickEvents}, so the reported step time is the mean per
- * tick over that window. Both counters are process-wide — Sable holds one pipeline per level, but
- * only the train dimension steps anything, so the window is the train's.</p>
+ * tick over that window. Every counter is process-wide, and Sable steps every level each tick,
+ * sub-levels or not (the Nether, the End and Deeper Dark run two substeps each, since the substep
+ * tuner only touches the train's level). So {@code physMs=} is all dimensions together; the train
+ * level's own step is {@code phys=} on the {@code [mspt.phases]} line, or {@code physMs} minus
+ * {@code otherDimsPhysMs}.</p>
  *
  * <p>{@link LongAdder}: the writers are on the server thread and the reader is too, but the
  * command thread may read a status snapshot; an adder keeps that a plain, lock-free read.</p>
@@ -29,6 +32,9 @@ public final class PhysicsStepTimer {
     private static final LongAdder batchedBlockChanges = new LongAdder();
     private static final LongAdder blockChangeNanos = new LongAdder();
     private static final LongAdder stepDeferredBlockChanges = new LongAdder();
+    private static final LongAdder stepCpuNanos = new LongAdder();
+    private static final LongAdder steps = new LongAdder();
+    private static final java.util.concurrent.atomic.AtomicLong stepMaxNanos = new java.util.concurrent.atomic.AtomicLong();
 
     private PhysicsStepTimer() {}
 
@@ -45,6 +51,17 @@ public final class PhysicsStepTimer {
     /** Called by the timing mixin at the end of every {@code physicsTick}. */
     public static void addStepNanos(long nanos) {
         if (nanos > 0) stepNanos.add(nanos);
+    }
+
+    /**
+     * Called by the timing mixin beside {@link #addStepNanos} with the CPU time the calling thread
+     * itself burned inside the step. Sable's native step hands its work to a rayon worker pool and
+     * waits, so wall time far above this means the step was waiting on other threads, not working.
+     */
+    public static void addStepCpuNanos(long wallNanos, long cpuNanos) {
+        steps.increment();
+        if (cpuNanos > 0) stepCpuNanos.add(cpuNanos);
+        stepMaxNanos.accumulateAndGet(wallNanos, Math::max);
     }
 
     /**
@@ -87,7 +104,17 @@ public final class PhysicsStepTimer {
     /** One drained {@code [mspt]} window. */
     public record Window(long stepNanos, long blockChanges, long reanchors,
                          long colliderRebuilds, long batchedBlockChanges, long blockChangeNanos,
-                         long stepDeferredBlockChanges) {
+                         long stepDeferredBlockChanges, long stepCpuNanos, long steps, long stepMaxNanos) {
+        /** Mean CPU time per tick the stepping thread itself spent inside the native step, in ms. */
+        public double avgStepCpuMs(int ticks) {
+            return ticks <= 0 ? 0.0 : stepCpuNanos / 1_000_000.0 / ticks;
+        }
+
+        /** The longest single native step of the window, in ms. */
+        public double stepMaxMs() {
+            return stepMaxNanos / 1_000_000.0;
+        }
+
         /** Total wall time of Sable's per-block handling over the window, in ms. */
         public double blockChangeMs() {
             return blockChangeNanos / 1_000_000.0;
@@ -103,6 +130,7 @@ public final class PhysicsStepTimer {
     public static Window drain() {
         return new Window(stepNanos.sumThenReset(), blockChanges.sumThenReset(), reanchors.sumThenReset(),
             colliderRebuilds.sumThenReset(), batchedBlockChanges.sumThenReset(), blockChangeNanos.sumThenReset(),
-            stepDeferredBlockChanges.sumThenReset());
+            stepDeferredBlockChanges.sumThenReset(), stepCpuNanos.sumThenReset(), steps.sumThenReset(),
+            stepMaxNanos.getAndSet(0));
     }
 }

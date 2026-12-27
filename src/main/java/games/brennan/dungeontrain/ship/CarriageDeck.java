@@ -9,6 +9,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.joml.primitives.AABBdc;
 
@@ -35,6 +37,9 @@ public final class CarriageDeck {
 
     /** Horizontal pad on each carriage AABB — bridges group joints; matches BoardingProgressEvents. */
     public static final double HORIZONTAL_PADDING = 1.0;
+
+    /** How far in from the edge of an entity's box its foot corners are read. */
+    private static final double FOOT_INSET = 1.0e-3;
 
     private CarriageDeck() {}
 
@@ -85,6 +90,44 @@ public final class CarriageDeck {
             }
         }
         return false;
+    }
+
+    /**
+     * True when any part of {@code e}'s feet rests on a carriage block. {@link #isOnCarriageDeck} tests only
+     * the block under the centre, so an entity standing across a gap reads as off the deck for as long as it
+     * stands there; use this to decide that something has <b>left</b> the train. Open space beside a
+     * flatbed's floor still reads as off, which {@link #isOnTrainFootprint} can't tell.
+     */
+    public static boolean isSupportedByTrain(List<Trains.Carriage> carriages, Entity e) {
+        if (isOnCarriageDeck(carriages, e)) return true;
+        List<Vec3> corners = footCorners(e.getBoundingBox());
+        for (Trains.Carriage c : carriages) {
+            AABBdc bb = c.ship().worldAABB();
+            for (Vec3 corner : corners) {
+                if (corner.x < bb.minX() || corner.x > bb.maxX()) continue;
+                if (corner.y < bb.minY() - 1.0 || corner.y > bb.maxY() + 1.0) continue;
+                if (corner.z < bb.minZ() || corner.z > bb.maxZ()) continue;
+                if (isSupportedAt(c.ship(), corner)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** The four corners of {@code box}'s underside, drawn in a hair so a flush neighbour isn't counted. */
+    static List<Vec3> footCorners(AABB box) {
+        double x0 = box.minX + FOOT_INSET;
+        double x1 = box.maxX - FOOT_INSET;
+        double z0 = box.minZ + FOOT_INSET;
+        double z1 = box.maxZ - FOOT_INSET;
+        return List.of(new Vec3(x0, box.minY, z0), new Vec3(x0, box.minY, z1),
+            new Vec3(x1, box.minY, z0), new Vec3(x1, box.minY, z1));
+    }
+
+    private static boolean isSupportedAt(ManagedShip ship, Vec3 world) {
+        if (!(ship instanceof SableManagedShip sableShip) || sableShip.subLevel() == null) return false;
+        Vector3d local = new Vector3d(world.x, world.y, world.z);
+        ship.worldToShip(local);
+        return isSupportedByCarriage(sableShip.subLevel().getPlot(), BlockPos.containing(local.x, local.y, local.z));
     }
 
     /**

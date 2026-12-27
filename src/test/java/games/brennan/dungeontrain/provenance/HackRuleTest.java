@@ -94,4 +94,49 @@ final class HackRuleTest {
     void unknownModdedClean() {
         assertTrue(verdict(Map.of("somemod:unknown", 19), false, Map.of()).isEmpty());
     }
+
+    private static Optional<HackRule.Verdict> disabled(Map<String, Integer> levels, boolean unbreakable) {
+        return HackRule.verdict(levels, unbreakable, true, Map.of(), MAX_OF);
+    }
+
+    @Test
+    @DisplayName("an item taken out of the game (a Buckler) is hacked, not absurd")
+    void disabledAlone() {
+        HackRule.Verdict v = disabled(Map.of(), false).orElseThrow();
+        assertEquals(HackRule.Reason.DISABLED_ITEM, v.reason());
+        assertEquals("not_in_game", v.reason().code());
+        assertFalse(v.absurd());
+        assertEquals("not in game", v.detail());
+    }
+
+    @Test
+    @DisplayName("a disabled item with clean enchants is still hacked")
+    void disabledWithCleanEnchants() {
+        HackRule.Verdict v = disabled(Map.of("minecraft:sharpness", 5), false).orElseThrow();
+        assertEquals(HackRule.Reason.DISABLED_ITEM, v.reason());
+        assertEquals("not in game", v.detail());
+    }
+
+    @Test
+    @DisplayName("an over-max enchant outranks disabled as the reason; both are in the detail")
+    void disabledOverMax() {
+        HackRule.Verdict v = disabled(Map.of("minecraft:sharpness", 9), false).orElseThrow();
+        assertEquals(HackRule.Reason.ENCHANT_OVER_MAX, v.reason());
+        assertEquals("minecraft:sharpness 9; not in game", v.detail());
+    }
+
+    @Test
+    @DisplayName("unbreakable outranks disabled and stays absurd")
+    void disabledUnbreakable() {
+        HackRule.Verdict v = disabled(Map.of(), true).orElseThrow();
+        assertEquals(HackRule.Reason.UNBREAKABLE, v.reason());
+        assertTrue(v.absurd());
+        assertEquals("unbreakable; not in game", v.detail());
+    }
+
+    @Test
+    @DisplayName("the old four-argument rule treats the item as not disabled")
+    void defaultNotDisabled() {
+        assertTrue(HackRule.verdict(Map.of(), false, Map.of(), MAX_OF).isEmpty());
+    }
 }

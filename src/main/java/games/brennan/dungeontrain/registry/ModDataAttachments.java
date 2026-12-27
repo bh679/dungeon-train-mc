@@ -59,6 +59,19 @@ public final class ModDataAttachments {
         );
 
     /**
+     * Was any of this life shared: lived on a dedicated server, or with another player on the world at
+     * some point ({@code event/SharedLifeEvents})? Sent with the run summary so the relay can tell a
+     * multiplayer life from a solo one. Latched: a guest leaving does not make the life solo again.
+     * Saved so a quit keeps it; not {@code copyOnDeath}, and cleared with the other per-life data.
+     */
+    public static final Supplier<AttachmentType<Boolean>> SHARED_LIFE =
+        TYPES.register("shared_life",
+            () -> AttachmentType.builder(() -> Boolean.FALSE)
+                .serialize(Codec.BOOL, shared -> shared)
+                .build()
+        );
+
+    /**
      * Per-life record of how the AFK rules treated the player (clock stops by reason, auto-pauses,
      * refused advancements), sent with the run summary at death. Persisted so a life spanning a quit
      * keeps its counts; not {@code copyOnDeath}, and cleared on respawn by {@code AchievementEvents}.
@@ -145,17 +158,6 @@ public final class ModDataAttachments {
         );
 
     /**
-     * Overworld game time at which the player last saw a Live Eye in a container (0 = never). Starts the
-     * 15-minute window in which loot Live Eyes become TVs for them ({@code event/LiveEyeLootResolver}).
-     * {@code copyOnDeath} so dying doesn't reset it.
-     */
-    /** Perk unlock points earned from advancements (derived and cached; {@code perks/PerkPointEvents}). */
-    public static final Supplier<AttachmentType<Integer>> PERK_UNLOCK_EARNED =
-        TYPES.register("perk_unlock_earned",
-            () -> AttachmentType.<Integer>builder(() -> 0).build()
-        );
-
-    /**
      * Drift Gift Repaid: sixteenths paid out this life, net of charge-backs, held against the per-life
      * cap ({@code perks/effects/builder/DriftGiftPayout#LIFE_CAP_SIXTEENTHS}). Saved so a relog does not
      * reset it; not {@code copyOnDeath}, so a new life starts at zero.
@@ -167,35 +169,16 @@ public final class ModDataAttachments {
                 .build()
         );
 
-    /** Active perk points from cosmic apples. Per life: not {@code copyOnDeath}, cleared on respawn. */
-    public static final Supplier<AttachmentType<Integer>> PERK_ACTIVE_POINTS =
-        TYPES.register("perk_active_points",
-            () -> AttachmentType.<Integer>builder(() -> 0)
-                .serialize(Codec.INT)
-                .build()
-        );
-
     /**
-     * The constellation window a cosmic apple put at this player's feet, until it is removed
-     * ({@code perks/ConstellationWindowPlacement}). Saved so a restart can still clear it; not
-     * {@code copyOnDeath}: death removes the window.
+     * Per-life list of the drifting carriages (name ids; relay ids in older saves) that owe this player
+     * no Bonus Blocks share: they gave one already, or the player made them this life by setting an
+     * engine down ({@code trainperks/builder/BonusBlocksEvents}). Saved so a relog does not
+     * hand them out again; not {@code copyOnDeath}, so a new life starts empty.
      */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.ConstellationWindowSpot>> CONSTELLATION_WINDOW =
-        TYPES.register("constellation_window",
-            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.perks.ConstellationWindowSpot.NONE)
-                .serialize(games.brennan.dungeontrain.perks.ConstellationWindowSpot.CODEC)
-                .build()
-        );
-
-    /**
-     * The Engine Star a cosmic apple put at this player's feet, until it is removed
-     * ({@code perks/EngineStarPlacement}). Saved so a restart can still clear it; not {@code copyOnDeath}:
-     * death removes the star.
-     */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.EngineStarSpot>> ENGINE_STAR =
-        TYPES.register("engine_star",
-            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.perks.EngineStarSpot.NONE)
-                .serialize(games.brennan.dungeontrain.perks.EngineStarSpot.CODEC)
+    public static final Supplier<AttachmentType<List<String>>> BONUS_BLOCKS_LIFE =
+        TYPES.register("bonus_blocks_life",
+            () -> AttachmentType.<List<String>>builder(() -> List.of())
+                .serialize(Codec.STRING.listOf(), list -> !list.isEmpty())
                 .build()
         );
 
@@ -211,28 +194,10 @@ public final class ModDataAttachments {
         );
 
     /**
-     * Unlimited active perk points ({@code /dungeontrain perks points <targets> unlimited}, Free Play only):
-     * spending never lowers the balance and respawn refills it. {@code copyOnDeath} so it lasts past death.
+     * Overworld game time at which the player last saw a Live Eye in a container (0 = never). Starts the
+     * 15-minute window in which loot Live Eyes become TVs for them ({@code event/LiveEyeLootResolver}).
+     * {@code copyOnDeath} so dying doesn't reset it.
      */
-    public static final Supplier<AttachmentType<Boolean>> PERK_UNLIMITED_POINTS =
-        TYPES.register("perk_unlimited_points",
-            () -> AttachmentType.<Boolean>builder(() -> Boolean.FALSE)
-                .serialize(Codec.BOOL)
-                .copyOnDeath()
-                .build()
-        );
-
-    /**
-     * Disposable cameras this player has shot with this life, for Extra Cam-Shots' "every second camera"
-     * ({@code perks/effects/archivist/ArchivistCamera}). Per life: not {@code copyOnDeath}.
-     */
-    public static final Supplier<AttachmentType<Integer>> PERK_CAMERAS_USED =
-        TYPES.register("perk_cameras_used",
-            () -> AttachmentType.<Integer>builder(() -> 0)
-                .serialize(Codec.INT)
-                .build()
-        );
-
     public static final Supplier<AttachmentType<Long>> LIVE_EYE_SEEN_AT =
         TYPES.register("live_eye_seen_at",
             () -> AttachmentType.<Long>builder(() -> 0L)
@@ -254,65 +219,20 @@ public final class ModDataAttachments {
                 .build()
         );
 
-    /**
-     * Perks: the unlocked set (bought with unlock points) and this life's active points per perk.
-     * {@code copyOnDeath} keeps the unlocked set through the respawn clone; the active points are
-     * cleared explicitly by {@code perks/PerkLifecycle} on a death respawn. Immutable value, so
-     * every change is a {@code setData}. Read through {@code perks/Perks}, never directly.
-     */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.PerkState>> PERK_STATE =
-        TYPES.register("perk_state",
-            () -> AttachmentType.<games.brennan.dungeontrain.perks.PerkState>builder(games.brennan.dungeontrain.perks.PerkState::empty)
-                .serialize(games.brennan.dungeontrain.perks.PerkState.CODEC, st -> !st.isEmpty())
-                .copyOnDeath()
-                .build()
-        );
-
-    /**
-     * Standless Brewing's pocket brewing stand: its slots, fuel, brew progress and refuel timer, saved
-     * with the player. Not {@code copyOnDeath}: a death drops its contents with the player's other items
-     * ({@code perks/effects/alchemist/PocketBrewing}), which also copies it on a keepInventory respawn.
-     * A mutable container, as a placed stand's block entity is; empty stands are not saved.
-     */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewStand>> POCKET_BREWING =
-        TYPES.register("pocket_brewing",
-            () -> AttachmentType.<games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewStand>builder(games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewStand::new)
-                .serialize(games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewStand.CODEC,
-                    stand -> !stand.isEmpty() || stand.fuel() > 0 || stand.refuelTicks() > 0)
-                .build()
-        );
-
-    /** Aura perks' draws this life (perks/aura). Per life: not {@code copyOnDeath}, so a new life rolls again. */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.aura.AuraState.Draws>> PERK_AURA_DRAWS =
-        TYPES.register("perk_aura_draws",
-            () -> AttachmentType.<games.brennan.dungeontrain.perks.aura.AuraState.Draws>builder(games.brennan.dungeontrain.perks.aura.AuraState.Draws::empty)
-                .serialize(games.brennan.dungeontrain.perks.aura.AuraState.Draws.CODEC, d -> !d.isEmpty())
-                .build()
-        );
-
-    /** Aura effects the player switched off; {@code copyOnDeath}, so the choice outlives the life. */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.aura.AuraState.Toggles>> PERK_AURA_TOGGLES =
-        TYPES.register("perk_aura_toggles",
-            () -> AttachmentType.<games.brennan.dungeontrain.perks.aura.AuraState.Toggles>builder(games.brennan.dungeontrain.perks.aura.AuraState.Toggles::empty)
-                .serialize(games.brennan.dungeontrain.perks.aura.AuraState.Toggles.CODEC, t -> !t.isEmpty())
-                .copyOnDeath()
-                .build()
-        );
-
     /** Favourite Author: the relay's list of followed authors, mirrored; {@code copyOnDeath}, it outlives lives. */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.effects.archivist.follow.AuthorFollows>> PERK_FOLLOWS =
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.trainperks.follow.AuthorFollows>> PERK_FOLLOWS =
         TYPES.register("perk_follows",
-            () -> AttachmentType.<games.brennan.dungeontrain.perks.effects.archivist.follow.AuthorFollows>builder(games.brennan.dungeontrain.perks.effects.archivist.follow.AuthorFollows::empty)
-                .serialize(games.brennan.dungeontrain.perks.effects.archivist.follow.AuthorFollows.CODEC, f -> !f.isEmpty())
+            () -> AttachmentType.<games.brennan.dungeontrain.trainperks.follow.AuthorFollows>builder(games.brennan.dungeontrain.trainperks.follow.AuthorFollows::empty)
+                .serialize(games.brennan.dungeontrain.trainperks.follow.AuthorFollows.CODEC, f -> !f.isEmpty())
                 .copyOnDeath()
                 .build()
         );
 
     /** Favourite Author: books and photos found this life per author (per life, not copied). */
-    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.effects.archivist.follow.FollowFinds>> PERK_FOLLOW_FINDS =
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.trainperks.follow.FollowFinds>> PERK_FOLLOW_FINDS =
         TYPES.register("perk_follow_finds",
-            () -> AttachmentType.<games.brennan.dungeontrain.perks.effects.archivist.follow.FollowFinds>builder(games.brennan.dungeontrain.perks.effects.archivist.follow.FollowFinds::empty)
-                .serialize(games.brennan.dungeontrain.perks.effects.archivist.follow.FollowFinds.CODEC, f -> !f.isEmpty())
+            () -> AttachmentType.<games.brennan.dungeontrain.trainperks.follow.FollowFinds>builder(games.brennan.dungeontrain.trainperks.follow.FollowFinds::empty)
+                .serialize(games.brennan.dungeontrain.trainperks.follow.FollowFinds.CODEC, f -> !f.isEmpty())
                 .build()
         );
 
@@ -350,6 +270,21 @@ public final class ModDataAttachments {
             () -> AttachmentType.<Boolean>builder(() -> Boolean.FALSE)
                 .serialize(Codec.BOOL)
                 .copyOnDeath()
+                .build()
+        );
+
+    /**
+     * Dedicated servers only: the world's fair-play event count
+     * ({@code DungeonTrainWorldData#fairPlayEvents}) as of the start of this player's current run,
+     * or the last time they were brought up to date. Lower than the world's means a cheat command
+     * ran while this run was alive and the player was offline. <b>Presence matters</b>: a player
+     * with none is new to the world (or older than this) and starts level. Not {@code copyOnDeath};
+     * {@code SharedWorldFairPlay} sets it for each new run.
+     */
+    public static final Supplier<AttachmentType<Integer>> FAIR_PLAY_SEEN =
+        TYPES.register("fair_play_seen",
+            () -> AttachmentType.<Integer>builder(() -> 0)
+                .serialize(Codec.INT)
                 .build()
         );
 
@@ -644,6 +579,20 @@ public final class ModDataAttachments {
         );
 
     /**
+     * What this player has put in their Tribute Chest this run and may still take back
+     * ({@link games.brennan.dungeontrain.tribute.TributeRunDeposits}).
+     *
+     * <p>Serialized so it is saved and rolled back together with the inventory, and <b>no</b>
+     * {@code copyOnDeath}: what a past life left in the chest stays there.</p>
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.tribute.TributeRunDeposits>> TRIBUTE_RUN_DEPOSITS =
+        TYPES.register("tribute_run_deposits",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.tribute.TributeRunDeposits.NONE)
+                .serialize(games.brennan.dungeontrain.tribute.TributeRunDeposits.CODEC)
+                .build()
+        );
+
+    /**
      * Which advancement profile ({@link games.brennan.dungeontrain.player.DifficultyPartition} key) this
      * world's live advancement tree currently mirrors — see
      * {@link games.brennan.dungeontrain.advancement.AdvancementProfiles}. Blank means the legacy (Normal)
@@ -653,6 +602,33 @@ public final class ModDataAttachments {
      * <p>{@code copyOnDeath}: the advancement tree belongs to the player, not the body, so it survives a
      * respawn and so must the note of whose tree it is.</p>
      */
+    /**
+     * Advancements this player earned, or gained a criterion of, on this world's tree during Free Play.
+     * Free Play never banks them, but the tree keeps them, so a later clean session's login absorb
+     * ({@code AdvancementProfiles#absorb}) would bank them on trust; it skips these instead. Written
+     * by {@code AdvancementProfiles#noteFreePlay}; never cleared, since the tree never forgets them.
+     */
+    public static final Supplier<AttachmentType<java.util.List<net.minecraft.resources.ResourceLocation>>> FREE_PLAY_ADVANCEMENTS =
+        TYPES.register("free_play_advancements",
+            () -> AttachmentType.<java.util.List<net.minecraft.resources.ResourceLocation>>builder(() -> java.util.List.of())
+                .serialize(net.minecraft.resources.ResourceLocation.CODEC.listOf())
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
+     * Which attempt of its profile this world's advancement tree belongs to ({@code BurritoClock#attempt}).
+     * Lower than the profile's means the profile was reset since, here or in another world. 1 when absent:
+     * a world from before resets were tracked holds first-attempt progress.
+     */
+    public static final Supplier<AttachmentType<Integer>> ADVANCEMENT_ATTEMPT =
+        TYPES.register("advancement_attempt",
+            () -> AttachmentType.<Integer>builder(() -> 1)
+                .serialize(Codec.INT)
+                .copyOnDeath()
+                .build()
+        );
+
     public static final Supplier<AttachmentType<String>> ADVANCEMENT_PARTITION =
         TYPES.register("advancement_partition",
             () -> AttachmentType.<String>builder(() -> "")

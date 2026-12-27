@@ -291,4 +291,37 @@ final class PortalSealPlaneTest {
         assertNull(PortalSealPlane.cutForTwin(60, 90, BEDROCK_Y, NO_LID, NO_LID));
         assertNull(PortalSealPlane.cutForTwin(60, 90, BEDROCK_Y, ROOF_Y, AMP_LID_Y));
     }
+
+    @Test
+    @DisplayName("only a camera under the bedrock has the whole world hidden above it")
+    void onlyTheBasementHidesTheWorldAbove() {
+        // In the open basement, over a room's roof, where no structure box answers.
+        assertTrue(PortalSealPlane.cutFor(BEDROCK_Y, ROOF_Y, false, IN_BASEMENT).hidesWorldAbove());
+        assertTrue(PortalSealPlane.cutFor(BEDROCK_Y, ROOF_Y, true, IN_BASEMENT).hidesWorldAbove());
+        assertTrue(PortalSealPlane.cutFor(BEDROCK_Y, ROOF_Y, false, BEDROCK_Y - 0.1).hidesWorldAbove());
+        assertTrue(PortalSealPlane.cutForTwin(-46, -38, BEDROCK_Y, ROOF_Y, AMP_LID_Y).hidesWorldAbove());
+
+        // On the train the cut is in force too, but the world is what the player is looking at.
+        assertFalse(PortalSealPlane.cutFor(BEDROCK_Y, ROOF_Y, false, ON_THE_TRAIN).hidesWorldAbove());
+        assertFalse(PortalSealPlane.cutFor(BEDROCK_Y, ROOF_Y, true, ON_THE_TRAIN).hidesWorldAbove());
+        assertFalse(PortalSealPlane.cutFor(BEDROCK_Y, ROOF_Y, false, BEDROCK_Y).hidesWorldAbove());
+        assertFalse(PortalSealPlane.cutFor(BEDROCK_Y, ROOF_Y, true, IN_THE_ATTIC).hidesWorldAbove());
+    }
+
+    @Test
+    @DisplayName("a sunk valley under the stock bedrock row is still the world, not the basement")
+    void sunkValleysKeepTheirWorld() {
+        int sunkFloor = BEDROCK_Y - 80;
+        double inAValley = BEDROCK_Y - 20;
+        assertFalse(PortalSealPlane.cutForAmplified(sunkFloor, AMP_LID_Y, true, inAValley).hidesWorldAbove());
+        assertFalse(PortalSealPlane.cutForAmplified(sunkFloor, AMP_LID_Y, true, AMP_LID_Y + 5).hidesWorldAbove());
+        assertTrue(PortalSealPlane.cutForAmplified(sunkFloor, AMP_LID_Y, true, sunkFloor - 2).hidesWorldAbove());
+    }
+
+    @Test
+    @DisplayName("before the world's floor is synced, nothing counts as hidden above")
+    void unsyncedHidesNothingAbove() {
+        assertFalse(PortalSealPlane.Cut.NONE.hidesWorldAbove());
+        assertFalse(PortalSealPlane.cutFor(Integer.MIN_VALUE, Integer.MAX_VALUE, false, IN_BASEMENT).hidesWorldAbove());
+    }
 }

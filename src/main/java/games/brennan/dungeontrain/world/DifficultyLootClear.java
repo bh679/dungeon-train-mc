@@ -254,6 +254,7 @@ public final class DifficultyLootClear {
         if (RolledItemsFingerprint.isPristine(be, registries)) return;
         be.remove("Items");
         be.remove("item");
+        be.remove(games.brennan.dungeontrain.editor.ContainerContentsRoller.NBT_PEDESTAL_ITEM);
     }
 
     private static boolean isItemEntityTag(CompoundTag ent) {

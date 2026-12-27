@@ -109,6 +109,7 @@ public final class SharedCarriageRegistry {
          * the flusher can send only the changed cells as a delta.
          */
         private final Set<BlockPos> outbox = ConcurrentHashMap.newKeySet();
+        private final UploadTiming timing = new UploadTiming();
         /**
          * Monotonic per-carriage delta sequence, tied to the RELAY carriage identity — seeded from
          * {@code max(baseSeq, maxDeltaSeq)} on a pooled lease and NEVER reset to 0 across the cull→
@@ -123,6 +124,8 @@ public final class SharedCarriageRegistry {
         private volatile String nameId = "";
         /** Set when the relay asked for a re-baseline (delta log near/at full) — flusher does a full save. */
         private volatile boolean rebaseline;
+        /** Set once a held lease is gone; see {@link SharedBuild#isDetached}. */
+        private volatile boolean detached;
         /** Guards against overlapping submit/save/delta calls for this carriage. */
         private volatile boolean callInFlight;
         /** Last successful save/heartbeat/delta wall-clock ms (for throttling). */
@@ -206,7 +209,13 @@ public final class SharedCarriageRegistry {
         public boolean hasPending() { return !outbox.isEmpty(); }
 
         /** Record a changed shipyard-space position for the next delta flush (no-op once culled). */
-        public void enqueue(BlockPos pos) { if (!culled) outbox.add(pos.immutable()); }
+        public void enqueue(BlockPos pos) {
+            if (culled) return;
+            outbox.add(pos.immutable());
+            timing.changed(System.currentTimeMillis());
+        }
+
+        @Override public UploadTiming timing() { return timing; }
 
         /**
          * Snapshot the pending positions and remove exactly those (positions enqueued concurrently
@@ -216,11 +225,15 @@ public final class SharedCarriageRegistry {
         public Set<BlockPos> drainPending() {
             Set<BlockPos> snap = new HashSet<>(outbox);
             outbox.removeAll(snap);
+            timing.sent();
             return snap;
         }
 
         /** Re-queue positions whose upload failed so the next flush re-captures them. */
-        public void reenqueue(Collection<BlockPos> positions) { outbox.addAll(positions); }
+        public void reenqueue(Collection<BlockPos> positions) {
+            outbox.addAll(positions);
+            timing.retryLater(System.currentTimeMillis());
+        }
 
         /** Allocate the next strictly-increasing delta sequence (tied to the relay carriage). */
         public int nextSeq() { return seq.incrementAndGet(); }
@@ -239,10 +252,10 @@ public final class SharedCarriageRegistry {
          * Storage blocks whose contents a player changed without it being a gift (taking, swapping,
          * rearranging), mapped to the contents signature from BEFORE the first such change. Flagged
          * locally only — nothing is sent until {@link #releaseParked} runs, which happens when the player
-         * leaves the carriage or a block edit (or a gift) is flushed — so a visit costs at most one relay
-         * delta however many containers were looted.
+         * leaves the carriage, a player is saved, or a block edit (or a gift) is flushed — so a visit costs
+         * few relay deltas however many containers were looted.
          */
-        private final Map<BlockPos, Long> parkedContainers = new ConcurrentHashMap<>();
+        private final ParkedContainers parkedContainers = new ParkedContainers();
         /**
          * Set once a real block edit lands on this carriage in this session (see
          * {@code SableBlockChangeGuardMixin}). Only matters for a fresh carriage: it is what lets parked
@@ -256,6 +269,11 @@ public final class SharedCarriageRegistry {
          * into the outbox, so the delta it sends carries the mob's holes with it.
          */
         private final Set<BlockPos> heldMobBreaks = ConcurrentHashMap.newKeySet();
+
+        /** Cells a mob built in, in shipyard space; left out of every upload. */
+        private final MobPlacedCells mobPlaced = new MobPlacedCells();
+
+        public MobPlacedCells mobPlaced() { return mobPlaced; }
 
         /** Hold a mob-broken cell back from upload until a real edit lands (no-op once culled). */
         public void holdMobBreak(BlockPos pos) { if (!culled) heldMobBreaks.add(pos.immutable()); }
@@ -275,7 +293,7 @@ public final class SharedCarriageRegistry {
          * contents before this carriage's edits however many times the container is reopened.
          */
         public void parkContainer(BlockPos pos, long sigBefore) {
-            if (!culled) parkedContainers.putIfAbsent(pos.immutable(), sigBefore);
+            if (!culled) parkedContainers.park(pos, sigBefore);
         }
 
         /**
@@ -283,7 +301,7 @@ public final class SharedCarriageRegistry {
          * a later withdrawal must be measured from what was just sent, not from before it.
          */
         public void unparkContainer(BlockPos pos) {
-            parkedContainers.remove(pos);
+            parkedContainers.unpark(pos);
         }
 
         /**
@@ -302,17 +320,7 @@ public final class SharedCarriageRegistry {
          * @return how many cells were queued
          */
         public int releaseParked(Function<BlockPos, StorageContents.Snapshot> live) {
-            if (parkedContainers.isEmpty()) return 0;
-            if (!isOnRelay() && !blockEditedThisSession) return 0;
-            int queued = 0;
-            for (Map.Entry<BlockPos, Long> e : Map.copyOf(parkedContainers).entrySet()) {
-                parkedContainers.remove(e.getKey());
-                StorageContents.Snapshot snap = live.apply(e.getKey());
-                if (snap == null || snap.sig() == e.getValue()) continue;
-                enqueue(e.getKey());
-                queued++;
-            }
-            return queued;
+            return parkedContainers.release(isOnRelay(), blockEditedThisSession, live, this::enqueue);
         }
 
         /**
@@ -401,6 +409,60 @@ public final class SharedCarriageRegistry {
             return held != null ? held.copy() : live;
         }
 
+        /**
+         * The mobs an unload has taken out of the level (see {@link ContentsEntitySnapshot}), null while
+         * none are stored. They are still part of the build, but a live read no longer sees them, so
+         * without this an upload told the relay they were gone. A slot of its own beside
+         * {@link #heldRelayEnts}: a lease can be unloaded before its own mobs have spawned.
+         */
+        private volatile CarriageEntitySnapshot.Captured sweptEnts;
+
+        public void holdSwept(CarriageEntitySnapshot.Captured swept) {
+            this.sweptEnts = swept == null || swept.ents().isEmpty() ? null : swept;
+        }
+
+        /** The stored mobs are standing in the world again. */
+        public void releaseSwept() { this.sweptEnts = null; }
+
+        public boolean isHoldingSwept() { return sweptEnts != null; }
+
+        /**
+         * The entity list one upload carries: the held lease list while there is one, else what stands
+         * live plus the mobs an unload has stored.
+         *
+         * @param live        the entities just read from the level
+         * @param maxEntities the cap on one build's entities
+         */
+        public UploadEnts mergeForUpload(CarriageEntitySnapshot.Captured live, int maxEntities) {
+            if (heldRelayEnts != null) return new UploadEnts(entsForUpload(live.ents()), "", null);
+            PetRoster livePets = PetRoster.of(live.pets(), Integer.MAX_VALUE);
+            CarriageEntitySnapshot.Captured swept = sweptEnts;
+            if (swept == null) return new UploadEnts(live.ents(), "", livePets);
+            ListTag all = live.ents().copy();
+            int room = Math.max(0, Math.min(swept.ents().size(), maxEntities - all.size()));
+            for (int i = 0; i < room; i++) all.add(swept.ents().getCompound(i).copy());
+            return new UploadEnts(all, swept.text(), livePets.plus(PetRoster.of(swept.pets(), room)));
+        }
+
+        /** The pets in the relay's copy, as of the last upload that landed. */
+        private volatile PetRoster uploadedPets = PetRoster.EMPTY;
+
+        /** Null says nothing about pets and changes nothing. */
+        @Override public void petsUploaded(PetRoster pets) {
+            if (pets != null) this.uploadedPets = pets;
+        }
+
+        private volatile boolean relayFailing;
+
+        @Override public boolean isRelayFailing() { return relayFailing; }
+        @Override public void setRelayFailing(boolean failing) { this.relayFailing = failing; }
+
+        /** Ids of the pets known to have travelled with this build: only these may be removed here. */
+        public Set<UUID> uploadedPetIds() { return uploadedPets.ids(); }
+
+        /** Whether {@code now} differs from the pets the relay's copy has. */
+        public boolean petsDiffer(PetRoster now) { return now.signature() != uploadedPets.signature(); }
+
         public boolean needsRebaseline() { return rebaseline; }
         /** Ask the flusher to re-baseline (full save) — the relay's delta log is near/at full. */
         public void markRebaseline() { this.rebaseline = true; }
@@ -414,10 +476,22 @@ public final class SharedCarriageRegistry {
 
         /** Clear relay/lease state (e.g. after a return). */
         public void clearRelayLease() {
+            this.detached = true; // first, so the flusher never sees "not on the relay" without it
             this.relayId = null;
             this.leaseToken = null;
+            this.uploadedPets = PetRoster.EMPTY;
         }
+
+        @Override public boolean isDetached() { return detached; }
     }
+
+    /**
+     * What one upload says about a carriage's entities.
+     *
+     * @param heldText moderation text of stored mobs, which the live read could not scrape
+     * @param pets     the pets in {@code ents}, or null when that is not known
+     */
+    public record UploadEnts(ListTag ents, String heldText, PetRoster pets) {}
 
     /**
      * Register a freshly-placed shared carriage. {@code seqSeed} is the delta-sequence floor tied to the

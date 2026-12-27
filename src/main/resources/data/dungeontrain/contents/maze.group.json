@@ -127,6 +127,10 @@
     {
       "id": "maze11",
       "weight": 1
+    },
+    {
+      "id": "maze12wall",
+      "weight": 1
     }
   ]
 }

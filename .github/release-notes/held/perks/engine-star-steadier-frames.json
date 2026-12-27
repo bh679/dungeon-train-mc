@@ -1,0 +1,16 @@
+{
+  "id": "engine-star-steadier-frames",
+  "version": "0.2310.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Engine Star no longer stutters on a slow drive",
+  "summary": "The Engine Star used to check which classes you have hidden by reading your saved choice from disk every couple of seconds while you stood near it, which could hitch a frame on a slow drive. It now remembers your choice, so it stays smooth and still matches the Perks menu the moment you change it.",
+  "highlights": [],
+  "pr": 3213,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

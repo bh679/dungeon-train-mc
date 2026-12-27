@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeonperks.perks.PerksGate;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -26,11 +27,13 @@ import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -128,11 +131,19 @@ public final class GlobalAchievementStore {
 
         Profile withGranted(Set<ResourceLocation> ids) { return new Profile(ids, absorbed, tainted); }
         Profile withAbsorbed(Set<ResourceLocation> ids) { return new Profile(granted, ids, tainted); }
+        /** The same ids, none of them vouched for. */
+        Profile onTrust() { return new Profile(Set.of(), all(), false); }
         Profile asTainted() { return new Profile(granted, absorbed, true); }
     }
 
     /** Each loaded partition's own file contents. */
     private static final Map<Key, Profile> CACHE = new ConcurrentHashMap<>();
+    /**
+     * Partitions whose file is there but would not read (I/O error or malformed), so the cached empty
+     * profile is not the truth. Kept until the player's profiles are forgotten (logout, server stop): a
+     * write after the failed read holds only what was earned since, which is no truer.
+     */
+    private static final java.util.Set<Key> UNREADABLE = ConcurrentHashMap.newKeySet();
     /** The newest snapshot of each partition still waiting to be written. */
     private static final Map<Key, Profile> PENDING = new ConcurrentHashMap<>();
     private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(runnable -> {
@@ -160,13 +171,23 @@ public final class GlobalAchievementStore {
     public static final String SHARED = "shared";
 
     /**
-     * Every partition a player can have a file for — the four difficulties, {@link #SHARED} and the
-     * perks test profile ({@link games.brennan.dungeontrain.perks.PerksGate#TEST_PROFILE}), so a
+     * What the player had earned before each advancement reset, on any difficulty
+     * ({@link KeptAdvancements}). Counted for perk points, never replayed onto the tree.
+     */
+    public static final String KEPT = "kept";
+    /** {@link #KEPT} for perks test worlds, which no real count ever reads. */
+    public static final String TEST_KEPT = PerksGate.TEST_PROFILE + "_kept";
+    /** {@link #KEPT} for Server Test worlds, which no real count ever reads either. */
+    public static final String SERVER_TEST_KEPT = games.brennan.dungeontrain.cheat.ServerTest.PROFILE + "_kept";
+
+    /**
+     * Every partition a player can have a file for — the four difficulties, {@link #SHARED}, the kept
+     * lists ({@link #KEPT}, {@link #TEST_KEPT}) and the perks test profile ({@link games.brennan.dungeonperks.perks.PerksGate#TEST_PROFILE}), so a
      * revocation or a profile reset reaches that one too.
      */
     private static final List<String> ALL_PARTITIONS = Stream.concat(
         Arrays.stream(Difficulty.values()).map(DifficultyPartition::keyFor),
-        Stream.of(SHARED, games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE)).toList();
+        Stream.of(SHARED, KEPT, TEST_KEPT, PerksGate.TEST_PROFILE, SERVER_TEST_KEPT, games.brennan.dungeontrain.cheat.ServerTest.PROFILE)).toList();
 
     private GlobalAchievementStore() {}
 
@@ -233,6 +254,16 @@ public final class GlobalAchievementStore {
         return sharedView(own, cached(new Key(playerUuid, DifficultyPartition.LEGACY_KEY)).all());
     }
 
+    /**
+     * Is {@code partitionKey}'s file there but unreadable, so {@link #read} answered an empty profile
+     * that may not be the truth? Loads the partition if it isn't yet.
+     */
+    public static synchronized boolean isUnreadable(UUID playerUuid, String partitionKey) {
+        Key key = new Key(playerUuid, partitionKey);
+        cached(key);
+        return UNREADABLE.contains(key);
+    }
+
     /** The ids in {@code partitionKey} the store took on trust rather than saw earned. */
     public static synchronized Set<ResourceLocation> unverified(UUID playerUuid, String partitionKey) {
         return cached(new Key(playerUuid, partitionKey)).absorbed();
@@ -267,26 +298,35 @@ public final class GlobalAchievementStore {
     }
 
     static Read readJudged(Path path, UUID uuid, String partition) {
-        if (!Files.isRegularFile(path)) return Read.NONE;
+        Parsed parsed = parse(path, uuid, partition);
+        if (parsed == null) return Read.NONE;
+        Profile profile = judged(parsed.profile(), parsed.verdict(), uuid, path);
+        return new Read(profile, profile.tainted() || (parsed.verdict().verified() && parsed.verdict().unsealed()));
+    }
+
+    /** A file's contents and what its seal says, before anything is done about it. */
+    private record Parsed(Profile profile, SealedJson.Verdict verdict) {}
+
+    /** Read one file; null when it is missing or malformed. Marks and changes nothing. */
+    private static Parsed parse(Path path, UUID uuid, String partition) {
+        if (!Files.isRegularFile(path)) return null;
         JsonElement element;
         try (Reader reader = Files.newBufferedReader(path)) {
             element = JsonParser.parseReader(reader);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] GlobalAchievementStore: I/O error reading {}: {}", path, e.getMessage());
-            return Read.NONE;
+            return null;
         }
         var result = Data.CODEC.parse(JsonOps.INSTANCE, element);
         if (result.error().isPresent() || !element.isJsonObject()) {
             LOGGER.warn("[DungeonTrain] GlobalAchievementStore: failed to parse {}: {}",
                 path, result.error().map(e -> e.message()).orElse("not an object"));
-            return Read.NONE;
+            return null;
         }
         Data data = result.result().orElse(Data.EMPTY);
         SealedJson.Verdict verdict = SealedJson.verify(element.getAsJsonObject(),
             SealedJson.scope(SEAL_STORE, uuid, partition), path);
-        Profile profile = judged(new Profile(new LinkedHashSet<>(data.granted()), new LinkedHashSet<>(data.absorbed()), false),
-            verdict, uuid, path);
-        return new Read(profile, profile.tainted() || (verdict.verified() && verdict.unsealed()));
+        return new Parsed(new Profile(new LinkedHashSet<>(data.granted()), new LinkedHashSet<>(data.absorbed()), false), verdict);
     }
 
     /** Apply a read's verdict to the profile it read. Package-private for tests. */
@@ -303,9 +343,7 @@ public final class GlobalAchievementStore {
                 LOGGER.error("[DungeonTrain] GlobalAchievementStore: {} for {} has no seal and was written after "
                     + "this install began sealing; its {} advancement(s) are kept but not vouched for.",
                     path.getFileName(), uuid, profile.granted().size());
-                Set<ResourceLocation> absorbed = new LinkedHashSet<>(profile.absorbed());
-                absorbed.addAll(profile.granted());
-                return new Profile(Set.of(), absorbed, false);
+                return profile.onTrust();
             }
             default -> {
                 if (verdict.tainted()) {
@@ -437,6 +475,18 @@ public final class GlobalAchievementStore {
     }
 
     /**
+     * Add everything {@code from} holds to {@code to}, earned as earned and on trust as on trust. The
+     * editor tab's ids stay behind: every profile already shares them.
+     *
+     * @return the number of ids {@code to} gained
+     */
+    static synchronized int copyInto(UUID playerUuid, String from, String to) {
+        Profile source = cached(new Key(playerUuid, from));
+        return appendAll(playerUuid, to, source.granted().stream().filter(id -> !isShared(id)).toList())
+            + appendAllAbsorbed(playerUuid, to, source.absorbed().stream().filter(id -> !isShared(id)).toList());
+    }
+
+    /**
      * Delete every sidecar for {@code playerUuid}, in every partition. Unlike {@link #remove}, this
      * drops every grant at once — used by the Video Tools profile reset, where the point is that the
      * login replay in {@code AchievementEvents} has nothing left to replay.
@@ -461,6 +511,51 @@ public final class GlobalAchievementStore {
         return removed;
     }
 
+    // ---------------- Backup ----------------
+
+    /** Is {@code key} a partition a player can have a file for? */
+    static boolean isPartition(String key) {
+        return ALL_PARTITIONS.contains(key);
+    }
+
+    /**
+     * Every non-empty partition {@code playerUuid} has, for a backup. Runs on the writer thread, behind
+     * every write queued so far, so it can't collide with one. Judges a file's seal as a normal read does
+     * but marks, caches and writes nothing: it also runs after logout has dropped the player.
+     */
+    static CompletableFuture<Map<String, Profile>> snapshot(UUID playerUuid) {
+        return CompletableFuture.supplyAsync(() -> {
+            Map<String, Profile> out = new LinkedHashMap<>();
+            for (String partition : ALL_PARTITIONS) {
+                Profile profile = peek(new Key(playerUuid, partition));
+                if (!profile.all().isEmpty()) out.put(partition, profile);
+            }
+            return out;
+        }, WRITER);
+    }
+
+    /** Is any of {@code playerUuid}'s files there but unreadable? Read on the writer thread; marks and changes nothing. */
+    static CompletableFuture<Boolean> anyUnreadable(UUID playerUuid) {
+        return CompletableFuture.supplyAsync(() -> ALL_PARTITIONS.stream().map(partition -> new Key(playerUuid, partition))
+            .anyMatch(key -> {
+                if (PENDING.containsKey(key)) return false;
+                Path path = resolver.apply(key.uuid(), key.partition());
+                return Files.isRegularFile(path) && parse(path, key.uuid(), key.partition()) == null;
+            }), WRITER);
+    }
+
+    private static Profile peek(Key key) {
+        Profile pending = PENDING.get(key);
+        if (pending != null) return pending;
+        Parsed parsed = parse(resolver.apply(key.uuid(), key.partition()), key.uuid(), key.partition());
+        if (parsed == null) return Profile.EMPTY;
+        return switch (parsed.verdict().provenance()) {
+            case TAMPERED -> parsed.profile().asTainted();
+            case UNVERIFIED -> parsed.profile().onTrust();
+            default -> parsed.verdict().tainted() ? parsed.profile().asTainted() : parsed.profile();
+        };
+    }
+
     // ---------------- Cache + background writer ----------------
 
     /** The partition's own file contents, loaded from disk on first use and cached after that. */
@@ -468,7 +563,9 @@ public final class GlobalAchievementStore {
         return CACHE.computeIfAbsent(key, k -> {
             Profile pending = PENDING.get(k);
             if (pending != null) return pending;
-            Read read = readJudged(resolver.apply(k.uuid(), k.partition()), k.uuid(), k.partition());
+            Path path = resolver.apply(k.uuid(), k.partition());
+            Read read = readJudged(path, k.uuid(), k.partition());
+            if (read == Read.NONE && Files.isRegularFile(path)) UNREADABLE.add(k); else UNREADABLE.remove(k);
             Profile loaded = read.profile();
             // A freshly caught edit is written straight back with the taint under the seal, so the
             // mark survives even if nothing else is ever earned on this profile; an unsealed file
@@ -522,6 +619,7 @@ public final class GlobalAchievementStore {
      */
     public static void evict(UUID playerUuid) {
         CACHE.keySet().removeIf(key -> key.uuid().equals(playerUuid));
+        UNREADABLE.removeIf(key -> key.uuid().equals(playerUuid));
     }
 
     /**
@@ -532,6 +630,7 @@ public final class GlobalAchievementStore {
     public static void flushAndClearAll() {
         flush();
         CACHE.clear();
+        UNREADABLE.clear();
     }
 
     /** Tests only: read and write profiles under {@code dir} instead of the game directory. */

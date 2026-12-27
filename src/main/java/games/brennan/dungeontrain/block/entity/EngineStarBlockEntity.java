@@ -1,7 +1,8 @@
 package games.brennan.dungeontrain.block.entity;
 
-import games.brennan.dungeontrain.client.enginestar.EngineStarIndex;
-import games.brennan.dungeontrain.perks.EngineStarPlacement;
+import games.brennan.dungeonperks.perks.block.OwnedStar;
+import games.brennan.dungeonperks.client.enginestar.EngineStarIndex;
+import games.brennan.dungeonperks.perks.EngineStarPlacement;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -21,7 +22,7 @@ import java.util.UUID;
  * {@link #CHECK_TICKS}, clears itself once no online player's spot points at it, so a star whose owner
  * left, crashed or wandered off while it was unloaded never stays behind unbreakable.
  */
-public class EngineStarBlockEntity extends BlockEntity {
+public class EngineStarBlockEntity extends BlockEntity implements OwnedStar {
 
     static final int CHECK_TICKS = 40;
     private static final String OWNER = "owner";
@@ -32,6 +33,7 @@ public class EngineStarBlockEntity extends BlockEntity {
         super(ModBlockEntities.ENGINE_STAR.get(), pos, state);
     }
 
+    @Override
     public void setOwner(UUID owner) {
         this.owner = owner;
         setChanged();

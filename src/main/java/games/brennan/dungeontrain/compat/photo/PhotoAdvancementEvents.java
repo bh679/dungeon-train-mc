@@ -41,6 +41,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.PhotoBiomesPacket;
+import games.brennan.dungeontrain.net.PhotoSetResetPacket;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 import org.slf4j.Logger;
@@ -67,6 +68,9 @@ public final class PhotoAdvancementEvents {
 
     /** Player persistent-data key: the distinct biome ids this player has photographed. */
     static final String PHOTO_BIOMES_KEY = "dungeontrain_photo_biomes";
+
+    /** Player persistent-data key: which photo set ({@link GlobalPhotoProgress.Tally#set}) this world's tallies belong to. */
+    static final String PHOTO_SET_KEY = "dungeontrain_photo_set";
 
     /** {@code gameplay_action} fired once every biome has been photographed. */
     static final String PHOTOGRAPHED_EVERY_BIOME = "photographed_every_biome";
@@ -149,10 +153,32 @@ public final class PhotoAdvancementEvents {
         GlobalPhotoProgress.flushAndClearAll();
     }
 
-    /** Push this world's tallies to the cross-world copy. A Free Play run keeps its own. */
+    /**
+     * Push this world's tallies to the cross-world copy. A Free Play run keeps its own. Login has already
+     * brought this world up to the current photo set, so a lower number here is only the tag lost with the
+     * rest of the persistent data at a respawn.
+     */
     static void mirrorTally(ServerPlayer player) {
         if (RunIntegrity.isOffRecord(player)) return;
-        GlobalPhotoProgress.merge(player.getUUID(), worldTally(player));
+        GlobalPhotoProgress.Tally world = worldTally(player);
+        int current = GlobalPhotoProgress.read(player.getUUID()).set();
+        GlobalPhotoProgress.merge(player.getUUID(), world.set() < current ? world.inSet(current) : world);
+    }
+
+    /**
+     * An advancement reset: the photo counts and photographed biomes start again at zero, here and in every
+     * other world, and the client puts the photos it holds away as an earlier set. A perks test world resets
+     * only its own tallies: its profile is not the player's real one.
+     */
+    public static void startNewSet(ServerPlayer player) {
+        GlobalPhotoProgress.Tally banked = GlobalPhotoProgress.read(player.getUUID());
+        GlobalPhotoProgress.Tally fresh = banked.startSet(Math.max(banked.set(), worldTally(player).set()) + 1);
+        writeWorldTally(player, fresh);
+        if (!RunIntegrity.isOffRecordWorld()) {
+            GlobalPhotoProgress.merge(player.getUUID(), fresh);
+            DungeonTrainNet.sendTo(player, PhotoSetResetPacket.INSTANCE);
+        }
+        syncPhotographedBiomes(player);
     }
 
     private static GlobalPhotoProgress.Tally worldTally(ServerPlayer player) {
@@ -161,7 +187,7 @@ public final class PhotoAdvancementEvents {
         for (String category : countsTag.getAllKeys()) counts.put(category, countsTag.getInt(category));
         Set<String> biomes = new LinkedHashSet<>();
         for (Tag t : player.getPersistentData().getList(PHOTO_BIOMES_KEY, Tag.TAG_STRING)) biomes.add(t.getAsString());
-        return new GlobalPhotoProgress.Tally(counts, biomes);
+        return new GlobalPhotoProgress.Tally(counts, biomes, false, player.getPersistentData().getInt(PHOTO_SET_KEY));
     }
 
     private static void writeWorldTally(ServerPlayer player, GlobalPhotoProgress.Tally tally) {
@@ -171,6 +197,7 @@ public final class PhotoAdvancementEvents {
         ListTag biomes = new ListTag();
         for (String biome : tally.biomes()) biomes.add(StringTag.valueOf(biome));
         player.getPersistentData().put(PHOTO_BIOMES_KEY, biomes);
+        player.getPersistentData().putInt(PHOTO_SET_KEY, tally.set());
     }
 
     @SubscribeEvent

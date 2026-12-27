@@ -1,0 +1,16 @@
+{
+  "id": "perks-test-world-live-eye",
+  "version": "0.2394.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Perks test worlds can go live",
+  "summary": "You can now wear the Live Eye in a perks test world and stream your test runs. These streams stay off the record, so they never count towards the Live leaderboards.",
+  "highlights": [],
+  "pr": 3320,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

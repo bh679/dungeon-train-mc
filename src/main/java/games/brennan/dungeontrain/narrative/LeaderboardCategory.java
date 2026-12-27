@@ -132,6 +132,13 @@ public enum LeaderboardCategory {
     // Live Eyes a player has given away: gifts whose recipient went on to take the channel. The relay
     // counts each completed hand-over (livegifts.js). All lives only, so the cover says nothing of span.
     LIVE_GIFTS("live_gifts", "live_gifts", "Most Live Eyes Gifted", Scope.TOTAL, Format.COUNT),
+    // Flowers planted in the Live chat for a player who died: whose deaths drew them, and who planted them.
+    // The relay counts each one it announces (live-respects.js). A life has one death, so the one-life half
+    // of the first is the most for a single death.
+    RESPECTS_RECEIVED_TOTAL("respects_received_total", "respects_received", "Most Respected", Scope.TOTAL, Format.COUNT),
+    RESPECTS_RECEIVED_RUN("respects_received_run", "respects_received", "Most Respected", Scope.RUN, Format.COUNT),
+    RESPECTS_PAID_TOTAL("respects_paid_total", "respects_paid", "Most Respects Paid", Scope.TOTAL, Format.COUNT),
+    RESPECTS_PAID_RUN("respects_paid_run", "respects_paid", "Most Respects Paid", Scope.RUN, Format.COUNT),
     // The least play time a player took to earn Everything Burrito, since first played or their last
     // reset (BurritoClock: in the world, on or off the train, minus pause menu and death screens). The one board where LOWER wins: the relay sends it fastest first, and the
     // book renders rows in the order given. Scope.NONE because an attempt spans many lives.
@@ -139,7 +146,11 @@ public enum LeaderboardCategory {
     // The least time aboard a player took to earn The Challenge (AllAtOnceAdvancement), timed over the
     // one life that earned it: the life's own clock (PlayerRunState#trainTimeTicks). Lower wins like
     // the burrito. Scope.NONE, not RUN: it is the time of a single feat, not a counter a life builds.
-    CHALLENGE_FASTEST("challenge_fastest", "challenge_fastest", "Fastest Challenge", Scope.NONE, Format.DURATION);
+    CHALLENGE_FASTEST("challenge_fastest", "challenge_fastest", "Fastest Challenge", Scope.NONE, Format.DURATION),
+    // The emeralds a player holds right now in their Live Dungeon Chest (every difficulty's, never Free Play
+    // or the perk test's), read off their newest backup on the relay. A balance, not a record: it falls when
+    // they spend. Scope.NONE because it is neither one life's count nor a total over lives.
+    EMERALDS_HELD("emeralds_held", "emeralds_held", "Richest Passenger", Scope.NONE, Format.COUNT);
 
     /**
      * Which span of play a board measures — the flag that turns a pair of boards into one subject

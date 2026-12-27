@@ -63,6 +63,7 @@ public final class CursedStoryNarrative {
             case "YOU_SLAIN_BY_ECHO" -> "It killed " + target + ".";
             case "YOU_DIED" -> target + " died to something else entirely, and your echo wandered on.";
             case "LEFT_BEHIND" -> "The train rolled on and left your echo behind.";
+            case "WANDERED_OFF" -> "Your echo wandered on down the train, out of sight.";
             default -> fallbackEnding(s, target);
         };
     }

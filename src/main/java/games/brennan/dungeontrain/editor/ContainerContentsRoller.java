@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.editor;
 
-import games.brennan.dungeontrain.perks.effects.hoarder.ChestSenseRarity;
+import games.brennan.dungeonperks.perks.effects.hoarder.ChestSenseRarity;
 import games.brennan.dungeontrain.provenance.ItemProvenance;
 import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import net.minecraft.core.BlockPos;
@@ -138,6 +138,8 @@ public final class ContainerContentsRoller {
     private static final long SALT_NAME        = 0x4E414D4544585742L;
     /** Salt for the AIS Gaussian stat roller (naturally-spawned items). */
     private static final long SALT_STATS       = 0x5354415453534447L;
+    /** Salt for the max-durability roll; its own stream, so every other roll stays as it was. */
+    private static final long SALT_MAX_DURABILITY = 0x4D4158445552414CL;
     /** Salt for the leather-dye chance roll (leather armor only). */
     private static final long SALT_DYE_CHANCE    = 0xDEADD13DC0DEC0DEL;
     /** Salt for picking which vanilla DyeColor to apply when the dye chance hits. */
@@ -148,7 +150,7 @@ public final class ContainerContentsRoller {
     private static final long SALT_TRIM_PATTERN  = 0x7411B0BB1EA110CEL;
     /** Salt for picking the trim material via weighted selection. */
     private static final long SALT_TRIM_MATERIAL = 0x7411DECAFC0FFEE5L;
-    /** Salt for the per-50-carriage offensive arrow potion roll. */
+    /** Salt for the per-50-carriage arrow potion roll. */
     private static final long SALT_ARROW_EPOCH_POTION = 0xA770E1EC7C0FFEE5L;
     /** Salt for the per-50-carriage drinkable-potion effect roll (decorrelated from arrows). */
     private static final long SALT_POTION_EPOCH_EFFECT = 0xB0D1ED5EEDC0FFEEL;
@@ -189,7 +191,7 @@ public final class ContainerContentsRoller {
     // progresses. Effectless tipped arrows and the random-potion placeholders
     // share the level/tier/index math below but each carries its own tier
     // table and a decorrelating salt:
-    //   • effectless tipped arrows            → ARROW_EFFECT_TIERS  (offensive)
+    //   • effectless tipped arrows            → ARROW_EFFECT_TIERS  (offensive + healing / regen)
     //   • dungeontrain:random_potion          → POTION_EFFECT_TIERS (broad)
     //   • dungeontrain:random_good_potion     → GOOD_POTION_TIERS
     //   • dungeontrain:random_bad_potion      → BAD_POTION_TIERS
@@ -216,7 +218,7 @@ public final class ContainerContentsRoller {
     private static final int POTION_FORM_COUNT = 3;
 
     /**
-     * Ordered, escalating power tiers of offensive vanilla potions applied to
+     * Ordered, escalating power tiers of vanilla potions applied to
      * "Uncraftable" tipped arrows. The level (= carriages travelled /
      * {@link #EFFECT_EPOCH_CARRIAGES}) selects a tier via
      * {@link #arrowEffectTierIndex(int)}; deeper tiers are nastier. Using
@@ -224,21 +226,26 @@ public final class ContainerContentsRoller {
      * Poison", "Arrow of Harming II", …). This table is the single place to
      * retune which effects appear at which level and how power ramps.
      *
-     * <p>Each tier is a <b>single, distinctly-named</b> effect so crossing a
-     * 50-carriage boundary always <i>visibly</i> changes the arrow. Two rules
-     * keep that promise: (1) no potion repeats across tiers, and (2) no
+     * <p>Every tier has one harmful effect. Past the first, each also lists a
+     * beneficial one, rolled with even odds per 50-carriage block: Healing,
+     * which damages the undead that Harming heals (skeletons, zombies), or
+     * Regeneration. They alternate so neighbours never match; the last tier has both.</p>
+     *
+     * <p>Effects are <b>distinctly named</b> so crossing a 50-carriage boundary
+     * <i>visibly</i> changes the arrow. Two rules keep that promise: (1) no
+     * potion is shared by adjacent tiers, and (2) no
      * {@code long_*} duration variants — those render with the SAME display
      * name as their base potion ({@code long_slowness} → "Arrow of Slowness"),
-     * which would read as "no change" to the player. A tier may still list
-     * multiple ids; if so they must all be distinct from every adjacent tier.</p>
+     * which would read as "no change" to the player. Past the last tier each
+     * block re-rolls that tier, so the same arrow can come up twice running.</p>
      */
     private static final List<List<ResourceLocation>> ARROW_EFFECT_TIERS = List.of(
-        tierIds("weakness"),        // T0 — carts 0–49    → Weakness
-        tierIds("slowness"),        // T1 — carts 50–99   → Slowness
-        tierIds("poison"),          // T2 — carts 100–149 → Poison
-        tierIds("harming"),         // T3 — carts 150–199 → Harming
-        tierIds("strong_poison"),   // T4 — carts 200–249 → Poison II
-        tierIds("strong_harming")   // T5 — carts 250+    → Harming II
+        tierIds("weakness"),                        // T0 — carts 0–49    → Weakness
+        tierIds("slowness", "healing"),             // T1 — carts 50–99   → Slowness or Healing
+        tierIds("poison", "regeneration"),          // T2 — carts 100–149 → Poison or Regeneration
+        tierIds("harming", "healing"),              // T3 — carts 150–199 → Harming or Healing
+        tierIds("strong_poison", "regeneration"),   // T4 — carts 200–249 → Poison II or Regeneration
+        tierIds("strong_harming", "strong_healing", "strong_regeneration") // T5 — carts 250+ → Harming II, Healing II or Regeneration II
     );
 
     /** Test seam: read-only view of the configured arrow-effect tiers. */
@@ -430,7 +437,7 @@ public final class ContainerContentsRoller {
                                              @Nullable CompoundTag baseNbt,
                                              HolderLookup.Provider registries,
                                              @Nullable Level level) {
-        pool = games.brennan.dungeontrain.tribute.TributeLootGate.forThisWorld(pool);
+        pool = games.brennan.dungeontrain.event.LiveEyeBoost.forCarriage(pool, carriageIndex);
         if (pool == null || pool.isEmpty()) return baseNbt;
         if (!state.hasBlockEntity()) return baseNbt;
         int totalWeight = pool.totalWeight();
@@ -453,6 +460,12 @@ public final class ContainerContentsRoller {
         // A vault rolls nothing now: it carries the pool and rolls each player's reward on unlock.
         if (VaultLoot.isVault(state)) {
             return VaultLoot.writeVault(pool, localPos, worldSeed, carriageIndex, diffIndex, baseNbt, registries);
+        }
+        // A BetterEnd pedestal holds one item on top, saved under its own "active_item" key.
+        if (isEndPedestal(state)) {
+            CompoundTag pedestal = rollEndPedestal(pool, totalWeight, localPos, worldSeed, carriageIndex, diffIndex,
+                baseNbt, registries);
+            return withPedestalPreview(pedestal, isStagePedestal(state) ? pool : null);
         }
         int slots = containerSlotsFor(state);
         if (slots <= 0) return baseNbt;
@@ -548,7 +561,7 @@ public final class ContainerContentsRoller {
                                               BlockPos localPos, long worldSeed, int carriageIndex,
                                               int diffIndex, boolean splitOverflow,
                                               HolderLookup.Provider registries) {
-        pool = games.brennan.dungeontrain.tribute.TributeLootGate.forThisWorld(pool);
+        pool = games.brennan.dungeontrain.event.LiveEyeBoost.forCarriage(pool, carriageIndex);
         if (pool == null || pool.isEmpty()) return List.of();
         if (slotCount <= 0) return List.of();
         int totalWeight = pool.totalWeight();
@@ -716,6 +729,7 @@ public final class ContainerContentsRoller {
     public static int slotsForContainer(BlockState state) {
         if (isBrushable(state)) return 1;
         if (VaultLoot.isVault(state)) return VaultLoot.VAULT_SLOTS;
+        if (isEndPedestal(state)) return 1;
         return containerSlotsFor(state);
     }
 
@@ -724,6 +738,7 @@ public final class ContainerContentsRoller {
      * casts to {@link Container}. Returns 0 for non-container BEs.
      */
     private static int containerSlotsFor(BlockState state) {
+        if (isEndPedestal(state)) return 1;
         // A Vista TV's block entity is a one-slot container, but the slot is its tuner: loot rolled
         // into it hid there and spilled when the TV broke. No pool ever fills a TV.
         if (games.brennan.dungeontrain.compat.vista.TvBlocks.isTelevision(state)) return 0;
@@ -755,6 +770,69 @@ public final class ContainerContentsRoller {
      */
     public static boolean isGloomslatePot(BlockState state) {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(GLOOMSLATE_POT);
+    }
+
+    /** BetterEnd pedestal block entity's key for the one stack it shows on top. */
+    public static final String NBT_PEDESTAL_ITEM = "active_item";
+
+    /**
+     * A BetterEnd pedestal (quartz, purpur, flavolite, jadestone…): a one-slot container that shows its item on
+     * top. Matched by id, so DT needs no BetterEnd class. The Infusion Pedestal (disabled ritual crafting) and the
+     * Eternal Pedestal (its portal) are left out.
+     */
+    public static boolean isEndPedestal(BlockState state) {
+        net.minecraft.resources.ResourceLocation id =
+            net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return isEndPedestalId(id.getNamespace(), id.getPath());
+    }
+
+    /** Key of the Stage Pedestal's preview list: every item its pool can roll, which the editor cycles on top. */
+    public static final String NBT_PEDESTAL_PREVIEW = "dt_preview";
+
+    /** The Stage Pedestal placeholder (not a real BetterEnd pedestal). */
+    public static boolean isStagePedestal(BlockState state) {
+        net.minecraft.resources.ResourceLocation id =
+            net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return "dungeontrain".equals(id.getNamespace()) && "stage_pedestal".equals(id.getPath());
+    }
+
+    /**
+     * {@code tag} with the preview list set to each distinct item of {@code pool}, in pool order, or removed when
+     * {@code pool} is null, so a real pedestal stamped from a Stage Pedestal never keeps the editor-only list.
+     */
+    static CompoundTag withPedestalPreview(CompoundTag tag, @Nullable ContainerContentsPool pool) {
+        tag.remove(NBT_PEDESTAL_PREVIEW);
+        if (pool == null) return tag;
+        ListTag ids = new ListTag();
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        for (ContainerContentsEntry e : pool.entries()) {
+            if (seen.add(e.itemId().toString())) ids.add(net.minecraft.nbt.StringTag.valueOf(e.itemId().toString()));
+        }
+        if (!ids.isEmpty()) tag.put(NBT_PEDESTAL_PREVIEW, ids);
+        return tag;
+    }
+
+    static boolean isEndPedestalId(String namespace, String path) {
+        // The Stage Pedestal placeholder holds its item the same way, so a pool links to it in the editor.
+        if ("dungeontrain".equals(namespace) && "stage_pedestal".equals(path)) return true;
+        return "betterend".equals(namespace) && path.endsWith("_pedestal")
+            && !"infusion_pedestal".equals(path) && !"eternal_pedestal".equals(path);
+    }
+
+    /**
+     * Pedestal roll path: the vase's single-item roll written under {@link #NBT_PEDESTAL_ITEM}, at a count of
+     * one (a pedestal only ever takes one item), with no Luck-potion bonus.
+     */
+    static CompoundTag rollEndPedestal(ContainerContentsPool pool, int totalWeight,
+                                               BlockPos localPos, long worldSeed, int carriageIndex,
+                                               int diffIndex,
+                                               @Nullable CompoundTag baseNbt,
+                                               HolderLookup.Provider registries) {
+        CompoundTag out = baseNbt == null ? new CompoundTag() : baseNbt.copy();
+        out.remove(NBT_PEDESTAL_ITEM);
+        out.remove("Items");
+        return putSingleItem(out, pool, totalWeight, localPos, worldSeed, carriageIndex, diffIndex, registries,
+            NBT_PEDESTAL_ITEM, /*maxCount*/ 1);
     }
 
     private static final net.minecraft.resources.ResourceLocation GLOOMSLATE_POT =
@@ -823,6 +901,15 @@ public final class ContainerContentsRoller {
     private static CompoundTag putSingleItem(CompoundTag out, ContainerContentsPool pool, int totalWeight,
                                              BlockPos localPos, long worldSeed, int carriageIndex,
                                              int diffIndex, HolderLookup.Provider registries) {
+        return putSingleItem(out, pool, totalWeight, localPos, worldSeed, carriageIndex, diffIndex, registries,
+            NBT_POT_ITEM, Integer.MAX_VALUE);
+    }
+
+    /** As above, under {@code key}, the stack capped at {@code maxCount}. */
+    private static CompoundTag putSingleItem(CompoundTag out, ContainerContentsPool pool, int totalWeight,
+                                             BlockPos localPos, long worldSeed, int carriageIndex,
+                                             int diffIndex, HolderLookup.Provider registries,
+                                             String key, int maxCount) {
         int effectiveMax = pool.fillMax() == ContainerContentsPool.FILL_ALL
             ? 1 : Math.min(pool.fillMax(), 1);
         int effectiveMin = Math.max(0, Math.min(pool.fillMin(), effectiveMax));
@@ -835,8 +922,9 @@ public final class ContainerContentsRoller {
         int rolledCount = rollItemCount(picked.minCount(), picked.count(), localPos, worldSeed, carriageIndex, /*slot*/ 0);
         ItemStack stack = rollItemStack(picked, rolledCount, localPos, worldSeed, carriageIndex, diffIndex, /*slot*/ 0, registries);
         if (stack.isEmpty()) return out;
+        if (stack.getCount() > maxCount) stack = stack.copyWithCount(maxCount);
         CompoundTag stackTag = (CompoundTag) stack.save(registries, new CompoundTag());
-        out.put(NBT_POT_ITEM, stackTag);
+        out.put(key, stackTag);
         return ChestSenseRarity.withRarestPct(out, ChestSenseRarity.pctOf(picked.weight(), totalWeight));
     }
 
@@ -1278,6 +1366,10 @@ public final class ContainerContentsRoller {
         if (item == ModItems.RANDOM_LIVE_HEADPIECE.get()) {
             ItemStack headpiece = new ItemStack(ModItems.LIVE_HEADPIECE.get());
             LiveHeadpiecePendingTag.markPending(headpiece);
+            // Baked while the Live Eye boost was on: a spare if it is seen after the boost ends.
+            if (games.brennan.dungeontrain.event.LiveEyeBoost.boostedFor(carriageIndex)) {
+                LiveHeadpiecePendingTag.markBoosted(headpiece);
+            }
             return headpiece;
         }
 
@@ -1398,6 +1490,10 @@ public final class ContainerContentsRoller {
         int diffTier = DifficultyProgression.positionTier(diffIndex);
         StatsModifier.applyStats(stack, statsRng,
             ItemStatLevelScaling.primaryStatBonus(stack, diffTier));
+        // After the random-durability roll above: AIS keeps that wear's percentage of the new max.
+        StatsModifier.applyMaxDurability(stack,
+            RandomSource.create(mix(localPos, worldSeed, carriageIndex, slot, SALT_MAX_DURABILITY)),
+            ItemStatLevelScaling.maxDurabilityFactor(stack, diffTier));
 
         RandomSource dyeChanceRng = RandomSource.create(
             mix(localPos, worldSeed, carriageIndex, slot, SALT_DYE_CHANCE));
@@ -1418,7 +1514,7 @@ public final class ContainerContentsRoller {
     }
 
     /**
-     * Apply the per-level offensive effect to an otherwise-effectless
+     * Apply the per-level effect to an otherwise-effectless
      * ("Uncraftable") tipped arrow. No-op for any other item, and never
      * overwrites an arrow that already carries a potion.
      *

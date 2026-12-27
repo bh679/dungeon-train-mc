@@ -1,0 +1,22 @@
+{
+  "id": "tribute-room-countdown-by-loss",
+  "version": "0.2458.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The tribute room countdown weighs your loss",
+  "summary": "How long you wait before leaving your tribute room now depends on what you would lose, next to what is in your Dungeon Chest and Tribute Chest.",
+  "highlights": [
+    "Losing next to nothing: no countdown",
+    "Losing a lot more than you keep: up to 20 seconds",
+    "Under 100 emeralds' worth: never more than 7 seconds",
+    "Under 500 emeralds' worth: never more than 10 seconds"
+  ],
+  "pr": 3380,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

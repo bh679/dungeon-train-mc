@@ -97,8 +97,6 @@ public final class DiscordAccountState {
     public static void onLinked() {
         invalidate();
         refresh(() -> {});
-        games.brennan.dungeontrain.client.perks.PerkTesterStatus.invalidate();
-        games.brennan.dungeontrain.client.perks.PerkTesterStatus.refresh();
     }
 
     /** Forget the cached answer, e.g. after opening the link screen — the next tab draw asks again. */
@@ -116,6 +114,32 @@ public final class DiscordAccountState {
     /** Turn one kind of ping on/off; {@code onChange} runs on the render thread with the result applied. */
     public static void setType(PingType type, boolean on, Runnable onChange) {
         CommunityLinkClient.setPingType(type, on).whenComplete((p, err) -> onClient(() -> apply(p, err, onChange)));
+    }
+
+    /** Why the last unlink failed, or {@code NONE}; the tab says it until the next answer. */
+    private static CommunityLinkClient.Error unlinkError = CommunityLinkClient.Error.NONE;
+
+    public static CommunityLinkClient.Error unlinkError() {
+        return unlinkError;
+    }
+
+    /**
+     * Forget this player's Discord link on the relay, then ask again so every reader (the Account tab,
+     * Credits, the title-screen button) sees it unlinked. Already unlinked counts as done.
+     * {@code onChange} runs on the render thread.
+     */
+    public static void unlink(Runnable onChange) {
+        CommunityLinkClient.unlink().whenComplete((e, err) -> onClient(() -> {
+            CommunityLinkClient.Error why = err != null || e == null ? CommunityLinkClient.Error.FAILED : e;
+            if (why == CommunityLinkClient.Error.NONE || why == CommunityLinkClient.Error.NOT_LINKED) {
+                unlinkError = CommunityLinkClient.Error.NONE;
+                invalidate();
+                refresh(onChange);
+            } else {
+                unlinkError = why;
+                onChange.run();
+            }
+        }));
     }
 
     private static void apply(CommunityLinkClient.Pings p, Throwable err, Runnable onChange) {

@@ -26,7 +26,9 @@ public final class HeadViewerPanes {
     public record Pane(boolean second, LiveHeadViewer.Box box) {}
 
     /** Space between the two panes; the same as the gap to the screen edge. */
-    static final int GAP = LiveHeadViewer.EDGE;
+    static final int GAP = 3;
+    /** Two panes may sit this much nearer the screen's top than one, where the window is too short otherwise. */
+    static final int MAX_LIFT = 11;
     /** Space between the first pane's caption and the second pane. */
     static final int CAPTION_GAP = 2;
     /** How long a click is held waiting for the server to write it onto the worn TV. */
@@ -40,6 +42,8 @@ public final class HeadViewerPanes {
     /** The memory a click asked the server to write, until it shows up on the TV; -1 when none is waiting. */
     private static volatile int pendingMemory = -1;
     private static volatile long pendingAtMs;
+    /** The "TV on your head shows" setting last seen by {@link #wearing}; null before any. */
+    private static volatile games.brennan.dungeontrain.config.LiveFeedClientConfig.WornTvStreams lastOption;
 
     private HeadViewerPanes() {}
 
@@ -62,8 +66,10 @@ public final class HeadViewerPanes {
     /**
      * What is on the head now: a Vista TV ({@code isTv}) remembering {@code memory} (0 none, 1, 2), or a
      * Live Eye. When that differs from what was last seen (a different TV put on), the choice follows
-     * it, so a TV comes back on the stream it was set to and an unset one on the settings default. A
-     * click waiting for its echo is held meanwhile; the echo confirms it.
+     * it, so a TV comes back on the stream it was set to and an unset one on the settings default. When
+     * the setting itself changes while the same item stays on, the choice follows it straight away, unless
+     * the TV remembers a stream of its own. A click waiting for its echo is held meanwhile; the echo
+     * confirms it.
      */
     public static void wearing(boolean isTv, int memory,
                                games.brennan.dungeontrain.config.LiveFeedClientConfig.WornTvStreams option, long nowMs) {
@@ -72,12 +78,15 @@ public final class HeadViewerPanes {
             if (seen == pendingMemory) {
                 wornMemory = seen; // the server wrote the click onto the TV
                 pendingMemory = -1;
+                lastOption = option;
                 return;
             }
             if (nowMs - pendingAtMs < PENDING_MS) return; // not echoed yet: keep the clicked choice
             pendingMemory = -1; // no echo (a Live Eye, or a creative screen undid it): the click stays
         }
-        if (seen == wornMemory) return;
+        boolean optionChanged = lastOption != null && lastOption != option;
+        lastOption = option;
+        if (seen == wornMemory && !optionChanged) return;
         wornMemory = seen;
         choice = choiceFor(isTv ? memory : 0, option);
     }
@@ -91,6 +100,7 @@ public final class HeadViewerPanes {
         choice = Choice.BOTH;
         wornMemory = -1;
         pendingMemory = -1;
+        lastOption = null;
     }
 
     /**
@@ -127,9 +137,18 @@ public final class HeadViewerPanes {
     public static boolean twoFit(int guiWidth, int guiHeight, int boxWidth, boolean atMaxSize, float mainRatio, float secondRatio,
                                  int caption) {
         if (atMaxSize) return false;
-        LiveHeadViewer.Box second = stacked(guiWidth, boxWidth, mainRatio, secondRatio, caption);
-        int bottom = second.y() + second.h() + LiveHeadViewer.BORDER + caption + LiveTakeoverButton.GAP + LiveTakeoverButton.H;
+        int bottom = stackBottom(guiWidth, boxWidth, mainRatio, secondRatio, caption) - MAX_LIFT;
         return bottom <= guiHeight;
+    }
+
+    /** Where two unlifted panes and the takeover button under them end. */
+    private static int stackBottom(int guiWidth, int boxWidth, float mainRatio, float secondRatio, int caption) {
+        LiveHeadViewer.Box second = stacked(guiWidth, boxWidth, mainRatio, secondRatio, caption);
+        return second.y() + second.h() + LiveHeadViewer.BORDER + caption + LiveTakeoverButton.GAP + LiveTakeoverButton.H;
+    }
+
+    private static LiveHeadViewer.Box lifted(LiveHeadViewer.Box b, int lift) {
+        return new LiveHeadViewer.Box(b.x(), b.y() - lift, b.w(), b.h());
     }
 
     /**
@@ -156,7 +175,9 @@ public final class HeadViewerPanes {
         if (choice == Choice.MAIN_ONLY || !twoFit(guiWidth, guiHeight, boxWidth, atMaxSize, mainRatio, secondRatio, caption)) {
             return List.of(new Pane(false, first));
         }
-        return List.of(new Pane(false, first), new Pane(true, stacked(guiWidth, boxWidth, mainRatio, secondRatio, caption)));
+        int lift = Math.max(0, stackBottom(guiWidth, boxWidth, mainRatio, secondRatio, caption) - guiHeight);
+        return List.of(new Pane(false, lifted(first, lift)),
+            new Pane(true, lifted(stacked(guiWidth, boxWidth, mainRatio, secondRatio, caption), lift)));
     }
 
     /** The second pane's box when it sits under the first (and the first's {@code caption}). */

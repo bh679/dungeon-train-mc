@@ -8,13 +8,17 @@ import games.brennan.dungeontrain.client.bugresponse.BugResponseCard;
 import games.brennan.dungeontrain.client.bugresponse.LagTips;
 import games.brennan.dungeontrain.client.credits.CommunityLinkClient;
 import games.brennan.dungeontrain.client.discord.DiscordRichPresence;
+import games.brennan.dungeontrain.client.links.OfficialLinks;
 import games.brennan.dungeontrain.client.social.PublicPostsRelay;
+import games.brennan.dungeontrain.client.social.SocialPlatform;
+import games.brennan.dungeontrain.client.social.SocialSwitches;
 import games.brennan.dungeontrain.client.support.SupporterStatus;
 import games.brennan.dungeontrain.client.credits.DiscordAccountState;
 import games.brennan.dungeontrain.client.credits.DiscordLinkScreen;
 import games.brennan.dungeontrain.client.credits.PublicNameSwitch;
 import games.brennan.dungeontrain.client.twitch.TwitchAccountState;
 import games.brennan.dungeontrain.client.twitch.TwitchLinkClient;
+import games.brennan.dungeontrain.client.twitch.TwitchLinkRow;
 import games.brennan.dungeontrain.client.credits.DonationPrefsClient;
 import games.brennan.dungeontrain.client.credits.DonationPrefsState;
 import games.brennan.dungeontrain.client.display.DisplayScaleOption;
@@ -31,14 +35,17 @@ import games.brennan.dungeontrain.client.sound.MicBalanceOption;
 import games.brennan.dungeontrain.client.sound.StreamVolumeOption;
 import games.brennan.dungeontrain.client.sound.TrainVolumeOption;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
-import games.brennan.dungeontrain.client.enginestar.StarLayoutPreviewWidget;
+import games.brennan.dungeonperks.client.enginestar.StarLayoutPreviewWidget;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.client.dhperf.DhPerformanceMode;
+import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
 import games.brennan.dungeontrain.config.TributeWebhookClientConfig;
 import games.brennan.dungeontrain.config.ContentMode;
 import games.brennan.dungeontrain.config.CustomContentPreference;
 import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
 import games.brennan.dungeontrain.config.EditorMenuSpace;
 import games.brennan.dungeontrain.config.LiveFeedClientConfig;
+import games.brennan.dungeontrain.config.LowDiskWarningMode;
 import games.brennan.dungeontrain.discord.PingType;
 import games.brennan.dungeontrain.train.CatchUpBurstAuto;
 import games.brennan.dungeontrain.train.CatchUpBurstMode;
@@ -57,6 +64,7 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.components.CycleButton;
 import games.brennan.dungeontrain.config.MenuClientConfig;
 import net.minecraft.client.gui.components.Tooltip;
@@ -145,6 +153,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private boolean accountRequested = false;
     /** Same for the Twitch block of the Account tab ({@link TwitchAccountState}). */
     private boolean twitchRequested = false;
+    /** The Twitch block's type-your-link row; kept here so half-typed text survives a rebuild. */
+    private final TwitchLinkRow twitchLinkRow = new TwitchLinkRow(this::rebuildIfShown);
     /**
      * Set when this screen opens a child that can change what it shows (the consent card, the Discord
      * link screen): run when this screen is shown again, then rebuild. Showing a screen again does NOT
@@ -158,6 +168,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
      * the Account tab's relay answer rebuilds every list, which would otherwise scroll away from it.
      */
     @Nullable private ClientOptionsTab.Row focusRow;
+    /** Whether this screen has asked the relay for the Socials switches, once across rebuilds. */
+    private boolean socialsSynced;
     /** When the highlight began; a rebuild carries on the same fade. Unset until the row is first shown. */
     private long focusStartMs = -1;
     /**
@@ -197,8 +209,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         this.tabs.clear();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
             List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
-                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient(),
-                    creative);
+                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeonperks.perks.PerksGate.isOnClient(),
+                    creative, GraphicsCapabilities.distantHorizonsActive());
             // No FFmpeg, no stream: its button leads the Stream tab until it is installed.
             if (tab == ClientOptionsTab.STREAM && FfmpegSetupButton.needed()) rows = ClientOptionsTab.ffmpegFirst(rows);
             this.tabs.add(new OptionsTab(tab, rows));
@@ -352,8 +364,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             LiveFeedClientConfig.PreviewPlacement placement = id == ClientOptionsTab.STREAM
                     ? LiveFeedClientConfig.streamPreviewPlacement() : LiveFeedClientConfig.PreviewPlacement.OFF;
             // Off: no widget at all, so nothing asks StreamPreview for frames.
+            // Pinned below gets a × that moves it into the list, as the Preview row's Under list would.
+            Runnable onClose = placement != LiveFeedClientConfig.PreviewPlacement.PINNED_BELOW ? null : () -> {
+                LiveFeedClientConfig.setStreamPreviewPlacement(LiveFeedClientConfig.PreviewPlacement.UNDER_LIST);
+                rebuildKeepingScroll();
+            };
             this.preview = placement == LiveFeedClientConfig.PreviewPlacement.OFF ? null
-                    : new StreamPreviewWidget(DungeonTrainClientOptionsScreen.this::syncPreviewRow);
+                    : new StreamPreviewWidget(DungeonTrainClientOptionsScreen.this::syncPreviewRow, onClose);
             this.previewPinned = placement == LiveFeedClientConfig.PreviewPlacement.PINNED_BELOW;
             if (placement == LiveFeedClientConfig.PreviewPlacement.ABOVE_LIST) this.list.addTallWidget(this.preview, PREVIEW_LINES);
             for (ClientOptionsTab.Row row : rows) {
@@ -414,6 +431,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case MOD_SETTINGS -> addModSettings(list);
             case DISCORD_ACCOUNT -> addDiscordAccount(list);
             case TWITCH_ACCOUNT -> addTwitchAccount(list);
+            case SOCIAL_PLATFORMS -> {
+                return addSocialPlatforms(list);
+            }
             case STAR_LAYOUT -> {
                 return addStarLayout(list, row);
             }
@@ -427,6 +447,58 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             }
         }
         return null;
+    }
+
+    /**
+     * The Socials section's platforms: a line naming the two columns, then each platform with its Streams and
+     * Posts switches. A flip saves, tells the relay, and updates the Stream tab's "Where you stream" line.
+     *
+     * @return the first platform's row, which "Where you stream" points at
+     */
+    private SettingsRowList.Entry addSocialPlatforms(SettingsRowList list) {
+        OfficialLinks.ensureFetched();
+        PublicPostsRelay.fetchWaiting();
+        if (!this.socialsSynced) {
+            // So a platform turned off on another computer shows as off here.
+            this.socialsSynced = true;
+            PublicPostsRelay.syncNow();
+        }
+        list.addRow(new SocialPlatformRow.Columns(this.font));
+        SettingsRowList.Entry first = null;
+        for (SocialPlatform platform : SocialPlatform.values()) {
+            SettingsRowList.Entry entry = new SocialPlatformRow(this.font, this, platform, this::syncStreamPlatformsRow);
+            list.addRow(entry);
+            if (first == null) first = entry;
+        }
+        return first;
+    }
+
+    private void syncStreamPlatformsRow() {
+        for (OptionsTab tab : this.tabs) {
+            SettingsRowList.Entry entry = tab.entries.get(ClientOptionsTab.Row.STREAM_PLATFORMS);
+            if (entry != null) tab.list.setHint(entry, streamPlatformsHint());
+        }
+    }
+
+    /** "Twitch and YouTube": where the player's stream goes right now. */
+    private static Component streamPlatformsHint() {
+        String key = ClientOptionsTab.Row.STREAM_PLATFORMS.captionKey();
+        List<String> names = SocialSwitches.streamsTo(ClientDisplayConfig.socialsOff()).stream().map(SocialPlatform::displayName).toList();
+        if (names.isEmpty()) return Component.translatable(key + ".hint");
+        if (names.size() == 1) return Component.literal(names.get(0));
+        return Component.translatable(key + ".and", String.join(", ", names.subList(0, names.size() - 1)), names.get(names.size() - 1));
+    }
+
+    /** Go to the Account tab's Socials section, with its first platform highlighted. */
+    private void showSocials() {
+        this.focusRow = ClientOptionsTab.Row.SOCIAL_PLATFORMS;
+        this.focusStartMs = -1;
+        // Deferred, so the click that asked for it is over; render() would otherwise save the old tab back.
+        this.minecraft.tell(() -> {
+            if (this.minecraft.screen != this) return;
+            ClientOptionsTab.select(ClientOptionsTab.ACCOUNT);
+            rebuildWidgets();
+        });
     }
 
     /** Whether the Star layout row's preview is open (for this game session). */
@@ -575,6 +647,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             addDonationPrefs(list); // works without a Discord link — it is keyed by the Minecraft account
             return;
         }
+        addDiscordUnlink(list); // right under the line naming the linked account
         if (DiscordAccountState.toggleFailed()) {
             list.addWidget(caption(Component.translatable("gui.dungeontrain.options.account.toggle_failed")));
         }
@@ -597,13 +670,41 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     }
 
     /**
+     * The linked Discord block's first row, under the account line: Unlink, after a vanilla confirm. On success the tab redraws
+     * unlinked (the Link row again); a refusal stays on the tab as one line saying why.
+     */
+    private void addDiscordUnlink(SettingsRowList list) {
+        String key = "gui.dungeontrain.options.account.discord.unlink";
+        CommunityLinkClient.Error why = DiscordAccountState.unlinkError();
+        if (why != CommunityLinkClient.Error.NONE) {
+            String reason = switch (why) {
+                case FORBIDDEN -> key + ".forbidden";
+                case NO_CONSENT -> "gui.dungeontrain.credits.link.no_consent";
+                case UNSUPPORTED, DISABLED -> "gui.dungeontrain.credits.link.unsupported";
+                default -> "gui.dungeontrain.credits.link.failed";
+            };
+            list.addWidget(caption(Component.translatable(reason)));
+        }
+        Component hint = Component.translatable(key + ".hint");
+        Button unlink = Button.builder(Component.translatable(key), b ->
+                        this.minecraft.setScreen(new ConfirmScreen(yes -> {
+                            if (yes) DiscordAccountState.unlink(this::rebuildIfShown);
+                            this.minecraft.setScreen(this);
+                        }, Component.translatable(key + ".confirm"), Component.translatable(key + ".confirm.body"))))
+                .bounds(0, 0, CONTROL_W, ROW_H).build();
+        list.addSetting(ClientOptionsIcons.DISCORD_LINK, Component.translatable(key + ".title"), hint, unlink, hint);
+    }
+
+    /**
      * The Account tab's Twitch block: the player's linked channel as the relay last reported it
      * ({@link TwitchAccountState}). Not linked → one row saying what linking does, with a button that
-     * runs {@code /twitch} for them (the link itself is finished in a browser). Linked → the channel,
+     * runs {@code /twitch} for them (the link itself is finished in a browser), and one to type a channel
+     * instead, with no sign-in ({@link TwitchLinkRow}). A typed channel keeps both rows. Linked → the channel,
      * an Unlink button, and the two opt-ins; "Set my title" greys out while restream is off, since it
      * only applies to the stream on their channel. Nothing in Kid mode: there is no Twitch there.
      */
     private void addTwitchAccount(SettingsRowList list) {
+        this.twitchLinkRow.hide();
         if (ClientDisplayConfig.isKidMode()) return;
         if (!this.twitchRequested) {
             this.twitchRequested = true;
@@ -638,17 +739,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         list.addWidget(caption(twitch));
         if (!status.linked()) {
             Component why = Component.translatable("gui.dungeontrain.options.account.twitch.not_linked");
-            Button link = Button.builder(Component.translatable("gui.dungeontrain.options.account.twitch.get_code"), b -> {
-                        // The code and page land in chat; the Twitch half happens in a browser, and the tab
-                        // asks the relay again next time it opens.
-                        TwitchAccountState.invalidate();
-                        this.twitchRequested = false;
-                        this.minecraft.setScreen(null);
-                        if (this.minecraft.player != null) this.minecraft.player.connection.sendCommand("twitch");
-                    })
-                    .bounds(0, 0, CONTROL_W, ROW_H).build();
-            list.addSetting(ClientOptionsIcons.TWITCH,
-                    Component.translatable("gui.dungeontrain.options.account.twitch.link_action"), why, link, why);
+            addTwitchSignIn(list, why, why);
+            addTwitchTyped(list, false);
             return;
         }
         if (TwitchAccountState.toggleFailed()) {
@@ -657,30 +749,57 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         // A typed handle (unverified) has no Twitch grant: the two switches need the real link first.
         boolean verified = status.verified();
         Component verifyTip = Component.translatable("gui.dungeontrain.options.account.twitch.verify_tip");
-        if (!verified) list.addWidget(caption(verifyTip));
+        if (!verified) {
+            addTwitchTyped(list, true);
+            addTwitchSignIn(list, Component.translatable("gui.dungeontrain.options.account.twitch.link_action.typed_hint"), verifyTip);
+        }
+        Component locked = Component.translatable("gui.dungeontrain.options.account.twitch.needs_sign_in");
         String restreamKey = "gui.dungeontrain.options.account.twitch.restream";
         CycleButton<Boolean> restream = onOff(Component.translatable(restreamKey), status.restream(), on -> TwitchAccountState.setRestream(on, this::rebuildIfShown));
         restream.active = verified;
         // Paused for everyone on the relay (transfer costs): the opt-in still saves, the hint says why nothing is sent.
         list.addSetting(ClientOptionsIcons.TWITCH, Component.translatable(restreamKey),
-                Component.translatable(restreamKey + (status.restreamPaused() ? ".paused" : ".hint")), restream,
+                verified ? Component.translatable(restreamKey + (status.restreamPaused() ? ".paused" : ".hint")) : locked, restream,
                 verified ? Component.translatable(restreamKey + ".tip") : verifyTip);
         String titleKey = "gui.dungeontrain.options.account.twitch.set_title";
         CycleButton<Boolean> title = onOff(Component.translatable(titleKey), status.setTitle(),
                 on -> TwitchAccountState.setTitle(on, this::rebuildIfShown));
         title.active = verified && status.restream();
         list.addSetting(ClientOptionsIcons.TWITCH, Component.translatable(titleKey),
-                Component.translatable(titleKey + ".hint"), title, verified ? Component.translatable(titleKey + ".tip") : verifyTip);
-        Component unlinkHint = Component.translatable("gui.dungeontrain.options.account.twitch.unlink.hint");
+                verified ? Component.translatable(titleKey + ".hint") : locked, title, verified ? Component.translatable(titleKey + ".tip") : verifyTip);
+        Component unlinkHint = Component.translatable("gui.dungeontrain.options.account.twitch.unlink." + (verified ? "hint" : "typed_hint"));
         Button unlink = Button.builder(Component.translatable("gui.dungeontrain.options.account.twitch.unlink"), b ->
                         TwitchLinkClient.unlink().whenComplete((r, err) -> this.minecraft.execute(() -> {
                             TwitchAccountState.invalidate();
                             this.twitchRequested = false;
+                            this.twitchLinkRow.clearResult();
                             rebuildIfShown();
                         })))
                 .bounds(0, 0, CONTROL_W, ROW_H).build();
         list.addSetting(ClientOptionsIcons.TWITCH, Component.translatable("gui.dungeontrain.options.account.twitch.unlink"),
                 unlinkHint, unlink, unlinkHint);
+    }
+
+    /** "Connect your Twitch [Get link]": runs {@code /twitch} for the player. */
+    private void addTwitchSignIn(SettingsRowList list, Component hint, Component tip) {
+        Button link = Button.builder(Component.translatable("gui.dungeontrain.options.account.twitch.get_code"), b -> {
+                    // The code and page land in chat; the Twitch half happens in a browser, and the tab
+                    // asks the relay again next time it opens.
+                    TwitchAccountState.invalidate();
+                    this.twitchRequested = false;
+                    this.minecraft.setScreen(null);
+                    if (this.minecraft.player != null) this.minecraft.player.connection.sendCommand("twitch");
+                })
+                .bounds(0, 0, CONTROL_W, ROW_H).build();
+        list.addSetting(ClientOptionsIcons.TWITCH,
+                Component.translatable("gui.dungeontrain.options.account.twitch.link_action"), hint, link, tip);
+    }
+
+    /** The type-your-link row, and under it what the last Save came to. */
+    private void addTwitchTyped(SettingsRowList list, boolean change) {
+        this.twitchLinkRow.addTo(list, ClientOptionsIcons.TWITCH, this.font, change);
+        Component result = this.twitchLinkRow.result();
+        if (result != null) list.addWidget(caption(result));
     }
 
     /**
@@ -776,7 +895,14 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private void rebuildIfShown() {
         this.minecraft.tell(() -> {
             if (this.minecraft.screen == this) {
+                boolean typing = this.twitchLinkRow.isTyping();
+                double scroll = this.tabManager.getCurrentTab() instanceof OptionsTab t ? t.list.getScrollAmount() : 0;
                 rebuildWidgets();
+                if (typing && this.tabManager.getCurrentTab() instanceof OptionsTab t) {
+                    t.list.setScrollAmount(scroll);
+                    setFocused(t.list);
+                    this.twitchLinkRow.resumeTyping(t.list);
+                }
             }
         });
     }
@@ -793,7 +919,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         return switch (row) {
             // The difficulty new runs start on, remembered locally. Out of a world (or on a remote
             // server) a change is just remembered; in a singleplayer world on another difficulty it goes
-            // through the server's difficulty prompt — save for next run, or abandon and restart now —
+            // through the server's difficulty prompt — save for next run, or abandon this one —
             // and the row shows the answer when the prompt returns here. Showing this screen again does
             // not re-run init() (see onReturn), so arm a rebuild: Cancel must snap the row back.
             case DIFFICULTY -> new Setting(
@@ -820,16 +946,22 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // confirming the card turns the internet connection on, which every online feature also
             // needs. The card's answer writes the mode and syncs it to the server (DungeonTrain's
             // ConsentChoice); coming back rebuilds this screen (openChild), so this row redraws.
-            case CONTENT_MODE -> Setting.of(
-                    Button.builder(contentModeLabel(ClientDisplayConfig.getContentMode()), b -> {
-                                // The card can turn the connection and Developer chat on or off, so the
-                                // Account tab's last answer (e.g. "needs the internet connection") is
-                                // stale once it closes: forget it then, and the tab asks again.
-                                DungeonTrain.markConsentCardReopened();
-                                openChild(new NetworkConsentScreen(this), this::forgetAccount);
-                            })
-                            .bounds(0, 0, CONTROL_W, ROW_H).build(),
-                    key + ".tip");
+            //
+            // While other players are in this player's own world the row is locked: they joined a world
+            // in this mode with this internet answer (the join handshake), and the card changes both.
+            case CONTENT_MODE -> {
+                Button mode = Button.builder(contentModeLabel(ClientDisplayConfig.getContentMode()), b -> {
+                            // The card can turn the connection and Developer chat on or off, so the
+                            // Account tab's last answer (e.g. "needs the internet connection") is
+                            // stale once it closes: forget it then, and the tab asks again.
+                            DungeonTrain.markConsentCardReopened();
+                            openChild(new NetworkConsentScreen(this), this::forgetAccount);
+                        })
+                        .bounds(0, 0, CONTROL_W, ROW_H).build();
+                boolean guests = hostingGuests();
+                mode.active = !guests;
+                yield Setting.of(mode, guests ? key + ".locked" : key + ".tip");
+            }
 
             // The consent card's Livestreaming switch, findable again — the card's footnote promises
             // "change anytime in options".
@@ -837,6 +969,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 LiveFeedClientConfig.setStreamingEnabled(on);
                 ContentModeSyncClient.syncNow();
             }), key + ".tip");
+
+            // Which of our channels the stream goes to; the switches are with every other one for that platform.
+            case STREAM_PLATFORMS -> new Setting(Button.builder(Component.translatable(key + ".button"), b -> showSocials())
+                    .bounds(0, 0, CONTROL_W, ROW_H).build(), Component.translatable(key + ".tip"), streamPlatformsHint());
 
             // What the Live Eye streams with and TVs play with; pressable only while it is missing.
             case FFMPEG -> Setting.of(new FfmpegSetupButton(CONTROL_W, ROW_H), key + ".tip");
@@ -900,6 +1036,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // Slower x264 at a lower bitrate; read when the next stream starts. On Performance too, as a frame-rate cost.
             case STREAM_SAVE_BANDWIDTH -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.saveBandwidth(),
                     LiveFeedClientConfig::setSaveBandwidth), key + ".tip");
+
+            // A constant bitrate; read when the next stream starts. On Performance too: off saves a little CPU.
+            case STREAM_STEADY_UPLOAD -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.constantBitrate(),
+                    LiveFeedClientConfig::setConstantBitrate), key + ".tip");
 
             // The viewer preview under the rows. Off hides it and gives the list the room; a hidden
             // preview never asks StreamPreview for frames, so the copies stop too.
@@ -1040,6 +1180,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                         key + ".tip");
             }
 
+            // The pinned top-right feed on or off: the switch the Live Viewer hotkey flips (LiveHeadViewerHotkey).
+            case HEAD_VIEWER -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.headViewerEnabled(),
+                    LiveFeedClientConfig::setHeadViewerEnabled), key + ".tip");
             // The pinned top-right feed, one size while you watch and one while you stream (the
             // preview outlines the streaming one).
             case HEAD_VIEWER_SIZE -> headViewerSize(key, false);
@@ -1106,10 +1249,41 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // Your own hits pass your pets by.
             case PROTECT_OWN_PETS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isProtectOwnPetsEnabled(),
                     ClientDisplayConfig::setProtectOwnPets), key + ".tip");
+            // ON / OFF / FIXED: the third choice is a trial of the any-side crawl.
+            case TRAIN_CRAWL -> Setting.of(CycleButton.<TrainCrawlMode>builder(DungeonTrainClientOptionsScreen::trainCrawlLabel)
+                    .withValues(List.of(TrainCrawlMode.values()))
+                    .withInitialValue(ClientDisplayConfig.getTrainCrawlMode())
+                    .displayOnlyValue()
+                    .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                            (btn, mode) -> ClientDisplayConfig.setTrainCrawlMode(mode)), key + ".tip");
+
+            // Other players may find your tribute room on their trains.
+            case SHARE_TRIBUTE_ROOM -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isTributeRoomShared(),
+                    ClientDisplayConfig::setTributeRoomShared), key + ".tip");
+
+            // The wait before "Step off and die" and "Lose it all and board" work.
+            case CONFIRM_COUNTDOWNS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isConfirmCountdowns(),
+                    ClientDisplayConfig::setConfirmCountdowns), key + ".tip");
 
             // "Dungeon Train X is out" when a real release lands mid-session.
             case UPDATE_NOTICE_CHAT -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isUpdateNoticeChatEnabled(),
                     ClientDisplayConfig::setUpdateNoticeChat), key + ".tip");
+
+            // What the loading screen's story line shows: stories, the changelog since the last
+            // version played here (once), or the changelog every time.
+            case LOADING_CHANGELOG -> Setting.of(
+                    CycleButton.<games.brennan.dungeontrain.config.LoadingChangelogMode>builder(m -> Component.translatable(
+                                    key + "." + m.name().toLowerCase(java.util.Locale.ROOT)))
+                            .withValues(games.brennan.dungeontrain.config.LoadingChangelogMode.values())
+                            .withInitialValue(ClientDisplayConfig.getLoadingChangelogMode())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, m) -> ClientDisplayConfig.setLoadingChangelogMode(m)),
+                    key + ".tip");
+
+            // How fast that story line plays.
+            case LOADING_TEXT_SPEED -> Setting.of(
+                    slider(games.brennan.dungeontrain.client.loadingnews.LoadingTextSpeed.slider()), key + ".tip");
 
             // Community-event countdown lines. The server sends them, so a flip re-syncs it.
             case EVENT_REMINDERS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isEventReminders(), on -> {
@@ -1136,6 +1310,17 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // "Minecraft only has N GB of memory" — title-screen card + chat line, once a session each.
             case LOW_MEMORY_NOTICE_CHAT -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isLowMemoryNoticeChatEnabled(),
                     ClientDisplayConfig::setLowMemoryNoticeChat), key + ".tip");
+
+            // "Your drive has N GB free" — popup + chat line, whose [x] opens this row.
+            case LOW_DISK_WARNING -> Setting.of(
+                    CycleButton.<LowDiskWarningMode>builder(m -> Component.translatable(
+                                    key + "." + m.name().toLowerCase(java.util.Locale.ROOT)))
+                            .withValues(LowDiskWarningMode.values())
+                            .withInitialValue(ClientDisplayConfig.getLowDiskWarningMode())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, m) -> ClientDisplayConfig.setLowDiskWarningMode(m)),
+                    key + ".tip");
 
             // Minecraft's and other mods' advancement tabs. ON shows them; the config stores the inverse
             // (hideOtherTabs) because hiding is the default.
@@ -1168,6 +1353,39 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                             .displayOnlyValue()
                             .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
                                     (btn, id) -> ClientDisplayConfig.setStarLayout(id)),
+                    key + ".tip");
+
+            // The perk sky's edge, sparks or one still line: this client's view only, from the next frame.
+            case SKY_EDGE -> Setting.of(
+                    CycleButton.<Boolean>builder(solid -> Component.translatable(key + (solid ? ".solid" : ".sparks")))
+                            .withValues(List.of(false, true))
+                            .withInitialValue(ClientDisplayConfig.isSolidSkyEdge())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, solid) -> ClientDisplayConfig.setSolidSkyEdge(solid)),
+                    key + ".tip");
+
+            case FASTER_SKY -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isFasterSky(),
+                    ClientDisplayConfig::setFasterSky), key + ".tip");
+
+            // AUTO / ON / OFF: lower Distant Horizons when the game runs slow. Picking a value takes
+            // effect on the next client tick (DhPerformanceController).
+            case DH_PERFORMANCE -> Setting.of(CycleButton.<DhPerformanceMode>builder(DungeonTrainClientOptionsScreen::dhPerformanceLabel)
+                    .withValues(List.of(DhPerformanceMode.values()))
+                    .withInitialValue(ClientDisplayConfig.getDistantHorizonsPerformance())
+                    .displayOnlyValue()
+                    .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                            (btn, mode) -> ClientDisplayConfig.setDistantHorizonsPerformance(mode)), key + ".tip");
+
+            // One Perks effect, one per perk, or one per perk until there are 4: this client's view only,
+            // shown from the next frame.
+            case PERK_EFFECTS -> Setting.of(
+                    CycleButton.<String>builder(id -> Component.translatable(key + "." + id))
+                            .withValues(games.brennan.dungeonperks.perks.PerkEffectsView.IDS)
+                            .withInitialValue(ClientDisplayConfig.getPerkEffects())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, id) -> ClientDisplayConfig.setPerkEffects(id)),
                     key + ".tip");
 
             // Smaller saves: one global value like CATCH_UP_BURST; the next chunk saved reads it.
@@ -1365,6 +1583,11 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
             // The biome mods' creative tabs and their search entries, both hidden by default. The
             // tabs are rebuilt on the spot so the change shows without a relog.
+            // BetterNether's tabs have a switch of their own and are on by default.
+            case BETTER_NETHER_TABS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isBetterNetherTabs(), on -> {
+                ClientDisplayConfig.setBetterNetherTabs(on);
+                CreativeTabRefresh.rebuild();
+            }), key + ".tip");
             case CREATIVE_MOD_BLOCK_TABS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isCreativeModBlockTabs(), on -> {
                 ClientDisplayConfig.setCreativeModBlockTabs(on);
                 CreativeTabRefresh.rebuild();
@@ -1392,11 +1615,14 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                     games.brennan.dungeontrain.compat.TrashSlotToggle::setShown);
             case TRASH_SLOT_KEYS -> keysLink(key, ModKeysLink.Target.TRASH_SLOT, "TrashSlot");
             case WEAPON_MASTER_KEY -> keysLink(key, ModKeysLink.Target.WEAPON_MASTER, "YDM's Weapon Master");
+            case RAGDOLL_KEY -> modToggle(key, RagdollKeybindDefault.isInstalled(), "Sable: Ragdolls",
+                    ClientDisplayConfig.isRagdollKeyEnabled(), RagdollKeybindDefault::setEnabled);
             case MOD_SETTINGS -> throw new IllegalStateException("MOD_SETTINGS is expanded, not built");
             case DISCORD_ACCOUNT -> throw new IllegalStateException("DISCORD_ACCOUNT is expanded, not built");
             case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,
-                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalStateException(row + " is a heading, not built");
+                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_SOCIALS, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalStateException(row + " is a heading, not built");
             case TWITCH_ACCOUNT -> throw new IllegalStateException("TWITCH_ACCOUNT is expanded, not built");
+            case SOCIAL_PLATFORMS -> throw new IllegalStateException("SOCIAL_PLATFORMS is expanded, not built");
         };
     }
 
@@ -1441,6 +1667,23 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             list.addWidget(PerformanceTipRow.link(this.font, ROW_W, ROW_H, Component.literal(mod.name()),
                     Component.translatable("gui.dungeontrain.options.mod_settings.open"), () -> mod.open(this)));
         }
+    }
+
+    /** What the Train Crawl control shows: the game's own ON and OFF, and DT's FIXED. */
+    private static Component dhPerformanceLabel(DhPerformanceMode mode) {
+        return switch (mode) {
+            case AUTO -> Component.translatable("gui.dungeontrain.options.snapshot_max_res.auto");
+            case ON -> CommonComponents.OPTION_ON;
+            case OFF -> CommonComponents.OPTION_OFF;
+        };
+    }
+
+    private static Component trainCrawlLabel(TrainCrawlMode mode) {
+        return switch (mode) {
+            case ON -> CommonComponents.OPTION_ON;
+            case OFF -> CommonComponents.OPTION_OFF;
+            case FIXED -> Component.translatable("gui.dungeontrain.options.train_crawl.fixed");
+        };
     }
 
     /** An {@code ON} / {@code OFF} control showing only its state; {@code name} is what narration calls it. */
@@ -1664,6 +1907,12 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private static Component customContentLabel(CustomContentPreference preference) {
         return Component.translatable("gui.dungeontrain.options.custom_content."
                 + preference.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** True while this player hosts a world that other players are in. */
+    private static boolean hostingGuests() {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        return server != null && server.getPlayerCount() > 1;
     }
 
     /** Localized name for a content mode — same keys the first-launch consent card's question uses. */

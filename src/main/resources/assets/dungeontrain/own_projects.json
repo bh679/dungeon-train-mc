@@ -1,0 +1,39 @@
+{
+  "curseforge": {
+    "mods": [
+      {"id": "1546573", "slug": "adventure-item-names"},
+      {"id": "1554362", "slug": "adventure-item-stats"},
+      {"id": "1527512", "slug": "dungeon-train"},
+      {"id": "1559379", "slug": "interactive-player-mobs"},
+      {"id": "1579341", "slug": "ender-chest-persistence"},
+      {"id": "1622962", "slug": "trade-everything"},
+      {"id": "1678662", "slug": "vivecraft-sable-compat"},
+      {"id": "1691315", "slug": "keep-trim"},
+      {"id": "1662311", "slug": "edible-backpacks"},
+      {"id": "1694049", "slug": "sable-fence-trapdoor-fix"},
+      {"id": "1694135", "slug": "dungeon-train-backup"},
+      {"id": "1711267", "slug": "stream-detect"},
+      {"id": "1711272", "slug": "dpi-bypass-detect"},
+      {"id": "1713315", "slug": "pigman-villagers"},
+      {"id": "1717775", "slug": "lost-city-terrain-fit-wwoo-and-vanilla"},
+      {"id": "1573749", "slug": "discord-presence"},
+      {"id": "1738856", "slug": "dungeon-train-mod-verification"},
+      {"id": "1789415", "slug": "sable-mob-paths"},
+      {"id": "1800270", "slug": "dungeon-totems"},
+      {"id": "1817670", "slug": "mc-java-safety-check"}
+    ],
+    "modpacks": [
+      {"id": "1556213", "slug": "dungeon-train"}
+    ]
+  },
+  "modrinth": [
+    {"id": "SRpMdE4d", "slug": "dungeon-train"},
+    {"id": "9zHe3lkK", "slug": "adventureitemnames"},
+    {"id": "n9AWcfmo", "slug": "adventure-items-stats"},
+    {"id": "KeY5Fc8p", "slug": "interactive-player-mobs"},
+    {"id": "qxHuVhz8", "slug": "ender-chest-persistence"},
+    {"id": "IJtBNhjX", "slug": "trade-everything"},
+    {"id": "Ixiye7RK", "slug": "vivecraft-sable-compat"},
+    {"id": "bEFyz3ji", "slug": "dungeon-train-pack-a-lore-rich-roguelite-adventure"}
+  ]
+}

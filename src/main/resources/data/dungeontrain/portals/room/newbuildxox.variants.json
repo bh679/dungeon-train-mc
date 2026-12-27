@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 10,
+  "variants": {
+    "59,11,15": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] },
+    "59,11,16": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] },
+    "59,11,17": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] },
+    "59,11,18": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] },
+    "59,11,19": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] },
+    "59,11,20": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] },
+    "59,11,21": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] },
+    "59,11,22": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] },
+    "59,11,23": { "lockId": 1, "states": ["minecraft:iron_block", {"state": "minecraft:smooth_quartz", "weight": 9}] }
+  }
+}

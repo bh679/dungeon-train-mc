@@ -10,9 +10,8 @@ import java.util.Set;
  * so banked cross-world progress, relay overrides and hardcoded ids still line up — and only their
  * parent chain changed. Everything added for the camera lives under {@link #PATH_PREFIX}.</p>
  *
- * <p>Both tabs are collections of their own, like The Secrete Menu: none of it counts towards the
- * Everything Burrito ({@link CompletionistAdvancement}), so the start-again wipe
- * ({@link StartAgainAdvancement}) leaves all of it earned.</p>
+ * <p>Both tabs count towards the Everything Burrito ({@link CompletionistAdvancement}) through their
+ * tab-complete advancements, so the start-again wipe ({@link StartAgainAdvancement}) clears both whole.</p>
  */
 public final class EnchiridionAdvancements {
 
@@ -48,7 +47,18 @@ public final class EnchiridionAdvancements {
             "dungeon_train/void_starting_book",
             "dungeon_train/the_same_but_different",
             "dungeon_train/welcome_back", // switched off for now (welcome_back.json.disabled); kept so a rename re-enables it
-            "dungeon_train/the_far_start");
+            "dungeon_train/the_far_start",
+            // one per Archive Bot program, in unlock order (archivebot/archive/ArchiveAdvancements)
+            "dungeon_train/archive_life_stats",
+            "dungeon_train/archive_my_stats",
+            "dungeon_train/archive_leaderboards",
+            "dungeon_train/archive_my_books",
+            "dungeon_train/archive_my_reads",
+            "dungeon_train/archive_reset_perks",
+            // printing read books from My Reads, 1 / 5 / 20 (ArchiveAdvancements#grantPrints)
+            "dungeon_train/archive_printed",
+            "dungeon_train/archive_printed_5",
+            "dungeon_train/archive_printed_20");
 
     /** {@code gameplay_action} ids fired by the camera hooks. */
     public static final String TOOK_PHOTO = "took_photo";

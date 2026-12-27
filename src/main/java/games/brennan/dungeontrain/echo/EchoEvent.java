@@ -29,8 +29,8 @@ public enum EchoEvent {
     RECEIVED_GIFT,
     /** The player used chat while the echo was around (contents shown or withheld per the privacy guard). */
     CHAT,
-    /** The echo left the carriage deck shortly after the player struck it — a deliberate shove. */
+    /** The echo left the train for good right after the player struck it — a shove. See {@link DeckDeparture}. */
     PUSHED_OFF_TRAIN,
-    /** The echo left the carriage deck on its own (a fall / a gap), with no recent player strike. */
+    /** The echo left the train on its own (a fall / a gap), with no player strike just before. */
     FELL_OFF_TRAIN
 }

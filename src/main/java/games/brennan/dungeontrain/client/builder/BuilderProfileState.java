@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.builder;
 
+import games.brennan.dungeontrain.builder.relay.BuilderRelayBuilds;
 import games.brennan.dungeontrain.builder.relay.SubmitNote;
 import games.brennan.dungeontrain.net.BuilderCreatorResultsPacket;
 import games.brennan.dungeontrain.net.BuilderFavouritesPacket;
@@ -80,6 +81,34 @@ public final class BuilderProfileState {
         if (packet == null || relayId <= 0) return null;
         for (BuilderProfilePacket.Entry entry : packet.builds()) {
             if (entry.relayId() == relayId) return entry;
+        }
+        return null;
+    }
+
+    /**
+     * One of THIS player's builds by what it is filed under, for a template this world never uploaded
+     * (an editor world is new every launch, so that is every build from an earlier session).
+     *
+     * <p>{@code keys} are {@link BuilderRelayBuilds#keyOf} keys, most likely first. A save from a later
+     * world can leave several rows of one name; the newest is the one the files on disk were last
+     * saved to.</p>
+     */
+    public static BuilderProfilePacket.Entry ownBuildFiledUnder(List<String> keys) {
+        BuilderProfilePacket packet = mineLatest;
+        return packet == null ? null : newestFiledUnder(packet.builds(), keys);
+    }
+
+    /** Pure: the highest-numbered build filed under the first of {@code keys} that has any. */
+    static BuilderProfilePacket.Entry newestFiledUnder(List<BuilderProfilePacket.Entry> builds, List<String> keys) {
+        if (builds == null || keys == null) return null;
+        for (String key : keys) {
+            BuilderProfilePacket.Entry newest = null;
+            for (BuilderProfilePacket.Entry entry : builds) {
+                if (entry.relayId() <= 0) continue;
+                if (!key.equals(BuilderRelayBuilds.keyOf(entry.kind(), entry.subKind(), entry.buildName()))) continue;
+                if (newest == null || entry.relayId() > newest.relayId()) newest = entry;
+            }
+            if (newest != null) return newest;
         }
         return null;
     }

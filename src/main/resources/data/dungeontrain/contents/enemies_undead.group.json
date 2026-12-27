@@ -4,7 +4,7 @@
   "variants": [
     {
       "id": "enemies",
-      "weight": 10
+      "weight": 5
     },
     {
       "id": "cagedzombie",
@@ -12,7 +12,7 @@
     },
     {
       "id": "zombieroom",
-      "weight": 4
+      "weight": 3
     },
     {
       "id": "skeleton",
@@ -41,7 +41,7 @@
     },
     {
       "id": "zombieroom2",
-      "weight": 3
+      "weight": 2
     },
     {
       "id": "antizombiesroom",
@@ -248,6 +248,22 @@
     {
       "id": "zombie",
       "weight": 1
+    },
+    {
+      "id": "zombiesroom3",
+      "weight": 2
+    },
+    {
+      "id": "enemies2",
+      "weight": 3
+    },
+    {
+      "id": "enemies3",
+      "weight": 3
+    },
+    {
+      "id": "observation",
+      "weight": 4
     }
   ]
 }

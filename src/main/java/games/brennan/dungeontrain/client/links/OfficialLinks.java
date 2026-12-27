@@ -94,6 +94,12 @@ public final class OfficialLinks {
     public static String instagram() { return resolve("instagram", FALLBACK_INSTAGRAM); }
     public static String modWhitelist() { return resolve("mod_whitelist", FALLBACK_MOD_WHITELIST); }
 
+    /**
+     * One of Dungeon Train's social accounts ({@link SocialLinks}): the relay's {@code social_<id>}
+     * if it served a valid one, else {@code bakedUrl}.
+     */
+    public static String social(String id, String bakedUrl) { return resolve("social_" + id, bakedUrl); }
+
     /** The China payment link, or {@code null} when the relay has not served a valid one. */
     public static String paymentCn() { return resolve("payment_cn", null); }
 
@@ -142,6 +148,8 @@ public final class OfficialLinks {
      */
     static void accept(Map<String, String> raw, Map<String, String> signedPayment) {
         relay = sanitize(raw, signedPayment);
+        // The relay answered: the first word on whether the game is connected (New World button).
+        games.brennan.dungeontrain.client.menu.RelayReach.answered(true);
     }
 
     /** {@link #accept(Map, Map)} with no signed payment links (test seam). */
@@ -152,6 +160,7 @@ public final class OfficialLinks {
     /** Called by the fetcher when the request errored — the next ensureFetched() will retry. */
     static void markFailed() {
         failed = true;
+        games.brennan.dungeontrain.client.menu.RelayReach.answered(false);
     }
 
     /** The relay's value for {@code key}, else {@code fallback} — which may be null for relay-only keys. */

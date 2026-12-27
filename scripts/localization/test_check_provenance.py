@@ -242,7 +242,7 @@ def test_drifted_credit_counts_fail_with_fix_hint():
     assert proc.returncode == 1
     assert "don't match provenance" in proc.stderr
     assert "xx_yy.json" in proc.stderr
-    assert "stamp-provenance.py --sync" in proc.stderr
+    assert "stamp-provenance.py --refresh" in proc.stderr
 
 
 def test_missing_credit_count_fields_fail():

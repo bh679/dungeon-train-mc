@@ -30,6 +30,7 @@ public final class EventCountdownText {
     static final Map<String, String> ENGLISH = Map.of(
         PREFIX + "prefix", "[Event]",
         PREFIX + "in_24h", "%s starts in 24 hours.",
+        PREFIX + "in_12h", "%s starts in 12 hours.",
         PREFIX + "in_1h", "%s starts in 1 hour.",
         PREFIX + "in_10m", "%s starts in 10 minutes!",
         PREFIX + "now", "%s is starting now!",

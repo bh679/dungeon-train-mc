@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "dungeontrain:block/stage_taburet"
+    },
+    "facing=north": {
+      "model": "dungeontrain:block/stage_taburet",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "dungeontrain:block/stage_taburet",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "dungeontrain:block/stage_taburet",
+      "y": 180
+    }
+  }
+}

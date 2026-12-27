@@ -74,4 +74,11 @@ public final class LiveChatFlip {
     static ClickEvent click(long seq) {
         return ChatClick.event(ACTION, Long.toString(seq));
     }
+
+    /** Whether {@code click} is a translated line's flip. */
+    public static boolean isFlip(@Nullable ClickEvent click) {
+        if (click == null) return false;
+        List<String> segments = ChatClick.parse(click.getValue());
+        return segments != null && !segments.isEmpty() && ACTION.equals(segments.get(0));
+    }
 }

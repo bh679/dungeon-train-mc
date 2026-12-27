@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:enderman",
+    "minecraft:endermite",
+    "minecraft:shulker",
+    {
+      "id": "betterend:shadow_walker",
+      "required": false
+    }
+  ]
+}

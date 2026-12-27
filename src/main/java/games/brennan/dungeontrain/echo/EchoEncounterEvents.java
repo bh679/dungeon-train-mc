@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       ({@code compat.PlayerMobSpawnBridge}); meeting / line-of-sight / crouch / on-off-train beats
  *       come from the periodic {@link #onLevelTick scan}.</li>
  *   <li>Combat: {@link AttackEntityEvent} (player → echo) and {@link LivingDamageEvent.Post}
- *       (echo → player).</li>
+ *       (echo → player, and a player's arrows → echo for the shove window).</li>
  *   <li>Kills + player death end the encounter via {@link LivingDeathEvent}.</li>
  * </ul>
  */
@@ -46,9 +46,15 @@ public final class EchoEncounterEvents {
 
     @SubscribeEvent
     public static void onLivingDamage(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return; // victim is a player
         Entity source = event.getSource().getEntity();
         if (source == null) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            if (source instanceof ServerPlayer striker) {
+                RemoteEchoEncounters.onPlayerDamagedEcho(striker, event.getEntity().getUUID(),
+                        striker.serverLevel().getGameTime());
+            }
+            return;
+        }
         RemoteEchoEncounters.onEchoStruckPlayer(player, source.getUUID());
     }
 
@@ -56,8 +62,9 @@ public final class EchoEncounterEvents {
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel level)) return;
         // A knock into the void or lava still credits whoever struck (see KillCredit).
-        RemoteEchoEncounters.onEntityDeath(level, event.getEntity(),
-                KillCredit.resolveKiller(event.getEntity(), event.getSource()).orElse(null));
+        Entity killer = KillCredit.resolveKiller(event.getEntity(), event.getSource()).orElse(null);
+        RemoteEchoEncounters.onEntityDeath(level, event.getEntity(), killer, event.getSource().getWeaponItem());
+        LocalEchoDrops.onDeath(event.getEntity(), killer);
     }
 
     @SubscribeEvent
@@ -68,15 +75,19 @@ public final class EchoEncounterEvents {
         RemoteEchoEncounters.scan(level, now);
     }
 
-    /** Drops (or expires) flagged items held back from dead echoes — see {@link HackedDropClaims}. */
+    /** Settles what dead echoes left waiting on the relay: {@link HackedDropClaims}, {@link EchoDropClaims}. */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         HackedDropClaims.tick(event.getServer());
+        EchoDropClaims.tick(event.getServer());
+        LocalEchoDrops.tick();
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         RemoteEchoEncounters.clearAll();
         HackedDropClaims.clearAll();
+        EchoDropClaims.settleAll(event.getServer());
+        LocalEchoDrops.clearAll();
     }
 }

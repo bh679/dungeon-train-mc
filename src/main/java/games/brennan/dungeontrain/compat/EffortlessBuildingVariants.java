@@ -2,8 +2,13 @@ package games.brennan.dungeontrain.compat;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.BlockVariantPlot;
+import games.brennan.dungeontrain.editor.CarriageVariantBlocks;
+import games.brennan.dungeontrain.editor.EditorQuickToggles;
+import games.brennan.dungeontrain.editor.VariantState;
 import games.brennan.dungeontrain.editor.EditorEditRecorder;
 import games.brennan.dungeontrain.item.VariantClipboardItem;
+import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.VariantHoverPacket;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.ChatFormatting;
@@ -21,6 +26,7 @@ import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Pastes a variant clipboard onto a whole floor / wall / box in one Effortless Building gesture.
@@ -97,6 +103,10 @@ public final class EffortlessBuildingVariants {
                                       BlockVariantPlot plot, ItemStack held) throws ReflectiveOperationException {
         List<BlockPos> cells = runPipeline(packet, player);
         if (cells.isEmpty()) return false;
+        if (EditorQuickToggles.weightedPlaceOn()) {
+            placeByWeight(player, level, plot, held, cells);
+            return true;
+        }
 
         EditorEditRecorder.notePendingSidecar(player, "Clipboard paste");
         int pasted = 0;
@@ -139,6 +149,76 @@ public final class EffortlessBuildingVariants {
             skippedSuffix);
         actionBar(player, line, ChatFormatting.GREEN);
         return true;
+    }
+
+    /**
+     * Settings → Place by Weight: every cell of the shape gets a plain block, rolled on its own from
+     * the clipboard's entries by weight at the moment it is placed — no variant cell, lock group or
+     * pool is written, and a variant cell already standing there is dropped from the plot so the
+     * result is an ordinary block. A "leave empty" entry places air; a mob or group entry leaves the
+     * cell as it was.
+     */
+    private static void placeByWeight(ServerPlayer player, ServerLevel level, BlockVariantPlot plot,
+                                      ItemStack held, List<BlockPos> cells) {
+        List<VariantState> states = VariantClipboardItem.decodeStates(VariantClipboardItem.readClipboardTag(held));
+        if (states.isEmpty()) {
+            actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.clipboard.paste_nothing_pasted",
+                Component.translatable("chat.dungeontrain.editor_bar.clipboard.paste_no_cells")), ChatFormatting.YELLOW);
+            return;
+        }
+        int[] weights = new int[states.size()];
+        for (int i = 0; i < weights.length; i++) weights[i] = states.get(i).weight();
+
+        // Effortless Building's own handler is cancelled, so its undo capture never opens: open one
+        // here over the plot's blocks and sidecar, so one Ctrl+Z takes back the blocks and any
+        // variant cells they replaced.
+        EffortlessBuildingHistory.begin(player, EffortlessBuildingHistory.PLACE, plot.key());
+        try {
+            placeCellsByWeight(player, level, plot, states, weights, cells);
+        } finally {
+            EffortlessBuildingHistory.end(player);
+        }
+    }
+
+    private static void placeCellsByWeight(ServerPlayer player, ServerLevel level, BlockVariantPlot plot,
+                                           List<VariantState> states, int[] weights, List<BlockPos> cells) {
+        Random random = new Random();
+        int placed = 0;
+        int skipped = 0;
+        boolean sidecarChanged = false;
+        for (BlockPos pos : cells) {
+            BlockPos local = pos.subtract(plot.origin());
+            if (!plot.inBounds(local)) {
+                skipped++;
+                continue;
+            }
+            VariantState pick = states.get(CarriageVariantBlocks.pickIndexFromWeights(weights, random));
+            if (pick.isMob() || pick.isGroupRef()) continue;
+            if (plot.statesAt(local) != null) sidecarChanged |= plot.remove(local);
+            if (CarriageVariantBlocks.isEmptyPlaceholder(pick.state())) {
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            } else {
+                VariantClipboardItem.placeEntryBlock(level, pos, pick);
+            }
+            placed++;
+        }
+
+        if (sidecarChanged) {
+            try {
+                plot.save();
+            } catch (IOException e) {
+                LOGGER.error("[DungeonTrain] Weighted place save failed for {}: {}", plot.key(), e.toString());
+                actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.save_failed",
+                    e.getClass().getSimpleName()), ChatFormatting.RED);
+                return;
+            }
+            DungeonTrainNet.sendTo(player, VariantHoverPacket.empty());
+        }
+        Component skippedSuffix = skipped > 0
+            ? Component.translatable("chat.dungeontrain.editor_bar.clipboard.paste_outside_plot_suffix", skipped)
+            : Component.empty();
+        actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.clipboard.weighted_placed",
+            placed, skippedSuffix), ChatFormatting.GREEN);
     }
 
     /**

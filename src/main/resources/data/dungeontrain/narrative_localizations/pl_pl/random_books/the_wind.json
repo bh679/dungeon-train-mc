@@ -1,0 +1,10 @@
+{
+  "id": "the_wind",
+  "title": "Wiatr",
+  "author": "Pasażer rozwiany wiatrem",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "Słyszałem, że w głębi pociągu mocno wieje.\n\nWiatr tak silny, że zdmuchnie cię prosto z pociągu.\n\n\nBrzmi orzeźwiająco, w jakiś dziwny sposób.\n\nJakby pociąg zwalił cię z nóg."
+  ]
+}

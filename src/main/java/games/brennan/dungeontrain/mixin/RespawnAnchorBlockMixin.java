@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.event.TributeRoomGuard;
 import games.brennan.dungeontrain.nap.HostileBandBeds;
+import games.brennan.dungeontrain.nap.NapEligibility;
 import games.brennan.dungeontrain.nap.NapService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -24,12 +26,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * the mirror of {@code BedBlockMixin}. Vanilla only asks the dimension ({@code canSetSpawn}), so in
  * the band, which is the overworld dimension, a charged anchor would explode; here it behaves as it
  * would in the real Nether instead. The overworld, the End band and the real End keep vanilla's
- * explosion. "Where" is the anchor's live position ({@link HostileBandBeds}), so a carriage anchor
+ * explosion, except in a tribute room, where a charged anchor does nothing. "Where" is the anchor's live position ({@link HostileBandBeds}), so a carriage anchor
  * follows the train in and out of the Nether.
  *
  * <p>An anchor on the train that works here, the train's own or one a player placed, in a run that
  * allows it, offers a nap ({@link NapService})
- * instead of setting the spawn point, unless monsters are nearby (vanilla's bed message).</p>
+ * instead of setting the spawn point.</p>
+ *
+ * <p>With hostile mobs nearby ({@link NapEligibility#hostilesNearby}) a working anchor does nothing at
+ * all, on the train or off it: no nap, no spawn point, only vanilla's bed message.</p>
  */
 @Mixin(RespawnAnchorBlock.class)
 public abstract class RespawnAnchorBlockMixin {
@@ -39,16 +44,22 @@ public abstract class RespawnAnchorBlockMixin {
                                            BlockHitResult hitResult, CallbackInfoReturnable<InteractionResult> cir) {
         if (level.isClientSide || state.getValue(RespawnAnchorBlock.CHARGE) == 0) return;
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) return;
-        if (!HostileBandBeds.anchorWorks(serverLevel, pos)) return;   // overworld / End: vanilla explodes
+        if (!HostileBandBeds.anchorWorks(serverLevel, pos)) {
+            // Overworld / End: vanilla explodes, except in a tribute room, where the blast would be saved.
+            if (TributeRoomGuard.inTributeRoom(serverLevel, pos)) cir.setReturnValue(InteractionResult.CONSUME);
+            return;
+        }
+
+        if (NapEligibility.hostilesNearby(serverPlayer, pos)) {
+            serverPlayer.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
+            cir.setReturnValue(InteractionResult.CONSUME);
+            return;
+        }
 
         NapService.Outcome nap = NapService.offer(serverPlayer, pos, false);
         if (nap == NapService.Outcome.OFFERED) {
             cir.setReturnValue(InteractionResult.SUCCESS);
             return;
-        }
-        if (nap == NapService.Outcome.MONSTERS) {
-            // No nap with monsters about, the same refusal a bed gives; the anchor still sets spawn.
-            serverPlayer.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
         }
         NapService.tellRefusal(serverPlayer, nap);
         if (level.dimension() == Level.NETHER) return;                // the real Nether: vanilla sets spawn

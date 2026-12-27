@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.compat;
 
+import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import games.brennan.dungeontrain.editor.RandomTotemTable;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.tradeeverything.api.TradeEverythingApi;
@@ -106,14 +107,12 @@ public final class TradeEverythingBridge {
     /**
      * Vault keys, by full item id, in the emeralds a player RECEIVES for one after the villager
      * tax (TE's 0.75 payout margin). Stored as the pre-tax value via {@link #payoutTo256ths}:
-     * trial key 7, ominous 18 (2 emerald blocks), green key 54 (6 emerald blocks), tribute key 15
-     * (a wandering trader sells it for 20).
+     * trial key 7, ominous 18 (2 emerald blocks), green key 54 (6 emerald blocks).
      */
     static final Map<String, Integer> KEY_PAYOUT_EMERALDS = Map.of(
         "minecraft:trial_key", 7,
         "minecraft:ominous_trial_key", 18,
-        VaultLoot.GREEN_KEY, 54,
-        VaultLoot.TRIBUTE_KEY, 15);
+        VaultLoot.GREEN_KEY, 54);
 
     /** What one active perk point sells for, in emeralds received after the villager tax. */
     static final int EMERALDS_PER_PERK_POINT = 5;
@@ -152,6 +151,44 @@ public final class TradeEverythingBridge {
 
     /** Disposable camera (Polaroid's instant camera) — pays out 2 emeralds after the margin. */
     private static final int INSTANT_CAMERA_VALUE_SIXTEENTHS = EMERALD_PAYOUT_SIXTEENTHS * 2;
+
+    /**
+     * Vista's television — half an emerald after the margin, so two sell for 1. In 256ths, like
+     * the map's. Its recipe holds a diamond, so TE would otherwise derive emeralds for each.
+     */
+    static final int TELEVISION_VALUE_256THS = 171;
+
+    /**
+     * Wheat in a hay bale, so a bale is worth nine of them. The two craft into each other, a circle
+     * TE's recipe pricing can't solve, so it would give a bale the same flat common price as one wheat.
+     */
+    static final int WHEAT_PER_HAY_BALE = 9;
+
+    /**
+     * Torches, by vanilla item path, in 256ths of an emerald: a quarter of the coal (16), stick (2)
+     * and extra material that craft four, rounded down (copper nugget 3, soul sand 16). Coal and its
+     * block craft into each other, a circle TE's recipe pricing can't solve, so it would price every
+     * torch at the flat common price, the same as a whole coal.
+     */
+    static final Map<String, Integer> TORCH_VALUES_256THS = Map.of(
+        "torch", 4,
+        "copper_torch", 5,
+        "soul_torch", 8);
+
+    /**
+     * Lanterns keep the flat common price. Once torches have a price TE can solve these too, at
+     * eight iron nuggets each: seven times as much, for something the carriages are full of.
+     */
+    static final Map<String, Integer> LANTERN_VALUES_256THS = Map.of(
+        "lantern", SIXTEENTH_IN_256THS,
+        "soul_lantern", SIXTEENTH_IN_256THS);
+
+    /**
+     * Slime ball, in 256ths of an emerald: half Trade Everything's own 64, so 11 sell for 1 emerald.
+     * The slime block (nine balls, so 5 sell for 4), magma cream and sticky piston are priced from
+     * their recipes and follow it down.
+     */
+    static final int SLIME_BALL_VALUE_256THS = 32;
 
     /** One Exposure photograph — half a written book. A stack pays this per photo inside. */
     private static final int PHOTOGRAPH_VALUE_SIXTEENTHS = WRITTEN_BOOK_VALUE_SIXTEENTHS / 2;
@@ -214,6 +251,10 @@ public final class TradeEverythingBridge {
         // Dungeon Totems: the rarer the totem in DT's loot, the more it's worth (dungeonTotemValue).
         TradeEverythingApi.registerValueProvider(TradeEverythingBridge::dungeonTotemValue);
 
+        // A provider, not an override: overrides feed TE's recipe pricing, which would then reprice
+        // wheat's other recipes too (bread up threefold, cookies down by more than half).
+        TradeEverythingApi.registerValueProvider(TradeEverythingBridge::hayBaleValue);
+
         TradeEverythingApi.setItemOverride256ths(
             ResourceLocation.withDefaultNamespace("bookshelf"), BOOKSHELF_VALUE_256THS);
         TradeEverythingApi.setItemOverride(
@@ -222,6 +263,14 @@ public final class TradeEverythingBridge {
             ResourceLocation.withDefaultNamespace("nether_star"), NETHER_STAR_VALUE_SIXTEENTHS);
         VILLAGER_STOCK_VALUES_256THS.forEach((path, value) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
+
+        TORCH_VALUES_256THS.forEach((path, value) ->
+            TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
+        LANTERN_VALUES_256THS.forEach((path, value) ->
+            TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
+
+        TradeEverythingApi.setItemOverride256ths(
+            ResourceLocation.withDefaultNamespace("slime_ball"), SLIME_BALL_VALUE_256THS);
 
         KEY_PAYOUT_EMERALDS.forEach((id, emeralds) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.parse(id), payoutTo256ths(emeralds)));
@@ -238,6 +287,7 @@ public final class TradeEverythingBridge {
             GOLDEN_EDIBLE_BACKPACK_VALUE_SIXTEENTHS);
         TradeEverythingApi.setItemOverride(
             ResourceLocation.parse(DisabledModContent.INSTANT_CAMERA), INSTANT_CAMERA_VALUE_SIXTEENTHS);
+        TradeEverythingApi.setItemOverride256ths(TvBlocks.TV_ID, TELEVISION_VALUE_256THS);
         PHOTOGRAPH_IDS.forEach(id ->
             TradeEverythingApi.setItemOverride(ResourceLocation.parse(id), PHOTOGRAPH_VALUE_SIXTEENTHS));
         TradeEverythingApi.registerValueProvider(TradeEverythingBridge::stackedPhotographsValue);
@@ -251,16 +301,29 @@ public final class TradeEverythingBridge {
     static boolean isHandTuned(ResourceLocation id, ItemStack stack) {
         if (stack.is(ItemTags.TRIM_TEMPLATES)) return true;
         if (ResourceLocation.DEFAULT_NAMESPACE.equals(id.getNamespace())
-            && VILLAGER_STOCK_VALUES_256THS.containsKey(id.getPath())) {
+            && (VILLAGER_STOCK_VALUES_256THS.containsKey(id.getPath())
+                || TORCH_VALUES_256THS.containsKey(id.getPath())
+                || LANTERN_VALUES_256THS.containsKey(id.getPath()))) {
             return true;
         }
         if (RandomTotemTable.contains(id)) return true;
+        if (TvBlocks.TV_ID.equals(id)) return true;
         if (KEY_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         if (APPLE_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         String s = id.toString();
-        return s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
+        return s.equals("minecraft:hay_block") || s.equals("minecraft:slime_ball") || s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
             || s.equals("ediblebackpacks:edible_backpack") || s.equals("ediblebackpacks:golden_edible_backpack")
             || s.equals(DisabledModContent.INSTANT_CAMERA) || PHOTOGRAPH_IDS.contains(s);
+    }
+
+    /** {@link #WHEAT_PER_HAY_BALE} times whatever one wheat is worth now, so the two never drift apart. */
+    private static OptionalInt hayBaleValue(ItemStack stack) {
+        if (!stack.is(Items.HAY_BLOCK)) return OptionalInt.empty();
+        return OptionalInt.of(hayBaleValue(TradeEverythingApi.getValueSixteenths(new ItemStack(Items.WHEAT))));
+    }
+
+    static int hayBaleValue(int wheatSixteenths) {
+        return WHEAT_PER_HAY_BALE * wheatSixteenths;
     }
 
     /** The vanilla Totem of Undying's value, read once from TE (432 sixteenths at TE 0.17.0). */

@@ -19,7 +19,7 @@ import java.util.List;
  * <ul>
  *   <li>no apple or edible backpack, nothing eaten but melon, no armor (the {@link LifeChallengeAdvancements} flags);</li>
  *   <li>no block broken, vases included, and no chest or barrel opened or broken;</li>
- *   <li>no damage dealt (Pacifist) and no ender chest opened (Contained Loop, without the dying).</li>
+ *   <li>nobody harmed (Pacifist) and no ender chest opened (Contained Loop, without the dying).</li>
  * </ul>
  *
  * <p>The individual challenges are untouched. Breaking a block or opening a chest only restarts
@@ -73,7 +73,7 @@ public final class AllAtOnceAdvancement {
             || player.getData(ModDataAttachments.ATE_NON_MELON_THIS_LIFE.get())
             || player.getData(ModDataAttachments.WORE_ARMOR_THIS_LIFE.get())
             || player.getData(ModDataAttachments.OPENED_ENDER_CHEST_THIS_LIFE.get())
-            || player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).damageDealt() > 0.0;
+            || !player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).harmedNobody();
     }
 
     /** Award every tier this life has reached with every rule still held. */

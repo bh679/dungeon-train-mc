@@ -60,6 +60,8 @@ final class CursedStoryNarrativeTest {
             CursedStoryNarrative.ending(story("", enc(List.of(), "YOU_DIED"))));
         assertEquals("The train rolled on and left your echo behind.",
             CursedStoryNarrative.ending(story("", enc(List.of(), "LEFT_BEHIND"))));
+        assertEquals("Your echo wandered on down the train, out of sight.",
+            CursedStoryNarrative.ending(story("", enc(List.of(), "WANDERED_OFF"))));
     }
 
     @Test

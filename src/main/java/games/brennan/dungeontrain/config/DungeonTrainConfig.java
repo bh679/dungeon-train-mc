@@ -814,7 +814,8 @@ public final class DungeonTrainConfig {
                         "private data explorer's Mods and Seeds cards can populate: the world seed, the train",
                         "generation seed plus the inputs needed to regenerate the same train (mode, group size,",
                         "carriage dims, train Y, starting dimension), the Dungeon Train version, the launcher, and",
-                        "the list of installed mods + versions. Fires on every join (the relay dedupes identical",
+                        "the list of installed mods + versions and of data packs added to the world. Fires on",
+                        "every join (the relay dedupes identical",
                         "records); carries no chat, location, or personal data beyond the Minecraft UUID + name",
                         "already sent to Discord. Independent of worldJoinReportToDiscord.")
                 .define("worldInfoToRelay", DEFAULT_WORLD_INFO_TO_RELAY);
@@ -1117,9 +1118,9 @@ public final class DungeonTrainConfig {
 
     /** Whether to POST per-join world-info telemetry (world/train seeds + regen inputs + mods) to the relay. */
     public static boolean isWorldInfoToRelay() {
-        // Test mode (a perks test world) is off the record: none of its telemetry, claims or
-        // leaderboard traffic reaches the relay, whatever the config says.
-        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) return false;
+        // Test mode (a perks test world) and Server Test are off the record: none of their telemetry,
+        // claims or leaderboard traffic reaches the relay, whatever the config says.
+        if (games.brennan.dungeontrain.cheat.OffRecordWorld.isApart()) return false;
         return isLoaded() ? WORLD_INFO_TO_RELAY.get() : DEFAULT_WORLD_INFO_TO_RELAY;
     }
 

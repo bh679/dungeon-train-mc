@@ -30,13 +30,18 @@ public final class MarketAccount {
 
     /** {@code serverId} is null for an unproven account. */
     public record Account(String uuid32, String name, String serverId, String mode) {
+        /** This account in the {@code freeplay} market: for a request made there before its world was Ranked again. */
+        Account freePlay() {
+            return new Account(uuid32, name, serverId, "freeplay");
+        }
+
         public boolean proven() {
             return serverId != null;
         }
 
         /** The relay's account key, as it appears in a signed claim. */
         public String key() {
-            return (proven() ? "proven:" : "unproven:") + uuid32;
+            return keyOf(uuid32, proven());
         }
 
         /**
@@ -56,6 +61,19 @@ public final class MarketAccount {
     }
 
     private MarketAccount() {}
+
+    /** A uuid's account key, signed in ({@code proven}) or not. Pure. */
+    static String keyOf(String uuid32, boolean proven) {
+        return (proven ? "proven:" : "unproven:") + uuid32;
+    }
+
+    /**
+     * The key of the account {@link #resolve} gives this player, known at once: the proof itself may still
+     * have to be fetched, but whether one is needed is not in doubt. Server thread.
+     */
+    static String keyFor(ServerPlayer player) {
+        return keyOf(player.getUUID().toString().replace("-", ""), mustProve(player));
+    }
 
     /** Resolve on the server thread; completes off it. Empty = market unavailable right now. */
     public static CompletableFuture<Optional<Account>> resolve(ServerPlayer player, String baseUrl) {
@@ -92,11 +110,20 @@ public final class MarketAccount {
 
     /**
      * The refusal for a {@link #resolve} that came back empty. Only a player who must prove can get
-     * none, and {@link #mustProve} already confirmed their client is signed in as them, so an empty
-     * answer means the relay (or Mojang) did not answer in time: "try again", never "sign in".
+     * none, and {@link #mustProve} already confirmed their client is signed in as them, so it is never
+     * "sign in": either the account couldn't be confirmed ({@code accountUnconfirmed}: Mojang refused or
+     * failed the join, or {@code OwnerProofCooldown} is holding attempts back) or the relay didn't answer
+     * the challenge, which is a real outage.
      */
+    static String missingAccountError(boolean mustProve, boolean accountUnconfirmed) {
+        if (!mustProve) return "not_signed_in";
+        return accountUnconfirmed ? "not_proven" : "unreachable";
+    }
+
+    /** {@link #missingAccountError(boolean, boolean)} with this client's own proof state. */
     static String missingAccountError(boolean mustProve) {
-        return mustProve ? "unreachable" : "not_signed_in";
+        return missingAccountError(mustProve,
+            games.brennan.dungeontrain.net.relay.OwnerProofCooldown.shared().accountUnconfirmed());
     }
 
     /**

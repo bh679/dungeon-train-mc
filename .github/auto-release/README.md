@@ -296,6 +296,9 @@ the version property + jarJar + mods.toml dep blocks (see how AIS/PMOB were adde
 `auto-release-reset.yml` fires on every successful `Release` workflow run whose `auto`
 input is `false`. It rewrites `state.json` with the new anchor.
 
+main often moves while a release finishes, so the push is retried: `scripts/auto-release/reset-anchor.sh`
+starts from the newest main on each of up to 5 attempts and fails the run only when all are rejected.
+
 ## How a real release is distinguished from an auto release
 
 `release.yml` accepts an `auto: bool` workflow_dispatch input (default `false`). The

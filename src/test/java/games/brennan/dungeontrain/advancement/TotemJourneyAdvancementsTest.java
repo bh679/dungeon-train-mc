@@ -70,6 +70,20 @@ class TotemJourneyAdvancementsTest {
     }
 
     @Test
+    @DisplayName("Nine Lives is earned by crafting with Dungeon Totems' Holy Senity recipe, which exists")
+    void nineLivesNeedsTheHolySenityRecipe() throws Exception {
+        JsonObject nineLives = json("/data/dungeontrain/advancement/dungeon_train/nine_lives.json");
+        assertEquals("dungeontrain:dungeon_train/totem_pole", nineLives.get("parent").getAsString());
+        JsonObject crafted = nineLives.getAsJsonObject("criteria").getAsJsonObject("crafted");
+        assertEquals("minecraft:recipe_crafted", crafted.get("trigger").getAsString());
+        ResourceLocation recipe = ResourceLocation.parse(
+            crafted.getAsJsonObject("conditions").get("recipe_id").getAsString());
+        JsonObject shipped = json(games.brennan.dungeontotems.morph.MorphForm.class,
+            "/data/" + recipe.getNamespace() + "/recipe/" + recipe.getPath() + ".json");
+        assertEquals("dungeontotems:holy_senity_totem", shipped.getAsJsonObject("result").get("id").getAsString());
+    }
+
+    @Test
     @DisplayName("The code's fallback carriage counts match the shipped thresholds")
     void fallbacksMatchJson() throws Exception {
         for (Map.Entry<ResourceLocation, Integer> e : TotemJourneyAdvancements.STACK_CARTS.entrySet()) {

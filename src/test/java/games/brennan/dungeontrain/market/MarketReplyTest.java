@@ -40,4 +40,13 @@ class MarketReplyTest {
         assertFalse(reply(403, "secret_required").ok());
         assertEquals("secret_required", reply(403, "secret_required").error());
     }
+
+    @Test
+    void aRefusedProofShowsAsUnconfirmedNotUnreachable() {
+        assertEquals("not_proven", MarketService.failureCode(reply(403, "not_proven")));
+        assertEquals("unreachable", MarketService.failureCode(new MarketClient.Reply(0, null)));
+        assertEquals("unreachable", MarketService.failureCode(reply(503, null)));
+        assertEquals("unreachable", MarketService.failureCode(reply(403, "secret_required")));
+        assertEquals("listing_closed", MarketService.failureCode(reply(409, "listing_closed")));
+    }
 }

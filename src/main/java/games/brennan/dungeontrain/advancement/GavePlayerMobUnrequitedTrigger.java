@@ -14,7 +14,8 @@ import java.util.Optional;
  * player nothing in return — one-sided, unrequited giving. Backs the
  * <em>Simon's Desperation</em> advancement. (If the mob has already gifted
  * the player, the exchange is mutual and {@link BefriendedPlayerMobTrigger}
- * fires instead.)
+ * fires instead.) The mob must be in the player's carriage or the one next to
+ * it; see {@link GiftRoomRange}.
  *
  * <p>Marker trigger: carries only the standard optional {@code player}
  * predicate. Fired from

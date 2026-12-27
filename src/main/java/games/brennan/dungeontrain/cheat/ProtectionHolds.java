@@ -109,7 +109,10 @@ public final class ProtectionHolds {
         BOOK.forget(event.getEntity().getUUID());
     }
 
-    /** Lowest priority and never for a cancelled death, so a totem that saves the player keeps its rescue hold. */
+    /**
+     * Lowest priority and never for a cancelled death, so a totem that saves the player keeps its rescue hold.
+     * Every save runs ahead of this ({@code ArchiveResetDeathEvents} lists them; its test holds the order).
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) BOOK.forget(player.getUUID());

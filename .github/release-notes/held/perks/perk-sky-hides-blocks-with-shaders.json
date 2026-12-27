@@ -1,0 +1,17 @@
+{
+  "id": "perk-sky-hides-blocks-with-shaders",
+  "version": "0.2401.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility"
+  ],
+  "title": "The perk sky hides blocks with shaders on",
+  "summary": "With a shader pack on, blocks standing in front of the perk sky's stars stayed in the way. They now give way to the night sky like they do without shaders, with the same torn white edge where they meet the rest of the block.",
+  "highlights": [],
+  "pr": 3326,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

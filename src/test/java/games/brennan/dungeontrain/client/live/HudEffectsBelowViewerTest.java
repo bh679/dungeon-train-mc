@@ -19,4 +19,11 @@ class HudEffectsBelowViewerTest {
         int vanillaFirstRowTop = 1;
         assertEquals(boxBottom + HudEffectsBelowViewer.GAP, vanillaFirstRowTop + HudEffectsBelowViewer.offset(boxBottom));
     }
+
+    /** Vanilla's icons end 1 px from the screen's edge; shifted, they end on the box's border. */
+    @Test
+    void iconsLineUpWithTheBoxesBorder() {
+        LiveHeadViewer.Box box = LiveHeadViewer.layout(480, 80);
+        assertEquals(box.x() + box.w() + LiveHeadViewer.BORDER, 480 - 1 + HudEffectsBelowViewer.OFFSET_X);
+    }
 }

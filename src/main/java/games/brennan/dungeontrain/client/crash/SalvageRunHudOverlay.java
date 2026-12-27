@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.crash;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.HudText;
 import net.minecraft.client.Minecraft;
@@ -16,8 +17,8 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import org.slf4j.Logger;
 
 /**
- * Top-centre reminder while a salvage session is open: this world crashed, stash into the Ender
- * Chest, then start fresh. Persistent on purpose — a chat line scrolls away, and the whole point
+ * Top-centre reminder while a salvage session is open: this world crashed, stash what
+ * should be kept, then start fresh. Persistent on purpose — a chat line scrolls away, and the whole point
  * of the session is that the player leaves once they've stashed rather than settling in.
  *
  * <p>Text-only, the same no-frills bar as {@code EditorStatusHudOverlay}. Reads
@@ -30,6 +31,8 @@ public final class SalvageRunHudOverlay {
 
     static final String KEY_BANNER = "gui.dungeontrain.crash_recovery.hud";
     static final String KEY_BANNER_HINT = "gui.dungeontrain.crash_recovery.hud.hint";
+    /** Perks on: the Ender Chest is wiped at the next run, so only the Dungeon Chest keeps things. */
+    static final String KEY_BANNER_HINT_PERKS = "gui.dungeontrain.crash_recovery.hud.hint_perks";
 
     private static final int OFFSET_FROM_TOP = 8;
     private static final int PAD = 4;
@@ -54,7 +57,7 @@ public final class SalvageRunHudOverlay {
 
     private static void drawBanner(GuiGraphics graphics, Font font, int screenWidth) {
         Component banner = Component.translatable(KEY_BANNER);
-        Component hint = Component.translatable(KEY_BANNER_HINT);
+        Component hint = Component.translatable(PerksGate.isOnClient() ? KEY_BANNER_HINT_PERKS : KEY_BANNER_HINT);
         int bannerW = HudText.scaledWidth(font, banner);
         int hintW = HudText.scaledWidth(font, hint);
         int lineH = HudText.scaledLineHeight(font);

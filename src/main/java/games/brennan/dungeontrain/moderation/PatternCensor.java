@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.moderation;
 
+import games.brennan.dungeontrain.client.links.OwnAddresses;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -15,7 +17,7 @@ import java.util.regex.Pattern;
  *
  * <p>Designed around the false positives that matter in this game: version strings ("v0.1286.0",
  * "1.21.1"), coordinates ("x 1234 z -567"), times ("12:30"), dates ("2026-10-14") and "e.g." all
- * stay. A bare domain needs a letter before the dot and a TLD from {@link #TLDS}; a phone number
+ * stay, and so do our own sites and mod pages ({@link OwnAddresses}). A bare domain needs a letter before the dot and a TLD from {@link #TLDS}; a phone number
  * needs 7–15 digits, grouped by at most spaces, dots, dashes or parentheses, and is never a date.</p>
  */
 public final class PatternCensor {
@@ -34,6 +36,9 @@ public final class PatternCensor {
     /** Candidate phone run: digits grouped by spaces, dots, dashes or parentheses, optional leading +. */
     private static final Pattern PHONE = Pattern.compile("(?<![\\p{L}\\p{N}+])\\+?\\(?\\d(?:[\\d\\s().-]*\\d)?(?![\\p{L}\\p{N}])");
     private static final Pattern DATE = Pattern.compile("^\\d{4}[-./]\\d{1,2}[-./]\\d{1,2}$|^\\d{1,2}[-./]\\d{1,2}[-./]\\d{2,4}$");
+
+    /** What stands before a project number in a CurseForge address. */
+    private static final String PROJECT_NUMBER = "curseforge.com/projects/";
 
     static final int MIN_PHONE_DIGITS = 7;
     static final int MAX_PHONE_DIGITS = 15;
@@ -55,24 +60,49 @@ public final class PatternCensor {
         if (raw == null || raw.isEmpty() || raw.length() > TextCensor.MAX_LEN) return TextCensor.Result.unchanged(raw == null ? "" : raw);
         boolean[] mask = new boolean[raw.length()];
         List<String> hits = new ArrayList<>(2);
+        List<OwnAddresses.Span> own = OwnAddresses.find(raw);
         for (Pattern p : new Pattern[] { URL, DOMAIN, IPV4 }) {
             Matcher m = p.matcher(raw);
-            while (m.find()) {
-                if (tail && m.end() == raw.length()) continue;
-                fill(mask, m.start(), trimTrailingPunct(raw, m.start(), m.end()));
-                hits.add(Kind.LINK.name());
+            boolean found = m.find();
+            while (found) {
+                int ownEnd = ownAddressEnd(own, m.start());
+                if (ownEnd > 0) { // ours stays; whatever is stuck on after it is judged by itself
+                    found = ownEnd < raw.length() && m.find(ownEnd);
+                    continue;
+                }
+                if (!tail || m.end() < raw.length()) {
+                    fill(mask, m.start(), trimTrailingPunct(raw, m.start(), m.end()));
+                    hits.add(Kind.LINK.name());
+                }
+                found = m.find();
             }
         }
         Matcher m = PHONE.matcher(raw);
         while (m.find()) {
             String s = m.group();
             if (tail && m.end() == raw.length()) continue;
-            if (!looksLikePhone(s)) continue;
+            if (!looksLikePhone(s) || isOwnProjectNumber(own, raw, m.start())) continue;
             fill(mask, m.start(), m.end());
             hits.add(Kind.PHONE.name());
         }
         if (hits.isEmpty()) return TextCensor.Result.unchanged(raw);
         return new TextCensor.Result(TextCensor.apply(raw, mask), List.copyOf(hits), true);
+    }
+
+    /** Where the address of ours that starts at {@code start} ends, or 0 when none does. */
+    private static int ownAddressEnd(List<OwnAddresses.Span> own, int start) {
+        for (OwnAddresses.Span span : own) {
+            if (span.start() == start) return span.end();
+        }
+        return 0;
+    }
+
+    /** Whether the digits at {@code at} are one of our CurseForge project numbers, in its address. Any other digits in an address are judged as usual. */
+    private static boolean isOwnProjectNumber(List<OwnAddresses.Span> own, String raw, int at) {
+        for (OwnAddresses.Span span : own) {
+            if (span.start() < at && at < span.end() && raw.startsWith(PROJECT_NUMBER, at - PROJECT_NUMBER.length())) return true;
+        }
+        return false;
     }
 
     /** 7–15 digits in at most five groups, not a date, not a bare year-ish number inside a sentence. */

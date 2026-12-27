@@ -33,7 +33,7 @@ public final class BookBoostReporter {
             if (playerId == null || bookId == null || bookId.isBlank()) return;
             String uuid = playerId.toString().replace("-", "");
             String nonce = UUID.randomUUID().toString().replace("-", "");
-            RelayOutbox.get().enqueue(PATH, buildPayload(uuid, playerName, bookId, nonce).toString());
+            RelayOutbox.get().enqueue(PATH, buildPayload(uuid, playerName, bookId, nonce).toString(), playerId);
             LOGGER.debug("[DungeonTrain] priority-book boost on shared:{} queued to the relay outbox.", bookId);
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] priority-book boost failed to build: {}", t.toString());

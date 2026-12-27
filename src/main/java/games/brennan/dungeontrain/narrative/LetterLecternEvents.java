@@ -75,6 +75,8 @@ public final class LetterLecternEvents {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof LecternBlock)) return;
         if (!(level instanceof ServerLevel serverLevel)) return;
+        // A tribute room that is look-only keeps its book: the lectern is only read there.
+        if (games.brennan.dungeontrain.event.TributeRoomGuard.isLookOnly(serverLevel, player, pos)) return;
 
         // Only intercept when the letter can actually be uploaded (feature on + network consent).
         // When the gate fails we do NOT cancel, so vanilla places the book & quill normally (and a

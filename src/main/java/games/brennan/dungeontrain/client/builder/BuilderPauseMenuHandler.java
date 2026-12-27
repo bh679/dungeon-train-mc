@@ -13,7 +13,7 @@ import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
 import games.brennan.dungeontrain.client.menu.CategoryTemplatesScreen;
 import games.brennan.dungeontrain.client.menu.CommandMenuState;
-import games.brennan.dungeontrain.client.menu.DarkTintedButton;
+import games.brennan.dungeonperks.client.perks.draw.DarkTintedButton;
 import games.brennan.dungeontrain.client.menu.PauseMenuActionButton;
 import games.brennan.dungeontrain.client.support.ContributeScreen;
 import games.brennan.dungeontrain.net.BuilderDirtyRequestPacket;

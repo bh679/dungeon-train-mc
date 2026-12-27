@@ -6,7 +6,7 @@ package games.brennan.dungeontrain.event;
  *
  * <ul>
  *   <li><b>Integrated server, its host:</b> {@link Outcome#PROMPT}. In a run world the prompt only
- *       offers "Save for next run" and "Abandon run &amp; restart now"; the Train Editor, which is not a
+ *       offers "Save for next run" and "Abandon this run"; the Train Editor, which is not a
  *       run, may still change in place.</li>
  *   <li><b>Integrated server, anyone else</b> (a LAN guest, a command block, a function):
  *       {@link Outcome#REFUSE}. The next run is the host's next world, which only the host makes.</li>

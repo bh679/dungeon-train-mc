@@ -34,8 +34,8 @@ import java.util.List;
  * story lines, and {@link #deathCause} is the second-person death message
  * ("You fell from a high place") shown as the fall-page title — all feed the
  * paginated narrative death screen. {@code deathCause} is empty for the
- * alive-logout snapshot (no death). Any change to this layout must bump
- * {@code DungeonTrainNet.PROTOCOL_VERSION}.</p>
+ * alive-logout snapshot (no death). A change to this layout changes
+ * {@code DungeonTrainNet.PROTOCOL_VERSION} by itself (the build computes it).</p>
  *
  * <p>{@link #side} + {@link #portrait} carry the DEEDS-page portrait subject:
  * {@code side} 0 = none, 1 = befriended (drawn left), 2 = killed (drawn right);
@@ -98,6 +98,9 @@ public record DeathStatsPacket(
         // death perks menu's opening line.
         int lifeUnlockAdvancements,
         int lifeUnlockPoints,
+        // The same for every life before this one: told once, to a player whose advancements are older than perks.
+        int pastUnlockAdvancements,
+        int pastUnlockPoints,
         // The echo this death left behind (the echo page); null when none was captured, and
         // always null on the nap / logout summaries.
         EchoSummary echo
@@ -176,6 +179,8 @@ public record DeathStatsPacket(
         buf.writeVarInt(tributeEmeralds);
         buf.writeVarInt(lifeUnlockAdvancements);
         buf.writeVarInt(lifeUnlockPoints);
+        buf.writeVarInt(pastUnlockAdvancements);
+        buf.writeVarInt(pastUnlockPoints);
         buf.writeBoolean(echo != null);
         if (echo != null) {
             echo.encode(buf);
@@ -247,6 +252,8 @@ public record DeathStatsPacket(
         int tributeEmeralds = buf.readVarInt();
         int lifeUnlockAdvancements = buf.readVarInt();
         int lifeUnlockPoints = buf.readVarInt();
+        int pastUnlockAdvancements = buf.readVarInt();
+        int pastUnlockPoints = buf.readVarInt();
         EchoSummary echo = buf.readBoolean() ? EchoSummary.decode(buf) : null;
         return new DeathStatsPacket(mobKills, cartsTravelled, distanceBlocks, trainTimeTicks,
                 containersOpened, booksRead, booksWritten, weapon, head, chest, legs, feet,
@@ -256,7 +263,7 @@ public record DeathStatsPacket(
                 lifePlayersEncountered, lifeEchos, lifeAdvancements, lifeDamageDealt, lifeDamageTaken,
                 narrative, deathCause, side, portrait, earnedAdvancements, tamedCount, tamedAnimals,
                 cameraFrames, photoShots, photosViewed, tributesMade, tributeEmeralds,
-                lifeUnlockAdvancements, lifeUnlockPoints, echo);
+                lifeUnlockAdvancements, lifeUnlockPoints, pastUnlockAdvancements, pastUnlockPoints, echo);
     }
 
     @Override

@@ -8,7 +8,7 @@
     "ui"
   ],
   "title": "Every run starts empty",
-  "summary": "Death now takes everything. You reach your tribute room with nothing, and what you pick up there stays behind when you leave. Each new run also empties your Ender Chest, so only your Dungeon Chest and your tribute room keep things from one run to the next. Before a new run takes anything, you are shown what you would lose and can go back.",
+  "summary": "Death now takes everything. You reach your tribute room with nothing, and what you pick up there stays behind when you leave. Each new run also empties your Ender Chest, except what was in it before this update until you have visited your tribute room, so only your Dungeon Chest and your tribute room keep things from one run to the next. Before a new run takes anything, you are shown what you would lose and can go back.",
   "highlights": [
     "You arrive in your tribute room empty-handed and leave it the same way, XP too",
     "Your Ender Chest is emptied when a new run starts",

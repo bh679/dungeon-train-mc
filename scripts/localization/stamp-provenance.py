@@ -27,8 +27,12 @@ Names passed to --author / --reviewer must exist in ``localization/authors.json`
 (reviewers must be registered as human) — register a new model or translator there
 first, so the AI-vs-human measurement in check-provenance.py stays computable.
 
-Every run also refreshes two sets of GENERATED, SHIPPED files from the sidecars —
-check-provenance.py fails hard when either drifts, so never hand-edit them:
+Only --refresh writes the GENERATED, SHIPPED files below; --sync and stamps leave them alone.
+Every PR that adds a key used to rewrite the same counts in ~21 files, so any two such PRs
+conflicted and re-ran CI. Now a branch never touches them: the build regenerates them into
+the jar (build.gradle generateTranslationCounts, which runs --refresh into build/generated/),
+version-bump.yml refreshes main's committed copy after each merge (the relay reads that copy),
+and check-generated-untouched.py fails a PR that edits them. Never hand-edit them:
 
   * the count fields (total_keys / ai_authored / ai_unreviewed) in
     ``localization_credits/<locale>.json``, behind the AI-fraction ring in the
@@ -39,12 +43,14 @@ check-provenance.py fails hard when either drifts, so never hand-edit them:
     regardless of any --namespace / --locale filter.
 
   Derived files only (no sidecar or lang file is written, so no author/reviewer moves):
-      python3 scripts/localization/stamp-provenance.py --refresh
-    Rebuilds just the generated files below from the sidecars as they stand. version-bump.yml
-    runs it on main after every merge: two PRs that each add a key from the same base both
-    write the SAME count edit (5678 -> 5679), git keeps it once, and main would ship counts
-    one short (#2541). Needs the complete checkout: the manifests span the narrative books
-    under src/main/resources/data, and a copy without them would drop those entries.
+      python3 scripts/localization/stamp-provenance.py --refresh \
+          [--credits-dir D --contributors-file F --manifest-dir M]
+    Rebuilds just the generated files above from the sidecars as they stand. version-bump.yml
+    runs it on main after every merge; the Gradle task runs it with the three flags pointing
+    into build/generated/. --credits-dir must already hold the credit files (their hand-edited
+    fields); the counts are written into them. Needs the complete checkout: the manifests span
+    the narrative books under src/main/resources/data, and a copy without them would drop those
+    entries.
 
 There is no --dry-run: sidecars are git-tracked, so ``git diff`` is the dry run.
 
@@ -55,6 +61,7 @@ Usage:
       [--author NAME] [--reviewer NAME] (--keys K ... | --prefix P | --all)
 """
 import argparse
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -240,7 +247,7 @@ def run_namespace(ns: provenance_io.Namespace, args: argparse.Namespace,
         # --refresh alone never writes a sidecar: it must not be able to move a credit.
         if args.sync or args.selecting:
             provenance_io.write_provenance(ns.prov_dir / f"{locale}.json", prov)
-        if ns.credits_dir is not None:
+        if ns.credits_dir is not None and args.write_generated:
             stamped = refresh_credit_counts(locale, prov, authors, ns.credits_dir)
             if stamped:
                 names = ", ".join(p.name for p in stamped)
@@ -249,7 +256,7 @@ def run_namespace(ns: provenance_io.Namespace, args: argparse.Namespace,
 
     # The translator-credits file is global — always rebuilt from every sidecar, whatever
     # the --locale filter, so it never goes stale relative to a review pass elsewhere.
-    if ns.contributors_file is not None:
+    if ns.contributors_file is not None and args.write_generated:
         if refresh_contributors(ns.lang_dir, ns.prov_dir, authors, urls, ns.contributors_file,
                                 provenance_io.load_author_optouts(args.authors_file)):
             print(f"OK: regenerated {ns.contributors_file.name}.")
@@ -270,7 +277,14 @@ def resolve_namespaces(args: argparse.Namespace) -> list[provenance_io.Namespace
             args.provenance_dir or provenance_io.DEFAULT_PROVENANCE_DIR,
             args.credits_dir, args.contributors_file)]
     args.single_namespace = False
-    table = provenance_io.namespaces()
+    # --credits-dir / --contributors-file redirect dungeontrain's generated credit files
+    # (the Gradle task writes them under build/generated/, never into the source tree).
+    table = [dataclasses.replace(
+        n,
+        credits_dir=args.credits_dir or n.credits_dir,
+        contributors_file=args.contributors_file or n.contributors_file)
+        if n.credits_dir is not None else n
+        for n in provenance_io.namespaces()]
     if args.namespace:
         unknown = sorted(set(args.namespace) - {n.name for n in table})
         if unknown:
@@ -302,8 +316,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sync", action="store_true",
                         help="align each sidecar's key set + order to its lang file")
     parser.add_argument("--refresh", action="store_true",
-                        help="only regenerate the derived count/credit/manifest files from "
-                             "the sidecars as they stand (implied by --sync and any stamp)")
+                        help="regenerate the derived count/credit/manifest files from the "
+                             "sidecars (the ONLY way they are written outside an explicit "
+                             "--lang-dir test run; branches must not commit them)")
     parser.add_argument("--author", help="author name: fills new keys under --sync, "
                                          "restamps selected keys with --keys/--prefix/--all")
     parser.add_argument("--reviewer", help="reviewer name for the selected keys")
@@ -354,6 +369,9 @@ def main(argv: list[str] | None = None) -> int:
     ns_list = resolve_namespaces(args)
     if isinstance(ns_list, int):
         return ns_list
+    # An explicit --lang-dir run writes only where its flags point (the tests), so it keeps
+    # refreshing; on the real tree only --refresh touches the generated files.
+    args.write_generated = args.refresh or args.single_namespace
 
     urls = provenance_io.load_author_urls(args.authors_file)
     rc = 0
@@ -364,7 +382,8 @@ def main(argv: list[str] | None = None) -> int:
     # plus the books, so they are rebuilt from the full table regardless of --namespace /
     # --locale. Skipped on the explicit single-dir path (the tests) unless --manifest-dir
     # says where to put them, so a test run can never write into the real assets tree.
-    if rc == 0 and (args.manifest_dir is not None or not args.single_namespace):
+    if rc == 0 and args.write_generated and (
+            args.manifest_dir is not None or not args.single_namespace):
         changed = provenance_io.refresh_manifests(
             authors,
             # An explicit --lang-dir run is self-contained (the tests): it manifests only that

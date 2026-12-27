@@ -56,6 +56,8 @@ final class TributeRoomStandJob {
     Phase phase = Phase.LOADING;
     /** What the IO thread read; null until it has. */
     @Nullable Optional<TributeRoomBlob> loaded;
+    /** A room from an earlier visit still waits to be saved under this key, so the file is not what they left. */
+    boolean waitingRoomUnsaved;
     @Nullable TributeRoomBlob blob;
     @Nullable PortalStructure structure;
     List<BoundingBox> tubes = List.of();

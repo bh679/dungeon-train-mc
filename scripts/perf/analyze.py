@@ -28,6 +28,8 @@ LOAD_FIELDS = ("gcMs", "gcN", "heapUsedMb", "chunkWaitMs", "chunkWaits", "chunks
 # same 40 ticks; the rest sum to it (with physMs and chunkWaitMs/40), restMs being what no phase saw.
 PHASE_FIELDS = ("tickMs", "entMs", "beMs", "chunkMs", "evMs", "otherDimsMs", "restMs")
 PHASES_TAG = "[mspt.phases]"
+# Parts of chunkTick on that line: they add up to it and are not extra time.
+CHUNK_PART_FIELDS = ("ctFilter", "ctCount", "ctSpawn", "ctBlocks", "ctCustom", "ctBroadcast", "ctTrack", "ctRest")
 
 
 def parse_mspt(line):
@@ -67,6 +69,27 @@ def parse_phases(line):
             out[key] = float(raw)
         except ValueError:
             out[key] = raw
+    return out
+
+
+def parse_dims(value):
+    """The ``dims=`` field of an [mspt.phases] line as ``{dimension: (tickMs, physMs)}``.
+
+    ``minecraft:the_nether:9.6/8.4,minecraft:the_end:7.5/6.1`` gives each other dimension's whole
+    tick and the Sable step inside it. ``none``, a missing field or a malformed entry give nothing.
+    """
+    out = {}
+    if not isinstance(value, str) or value == "none":
+        return out
+    for entry in value.split(","):
+        name, sep, nums = entry.rpartition(":")
+        tick, slash, phys = nums.partition("/")
+        if not sep or not slash:
+            continue
+        try:
+            out[name] = (float(tick), float(phys))
+        except ValueError:
+            continue
     return out
 
 

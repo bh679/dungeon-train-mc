@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeonperks.perks.registry.PerkMenus;
 import games.brennan.discordpresence.client.SurveySubmitClientHook;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
@@ -26,6 +27,7 @@ import games.brennan.dungeontrain.client.live.LiveMicHint;
 import games.brennan.dungeontrain.client.live.LiveOptionsCommand;
 import games.brennan.dungeontrain.logrequest.LogRequestClient;
 import games.brennan.dungeontrain.client.perf.LagReportPrompt;
+import games.brennan.dungeontrain.client.perf.SkyLagPrompt;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import games.brennan.dungeontrain.registry.ModMenuTypes;
 import games.brennan.dungeontrain.worldgen.UpsideDownGravity;
@@ -48,11 +50,15 @@ public final class DungeonTrainClient {
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
+        // Off-thread, so the first Vista TV on screen does not pay for java.awt's start-up.
+        JavaImageWarmup.start();
         // Chat buttons that run a client action instead of a command (chat.ChatClick): nothing to
         // type, nothing for the server to see.
         LiveTakeoverOffer.registerClicks();
+        AdvancementRevealClient.registerClicks();
         LiveTakeoverChat.registerClicks();
         LiveGiftClient.registerClicks();
+        games.brennan.dungeontrain.client.live.LiveHonourChat.registerClicks();
         LiveChatFlip.registerClicks();
         LiveBotReport.registerClicks();
         LiveStreamerDelete.registerClicks();
@@ -61,10 +67,10 @@ public final class DungeonTrainClient {
         LiveMicHint.registerClicks();
         LogRequestClient.registerClicks();
         LagReportPrompt.registerClicks();
+        SkyLagPrompt.registerClicks();
         games.brennan.dungeontrain.client.hack.HackReportPrompt.registerClicks();
         BugResponseChatNotifier.registerClicks();
         LowMemoryNotice.registerClicks();
-        games.brennan.dungeontrain.client.warlock.TeleportCallClient.registerClicks();
         FfmpegHint.registerClicks();
         KnownFeatureChatHint.registerClicks();
 
@@ -83,12 +89,6 @@ public final class DungeonTrainClient {
                 BugLogReporter.maybeReport(entry, score);
             } catch (Exception ex) {
                 LOGGER.warn("[DungeonTrain] Bug-report log shipping failed: {}", ex.toString());
-            }
-            try {
-                games.brennan.dungeontrain.client.hack.HackReportSubmit.onSurveySubmit(entry, score,
-                        BugResponseChatNotifier.surveyComment(net.minecraft.client.Minecraft.getInstance()));
-            } catch (Exception ex) {
-                LOGGER.warn("[DungeonTrain] Hack report failed: {}", ex.toString());
             }
             try {
                 BugResponseChatNotifier.onSurveySubmit(entry, score);
@@ -125,6 +125,8 @@ public final class DungeonTrainClient {
             DistantHorizonsSuppression.register();
             // DH keeps generating LODs behind the pause menu; hold it while singleplayer is paused.
             DistantHorizonsPauseHold.register();
+            // The Auto / On / Off performance setting: lowers DH on machines that cannot carry it.
+            games.brennan.dungeontrain.client.dhperf.DhPerformanceController.register();
             // The sunk-zone attic filter is registered on the common side; the client supplies the
             // player's toggle and answers for client-side levels (DH on a server without DH).
             games.brennan.dungeontrain.compat.DistantHorizonsSunkAttic.setEnabled(
@@ -149,8 +151,9 @@ public final class DungeonTrainClient {
         event.register(ModMenuTypes.FREE_PLAY_ENDER_CHEST.get(), FreePlayEnderChestScreen::new);
         event.register(ModMenuTypes.ENGINE_BLOCK.get(), EngineScreen::new);
         event.register(ModMenuTypes.DUNGEON_CHEST.get(), games.brennan.dungeontrain.client.dungeonchest.DungeonChestScreen::new);
+        event.register(ModMenuTypes.TRIBUTE_STASH.get(), games.brennan.dungeontrain.client.dungeonchest.TributeStashScreen::new);
         event.register(ModMenuTypes.DRIFT_GIFT.get(), DriftGiftScreen::new);
-        event.register(ModMenuTypes.POCKET_BREWING.get(), games.brennan.dungeontrain.client.perks.PocketBrewingScreen::new);
+        event.register(PerkMenus.POCKET_BREWING.get(), games.brennan.dungeonperks.client.perks.PocketBrewingScreen::new);
         event.register(ModMenuTypes.CONSIGNMENT.get(), games.brennan.dungeontrain.client.consign.ConsignmentScreen::new);
     }
 }

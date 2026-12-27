@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/archive_printed",
+  "display": {
+    "icon": {
+      "id": "minecraft:chiseled_bookshelf"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.archive_printed_5.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.archive_printed_5.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "action": {
+      "trigger": "dungeontrain:gameplay_action",
+      "conditions": {
+        "actionId": "archive_printed_5"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "action"
+    ]
+  ]
+}

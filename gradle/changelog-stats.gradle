@@ -1,0 +1,17 @@
+// generateChangelogStats: how many changes the changelog holds, over how many months, and how many a
+// day, counted at build time for loading story 14 (client/loadingnews/ChangelogStats). Never committed.
+def changelogStatsDir = layout.buildDirectory.dir('generated/sources/changelogStats')
+
+tasks.register('generateChangelogStats', Exec) {
+    group = 'build'
+    description = 'Counts the changelog for the loading screen story about it.'
+    inputs.file 'scripts/release-notes/changelog-stats.py'
+    inputs.file 'scripts/release-notes/changelog_io.py'
+    inputs.file '.github/release-notes/changelog.json'
+    inputs.files fileTree('.github/release-notes/unreleased') { include '*.json' }
+    outputs.dir changelogStatsDir
+    commandLine 'python3', 'scripts/release-notes/changelog-stats.py',
+            '--out', changelogStatsDir.get().file("assets/${mod_id}/changelog_stats.json").asFile.path
+}
+sourceSets.main.resources.srcDir(files(changelogStatsDir) { builtBy 'generateChangelogStats' })
+neoForge.ideSyncTask tasks.named('generateChangelogStats')

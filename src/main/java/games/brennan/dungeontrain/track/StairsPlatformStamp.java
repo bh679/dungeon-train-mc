@@ -2,6 +2,9 @@ package games.brennan.dungeontrain.track;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.PaintingTransformProcessor;
+import games.brennan.dungeontrain.editor.BlockVariantPlot;
+import games.brennan.dungeontrain.editor.ContainerContentsPlacement;
+import games.brennan.dungeontrain.editor.ContainerContentsRoller;
 import games.brennan.dungeontrain.editor.GrowthPass;
 import games.brennan.dungeontrain.editor.PillarTemplateStore;
 import games.brennan.dungeontrain.editor.RotationApplier;
@@ -11,15 +14,18 @@ import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.track.variant.TrackKind;
 import games.brennan.dungeontrain.track.variant.TrackVariantBlocks;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
+import games.brennan.dungeontrain.tunnel.TunnelPlacer;
 import games.brennan.dungeontrain.worldgen.StampRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
@@ -234,7 +240,26 @@ public final class StairsPlatformStamp {
         games.brennan.dungeontrain.template.TrackStage stage, int tier
     ) {
         VariantDoc sidecar = TrackVariantBlocks.loadFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, name, size);
-        if (sidecar.isEmpty()) return;
+        String plotKey = BlockVariantPlot.trackKey(TrackKind.ADJUNCT_STAIRS_PLATFORM, name);
+        // Loot stats scale in carriage units, as a tunnel chest's at this spot does.
+        int diffIndex = TunnelPlacer.diffIndexForTile(serverLevel, centerX);
+        java.util.Set<BlockPos> variantCells = new java.util.HashSet<>();
+        for (var entry : sidecar.entries()) variantCells.add(entry.localPos());
+        if (!sidecar.isEmpty()) {
+            placeVariants(level, serverLevel, name, size, box, write, stairsCentreZ, anchor, flipped, worldSeed,
+                centerX, stage, tier, sidecar, plotKey, diffIndex);
+        }
+        rollBakedContainers(level, box, write, stairsCentreZ, anchor, flipped, worldSeed, centerX, plotKey,
+            diffIndex, variantCells);
+    }
+
+    /** Lay the picked variants; containers among them roll their loot like a tunnel's. */
+    private static void placeVariants(
+        WorldGenLevel level, ServerLevel serverLevel, String name, Vec3i size, BoundingBox box, BoundingBox write,
+        int stairsCentreZ, BlockPos anchor, boolean flipped, long worldSeed, int centerX,
+        games.brennan.dungeontrain.template.TrackStage stage, int tier, VariantDoc sidecar, String plotKey,
+        int diffIndex
+    ) {
         GrowthPass.Target growTarget = GrowthPass.worldgen(level);
         try (GrowthPass.Scope grown = GrowthPass.open();
              games.brennan.dungeontrain.editor.ConnectPass.Scope connects =
@@ -263,10 +288,45 @@ public final class StairsPlatformStamp {
                 BlockState rotated = TrackStageResolution.resolve(
                     RotationApplier.apply(picked.state(), picked, local, worldSeed, centerX,
                         sidecar.lockIdAt(local), sidecar.rotationLockIdAt(local)), stage);
-                level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
+                // Rolls a container's pool (authored, linked prefab or block default) and keeps a
+                // sign's or banner's authored NBT; any other block is a plain write.
+                ContainerContentsPlacement.placeWorldgen(level, wpos, rotated, picked.blockEntityNbt(), plotKey,
+                    local, worldSeed, centerX, diffIndex, picked.linkedLootPrefabId());
                 // Fence / wall / pane rows join (Auto) or keep their picked arms (Lock) once all are in.
                 games.brennan.dungeontrain.editor.ConnectPass.note(level, wpos, picked, rotated);
                 GrowthPass.note(growTarget, wpos, picked, rotated, local, worldSeed, centerX, write::isInside);
+            }
+        }
+    }
+
+    /**
+     * Containers the template bakes in with no variant over them: roll each still-empty one from the
+     * plot's store pool, else its block default, the way a carriage's content pass does.
+     */
+    private static void rollBakedContainers(
+        WorldGenLevel level, BoundingBox box, BoundingBox write, int stairsCentreZ, BlockPos anchor,
+        boolean flipped, long worldSeed, int centerX, String plotKey, int diffIndex, java.util.Set<BlockPos> skip
+    ) {
+        BlockPos.MutableBlockPos wpos = new BlockPos.MutableBlockPos();
+        for (int x = write.minX(); x <= write.maxX(); x++) {
+            for (int y = write.minY(); y <= write.maxY(); y++) {
+                for (int z = write.minZ(); z <= write.maxZ(); z++) {
+                    BlockState state = level.getBlockState(wpos.set(x, y, z));
+                    if (!state.hasBlockEntity() || !ContainerContentsRoller.isContainerState(state)) continue;
+                    int fromCentre = z - stairsCentreZ;
+                    BlockPos local = new BlockPos(x - box.minX(), y - box.minY(),
+                        anchor.getZ() + (flipped ? -fromCentre : fromCentre));
+                    if (skip.contains(local)) continue;
+                    BlockEntity be = level.getBlockEntity(wpos);
+                    if (be == null) continue;
+                    CompoundTag base = be.saveWithFullMetadata(level.registryAccess());
+                    if (base.contains("Items") || base.contains("LootTable")) continue;
+                    CompoundTag rolled = ContainerContentsPlacement.rollForPlacement(level, state, base, plotKey,
+                        local, worldSeed, centerX, diffIndex, null, null);
+                    if (rolled == null || rolled == base) continue;
+                    be.loadWithComponents(rolled, level.registryAccess());
+                    be.setChanged();
+                }
             }
         }
     }

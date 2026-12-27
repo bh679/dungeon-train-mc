@@ -325,6 +325,9 @@ public class DungeonTrain {
     public DungeonTrain(IEventBus modBus, ModContainer modContainer) {
         modBus.addListener(this::commonSetup);
 
+        // Before anything else can change them: which mod files this session was loaded from.
+        games.brennan.dungeontrain.cheat.LaunchFileRecord.takeAtLaunch();
+
         // Farmers' Delight: switch its stackable soups off once, before NeoForge loads any COMMON
         // config, and ask before a menu switches it back on. No-op without the mod; fails open.
         games.brennan.dungeontrain.cheat.FarmersDelightSoupStacking.init(
@@ -342,9 +345,16 @@ public class DungeonTrain {
         // exist before the first ServerStartingEvent, which is why it is here and not in setup.
         games.brennan.dungeontrain.data.DungeonTrainBackup.register();
 
+        // A modpack made from a played game brings that player's "yes" to the internet question along. Take it out
+        // here, before NeoForge loads any settings, so nothing ever reads it. Needs the registration above.
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            games.brennan.dungeontrain.client.CopiedFolderReset.runAtStartup(modBus);
+        }
+
         // First DeferredRegister in the project — wires the variant
         // clipboard item produced by the block-variant menu's Copy button.
         ModItems.register(modBus);
+        // Perk registries now come from the jarJar'd Dungeon Perks mod (games.brennan.dungeonperks.DungeonPerks).
         // narrative_lectern + its BlockItem — first block-registry in the
         // project. NarrativeLecternHooks (mod-bus) attaches it to vanilla
         // BlockEntityType.LECTERN's valid blocks.
@@ -372,6 +382,7 @@ public class DungeonTrain {
         // Global achievements (advancements) — custom criterion triggers
         // + per-player run-state attachment.
         ModAdvancementTriggers.register(modBus);
+        games.brennan.dungeontrain.advancement.InNetherBandCondition.register(modBus);
         ModDataAttachments.register(modBus);
         // Item data components: the hand-held TV's on/off switch (compat/vista/TvItems).
         ModDataComponents.register(modBus);
@@ -384,6 +395,15 @@ public class DungeonTrain {
                 ModConfig.Type.SERVER,
                 DungeonTrainConfig.SPEC,
                 "dungeontrain-server.toml");
+
+        // A dedicated server's internet answer is its operator's setting, for Discord Presence too.
+        games.brennan.discordpresence.config.NetworkGate.setDedicatedGate(
+                games.brennan.dungeontrain.config.MultiplayerServerConfig::internet);
+        // What a dedicated server is for the players joining it: uses the internet or not, Adult or Kid.
+        modContainer.registerConfig(
+                ModConfig.Type.SERVER,
+                games.brennan.dungeontrain.config.MultiplayerServerConfig.SPEC,
+                "dungeontrain-multiplayer-server.toml");
 
         // Per-client display preferences (HUD / world-space text scale).
         // Lives at <minecraft>/config/dungeontrain-client.toml so it follows
@@ -497,8 +517,7 @@ public class DungeonTrain {
         // temporary copy of the melee half (VivecraftMixinPlugin) for players without it; this is the
         // always-on belt under both, for any other trigger. See SableAabbLogFilter.
         SableAabbLogFilter.install();
-        // Perks: the "unlock points spent" rule and balance sync (perks/PerkBalances).
-        games.brennan.dungeontrain.perks.PerkBalances.install();
+        // Perks: Dungeon Perks installs the "unlock points spent" rule and balance sync itself (PerkBalances).
 
         LOGGER.info("Dungeon Train constructor — mod loading");
     }
@@ -703,10 +722,12 @@ public class DungeonTrain {
             // The per-answer form DP actually calls: the same version, led by a dot for how current
             // that build is, then who is answering — their language, how modded the game is, how
             // many games they have played — and how many times they have now answered this question.
+            // A bug answer that uploads logs ends with its report id (SurveyAnswerReportId).
             // Server thread, behind DP's network-consent gate.
             @Override public String surveyEmbedFooter(UUID playerId, String clientLanguage, int timesAnswered) {
                 LatestReleaseCache.refreshIfStale();
-                return SurveyTag.forPlayer(playerId, clientLanguage, timesAnswered);
+                return games.brennan.dungeontrain.discord.SurveyAnswerReportId.appendTo(
+                        SurveyTag.forPlayer(playerId, clientLanguage, timesAnswered));
             }
         });
 
@@ -942,6 +963,14 @@ public class DungeonTrain {
     /** The Options Content row is about to open the consent card over itself. */
     public static void markConsentCardReopened() {
         consentCardReopened = true;
+    }
+
+    /**
+     * The card is about to be asked again of a player who had answered {@code answeredVersion} of it, so their
+     * switches start where they left them. An older answer never covered every switch: those start at the defaults.
+     */
+    public static void openConsentCardOnOwnChoices(int answeredVersion) {
+        if (answeredVersion >= CONSENT_VERSION) consentCardReopened = true;
     }
 
     /** Where the card's Livestreaming switch starts (and lands, if untouched) for {@code shown}. */

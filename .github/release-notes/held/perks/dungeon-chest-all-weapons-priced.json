@@ -1,0 +1,21 @@
+{
+  "id": "dungeon-chest-all-weapons-priced",
+  "version": "0.2604.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Dungeon Chest: early prices for every weapon",
+  "summary": "Taking a strong bow, crossbow, spear, trident, mace or shield out of the Dungeon Chest early now costs more the stronger it is.",
+  "highlights": [
+    "Priced by damage, firing speed, durability and enchantments, like swords and armour already were",
+    "Still free once you are far enough along"
+  ],
+  "date": "2026-12-20",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3532
+}

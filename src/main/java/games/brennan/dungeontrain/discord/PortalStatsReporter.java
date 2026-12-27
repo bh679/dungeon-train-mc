@@ -51,7 +51,7 @@ public final class PortalStatsReporter {
             LOGGER.info("[DungeonTrain] Portal connections this life: {} connected, {} broke{}",
                 life.connected(), life.broken(), describeReasons(life.reasons()));
 
-            if (!DungeonTrainConfig.isWorldInfoToRelay()) return;
+            if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) return;
             String uuid = player.getUUID().toString().replace("-", "");
             String name = player.getGameProfile().getName();
             long runSec = Math.max(0L, packet.trainTimeTicks() / TICKS_PER_SECOND);

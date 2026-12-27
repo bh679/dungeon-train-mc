@@ -63,6 +63,14 @@
     {
       "id": "ridingtrader",
       "weight": 1
+    },
+    {
+      "id": "bar",
+      "weight": 3
+    },
+    {
+      "id": "fish",
+      "weight": 1
     }
   ]
 }

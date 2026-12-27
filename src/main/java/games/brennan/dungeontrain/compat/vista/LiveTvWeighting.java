@@ -53,6 +53,8 @@ public final class LiveTvWeighting {
         }
     };
     private static final Map<String, Boolean> TV_TEMPLATES = new ConcurrentHashMap<>();
+    /** Bumped by every {@link #clearCache}, so a background {@link #prewarm} never puts a stale answer. */
+    private static final java.util.concurrent.atomic.AtomicLong TV_GENERATION = new java.util.concurrent.atomic.AtomicLong();
 
     private LiveTvWeighting() {}
 
@@ -109,6 +111,24 @@ public final class LiveTvWeighting {
             id -> CarriageContentsStore.rawTag(id).map(LiveTvWeighting::paletteHasTv).orElse(false));
     }
 
+    /**
+     * Work out {@code contentsId}'s {@link #hasBakedTv} answer ahead of its first use, for the background
+     * warm-up ({@code editor/TemplatePrewarm}). Without it the first carriage groups of a session read
+     * every contents template in their pool from the mod jar on the server thread, while weighing them.
+     *
+     * <p>Reads outside the map, and puts only if the key is still absent and no {@link #clearCache} ran
+     * meanwhile, so a spawn never waits on this and a template save is never answered from before it.</p>
+     *
+     * @return whether an answer was put
+     */
+    public static boolean prewarm(String contentsId) {
+        if (contentsId == null || TV_TEMPLATES.containsKey(contentsId)) return false;
+        long seen = TV_GENERATION.get();
+        boolean tv = CarriageContentsStore.rawTag(contentsId).map(LiveTvWeighting::paletteHasTv).orElse(false);
+        if (TV_GENERATION.get() != seen) return false;
+        return TV_TEMPLATES.putIfAbsent(contentsId, tv) == null;
+    }
+
     static boolean paletteHasTv(CompoundTag template) {
         if (paletteHasTv(template.getList("palette", Tag.TAG_COMPOUND))) return true;
         ListTag palettes = template.getList("palettes", Tag.TAG_LIST);
@@ -127,6 +147,7 @@ public final class LiveTvWeighting {
 
     /** Drops the per-template TV answers — called when the contents store reloads its templates. */
     public static void clearCache() {
+        TV_GENERATION.incrementAndGet();
         TV_TEMPLATES.clear();
     }
 
@@ -141,6 +162,7 @@ public final class LiveTvWeighting {
         synchronized (SNAPSHOTS) {
             SNAPSHOTS.clear();
         }
+        TV_GENERATION.incrementAndGet();
         TV_TEMPLATES.clear();
     }
 }

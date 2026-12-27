@@ -98,6 +98,7 @@ descriptions don't repeat them.
   This keeps the 0.5-per-point average. The chip shows the average, "Extra shots +0.5".
   Description: "Your cameras take extra photos. One point gives every second camera an extra
   shot."
+- **REMOVED 2026-12-14:** Live Eye Safe Duration and Journalist were taken out of the tree; points spent on them are refunded on login (`perks/PerkRetired`).
 - **Live Eye Safe Duration shows two stats, each from its 10 min base:**
 
   | Points | Protected | Community Vote |

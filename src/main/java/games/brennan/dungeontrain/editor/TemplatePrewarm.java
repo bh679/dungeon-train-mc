@@ -146,6 +146,9 @@ public final class TemplatePrewarm {
                 counts.add(() -> CarriageContentsStore.prewarm(level, id));
                 counts.add(() -> VariantSidecarStore.prewarm(CarriageContentsVariantBlocks.address(id)));
                 counts.add(() -> ContainerContentsStore.prewarm(BlockVariantPlot.contentsKey(id)));
+                // Whether the template has a TV baked in: asked of every contents in a group's pool
+                // while weighing them, and answered by reading the template (LiveTvWeighting).
+                counts.add(() -> games.brennan.dungeontrain.compat.vista.LiveTvWeighting.prewarm(id));
             }
             List<CarriageVariant> shells = CarriageVariantRegistry.allVariants();
             for (CarriageVariant v : shells) {

@@ -459,8 +459,9 @@ public final class EditorMenuScreen implements MenuScreen {
         // switched it off from a portal plot must be able to switch it back on from anywhere.
         out.add(plotLightingRow());
 
-        // Mod Block Tabs / Mod Blocks in Search — the biome mods' creative tabs and their search
-        // entries, both off by default so the creative menu stays on vanilla's and DT's own tabs.
+        // BetterNether Tabs — on by default, its tabs and their search entries. Mod Block Tabs / Mod
+        // Blocks in Search — the other biome mods' creative tabs and their search entries, both off by default.
+        out.add(betterNetherTabsRow());
         out.add(modBlockTabsRow());
         out.add(modBlocksInSearchRow());
 
@@ -480,6 +481,9 @@ public final class EditorMenuScreen implements MenuScreen {
         // Frame — whether Contents plots stand inside their carriage shell. World state like
         // Observers; also one of the X menu's quick toggles (the ▼ beside Settings).
         out.add(frameRow());
+        // Place by Weight — an Effortless Building shape made with a variant clipboard places plain
+        // blocks, each cell rolled from the clipboard's weights. World state, Off by default.
+        out.add(weightedPlaceRow());
         // Auto fly — falling below the plots' bedrock frame turns flying on. World state, on by
         // default; deliberately not one of the X menu's quick toggles.
         out.add(modeRow(EditorModeSetting.AUTO_FLY, MenuLang.t("editor.auto_fly")));
@@ -640,6 +644,16 @@ public final class EditorMenuScreen implements MenuScreen {
             });
     }
 
+    private static CommandMenuEntry betterNetherTabsRow() {
+        boolean on = ClientDisplayConfig.isBetterNetherTabs();
+        return new CommandMenuEntry.ClientAction(
+            MenuLang.t("editor.better_nether_tabs", MenuLang.t(on ? "common.on_caps" : "common.off_caps")),
+            () -> {
+                ClientDisplayConfig.setBetterNetherTabs(!ClientDisplayConfig.isBetterNetherTabs());
+                games.brennan.dungeontrain.client.CreativeTabRefresh.rebuild();
+            });
+    }
+
     private static CommandMenuEntry modBlocksInSearchRow() {
         boolean on = ClientDisplayConfig.isCreativeModBlocksInSearch();
         return new CommandMenuEntry.ClientAction(
@@ -673,6 +687,16 @@ public final class EditorMenuScreen implements MenuScreen {
             new CommandMenuEntry.Label(MenuLang.t("editor.frame")),
             new CommandMenuEntry.Stay(MenuLang.t("common.on"), "dungeontrain editor frame on", on),
             new CommandMenuEntry.Stay(MenuLang.t("common.off"), "dungeontrain editor frame off", !on),
+            0.46, 0.73);
+    }
+
+    /** Place by Weight | On | Off — same shape as {@link #frameRow}, one value for the world. */
+    public static CommandMenuEntry weightedPlaceRow() {
+        boolean on = games.brennan.dungeontrain.client.EditorQuickTogglesState.weightedPlaceOn();
+        return new CommandMenuEntry.Triple(
+            new CommandMenuEntry.Label(MenuLang.t("editor.weighted_place")),
+            new CommandMenuEntry.Stay(MenuLang.t("common.on"), "dungeontrain editor weightedplace on", on),
+            new CommandMenuEntry.Stay(MenuLang.t("common.off"), "dungeontrain editor weightedplace off", !on),
             0.46, 0.73);
     }
 

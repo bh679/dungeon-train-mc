@@ -39,6 +39,9 @@ import java.util.function.Consumer;
  * row ({@link Part}); hovering one outlines it and names what a click does. A part Kid mode (or Live
  * chat off) locks is outlined grey and says why instead. {@code onToggled} lets the screen set the
  * matching row to the new value.</p>
+ *
+ * <p>Pinned below, a small × at the caption's right runs {@code onClose} (the screen moves the preview
+ * into the list).</p>
  */
 public final class StreamPreviewWidget extends AbstractWidget {
 
@@ -51,8 +54,15 @@ public final class StreamPreviewWidget extends AbstractWidget {
     private static final int LOCKED_OUTLINE = 0xFF808080;
     private static final int TOOLTIP_W = 200;
     private static final String CLICK_KEY = "gui.dungeontrain.options.stream.preview.click";
+    /** The × box's side, in GUI pixels. */
+    private static final int CLOSE_SIZE = 12;
+    private static final int CLOSE_FILL = 0xFF1E1E1E;
+    private static final int CLOSE_BORDER = 0xFFA0A0A0;
+    private static final int CLOSE_BORDER_HOVER = 0xFFFFFFFF;
 
     private final Consumer<Part> onToggled;
+    /** Runs on a click on the ×; null shows no ×. */
+    @Nullable private final Runnable onClose;
     /** The last drawn picture's mapping from GUI pixels to the preview, or null while there is no picture. */
     @Nullable private Mapping mapping;
 
@@ -63,9 +73,10 @@ public final class StreamPreviewWidget extends AbstractWidget {
         boolean inside(double px, double py) { return px >= x0 && px < x0 + w && py >= y0 && py < y0 + h; }
     }
 
-    public StreamPreviewWidget(Consumer<Part> onToggled) {
+    public StreamPreviewWidget(Consumer<Part> onToggled, @Nullable Runnable onClose) {
         super(0, 0, 0, 0, Component.translatable("gui.dungeontrain.options.stream.preview"));
         this.onToggled = onToggled;
+        this.onClose = onClose;
     }
 
     @Override
@@ -87,6 +98,7 @@ public final class StreamPreviewWidget extends AbstractWidget {
         int y0 = getY() + captionH;
 
         g.drawCenteredString(font, caption(size), getX() + availW / 2, getY(), 0xFFFFFF);
+        if (this.onClose != null) drawClose(g, font, mouseX, mouseY);
         g.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, BORDER);
 
         TextureTarget frame = StreamPreview.frame();
@@ -235,9 +247,32 @@ public final class StreamPreviewWidget extends AbstractWidget {
         }
     }
 
+    /** Left edge of the ×, at the widget's top right. */
+    private int closeX() {
+        return getX() + getWidth() - CLOSE_SIZE;
+    }
+
+    private boolean overClose(double mouseX, double mouseY) {
+        return this.onClose != null && mouseX >= closeX() && mouseX < closeX() + CLOSE_SIZE
+                && mouseY >= getY() && mouseY < getY() + CLOSE_SIZE;
+    }
+
+    private void drawClose(GuiGraphics g, Font font, int mouseX, int mouseY) {
+        int x = closeX();
+        int y = getY();
+        g.fill(x, y, x + CLOSE_SIZE, y + CLOSE_SIZE, CLOSE_FILL);
+        g.renderOutline(x, y, CLOSE_SIZE, CLOSE_SIZE, overClose(mouseX, mouseY) ? CLOSE_BORDER_HOVER : CLOSE_BORDER);
+        g.drawCenteredString(font, "×", x + CLOSE_SIZE / 2, y + (CLOSE_SIZE - font.lineHeight) / 2 + 1, 0xFFFFFF);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (!this.active || !this.visible || !isValidClickButton(button)) return false;
+        if (overClose(mouseX, mouseY)) {
+            playDownSound(Minecraft.getInstance().getSoundManager());
+            this.onClose.run();
+            return true;
+        }
         Part part = partAt(mouseX, mouseY);
         if (part == null || lockedReason(part) != null) return false;
         toggle(part);

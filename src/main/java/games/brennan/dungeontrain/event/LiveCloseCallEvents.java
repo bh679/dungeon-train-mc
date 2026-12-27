@@ -138,6 +138,8 @@ public final class LiveCloseCallEvents {
             LiveEyeTrainHandout.onCloseCall(player);
             return;
         }
+        // The stream hears about a player only when the relay may (event/UploadConsent).
+        if (!UploadConsent.allowed(player)) return;
         LOGGER.info("[DungeonTrain] Close call ({}): {} is ~{} min from {}; telling the stream",
             found.stage(), name, minutes, found.close().get(0).id());
         MinecraftServer server = player.server;

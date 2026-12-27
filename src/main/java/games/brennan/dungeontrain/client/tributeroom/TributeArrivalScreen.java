@@ -37,7 +37,7 @@ public final class TributeArrivalScreen extends Screen {
             // shows through it), so a solid sky-coloured sheet goes under it at the same alpha: the
             // whole frame holds solid while the room loads behind, then fades as one.
             int alpha = Mth.clamp(Math.round(overlay * 255f), 0, 255);
-            g.fill(0, 0, width, height, (alpha << 24) | (games.brennan.dungeontrain.client.perks.PerksScreen.SKY_BG & 0xFFFFFF));
+            g.fill(0, 0, width, height, (alpha << 24) | (games.brennan.dungeonperks.client.perks.PerksScreen.SKY_BG & 0xFFFFFF));
             RenderSystem.enableBlend();
             g.setColor(1f, 1f, 1f, overlay);
             g.blit(picture, 0, 0, width, height, 0f, 0f, 1, 1, 1, 1);

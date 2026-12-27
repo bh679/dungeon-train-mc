@@ -26,6 +26,10 @@ PHASES = PREFIX + ("[mspt.phases] dim=minecraft:overworld tickMs=66.6 srvPre=0.1
                    "be=2.1 entityMgmt=0.2 evPost=5.5 phys=16.4 chunkWait=1.2 otherDims=0.9 rest=0.1 "
                    "top=zombie:9.1,skeleton:4.0,item:1.2")
 
+CHUNK_PARTS = PHASES + (" ctFilter=0.2 ctCount=0.6 ctSpawn=2.1 ctBlocks=0.9 ctCustom=0.0 ctBroadcast=0.3 "
+                        "ctTrack=1.5 ctRest=0.3 spTries=9120 spLookups=2210 spBuilt=64 spAdded=3 spRefused=61 "
+                        "spRefDensity=58 spRefTrain=4 spRefBasement=0 spRefPortal=0 spRefBand=0")
+
 
 def test_non_mspt_lines_are_ignored():
     assert analyze.parse_mspt(PREFIX + "[despawn] swept pIdx=3 entities=4") is None
@@ -89,3 +93,32 @@ def test_phases_line():
              "evPost", "phys", "chunkWait", "otherDims", "rest")
     assert abs(sum(p[k] for k in parts) - p["tickMs"]) < 0.11
 
+
+def test_chunk_parts_add_up_to_chunk_tick():
+    old, p = analyze.parse_phases(PHASES), analyze.parse_phases(CHUNK_PARTS)
+    assert {k: p[k] for k in old} == old, "the older fields read the same"
+    assert abs(sum(p[k] for k in analyze.CHUNK_PART_FIELDS) - p["chunkTick"]) < 0.11
+    assert p["spBuilt"] == p["spAdded"] + p["spRefused"]
+
+
+CPU = PHASED + (" physCpuMs=1.04 physSteps=280 physMaxMs=168.6 otherDimsPhysMs=0.8 procCores=1.29 "
+                "sysLoad=1.00 cores=12")
+DIMS = CHUNK_PARTS + (" spMonsters=12 spChunks=289 spNear=3 "
+                      "dims=deeperdarker:otherside:12.4/10.8,minecraft:the_end:7.7/6.0,minecraft:the_nether:9.6/8.4")
+
+
+def test_cpu_fields_append_to_mspt():
+    old, m = analyze.parse_mspt(PHASED), analyze.parse_mspt(CPU)
+    assert {k: m[k] for k in old} == old, "the older fields read the same"
+    assert m["physCpuMs"] == 1.04 and m["physSteps"] == 280 and m["cores"] == 12
+    assert m["otherDimsPhysMs"] <= m["otherDimsMs"]
+
+
+def test_dims_split():
+    assert analyze.parse_dims(analyze.parse_phases(CHUNK_PARTS).get("dims")) == {}
+    assert analyze.parse_dims("none") == {}
+    d = analyze.parse_dims(analyze.parse_phases(DIMS)["dims"])
+    assert d["minecraft:the_nether"] == (9.6, 8.4)
+    assert d["deeperdarker:otherside"] == (12.4, 10.8)
+    assert len(d) == 3
+    assert analyze.parse_dims("broken,minecraft:the_end:x/1") == {}

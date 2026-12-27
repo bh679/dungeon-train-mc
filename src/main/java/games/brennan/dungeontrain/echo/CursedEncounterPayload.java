@@ -54,7 +54,7 @@ public final class CursedEncounterPayload {
 
     /**
      * The reported ending for {@code reason}, or {@code null} when the curse has no verdict: the
-     * target died to something else, or the train simply rolled on and left the echo behind. Those
+     * target died to something else, or the echo was left behind or wandered off. Those
      * still ship a journal — the story of a curse that went nowhere is worth telling — they just
      * don't claim an outcome.
      */
@@ -63,7 +63,7 @@ public final class CursedEncounterPayload {
         return switch (reason) {
             case ECHO_SLAIN_BY_YOU, ECHO_SLAIN -> "target_killed_echo";
             case YOU_SLAIN_BY_ECHO -> "echo_killed_target";
-            case YOU_DIED, LEFT_BEHIND -> null;
+            case YOU_DIED, LEFT_BEHIND, WANDERED_OFF -> null;
         };
     }
 

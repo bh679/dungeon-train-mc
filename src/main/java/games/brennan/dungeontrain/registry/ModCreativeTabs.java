@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.registry;
 
+import games.brennan.dungeontrain.trainperks.PerksLaunch;
+import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.PrefabTabState;
 import games.brennan.dungeontrain.editor.LootPrefabStore;
@@ -158,7 +160,7 @@ public final class ModCreativeTabs {
      *   <li>Vista's Television ({@link #VISTA_TELEVISION}) — shows the Live Feed by itself.</li>
      *   <li>Perk items, shown once {@link #perkItemsVisible} says so: the cosmic apple set, the
      *       Dungeon Vault ({@link VaultLoot#GREEN_PREFAB}, a vault carrying that loot prefab) and its
-     *       Dungeon Trial Key, the Dungeon Chest, the Tribute Vault ({@link VaultLoot#TRIBUTE_PREFAB}), Tribute Key and Tribute Chest.</li>
+     *       Dungeon Trial Key, the Dungeon Chest, the Tribute Vault ({@link VaultLoot#TRIBUTE_PREFAB}) and Tribute Chest.</li>
      * </ul>
      */
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> NARRATIVE = TABS.register(
@@ -185,8 +187,8 @@ public final class ModCreativeTabs {
                     .addIfPresent(BuiltInRegistries.ITEM.get(EDIBLE_BACKPACK))
                     .addIfPresent(BuiltInRegistries.ITEM.get(GOLDEN_EDIBLE_BACKPACK));
                 if (perkItems) {
-                    rows.add(ModItems.COSMIC_APPLE.get()).add(ModItems.CELESTIAL_BITE.get())
-                        .add(ModItems.VIOLET_CORE.get());
+                    rows.add(PerkItems.COSMIC_APPLE.get()).add(PerkItems.CELESTIAL_BITE.get())
+                        .add(PerkItems.VIOLET_CORE.get());
                 }
                 // The Dungeon Train flags: editor-only placeholders that roll into logo banners.
                 rows.row();
@@ -200,11 +202,13 @@ public final class ModCreativeTabs {
                     .addIfPresent(BuiltInRegistries.ITEM.get(EXPOSURE_PHOTOGRAPH_FRAME))
                     .addIfPresent(BuiltInRegistries.ITEM.get(EXPOSURE_GLASS_PHOTOGRAPH_FRAME))
                     .add(games.brennan.dungeontrain.compat.DisposableCamera.create());
+                // The train's own characters: the Riding Trader and the Archive Bot.
+                rows.row().add(ModItems.RIDING_TRADER_SPAWN_EGG.get()).add(ModItems.ARCHIVE_BOT_SPAWN_EGG.get());
                 if (perkItems) {
                     rows.row().add(vaultStack(VaultLoot.GREEN_PREFAB, "item.dungeontrain.dungeon_vault"))
                         .add(ModItems.DUNGEON_TRIAL_KEY.get()).add(ModBlocks.DUNGEON_CHEST_ITEM.get()).gap()
                         .add(vaultStack(VaultLoot.TRIBUTE_PREFAB, "item.dungeontrain.tribute_vault"))
-                        .add(ModItems.TRIBUTE_KEY.get()).add(ModBlocks.TRIBUTE_CHEST_ITEM.get());
+                        .add(ModBlocks.TRIBUTE_CHEST_ITEM.get());
                 }
                 rows.finish();
             })
@@ -226,6 +230,9 @@ public final class ModCreativeTabs {
                 for (var item : games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.items()) {
                     byName.put(item.getId().getPath(), item.get());
                 }
+                // The Stage Cushions are plain items (a cushion is an entity), listed with the furniture.
+                byName.put(ModItems.STAGE_CUSHION_PRIMARY.getId().getPath(), ModItems.STAGE_CUSHION_PRIMARY.get());
+                byName.put(ModItems.STAGE_CUSHION_SECONDARY.getId().getPath(), ModItems.STAGE_CUSHION_SECONDARY.get());
                 // Exactly the layout's items: CreativeStageBlocksLayoutMixin pads the rows only when
                 // the count matches, so anything extra here collapses the whole tab.
                 for (String name : games.brennan.dungeontrain.block.stage.StageBlocksTabLayout.names()) {
@@ -276,7 +283,7 @@ public final class ModCreativeTabs {
      */
     public static boolean perkItemsVisible() {
         boolean client = net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT;
-        return perkItemsVisible(games.brennan.dungeontrain.perks.PerksGate.LAUNCHED, DungeonTrain.isDevBuild(),
+        return perkItemsVisible(PerksLaunch.live(), DungeonTrain.isDevBuild(),
             () -> client && !games.brennan.dungeontrain.client.SeenOnceMarker.perksWorld().isFirstEver());
     }
 

@@ -72,9 +72,10 @@ public final class CarriageBlockSnapshot {
      * A capture's two outputs: the portable {@link #tag} (blocks + block-entities, encoded for the
      * relay via {@link #encode}) and the {@link #text} — the player-authored, human-readable text
      * scraped from the block-entities ({@link CarriageTextScan}) for moderation. {@code text} is empty
-     * when the carriage carries no sign/book/named-item text.
+     * when the carriage carries no sign/book/named-item text. {@link #entities} is the entity half as it
+     * was read, {@code ents} list included.
      */
-    public record Captured(CompoundTag tag, String text) {}
+    public record Captured(CompoundTag tag, String text, CarriageEntitySnapshot.Captured entities) {}
 
     /**
      * The plot a capture reads from. Captures run on live ships resolved from {@code findAll()} that
@@ -137,7 +138,7 @@ public final class CarriageBlockSnapshot {
         root.put("cells", cells);
         root.put("ents", entities.ents());
         if (!entities.text().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(entities.text());
-        return new Captured(root, text.toString());
+        return new Captured(root, text.toString(), entities);
     }
 
     /**
@@ -198,7 +199,7 @@ public final class CarriageBlockSnapshot {
         root.put("cells", cells);
         root.put("ents", entities.ents());
         if (!entities.text().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(entities.text());
-        return new Captured(root, text.toString());
+        return new Captured(root, text.toString(), entities);
     }
 
     /**
@@ -234,10 +235,11 @@ public final class CarriageBlockSnapshot {
                         if (section == null) continue; // Nothing but air in it, or outside the world.
                         BlockState state = uploadable(section.get(abs.getX() & 15, abs.getY() & 15, abs.getZ() & 15));
                         if (state.isAir()) continue;
+                        CompoundTag beTag = blockEntities.get(abs.asLong());
+                        if (games.brennan.dungeontrain.trainperks.builder.BonusBlocksChest.isBonusChestTag(beTag)) continue;
                         CompoundTag cell = new CompoundTag();
                         cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                         cell.put("s", NbtUtils.writeBlockState(state));
-                        CompoundTag beTag = blockEntities.get(abs.asLong());
                         if (beTag != null) cell.put("b", beTag);
                         cells.add(cell);
                     }
@@ -360,7 +362,7 @@ public final class CarriageBlockSnapshot {
         root.put("del", del);
         root.put("ents", entities.ents());
         if (!entities.text().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(entities.text());
-        return new Captured(root, text.toString());
+        return new Captured(root, text.toString(), entities);
     }
 
     /**
@@ -415,7 +417,7 @@ public final class CarriageBlockSnapshot {
         root.put("del", del);
         root.put("ents", entities.ents());
         if (!entities.text().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(entities.text());
-        return new Captured(root, text.toString());
+        return new Captured(root, text.toString(), entities);
     }
 
     /**
@@ -705,6 +707,10 @@ public final class CarriageBlockSnapshot {
      * (kept in its block entity), so a carriage captured while one is in it never uploads a hole.
      */
     static BlockState uploadable(BlockState state, java.util.function.Supplier<BlockEntity> entity) {
+        if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+                && games.brennan.dungeontrain.trainperks.builder.BonusBlocksChest.isBonusChest(entity.get())) {
+            return Blocks.AIR.defaultBlockState(); // a Bonus Blocks chest is the players', never the build's
+        }
         if (state.getBlock() instanceof games.brennan.dungeontrain.block.mail.MailboxBlock) {
             return entity.get() instanceof games.brennan.dungeontrain.block.mail.MailboxBlockEntity box
                 ? uploadable(box.replaced()) : Blocks.AIR.defaultBlockState();

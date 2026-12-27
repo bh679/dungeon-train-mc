@@ -135,8 +135,8 @@ Check `mod_version` again, and that each update's song is pinned (`set-social-mu
 gh workflow run release.yml -f tag=v<version> -f changelog="$(cat "$TMPDIR/notes.md")"
 ```
 
-Add `-f notify_discord=false` only if Brennan wants a quiet release. Don't merge any PR while the
-run is going: that can break its mark-released step.
+Add `-f notify_discord=false` only if Brennan wants a quiet release. PRs merged while the run is going
+don't get into it: the jar, tag and notes all use the commit the run started from.
 
 ## 7. Watch and report
 
@@ -159,9 +159,26 @@ git worktree remove .claude/worktrees/release-preview
 | What | How it goes | If it goes wrong |
 |---|---|---|
 | Modrinth modpack | Publishes with no wait | A 404 on the new version is a timing issue: re-run the failed job |
+| Modrinth mod file | `release.yml` uploads it. No version id turns the run red at its last step | Run `reupload-modrinth.yml` (below) |
 | CurseForge modpack | Waits up to 300 min for the mod file's approval, then catches up hourly | Check with `python3 scripts/modpack/reconcile.py` |
 | CurseForge mod file | `verify-curseforge-upload.yml` watches it | Red means rejected: run `reupload-curseforge.yml`. "Still under review" is not a rejection, so don't re-upload |
 | Relay's approved mods list | `release.yml` opens or updates one dp-relay PR | Merge that PR. Never refresh the copy by hand |
+
+### Recover a failed Modrinth upload
+
+Preview it, then run it for real:
+
+```bash
+gh workflow run reupload-modrinth.yml -f tag=v<version> -f dry_run=true
+```
+
+```bash
+gh workflow run reupload-modrinth.yml -f tag=v<version>
+```
+
+It uploads the jar from the GitHub Release to Modrinth only, pins its dependencies and publishes the
+Modrinth modpack. It refuses if Modrinth already has that version or a newer one, or isn't answering.
+With a newer one there, leave the gap.
 
 ## Test releases
 
