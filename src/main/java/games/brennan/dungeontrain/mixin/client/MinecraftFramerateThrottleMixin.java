@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.mixin.client;
 
 import com.mojang.blaze3d.platform.Window;
 import games.brennan.dungeontrain.client.AgentFrameCap;
+import games.brennan.dungeontrain.client.AgentFrameCapInput;
 import games.brennan.dungeontrain.client.CinematicCameraController;
 import games.brennan.dungeontrain.client.CinematicPreloadGate;
 import games.brennan.dungeontrain.client.FramerateThrottle;
@@ -73,11 +74,14 @@ public abstract class MinecraftFramerateThrottleMixin {
                 FramerateThrottle.shouldThrottle(paused, focused, enabled, vr),
                 getFps(), cap, vanillaLimit, paused, focused, vr);
 
-        // A dev client an agent opened draws far fewer frames while nobody has it in front (AgentFrameCap).
+        // A dev client an agent opened draws far fewer frames while nobody is using it (AgentFrameCap).
         int agentCap = AgentFrameCap.capFps();
         if (agentCap > 0) {
+            Minecraft mc = (Minecraft) (Object) this;
+            AgentFrameCapInput.sampleCursor(mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+            boolean watched = AgentFrameCap.watched(focused, System.nanoTime(), AgentFrameCapInput.lastInputNs());
             boolean needsFrames = vr || CinematicCameraController.isActive() || CinematicPreloadGate.isActive();
-            limit = AgentFrameCap.decide(agentCap, focused, needsFrames, dungeontrain$filmFps(), limit);
+            limit = AgentFrameCap.decide(agentCap, watched, needsFrames, dungeontrain$filmFps(), limit);
         }
 
         if (limit != vanillaLimit) {

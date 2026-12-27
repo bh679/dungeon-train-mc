@@ -44,7 +44,7 @@ Builds an agent session starts share 3 places, and worktrees with a game open sh
 itself: do not kill it or start a second one. A place frees itself when its Gradle process ends.
 Builds Brennan starts never wait. `-PnoQueue` skips the queue; `-PbuildPlaces=N` and `-PgamePlaces=N`
 change it. A game an agent opened closes after 2 hours unless it was launched with `-PkeepOpen`.
-It also draws at most 10 frames a second while its window is not focused, unless the launch measures
+It also draws at most 10 frames a second once nobody has touched it for a minute, unless the launch measures
 performance or takes pictures (`needsFrames` in `build.gradle`); `-PagentFps=false` turns that off and
 `-PagentFps=<n>` sets another number. Games Brennan starts are never capped.
 

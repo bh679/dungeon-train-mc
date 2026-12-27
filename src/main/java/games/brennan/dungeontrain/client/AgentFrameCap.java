@@ -8,9 +8,10 @@ import games.brennan.dungeontrain.DungeonTrain;
  * <p>Several of those are open at once on one machine, and each spent a fifth to a third of a core
  * drawing frames for no one. {@code build.gradle} passes {@code -Ddungeontrain.agentFps=<n>} to a
  * client launched from an agent shell ({@code -PagentFps=<n>} sets it, {@code -PagentFps=false}
- * turns it off, and launches that measure performance or take pictures never get it). While that
- * client's window is not focused it draws at most {@code n} frames a second; click into it and it
- * is back at its normal rate at once.</p>
+ * turns it off, and launches that measure performance or take pictures never get it). While nobody
+ * is using that client it draws at most {@code n} frames a second; a key, a click or a mouse move
+ * puts it back at its normal rate at once, for {@link #WATCHED_NS} after the last one
+ * ({@link AgentFrameCapInput}).</p>
  *
  * <p>It stands aside for anything that needs the frames: VR, the cinematic camera, and filming,
  * which keeps the frame rate the film is encoded at ({@code filmFps}).</p>
@@ -33,6 +34,9 @@ public final class AgentFrameCap {
     /** A cap at or above vanilla's "Unlimited" step would do nothing. */
     static final int MAX_FPS = 259;
 
+    /** How long after the last input the game still counts as being used. */
+    static final long WATCHED_NS = 60_000_000_000L;
+
     private static final int CAP = DungeonTrain.isDevBuild() ? parse(System.getProperty(PROPERTY)) : 0;
 
     private AgentFrameCap() {}
@@ -54,17 +58,25 @@ public final class AgentFrameCap {
     }
 
     /**
+     * Whether someone is using the game: its window has focus and there was input in the last
+     * {@link #WATCHED_NS}. Focus alone is not enough, see {@link AgentFrameCapInput}.
+     */
+    public static boolean watched(boolean windowActive, long nowNs, long lastInputNs) {
+        return windowActive && nowNs - lastInputNs < WATCHED_NS;
+    }
+
+    /**
      * The frame rate limit to use.
      *
      * @param capFps       this launch's cap, 0 for none
-     * @param windowActive the window has focus: someone is looking, so no cap
+     * @param watched      someone is using the game ({@link #watched}), so no cap
      * @param needsFrames  VR or the cinematic camera is running
      * @param filmFps      the frame rate a running recording or stream is encoded at, 0 when none
      * @param limit        the limit that applies otherwise
      * @return {@code limit}, or a lower one; never a higher one
      */
-    public static int decide(int capFps, boolean windowActive, boolean needsFrames, int filmFps, int limit) {
-        if (capFps <= 0 || windowActive || needsFrames) return limit;
+    public static int decide(int capFps, boolean watched, boolean needsFrames, int filmFps, int limit) {
+        if (capFps <= 0 || watched || needsFrames) return limit;
         return Math.min(limit, Math.max(capFps, filmFps));
     }
 }

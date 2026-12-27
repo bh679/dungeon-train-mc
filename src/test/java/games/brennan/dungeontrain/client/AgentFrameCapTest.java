@@ -12,8 +12,8 @@ final class AgentFrameCapTest {
 
     private static final int CAP = 10;
     private static final int IDLE_LIMIT = 30;
-    private static final boolean FOCUSED = true;
-    private static final boolean UNFOCUSED = false;
+    private static final boolean WATCHED = true;
+    private static final boolean UNWATCHED = false;
     private static final boolean NEEDS_FRAMES = true;
     private static final boolean NOTHING_NEEDS_FRAMES = false;
     private static final int NO_FILM = 0;
@@ -37,42 +37,51 @@ final class AgentFrameCapTest {
     }
 
     @Test
+    @DisplayName("in use = focused window and input in the last minute")
+    void watchedNeedsFocusAndRecentInput() {
+        long last = 1_000L;
+        assertEquals(true, AgentFrameCap.watched(true, last + AgentFrameCap.WATCHED_NS - 1, last));
+        assertEquals(false, AgentFrameCap.watched(true, last + AgentFrameCap.WATCHED_NS, last));
+        assertEquals(false, AgentFrameCap.watched(false, last + 1, last));
+    }
+
+    @Test
     @DisplayName("no cap asked for: the limit is left alone")
     void noCap_passesThrough() {
-        assertEquals(IDLE_LIMIT, decide(0, UNFOCUSED, NOTHING_NEEDS_FRAMES, NO_FILM, IDLE_LIMIT));
+        assertEquals(IDLE_LIMIT, decide(0, UNWATCHED, NOTHING_NEEDS_FRAMES, NO_FILM, IDLE_LIMIT));
     }
 
     @Test
-    @DisplayName("unfocused window: capped")
-    void unfocused_capped() {
-        assertEquals(CAP, decide(CAP, UNFOCUSED, NOTHING_NEEDS_FRAMES, NO_FILM, IDLE_LIMIT));
+    @DisplayName("nobody using it: capped")
+    void unwatched_capped() {
+        assertEquals(CAP, decide(CAP, UNWATCHED, NOTHING_NEEDS_FRAMES, NO_FILM, IDLE_LIMIT));
     }
 
     @Test
-    @DisplayName("focused window: someone is looking, so no cap")
-    void focused_passesThrough() {
-        assertEquals(120, decide(CAP, FOCUSED, NOTHING_NEEDS_FRAMES, NO_FILM, 120));
+    @DisplayName("someone using it: no cap")
+    void watched_passesThrough() {
+        assertEquals(120, decide(CAP, WATCHED, NOTHING_NEEDS_FRAMES, NO_FILM, 120));
     }
 
     @Test
     @DisplayName("VR or the cinematic camera: no cap")
     void needsFrames_passesThrough() {
-        assertEquals(IDLE_LIMIT, decide(CAP, UNFOCUSED, NEEDS_FRAMES, NO_FILM, IDLE_LIMIT));
+        assertEquals(IDLE_LIMIT, decide(CAP, UNWATCHED, NEEDS_FRAMES, NO_FILM, IDLE_LIMIT));
     }
 
     @Test
     @DisplayName("filming keeps the frame rate the film is encoded at")
     void filming_keepsFilmRate() {
-        assertEquals(20, decide(CAP, UNFOCUSED, NOTHING_NEEDS_FRAMES, 20, IDLE_LIMIT));
-        assertEquals(IDLE_LIMIT, decide(CAP, UNFOCUSED, NOTHING_NEEDS_FRAMES, 30, IDLE_LIMIT));
+        assertEquals(20, decide(CAP, UNWATCHED, NOTHING_NEEDS_FRAMES, 20, IDLE_LIMIT));
+        assertEquals(IDLE_LIMIT, decide(CAP, UNWATCHED, NOTHING_NEEDS_FRAMES, 30, IDLE_LIMIT));
         // A film slower than the cap does not lower it further.
-        assertEquals(CAP, decide(CAP, UNFOCUSED, NOTHING_NEEDS_FRAMES, 5, IDLE_LIMIT));
+        assertEquals(CAP, decide(CAP, UNWATCHED, NOTHING_NEEDS_FRAMES, 5, IDLE_LIMIT));
     }
 
     @Test
     @DisplayName("never raises a limit that is already lower")
     void neverRaises() {
-        assertEquals(5, decide(CAP, UNFOCUSED, NOTHING_NEEDS_FRAMES, NO_FILM, 5));
-        assertEquals(5, decide(CAP, UNFOCUSED, NOTHING_NEEDS_FRAMES, 30, 5));
+        assertEquals(5, decide(CAP, UNWATCHED, NOTHING_NEEDS_FRAMES, NO_FILM, 5));
+        assertEquals(5, decide(CAP, UNWATCHED, NOTHING_NEEDS_FRAMES, 30, 5));
     }
 }
