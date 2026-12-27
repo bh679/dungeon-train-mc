@@ -50,7 +50,7 @@ public final class TributeRoomStarts {
         return member == null ? TributeRooms.TEMPLATE : member.id();
     }
 
-    /** The index a starting room's block variants roll at: fixed per player and key, as the draw is. */
+    /** The index a starting room's block variants roll at. The world's seed is mixed in too, so until a save they follow the world. */
     static int variantIndex(String owner, String key) {
         return Long.hashCode(seedFor(owner, key));
     }
