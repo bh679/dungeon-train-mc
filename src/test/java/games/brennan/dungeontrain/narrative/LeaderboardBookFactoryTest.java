@@ -243,6 +243,20 @@ class LeaderboardBookFactoryTest {
     }
 
     @Test
+    @DisplayName("a retired book lists fewer ranks on page one, under its longer heading, and skips none")
+    void retiredBookFirstPage() {
+        List<Component> pages = LeaderboardBookFactory.pages(
+            CAT, "y2025", entries(LeaderboardBookFactory.MAX_ROWS), Optional.empty());
+        String[] first = lines(pages.get(0));
+        int ranks = LeaderboardBookFactory.RETIRED_FIRST_PAGE_ROWS;
+
+        assertEquals(LeaderboardBookFactory.PAGES + 1, pages.size());
+        assertEquals(ranks * LeaderboardBookFactory.LINES_PER_ENTRY + 2, first.length);
+        assertTrue(first[first.length - 2].startsWith(ranks + ". "), first[first.length - 2]);
+        assertTrue(lines(pages.get(1))[0].startsWith((ranks + 1) + ". "), lines(pages.get(1))[0]);
+    }
+
+    @Test
     @DisplayName("a retired-era book builds from that era's board and stays a Tallyman book")
     void buildsRetiredBook() {
         LeaderboardPool.clear();
