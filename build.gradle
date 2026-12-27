@@ -343,6 +343,15 @@ neoForge {
                     systemProperty "dungeontrain.dhperf.${name}", project.property(flag).toString()
                 }
             }
+            // Performance advice follow-up seams (client/perf/help/PerfHelpClient), dev builds only:
+            // -PperfHelpFollowUp=60 measures for 60 s instead of 10 min; -PperfHelpUnfocused counts play in an
+            // unfocused window, for unattended tests.
+            if (project.hasProperty('perfHelpFollowUp')) {
+                systemProperty 'dungeontrain.perfhelp.followupSeconds', project.property('perfHelpFollowUp').toString()
+            }
+            if (project.hasProperty('perfHelpUnfocused')) {
+                systemProperty 'dungeontrain.perfhelp.unfocused', 'true'
+            }
             def permissions = project.findProperty('permissions')
             if (permissions != null) {
                 systemProperty 'dungeontrain.permissions', permissions.toString()
