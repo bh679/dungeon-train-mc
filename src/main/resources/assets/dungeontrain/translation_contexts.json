@@ -4690,6 +4690,9 @@
  "gui.dungeontrain.builder.profile.too_big": [
   "chat"
  ],
+ "gui.dungeontrain.builder.profile.mobs_left_out": [
+  "chat"
+ ],
  "gui.dungeontrain.builder.profile.sidecars_dropped": [
   "chat"
  ],

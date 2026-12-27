@@ -3,12 +3,15 @@ package games.brennan.dungeontrain.train;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The decor fingerprint — the value that decides whether a shared carriage's entities have been EDITED
@@ -150,5 +153,54 @@ class CarriageEntitySnapshotTest {
         assertEquals(2, CarriageEntitySnapshot.carriageSlotOf(ent("e", 27.2, 1, 1, null), 9, 3));
         // A one-carriage build never moves an entity off its carriage.
         assertEquals(0, CarriageEntitySnapshot.carriageSlotOf(ent("e", 15, 1, 1, null), 9, 1));
+    }
+
+    @Test
+    void onlyAnAuthoredBuildCarriesItsPlayerMobs() {
+        String playerMob = ContentsDespawnController.PLAYER_MOB_ID;
+        assertTrue(CarriageEntitySnapshot.mayCarry(playerMob, false, CarriageEntitySnapshot.Rule.AUTHORED),
+            "the author placed it");
+        assertFalse(CarriageEntitySnapshot.mayCarry(playerMob, false, CarriageEntitySnapshot.Rule.DRIFTING),
+            "it wandered aboard somebody's run");
+    }
+
+    @Test
+    void noRuleCarriesAnEchoOrAnExcludedType() {
+        for (CarriageEntitySnapshot.Rule rule : CarriageEntitySnapshot.Rule.values()) {
+            assertFalse(CarriageEntitySnapshot.mayCarry(ContentsDespawnController.PLAYER_MOB_ID, true, rule),
+                "an echo is a real player's name and skin");
+            assertFalse(CarriageEntitySnapshot.mayCarry("dungeontrain:riding_trader", false, rule));
+            assertFalse(CarriageEntitySnapshot.mayCarry("minecraft:wither", false, rule));
+            assertTrue(CarriageEntitySnapshot.mayCarry("minecraft:villager", false, rule));
+        }
+    }
+
+    @Test
+    void aPlayerMobLosesItsWorldAndKeepsItsDesign() {
+        List<String> world = List.of("Feelings", "ExploredBlocks", "ExploredEntities", "TrainPairPartner",
+            "StayNear", "Drafts", "DraftsRecord");
+        List<String> design = List.of("Friendliness", "CustomName", "SkinIndex", "HandItems", "Inventory", "Tags");
+        CompoundTag rider = playerMob(world, design);
+        CompoundTag horse = new CompoundTag();
+        horse.putString("id", "minecraft:horse");
+        horse.putInt("Feelings", 1); // another mod's key of the same name is not ours to take
+        ListTag passengers = new ListTag();
+        passengers.add(rider);
+        horse.put("Passengers", passengers);
+
+        CarriageEntitySnapshot.stripPlayerMobWorldData(horse);
+
+        assertTrue(horse.contains("Feelings"), "only a PlayerMob's data is cleaned");
+        CompoundTag cleaned = horse.getList("Passengers", Tag.TAG_COMPOUND).getCompound(0);
+        for (String key : world) assertFalse(cleaned.contains(key), key);
+        for (String key : design) assertTrue(cleaned.contains(key), key);
+    }
+
+    private static CompoundTag playerMob(List<String> world, List<String> design) {
+        CompoundTag mob = new CompoundTag();
+        mob.putString("id", ContentsDespawnController.PLAYER_MOB_ID);
+        for (String key : world) mob.putInt(key, 1);
+        for (String key : design) mob.putInt(key, 1);
+        return mob;
     }
 }

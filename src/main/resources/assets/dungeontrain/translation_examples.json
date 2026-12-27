@@ -4770,6 +4770,22 @@
       ]
     }
   },
+  "gui.dungeontrain.builder.profile.mobs_left_out": {
+    "1": {
+      "label": "the build that uploaded without some of its mobs",
+      "examples": [
+        "Brick Carriage",
+        "Long Hall"
+      ]
+    },
+    "2": {
+      "label": "how many mobs were left out",
+      "examples": [
+        "1",
+        "3"
+      ]
+    }
+  },
   "gui.dungeontrain.builder.profile.sidecars_dropped": {
     "1": {
       "label": "the build that uploaded without some of its extra data",

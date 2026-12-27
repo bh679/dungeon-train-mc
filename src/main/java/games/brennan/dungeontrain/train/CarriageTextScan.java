@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.InventoryCarrier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -86,6 +87,10 @@ public final class CarriageTextScan {
             if (entity instanceof Container container) {
                 int size = container.getContainerSize();
                 for (int i = 0; i < size; i++) appendItem(container.getItem(i), sb);
+            }
+            // A PlayerMob's backpack: its books and named items travel with it.
+            if (entity instanceof InventoryCarrier carrier) {
+                for (ItemStack stack : carrier.getInventory().getItems()) appendItem(stack, sb);
             }
             // A vehicle's riders are captured inside it, so their text belongs to the same carriage.
             for (Entity passenger : entity.getPassengers()) appendEntity(passenger, sb);
