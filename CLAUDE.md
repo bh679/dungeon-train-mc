@@ -138,7 +138,7 @@ name the classes). Many sessions share the Mac, and a full local test run took u
 agent shell `./gradlew test` stops, `./gradlew build` skips the tests and says so, and `--tests` runs up to 30
 classes (`gradle/local-test-guard.gradle`; `-PlocalTests` runs them anyway). A local
 `./gradlew build` or game may print `[queue] waiting…`: at most 3 agent builds and 4 worktrees with games run at
-once. It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
+once, and none start while the Mac's load is over 36 (10 minutes at most). It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
 with `-PkeepOpen`. Details: `scripts/ci/README.md`.
 
 **Bot launch:** an unattended client never stops at the internet-consent or update card
