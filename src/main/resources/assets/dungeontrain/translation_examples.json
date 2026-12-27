@@ -20997,6 +20997,48 @@
   "gui.dungeontrain.archive.firsts.item_list": {
     "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
   },
+  "gui.dungeontrain.archive.firsts.history.found": {
+    "1": { "label": "name of the player who found the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.held": {
+    "1": { "label": "name of the player who has the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.sale": {
+    "1": { "label": "name of the player who put the item up for sale", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.bought": {
+    "1": { "label": "name of the player who bought the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.driftgift": {
+    "1": { "label": "name of the player who took the item from a drifting carriage", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.echo": {
+    "1": { "label": "name of the player whose echo has the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.killed": {
+    "1": { "label": "name of the player who killed its owner and took the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.gift": {
+    "1": { "label": "name of the player who was given the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.picked": {
+    "1": { "label": "name of the player who picked the item up", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.room": {
+    "1": { "label": "name of the player whose tribute room holds the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.used": {
+    "1": { "label": "name of the player who used the item up", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.burned": {
+    "1": { "label": "name of the player who let the item burn", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.lost": {
+    "1": { "label": "name of the player who lost the item", "examples": ["Ada", "Grace"] }
+  },
+  "gui.dungeontrain.archive.firsts.history.destroyed": {
+    "1": { "label": "name of the player who destroyed the item", "examples": ["Ada", "Grace"] }
+  },
   "gui.dungeontrain.archive.firsts.number_one": {
     "1": { "label": "the item's name", "examples": ["Mace", "Trident"] }
   },

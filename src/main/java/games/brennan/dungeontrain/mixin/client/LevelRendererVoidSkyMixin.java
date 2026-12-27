@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import games.brennan.dungeontrain.client.ClientNetherBand;
+import games.brennan.dungeontrain.client.BandClouds;
 import games.brennan.dungeontrain.client.ClientVoidBand;
 import games.brennan.dungeontrain.client.NetherSkyRenderer;
 import games.brennan.dungeontrain.client.UpsideDownSkyRenderer;
@@ -26,7 +26,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *       The two bands never overlap in world-X, so at most one paints.</li>
  *   <li>{@code renderClouds} HEAD → cancel cloud rendering once the End or Nether sky has
  *       mostly faded in, so clouds disappear over the void/End rather than floating
- *       incongruously above it.</li>
+ *       incongruously above it. {@link BandClouds} holds the rule, shared with the clouds
+ *       Distant Horizons draws in vanilla's place.</li>
  *   <li>{@code renderClouds} getCloudHeight → records the cloud plane vanilla's pass read. The
  *       upside-down band's sinking of that plane lives on {@code getCloudHeight()} itself, in
  *       {@code DimensionSpecialEffectsCloudHeightMixin}, so it also reaches Iris' uniform.</li>
@@ -52,8 +53,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = LevelRenderer.class, priority = 1500)
 public abstract class LevelRendererVoidSkyMixin {
 
-    /** Above this End-sky intensity, clouds are hidden. */
-    private static final double DUNGEONTRAIN_CLOUD_HIDE_THRESHOLD = 0.5;
+    /** Above this End-sky intensity, rain ambience is silenced; same edge as {@link BandClouds}. */
+    private static final double DUNGEONTRAIN_WEATHER_HIDE_THRESHOLD = 0.5;
 
     /**
      * Under a shader pack that is being told this frame is the Nether or the End, replace the
@@ -142,8 +143,7 @@ public abstract class LevelRendererVoidSkyMixin {
                                                double camX, double camY, double camZ, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
-        boolean hide = ClientVoidBand.endSkyIntensityAt(camX) > DUNGEONTRAIN_CLOUD_HIDE_THRESHOLD
-                || ClientNetherBand.netherIntensityAt(camX) > DUNGEONTRAIN_CLOUD_HIDE_THRESHOLD;
+        boolean hide = BandClouds.hiddenAt(camX);
         // Recorded whether or not it hides: that this hook ran AT ALL is the thing worth knowing.
         // Both of DT's cloud behaviours go through vanilla's cloud pass, so a pack that draws its
         // own clouds in composite never calls it and silently keeps both of them off.
@@ -192,10 +192,7 @@ public abstract class LevelRendererVoidSkyMixin {
     private void dungeontrain$hideWeatherInBands(net.minecraft.client.renderer.LightTexture lightTexture,
                                                  float partialTick, double camX, double camY, double camZ,
                                                  CallbackInfo ci) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
-        if (ClientNetherBand.netherIntensityAt(camX) > DUNGEONTRAIN_CLOUD_HIDE_THRESHOLD
-                || ClientVoidBand.endSkyIntensityAt(camX) > DUNGEONTRAIN_CLOUD_HIDE_THRESHOLD) {
+        if (BandClouds.hiddenAt(camX)) {
             ci.cancel();
         }
     }
@@ -213,7 +210,7 @@ public abstract class LevelRendererVoidSkyMixin {
     private void dungeontrain$hideRainAmbienceInEndBand(Camera camera, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
-        if (ClientVoidBand.endSkyIntensityAt(camera.getPosition().x) > DUNGEONTRAIN_CLOUD_HIDE_THRESHOLD) {
+        if (ClientVoidBand.endSkyIntensityAt(camera.getPosition().x) > DUNGEONTRAIN_WEATHER_HIDE_THRESHOLD) {
             ci.cancel();
         }
     }

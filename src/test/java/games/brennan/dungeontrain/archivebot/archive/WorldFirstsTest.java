@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.archivebot.archive;
 
+import games.brennan.dungeontrain.loot.VaultFindEvent;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Test;
@@ -135,6 +136,57 @@ class WorldFirstsTest {
         assertTrue(WorldFirsts.parseFirsts("{\"ok\":false}").isEmpty());
         assertTrue(WorldFirsts.parseFirsts("not json").isEmpty());
         assertTrue(WorldFirsts.parseItems("{\"error\":\"not_found\"}").isEmpty());
+    }
+
+    @Test
+    void anItemNotWithAPlayerSaysWhereItIsAndIsNobodys() {
+        StringBuilder body = new StringBuilder("{\"ok\":true,\"firsts\":[");
+        for (String state : List.of("echo", "sale", "drift", "gone", "orbiting", "")) {
+            body.append(body.charAt(body.length() - 1) == '[' ? "" : ",").append("{\"itemId\":\"minecraft:x_").append(state)
+                .append("\",\"foundUuid\":\"").append(ADA).append("\",\"foundBy\":\"Ada\",\"heldUuid\":\"").append(BOB)
+                .append("\",\"heldBy\":\"Bob\",\"state\":\"").append(state).append("\"}");
+        }
+        List<WorldFirsts.ItemFirst> items = WorldFirsts.parseItems(body.append("]}").toString()).orElseThrow();
+        ArchiveState.Board b = WorldFirsts.items(items, List.of(), id -> id, BOB, 100);
+        // A place newer than this build reads as the player it names.
+        assertEquals(List.of(ItemPlace.ECHO, ItemPlace.SALE, ItemPlace.DRIFT, ItemPlace.GONE, ItemPlace.PLAYER, ItemPlace.PLAYER),
+            b.top().stream().map(r -> ItemPlace.of(r.place())).toList());
+        // Only a player and an echo are named; nothing else sends who it was.
+        assertEquals(List.of("Bob", "", "", "", "Bob", "Bob"), b.top().stream().map(ArchiveState.Row::extra).toList());
+        assertEquals(List.of(false, false, false, false, true, true), b.top().stream().map(ArchiveState.Row::you).toList());
+        assertEquals(2, b.yourRank());
+        assertEquals(6, b.count());                    // wherever it is, it was found
+        assertEquals(ItemPlace.PLAYER, ItemPlace.of(99));
+        assertEquals(b, overTheWire(b));
+    }
+
+    @Test
+    void anItemsHistoryKeepsTheRelaysOrderAndMarksTheReader() {
+        List<WorldFirsts.ItemStep> steps = WorldFirsts.parseHistory(
+            "{\"ok\":true,\"history\":[{\"kind\":\"teleported\",\"uuid\":\"" + CY + "\",\"name\":\"Cy\",\"ts\":9},"
+                + "{\"kind\":\"bought\",\"uuid\":\"" + BOB + "\",\"name\":\"Bob\",\"ts\":7},{\"name\":\"no kind\"},"
+                + "{\"kind\":\"found\",\"uuid\":\"" + ADA + "\",\"name\":\"Ada\",\"ts\":5}]}").orElseThrow();
+        String id = WorldFirsts.HISTORY_PREFIX + "item.minecraft.mace";
+        ArchiveState.Board b = WorldFirsts.itemHistory(id, "item.minecraft.mace", steps, BOB, 100);
+        assertEquals(List.of("held", "bought", "found"), b.top().stream().map(ArchiveState.Row::score).toList());
+        assertEquals(List.of("Cy", "Bob", "Ada"), b.top().stream().map(ArchiveState.Row::name).toList());
+        assertEquals(List.of("9", "7", "5"), b.top().stream().map(ArchiveState.Row::extra).toList());
+        assertEquals(List.of(false, true, false), b.top().stream().map(ArchiveState.Row::you).toList());
+        assertEquals(b, overTheWire(b));
+        assertTrue(WorldFirsts.isFirstsBoard(id) && WorldFirsts.isHistoryBoard(id) && !WorldFirsts.isItemBoard(id));
+        assertEquals("item.minecraft.mace", WorldFirsts.itemKey(id));
+        assertEquals("item.minecraft.mace", WorldFirsts.itemKey(WorldFirsts.ITEM_PREFIX + "item.minecraft.mace"));
+        for (String other : new String[] {null, "", WorldFirsts.ITEMS, WorldFirsts.HISTORY_PREFIX}) {
+            assertEquals("", WorldFirsts.itemKey(other));
+        }
+        assertTrue(WorldFirsts.parseHistory("{\"error\":\"not_found\"}").isEmpty());
+        assertEquals(List.of(VaultFindEvent.values()), java.util.Arrays.stream(VaultFindEvent.values()).map(e -> VaultFindEvent.of(e.wire())).toList());
+    }
+
+    private static ArchiveState.Board overTheWire(ArchiveState.Board b) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        b.write(buf);
+        return ArchiveState.Board.read(buf);
     }
 
     @Test
