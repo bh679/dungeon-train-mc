@@ -6727,6 +6727,7 @@
       "gui.dungeontrain.builder.profile.saved",
       "gui.dungeontrain.builder.profile.upload_failed",
       "gui.dungeontrain.builder.profile.too_big",
+      "gui.dungeontrain.builder.profile.mobs_left_out",
       "gui.dungeontrain.builder.profile.sidecars_dropped",
       "gui.dungeontrain.builder.profile.sidecars_dropped_loot",
       "gui.dungeontrain.builder.profile.builtin_not_uploaded",
