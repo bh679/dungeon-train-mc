@@ -90,7 +90,7 @@ public final class LiveDeathAnnounce {
             });
     }
 
-    /** The death message this streamer just died with, once; null when none came. The server's kill packet is sent before it ends the stream. */
+    /** The death message this streamer just died with, once; null when none came. {@link LiveDeathMark} waits for it. */
     @Nullable
     static LiveFeedClient.StreamerDeath takeStreamerDeath() {
         LiveFeedClient.StreamerDeath d = streamerDeath;
