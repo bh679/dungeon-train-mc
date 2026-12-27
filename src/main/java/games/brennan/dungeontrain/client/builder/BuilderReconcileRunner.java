@@ -13,7 +13,6 @@ import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayReconcile;
 import games.brennan.dungeontrain.train.CarriageSnapshotTemplate;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import org.slf4j.Logger;
 
@@ -138,20 +137,19 @@ public final class BuilderReconcileRunner {
                 List.copyOf(queue.size() > allowance ? queue.subList(0, allowance) : queue);
         UUID uuid = uuid();
         String name = Minecraft.getInstance().getUser().getName();
-        HolderLookup.Provider registries = registries();
 
         return CompletableFuture
-                .supplyAsync(() -> runQueue(run, uuid.toString(), name, registries, remaining), worker())
+                .supplyAsync(() -> runQueue(run, uuid.toString(), name, remaining), worker())
                 .whenComplete((outcome, error) -> RUNNING.set(false));
     }
 
     private static Outcome runQueue(List<BuilderReconcileScan.Build> queue, String uuid, String name,
-                                    HolderLookup.Provider registries, int remaining) {
+                                    int remaining) {
         int restored = 0;
         int failed = 0;
         int inARow = 0;
         for (BuilderReconcileScan.Build build : queue) {
-            if (upload(build, uuid, name, registries)) {
+            if (upload(build, uuid, name)) {
                 restored++;
                 inARow = 0;
             } else {
@@ -171,8 +169,7 @@ public final class BuilderReconcileRunner {
     }
 
     /** Read one build, reshape it into the wire blob, and submit it. Blocking, on the worker thread. */
-    private static boolean upload(BuilderReconcileScan.Build build, String uuid, String name,
-                                  HolderLookup.Provider registries) {
+    private static boolean upload(BuilderReconcileScan.Build build, String uuid, String name) {
         try {
             // searchBackups=true: a build in the second tier has no file on disk by definition, and
             // one in the first tier never reaches the archive branch because the live read succeeds.
@@ -195,7 +192,7 @@ public final class BuilderReconcileRunner {
                         build.id(), blocks.length(), MAX_BLOCKS_CHARS);
                 return false;
             }
-            String text = CarriageSnapshotTemplate.textOf(snapshot, registries);
+            String text = CarriageSnapshotTemplate.textOf(snapshot);
             return SharedCarriageClient.submitBuild(uuid, name, blocks, l, h, w, text, "", "normal",
                             BuilderRelayKinds.idOf(build.kind()), build.subKind(), build.id(), "profile",
                             // As the server-side reconcile does: a row restored without its sidecars
@@ -211,23 +208,6 @@ public final class BuilderReconcileRunner {
 
     /** The relay's own ceiling on a blocks blob, minus a margin — as {@code BuilderRelayUpload} has it. */
     private static final int MAX_BLOCKS_CHARS = 690_000;
-
-    /**
-     * The registry lookup the text scrape needs.
-     *
-     * <p>Present at the title screen only once a resource reload has run, and absent while connecting.
-     * Null is handled rather than waited for: the text of a build's entities is still sent, but its
-     * signs and lecterns are not read. A build with no text is auto-approved by the relay, exactly as
-     * an empty-text build from a builder save is.</p>
-     */
-    private static HolderLookup.Provider registries() {
-        try {
-            Minecraft mc = Minecraft.getInstance();
-            return mc.level != null ? mc.level.registryAccess() : null;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
 
     private static String keyOf(SharedCarriageClient.ProfileBuild build) {
         return BuilderReconcileScan.keyFor(build.kind(), build.subKind(), build.buildName());

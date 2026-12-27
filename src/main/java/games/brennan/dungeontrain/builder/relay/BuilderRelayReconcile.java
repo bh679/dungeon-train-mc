@@ -13,7 +13,6 @@ import games.brennan.dungeontrain.train.CarriageSnapshotTemplate;
 import games.brennan.dungeontrain.train.TemplateEntityUpload;
 import games.brennan.dungeontrain.train.CarriageWeights;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -249,23 +248,22 @@ public final class BuilderRelayReconcile {
         }
         int remaining = Math.max(0, queue.size() - MAX_PER_RUN);
         List<Missing> run = queue.size() > MAX_PER_RUN ? queue.subList(0, MAX_PER_RUN) : queue;
-        HolderLookup.Provider registries = level.registryAccess();
         String uuid = player.getUUID().toString();
         String name = player.getGameProfile().getName();
 
         return CompletableFuture.supplyAsync(
-                () -> runQueue(level, uuid, name, List.copyOf(run), registries, remaining), worker())
+                () -> runQueue(level, uuid, name, List.copyOf(run), remaining), worker())
                 .whenComplete((outcome, error) -> RUNNING.set(false));
     }
 
     /** The paced loop itself, on the worker thread. */
     private static Outcome runQueue(ServerLevel level, String uuid, String name, List<Missing> queue,
-                                    HolderLookup.Provider registries, int remaining) {
+                                    int remaining) {
         int restored = 0;
         int failed = 0;
         int consecutiveFailures = 0;
         for (Missing missing : queue) {
-            Optional<Upload> prepared = prepare(missing, registries);
+            Optional<Upload> prepared = prepare(missing);
             if (prepared.isEmpty()) {
                 failed++;
                 continue;
@@ -321,7 +319,7 @@ public final class BuilderRelayReconcile {
      * {@link CarriageBlockSnapshot#captureLevel} would have. The text is scraped the same way too, so
      * a restored build's signs and books reach moderation exactly as they did the first time.</p>
      */
-    private static Optional<Upload> prepare(Missing missing, HolderLookup.Provider registries) {
+    private static Optional<Upload> prepare(Missing missing) {
         try {
             Optional<BuilderTemplateSource.Found> found = BuilderTemplateSource.read(
                     missing.kind(), missing.subKind(), missing.id(), !missing.onDisk());
@@ -341,7 +339,7 @@ public final class BuilderRelayReconcile {
                         missing.id(), blocks.length(), BuilderRelayUpload.MAX_BLOCKS_CHARS);
                 return Optional.empty();
             }
-            return Optional.of(new Upload(blocks, CarriageSnapshotTemplate.textOf(snapshot, registries), l, h, w));
+            return Optional.of(new Upload(blocks, CarriageSnapshotTemplate.textOf(snapshot), l, h, w));
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Build reconcile: couldn't prepare '{}': {}", missing.id(), t.toString());
             return Optional.empty();
