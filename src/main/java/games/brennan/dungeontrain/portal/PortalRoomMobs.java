@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.VariantState;
 import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.train.CarriageContentsPlacer;
+import games.brennan.dungeontrain.train.TrainMembership;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
@@ -65,6 +66,9 @@ public final class PortalRoomMobs {
      */
     private static final String NBT_TILE_X = "DungeonTrainPortalTileX";
     private static final String NBT_TILE_Z = "DungeonTrainPortalTileZ";
+
+    /** How far past its structure a room's own mob is still looked for: a vex flies through the walls. */
+    private static final double STRAY_REACH = 32.0;
 
     private PortalRoomMobs() {}
 
@@ -274,8 +278,8 @@ public final class PortalRoomMobs {
      * @return how many were removed
      */
     public static int reapUnsaved(ServerLevel level, BoundingBox box, int pairKey, Set<PortalRoomTiling.Tile> saved) {
-        List<Entity> doomed = level.getEntities((Entity) null, AABB.of(box),
-            e -> markedPair(e) == pairKey && !saved.contains(markedTile(e.getPersistentData())) && !goesWithPlayer(e));
+        List<Entity> doomed = level.getEntities((Entity) null, AABB.of(box).inflate(STRAY_REACH),
+            e -> isPairs(e, pairKey) && !saved.contains(markedTile(e.getPersistentData())));
         for (Entity entity : doomed) entity.discard();
         return doomed.size();
     }
@@ -329,8 +333,8 @@ public final class PortalRoomMobs {
      * @return how many were removed
      */
     public static int reapPair(ServerLevel level, BoundingBox box, int pairKey) {
-        List<Entity> doomed = level.getEntities((Entity) null, AABB.of(box),
-            e -> markedPair(e) == pairKey && !goesWithPlayer(e));
+        List<Entity> doomed = level.getEntities((Entity) null, AABB.of(box).inflate(STRAY_REACH),
+            e -> isPairs(e, pairKey));
         for (Entity entity : doomed) {
             entity.discard();
         }
@@ -339,6 +343,11 @@ public final class PortalRoomMobs {
                 doomed.size());
         }
         return doomed.size();
+    }
+
+    /** This pair's own, and not taken over by a player or led aboard the train. */
+    private static boolean isPairs(Entity entity, int pairKey) {
+        return markedPair(entity) == pairKey && !goesWithPlayer(entity) && !TrainMembership.isOnTrain(entity);
     }
 
     /** How many authored mobs this structure currently has standing, across every copy. */
