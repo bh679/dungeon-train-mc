@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client;
 import com.mojang.logging.LogUtils;
 import com.seibel.distanthorizons.api.methods.events.DhApiEventRegister;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeDeferredRenderEvent;
+import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeGenericObjectRenderEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeRenderEvent;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiCancelableEventParam;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
@@ -14,7 +15,7 @@ import org.slf4j.Logger;
 
 /**
  * Stops <b>Distant Horizons</b> drawing wherever its own copy of the world would contradict the one
- * Dungeon Train is showing. Three places do that, each independently switchable.
+ * Dungeon Train is showing. These places do that, each independently switchable.
  *
  * <p><b>The upside-down band.</b> The band is not a world-data flip: the blocks stay the way they
  * generated and DT inverts them at mesh time, in both chunk-meshing pipelines
@@ -39,6 +40,11 @@ import org.slf4j.Logger;
  * terrain) and the stacks (towers in the void): DT carves each out of normal overworld chunks, so DH's
  * horizon there does not match the void the player is riding through. DH is hidden across each band's
  * fades and core, plus an approach margin ({@link ClientVoidBand#isChuncksZoneWithin} and siblings).</p>
+ *
+ * <p><b>Its clouds, in the Nether and End bands.</b> DH switches vanilla's clouds off and draws its own,
+ * so hiding vanilla's there is not enough: DH's white overworld clouds showed through every gap where
+ * chunks had not loaded. Only the clouds are cancelled ({@link BandClouds}); DH's terrain stays. DH draws
+ * no clouds on macOS, so this cannot be seen, broken or fixed, on a Mac.</p>
  *
  * <p><b>What a cancelled frame still needs.</b> Under a shader pack, Iris keeps reading DH's frame
  * textures on frames DH never drew, so {@link DistantHorizonsFrameClear} empties them whenever a
@@ -92,6 +98,17 @@ public final class DistantHorizonsSuppression {
             LOGGER.warn("[DungeonTrain] Could not bind the Distant Horizons render hook; "
                     + "distant terrain may render through the upside-down band, the void bands and portal rooms: {}",
                     t.toString());
+        }
+        registerClouds();
+    }
+
+    /** Bound on its own, so a DH without this event still gets the hooks above. */
+    private static void registerClouds() {
+        try {
+            DhApiEventRegister.on(DhApiBeforeGenericObjectRenderEvent.class, new CloudSuppressor());
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] Could not bind the Distant Horizons cloud hook; "
+                    + "its clouds may show in the Nether and End bands: {}", t.toString());
         }
     }
 
@@ -170,6 +187,17 @@ public final class DistantHorizonsSuppression {
         @Override
         public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
             if (hideThisFrame()) {
+                event.cancelEvent();
+            }
+        }
+    }
+
+    /** Hides DH's clouds where vanilla's are hidden. Beacon beams and other mods' objects are left alone. */
+    private static final class CloudSuppressor extends DhApiBeforeGenericObjectRenderEvent {
+        @Override
+        public void beforeRender(DhApiCancelableEventParam<DhApiBeforeGenericObjectRenderEvent.EventParam> event) {
+            if (BandClouds.isDistantHorizonsClouds(event.value.resourceLocationNamespace, event.value.resourceLocationPath)
+                    && BandClouds.hiddenAt(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().x)) {
                 event.cancelEvent();
             }
         }
