@@ -71,6 +71,11 @@ It also draws at most 10 frames a second once nobody has touched it for a minute
 performance or takes pictures (`needsFrames` in `build.gradle`); `-PagentFps=false` turns that off and
 `-PagentFps=<n>` sets another number. Games Brennan starts are never capped.
 
+The Java compiler gets up to 4 GB of its own (`options.forkOptions.memoryMaximumSize` in `build.gradle`):
+on this Mac Gradle runs on JDK 23, so javac runs in a separate worker that `org.gradle.jvmargs` does not
+size, and a full compile ran out of memory at Gradle's 512 MB default. No init script or bigger
+`org.gradle.jvmargs` is needed for `OutOfMemoryError` in `compileJava`.
+
 ## Keeping it in sync
 
 The step list is hand-copied from `build.yml`. A drift guard at the end of the script compares
