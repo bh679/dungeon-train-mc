@@ -1,0 +1,21 @@
+{
+  "id": "archive-bot-item-history",
+  "version": "0.2910.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "loot",
+    "ui"
+  ],
+  "title": "The story of every #1 item",
+  "summary": "Click a #1 item on the Archive Bot to see everyone who has held it, and how it reached them.",
+  "highlights": [
+    "The list now shows if an item is for sale, drifting, with an echo or destroyed",
+    "Histories start with this update"
+  ],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
