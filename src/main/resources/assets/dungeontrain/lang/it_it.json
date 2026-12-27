@@ -944,6 +944,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[Scarica zip]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Apri cartella]",
   "chat.dungeontrain.live.viewer_died": "%s mentre guardava la diretta",
+  "chat.dungeontrain.live.streamer_died": "%s mentre era in diretta",
   "book.dungeontrain.flower_tribute.cover": "Fiori per %s",
   "book.dungeontrain.flower_tribute.count.one": "%s fiore è stato piantato.",
   "book.dungeontrain.flower_tribute.count.other": "%s fiori sono stati piantati.",

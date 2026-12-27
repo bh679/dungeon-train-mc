@@ -15,12 +15,19 @@ public final class LiveChatTexts {
 
     /** "%s while watching the stream". */
     public static final String VIEWER_DIED_KEY = "chat.dungeontrain.live.viewer_died";
+    /** "%s while streaming": the streamer's own death. */
+    public static final String STREAMER_DIED_KEY = "chat.dungeontrain.live.streamer_died";
     private static final String HONOUR_KEY = "chat.dungeontrain.live_honour.";
     /** How many of each the lang files hold; the relay picks one of each ({@code live-chat-honour.js}, same order). */
     public static final int VERBS = 3;
     public static final int PHRASES = 7;
 
     private LiveChatTexts() {}
+
+    /** The line a death is told with, by whose it was. */
+    public static String diedKey(boolean streamer) {
+        return streamer ? STREAMER_DIED_KEY : VIEWER_DIED_KEY;
+    }
 
     /**
      * "Alice planted a Poppy to honour Steve": the opening holds the flower and the ending, each its own lang line.

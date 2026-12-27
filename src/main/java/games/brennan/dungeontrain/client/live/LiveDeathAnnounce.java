@@ -33,8 +33,8 @@ import java.util.List;
  * <p>{@code ClientPacketListenerInstantRespawnMixin} hands over the local player's combat-kill packet. The
  * server sends it at the start of {@code ServerPlayer.die}, before the loot drops, so the TV is still on the
  * head and {@link LiveChatBridge} still connected: only a player who is in the room through a worn TV (Live
- * Chat on, not Kid mode, someone else on air) is announced, once a life. The streamer's own death is the
- * broadcast's story, not this.</p>
+ * Chat on, not Kid mode, someone else on air) is announced, once a life. The streamer's own death is only kept here
+ * ({@link #takeStreamerDeath}): their stream tells the relay, which waits until viewers have seen it.</p>
  *
  * <p>The relay gets vanilla's death message twice: rendered in English for the website, Discord and Twitch,
  * and as component JSON (styles stripped) so each game client in the room prints it in its own language
@@ -44,10 +44,11 @@ import java.util.List;
 public final class LiveDeathAnnounce {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    public static final String VIEWER_DIED_KEY = LiveChatTexts.VIEWER_DIED_KEY;
     private static final String ENGLISH = "en_us";
 
     private static boolean sentThisLife;
+    /** How this player died while streaming, until {@link LiveStreamController} tells the relay. */
+    @Nullable private static LiveFeedClient.StreamerDeath streamerDeath;
     private static boolean failureLogged;
     @Nullable private static ClientLanguage english;
 
@@ -66,14 +67,17 @@ public final class LiveDeathAnnounce {
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || mc.getUser() == null || mc.level.getEntity(deadEntityId) != player) return;
         LiveStreamController stream = LiveStreamController.get();
+        if (stream.streaming()) {
+            streamerDeath = new LiveFeedClient.StreamerDeath(englishText(mc, message), toJson(mc, LiveChatTexts.plain(message)), LiveLife.ranked());
+            return;
+        }
         boolean wearingTv = TvItems.isTv(player.getItemBySlot(EquipmentSlot.HEAD));
         if (!shouldAnnounce(LiveChatBridge.connected(), wearingTv, stream.streaming(), stream.watchingWithEye(), sentThisLife)) {
             return;
         }
         sentThisLife = true;
         String name = mc.getUser().getName();
-        String text = LiveChatRules.clean(inEnglish(mc, message), LiveChatRules.MAX_CONTENT);
-        if (text.isBlank()) text = name + " died";
+        String text = englishText(mc, message);
         JsonObject json = toJson(mc, LiveChatTexts.plain(message));
         LOGGER.info("[DungeonTrain] live chat: telling the room {} died ({})", name, text);
         LiveFeedClient.chatDied(LiveChatBridge.base(false), mc.getUser().getProfileId(), name, text, json,
@@ -86,6 +90,19 @@ public final class LiveDeathAnnounce {
             });
     }
 
+    /** The death message this streamer just died with, once; null when none came. {@link LiveDeathMark} waits for it. */
+    @Nullable
+    static LiveFeedClient.StreamerDeath takeStreamerDeath() {
+        LiveFeedClient.StreamerDeath d = streamerDeath;
+        streamerDeath = null;
+        return d;
+    }
+
+    private static String englishText(Minecraft mc, Component message) {
+        String text = LiveChatRules.clean(inEnglish(mc, message), LiveChatRules.MAX_CONTENT);
+        return text.isBlank() ? mc.getUser().getName() + " died" : text;
+    }
+
     /** The death line in this reader's language: the relay's message JSON, or its English text when that won't read. */
     public static Component line(Minecraft mc, ChatLine line) {
         String cause = "";
@@ -94,7 +111,7 @@ public final class LiveDeathAnnounce {
             if (decoded != null) cause = LiveChatRules.clean(decoded.getString(), LiveChatRules.MAX_CONTENT);
         }
         if (cause.isBlank()) cause = LiveChatRules.deathFallback(line.content());
-        return LiveChatRules.deathLine(VIEWER_DIED_KEY, cause);
+        return LiveChatRules.deathLine(LiveChatTexts.diedKey(line.death() != null && line.death().streamer()), cause);
     }
 
     /** {@code message} rendered with the English language file, whatever this client reads in. Render thread. */
@@ -143,11 +160,13 @@ public final class LiveDeathAnnounce {
     @SubscribeEvent
     public static void onRespawn(ClientPlayerNetworkEvent.Clone event) {
         sentThisLife = false;
+        streamerDeath = null;
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         sentThisLife = false;
+        streamerDeath = null;
         failureLogged = false;
     }
 }
