@@ -1,18 +1,23 @@
 package games.brennan.dungeontrain.portal;
 
+import net.minecraft.core.BlockPos;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Which deaths each copy of one graveyard names. The list is the one the graveyard opened with, each
- * new copy takes the next ones, and a copy built again gets the ones it had. Copies are built nearest
+ * new grave takes the next one, and a copy built again gets the ones it had. Copies are built nearest
  * first, so the newest deaths are by the door. After the last death it starts from the first again.
  */
 final class GraveOrder<T> {
 
+    /** One sign: which copy, and where in it. By place, because a doorway laid over a copy can hide some of its signs. */
+    private record Grave(PortalRoomTiling.Tile tile, BlockPos spot) {}
+
     private final List<T> deaths;
-    private final Map<PortalRoomTiling.Tile, Integer> starts = new HashMap<>();
+    private final Map<Grave, Integer> graves = new HashMap<>();
     private int next;
 
     GraveOrder(List<T> deaths) {
@@ -20,17 +25,8 @@ final class GraveOrder<T> {
         this.deaths = List.copyOf(deaths);
     }
 
-    /** The first index of {@code tile}'s graves, claiming {@code count} of them the first time it is asked. */
-    int startOf(PortalRoomTiling.Tile tile, int count) {
-        Integer known = starts.get(tile);
-        if (known != null) return known;
-        int start = next;
-        starts.put(tile, start);
-        next = (next + count) % deaths.size();
-        return start;
-    }
-
-    T at(int index) {
-        return deaths.get(Math.floorMod(index, deaths.size()));
+    /** Who lies in the grave at {@code spot} of {@code tile}: the next death when it is new, else the one it had. */
+    T at(PortalRoomTiling.Tile tile, BlockPos spot) {
+        return deaths.get(graves.computeIfAbsent(new Grave(tile, spot), grave -> next++ % deaths.size()));
     }
 }

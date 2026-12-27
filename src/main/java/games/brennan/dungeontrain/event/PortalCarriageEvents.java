@@ -832,6 +832,11 @@ public final class PortalCarriageEvents {
 
         List<ServerPlayer> players = level.players();
 
+        // Name the graves of any graveyard copy still waiting on the list of recent deaths. Up here
+        // for the same reason: a test room's signs are written like any other's.
+        games.brennan.dungeontrain.portal.PortalRoomGravestones.tick(level, players, player ->
+            portalStructurePairKey(DungeonTrainWorldData.get(level).dims(), player.getX(), player.getY(), player.getZ()));
+
         // Anyone put down in a twin in the last couple of seconds: is anything still moving them?
         // Free unless somebody has just swapped.
         PortalSwapDrift.tick(players, SableEntityCarry::carrierName);
@@ -1374,9 +1379,6 @@ public final class PortalCarriageEvents {
         // every library has been filled, which is every world after the first few seconds: a room
         // leaves the pending set the moment its shelves are dealt.
         games.brennan.dungeontrain.portal.PortalRoomLibrarian.tick(level, players,
-            player -> portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ()));
-        // Name the graves of any graveyard copy still waiting on the list of recent deaths.
-        games.brennan.dungeontrain.portal.PortalRoomGravestones.tick(level, players,
             player -> portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ()));
     }
 

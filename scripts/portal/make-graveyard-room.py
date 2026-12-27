@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the first version of the endless graveyard room, graveyard.nbt.
 
-One copy is 14 x 10 x 14: grass, a gravel path along the train's direction, nine graves with blank signs, and sky for a
+One copy is 14 x 10 x 14: grass, a dirt path along the train's direction, nine graves with blank signs, and sky for a
 roof. The signs stay blank on disk; the room's Gravestones setting writes them in game (PortalRoomGravestones).
 
 This was only the starting point. Once the room has been restyled in the editor the file is that author's, so this
@@ -58,7 +58,7 @@ def headstone(cells, x, z, south, stone, wood, parts, sign_up, cap=None):
 
 
 def build():
-    cells = {(x, 0, z): "minecraft:gravel" if z in PATH else GRASS for x in range(LENGTH) for z in range(WIDTH)}
+    cells = {(x, 0, z): "minecraft:dirt_path" if z in PATH else GRASS for x in range(LENGTH) for z in range(WIDTH)}
     for x in range(LENGTH):
         for z in range(WIDTH):
             cells[(x, HEIGHT - 1, z)] = "dungeontrain:skybox_surface"

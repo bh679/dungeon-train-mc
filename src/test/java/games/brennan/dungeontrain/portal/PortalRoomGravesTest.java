@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.portal;
 
+import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -73,15 +74,19 @@ class PortalRoomGravesTest {
     }
 
     @Test
-    @DisplayName("Copies take the next deaths in the order they are built, and keep them when built again")
+    @DisplayName("Graves take the next deaths in the order they are built, and keep them when built again")
     void orderIsStable() {
-        GraveOrder<String> order = new GraveOrder<>(List.of("a", "b", "c", "d", "e"));
+        GraveOrder<String> order = new GraveOrder<>(List.of("a", "b", "c", "d"));
+        PortalRoomTiling.Tile base = PortalRoomTiling.Tile.BASE;
         PortalRoomTiling.Tile far = new PortalRoomTiling.Tile(1, 0);
-        assertEquals(0, order.startOf(PortalRoomTiling.Tile.BASE, 3));
-        assertEquals(3, order.startOf(far, 3));
-        assertEquals(0, order.startOf(PortalRoomTiling.Tile.BASE, 3));
-        assertEquals("d", order.at(3));
-        assertEquals("a", order.at(5), "after the last death it starts again");
-        assertEquals(1, order.startOf(new PortalRoomTiling.Tile(2, 0), 3));
+        BlockPos left = new BlockPos(1, 1, 3);
+        BlockPos right = new BlockPos(5, 1, 3);
+        BlockPos hidden = new BlockPos(3, 1, 3);
+        assertEquals("a", order.at(base, left));
+        assertEquals("b", order.at(base, right));
+        assertEquals("c", order.at(far, left));
+        assertEquals("d", order.at(base, hidden), "a sign a doorway hid the first time takes its own death");
+        assertEquals("b", order.at(base, right), "and moves nobody else's");
+        assertEquals("a", order.at(far, right), "after the last death it starts again");
     }
 }

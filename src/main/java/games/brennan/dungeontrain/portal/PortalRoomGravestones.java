@@ -62,6 +62,8 @@ public final class PortalRoomGravestones {
     static void register(int pairKey, PortalRoomTiling.Tile tile, BlockPos origin, Vec3i size, boolean marksGraves) {
         if (!marksGraves) return;
         Copy copy = new Copy(pairKey, tile, origin.immutable());
+        // Every test of a room is a new graveyard, though they all share one key.
+        if (pairKey == PortalTestSession.PAIR_KEY && PortalRoomTiling.Tile.BASE.equals(tile)) GRAVEYARDS.remove(pairKey);
         PENDING.remove(copy); // stamped afresh: back of the queue
         PENDING.put(copy, size);
         dropOldest(PENDING, MAX_PENDING);
@@ -96,10 +98,9 @@ public final class PortalRoomGravestones {
         boolean kidSafe = PortalRoomParty.gather(level, players, copy.pairKey(),
             copy.origin().getX(), copy.origin().getZ(), roomOf).kidSafe();
         ZoneId zone = ZoneId.systemDefault();
-        int start = order.startOf(copy.tile(), signs.size());
-        for (int i = 0; i < signs.size(); i++) {
-            SignBlockEntity sign = signs.get(i);
-            sign.setText(text(order.at(start + i), zone, kidSafe), true);
+        for (SignBlockEntity sign : signs) {
+            BlockPos spot = sign.getBlockPos().subtract(copy.origin());
+            sign.setText(text(order.at(copy.tile(), spot), zone, kidSafe), true);
             sign.setWaxed(true);
         }
     }
