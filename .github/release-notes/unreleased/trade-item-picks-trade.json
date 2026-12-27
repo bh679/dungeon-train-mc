@@ -10,6 +10,7 @@
   "title": "Trades follow the item you put in",
   "summary": "Put any item in a trader's box and the trade it fits shows straight away, whichever trade you clicked before.",
   "highlights": [],
+  "pr": 3843,
   "date": "2026-12-27",
   "released": false,
   "released_in": null,
