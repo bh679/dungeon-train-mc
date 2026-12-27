@@ -1,11 +1,13 @@
 package games.brennan.dungeontrain.track.variant;
 
+import games.brennan.dungeontrain.editor.TrackVariantGroupStore;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class TributeRoomHeldOutTest {
 
@@ -22,5 +24,19 @@ final class TributeRoomHeldOutTest {
         List<String> pool = List.of("a", "tribute");
         assertEquals(pool, TrackVariantRegistry.withoutHeldRooms(TrackKind.PORTAL_ROOM, pool));
         assertEquals(pool, TrackVariantRegistry.withoutHeldRooms(TrackKind.TUNNEL_SECTION, pool));
+    }
+
+    @Test
+    @DisplayName("on the train the tribute room stands as itself, never as a room a player's own can start as")
+    void tributeGroupIsNotDrawnByTheTrain() {
+        TrackVariantGroup group = new TrackVariantGroup(0, List.of(new TrackVariantGroup.Member("treebute", 5)));
+        TrackVariantGroupStore.injectForTesting(TrackKind.PORTAL_ROOM, "tribute", group);
+        TrackVariantGroupStore.injectForTesting(TrackKind.PORTAL_ROOM, "house", group);
+        try {
+            assertTrue(TrackVariantRegistry.drawnGroup(TrackKind.PORTAL_ROOM, "tribute").isEmpty());
+            assertEquals(group, TrackVariantRegistry.drawnGroup(TrackKind.PORTAL_ROOM, "house").orElseThrow());
+        } finally {
+            TrackVariantGroupStore.clearCache();
+        }
     }
 }

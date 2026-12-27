@@ -5,6 +5,10 @@
     {
       "id": "tribute_entrance",
       "weight": 0
+    },
+    {
+      "id": "treebute",
+      "weight": 1
     }
   ]
 }

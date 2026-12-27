@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 10,
+  "variants": {
+    "10,1,8": [{"state": "minecraft:command_block[conditional=false,facing=north]", "weight": 49, "rotation": {"mode": "lock", "dirs": ["north"]}}, {"entity": "playermob:player_mob", "weight": 22, "difficulty": {"min": 2, "max": "all"}}],
+    "23,1,7": [{"state": "minecraft:command_block[conditional=false,facing=north]", "weight": 21, "rotation": {"mode": "lock", "dirs": ["north"]}}, {"entity": "minecraft:creeper", "weight": 11}],
+    "19,1,27": [{"entity": "minecraft:enderman", "weight": 11, "difficulty": {"min": 45, "max": "all"}}, {"state": "minecraft:command_block[conditional=false,facing=north]", "weight": 21, "rotation": {"mode": "lock", "dirs": ["north"]}}],
+    "25,1,22": [{"state": "minecraft:command_block[conditional=false,facing=north]", "weight": 21, "rotation": {"mode": "lock", "dirs": ["north"]}}, {"entity": "minecraft:creeper", "weight": 11}],
+    "9,1,26": [{"state": "minecraft:command_block[conditional=false,facing=north]", "weight": 21, "rotation": {"mode": "lock", "dirs": ["north"]}}, {"entity": "minecraft:creeper", "weight": 11}]
+  }
+}

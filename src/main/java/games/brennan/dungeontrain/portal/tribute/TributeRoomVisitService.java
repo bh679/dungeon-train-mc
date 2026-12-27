@@ -322,12 +322,17 @@ public final class TributeRoomVisitService {
                 }
                 // Filed under the key the visit began with, whatever the player's key is by now: the
                 // visit saves back to the room it loaded (TributeVisitRoom.keyOf).
-                TributeRoomBlob blob = TributeRoomStore.orDefault(overworld, player, dims, job.loaded)
-                    .map(b -> b.withKey(job.key)).orElse(null);
-                if (blob == null) {
+                TributeRoomBlob stood = TributeRoomStore.orDefault(overworld, player, dims, job.key, job.loaded).orElse(null);
+                if (stood == null) {
                     fail(server, job, "no room and no template");
                     return;
                 }
+                if (stood != job.loaded.orElse(null)) {
+                    job.startTemplate = TributeRoomStarts.pick(overworld, stood.owner(), job.key, dims);
+                    LOGGER.info("[DungeonTrain] tribute room: {} has no saved room under '{}' — starting from '{}'",
+                        job.playerName, job.key, job.startTemplate);
+                }
+                TributeRoomBlob blob = stood.withKey(job.key);
                 blob = blob.withSnapshot(TributePhotos.show(server, blob.snapshot()));
                 job.blob = blob;
                 job.structure = structureAt(job.geometry.origin(), job.roomSize, job.geometry.settings(), blob.toPortalRoomBlob());
@@ -341,8 +346,15 @@ public final class TributeRoomVisitService {
                 // The room as saved, then (next tick) the visit's own entrance and exit tubes against its
                 // doors — not the pair corridors a room gets on the train (TributeRoomCorridors).
                 StagePlacementScope.run(PortalCarriageBuilder.stageIdFor(overworld, TributeRooms.PAIR_KEY, dims),
-                    () -> PortalCarriageBuilder.stampRoomFromBlob(overworld, job.roomOrigin, job.roomSize,
-                        job.structure.blob(), TributeRooms.PAIR_KEY));
+                    () -> {
+                        PortalCarriageBuilder.stampRoomFromBlob(overworld, job.roomOrigin, job.roomSize,
+                            job.structure.blob(), TributeRooms.PAIR_KEY);
+                        // A starting room rolls its author's block variants once; the visit's save keeps them.
+                        if (job.startTemplate != null) {
+                            PortalCarriageBuilder.rollRoomVariants(overworld, job.roomOrigin, job.startTemplate, job.roomSize,
+                                TributeRoomStarts.variantIndex(job.blob.owner(), job.key), TributeRooms.PAIR_KEY);
+                        }
+                    });
                 job.stampRoomMs = TributeRoomStandJob.ms(System.nanoTime() - t0);
                 job.phase = TributeRoomStandJob.Phase.STAMP_DRESS;
             }

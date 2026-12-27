@@ -2594,6 +2594,16 @@ public final class PortalCarriageBuilder {
     }
 
     /**
+     * Roll {@code roomName}'s authored block variants over a room just laid by {@link #stampRoomFromBlob}
+     * from that template untouched: a player's tribute room, the one time it starts.
+     */
+    public static void rollRoomVariants(ServerLevel level, BlockPos roomOrigin, String roomName, Vec3i size,
+                                        int variantIndex, int pairKey) {
+        CarriageStampGuard.run(() -> applyRoomVariants(level, roomOrigin, roomName, size, PortalCorridorMask.NONE,
+            variantIndex, variantIndex, pairKey, PortalRoomTiling.Tile.BASE, 0));
+    }
+
+    /**
      * A snapshot saved before rooms resolved their frames still holds the placeholder. Swap any left
      * for a pool pick, never spending: a restore is a re-visit, not a new find. Real photos stay.
      */
