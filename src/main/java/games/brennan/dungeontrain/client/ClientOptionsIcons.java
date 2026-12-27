@@ -129,6 +129,7 @@ final class ClientOptionsIcons {
             case MUTED_STREAMERS -> Icon.item(Items.NOTE_BLOCK);
             case STREAM_SIZE -> Icon.item(Items.MAP);
             case STREAM_SAVE_BANDWIDTH -> Icon.item(Items.PISTON);
+            case STREAM_CINEMATIC -> Icon.item(Items.SPYGLASS);
             case STREAM_STEADY_UPLOAD -> Icon.item(Items.REPEATER);
             case STREAM_PREVIEW -> Icon.item(Items.GLOW_ITEM_FRAME);
             case HEAD_VIEWER -> Icon.item(Items.PLAYER_HEAD);

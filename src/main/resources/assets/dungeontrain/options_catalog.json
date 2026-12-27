@@ -241,6 +241,10 @@
               "name": "Save upload bandwidth"
             },
             {
+              "id": "stream-cinematic",
+              "name": "Cinematic shots"
+            },
+            {
               "id": "stream-steady-upload",
               "name": "Steady stream upload"
             },
@@ -421,6 +425,10 @@
             {
               "id": "stream-save-bandwidth",
               "name": "Save upload bandwidth"
+            },
+            {
+              "id": "stream-cinematic",
+              "name": "Cinematic shots"
             },
             {
               "id": "stream-popups-over-tag",
