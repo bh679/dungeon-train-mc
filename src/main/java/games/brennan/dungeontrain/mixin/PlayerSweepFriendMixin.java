@@ -4,14 +4,16 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import games.brennan.dungeontrain.event.FriendlySweep;
 import games.brennan.dungeontrain.event.OwnPetProtectionEvents;
+import games.brennan.dungeontrain.event.OwnSummonSweep;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Sword sweeps skip friendly PlayerMobs ({@link FriendlySweep}) and the player's own protected pets
- * ({@link OwnPetProtectionEvents#isSparedBySweep}).
+ * Sword sweeps skip friendly PlayerMobs ({@link FriendlySweep}), the player's own protected pets
+ * ({@link OwnPetProtectionEvents#isSparedBySweep}) and the mobs they summoned or converted
+ * ({@link OwnSummonSweep}).
  *
  * <p>The sweep loop already skips the player's allies, and that is the only {@code isAlliedTo} call in
  * {@code attack}. Hooked here rather than in the damage event because vanilla knocks a swept mob back
@@ -25,6 +27,7 @@ public abstract class PlayerSweepFriendMixin {
     private boolean dungeontrain$sweepSparesFriends(Player self, Entity swept, Operation<Boolean> original) {
         return original.call(self, swept)
             || FriendlySweep.isSpared(self, swept)
-            || OwnPetProtectionEvents.isSparedBySweep(self, swept);
+            || OwnPetProtectionEvents.isSparedBySweep(self, swept)
+            || OwnSummonSweep.isSpared(self, swept);
     }
 }

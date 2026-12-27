@@ -66,6 +66,18 @@ final class StartAgainAdvancementTest {
     }
 
     @Test
+    @DisplayName("A reset whose burrito could not be vouched for makes no record")
+    void unverifiedBurritoMakesNoRecord() {
+        assertTrue(new StartAgainAdvancement.Arm(true, 0).makesRecord());
+        assertFalse(new StartAgainAdvancement.Arm(false, 3).makesRecord());
+        // Nothing on trust, but the clock or stats could not be vouched for.
+        assertFalse(new StartAgainAdvancement.Arm(false, 0).makesRecord());
+        // Outside an award nothing is being judged: every other earn is unaffected.
+        assertFalse(StartAgainAdvancement.isUnverifiedEarn(StartAgainAdvancement.ID));
+        assertFalse(StartAgainAdvancement.isUnverifiedEarn(CompletionistAdvancement.ID));
+    }
+
+    @Test
     @DisplayName("The wipe clears only the capstone's parts; what never counted towards it stays earned")
     void wipeKeepsNonCapstoneAdvancements() {
         assertTrue(StartAgainAdvancement.isWiped(ResourceLocation.parse("dungeontrain:dungeon_train/reached_nether"), true, false));
