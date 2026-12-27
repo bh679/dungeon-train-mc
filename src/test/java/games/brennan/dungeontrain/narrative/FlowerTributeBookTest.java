@@ -83,7 +83,7 @@ class FlowerTributeBookTest {
         assertEquals(1, books.size(), "no flowers or no sense: no book");
         assertEquals(3, books.get(0).flowers().size());
         List<String> pages = pages(books.get(0));
-        assertEquals("Flowers for Steve\n\nSteve was slain by Zombie while watching the stream\n\n3 flowers were planted for you.", pages.get(0));
+        assertEquals("Flowers for Steve\n\nSteve was slain by Zombie while watching the stream\n\n3 flowers were planted.", pages.get(0));
         assertEquals("Alice planted a Poppy to honour Steve\n\nBo offered an Allium to pay respects to Steve\n\n"
             + "Maya planted an Odd Bloom to honour Steve", pages.get(1));
         assertEquals(3, pages.size());
@@ -116,7 +116,7 @@ class FlowerTributeBookTest {
     @Test
     @DisplayName("one flower is counted as one and never gets the closing line about several")
     void oneFlower() {
-        assertTrue(pages(book(1, 1)).get(0).endsWith("\n\n1 flower was planted for you."));
+        assertTrue(pages(book(1, 1)).get(0).endsWith("\n\n1 flower was planted."));
         for (int id = 1; id < 300; id++) assertTrue(FlowerTributeBook.ending(book(id, 1)) > 0);
     }
 

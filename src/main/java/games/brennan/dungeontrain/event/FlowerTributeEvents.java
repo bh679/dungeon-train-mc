@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.vista.TvItems;
+import games.brennan.dungeontrain.narrative.FlowerTributePool;
 import games.brennan.dungeontrain.net.FlowerPlantedPacket;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -70,6 +71,7 @@ public final class FlowerTributeEvents {
         if (!state.is(TRIBUTE_FLOWERS)) return false;
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
         if (TvItems.isTv(head) || LiveFeedEvents.isCamcorder(head)) {
+            FlowerTributePool.mayBecomeOwed(player.getUUID());
             PacketDistributor.sendToPlayer(player, new FlowerPlantedPacket(BuiltInRegistries.BLOCK.getKey(state.getBlock())));
         }
         return true;

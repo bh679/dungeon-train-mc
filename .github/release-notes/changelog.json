@@ -54248,6 +54248,88 @@
       "released": true,
       "released_in": "v0.2904.0",
       "released_at": "2026-12-27T05:45:54Z"
+    },
+    {
+      "id": "distant-horizons-performance-setting",
+      "version": "0.2906.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "performance",
+        "compatibility",
+        "ui"
+      ],
+      "title": "Smoother play with Distant Horizons",
+      "summary": "With Distant Horizons installed, Dungeon Train now lowers it for you when the game runs slow, and raises it again when there is room. Your own Distant Horizons settings are never changed.",
+      "highlights": [
+        "New Distant Horizons setting in Options, Dungeon Train, Performance: AUTO, ON or OFF",
+        "AUTO starts lower on weaker graphics chips",
+        "AUTO turns itself ON if you have customized your Distant Horizons settings"
+      ],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3823,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2909.0",
+      "released_at": "2026-12-27T06:16:32Z"
+    },
+    {
+      "id": "saved-runs-follow-between-computers",
+      "version": "0.2908.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Saved runs follow you between computers",
+      "summary": "A run you save in a bed now waits for you on any computer you sign in on. Open the game somewhere else and Reboard picks it up where you left it.",
+      "highlights": [
+        "A lost save file comes back by itself the next time you are online",
+        "A saved run can only be continued on one computer at a time"
+      ],
+      "pr": 3829,
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2909.0",
+      "released_at": "2026-12-27T06:16:32Z"
+    },
+    {
+      "id": "brighter-carriage-rooms",
+      "version": "0.2907.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train"
+      ],
+      "title": "Brighter carriages",
+      "summary": "Many carriages that used to be pitch dark now have a torch above the door.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2909.0",
+      "released_at": "2026-12-27T06:16:32Z"
+    },
+    {
+      "id": "cinematic-stream-shots",
+      "version": "0.2909.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Cinematic shots for live streams",
+      "summary": "While you stream, your viewers now sometimes see you from outside the train, close up or far off with the train in its landscape. Your own screen never changes.",
+      "highlights": [
+        "Shots happen where you can be seen: on flatbeds, on roofs and beside open walls.",
+        "They stop the moment you fight, open a menu or the game slows down.",
+        "New streaming setting, Cinematic shots: Auto, High (more shots, with your view in the corner) or Off."
+      ],
+      "pr": 3835,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2909.0",
+      "released_at": "2026-12-27T06:16:32Z"
     }
   ]
 }

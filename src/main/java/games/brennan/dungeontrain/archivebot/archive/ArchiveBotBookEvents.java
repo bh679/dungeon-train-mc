@@ -231,7 +231,7 @@ public final class ArchiveBotBookEvents {
     /** Send every row of the leaderboard {@code boardId}; nothing for an unknown board or a locked program. */
     public static void sendBoard(ServerPlayer player, ArchiveBotEntity bot, String boardId) {
         if (!ArchiveStore.read(player.getUUID()).programs().contains(ArchiveProgram.LEADERBOARDS)) return;
-        if (WorldFirsts.isItemBoard(boardId)) {
+        if (!WorldFirsts.itemKey(boardId).isEmpty()) {
             net.minecraft.server.MinecraftServer server = player.getServer();
             java.util.UUID who = player.getUUID();
             int botId = bot.getId();

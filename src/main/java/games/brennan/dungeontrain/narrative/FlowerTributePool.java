@@ -32,14 +32,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 /**
- * The books of flowers each online player is owed: one per death of theirs the Live chat told and someone planted a
- * flower for. The relay keeps the flowers (the dead player has left the chat, and is often in a new world by the time
- * they come) and offers a book five minutes after the death; the mailbox hands it over
- * ({@code mail.FlowerTributeMailSource}).
+ * The books of flowers each online player is owed: one per death the Live chat told and someone planted a flower for,
+ * owed to whoever died and to everyone who planted. The relay keeps the flowers (the dead player has left the chat, and
+ * is often in a new world by the time they come) and offers a book five minutes after the death; it lies in a memorial
+ * room on the train ({@code train.memorial.MemorialRooms}).
  *
- * <p>Asked once a minute, only for {@link #ASK_MS} after a login or a death: no book can become ready later than that.
+ * <p>Asked once a minute, only for {@link #ASK_MS} after a login, a death or a planted flower: no book can become ready later than that.
  * Only with the player's network consent, never in Kid mode. Reads are from memory; nothing waits on the network, and
  * an older relay's 404 just means no books. A book is handed over once: latched on this computer
  * ({@link PlayerPlayedMarker}) and, through the outbox, on the relay.</p>
@@ -76,7 +77,7 @@ public final class FlowerTributePool {
         }
 
         /** Names this book on this computer: a relay id alone could be another relay's. */
-        String latch() {
+        public String latch() {
             return id + "@" + ts;
         }
     }
@@ -125,7 +126,7 @@ public final class FlowerTributePool {
         }
     }
 
-    /** Dev builds: queue a made-up book with {@code flowers} flowers. The next fetch drops it. */
+    /** Dev builds: queue a made-up book with {@code flowers} flowers. */
     public static int addDevStub(ServerPlayer player, int flowers) {
         Session s = SESSIONS.computeIfAbsent(player.getUUID(), k -> new Session(System.currentTimeMillis()));
         String me = player.getGameProfile().getName();
@@ -164,7 +165,12 @@ public final class FlowerTributePool {
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        Session s = SESSIONS.get(player.getUUID());
+        mayBecomeOwed(player.getUUID());
+    }
+
+    /** {@code player} died, or planted a flower that may be for somebody who did: ask for a while longer. */
+    public static void mayBecomeOwed(UUID player) {
+        Session s = SESSIONS.get(player);
         if (s != null) s.askUntil = System.currentTimeMillis() + ASK_MS;
     }
 
@@ -193,7 +199,7 @@ public final class FlowerTributePool {
     private static void fetch(UUID player, Session s) {
         HttpRequest req;
         try {
-            req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/live/chat/tributes?uuid=" + player))
+            req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/live/chat/tributes?planted=1&uuid=" + player))
                 .timeout(TIMEOUT).header("Accept", "application/json").GET().build();
         } catch (IllegalArgumentException e) {
             LOGGER.debug("[DungeonTrain] flower tributes: bad relay address ({})", e.toString());
@@ -211,7 +217,8 @@ public final class FlowerTributePool {
                 synchronized (s) {
                     // Read here, not before: a book handed over while this was in flight is latched by now.
                     Set<String> had = books.isEmpty() ? Set.of() : PlayerPlayedMarker.flowerBooksTaken(player);
-                    s.books = books.stream().filter(b -> !had.contains(b.latch())).toList();
+                    s.books = Stream.concat(books.stream().filter(b -> !had.contains(b.latch())),
+                        s.books.stream().filter(b -> b.id() >= DEV_STUB_ID_BASE)).toList();
                 }
                 if (!s.books.isEmpty()) LOGGER.info("[DungeonTrain] flower tributes: {} book(s) waiting for {}", s.books.size(), player);
             } catch (RuntimeException e) {
