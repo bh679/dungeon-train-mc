@@ -6798,6 +6798,7 @@
   "gui.dungeontrain.builder.profile.saved": "%s guardada en tus construcciones.",
   "gui.dungeontrain.builder.profile.upload_failed": "No se pudo subir %s: sigue guardada aquí.",
   "gui.dungeontrain.builder.profile.too_big": "%s es demasiado grande para subirla: sigue guardada aquí.",
+  "gui.dungeontrain.builder.profile.mobs_left_out": "%1$s se subió sin algunas de sus criaturas (%2$s). Siguen guardadas aquí.",
   "gui.dungeontrain.builder.profile.sidecars_dropped": "%s se subió sin algunas de sus variantes de bloque: eran demasiado grandes para enviarlas. Todo sigue guardado aquí.",
   "gui.dungeontrain.builder.profile.sidecars_dropped_loot": "%s se subió sin el botín de sus cofres ni sus variantes de bloque: eran demasiado grandes para enviarlos. Todo sigue guardado aquí.",
   "gui.dungeontrain.builder.profile.builtin_not_uploaded": "«%s» tiene un nombre integrado, así que NO se ha enviado a Mis construcciones. Guárdalo con un nombre propio para conservar una copia en el relay.",

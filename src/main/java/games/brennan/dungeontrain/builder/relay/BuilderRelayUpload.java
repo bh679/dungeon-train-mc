@@ -14,6 +14,7 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.relay.RelayTarget;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
+import games.brennan.dungeontrain.train.CarriageEntitySnapshot;
 import games.brennan.dungeontrain.train.CarriageSnapshotTemplate;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.ChatFormatting;
@@ -113,6 +114,7 @@ public final class BuilderRelayUpload {
         }
         String blocks;
         String text;
+        int mobsLeftOut = 0;
         try {
             if (template != null) {
                 CompoundTag snapshot = CarriageSnapshotTemplate.fromTemplateTag(template);
@@ -121,7 +123,8 @@ public final class BuilderRelayUpload {
             } else {
                 CarriageBlockSnapshot.Captured captured = CarriageBlockSnapshot.captureLevel(
                         level, written.origin(), written.size(), level.registryAccess(),
-                        DungeonTrainConfig.getSharedCarriageMaxEntities());
+                        DungeonTrainConfig.getSharedCarriageMaxEntities(), CarriageEntitySnapshot.Rule.AUTHORED);
+                mobsLeftOut = captured.entities().leftOut();
                 blocks = CarriageBlockSnapshot.encode(captured.tag());
                 text = captured.text();
             }
@@ -161,6 +164,11 @@ public final class BuilderRelayUpload {
                             ? "gui.dungeontrain.builder.profile.sidecars_dropped_loot"
                             : "gui.dungeontrain.builder.profile.sidecars_dropped",
                     ChatFormatting.YELLOW, written.id());
+        }
+        if (mobsLeftOut > 0) {
+            // For the same reason: the save here keeps these mobs, so nothing else would say so.
+            tell(player, "gui.dungeontrain.builder.profile.mobs_left_out", ChatFormatting.YELLOW,
+                    written.id(), mobsLeftOut);
         }
         // And the loot prefabs those sidecars' chest links name — the ones this install authored.
         // Read from the same files, for the same reason; see TemplateLootPrefabs.
@@ -865,9 +873,9 @@ public final class BuilderRelayUpload {
         return null;
     }
 
-    private static void tell(ServerPlayer player, String key, ChatFormatting colour, Object arg) {
+    private static void tell(ServerPlayer player, String key, ChatFormatting colour, Object... args) {
         if (player == null) return;
-        player.sendSystemMessage(Component.translatable(key, arg).withStyle(colour));
+        player.sendSystemMessage(Component.translatable(key, args).withStyle(colour));
     }
 
     private static Component msg(String key, ChatFormatting colour) {
