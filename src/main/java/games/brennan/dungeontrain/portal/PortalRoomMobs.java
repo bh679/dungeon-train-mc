@@ -70,7 +70,10 @@ public final class PortalRoomMobs {
     private static final String NBT_TILE_X = "DungeonTrainPortalTileX";
     private static final String NBT_TILE_Z = "DungeonTrainPortalTileZ";
 
-    /** On a pet the room's template placed, owner and all: it belongs to the room, not to that player. */
+    /**
+     * On a pet that came with the room, from its template or another player's world: whether it sat then.
+     * It is the room's until its owner tells it to do otherwise ({@link #isRoomsOwnPet}).
+     */
     private static final String NBT_ROOMS_PET = "DungeonTrainPortalRoomsPet";
 
     /** How far past its structure a room's own mob is still looked for: a vex flies through the walls. */
@@ -162,8 +165,8 @@ public final class PortalRoomMobs {
      * disappearing at the far edge of the window is a visible hole in somebody's build.</p>
      *
      * @param liveCount  authored mobs this pair already holds — {@link #liveCount}'s answer
-     * @param petsBefore {@link #petsIn} from just before a template was laid, so an owned pet that is not
-     *                   among them is the template's; null when what was laid is a room as a player left it
+     * @param petsBefore {@link #petsIn} from just before a room was laid from its template or another
+     *                   world, so an owned pet not among them came with it; null for this world's own room
      * @return how many were marked
      */
     public static int markDecor(ServerLevel level, BlockPos origin, Vec3i size, int pairKey,
@@ -175,6 +178,10 @@ public final class PortalRoomMobs {
         int live = liveCount;
         int refused = 0;
         for (Entity entity : level.getEntities((Entity) null, box, e -> TemplateDecor.carried(e, TemplateDecor.Rule.ROOM))) {
+            // Before the pair test: a pet out of another world may bring that world's mark along.
+            if (petsBefore != null && CarriagePets.ownerOf(entity) != null && !petsBefore.contains(entity.getUUID())) {
+                markRoomsPet(entity.getPersistentData(), CarriagePets.isSitting(entity));
+            }
             if (entity.getPersistentData().contains(NBT_PAIR)) continue;
             if (entity instanceof LivingEntity) {
                 if (!withinCap(live)) {
@@ -185,9 +192,6 @@ public final class PortalRoomMobs {
                 live++;
             }
             mark(entity.getPersistentData(), pairKey, tile);
-            if (petsBefore != null && CarriagePets.ownerOf(entity) != null && !petsBefore.contains(entity.getUUID())) {
-                entity.getPersistentData().putBoolean(NBT_ROOMS_PET, true);
-            }
             marked++;
         }
         if (refused > 0) {
@@ -352,7 +356,16 @@ public final class PortalRoomMobs {
     }
 
     private static boolean isRoomsOwnPet(Entity entity) {
-        return entity.getPersistentData().getBoolean(NBT_ROOMS_PET);
+        return isRoomsOwnPet(entity.getPersistentData(), CarriagePets.isSitting(entity));
+    }
+
+    static void markRoomsPet(CompoundTag data, boolean sitting) {
+        data.putBoolean(NBT_ROOMS_PET, sitting);
+    }
+
+    /** Marked, and still sitting or standing as it came: only its owner can change that. */
+    static boolean isRoomsOwnPet(CompoundTag data, boolean sitting) {
+        return data.contains(NBT_ROOMS_PET) && data.getBoolean(NBT_ROOMS_PET) == sitting;
     }
 
     /** The owned pets standing in a room box, for {@link #markDecor}. */

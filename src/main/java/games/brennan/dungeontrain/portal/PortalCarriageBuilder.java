@@ -2579,6 +2579,8 @@ public final class PortalCarriageBuilder {
             clearRoomBox(level, roomOrigin, size, PortalCorridorMask.NONE, /*relight*/ true);
             clearIntruders(level, roomOrigin, size, entity -> false);
             plugFluidsAround(level, roomOrigin, size, PLUG_EVERY_FLUID);
+            java.util.Set<java.util.UUID> petsBefore =
+                blob.fromElsewhere() ? PortalRoomMobs.petsIn(level, roomOrigin, size) : null;
             StructureTemplate template = games.brennan.dungeontrain.train.CarriageSnapshotTemplate.toTemplate(
                 blob.snapshot(), level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK),
                 TemplateDecor.Rule.ROOM);
@@ -2595,7 +2597,7 @@ public final class PortalCarriageBuilder {
                 CarriagePlacer.stampTemplateAt(level, roomOrigin, template, null, /*relight*/ true,
                     TemplateDecor.Rule.ROOM);
             }
-            PortalRoomMobs.markDecor(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE, 0, null);
+            PortalRoomMobs.markDecor(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE, 0, petsBefore);
             resolveRestoredFrames(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE,
                 PortalCorridorMask.NONE);
         });

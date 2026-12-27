@@ -95,6 +95,18 @@ class PortalRoomMobsTest {
     }
 
     @Test
+    @DisplayName("A pet that came with the room is the room's until its owner tells it otherwise")
+    void aPetThatCameWithTheRoomIsTheRooms() {
+        for (boolean sat : new boolean[]{false, true}) {
+            CompoundTag data = new CompoundTag();
+            assertFalse(PortalRoomMobs.isRoomsOwnPet(data, sat), "a pet a player led in carries no mark");
+            PortalRoomMobs.markRoomsPet(data, sat);
+            assertTrue(PortalRoomMobs.isRoomsOwnPet(data, sat));
+            assertFalse(PortalRoomMobs.isRoomsOwnPet(data, !sat), "its owner has been back for it");
+        }
+    }
+
+    @Test
     @DisplayName("A relocation reaps every copy's mobs, and only this pair's")
     void relocationReapsThePairNotTheTile() {
         // reapPair's rule, at the tag level: the pair mark alone, whatever copy placed the mob. A
