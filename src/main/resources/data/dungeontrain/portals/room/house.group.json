@@ -291,14 +291,6 @@
       "id": "normallookinghouse",
       "weight": 2,
       "minLevel": 60
-    },
-    {
-      "id": "labs",
-      "weight": 1
-    },
-    {
-      "id": "parkciv",
-      "weight": 1
     }
   ]
 }
