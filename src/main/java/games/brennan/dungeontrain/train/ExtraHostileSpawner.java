@@ -15,7 +15,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.AbstractVillager;
@@ -47,6 +46,9 @@ public final class ExtraHostileSpawner {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     static final int CHANCE_PERCENT = 25;
+
+    /** Slimes come small or the next size up, like the ones that open a run. */
+    private static final int SLIME_MAX_SIZE = 2;
 
     /** Decorrelates this roll from every other {@code (seed, carriage)} roll. */
     private static final long SALT = 0x7E57_A40B_1E25L;
@@ -126,23 +128,26 @@ public final class ExtraHostileSpawner {
             LOGGER.warn("[DungeonTrain] Extra hostile: unknown entity id '{}' pIdx={}", id, room.carriageIndex());
             return;
         }
-        Optional<BlockPos> spot = CarriageSpawnSpot.airyFloorIn(level, bodyOf(type.get()), room.origin(), room.dims());
+        int size = type.get() == EntityType.SLIME ? 1 + rng.nextInt(SLIME_MAX_SIZE) : 1;
+        Optional<BlockPos> spot = airySpot(level, type.get(), size, room);
+        if (spot.isEmpty() && size > 1) {
+            size = 1; // the bigger slime is wider than a block, so it needs far more open floor
+            spot = airySpot(level, type.get(), size, room);
+        }
         if (spot.isEmpty()) {
             LOGGER.debug("[DungeonTrain] Extra hostile: no airy floor for {} pIdx={}", id, room.carriageIndex());
             return;
         }
         boolean added = CarriageContentsPlacer.spawnExtraHostile(
-            level, spot.get(), type.get(), room.carriageIndex(), spawnLevel, rng);
+            level, spot.get(), type.get(), size, room.carriageIndex(), spawnLevel, rng);
         if (added) {
             LOGGER.info("[DungeonTrain] Extra hostile: {} level={} in room level={} pIdx={}",
                 id, spawnLevel, roomLevel, room.carriageIndex());
         }
     }
 
-    /** The most room the mob can need: a slime's size is only rolled as it spawns. */
-    private static EntityDimensions bodyOf(EntityType<?> type) {
-        EntityDimensions body = type.getDimensions();
-        return type == EntityType.SLIME ? body.scale(CarriageContentsPlacer.EXTRA_SLIME_MAX_SIZE) : body;
+    private static Optional<BlockPos> airySpot(ServerLevel level, EntityType<?> type, int size, Room room) {
+        return CarriageSpawnSpot.airyFloorIn(level, type.getDimensions().scale(size), room.origin(), room.dims());
     }
 
     static RandomSource rollFor(long seed, int carriageIndex) {

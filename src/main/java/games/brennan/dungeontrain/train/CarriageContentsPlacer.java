@@ -151,9 +151,6 @@ public final class CarriageContentsPlacer {
     /** On an extra hostile ({@link ExtraHostileSpawner}): the level its gear and buffs roll at, in place of the run's. */
     public static final String NBT_SPAWN_LEVEL = "DungeonTrainSpawnLevel";
 
-    /** The largest an extra hostile slime comes: a small one, or the next size up. */
-    static final int EXTRA_SLIME_MAX_SIZE = 2;
-
     private CarriageContentsPlacer() {}
 
     /**
@@ -1873,11 +1870,12 @@ public final class CarriageContentsPlacer {
     /**
      * Add one extra hostile ({@link ExtraHostileSpawner}) at {@code floorPos} (shipyard coords), carrying the same
      * contents identity as a room's own mobs plus the {@link #NBT_SPAWN_LEVEL} its gear and buffs roll at.
+     * {@code slimeSize} only matters to a slime.
      *
      * @return {@code true} when the mob was added to the level
      */
-    static boolean spawnExtraHostile(ServerLevel level, BlockPos floorPos, EntityType<?> type, int carriagePIdx,
-                                     int spawnLevel, RandomSource rng) {
+    static boolean spawnExtraHostile(ServerLevel level, BlockPos floorPos, EntityType<?> type, int slimeSize,
+                                     int carriagePIdx, int spawnLevel, RandomSource rng) {
         if (!(type.create(level) instanceof Mob mob)) {
             LOGGER.warn("[DungeonTrain] Extra hostile: {} did not create a mob pIdx={}",
                 EntityType.getKey(type), carriagePIdx);
@@ -1886,7 +1884,7 @@ public final class CarriageContentsPlacer {
         Vec3 pos = Vec3.atBottomCenterOf(floorPos);
         mob.moveTo(pos.x, pos.y, pos.z, rng.nextFloat() * 360.0f, 0.0f);
         if (mob instanceof Slime slime) {
-            slime.setSize(1 + rng.nextInt(EXTRA_SLIME_MAX_SIZE), true); // small or next size up, like the onboarding slimes
+            slime.setSize(slimeSize, true);
         } else if (DungeonTrainConfig.getDifficultyEnabled()) {
             finalizeAtLevel(level, mob, floorPos, spawnLevel);
         } else {
