@@ -115,6 +115,12 @@ public final class Trains {
     private static final Map<UUID, Map<Integer, Integer>> GATE_WORLD_X = new ConcurrentHashMap<>();
 
     /**
+     * Whether each anchor was first built without Enemies contents ({@link EnemyContentsGate}), keyed and
+     * kept like {@link #GATE_WORLD_X} and for the same reason: a respawned group must draw the same rooms.
+     */
+    private static final Map<UUID, Map<Integer, Boolean>> WITHOUT_ENEMIES = new ConcurrentHashMap<>();
+
+    /**
      * Cap on remembered anchors per train. A few thousand boxed ints is negligible, and the memory
      * only has to outlive the frontier churn that re-spawns an anchor. Past the cap the anchors
      * farthest from the one being spawned are dropped; such an anchor re-rolls if it is ever spawned
@@ -142,13 +148,22 @@ public final class Trains {
         return placedWorldX;
     }
 
+    /** The first {@code withoutEnemies} given for {@code (trainId, anchorPIdx)}; later calls get that one back. */
+    static boolean withoutEnemiesOrRecord(UUID trainId, int anchorPIdx, boolean withoutEnemies) {
+        Map<Integer, Boolean> map = WITHOUT_ENEMIES.computeIfAbsent(trainId, k -> new ConcurrentHashMap<>());
+        Boolean remembered = map.putIfAbsent(anchorPIdx, withoutEnemies);
+        if (remembered != null) return remembered;
+        evictFarthestFrom(map, anchorPIdx, MAX_REMEMBERED_GATE_ANCHORS);
+        return withoutEnemies;
+    }
+
     /**
      * Trim {@code map} down to {@code cap} entries by dropping the anchors farthest from
      * {@code keepNear} — the anchor just spawned, and therefore the centre of the region still in
      * play. A no-op while the map is within the cap. Package-private and free of Minecraft types so
      * the eviction rule is unit-testable.
      */
-    static void evictFarthestFrom(Map<Integer, Integer> map, int keepNear, int cap) {
+    static void evictFarthestFrom(Map<Integer, ?> map, int keepNear, int cap) {
         if (map.size() <= cap) return;
         List<Integer> byDistance = new ArrayList<>(map.keySet());
         byDistance.sort(Comparator.comparingLong(a -> -Math.abs((long) a - keepNear)));
@@ -273,6 +288,7 @@ public final class Trains {
     public static void clearRegistry() {
         SPAWNED_GROUPS.clear();
         GATE_WORLD_X.clear();
+        WITHOUT_ENEMIES.clear();
     }
 
     /**

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Runs the bug investigation poller every minute while this user is logged in. See README.md. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>games.dungeontrain.bug-investigate</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__CHECKOUT__/scripts/bug-investigate/poll.sh</string>
+  </array>
+  <key>StartInterval</key><integer>60</integer>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/dungeontrain-bug-investigate.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/dungeontrain-bug-investigate.log</string>
+</dict>
+</plist>
