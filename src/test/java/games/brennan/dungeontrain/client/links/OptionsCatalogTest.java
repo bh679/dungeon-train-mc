@@ -41,6 +41,7 @@ class OptionsCatalogTest {
     private static JsonObject build(JsonObject lang) {
         JsonArray tabs = new JsonArray();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+            if (tab == ClientOptionsTab.SEARCH) continue; // no settings of its own to link to
             JsonArray settings = new JsonArray();
             for (ClientOptionsTab.Row row : SettingsPath.settings(tab)) {
                 settings.add(named(SettingsPath.slug(row), lang.get(row.captionKey()).getAsString().replaceAll("…$", "")));

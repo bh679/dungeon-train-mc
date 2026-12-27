@@ -484,6 +484,7 @@ public final class DungeonTrainNet {
         // Whether the player's own pets are safe from them (PetProtectionMirror; OwnPetProtectionEvents).
         registrar.playToServer(PetProtectionSyncPacket.TYPE, PetProtectionSyncPacket.STREAM_CODEC, PetProtectionSyncPacket::handle);
         // Whether low train blocks may drop the player into a crawl (TrainCrawlMirror; SubLevelPoseFit).
+        registrar.playBidirectional(PerkViewPacket.TYPE, PerkViewPacket.STREAM_CODEC, PerkViewPacket::handle);
         registrar.playToServer(TrainCrawlSyncPacket.TYPE, TrainCrawlSyncPacket.STREAM_CODEC, TrainCrawlSyncPacket::handle);
         // The client's crawl entry under a low train block turned on or off (TrainCrawlEntryClient).
         registrar.playToServer(TrainCrawlEntryPacket.TYPE, TrainCrawlEntryPacket.STREAM_CODEC, TrainCrawlEntryPacket::handle);

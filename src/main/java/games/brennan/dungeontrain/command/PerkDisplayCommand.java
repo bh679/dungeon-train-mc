@@ -5,6 +5,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import games.brennan.dungeonperks.perks.PerkDisplay;
 import games.brennan.dungeonperks.perks.PerkDisplayMode;
 import games.brennan.dungeonperks.perks.PerksGate;
+import games.brennan.dungeontrain.event.PerkViewSync;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -45,6 +46,7 @@ public final class PerkDisplayCommand {
             return 0;
         }
         PerkDisplay.set(player, mode);
+        PerkViewSync.tell(player); // the Options screen's Perk view row
         Component msg = Component.translatable(KEY_PREFIX + "set", modeName(PerkDisplay.resolve(player)));
         source.sendSuccess(() -> msg.copy().withStyle(ChatFormatting.LIGHT_PURPLE), false);
         return 1;

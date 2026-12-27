@@ -61,6 +61,16 @@ final class LiveEyeLootResolverTest {
     }
 
     @Test
+    @DisplayName("a PlayerMob's Live Eye is a TV for a holder, unless a second player and Two Streams")
+    void mobDropBlocked() {
+        assertTrue(LiveEyeLootResolver.mobDropBlocked(true, 1, false), "holder alone");
+        assertTrue(LiveEyeLootResolver.mobDropBlocked(true, 1, true), "holder alone, Two Streams on");
+        assertTrue(LiveEyeLootResolver.mobDropBlocked(true, 2, false), "second player, Two Streams off");
+        assertFalse(LiveEyeLootResolver.mobDropBlocked(true, 2, true), "second player and Two Streams");
+        assertFalse(LiveEyeLootResolver.mobDropBlocked(false, 1, false), "no Live Eye yet");
+    }
+
+    @Test
     @DisplayName("one Live Eye per player: every eye past the first is an extra")
     void oneEyeCap() {
         assertEquals(0, LiveEyeLootResolver.extrasOver(0));
