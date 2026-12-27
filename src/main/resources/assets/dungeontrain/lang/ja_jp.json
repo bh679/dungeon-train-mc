@@ -911,7 +911,7 @@
   "chat.dungeontrain.live.ffmpeg.button.folder": "[フォルダーを開く]",
   "chat.dungeontrain.live.viewer_died": "%s（配信を視聴中）",
   "book.dungeontrain.flower_tribute.cover": "%sに捧ぐ花",
-  "book.dungeontrain.flower_tribute.count.other": "あなたのために%s本の花が植えられました。",
+  "book.dungeontrain.flower_tribute.count.other": "%s本の花が植えられました。",
   "book.dungeontrain.flower_tribute.ending.0": "これは無駄にされた人生の跡ではなく、何かを残した人生の跡です。",
   "book.dungeontrain.flower_tribute.ending.1": "列車はあなたのために止まらなかった。乗っていた誰かは、足を止めた。",
   "book.dungeontrain.flower_tribute.ending.2": "人生は短い。そこから育つものまで短いとは限らない。",

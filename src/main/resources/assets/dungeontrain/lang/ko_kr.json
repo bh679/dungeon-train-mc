@@ -911,7 +911,7 @@
   "chat.dungeontrain.live.ffmpeg.button.folder": "[폴더 열기]",
   "chat.dungeontrain.live.viewer_died": "%s (방송 시청 중)",
   "book.dungeontrain.flower_tribute.cover": "%s 님에게 바치는 꽃",
-  "book.dungeontrain.flower_tribute.count.other": "당신을 위해 꽃 %s송이가 심어졌습니다.",
+  "book.dungeontrain.flower_tribute.count.other": "꽃 %s송이가 심어졌습니다.",
   "book.dungeontrain.flower_tribute.ending.0": "이것은 헛된 삶의 흔적이 아니라, 무언가를 남긴 삶의 흔적입니다.",
   "book.dungeontrain.flower_tribute.ending.1": "열차는 당신을 위해 멈추지 않았습니다. 하지만 열차 안의 누군가는 멈춰 섰습니다.",
   "book.dungeontrain.flower_tribute.ending.2": "삶은 짧습니다. 거기서 자라나는 것까지 짧을 필요는 없습니다.",
