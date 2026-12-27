@@ -910,6 +910,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[zip 다운로드]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[폴더 열기]",
   "chat.dungeontrain.live.viewer_died": "%s (방송 시청 중)",
+  "chat.dungeontrain.live.streamer_died": "%s (방송 중)",
   "book.dungeontrain.flower_tribute.cover": "%s 님에게 바치는 꽃",
   "book.dungeontrain.flower_tribute.count.other": "꽃 %s송이가 심어졌습니다.",
   "book.dungeontrain.flower_tribute.ending.0": "이것은 헛된 삶의 흔적이 아니라, 무언가를 남긴 삶의 흔적입니다.",

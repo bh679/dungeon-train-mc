@@ -11,7 +11,11 @@ import games.brennan.dungeontrain.client.ClientPortalRoomDepth;
 import games.brennan.dungeontrain.client.DistantHorizonsSuppression;
 import games.brennan.dungeontrain.client.VersionHudOverlay;
 import games.brennan.dungeontrain.client.GraphicsCapabilities;
+import games.brennan.dungeontrain.client.perf.FrameCap;
+import games.brennan.dungeontrain.client.perf.help.PerfHelpClient;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.perfhelp.PerfSource;
+import games.brennan.dungeontrain.perfhelp.PerfTip;
 import games.brennan.dungeontrain.util.MachineSpecs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -27,6 +31,8 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GLCapabilities;
 import org.slf4j.Logger;
+
+import java.util.List;
 
 /**
  * Runs the <b>Distant Horizons performance setting</b> ({@link DhPerformanceMode}) on the client.
@@ -60,8 +66,6 @@ public final class DhPerformanceController {
     private static final long WARM_UP_NS = 20_000_000_000L;
     /** Time after a change before measuring again: Distant Horizons rebuilds its terrain. */
     private static final long SETTLE_NS = 10_000_000_000L;
-    /** {@code Options#framerateLimit} at its top step means no limit. */
-    private static final int UNLIMITED_FRAMERATE = 260;
     /** How often AUTO re-reads the player's own Distant Horizons settings, in client ticks. */
     private static final int CUSTOM_CHECK_TICKS = 20;
 
@@ -101,6 +105,7 @@ public final class DhPerformanceController {
         NeoForge.EVENT_BUS.addListener(DhPerformanceController::onLoggingOut);
         ChatClickActions.register(CLICK_ACTION, args -> {
             if (args.isEmpty() || !args.get(0).equals(CLICK_LEAVE_ALONE)) return;
+            PerfHelpClient.declined(PerfSource.DH_LOWERED);
             ClientDisplayConfig.setDistantHorizonsPerformance(DhPerformanceMode.ON);
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
@@ -164,7 +169,7 @@ public final class DhPerformanceController {
         }
         if (!sampler.ready()) return;
 
-        DhPerformanceLadder.Sample sample = sampler.drain(fpsCap(mc)).withOnTrain(!leftTrainThisWindow);
+        DhPerformanceLadder.Sample sample = sampler.drain(FrameCap.current(mc)).withOnTrain(!leftTrainThisWindow);
         leftTrainThisWindow = false;
         Double forcedFps = DungeonTrain.isDevBuild() ? forced(FORCE_FPS_PROPERTY) : null;
         if (forcedFps != null) {
@@ -235,6 +240,7 @@ public final class DhPerformanceController {
         sampler.restart();
         leftTrainThisWindow = false;
         sampleFromNs = Math.max(sampleFromNs, System.nanoTime() + SETTLE_NS);
+        DhPerformanceStatus.step(state.step());
         DhPerformanceStatus.set(DhPerformanceStatus.format(appliedMode, state, why));
         if (!before.equals(next) || appliedMode != DhPerformanceMode.ON) {
             LOGGER.info("[DungeonTrain] Distant Horizons performance: {}", DhPerformanceStatus.line());
@@ -261,6 +267,7 @@ public final class DhPerformanceController {
                 .withClickEvent(ChatClick.event(CLICK_ACTION, CLICK_LEAVE_ALONE)));
         mc.player.displayClientMessage(Component.translatable("chat.dungeontrain.dh_performance.lowered")
             .withStyle(ChatFormatting.GOLD).append(" ").append(leave), false);
+        PerfHelpClient.advised(PerfSource.DH_LOWERED, List.of(PerfTip.DH));
     }
 
     private static boolean alreadyTold() {
@@ -304,17 +311,6 @@ public final class DhPerformanceController {
         // Where Distant Horizons is hidden it is not what a slow frame is paying for; once drawing is
         // off there is nothing left to lower either.
         return !state.drawing() || !DistantHorizonsSuppression.hidingForPlace();
-    }
-
-    /** The most frames this client can show in a second; 0 when nothing caps it. */
-    private static double fpsCap(Minecraft mc) {
-        int limit = mc.getWindow().getFramerateLimit();
-        double cap = limit >= UNLIMITED_FRAMERATE ? 0 : limit;
-        if (mc.options.enableVsync().get()) {
-            int refresh = mc.getWindow().getRefreshRate();
-            if (refresh > 0) cap = cap > 0 ? Math.min(cap, refresh) : refresh;
-        }
-        return cap;
     }
 
     private static DhHardwareGuess.Reason hardwareReason() {

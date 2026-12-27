@@ -175,7 +175,8 @@ public final class MenuChatFilter {
         String t = title.strip();
         return t.startsWith("⚔") || t.startsWith("💀") || t.startsWith("👋") || t.startsWith(JOIN_MARKER)
                 || t.contains("reached Difficulty Level") || t.contains("left the game")
-                || t.contains("entered Free Play");
+                || t.contains("entered Free Play")
+                || t.contains("Performance advice shown: ") || t.contains("Performance change: ") || t.contains("Performance follow-up: ");
     }
 
     /**

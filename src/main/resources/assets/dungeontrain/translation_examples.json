@@ -19081,6 +19081,15 @@
       ]
     }
   },
+  "chat.dungeontrain.live.streamer_died": {
+    "1": {
+      "label": "the dead player's death message, as vanilla words it",
+      "examples": [
+        "Steve was slain by Zombie",
+        "Alex fell from a high place"
+      ]
+    }
+  },
   "book.dungeontrain.flower_tribute.cover": {
     "1": {
       "label": "the dead player the flowers were planted for",

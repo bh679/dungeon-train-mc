@@ -1,0 +1,16 @@
+{
+  "id": "flowers-for-the-streamer",
+  "version": "0.2923.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Flowers for a fallen streamer",
+  "summary": "When a streamer dies on the train, the Live chat now says so once viewers have seen it. Players and viewers can send flowers to pay their respects, and word of them finds the streamer later.",
+  "highlights": [],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

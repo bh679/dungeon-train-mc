@@ -983,6 +983,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[Скачать zip]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[Открыть папку]",
   "chat.dungeontrain.live.viewer_died": "%s во время просмотра трансляции",
+  "chat.dungeontrain.live.streamer_died": "%s во время своей трансляции",
   "book.dungeontrain.flower_tribute.cover": "Цветы для %s",
   "book.dungeontrain.flower_tribute.count.one": "Посадили %s цветок.",
   "book.dungeontrain.flower_tribute.count.few": "Посадили %s цветка.",

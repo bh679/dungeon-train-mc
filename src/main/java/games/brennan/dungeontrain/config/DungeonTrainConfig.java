@@ -127,6 +127,7 @@ public final class DungeonTrainConfig {
     public static final boolean DEFAULT_FREE_PLAY_NOTICE_TO_DISCORD = true;
 
     public static final boolean DEFAULT_DEV_MESSAGE_CONSENT_TO_DISCORD = true;
+    public static final boolean DEFAULT_PERFORMANCE_HELP_TO_DISCORD = true;
 
     public static final boolean DEFAULT_ECHO_ENCOUNTER_TO_DISCORD = true;
 
@@ -374,6 +375,7 @@ public final class DungeonTrainConfig {
     public static final ModConfigSpec.BooleanValue DEATH_REPORT_TO_DISCORD;
     public static final ModConfigSpec.BooleanValue FREE_PLAY_NOTICE_TO_DISCORD;
     public static final ModConfigSpec.BooleanValue DEV_MESSAGE_CONSENT_TO_DISCORD;
+    public static final ModConfigSpec.BooleanValue PERFORMANCE_HELP_TO_DISCORD;
     public static final ModConfigSpec.BooleanValue ECHO_ENCOUNTER_TO_DISCORD;
     public static final ModConfigSpec.BooleanValue WORLD_JOIN_REPORT_TO_DISCORD;
     public static final ModConfigSpec.BooleanValue WORLD_INFO_TO_RELAY;
@@ -443,6 +445,7 @@ public final class DungeonTrainConfig {
         DEATH_REPORT_TO_DISCORD = pair.getLeft().deathReportToDiscord;
         FREE_PLAY_NOTICE_TO_DISCORD = pair.getLeft().freePlayNoticeToDiscord;
         DEV_MESSAGE_CONSENT_TO_DISCORD = pair.getLeft().devMessageConsentToDiscord;
+        PERFORMANCE_HELP_TO_DISCORD = pair.getLeft().performanceHelpToDiscord;
         ECHO_ENCOUNTER_TO_DISCORD = pair.getLeft().echoEncounterToDiscord;
         WORLD_JOIN_REPORT_TO_DISCORD = pair.getLeft().worldJoinReportToDiscord;
         WORLD_INFO_TO_RELAY = pair.getLeft().worldInfoToRelay;
@@ -795,6 +798,12 @@ public final class DungeonTrainConfig {
                         "when the player accepts (types @Dev). Both post into that player's Discord thread. Requires",
                         "the bundled Discord Presence mod with a webhookUrl configured in config/discordpresence-server.toml.")
                 .define("devMessageConsentToDiscord", DEFAULT_DEV_MESSAGE_CONSENT_TO_DISCORD);
+        ModConfigSpec.BooleanValue performanceHelpToDiscord = b
+                .comment("After a player is shown performance advice, post to their Discord thread that it was shown, which",
+                        "performance settings they changed after it, and how the game ran before and since. The same goes on",
+                        "their lag bug report. Only setting values and frame/tick times are sent, and only for players who",
+                        "allow internet use. Requires the bundled Discord Presence mod.")
+                .define("performanceHelpToDiscord", DEFAULT_PERFORMANCE_HELP_TO_DISCORD);
         ModConfigSpec.BooleanValue echoEncounterToDiscord = b
                 .comment("Post a short 'encounter story' to Discord when a player's run with a REMOTE echo ends — a",
                         "PlayerMob embodying a player who died in another world (requires PlayerMob + Discord Presence's",
@@ -865,7 +874,7 @@ public final class DungeonTrainConfig {
                 villagerTradeScalingEnabled, villagerTradeScalingMinCarriage, villagerTradeScalingTiersPerStep,
                 firstLevelNoHostiles, firstLevelNoHostilesCarriages, firstLevelEasyMobs, firstLevelEasyMobsCarriages,
                 firstLevelStarterLoot, randomBookFromBookshelfOneIn, deathReportToDiscord,
-                freePlayNoticeToDiscord, devMessageConsentToDiscord, echoEncounterToDiscord, worldJoinReportToDiscord,
+                freePlayNoticeToDiscord, devMessageConsentToDiscord, performanceHelpToDiscord, echoEncounterToDiscord, worldJoinReportToDiscord,
                 worldInfoToRelay, retiredLeaderboardBooks, shareBooksEnabled, discoverSharedBooksEnabled, deathNotesEnabled,
                 loveNotesEnabled, lettersEnabled,
                 sharedBookLootMaxChance, sharedBookRepeatGroups, portalRoomAuthorMinBooks, portalRoomDaylight,
@@ -1104,6 +1113,11 @@ public final class DungeonTrainConfig {
     /** Whether to post the Developer-message consent notices (requested / accepted) to Discord. */
     public static boolean isDevMessageConsentToDiscord() {
         return isLoaded() ? DEV_MESSAGE_CONSENT_TO_DISCORD.get() : DEFAULT_DEV_MESSAGE_CONSENT_TO_DISCORD;
+    }
+
+    /** Whether performance advice, what a player changed after it and the result go to Discord and the relay. */
+    public static boolean isPerformanceHelpToDiscord() {
+        return isLoaded() ? PERFORMANCE_HELP_TO_DISCORD.get() : DEFAULT_PERFORMANCE_HELP_TO_DISCORD;
     }
 
     /** Whether to post a remote-echo encounter story to Discord when such an encounter ends. */
@@ -1431,6 +1445,7 @@ public final class DungeonTrainConfig {
             ModConfigSpec.BooleanValue deathReportToDiscord,
             ModConfigSpec.BooleanValue freePlayNoticeToDiscord,
             ModConfigSpec.BooleanValue devMessageConsentToDiscord,
+            ModConfigSpec.BooleanValue performanceHelpToDiscord,
             ModConfigSpec.BooleanValue echoEncounterToDiscord,
             ModConfigSpec.BooleanValue worldJoinReportToDiscord,
             ModConfigSpec.BooleanValue worldInfoToRelay,

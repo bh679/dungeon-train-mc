@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.client.ClientLanguage;
 import games.brennan.dungeontrain.client.bugresponse.BugResponse.Fix;
 import games.brennan.dungeontrain.client.bugresponse.BugResponse.Kind;
 import games.brennan.dungeontrain.client.bugresponse.BugResponse.Result;
+import games.brennan.dungeontrain.client.perf.help.PerfHelpClient;
 import games.brennan.dungeontrain.client.version.compare.ChangelogTag;
 import games.brennan.dungeontrain.client.version.compare.FullSemver;
 import games.brennan.dungeontrain.client.version.compare.InstalledVersion;
@@ -12,6 +13,7 @@ import games.brennan.dungeontrain.client.version.compare.UpdatePage;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareState;
 import games.brennan.dungeontrain.narrative.PluralRules;
+import games.brennan.dungeontrain.perfhelp.PerfSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -87,6 +89,11 @@ public final class BugResponseCard {
     private final BugIssue issue;
     private final boolean multiplayer;
     private final List<Hit> hits = new ArrayList<>();
+    /** Longest wait for the listings before the advice on the card is noted as it stands. */
+    private static final long SETTLE_TIMEOUT_MS = 10_000L;
+    /** When the card was first drawn, 0 before that; the advice on it is noted once ({@link #noteAdvice}). */
+    private long firstDrawnMs;
+    private boolean adviceNoted;
 
     public BugResponseCard(Screen host, BugIssue issue, boolean multiplayer) {
         this.host = host;
@@ -115,6 +122,7 @@ public final class BugResponseCard {
     public int render(GuiGraphics g, Font font, Chrome chrome, int cx, int w, int y) {
         hits.clear();
         Result r = result();
+        noteAdvice(r);
         int left = cx - w / 2;
         int inner = w - PAD * 2;
 
@@ -139,6 +147,16 @@ public final class BugResponseCard {
             sy += s.height();
         }
         return y + h;
+    }
+
+    /** A lag report's advice reached the player: say so once, when what the card suggests has settled. */
+    private void noteAdvice(Result r) {
+        if (adviceNoted || issue != BugIssue.LAG) return;
+        long now = System.currentTimeMillis();
+        if (firstDrawnMs == 0) firstDrawnMs = now;
+        if (!BugResponseChatNotifier.settled() && now - firstDrawnMs < SETTLE_TIMEOUT_MS) return;
+        adviceNoted = true;
+        PerfHelpClient.advised(PerfSource.LAG_REPORT_DEATH, r);
     }
 
     /** Routes a click to the card's buttons; true when one took it. */

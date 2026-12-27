@@ -3,8 +3,11 @@ package games.brennan.dungeontrain.client;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.chat.ChatClick;
+import games.brennan.dungeontrain.client.perf.help.PerfHelpClient;
 import games.brennan.dungeontrain.client.version.LauncherDetector;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.perfhelp.PerfSource;
+import games.brennan.dungeontrain.perfhelp.PerfTip;
 import games.brennan.dungeontrain.util.MachineSpecs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -20,6 +23,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.slf4j.Logger;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -160,6 +164,7 @@ public final class LowMemoryNotice {
         if (!shouldWarn(heap, physical)) return;
         LOGGER.info("Low-memory notice: max heap {} bytes on {} bytes physical", heap, physical);
         event.getPlayer().displayClientMessage(message(heap), false);
+        PerfHelpClient.advised(PerfSource.LOW_MEMORY, List.of(PerfTip.MEMORY));
     }
 
     private static Component message(long heapBytes) {
@@ -183,6 +188,7 @@ public final class LowMemoryNotice {
     public static void registerClicks() {
         ChatClickActions.register(CLICK_ACTION, args -> {
             if (args.isEmpty() || !args.get(0).equals("off")) return;
+            PerfHelpClient.declined(PerfSource.LOW_MEMORY);
             ClientDisplayConfig.setLowMemoryNoticeChat(false);
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {

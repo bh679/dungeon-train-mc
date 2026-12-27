@@ -8,12 +8,22 @@ package games.brennan.dungeontrain.client.dhperf;
 public final class DhPerformanceStatus {
 
     private static volatile String line = "";
+    private static volatile int step = -1;
 
     private DhPerformanceStatus() {}
 
     /** Empty when Distant Horizons is not installed or no world has been opened yet. */
     public static String line() {
         return line;
+    }
+
+    /** How far down the ladder Distant Horizons is, 0 for untouched; -1 before any world was opened. */
+    public static int step() {
+        return step;
+    }
+
+    static void step(int value) {
+        step = value;
     }
 
     static void set(String value) {

@@ -121,22 +121,30 @@ Follow `~/.claude/playbooks/gates/gate-3-merge.md`, plus the Dungeon Train add-o
 ### Build & Run
 
 ```bash
-./gradlew build           # Compile and package the mod jar
+./gradlew build           # Compile and package the mod jar (from an agent shell: without the tests)
 ./gradlew runClient       # Launch dev Minecraft client with mod loaded
 ./gradlew runServer       # Launch dev dedicated server
-./gradlew test            # Run JUnit tests (if present)
+./gradlew test --tests '*SomeTest'  # A few test classes here; the whole suite runs on GitHub
 ./gradlew --stop          # Stop the gradle daemon if dev client hangs
 ./gradlew pullTradeValues # Refresh data/dungeontrain/trade_values.json from the relay (see below)
 scripts/ci/remote-test.sh ['*SomeTest' …]  # Run the tests of the pushed commit on GitHub (see below)
+scripts/ci/remote-jar.sh  # Fetch the jar GitHub built for this branch's pull request
 scripts/ci/run-local.sh   # Run the build.yml CI jobs locally before pushing (scripts/ci/README.md)
 python3 scripts/modpack/pull-approved-hashes.py  # Refresh src/main/whitelist/approved_hashes.json (see below)
 ```
 
 **Run tests on GitHub, not on this Mac:** commit, push, then `scripts/ci/remote-test.sh` (whole suite, or
-name the classes). Many sessions share the Mac, and a full local test run took up to 54 minutes there. A local
+name the classes). Many sessions share the Mac, and a full local test run took up to 54 minutes there. So from an
+agent shell `./gradlew test` stops, `./gradlew build` skips the tests and says so, and `--tests` runs up to 30
+classes (`gradle/local-test-guard.gradle`; `-PlocalTests` runs them anyway). A local
 `./gradlew build` or game may print `[queue] waiting…`: at most 3 agent builds and 4 worktrees with games run at
-once. It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
+once, and none start while the Mac's load is over 36 (10 minutes at most). It goes on by itself, so never kill it or start another. Agent games close after 2 hours unless launched
 with `-PkeepOpen`. Details: `scripts/ci/README.md`.
+
+**Agent games draw 10 frames a second** once nobody has touched them for a minute (`client/AgentFrameCap`; a key,
+click or mouse move restores the normal rate). Performance and picture launches (`-PperfTest`, `-PshaderSweep`, `-PcinematicProbe`,
+`-PtradeValueIcons`… see `needsFrames` in `build.gradle`) and running streams or recordings are left alone. A
+launch that needs smooth frames untouched passes `-PagentFps=false`; `-PagentFps=<n>` sets another number.
 
 **Bot launch:** an unattended client never stops at the internet-consent or update card
 (`client/BotLaunch`). `./gradlew runClient -Pbot` skips both and grants nothing; `-Pbot=grant` also

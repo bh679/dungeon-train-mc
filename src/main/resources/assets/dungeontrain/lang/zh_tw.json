@@ -910,6 +910,7 @@
   "chat.dungeontrain.live.ffmpeg.button.zip": "[下載 zip]",
   "chat.dungeontrain.live.ffmpeg.button.folder": "[開啟資料夾]",
   "chat.dungeontrain.live.viewer_died": "%s（正在觀看直播）",
+  "chat.dungeontrain.live.streamer_died": "%s（正在直播）",
   "book.dungeontrain.flower_tribute.cover": "獻給%s的花",
   "book.dungeontrain.flower_tribute.count.other": "共種下了%s朵花。",
   "book.dungeontrain.flower_tribute.ending.0": "這些不是虛度一生的痕跡，而是一段留下影響的人生的痕跡。",
