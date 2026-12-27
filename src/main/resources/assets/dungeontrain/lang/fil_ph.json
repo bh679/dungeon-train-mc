@@ -317,6 +317,8 @@
   "gui.dungeontrain.live.mic_hint": "Pindutin ang %s para buksan ang mic mo",
   "gui.dungeontrain.live.mic_tip_on": "Naka-on ang mic: naririnig ka ng mga manonood. I-click para i-mute",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Naka-on ang mic: pindutin nang matagal ang Push to Talk para marinig. I-click para i-mute",
+  "gui.dungeontrain.live.pause_offer.countdown": "Iaalok ang Live Eye sa loob ng %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Iniaalok na ang iyong Live Eye",
   "chat.dungeontrain.live.takeover.offer": "Namatay nang live si %s. Bukas ang stream niya: %s",
   "chat.dungeontrain.live.takeover.offer.removed": "Hinubad ni %s ang Live Eye niya. Bukas ang stream niya: %s",
   "chat.dungeontrain.live.takeover.button": "Kunin ang Live Eye",

@@ -460,6 +460,8 @@
   "gui.dungeontrain.live.mic_hint": "Натисніть %s, щоб увімкнути мікрофон",
   "gui.dungeontrain.live.mic_tip_on": "Мікрофон увімк.: глядачі вас чують. Натисніть, щоб вимкнути",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Мікрофон увімк.: утримуйте «Натисни і говори», щоб вас чули. Натисніть, щоб вимкнути",
+  "gui.dungeontrain.live.pause_offer.countdown": "Око наживо запропонуємо через %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Твоє Око наживо пропонуємо глядачам",
   "gui.dungeontrain.live.takeover": "Забрати Око наживо",
   "gui.dungeontrain.live.takeover.tip": "Відкрий чат або інвентар, щоб натиснути. Хто натисне першим, той виходить в ефір; твій телевізор стане Оком наживо.",
   "chat.dungeontrain.live.takeover.offer": "%s загинув у прямому ефірі. Трансляцію можна перехопити: %s",

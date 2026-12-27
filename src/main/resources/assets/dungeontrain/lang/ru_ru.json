@@ -368,6 +368,8 @@
   "gui.dungeontrain.live.mic_hint": "Нажмите %s, чтобы включить микрофон",
   "gui.dungeontrain.live.mic_tip_on": "Микрофон вкл.: зрители вас слышат. Нажмите, чтобы выключить",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Микрофон вкл.: удерживайте «Нажми и говори», чтобы вас слышали. Нажмите, чтобы выключить",
+  "gui.dungeontrain.live.pause_offer.countdown": "Live Eye будет предложен через %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Твой Live Eye предлагается зрителям",
   "chat.dungeontrain.live.takeover.offer": "%s погиб в прямом эфире. Трансляцию можно перехватить: %s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s снял Live Eye. Трансляцию можно перехватить: %s",
   "chat.dungeontrain.live.takeover.button": "Забрать Live Eye",

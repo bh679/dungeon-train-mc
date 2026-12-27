@@ -317,6 +317,8 @@
   "gui.dungeontrain.live.mic_hint": "Tekan %s untuk hidupkan mik anda",
   "gui.dungeontrain.live.mic_tip_on": "Mik hidup: penonton mendengar anda. Klik untuk senyap",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mik hidup: tahan Tekan untuk Bercakap supaya didengar. Klik untuk senyap",
+  "gui.dungeontrain.live.pause_offer.countdown": "Live Eye ditawarkan dalam %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Live Eye anda sedang ditawarkan",
   "chat.dungeontrain.live.takeover.offer": "%s mati semasa live. Siarannya boleh diambil: %s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s menanggalkan Live Eye. Siarannya boleh diambil: %s",
   "chat.dungeontrain.live.takeover.button": "Ambil Live Eye",

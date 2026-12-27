@@ -316,6 +316,8 @@
   "gui.dungeontrain.live.mic_hint": "按 %s 開啟麥克風",
   "gui.dungeontrain.live.mic_tip_on": "麥克風已開：觀眾聽得到你。點擊靜音",
   "gui.dungeontrain.live.mic_tip_on_ptt": "麥克風已開：按住「按鍵說話」才會被聽到。點擊靜音",
+  "gui.dungeontrain.live.pause_offer.countdown": "%s 後送出直播之眼",
+  "gui.dungeontrain.live.pause_offer.on_offer": "你的直播之眼正在送給觀眾",
   "gui.dungeontrain.live.takeover.tip": "打開聊天或物品欄即可點擊。最先點擊的人開始直播，你的電視會變成直播之眼。",
   "chat.dungeontrain.live.takeover.offer": "%s 在直播中死亡。直播可以接手：%s",
   "chat.dungeontrain.live.takeover.offer.removed": "%s 摘下了直播之眼。直播可以接手：%s",

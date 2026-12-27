@@ -338,6 +338,8 @@
   "gui.dungeontrain.live.mic_hint": "Drücke %s, um dein Mikro einzuschalten",
   "gui.dungeontrain.live.mic_tip_on": "Mikro an: Zuschauer hören dich. Klicke zum Stummschalten",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mikro an: Halte die Sprechtaste gedrückt, um gehört zu werden. Klicke zum Stummschalten",
+  "gui.dungeontrain.live.pause_offer.countdown": "Live-Auge wird angeboten in %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Dein Live-Auge wird angeboten",
   "gui.dungeontrain.live.takeover": "Live-Auge nehmen",
   "gui.dungeontrain.live.takeover.tip": "Öffne den Chat oder dein Inventar, um zu klicken. Wer zuerst klickt, geht live; dein Fernseher wird zum Live-Auge.",
   "chat.dungeontrain.live.takeover.offer": "%s ist live gestorben. Der Stream ist zu haben: %s",

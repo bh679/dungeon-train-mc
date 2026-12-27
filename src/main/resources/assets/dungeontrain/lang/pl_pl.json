@@ -361,6 +361,8 @@
   "gui.dungeontrain.live.mic_hint": "Naciśnij %s, aby włączyć mikrofon",
   "gui.dungeontrain.live.mic_tip_on": "Mikrofon wł.: widzowie cię słyszą. Kliknij, aby wyciszyć",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mikrofon wł.: przytrzymaj Naciśnij i mów, aby być słyszanym. Kliknij, aby wyciszyć",
+  "gui.dungeontrain.live.pause_offer.countdown": "Oko na żywo do oddania za %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Twoje Oko na żywo jest do oddania",
   "gui.dungeontrain.live.takeover": "Weź Oko na żywo",
   "gui.dungeontrain.live.takeover.tip": "Otwórz czat lub ekwipunek, aby kliknąć. Kto kliknie pierwszy, ten zaczyna nadawać; twój telewizor zmienia się w Oko na żywo.",
   "chat.dungeontrain.live.takeover.offer": "%s zginął na żywo. Transmisję można przejąć: %s",

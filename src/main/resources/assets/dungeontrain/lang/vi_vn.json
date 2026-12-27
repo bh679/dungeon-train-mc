@@ -315,6 +315,8 @@
   "gui.dungeontrain.live.mic_hint": "Nhấn %s để bật mic",
   "gui.dungeontrain.live.mic_tip_on": "Mic bật: người xem nghe thấy bạn. Nhấn để tắt tiếng",
   "gui.dungeontrain.live.mic_tip_on_ptt": "Mic bật: giữ phím Nhấn để nói để người xem nghe thấy. Nhấn để tắt tiếng",
+  "gui.dungeontrain.live.pause_offer.countdown": "Mắt Trực Tiếp sẽ được tặng sau %s",
+  "gui.dungeontrain.live.pause_offer.on_offer": "Mắt Trực Tiếp của bạn đang được tặng",
   "gui.dungeontrain.live.takeover": "Lấy Mắt Trực Tiếp",
   "gui.dungeontrain.live.takeover.tip": "Mở khung chat hoặc túi đồ để bấm. Ai bấm trước sẽ được phát trực tiếp; TV của bạn biến thành Mắt Trực Tiếp.",
   "chat.dungeontrain.live.takeover.offer": "%s đã chết khi đang phát trực tiếp. Buổi phát đang chờ người tiếp quản: %s",
