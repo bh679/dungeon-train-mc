@@ -68,7 +68,10 @@ public final class MobDifficultyEvents {
         CompoundTag persistent = mob.getPersistentData();
         if (!persistent.contains(CarriageContentsPlacer.NBT_SPAWN_CARRIAGE_PIDX)) return;
 
-        int travelled = DifficultyProgression.maxTravelledCarriageIndex(serverLevel);
+        // A room's extra hostile keeps the lower level it was spawned at (ExtraHostileSpawner).
+        int diffLevel = persistent.contains(CarriageContentsPlacer.NBT_SPAWN_LEVEL)
+                ? persistent.getInt(CarriageContentsPlacer.NBT_SPAWN_LEVEL)
+                : DifficultyProgression.currentTier(serverLevel);
 
         // Regular carriage hostiles keep gaining gear strength past the netherite material cap
         // (ProceduralTiers.MATERIAL_CAP_LEVEL, level 58) via the AIS per-tier stat bonus (PAST_MATERIAL_CAP: 0 at/below the
@@ -77,10 +80,10 @@ public final class MobDifficultyEvents {
         DifficultyApplier.StatScaling scaling = DungeonTrainConfig.getDifficultyScaleHostileGearPastCap()
                 ? DifficultyApplier.StatScaling.PAST_MATERIAL_CAP
                 : DifficultyApplier.StatScaling.NONE;
-        boolean applied = DifficultyApplier.apply(mob, travelled, mob.getRandom(), true, scaling);
+        boolean applied = DifficultyApplier.applyAtLevel(mob, diffLevel, mob.getRandom(), true, scaling);
         if (applied && DebugFlags.logLootRolls()) {
-            LOGGER.info("[DungeonTrain] Difficulty applied: uuid={} type={} maxTravelledCarriageIndex={} statScaling={}",
-                    mob.getUUID(), mob.getType().getDescriptionId(), travelled, scaling);
+            LOGGER.info("[DungeonTrain] Difficulty applied: uuid={} type={} diffLevel={} statScaling={}",
+                    mob.getUUID(), mob.getType().getDescriptionId(), diffLevel, scaling);
         }
     }
 }
