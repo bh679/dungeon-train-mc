@@ -152,7 +152,15 @@ public final class DifficultyApplier {
         // carriageIndex here is always live player progress (maxTravelledCarriageIndex),
         // which already folds in the difficulty travelled-offset at its source — so a
         // plain tierForTravelled here picks up an admin offset without double-applying.
-        int tierIndex = DifficultyProgression.tierForTravelled(carriageIndex);
+        return applyAtLevel(mob, DifficultyProgression.tierForTravelled(carriageIndex), rng, applyEffects, statScaling);
+    }
+
+    /**
+     * As {@link #apply(Mob, int, RandomSource, boolean, StatScaling)} at difficulty level {@code tierIndex} instead
+     * of a distance travelled, for a mob that keeps its own level (a room's extra hostile).
+     */
+    public static boolean applyAtLevel(Mob mob, int tierIndex, RandomSource rng,
+                                       boolean applyEffects, StatScaling statScaling) {
         // Tier 0 = vanilla baseline; no equipment, effects, or enchantments.
         // Real progression starts at tier 1 once the player has actually
         // travelled `carriagesPerTier` carriages while boarded.

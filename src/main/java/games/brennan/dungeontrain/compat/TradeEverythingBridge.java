@@ -183,6 +183,13 @@ public final class TradeEverythingBridge {
         "lantern", SIXTEENTH_IN_256THS,
         "soul_lantern", SIXTEENTH_IN_256THS);
 
+    /**
+     * Slime ball, in 256ths of an emerald: half Trade Everything's own 64, so 11 sell for 1 emerald.
+     * The slime block (nine balls, so 5 sell for 4), magma cream and sticky piston are priced from
+     * their recipes and follow it down.
+     */
+    static final int SLIME_BALL_VALUE_256THS = 32;
+
     /** One Exposure photograph — half a written book. A stack pays this per photo inside. */
     private static final int PHOTOGRAPH_VALUE_SIXTEENTHS = WRITTEN_BOOK_VALUE_SIXTEENTHS / 2;
 
@@ -262,6 +269,9 @@ public final class TradeEverythingBridge {
         LANTERN_VALUES_256THS.forEach((path, value) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
 
+        TradeEverythingApi.setItemOverride256ths(
+            ResourceLocation.withDefaultNamespace("slime_ball"), SLIME_BALL_VALUE_256THS);
+
         KEY_PAYOUT_EMERALDS.forEach((id, emeralds) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.parse(id), payoutTo256ths(emeralds)));
         APPLE_PAYOUT_EMERALDS.forEach((id, emeralds) ->
@@ -301,7 +311,7 @@ public final class TradeEverythingBridge {
         if (KEY_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         if (APPLE_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         String s = id.toString();
-        return s.equals("minecraft:hay_block") || s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
+        return s.equals("minecraft:hay_block") || s.equals("minecraft:slime_ball") || s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
             || s.equals("ediblebackpacks:edible_backpack") || s.equals("ediblebackpacks:golden_edible_backpack")
             || s.equals(DisabledModContent.INSTANT_CAMERA) || PHOTOGRAPH_IDS.contains(s);
     }

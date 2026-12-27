@@ -299,6 +299,8 @@ public enum ClientOptionsTab {
         STREAM_SIZE("gui.dungeontrain.options.stream_size"),
         /** Slower, smaller encoding: less upload for frame rate. Off by default; also on Performance. */
         STREAM_SAVE_BANDWIDTH("gui.dungeontrain.options.stream_save_bandwidth"),
+        /** A constant bitrate, still pictures included, as Kick asks. On by default; also on Performance. */
+        STREAM_STEADY_UPLOAD("gui.dungeontrain.options.stream_steady_upload"),
         /** Whether the tab shows its viewer preview; off also stops the preview's frame copies. On by default. */
         STREAM_PREVIEW("gui.dungeontrain.options.stream_preview"),
         /** Whether the live feed is pinned top-right at all: the same switch as the Live Viewer hotkey. */
@@ -586,6 +588,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.STREAM_SECTION_PICTURE);
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
+                rows.add(Row.STREAM_STEADY_UPLOAD);
                 rows.add(Row.STREAM_PREVIEW);
                 rows.add(Row.STREAM_SECTION_CHAT);
                 rows.add(Row.LIVE_CHAT);
@@ -649,13 +652,14 @@ public enum ClientOptionsTab {
                 rows.add(Row.LOW_DISK_WARNING);
                 // The Live Feed's frame-rate costs, the same rows as on the Stream tab: what a
                 // player who came here to stop lag would otherwise have to know to look for there.
-                // Watching (decoder) and broadcasting (encoder) pair on one line; the size and the
-                // pop-ups-over-name copy follow.
+                // Watching (decoder) and broadcasting (encoder) pair on one line; the size, the
+                // pop-ups-over-name copy and the constant bitrate follow.
                 rows.add(Row.LIVE_FEED_VIEWING);
                 rows.add(Row.LIVESTREAM);
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
                 rows.add(Row.STREAM_POPUPS_OVER_TAG);
+                rows.add(Row.STREAM_STEADY_UPLOAD);
                 // Conditional (absent on a multiplayer client), so it comes after every paired row:
                 // only the perks-on row and the tips, which are not paired, follow it.
                 if (trainSettingsWritable) {
