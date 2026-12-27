@@ -192,10 +192,16 @@ public final class CarriageContentsRegistry {
      * gating — used by the editor-preview path (sentinel pIdx) and tests.
      */
     public static synchronized CarriageContents pick(long worldSeed, int carriageIndex, CarriageVariant variant, GateContext gateCtx) {
-        if (variant == null) return pick(worldSeed, carriageIndex, CarriageContentsAllowList.EMPTY, gateCtx);
+        return pick(worldSeed, carriageIndex, variant, gateCtx, id -> true);
+    }
+
+    /** As above, drawing only from top-level contents {@code idOk} accepts ({@link EnemyContentsGate#filter}). */
+    static synchronized CarriageContents pick(long worldSeed, int carriageIndex, CarriageVariant variant,
+                                              GateContext gateCtx, Predicate<String> idOk) {
+        if (variant == null) return pick(worldSeed, carriageIndex, CarriageContentsAllowList.EMPTY, gateCtx, idOk);
         CarriageContentsAllowList allow =
             CarriageVariantContentsAllowStore.get(variant).orElse(CarriageContentsAllowList.EMPTY);
-        return pick(worldSeed, carriageIndex, allow, gateCtx, sizeFilter(CarriagePlacer.sizeOf(variant)));
+        return pick(worldSeed, carriageIndex, allow, gateCtx, sizeFilter(CarriagePlacer.sizeOf(variant)).and(idOk));
     }
 
     /**

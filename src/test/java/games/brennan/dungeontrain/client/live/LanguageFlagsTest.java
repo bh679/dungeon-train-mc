@@ -72,12 +72,15 @@ class LanguageFlagsTest {
     }
 
     @Test
-    @DisplayName("each flag shows its translation on hover, and +N names the rest")
+    @DisplayName("an arrow, then the flags together with their translations on hover, and +N names the rest")
     void reachShows() {
         MutableComponent c = LanguageFlags.reach(Map.of("de_de", "hallo", "es_es", "hola", "fr_fr", "salut", "ja_jp", "konnichiwa"), "en", "en_us");
         assertNotNull(c);
         List<Component> parts = c.getSiblings();
-        assertEquals("hallo", parts.get(0).getStyle().getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT).getString());
+        assertEquals(LanguageFlags.REACH_ARROW, parts.get(0).getString());
+        assertEquals("hallo", parts.get(1).getStyle().getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT).getString());
+        assertEquals("hola", parts.get(2).getStyle().getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT).getString());
+        assertEquals("salut", parts.get(3).getStyle().getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT).getString());
         Component more = parts.get(parts.size() - 1);
         assertEquals("+1", more.getString());
         assertEquals(LiveChatTranslations.langName("ja_jp"), more.getStyle().getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT).getString());

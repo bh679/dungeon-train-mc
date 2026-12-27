@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.client.live.life.LiveLifeEvents;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Result;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.SignedPut;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -112,6 +113,8 @@ public final class LiveUploader implements AutoCloseable {
     private volatile int viewers = -1;
     /** The newest answered presign said this stream is on TikTok ({@link LiveFeedClient#parseTikTokLive}). */
     private volatile boolean tiktokLive;
+    /** The newest heartbeat's word on Kick ({@link LiveFeedClient#parseKickPaused}); null until one says. */
+    @Nullable private volatile Boolean kickPaused;
     /** The newest segment index a published playlist names; −1 before the first. */
     private volatile long publishedThrough = -1;
 
@@ -184,6 +187,12 @@ public final class LiveUploader implements AutoCloseable {
     /** Whether the relay's newest heartbeat reply said this stream is on TikTok right now. */
     public boolean tiktokLive() {
         return tiktokLive;
+    }
+
+    /** Whether the relay's newest heartbeat reply said Kick does not get this stream; null until one says. */
+    @Nullable
+    public Boolean kickPaused() {
+        return kickPaused;
     }
 
     long notBeforeMs() {
@@ -274,6 +283,8 @@ public final class LiveUploader implements AutoCloseable {
         int count = LiveFeedClient.parseViewerCount(r);
         if (count >= 0) viewers = count;
         if (r.ok()) tiktokLive = LiveFeedClient.parseTikTokLive(r);
+        Boolean kick = LiveFeedClient.parseKickPaused(r);
+        if (kick != null) kickPaused = kick;
         if (r.ok()) {
             LiveLifeEvents.heartbeat(count);
             LiveLifeEvents.crowd(LiveFeedClient.parseCrowd(r));

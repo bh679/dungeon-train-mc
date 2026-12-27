@@ -352,7 +352,12 @@ public final class DifficultyProgression {
      * is 0, so a default-on config reports {@link OnboardingStage#NO_HOSTILES}.
      */
     public static OnboardingStage onboardingStageFor(ServerLevel serverLevel) {
-        return onboardingStage(maxTravelledCarriageIndex(serverLevel),
+        return onboardingStageAt(maxTravelledCarriageIndex(serverLevel));
+    }
+
+    /** The {@link OnboardingStage} a run at {@code travelled} carriages is in, under the live config. */
+    public static OnboardingStage onboardingStageAt(int travelled) {
+        return onboardingStage(travelled,
                 DungeonTrainConfig.getFirstLevelNoHostiles(), DungeonTrainConfig.getFirstLevelNoHostilesCarriages(),
                 DungeonTrainConfig.getFirstLevelEasyMobs(), DungeonTrainConfig.getFirstLevelEasyMobsCarriages());
     }

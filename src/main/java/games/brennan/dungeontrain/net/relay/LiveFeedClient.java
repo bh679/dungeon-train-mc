@@ -126,6 +126,17 @@ public final class LiveFeedClient {
             && "live".equals(o.get("tiktok").getAsString());
     }
 
+    /**
+     * Whether a presign reply says Kick does not get this stream right now ({@code outputs.kick}): our push there is
+     * off, or this streamer keeps Kick off. Null when the reply does not say (failed, or an older relay).
+     */
+    @Nullable
+    public static Boolean parseKickPaused(Result r) {
+        if (!r.ok() || !r.body().has("outputs") || !r.body().get("outputs").isJsonObject()) return null;
+        JsonObject o = r.body().getAsJsonObject("outputs");
+        return o.has("kick") ? paused(o, "kick") : null;
+    }
+
     private static boolean paused(JsonObject o, String key) {
         return o.has(key) && o.get(key).isJsonPrimitive() && o.getAsJsonPrimitive(key).isString()
             && "paused".equals(o.get(key).getAsString());
