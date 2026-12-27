@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +60,8 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
     static final int NAME_COLOR = 0xFFFFFFFF;
     /** Same grey {@code PerformanceTipRow} dims a tip that does not apply. */
     static final int HINT_COLOR = 0xFF9A9A9A;
+    /** The typed words in a search result. */
+    private static final int MATCH_COLOR = 0xFFFF55;
     private static final String ELLIPSIS = "…";
     /** A row a chat link pointed at: solid for {@link #HIGHLIGHT_HOLD_MS}, then fading out by {@link #HIGHLIGHT_MS}. */
     static final long HIGHLIGHT_HOLD_MS = 1000;
@@ -103,6 +106,20 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
         addEntry(entry);
     }
 
+    /** A row another list holds, drawn and used here too, with the typed {@code words} picked out in its name and hint. */
+    public void addShared(Entry entry, List<String> words) {
+        addEntry(new SharedEntry(entry, words));
+    }
+
+    /** {@code text} with the typed {@code words} in the match colour. */
+    static Component marked(String text, List<String> words) {
+        MutableComponent out = Component.empty();
+        for (SettingsSearch.Piece piece : SettingsSearch.pieces(text, words)) {
+            out.append(piece.match() ? Component.literal(piece.text()).withColor(MATCH_COLOR) : Component.literal(piece.text()));
+        }
+        return out;
+    }
+
     /** Change the hint of a setting row, e.g. one that sums up switches elsewhere. */
     public void setHint(Entry entry, Component hint) {
         if (entry instanceof SettingEntry setting) setting.hint = hint;
@@ -134,6 +151,11 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
     /** Drop every row — for a list refilled in place, like a search result. */
     public void clear() {
         clearEntries();
+    }
+
+    /** The rows from {@code from} on that {@link #addShared} can show elsewhere: all but a tall widget's lines. */
+    List<Entry> shareable(int from) {
+        return children().subList(from, rowCount()).stream().filter(e -> !(e instanceof TallWidgetEntry)).toList();
     }
 
     /** How many rows are in the list — the Stream tab sizes itself by it to leave room for the preview. */
@@ -245,12 +267,61 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
         if (font.width(text) <= width) {
             return text.getVisualOrderText();
         }
+        return cut(font, text.getString(), width).withStyle(text.getStyle()).getVisualOrderText();
+    }
+
+    private static MutableComponent cut(Font font, String plain, int width) {
+        return Component.literal(font.plainSubstrByWidth(plain, width - font.width(ELLIPSIS)).stripTrailing() + ELLIPSIS);
+    }
+
+    /** {@link #oneLine}, with the typed {@code words} picked out; no words, no change. */
+    private static FormattedCharSequence oneLine(Font font, Component text, int width, List<String> words) {
+        if (words.isEmpty()) return oneLine(font, text, width);
         String plain = text.getString();
-        String cut = font.plainSubstrByWidth(plain, width - font.width(ELLIPSIS)).stripTrailing();
-        return Component.literal(cut + ELLIPSIS).withStyle(text.getStyle()).getVisualOrderText();
+        String line = font.width(text) <= width ? plain : cut(font, plain, width).getString();
+        return marked(line, words).copy().withStyle(text.getStyle()).getVisualOrderText();
     }
 
     public abstract static class Entry extends ContainerObjectSelectionList.Entry<Entry> {
+
+        /** The words on this line, for the Search tab; empty when it shows none of its own. */
+        String searchText() {
+            return "";
+        }
+
+        /** {@link #render} as a search result: the typed {@code words} picked out, where the row can. */
+        void renderFound(GuiGraphics g, int index, int top, int left, int width, int height,
+                         int mouseX, int mouseY, boolean hovered, float partialTick, List<String> words) {
+            render(g, index, top, left, width, height, mouseX, mouseY, hovered, partialTick);
+        }
+    }
+
+    /** Another list's row, on this list as well: same widgets, so both always show the same value. */
+    private static final class SharedEntry extends Entry {
+
+        private final Entry shared;
+        private final List<String> words;
+
+        SharedEntry(Entry shared, List<String> words) {
+            this.shared = shared;
+            this.words = words;
+        }
+
+        @Override
+        public void render(GuiGraphics g, int index, int top, int left, int width, int height,
+                           int mouseX, int mouseY, boolean hovered, float partialTick) {
+            shared.renderFound(g, index, top, left, width, height, mouseX, mouseY, hovered, partialTick, words);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return shared.children();
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return shared.narratables();
+        }
     }
 
     private final class SettingEntry extends Entry {
@@ -283,6 +354,17 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
         @Override
         public void render(GuiGraphics g, int index, int top, int left, int width, int height,
                            int mouseX, int mouseY, boolean hovered, float partialTick) {
+            renderFound(g, index, top, left, width, height, mouseX, mouseY, hovered, partialTick, List.of());
+        }
+
+        @Override
+        String searchText() {
+            return name.getString() + "\n" + hint.getString();
+        }
+
+        @Override
+        void renderFound(GuiGraphics g, int index, int top, int left, int width, int height,
+                         int mouseX, int mouseY, boolean hovered, float partialTick, List<String> words) {
             int x = left + width;
             for (int i = controls.size() - 1; i >= 0; i--) {
                 AbstractWidget c = controls.get(i);
@@ -299,8 +381,8 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
             int textW = controlsX - TEXT_GAP - textX;
             // Two 9px lines inside the 24px row: name at the top, hint under it.
             int nameY = top + (height - 2 * font.lineHeight - 1) / 2;
-            g.drawString(font, oneLine(font, name, textW), textX, nameY, NAME_COLOR, true);
-            g.drawString(font, oneLine(font, hint, textW), textX, nameY + font.lineHeight + 1, HINT_COLOR, false);
+            g.drawString(font, oneLine(font, name, textW, words), textX, nameY, NAME_COLOR, true);
+            g.drawString(font, oneLine(font, hint, textW, words), textX, nameY + font.lineHeight + 1, HINT_COLOR, false);
 
             for (AbstractWidget c : controls) c.render(g, mouseX, mouseY, partialTick);
 
@@ -337,6 +419,7 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
         }
     }
 
+    /** A line of a tall widget places itself by its own list, so it can't be shared: {@link #shareable}. */
     private final class TallWidgetEntry extends Entry {
 
         private final TallGroup group;
@@ -379,6 +462,11 @@ public final class SettingsRowList extends ContainerObjectSelectionList<Settings
 
         WidgetEntry(AbstractWidget widget) {
             this.widget = widget;
+        }
+
+        @Override
+        String searchText() {
+            return widget.getMessage().getString();
         }
 
         @Override

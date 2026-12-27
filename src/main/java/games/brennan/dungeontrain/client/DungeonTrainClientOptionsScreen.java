@@ -36,6 +36,8 @@ import games.brennan.dungeontrain.client.sound.StreamVolumeOption;
 import games.brennan.dungeontrain.client.sound.TrainVolumeOption;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
 import games.brennan.dungeonperks.client.enginestar.StarLayoutPreviewWidget;
+import games.brennan.dungeonperks.perks.PerkDisplayMode;
+import games.brennan.dungeontrain.event.PerkViewSync;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.client.dhperf.DhPerformanceMode;
 import games.brennan.dungeontrain.ship.sable.TrainCrawlMode;
@@ -66,6 +68,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
 import games.brennan.dungeontrain.config.MenuClientConfig;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.tabs.Tab;
@@ -78,6 +81,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -142,6 +146,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
      * button on every {@code init()} stacked one Done per rebuild.
      */
     private Button doneButton;
+
+    /** The Search tab; new on every init, like the lists it searches. */
+    private SettingsSearchTab searchTab;
+    /** Its box, kept so the typed text and the cursor outlive a rebuild. */
+    private EditBox searchBox;
+    /** The tab drawn last frame: coming to Search puts the cursor in its box. */
+    @Nullable private Tab shownTab;
 
     /** Empty on a release en_us client, which is why the Translate row is conditional. */
     private String translateTarget = "";
@@ -208,6 +219,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
         this.tabs.clear();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+            if (tab == ClientOptionsTab.SEARCH) continue; // made below, from the others
             List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
                     trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeonperks.perks.PerksGate.isOnClient(),
                     creative, GraphicsCapabilities.distantHorizonsActive());
@@ -216,8 +228,14 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             this.tabs.add(new OptionsTab(tab, rows));
         }
 
+        double searchScroll = this.searchTab == null ? 0 : this.searchTab.scroll();
+        if (this.searchBox == null) this.searchBox = SettingsSearchTab.newBox(this.minecraft);
+        this.searchTab = new SettingsSearchTab(this.minecraft, this.width, this.searchBox,
+                this.tabs.stream().flatMap(t -> t.found.stream()).toList(), this::showRow);
+
         this.tabNavigationBar = TabNavigationBar.builder(this.tabManager, this.width)
                 .addTabs(this.tabs.toArray(new Tab[0]))
+                .addTabs(this.searchTab)
                 .build();
         addRenderableWidget(this.tabNavigationBar);
 
@@ -230,6 +248,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         // Reopen (and re-init after a resize) on whichever tab the player last chose.
         this.tabNavigationBar.selectTab(ClientOptionsTab.active().ordinal(), false);
         repositionElements();
+        this.searchTab.setScroll(searchScroll);
         applyFocus();
     }
 
@@ -293,6 +312,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         }
         this.tabNavigationBar.setWidth(this.width);
         this.tabNavigationBar.arrangeElements();
+        OptionsTabBar.arrange(this.tabNavigationBar, this.font, this.width, this.searchTab.getTabTitle());
 
         int barBottom = this.tabNavigationBar.getRectangle().bottom();
         this.layout.setHeaderHeight(barBottom);
@@ -307,7 +327,12 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         // the remembered tab back, so a selection only recorded at close would be lost on every resize.
         if (this.tabManager.getCurrentTab() instanceof OptionsTab current) {
             ClientOptionsTab.select(current.id);
+        } else if (this.tabManager.getCurrentTab() == this.searchTab) {
+            ClientOptionsTab.select(ClientOptionsTab.SEARCH);
+            // Not after a rebuild: whatever had the cursor then is dealt with in rebuildWidgets.
+            if (!(this.shownTab instanceof SettingsSearchTab)) setFocused(this.searchBox);
         }
+        this.shownTab = this.tabManager.getCurrentTab();
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
@@ -326,8 +351,21 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         this.focusRow = null;
+        if (keyCode == GLFW.GLFW_KEY_F && hasControlDown() && !hasShiftDown() && !hasAltDown()) {
+            this.tabNavigationBar.selectTab(ClientOptionsTab.SEARCH.ordinal(), false);
+            setFocused(this.searchBox);
+            return true;
+        }
         // Ctrl+Tab / Ctrl+Shift+Tab between tabs, as on every other tabbed vanilla screen.
         return this.tabNavigationBar.keyPressed(keyCode) || super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** A rebuild clears the focus: put the cursor back in the search box if it was there. */
+    @Override
+    protected void rebuildWidgets() {
+        boolean searching = this.searchBox != null && this.searchBox.isFocused();
+        super.rebuildWidgets();
+        if (searching && this.tabManager.getCurrentTab() == this.searchTab) setFocused(this.searchBox);
     }
 
     @Override
@@ -352,6 +390,8 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         private final SettingsRowList list;
         /** This tab's setting rows, for a chat link to find one. */
         private final Map<ClientOptionsTab.Row, SettingsRowList.Entry> entries = new EnumMap<>(ClientOptionsTab.Row.class);
+        /** Every line the rows built, for the Search tab. */
+        private final List<SettingsSearch.Item<SettingsSearchTab.Found>> found = new ArrayList<>();
         /** Stream tab only, unless its placement is Off: what viewers would see. */
         @Nullable private final StreamPreviewWidget preview;
         /** The preview sits under the list rather than inside it (Pinned below). */
@@ -373,11 +413,27 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                     : new StreamPreviewWidget(DungeonTrainClientOptionsScreen.this::syncPreviewRow, onClose);
             this.previewPinned = placement == LiveFeedClientConfig.PreviewPlacement.PINNED_BELOW;
             if (placement == LiveFeedClientConfig.PreviewPlacement.ABOVE_LIST) this.list.addTallWidget(this.preview, PREVIEW_LINES);
+            String section = "";
             for (ClientOptionsTab.Row row : rows) {
+                int before = this.list.rowCount();
                 SettingsRowList.Entry entry = addRow(this.list, row);
                 if (entry != null) this.entries.put(row, entry);
+                if (ClientOptionsTab.isHeading(row)) {
+                    section = Component.translatable(row.captionKey()).getString();
+                } else {
+                    addFound(row, section, this.list.shareable(before));
+                }
             }
             if (placement == LiveFeedClientConfig.PreviewPlacement.UNDER_LIST) this.list.addTallWidget(this.preview, PREVIEW_LINES);
+        }
+
+        /** List {@code lines}, what {@code row} became, for the Search tab. */
+        private void addFound(ClientOptionsTab.Row row, String section, List<SettingsRowList.Entry> lines) {
+            List<String> tags = SettingsSearchTags.of(row);
+            for (SettingsRowList.Entry line : lines) {
+                this.found.add(new SettingsSearch.Item<>(row, getTabTitle().getString(), section, line.searchText(), tags,
+                        new SettingsSearchTab.Found(this.id, row, line)));
+            }
         }
 
         @Override
@@ -491,12 +547,17 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
     /** Go to the Account tab's Socials section, with its first platform highlighted. */
     private void showSocials() {
-        this.focusRow = ClientOptionsTab.Row.SOCIAL_PLATFORMS;
+        showRow(ClientOptionsTab.ACCOUNT, ClientOptionsTab.Row.SOCIAL_PLATFORMS);
+    }
+
+    /** Go to {@code tab} with {@code row} in view and highlighted. */
+    private void showRow(ClientOptionsTab tab, ClientOptionsTab.Row row) {
+        this.focusRow = row;
         this.focusStartMs = -1;
         // Deferred, so the click that asked for it is over; render() would otherwise save the old tab back.
         this.minecraft.tell(() -> {
             if (this.minecraft.screen != this) return;
-            ClientOptionsTab.select(ClientOptionsTab.ACCOUNT);
+            ClientOptionsTab.select(tab);
             rebuildWidgets();
         });
     }
@@ -1378,6 +1439,16 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                             .displayOnlyValue()
                             .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
                                     (btn, id) -> ClientDisplayConfig.setStarLayout(id)),
+                    key + ".tip");
+
+            // Kept in the player's perk file on the server, the same choice as /perks <view>; from the next apple.
+            case PERK_VIEW -> Setting.of(
+                    CycleButton.<PerkDisplayMode>builder(mode -> Component.translatable(key + "." + mode.id()))
+                            .withValues(PerkViewSync.CHOICES)
+                            .withInitialValue(PerkViewSync.clientView())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, mode) -> PerkViewSync.pick(mode)),
                     key + ".tip");
 
             // The perk sky's edge, sparks or one still line: this client's view only, from the next frame.

@@ -79,6 +79,7 @@ final class ClientOptionsTabTest {
         for (boolean chinese : BOOLS) {
             for (boolean translate : BOOLS) {
                 for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+                    if (tab == ClientOptionsTab.SEARCH) continue; // finds the others' rows
                     assertFalse(ClientOptionsTab.rowsFor(tab, chinese, translate, true).isEmpty(),
                             tab + " empty at chinese=" + chinese + " translate=" + translate);
                 }
@@ -113,11 +114,11 @@ final class ClientOptionsTabTest {
     }
 
     @Test
-    @DisplayName("Tab order is General, Account, Backups, Train, Stream, Editor, Mods, Performance")
+    @DisplayName("Tab order is General, Account, Backups, Train, Stream, Editor, Mods, Performance, Search")
     void tabOrder() {
         assertEquals(List.of(ClientOptionsTab.GENERAL, ClientOptionsTab.ACCOUNT, ClientOptionsTab.BACKUPS,
                         ClientOptionsTab.TRAIN, ClientOptionsTab.STREAM, ClientOptionsTab.EDITOR, ClientOptionsTab.MODS,
-                        ClientOptionsTab.PERFORMANCE),
+                        ClientOptionsTab.PERFORMANCE, ClientOptionsTab.SEARCH),
                 List.of(ClientOptionsTab.values()));
     }
 
@@ -266,10 +267,10 @@ final class ClientOptionsTabTest {
             rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true, true));
         }
 
-        // 100 rows (section titles, the perks-only Perk effects, Sky edge, Star layout and Faster sky, and the
+        // 100 rows (section titles, the perks-only Perk view, Perk effects, Sky edge, Star layout and Faster sky, and the
         // Distant Horizons row included), six (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(121, rows.size());
+        assertEquals(122, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -433,6 +434,7 @@ final class ClientOptionsTabTest {
             for (boolean translate : BOOLS) {
                 for (boolean writable : BOOLS) {
                     for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+                        if (tab == ClientOptionsTab.SEARCH) continue; // finds the others' rows
                         assertFalse(ClientOptionsTab.rowsFor(tab, chinese, translate, writable).isEmpty(),
                                 tab + " empty at chinese=" + chinese + " translate=" + translate
                                         + " writable=" + writable);
@@ -499,6 +501,21 @@ final class ClientOptionsTabTest {
     }
 
     @Test
+    @DisplayName("every setting has hidden search tags in en_us (add <captionKey>.tags for a new one)")
+    void everySettingHasSearchTags() throws IOException {
+        JsonObject en = JsonParser.parseString(Files.readString(RepoPaths.langFile("en_us"), StandardCharsets.UTF_8))
+                .getAsJsonObject();
+        for (ClientOptionsTab.Row row : ClientOptionsTab.Row.values()) {
+            if (row == ClientOptionsTab.Row.PERFORMANCE_TIPS || ClientOptionsTab.isHeading(row)) {
+                assertNull(row.tagsKey(), row + " is not found by tags");
+                continue;
+            }
+            assertTrue(en.has(row.tagsKey()), row + ": en_us lacks its search tags " + row.tagsKey());
+            assertTrue(SettingsSearch.tags(List.of(en.get(row.tagsKey()).getAsString())).size() >= 2, row + ": too few search tags");
+        }
+    }
+
+    @Test
     @DisplayName("hints are one short line — the list cuts anything longer with an ellipsis")
     void hintsAreShort() throws IOException {
         JsonObject en = JsonParser.parseString(Files.readString(RepoPaths.langFile("en_us"), StandardCharsets.UTF_8))
@@ -524,13 +541,14 @@ final class ClientOptionsTabTest {
     // ---- Perk effects + Sky edge + Star layout (Train) and Faster sky (Performance): perks-on worlds only ----
 
     @Test
-    @DisplayName("Perk effects, Sky edge, then Star layout end the Train tab, and Faster sky precedes the Performance tips, only where perks are on")
+    @DisplayName("Perk view, Perk effects, Sky edge, then Star layout end the Train tab, and Faster sky precedes the Performance tips, only where perks are on")
     void starLayoutOnlyWithPerks() {
         for (boolean chinese : BOOLS) for (boolean translate : BOOLS) for (boolean writable : BOOLS) for (boolean dev : BOOLS) {
             for (ClientOptionsTab tab : ClientOptionsTab.values()) {
                 List<ClientOptionsTab.Row> off = ClientOptionsTab.rowsFor(tab, chinese, translate, writable, dev, false);
                 List<ClientOptionsTab.Row> on = ClientOptionsTab.rowsFor(tab, chinese, translate, writable, dev, true);
                 assertFalse(off.contains(ClientOptionsTab.Row.STAR_LAYOUT), tab + ": shown with perks off");
+                assertFalse(off.contains(ClientOptionsTab.Row.PERK_VIEW), tab + ": perk view shown with perks off");
                 assertFalse(off.contains(ClientOptionsTab.Row.PERK_EFFECTS), tab + ": perk effects shown with perks off");
                 assertFalse(off.contains(ClientOptionsTab.Row.SKY_EDGE), tab + ": sky edge shown with perks off");
                 assertFalse(off.contains(ClientOptionsTab.Row.FASTER_SKY), tab + ": faster sky shown with perks off");
@@ -547,7 +565,8 @@ final class ClientOptionsTabTest {
                 assertEquals(ClientOptionsTab.Row.STAR_LAYOUT, on.get(on.size() - 1), "Star layout is the Train tab's last row");
                 assertEquals(ClientOptionsTab.Row.SKY_EDGE, on.get(on.size() - 2), "Sky edge sits just before it");
                 assertEquals(ClientOptionsTab.Row.PERK_EFFECTS, on.get(on.size() - 3), "and Perk effects before that");
-                assertEquals(off, on.subList(0, on.size() - 3), "and they change nothing before them");
+                assertEquals(ClientOptionsTab.Row.PERK_VIEW, on.get(on.size() - 4), "Perk view leads them");
+                assertEquals(off, on.subList(0, on.size() - 4), "and they change nothing before them");
             }
         }
     }
