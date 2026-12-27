@@ -164,4 +164,36 @@ class TributeRoomBlobTest {
         assertEquals(1234L, shown.savedAtMs());
         assertTrue(shown.hasReport());
     }
+
+    private static CompoundTag ent(String id) {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("id", id);
+        CompoundTag ent = new CompoundTag();
+        ent.putString("id", id);
+        ent.put("n", nbt);
+        return ent;
+    }
+
+    @Test
+    void theLaidRoomHasNoBoatsButKeepsTheRest() {
+        CompoundTag snap = snapshot(11, 7, 13);
+        ListTag ents = new ListTag();
+        ents.add(ent("minecraft:chest_boat"));
+        ents.add(ent("minecraft:chest_minecart"));
+        ents.add(ent("minecraft:boat"));
+        ents.add(ent("minecraft:painting"));
+        snap.put("ents", ents);
+        TributeRoomBlob blob = TributeRoomBlob.initial("abc", "", snap);
+
+        CompoundTag laid = blob.toPortalRoomBlob().snapshot();
+
+        ListTag kept = laid.getList("ents", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        assertEquals(2, kept.size());
+        assertEquals("minecraft:chest_minecart", kept.getCompound(0).getString("id"));
+        assertEquals("minecraft:painting", kept.getCompound(1).getString("id"));
+        assertEquals(11, laid.getInt("l"));
+        assertTrue(laid.contains("cells"));
+        assertEquals(4, blob.snapshot().getList("ents", net.minecraft.nbt.Tag.TAG_COMPOUND).size(),
+            "the save itself is untouched");
+    }
 }

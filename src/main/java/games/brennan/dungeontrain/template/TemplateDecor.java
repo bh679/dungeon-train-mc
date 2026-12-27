@@ -163,6 +163,8 @@ public final class TemplateDecor {
     }
 
 
+    private static final Predicate<Entity> NONE_SPARED = entity -> false;
+
     private TemplateDecor() {}
 
     // ---- capture ----
@@ -541,7 +543,14 @@ public final class TemplateDecor {
     public static int replace(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
                               @Nullable StructurePlaceSettings settings, @Nullable Consumer<Entity> mark,
                               Rule rule) {
-        discard(level, origin, template, settings, rule);
+        return replace(level, origin, template, settings, mark, rule, NONE_SPARED);
+    }
+
+    /** {@link #replace} leaving everything {@code spared} accepts standing, although the stamp overlaps it. */
+    public static int replace(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
+                              @Nullable StructurePlaceSettings settings, @Nullable Consumer<Entity> mark,
+                              Rule rule, Predicate<Entity> spared) {
+        discard(level, origin, template, settings, rule, spared);
         return spawn(level, origin, template, settings, mark, rule);
     }
 
@@ -569,6 +578,11 @@ public final class TemplateDecor {
     /** {@link #discard} under an explicit {@link Rule}. */
     public static int discard(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
                               @Nullable StructurePlaceSettings settings, Rule rule) {
+        return discard(level, origin, template, settings, rule, NONE_SPARED);
+    }
+
+    private static int discard(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
+                               @Nullable StructurePlaceSettings settings, Rule rule, Predicate<Entity> spared) {
         Vec3i size = template.getSize();
         if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) return 0;
         Mirror mirror = settings == null ? Mirror.NONE : settings.getMirror();
@@ -595,7 +609,7 @@ public final class TemplateDecor {
             if (box.getXsize() <= 0 || box.getYsize() <= 0 || box.getZsize() <= 0) return 0;
         }
 
-        List<Entity> doomed = level.getEntities((Entity) null, box, e -> isRestamped(e, rule));
+        List<Entity> doomed = level.getEntities((Entity) null, box, e -> isRestamped(e, rule) && !spared.test(e));
         for (Entity entity : doomed) entity.discard();
         return doomed.size();
     }

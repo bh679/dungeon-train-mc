@@ -230,6 +230,11 @@ public final class CarriageBlockSnapshot {
             this.ents = ents;
         }
 
+        /** The entities read, as {@link #toTag} writes them. Read only. */
+        public ListTag ents() {
+            return ents;
+        }
+
         /** The same tag {@link #captureLevel} makes of the same blocks. Call it once: it hands over what it holds. */
         public CompoundTag toTag() {
             ListTag cells = new ListTag();

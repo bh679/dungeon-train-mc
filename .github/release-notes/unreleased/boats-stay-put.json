@@ -1,0 +1,15 @@
+{
+  "id": "boats-stay-put",
+  "version": "0.2942.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Boat fix",
+  "summary": "Boats now stay where you left them.",
+  "highlights": [],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

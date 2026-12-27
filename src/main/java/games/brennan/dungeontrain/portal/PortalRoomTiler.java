@@ -569,25 +569,27 @@ public final class PortalRoomTiler {
 
     /**
      * Capture copy {@code tile} into {@link PortalRoomMemory} when a player has stood in it, returning
-     * whether it was captured. Not for an untouched copy (its template is what it still is). A copy
+     * the entities saved with it, or null when it was not captured. Not for an untouched copy (its template is what it still is). A copy
      * whose chunks have unloaded is loaded for the read: every caller erases the copy next, and
      * {@link PortalClear} loads the chunks to do that regardless — skipping the capture here only
      * meant the copy came back from its template (see {@link PortalRoomMemory} "Unloaded chunks").
      */
-    public static boolean rememberTile(ServerLevel level, CarriageDims dims, PortalStructure structure,
-                                       Tile tile, int pairKey) {
-        if (Tile.BASE.equals(tile) || !PortalRoomMemory.isTileTouched(pairKey, tile)) return false;
+    public static PortalRoomMobs.Saved rememberTile(ServerLevel level, CarriageDims dims, PortalStructure structure,
+                                                    Tile tile, int pairKey) {
+        if (Tile.BASE.equals(tile) || !PortalRoomMemory.isTileTouched(pairKey, tile)) return null;
         PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
         BlockPos origin = structure.tileOrigin(dims, layout, tile);
         Vec3i size = structure.roomSize();
         if (!PortalRoomMemory.ensureLoaded(level, origin, size,
-                "portal pair " + pairKey + "'s copy " + tile.x() + "," + tile.z())) return false;
+                "portal pair " + pairKey + "'s copy " + tile.x() + "," + tile.z())) return null;
         long started = System.nanoTime();
-        if (!PortalRoomMemory.rememberTile(level, pairKey, tile, structure.roomName(), origin, size)) return false;
+        net.minecraft.nbt.ListTag ents =
+            PortalRoomMemory.rememberTile(level, pairKey, tile, structure.roomName(), origin, size);
+        if (ents == null) return null;
         // Server-thread time only. The writer logs what the save itself took.
         LOGGER.debug("[DungeonTrain] Portal pair {} copy {},{} remembered as it was left ({} ms)",
             pairKey, tile.x(), tile.z(), String.format("%.2f", (System.nanoTime() - started) / 1_000_000.0));
-        return true;
+        return new PortalRoomMobs.Saved(origin, size, ents, /*ownBoxOnly*/ true);
     }
 
     // ---------- faces ----------
