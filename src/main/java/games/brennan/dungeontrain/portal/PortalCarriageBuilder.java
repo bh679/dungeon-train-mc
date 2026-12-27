@@ -2782,15 +2782,15 @@ public final class PortalCarriageBuilder {
     }
 
     /**
-     * The boats and minecarts that belong to a copy already standing beside the one being laid: they
-     * overlap its box from across the seam, but what they stand in is the neighbour, which will
-     * not be laid again to put them back.
+     * The boats and minecarts, and their riders, that belong to a copy already standing beside the
+     * one being laid: they overlap its box from across the seam, but what they stand in is the
+     * neighbour, which will not be laid again to put them back.
      *
      * @param standingCopy the tiler's test for a cell of a copy that stands ({@code keepFluid})
      */
     private static Predicate<Entity> nextDoor(Predicate<BlockPos> standingCopy) {
-        return entity -> TemplateDecor.isVehicle(entity, TemplateDecor.Rule.ROOM)
-            && standingCopy.test(entity.blockPosition());
+        return entity -> TemplateDecor.isVehicle(entity.getRootVehicle(), TemplateDecor.Rule.ROOM)
+            && standingCopy.test(entity.getRootVehicle().blockPosition());
     }
 
     /**

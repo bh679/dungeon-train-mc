@@ -142,20 +142,74 @@ class TemplateDecorTest {
         assertEquals("minecraft:painting", kept.getCompound(3).getCompound("nbt").getString("id"));
     }
 
-    @Test
-    void rebaseDropsAVehiclesPassengersBecauseTheRiderIsAnEntryOfItsOwn() {
-        CompoundTag e = entry("minecraft:minecart", 1.5, 0.0, 1.5, 1, 0, 1);
+    private static CompoundTag rider(CompoundTag nbt, CompoundTag... riders) {
         ListTag passengers = new ListTag();
-        CompoundTag rider = new CompoundTag();
-        rider.putString("id", "minecraft:villager");
-        passengers.add(rider);
-        e.getCompound("nbt").put("Passengers", passengers);
-        e.getCompound("nbt").put("Motion", new ListTag());
+        for (CompoundTag each : riders) passengers.add(each);
+        if (riders.length > 0) nbt.put("Passengers", passengers);
+        return nbt;
+    }
 
-        CompoundTag nbt = TemplateDecor.rebase(e, new Vec3(11, 12, 13), null);
-        assertFalse(nbt.contains("Passengers"), "the rider was captured standing where it sat");
-        assertFalse(nbt.contains("Motion"));
-        assertTrue(e.getCompound("nbt").contains("Passengers"), "the saved entry is left as it was");
+    private static CompoundTag mob(String id) {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("id", id);
+        nbt.putFloat("Health", 10f);
+        return nbt;
+    }
+
+    private static ListTag ridersOf(CompoundTag nbt) {
+        return nbt.getList("Passengers", Tag.TAG_COMPOUND);
+    }
+
+    @Test
+    void rebaseTakesRidersAlongUnderNewIdsBecauseTheyAreSavedNowhereElse() {
+        CompoundTag e = entry("minecraft:minecart", 1.5, 0.0, 1.5, 1, 0, 1);
+        CompoundTag pig = rider(mob("minecraft:pig"), mob("minecraft:chicken"));
+        pig.putUUID("UUID", new java.util.UUID(1, 2));
+        pig.put("Motion", new ListTag());
+        rider(e.getCompound("nbt"), pig);
+
+        CompoundTag nbt = TemplateDecor.rebase(e, new Vec3(11, 12, 13), null, TemplateDecor.Rule.CARRIAGE);
+        assertEquals(1, ridersOf(nbt).size());
+        CompoundTag seated = ridersOf(nbt).getCompound(0);
+        assertEquals("minecraft:pig", seated.getString("id"));
+        assertEquals(12.0, seated.getList("Pos", Tag.TAG_DOUBLE).getDouble(1), 1e-9);
+        assertFalse(seated.contains("Motion"));
+        assertNotEquals(new java.util.UUID(1, 2), seated.getUUID("UUID"));
+        assertNotEquals(nbt.getUUID("UUID"), seated.getUUID("UUID"));
+        assertEquals("minecraft:chicken", ridersOf(seated).getCompound(0).getString("id"), "and whatever rides the rider");
+        assertEquals(new java.util.UUID(1, 2), ridersOf(e.getCompound("nbt")).getCompound(0).getUUID("UUID"),
+            "the saved entry is left as it was");
+    }
+
+    @Test
+    void aRiderAnswersToTheSameRuleAsAnEntityStandingByItself() {
+        CompoundTag command = new CompoundTag();
+        command.putString("id", "minecraft:command_block_minecart");
+        CompoundTag boat = new CompoundTag();
+        boat.putString("id", "minecraft:boat");
+        CompoundTag deep = rider(mob("minecraft:pig"), command.copy());
+        CompoundTag e = entry("minecraft:minecart", 1.5, 0.0, 1.5, 1, 0, 1);
+        rider(e.getCompound("nbt"), command, boat, deep);
+
+        ListTag carriage = ridersOf(TemplateDecor.rebase(e, new Vec3(1, 2, 3), null, TemplateDecor.Rule.CARRIAGE));
+        assertEquals(1, carriage.size(), "only the pig");
+        assertFalse(carriage.getCompound(0).contains("Passengers"), "refused however deep it sits");
+        assertEquals(2, ridersOf(TemplateDecor.rebase(e, new Vec3(1, 2, 3), null, TemplateDecor.Rule.ROOM)).size(),
+            "a room carries boats");
+    }
+
+    @Test
+    void aMinionIsNotLaidBackBecauseItReturnsToItsPlayerItself() {
+        CompoundTag minion = mob("minecraft:zombie");
+        CompoundTag mark = new CompoundTag();
+        mark.putInt("any", 1);
+        CompoundTag data = new CompoundTag();
+        data.put("dungeontrain:minion", mark);
+        minion.put("NeoForgeData", data);
+        CompoundTag e = entry("minecraft:minecart", 1.5, 0.0, 1.5, 1, 0, 1);
+        rider(e.getCompound("nbt"), minion);
+
+        assertFalse(TemplateDecor.rebase(e, new Vec3(1, 2, 3), null, TemplateDecor.Rule.ROOM).contains("Passengers"));
     }
 
     @Test
@@ -189,7 +243,7 @@ class TemplateDecorTest {
     @Test
     void rebaseMovesBothThePositionAndTheHangingAnchor() {
         CompoundTag e = entry("minecraft:item_frame", 1.5, 2.5, 3.5, 1, 2, 3);
-        CompoundTag nbt = TemplateDecor.rebase(e, new Vec3(101.5, 66.5, -196.5), new BlockPos(101, 66, -197));
+        CompoundTag nbt = TemplateDecor.rebase(e, new Vec3(101.5, 66.5, -196.5), new BlockPos(101, 66, -197), TemplateDecor.Rule.CARRIAGE);
 
         ListTag pos = nbt.getList("Pos", Tag.TAG_DOUBLE);
         assertEquals(101.5, pos.getDouble(0), 1e-9);
@@ -205,7 +259,7 @@ class TemplateDecorTest {
     @Test
     void rebaseLeavesTheSavedEntryUntouchedSoOneTemplateCanStampManySites() {
         CompoundTag e = entry("minecraft:painting", 1, 2, 3, 1, 2, 3);
-        TemplateDecor.rebase(e, new Vec3(1001, 2, 1003), new BlockPos(1001, 2, 1003));
+        TemplateDecor.rebase(e, new Vec3(1001, 2, 1003), new BlockPos(1001, 2, 1003), TemplateDecor.Rule.CARRIAGE);
 
         assertEquals(1, e.getCompound("nbt").getInt("TileX"),
             "the template's own copy must stay template-local");
@@ -217,8 +271,8 @@ class TemplateDecorTest {
         CompoundTag e = entry("minecraft:item_frame", 1, 2, 3, 1, 2, 3);
         Vec3 at = new Vec3(1, 2, 3);
         // Two stamps of one template: sharing a UUID means MC drops all but the first.
-        assertNotEquals(TemplateDecor.rebase(e, at, BlockPos.ZERO).getUUID("UUID"),
-            TemplateDecor.rebase(e, at, BlockPos.ZERO).getUUID("UUID"));
+        assertNotEquals(TemplateDecor.rebase(e, at, BlockPos.ZERO, TemplateDecor.Rule.CARRIAGE).getUUID("UUID"),
+            TemplateDecor.rebase(e, at, BlockPos.ZERO, TemplateDecor.Rule.CARRIAGE).getUUID("UUID"));
     }
 
     @Test
@@ -228,7 +282,7 @@ class TemplateDecorTest {
         e.getCompound("nbt").remove("TileY");
         e.getCompound("nbt").remove("TileZ");
 
-        CompoundTag nbt = TemplateDecor.rebase(e, new Vec3(11, 12, 13), null);
+        CompoundTag nbt = TemplateDecor.rebase(e, new Vec3(11, 12, 13), null, TemplateDecor.Rule.CARRIAGE);
         assertFalse(nbt.contains("TileX"));
         assertEquals(11.0, nbt.getList("Pos", Tag.TAG_DOUBLE).getDouble(0), 1e-9);
     }

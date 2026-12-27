@@ -266,7 +266,8 @@ public final class PortalRoomMobs {
      * and every one still standing when the server stops, whose entities the world saves as well. The
      * next stamp lays the saved ones, so an original left standing is a second one, cargo and all.
      * Only what was really saved goes: one a player sits in, or one too large to save, stays.
-     * A mob riding one is set down, not taken.</p>
+     * Its riders go with it, since they are laid back in it; one that is not
+     * ({@link TemplateDecor#discardWithRiders}) is set down.</p>
      *
      * @return how many were removed
      */
@@ -276,7 +277,7 @@ public final class PortalRoomMobs {
             e -> TemplateDecor.isVehicle(e, TemplateDecor.Rule.ROOM)
                 && e.getRootVehicle().getSelfAndPassengers().noneMatch(part -> part instanceof Player)
                 && saved.holds(EntityType.getKey(e.getType()).toString(), e.getX(), e.getY(), e.getZ()));
-        for (Entity entity : doomed) entity.discard();
+        for (Entity entity : doomed) TemplateDecor.discardWithRiders(entity, TemplateDecor.Rule.ROOM);
         return doomed.size();
     }
 
