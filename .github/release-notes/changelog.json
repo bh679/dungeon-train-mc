@@ -54143,6 +54143,43 @@
       "released": true,
       "released_in": "v0.2899.0",
       "released_at": "2026-12-27T04:45:57Z"
+    },
+    {
+      "id": "direct-emerald-trade",
+      "version": "0.2900.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Straight to emeralds",
+      "summary": "When a villager would pay you exactly the goods it buys for emeralds, it now just gives you the emeralds.",
+      "highlights": [
+        "Slime balls and slime blocks are worth half as much"
+      ],
+      "date": "2026-12-26",
+      "released": true,
+      "released_in": "v0.2901.0",
+      "released_at": "2026-12-27T05:24:27Z"
+    },
+    {
+      "id": "quiet-rooms-extra-enemy",
+      "version": "0.2901.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Quiet rooms aren't always safe",
+      "summary": "A room with no enemies can now have one waiting in it. It is always weaker than the usual enemies at your level.",
+      "highlights": [],
+      "pr": 3832,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2901.0",
+      "released_at": "2026-12-27T05:24:27Z"
     }
   ]
 }
