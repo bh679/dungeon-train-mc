@@ -100,4 +100,25 @@ class PortalRoomGravesTest {
         BlockPos left = new BlockPos(4, 1, 10);
         assertEquals(left, PortalRoomGravestones.nearest(head, List.of(left, new BlockPos(4, 1, 14))));
     }
+
+    @Test
+    @DisplayName("a graveyard shows ten heads over all its copies, and the same ten when built again")
+    void headsAreLimited() {
+        GraveHeads heads = new GraveHeads();
+        BlockPos spot = new BlockPos(4, 1, 12);
+        for (int x = 0; x < 10; x++) assertTrue(heads.keep(new PortalRoomTiling.Tile(x, 0), spot));
+        assertFalse(heads.keep(new PortalRoomTiling.Tile(10, 0), spot));
+        assertTrue(heads.keep(new PortalRoomTiling.Tile(3, 0), spot));
+        assertFalse(heads.keep(new PortalRoomTiling.Tile(3, 0), spot.above()));
+    }
+
+    @Test
+    @DisplayName("heads in a copy put back as it was left count towards the ten")
+    void restoredHeadsCount() {
+        GraveHeads heads = new GraveHeads();
+        BlockPos spot = new BlockPos(4, 1, 12);
+        heads.count(new PortalRoomTiling.Tile(50, 0), spot);
+        for (int x = 0; x < 9; x++) assertTrue(heads.keep(new PortalRoomTiling.Tile(x, 0), spot));
+        assertFalse(heads.keep(new PortalRoomTiling.Tile(9, 0), spot));
+    }
 }

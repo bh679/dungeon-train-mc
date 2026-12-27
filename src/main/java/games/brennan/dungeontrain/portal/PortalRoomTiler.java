@@ -288,6 +288,7 @@ public final class PortalRoomTiler {
                 liquidPlaneKeep(single, origin, size, ground), pairKey, tile);
             relayFloorIfLost(level, structure, single, clearMask, origin, size, ground, tile, pairKey);
             PortalRoomMemory.markTileTouched(pairKey, tile);
+            PortalRoomGravestones.countHeads(level, pairKey, tile, origin, size, structure.settings().marksGraves());
             PortalCopyTiming.mark(PortalCopyTiming.Phase.PASSES);
             long facesStarted = System.nanoTime();
             PortalStructure grown = structure.withTiling(structure.tiling().with(tile));

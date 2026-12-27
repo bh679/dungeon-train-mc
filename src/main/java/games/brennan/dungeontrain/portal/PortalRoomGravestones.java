@@ -50,7 +50,7 @@ import java.util.function.Function;
  * left alone: a date does not fit on one.</p>
  *
  * <p>A player head in the copy is the buried player's: it wears the name and skin of its nearest sign.
- * Server thread only.</p>
+ * A graveyard shows only so many of them ({@link GraveHeads}). Server thread only.</p>
  */
 public final class PortalRoomGravestones {
 
@@ -74,19 +74,52 @@ public final class PortalRoomGravestones {
 
     private static final Map<Copy, Vec3i> PENDING = new LinkedHashMap<>();
     private static final Map<Integer, GraveOrder<Death>> GRAVEYARDS = new LinkedHashMap<>();
+    private static final Map<Integer, GraveHeads> HEADS = new LinkedHashMap<>();
 
     private PortalRoomGravestones() {}
 
     /** Note a freshly stamped copy whose signs want names. No-op for a room that marks no graves. */
-    static void register(int pairKey, PortalRoomTiling.Tile tile, BlockPos origin, Vec3i size, boolean marksGraves) {
+    static void register(ServerLevel level, int pairKey, PortalRoomTiling.Tile tile, BlockPos origin, Vec3i size, boolean marksGraves) {
         if (!marksGraves) return;
         Copy copy = new Copy(pairKey, tile, origin.immutable());
         // Every test of a room is a new graveyard, though they all share one key.
-        if (pairKey == PortalTestSession.PAIR_KEY && PortalRoomTiling.Tile.BASE.equals(tile)) GRAVEYARDS.remove(pairKey);
+        if (pairKey == PortalTestSession.PAIR_KEY && PortalRoomTiling.Tile.BASE.equals(tile)) {
+            GRAVEYARDS.remove(pairKey);
+            HEADS.remove(pairKey);
+        }
+        limitHeads(level, copy, size);
         PENDING.remove(copy); // stamped afresh: back of the queue
         PENDING.put(copy, size);
         dropOldest(PENDING, MAX_PENDING);
         RecentDeaths.refresh();
+    }
+
+    /** Take out the heads of a freshly stamped copy that are more than its graveyard may show. */
+    private static void limitHeads(ServerLevel level, Copy copy, Vec3i size) {
+        for (SkullBlockEntity head : headsIn(level, copy.origin(), size)) {
+            if (headsOf(copy.pairKey()).keep(copy.tile(), head.getBlockPos().subtract(copy.origin()))) continue;
+            level.setBlock(head.getBlockPos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    /** Count the heads of a copy put back as a player left it, so a graveyard shows no more after a restart. */
+    static void countHeads(ServerLevel level, int pairKey, PortalRoomTiling.Tile tile, BlockPos origin, Vec3i size,
+                           boolean marksGraves) {
+        if (!marksGraves) return;
+        for (SkullBlockEntity head : headsIn(level, origin, size)) {
+            headsOf(pairKey).count(tile, head.getBlockPos().subtract(origin));
+        }
+    }
+
+    private static GraveHeads headsOf(int pairKey) {
+        GraveHeads heads = HEADS.computeIfAbsent(pairKey, key -> new GraveHeads());
+        dropOldest(HEADS, MAX_GRAVEYARDS);
+        return heads;
+    }
+
+    private static List<SkullBlockEntity> headsIn(ServerLevel level, BlockPos origin, Vec3i size) {
+        List<BlockEntity> found = signsAndHeadsIn(level, origin, size);
+        return found == null ? List.of() : only(found, SkullBlockEntity.class);
     }
 
     /** Write the signs of the copies that have waited longest, once there are names to write. */
@@ -219,5 +252,6 @@ public final class PortalRoomGravestones {
     public static void clear() {
         PENDING.clear();
         GRAVEYARDS.clear();
+        HEADS.clear();
     }
 }
