@@ -2775,7 +2775,7 @@ public final class PortalCarriageBuilder {
             origin.getX() + size.getX(), origin.getY() + size.getY(), origin.getZ() + size.getZ());
         for (Entity entity : level.getEntities((Entity) null, box,
                 e -> !(e instanceof Player) && !TrainMembership.isOnTrain(e)
-                    && !games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(e)
+                    && !PortalRoomMobs.goesWithPlayer(e)
                     && !nextDoor.test(e))) {
             entity.discard();
         }

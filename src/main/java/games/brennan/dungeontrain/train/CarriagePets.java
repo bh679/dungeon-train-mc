@@ -126,6 +126,15 @@ public final class CarriagePets {
         return false;
     }
 
+    /** A dimensional room is about to be erased where it stands: standing pets in it go to an online owner. */
+    public static void onRoomGone(ServerLevel level, AABB box) {
+        for (Entity pet : level.getEntities((Entity) null, box,
+                e -> e.isAlive() && !e.isPassenger() && !Minions.isMinion(e) && ownerOf(e) != null && !isSitting(e))) {
+            ServerPlayer owner = onlineOwner(level, ownerOf(pet));
+            if (owner != null) sendHome(pet, owner, "a dimensional room being erased");
+        }
+    }
+
     // ---- carriage unloading (the contents-despawn sweep) ----
 
     /**

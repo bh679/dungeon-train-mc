@@ -29,6 +29,7 @@ import org.joml.Vector3d;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -114,10 +115,12 @@ public final class CarriageEntitySnapshot {
      *
      * @param leftOut mobs an {@link Rule#AUTHORED} capture had to leave behind although the author's own
      *                save keeps them: echoes, mobs past the cap, and mobs too large to send
+     * @param saved   the live entity behind each of {@code ents}, for a caller that takes the originals
+     *                away. Never part of the blob, which carries no ids at all
      */
-    public record Captured(ListTag ents, String text, List<PetRoster.Ref> pets, int leftOut) {
+    public record Captured(ListTag ents, String text, List<PetRoster.Ref> pets, int leftOut, Set<UUID> saved) {
         public Captured(ListTag ents, String text, List<PetRoster.Ref> pets) {
-            this(ents, text, pets, 0);
+            this(ents, text, pets, 0, Set.of());
         }
     }
 
@@ -232,6 +235,7 @@ public final class CarriageEntitySnapshot {
         ListTag out = new ListTag();
         StringBuilder text = new StringBuilder();
         List<PetRoster.Ref> pets = new ArrayList<>();
+        Set<UUID> saved = new HashSet<>();
         if (maxEntities <= 0) return new Captured(out, "", List.of());
 
         int skippedForCap = 0;
@@ -248,13 +252,15 @@ public final class CarriageEntitySnapshot {
             if (out.size() >= maxEntities) { skippedForCap++; continue; }
             if (entry == null) continue;
             out.add(entry);
+            saved.add(entity.getUUID());
             CarriageTextScan.appendEntity(entity, text);
         }
         if (skippedForCap > 0) {
             LOGGER.warn("[DungeonTrain] shared carriage at {} holds more entities than the cap ({}) — {} not captured.",
                     origin, maxEntities, skippedForCap);
         }
-        return new Captured(out, text.toString(), List.copyOf(pets), rule == Rule.AUTHORED ? leftOut : 0);
+        return new Captured(out, text.toString(), List.copyOf(pets), rule == Rule.AUTHORED ? leftOut : 0,
+                Set.copyOf(saved));
     }
 
     /** Entities anywhere aboard the ship — the same inflated box {@link ContentsEntitySnapshot} sweeps. */

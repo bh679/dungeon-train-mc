@@ -14,7 +14,6 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
@@ -35,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * What a portal room looked like when a player last left it, kept so the next stamp of that pair lays
@@ -201,10 +201,10 @@ public final class PortalRoomMemory {
      * Capture the room box at {@code roomOrigin} as it stands. Null when the capture fails — the caller
      * then falls back to the template, which is what happened before this existed.
      */
-    public static CompoundTag capture(ServerLevel level, BlockPos roomOrigin, Vec3i size) {
+    public static CarriageBlockSnapshot.Captured capture(ServerLevel level, BlockPos roomOrigin, Vec3i size) {
         try {
             return CarriageBlockSnapshot.captureLevel(level, roomOrigin, size, level.registryAccess(),
-                DungeonTrainConfig.getSharedCarriageMaxEntities()).tag();
+                DungeonTrainConfig.getSharedCarriageMaxEntities());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Could not capture portal room at {} ({}) — it will be stamped from "
                 + "its template next time: {}", roomOrigin, size, t.toString());
@@ -235,15 +235,15 @@ public final class PortalRoomMemory {
 
     /**
      * Remember the room box at {@code roomOrigin} as copy {@code tile} of pair {@code pairKey}'s room,
-     * then trim the copies. Returns the entities that were saved with it, to be read and not changed, or
+     * then trim the copies. Returns the ids of the entities that were saved with it, or
      * null when it could not be read — the copy then comes back from its template.
      *
      * <p>The read is the only part on the server thread, and it is taken whole within this call, so
      * nothing can change partway through it. Building the snapshot, compressing it and saving it all
      * happen on {@link PortalRoomMemoryWriter}'s thread.</p>
      */
-    public static ListTag rememberTile(ServerLevel level, int pairKey, PortalRoomTiling.Tile tile,
-                                       String roomName, BlockPos roomOrigin, Vec3i size) {
+    public static Set<UUID> rememberTile(ServerLevel level, int pairKey, PortalRoomTiling.Tile tile,
+                                         String roomName, BlockPos roomOrigin, Vec3i size) {
         CarriageBlockSnapshot.LevelReading reading;
         try {
             reading = CarriageBlockSnapshot.readLevel(level, roomOrigin, size, level.registryAccess(),
@@ -257,7 +257,7 @@ public final class PortalRoomMemory {
         PortalRoomMemoryWriter.write(tileFileFor(level, pairKey, tile),
             () -> new Entry(roomName, reading.toTag(), difficulty), MAX_REMEMBERED_TILES,
             describeTile(pairKey, tile));
-        return reading.ents();
+        return reading.entities().saved();
     }
 
     /** Wait for every queued save to land. For the server stopping only: during play it is a hitch. */

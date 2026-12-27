@@ -7,11 +7,8 @@ import games.brennan.dungeontrain.train.CarriageContentsPlacer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -19,6 +16,8 @@ import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The mobs a portal room's variant sidecar asks for — spawning them, and taking them away again.
@@ -230,42 +229,28 @@ public final class PortalRoomMobs {
     /**
      * The entities one room or copy was saved with, and the box they were saved from.
      *
-     * @param ents       a snapshot's {@code ents}: {@code {id, p:[dx,dy,dz], ..}} from {@code origin}
+     * @param tile       which copy it is, {@link PortalRoomTiling.Tile#BASE} for the room itself
+     * @param ids        the live entities the save holds; one it could not hold is not among them
      * @param ownBoxOnly whether laying it back drops what stood outside the box. A capture reaches
      *                   half a block past it; a copy is laid clipped, the base room is not
      */
-    public record Saved(BlockPos origin, Vec3i size, ListTag ents, boolean ownBoxOnly) {
+    public record Saved(PortalRoomTiling.Tile tile, BlockPos origin, Vec3i size, Set<UUID> ids, boolean ownBoxOnly) {
 
-        /** Whether laying this back spawns an entity of {@code type} at that position. */
-        boolean holds(String type, double x, double y, double z) {
-            if (ownBoxOnly && !inside(BoundingBox.fromCorners(origin,
-                    origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1)), x, y, z)) {
-                return false;
-            }
-            for (int i = 0; i < ents.size(); i++) {
-                CompoundTag ent = ents.getCompound(i);
-                if (!type.equals(ent.getString("id"))) continue;
-                ListTag at = ent.getList("p", Tag.TAG_DOUBLE);
-                if (at.size() == 3 && Math.abs(origin.getX() + at.getDouble(0) - x) < SAME_SPOT
-                        && Math.abs(origin.getY() + at.getDouble(1) - y) < SAME_SPOT
-                        && Math.abs(origin.getZ() + at.getDouble(2) - z) < SAME_SPOT) {
-                    return true;
-                }
-            }
-            return false;
+        /** Whether laying this back puts a new copy of the entity {@code id}, standing there, in the world. */
+        boolean holds(UUID id, double x, double y, double z) {
+            return ids.contains(id) && (!ownBoxOnly || inside(BoundingBox.fromCorners(origin,
+                origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1)), x, y, z));
         }
     }
 
-    /** Float slack when a saved offset is turned back into the position it was read from. */
-    private static final double SAME_SPOT = 1.0e-3;
-
     /**
-     * Take away the boats and minecarts {@code saved} will put back.
+     * Take away the entities {@code saved} will put back.
      *
      * <p>For a room that is saved and then left behind rather than carried: a structure being evicted,
      * and every one still standing when the server stops, whose entities the world saves as well. The
-     * next stamp lays the saved ones, so an original left standing is a second one, cargo and all.
-     * Only what was really saved goes: one a player sits in, or one too large to save, stays.
+     * next stamp lays the saved ones, so an original left standing is a second one, gear and all.
+     * Only what was really saved goes: a standing pet, one a player sits in, or one too large or too
+     * many to save, stays, and so does one the save holds but no stamp lays back (an end crystal).
      * A mob riding one is set down, not taken.</p>
      *
      * @return how many were removed
@@ -273,19 +258,47 @@ public final class PortalRoomMobs {
     public static int discardSaved(ServerLevel level, Saved saved) {
         AABB reach = new AABB(saved.origin().getCenter(), saved.origin().offset(saved.size()).getCenter()).inflate(2.0);
         List<Entity> doomed = level.getEntities((Entity) null, reach,
-            e -> TemplateDecor.isVehicle(e, TemplateDecor.Rule.ROOM)
-                && e.getRootVehicle().getSelfAndPassengers().noneMatch(part -> part instanceof Player)
-                && saved.holds(EntityType.getKey(e.getType()).toString(), e.getX(), e.getY(), e.getZ()));
+            e -> TemplateDecor.carried(e, TemplateDecor.Rule.ROOM)
+                && !hasPlayer(e)
+                && saved.holds(e.getUUID(), e.getX(), e.getY(), e.getZ()));
         for (Entity entity : doomed) entity.discard();
         return doomed.size();
+    }
+
+    /**
+     * Take away what this pair's template placed in every part of it that was <b>not</b> saved, for a
+     * server that is stopping: the next stamp lays those parts from the template again, authored mobs
+     * and pictures included, while the world would load the old ones back beside them. Needs nobody to
+     * have been inside. A part that was saved keeps what is left in it: the save could not hold it.
+     *
+     * @return how many were removed
+     */
+    public static int reapUnsaved(ServerLevel level, BoundingBox box, int pairKey, Set<PortalRoomTiling.Tile> saved) {
+        List<Entity> doomed = level.getEntities((Entity) null, AABB.of(box),
+            e -> markedPair(e) == pairKey && !saved.contains(markedTile(e.getPersistentData())) && !goesWithPlayer(e));
+        for (Entity entity : doomed) entity.discard();
+        return doomed.size();
+    }
+
+    /**
+     * Whether {@code entity} belongs with a player and not with the room it stands in: a pet that is not
+     * sitting, a minion, a converted mob, or anything a player rides. No save holds one, so taking it
+     * away with a room would lose it.
+     */
+    static boolean goesWithPlayer(Entity entity) {
+        return hasPlayer(entity)
+            || games.brennan.dungeontrain.train.CarriagePets.isStandingPet(entity)
+            || games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents.isConverted(entity);
+    }
+
+    private static boolean hasPlayer(Entity entity) {
+        return entity.getRootVehicle().getSelfAndPassengers().anyMatch(part -> part instanceof Player);
     }
 
     /** True when a retiring volume should take {@code entity} with it. */
     private static boolean sweepable(Entity entity, BoundingBox box) {
         if (games.brennan.dungeonperks.perks.effects.warlock.minion.Minions.isMinion(entity)) return false; // it teleports to its owner
-        if (entity.getRootVehicle().getSelfAndPassengers().anyMatch(e -> e instanceof Player)) {
-            return false;
-        }
+        if (hasPlayer(entity)) return false;
         return inside(box, entity.getX(), entity.getY(), entity.getZ());
     }
 
@@ -310,13 +323,14 @@ public final class PortalRoomMobs {
      * contents tag, and left standing beside its own replacement, once per relocation.</p>
      *
      * <p>Scoped by the pair mark, so it takes only what this room authored: a villager or pet a
-     * player led into the portal carries no mark and is carried across as before.</p>
+     * player led into the portal carries no mark and is carried across as before. A room's own animal
+     * a player has tamed is theirs now ({@link #goesWithPlayer}).</p>
      *
      * @return how many were removed
      */
     public static int reapPair(ServerLevel level, BoundingBox box, int pairKey) {
         List<Entity> doomed = level.getEntities((Entity) null, AABB.of(box),
-            e -> markedPair(e) == pairKey);
+            e -> markedPair(e) == pairKey && !goesWithPlayer(e));
         for (Entity entity : doomed) {
             entity.discard();
         }
@@ -355,6 +369,11 @@ public final class PortalRoomMobs {
     /** The pair named in {@code data}, or {@link Integer#MIN_VALUE} if it carries no mark. */
     static int markedPair(CompoundTag data) {
         return data.contains(NBT_PAIR) ? data.getInt(NBT_PAIR) : Integer.MIN_VALUE;
+    }
+
+    /** The copy named in {@code data}; only meaningful on something {@link #markedPair} knows. */
+    static PortalRoomTiling.Tile markedTile(CompoundTag data) {
+        return new PortalRoomTiling.Tile(data.getInt(NBT_TILE_X), data.getInt(NBT_TILE_Z));
     }
 
     /** Whether another authored mob may be added to a structure already holding {@code liveCount}. */
