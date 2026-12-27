@@ -54685,6 +54685,97 @@
       "released": true,
       "released_in": "v0.2929.0",
       "released_at": "2026-12-27T10:54:30Z"
+    },
+    {
+      "id": "advancement-fix-reset-2",
+      "version": "0.2931.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Advancement fix",
+      "summary": "Fixed an advancement issue.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2934.0",
+      "released_at": "2026-12-27T14:50:38Z"
+    },
+    {
+      "id": "bug-fix-messages",
+      "version": "0.2933.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Hear when your bug is fixed",
+      "summary": "Report a bug, and you get a message in game once it is fixed.",
+      "highlights": [
+        "The message shows what you wrote and links to the update with the fix.",
+        "On by default. Turn it off in Options, Dungeon Train, Account, Bug fix messages."
+      ],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2934.0",
+      "released_at": "2026-12-27T14:50:38Z",
+      "pr": 3861
+    },
+    {
+      "id": "player-mobs-use-potions",
+      "version": "0.2934.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train",
+        "mobs",
+        "balance"
+      ],
+      "title": "Player mobs use their potions",
+      "summary": "Player mobs that carry potions now use them in a fight.",
+      "highlights": [
+        "They drink healing when a tough fight goes badly",
+        "Quicker ones drink Strength first and throw harmful potions at their foe",
+        "If they fall off, they head straight back to the train instead of stopping to greet someone"
+      ],
+      "pr": 3860,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2934.0",
+      "released_at": "2026-12-27T14:50:38Z"
+    },
+    {
+      "id": "room-decoration-fix",
+      "version": "0.2930.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Room decoration fix",
+      "summary": "Decorations in train rooms stay in place.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2934.0",
+      "released_at": "2026-12-27T14:50:38Z"
+    },
+    {
+      "id": "sweep-spares-own-summons",
+      "version": "0.2932.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Sweeps miss your summons",
+      "summary": "Sword sweeps now pass by the mobs you summoned or converted, with no damage, no knockback and no fire from Fire Aspect.",
+      "highlights": [],
+      "pr": 3859,
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2934.0",
+      "released_at": "2026-12-27T14:50:38Z"
     }
   ]
 }
