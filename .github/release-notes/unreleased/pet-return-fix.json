@@ -1,0 +1,15 @@
+{
+  "id": "pet-return-fix",
+  "version": "0.2946.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Pet fix",
+  "summary": "Pets are better at finding their way back to you.",
+  "highlights": [],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
