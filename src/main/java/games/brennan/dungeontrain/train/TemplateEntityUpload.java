@@ -45,12 +45,25 @@ public final class TemplateEntityUpload {
      * @param maxEntities hard cap, as for a capture; 0 sends none
      */
     public static ListTag entsOf(CompoundTag template, TemplateDecor.Rule rule, int maxEntities) {
+        return entsOf(template, rule, maxEntities, true);
+    }
+
+    /**
+     * {@link #entsOf} without the size and display name a viewer draws an entity by. Those are looked up in
+     * the running game's registries, so they are no part of a hash that must come out the same from the file
+     * alone: a building's, which the release tools compute with no game started.
+     */
+    public static ListTag plainEntsOf(CompoundTag template, TemplateDecor.Rule rule, int maxEntities) {
+        return entsOf(template, rule, maxEntities, false);
+    }
+
+    private static ListTag entsOf(CompoundTag template, TemplateDecor.Rule rule, int maxEntities, boolean described) {
         ListTag out = new ListTag();
         ListTag entities = template.getList("entities", Tag.TAG_COMPOUND);
         int leftOut = 0;
         for (int i = 0; i < entities.size(); i++) {
             CompoundTag entity = entities.getCompound(i);
-            CompoundTag entry = out.size() < maxEntities ? entryOf(entity, rule) : null;
+            CompoundTag entry = out.size() < maxEntities ? entryOf(entity, rule, described) : null;
             if (entry == null) leftOut++;
             else out.add(entry);
         }
@@ -61,13 +74,20 @@ public final class TemplateEntityUpload {
     }
 
     /** One template entity as a blob entry, or null when it may not or cannot be sent. */
-    private static CompoundTag entryOf(CompoundTag entity, TemplateDecor.Rule rule) {
+    private static CompoundTag entryOf(CompoundTag entity, TemplateDecor.Rule rule, boolean described) {
         ListTag pos = entity.getList("pos", Tag.TAG_DOUBLE);
         CompoundTag saved = entity.getCompound("nbt");
         if (pos.size() != 3 || !TemplateDecor.carries(saved, rule) || !mayUpload(saved)) return null;
 
         CompoundTag nbt = CarriageEntitySnapshot.cleaned(saved);
         if (CarriageEntitySnapshot.tooLarge(nbt)) return null;
+        if (!described) {
+            CompoundTag plain = CarriageEntitySnapshot.entry(nbt.getString("id"),
+                    new double[]{pos.getDouble(0), pos.getDouble(1), pos.getDouble(2)},
+                    nbt.getList("Rotation", Tag.TAG_FLOAT).getFloat(0), 1f, 1f, null, nbt);
+            plain.remove("bb");
+            return plain;
+        }
         Optional<EntityDimensions> size = EntityType.byString(nbt.getString("id")).map(EntityType::getDimensions);
         return CarriageEntitySnapshot.entry(nbt.getString("id"),
                 new double[]{pos.getDouble(0), pos.getDouble(1), pos.getDouble(2)},

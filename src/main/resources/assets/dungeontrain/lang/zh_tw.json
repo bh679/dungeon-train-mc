@@ -5425,6 +5425,7 @@
   "chat.dungeontrain.workbench.cleared": "編輯器：已清除工作台建築「%s」中的所有方塊。",
   "chat.dungeontrain.workbench.removed": "編輯器：已將「%s」從工作台移除。",
   "chat.dungeontrain.workbench.saved": "編輯器：已儲存工作台建築「%s」。",
+  "chat.dungeontrain.workbench.mobs_left_out": "編輯器：「%1$s」儲存時缺少 %2$s 個生物。這些生物無法上傳。",
   "chat.dungeontrain.workbench.not_standing": "「%s」不在工作台上，請先進入工作台。",
   "chat.dungeontrain.workbench.failed": "工作台：%s",
   "chat.dungeontrain.workbench.unknown": "沒有名為「%s」的工作台建築。",

@@ -105,14 +105,14 @@ public final class CarriageTextScan {
     }
 
     /**
-     * Append the authored text in an entity's saved NBT: what {@link #appendEntity} reads off a live one,
-     * for a restore that has no level to load it into. Names, item names and books are found wherever they
-     * sit in the tag (hands, armour, a cart's chest, a backpack, a rider), so this reads at least as much
-     * as the live scan. Needs no registries.
+     * Append the authored text in the saved NBT of an entity or block entity: what {@link #appendEntity}
+     * and {@link #appendBlockEntity} read off a live one, for an upload made from a file. Sign lines, names,
+     * item names and books are found wherever they sit in the tag (hands, armour, a chest, a lectern, a
+     * backpack, a rider), so this reads at least as much as the live scans. Needs no registries.
      */
-    static void appendEntityTag(Tag tag, StringBuilder sb) {
+    static void appendTag(Tag tag, StringBuilder sb) {
         if (tag instanceof CollectionTag<?> list) {
-            for (Tag element : list) appendEntityTag(element, sb);
+            for (Tag element : list) appendTag(element, sb);
             return;
         }
         if (!(tag instanceof CompoundTag compound)) return;
@@ -125,9 +125,16 @@ public final class CarriageTextScan {
                     appendPages(compound.getCompound(key), true, sb);
                 }
                 case "minecraft:writable_book_content" -> appendPages(compound.getCompound(key), false, sb);
-                default -> appendEntityTag(value, sb);
+                case "front_text", "back_text" -> appendSignSide(value, sb);
+                default -> appendTag(value, sb);
             }
         }
+    }
+
+    /** A saved sign side's own lines, not the filtered copies beside them: the lines the live scan reads. */
+    private static void appendSignSide(Tag side, StringBuilder sb) {
+        if (!(side instanceof CompoundTag compound) || !(compound.get("messages") instanceof ListTag lines)) return;
+        for (Tag line : lines) append(sb, componentText(line.getAsString()));
     }
 
     private static void appendPages(CompoundTag book, boolean components, StringBuilder sb) {

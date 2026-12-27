@@ -172,6 +172,7 @@
     "StructureTemplateUpsideDownEntitiesMixin",
     "StructureTemplateClearMixin",
     "StructureTemplateManagerBuildingMixin",
+    "StructureTemplateBuildingEntitiesMixin",
     "StructureTemplatePoolBuildingMixin",
     "ChunkStatusSpawnMixin",
     "RandomStateMixin",

@@ -114,7 +114,7 @@ final class TemplateEntityUploadTest {
                 + "\"minecraft:writable_book_content\":{pages:[{raw:\"Draft page\"}]}}}],"
                 + "Passengers:[{id:\"minecraft:villager\",Health:20f,CustomName:'not json {'}]}";
         String text = CarriageSnapshotTemplate.textOf(
-                BuilderRelayReconcile.snapshotForRestore(Kind.PORTAL_ROOM, template(GUARD, frame, cart)), null);
+                BuilderRelayReconcile.snapshotForRestore(Kind.PORTAL_ROOM, template(GUARD, frame, cart)));
         for (String said : List.of("Guard", "Gem", "My title", "Signed page", "Draft page", "not json {")) {
             assertTrue(text.contains(said), said + " in: " + text);
         }
@@ -122,11 +122,11 @@ final class TemplateEntityUploadTest {
     }
 
     @Test
-    @DisplayName("a restored building is still exactly its file's blocks")
-    void buildingUnchanged() throws Exception {
-        CompoundTag template = template(VILLAGER);
-        assertEquals(CarriageSnapshotTemplate.fromTemplateTag(template),
-                BuilderRelayReconcile.snapshotForRestore(Kind.BUILDING, template));
+    @DisplayName("a restored building sends its file's blocks and its mobs")
+    void buildingKeepsItsMobs() throws Exception {
+        CompoundTag blob = BuilderRelayReconcile.snapshotForRestore(Kind.BUILDING, template(VILLAGER));
+        assertEquals(CarriageSnapshotTemplate.fromTemplateTag(template()).get("cells"), blob.get("cells"));
+        assertEquals(1, blob.getList("ents", Tag.TAG_COMPOUND).size());
     }
 
     private static ListTag ents(Rule rule, int max, String... entities) throws Exception {

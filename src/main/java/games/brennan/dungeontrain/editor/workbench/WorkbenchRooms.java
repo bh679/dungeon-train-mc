@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.editor.workbench;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.TemplateSidecars;
 import games.brennan.dungeontrain.editor.WorkbenchEditor;
 import games.brennan.dungeontrain.portal.PortalClear;
@@ -11,6 +12,7 @@ import games.brennan.dungeontrain.track.variant.TrackKind;
 import games.brennan.dungeontrain.track.variant.TrackVariantWeights;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.train.CarriageDims;
+import games.brennan.dungeontrain.train.CarriageEntitySnapshot;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.core.BlockPos;
@@ -155,18 +157,23 @@ public final class WorkbenchRooms {
 
         // What stands now, then the new box cut from it in place: placed back, re-read at the new size
         // (air where it grew, the far rows gone where it shrank), and the old footprint cleared.
+        // The entities are read once, here: they are never re-placed for the re-read, only filtered.
         CompoundTag live = CarriageBlockSnapshot.captureLevel(overworld, origin, current,
-                overworld.registryAccess(), 0).tag();
+                overworld.registryAccess(), DungeonTrainConfig.getSharedCarriageMaxEntities(),
+                CarriageEntitySnapshot.Rule.AUTHORED).tag();
         Vec3i union = new Vec3i(Math.max(current.getX(), clamped.getX()),
                 Math.max(current.getY(), clamped.getY()), Math.max(current.getZ(), clamped.getZ()));
         CompoundTag[] resized = new CompoundTag[1];
         CarriageStampGuard.run(() -> {
             PortalClear.clearBoxRelit(overworld, WorkbenchPlacement.boxAt(origin, union), PortalCorridorMask.NONE);
+            WorkbenchEditor.discardEntities(overworld, WorkbenchPlacement.boxAt(origin, union));
             CarriageBlockSnapshot.place(overworld, origin, live);
             resized[0] = CarriageBlockSnapshot.captureLevel(overworld, origin, clamped,
                     overworld.registryAccess(), 0).tag();
             PortalClear.clearBoxRelit(overworld, WorkbenchPlacement.boxAt(origin, union), PortalCorridorMask.NONE);
         });
+        resized[0].put("ents", CarriageEntitySnapshot.within(
+                live.getList("ents", net.minecraft.nbt.Tag.TAG_COMPOUND), clamped));
         WorkbenchStagingStore.replaceBlocks(stagedId, resized[0], clamped);
         WorkbenchVariantStore.invalidate(stagedId);
 

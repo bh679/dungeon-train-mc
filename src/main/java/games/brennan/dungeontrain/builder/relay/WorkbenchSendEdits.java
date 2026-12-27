@@ -89,7 +89,7 @@ public final class WorkbenchSendEdits {
         String blocks;
         try {
             // What stands in the plot is the edit; a build not standing sends what was last saved.
-            WorkbenchEditor.save(overworld, stagedId);
+            WorkbenchEditor.save(player, overworld, stagedId);
             Optional<CompoundTag> tag = WorkbenchStagingStore.readBlocks(stagedId);
             if (tag.isEmpty()) throw new IllegalStateException("no blocks file");
             blocks = CarriageBlockSnapshot.encode(tag.get());
