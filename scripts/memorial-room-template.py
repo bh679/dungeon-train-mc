@@ -16,6 +16,9 @@ VARIANTS = OUT.replace('.nbt', '.variants.json')
 SIZE = [7, 5, 5]
 HEADSTONES = ['mossy_stone_bricks', 'stone_bricks', 'cracked_stone_bricks', 'chiseled_stone_bricks',
               'mossy_cobblestone', 'cobblestone', 'polished_andesite', 'deepslate_bricks']
+THIN = ['cobblestone_wall', 'mossy_cobblestone_wall', 'stone_brick_wall', 'mossy_stone_brick_wall', 'deepslate_brick_wall',
+        'dark_oak_fence', 'spruce_fence', 'nether_brick_fence']
+FULL_WEIGHT = 2
 GRAVES = ['coarse_dirt', 'dirt', 'rooted_dirt', 'podzol[snowy=false]', 'dirt_path', 'moss_block', 'mud']
 NO_PATH = 'dungeontrain:variant_placeholder'
 BLOCKS = [
@@ -45,7 +48,8 @@ nbt.write(OUT, {'size': L(3, SIZE), 'entities': L(10, []), 'blocks': L(10, block
 graves = [f'minecraft:{g}' for g in GRAVES]
 path = ['minecraft:dirt_path', NO_PATH]
 cells = {
-    '5,0,2': [f'minecraft:{h}' for h in HEADSTONES],
+    '5,0,2': [{'state': f'minecraft:{h}', 'weight': FULL_WEIGHT} for h in HEADSTONES]
+             + [f'minecraft:{h}' for h in THIN],
     '3,0,2': graves,
     '0,0,2': {'lockId': 1, 'states': path}, '1,0,2': {'lockId': 1, 'states': path},
 }

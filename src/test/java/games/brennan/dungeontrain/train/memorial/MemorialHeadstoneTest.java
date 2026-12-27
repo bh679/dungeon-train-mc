@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.train.memorial;
 import games.brennan.dungeontrain.editor.CarriageContentsVariantBlocks;
 import games.brennan.dungeontrain.editor.VariantDoc;
 import games.brennan.dungeontrain.editor.VariantState;
+import games.brennan.dungeontrain.train.memorial.MemorialHeadstone.Part;
+import games.brennan.dungeontrain.train.memorial.MemorialHeadstone.Shape;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,13 +42,29 @@ final class MemorialHeadstoneTest {
     }
 
     @Test
-    @DisplayName("mostly one tall, sometimes two, very rarely three; rarely the sign on top")
+    @DisplayName("each shape comes about as often as it says; the sign goes on top on its own roll")
     void chances() {
-        assertEquals(0.72, share(h -> h.height() == 1), 0.02);
-        assertEquals(0.25, share(h -> h.height() == 2), 0.02);
-        assertEquals(0.03, share(h -> h.height() == 3), 0.01);
+        double sum = 0;
+        for (Shape shape : Shape.values()) {
+            assertEquals(shape.chance, share(h -> h.shape() == shape), 0.02, shape.name());
+            sum += shape.chance;
+        }
+        assertEquals(1.0, sum, 0.0001);
         assertEquals(0.10, share(MemorialHeadstone::signOnTop), 0.01);
-        assertEquals(0.10, share(h -> h.height() > 1 && h.signOnTop()) / 0.28, 0.03, "height and sign roll apart");
+        assertEquals(0.10, share(h -> h.shape() == Shape.T && h.signOnTop()) / 0.10, 0.03, "shape and sign roll apart");
+    }
+
+    @Test
+    @DisplayName("every shape stands on the ground, holds together, and fits under the roof with its sign or head")
+    void shapes() {
+        for (Shape shape : Shape.values()) {
+            assertTrue(shape.parts.contains(new Part(0, 0)), shape.name());
+            assertTrue(shape.parts.contains(new Part(0, shape.signUp)), shape.name());
+            assertTrue(shape.height() < MemorialLayout.HEIGHT, shape.name());
+            for (Part p : shape.parts) assertTrue(p.up() == 0 || shape.parts.contains(new Part(0, p.up())), shape + " " + p);
+        }
+        assertEquals(3, Shape.CROSS.height());
+        assertEquals(2, Shape.T.height());
     }
 
     @Test
@@ -76,7 +94,7 @@ final class MemorialHeadstoneTest {
             assertEquals(path.get(0), path.get(1), "half a path in carriage " + carriage);
             paths.add(path.get(0));
         }
-        assertEquals(8, stones.size());
+        assertEquals(16, stones.size());
         assertEquals(7, graves.size());
         assertEquals(2, paths.size());
         assertTrue(paths.contains(Blocks.DIRT_PATH.defaultBlockState()));

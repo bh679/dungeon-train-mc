@@ -5,7 +5,6 @@ import games.brennan.dungeontrain.narrative.FlowerTributePool;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
 import games.brennan.dungeontrain.train.ContentsFlip;
 import games.brennan.dungeontrain.train.memorial.MemorialLayout.Cell;
-import games.brennan.dungeontrain.train.memorial.MemorialLayout.Plan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -33,7 +32,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import com.mojang.authlib.properties.PropertyMap;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -45,6 +47,7 @@ import java.util.stream.Stream;
 final class MemorialRoomDresser {
 
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS;
+    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
     /** A sign line holds about this many wide letters; a longer name takes two lines. */
     static final int SIGN_CHARS = 14;
     /** The floor, then the interior above it. */
@@ -80,12 +83,19 @@ final class MemorialRoomDresser {
     static void dress(ServerLevel level, BlockPos floor, ContentsFlip.Flip flip, FlowerTributePool.Book book, String locale,
                       MemorialHeadstone headstone) {
         CarriageStampGuard.run(() -> {
-            Plan plan = MemorialLayout.plan(book.flowers().size());
-            layFloor(level, floor, flip, plan);
             interior(floor).filter(pos -> level.getBlockState(pos).getBlock() instanceof WallSignBlock).findFirst()
                 .ifPresent(sign -> headstone.build(level, sign, QUIET));
+            BlockState grave = lift(level, at(floor, flip, MemorialLayout.GRAVE_SAMPLE, 1), Blocks.COARSE_DIRT.defaultBlockState());
+            Map<Cell, BlockState> walk = MemorialLayout.WALK.stream().collect(Collectors.toMap(Function.identity(),
+                cell -> lift(level, at(floor, flip, cell, 1), GRASS)));
+            // The template may have grown a decoration on a cell: leave it, the flower takes the next one or the barrel.
+            MemorialPlanting<Block> planting = MemorialPlanting.of(MemorialFlowers.blocks(book.flowers()),
+                cell -> level.getBlockState(at(floor, flip, cell, 1)).isAir(),
+                cell -> !level.getBlockState(at(floor, flip, cell, 2)).isAir(),
+                flower -> flower.defaultBlockState().hasProperty(DoublePlantBlock.HALF));
+            layFloor(level, floor, flip, grave, planting.walkClear() ? walk : Map.of());
             furnish(level, floor, book, locale);
-            plant(level, floor, flip, plan, MemorialFlowers.blocks(book.flowers()));
+            plant(level, floor, flip, planting);
         });
     }
 
@@ -99,18 +109,11 @@ final class MemorialRoomDresser {
         return floor.offset(x, up, cell.z());
     }
 
-    private static void layFloor(ServerLevel level, BlockPos floor, ContentsFlip.Flip flip, Plan plan) {
-        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
-        BlockState grave = lift(level, at(floor, flip, MemorialLayout.GRAVE_SAMPLE, 1), Blocks.COARSE_DIRT.defaultBlockState());
+    private static void layFloor(ServerLevel level, BlockPos floor, ContentsFlip.Flip flip, BlockState grave, Map<Cell, BlockState> path) {
         for (int x = 0; x < MemorialLayout.LENGTH; x++) {
             for (int z = 0; z < MemorialLayout.WIDTH; z++) {
                 Cell cell = new Cell(x, z);
-                BlockState ground = MemorialLayout.GRAVE.contains(cell) ? grave : grass;
-                if (MemorialLayout.WALK.contains(cell)) {
-                    BlockState path = lift(level, at(floor, flip, cell, 1), grass);
-                    if (plan.walkClear()) ground = path;
-                }
-                level.setBlock(at(floor, flip, cell, 0), ground, QUIET);
+                level.setBlock(at(floor, flip, cell, 0), MemorialLayout.GRAVE.contains(cell) ? grave : path.getOrDefault(cell, GRASS), QUIET);
             }
         }
     }
@@ -159,20 +162,14 @@ final class MemorialRoomDresser {
         return List.of(name.substring(0, cut), name.substring(cut));
     }
 
-    private static void plant(ServerLevel level, BlockPos floor, ContentsFlip.Flip flip, Plan plan, List<Block> flowers) {
-        int planted = 0;
-        for (Cell cell : plan.planted()) {
-            BlockPos pos = at(floor, flip, cell, 1);
-            // The template may have grown a decoration here: leave it, the flower takes the next cell or the barrel.
-            if (!level.getBlockState(pos).isAir()) continue;
-            plantOne(level, pos, flowers.get(planted++));
-            if (planted == flowers.size()) return;
-        }
+    private static void plant(ServerLevel level, BlockPos floor, ContentsFlip.Flip flip, MemorialPlanting<Block> planting) {
+        planting.standing().forEach((cell, flower) -> plantOne(level, at(floor, flip, cell, 1), flower));
+        if (planting.rest().isEmpty()) return;
         BlockPos box = at(floor, flip, MemorialLayout.BARREL, 1);
         Clearable.tryClear(level.getBlockEntity(box));
         level.setBlock(box, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), QUIET);
         if (level.getBlockEntity(box) instanceof Container barrel) {
-            MemorialFlowers.store(barrel, flowers.subList(planted, flowers.size()));
+            MemorialFlowers.store(barrel, planting.rest());
             barrel.setChanged();
         }
     }

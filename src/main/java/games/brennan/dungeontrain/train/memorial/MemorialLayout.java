@@ -20,18 +20,6 @@ public final class MemorialLayout {
     /** One floor cell. */
     public record Cell(int x, int z) {}
 
-    /** What {@code flowers} flowers come to: the cells planted, in order, and whether the barrel stands. */
-    public record Plan(List<Cell> planted, boolean barrel) {
-        public Plan {
-            planted = List.copyOf(planted);
-        }
-
-        /** Whether a path may be laid up to the lectern: only with no flower standing on it. */
-        boolean walkClear() {
-            return WALK.stream().noneMatch(planted::contains);
-        }
-    }
-
     static final Cell LECTERN = new Cell(2, 2);
     static final Cell HEADSTONE = new Cell(5, 2);
     static final Cell BARREL = new Cell(5, 3);
@@ -67,11 +55,5 @@ public final class MemorialLayout {
 
     private static double fromGrave(Cell cell) {
         return Math.abs(cell.x() - GRAVE_X) + Math.abs(cell.z() - GRAVE_Z);
-    }
-
-    /** All of them planted when they fit; otherwise the barrel takes one cell and whatever is left over. */
-    public static Plan plan(int flowers) {
-        if (flowers <= FLOWER_CELLS.size()) return new Plan(FLOWER_CELLS.subList(0, Math.max(0, flowers)), false);
-        return new Plan(FLOWER_CELLS.stream().filter(c -> !c.equals(BARREL)).toList(), true);
     }
 }
