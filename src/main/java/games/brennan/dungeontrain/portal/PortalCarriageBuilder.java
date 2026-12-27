@@ -793,18 +793,22 @@ public final class PortalCarriageBuilder {
         stampBuiltIn(level, origin, dims, kind, /*relight*/ true);
     }
 
-    /** Clear a corridor-sized box to air — {@link PortalCorridorSize#corridorLength} along X. */
+    /**
+     * Clear a corridor's box to air, dropping nothing.
+     *
+     * <p>A restart forgets which structures stand, so a corridor is routinely cleared while its last
+     * copy is still there. Taking that copy out through plain {@code setBlock} popped its doors, plates
+     * and torches off as items and spilled its containers, once per restart.</p>
+     */
     public static void clearBox(ServerLevel level, BlockPos origin, CarriageDims dims,
                                 PortalCorridorKind kind) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int dx = 0; dx < PortalCorridorSize.corridorLength(dims, kind); dx++) {
-            for (int dz = 0; dz < dims.width(); dz++) {
-                for (int dy = 0; dy < dims.height(); dy++) {
-                    level.setBlock(pos.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz),
-                        Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-                }
-            }
-        }
+        PortalClear.clearBoxRelit(level, corridorBox(origin, dims, kind), PortalCorridorMask.NONE);
+    }
+
+    /** Every cell of the corridor at {@code origin}: {@link PortalCorridorSize#corridorLength} along X. */
+    static BoundingBox corridorBox(BlockPos origin, CarriageDims dims, PortalCorridorKind kind) {
+        return BoundingBox.fromCorners(origin, origin.offset(
+            PortalCorridorSize.corridorLength(dims, kind) - 1, dims.height() - 1, dims.width() - 1));
     }
 
     /** The built-in corridor geometry, used when no {@code portal} template has been authored yet. */
