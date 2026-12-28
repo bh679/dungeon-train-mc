@@ -122,7 +122,8 @@
       "about": "Young girl who wakes alone on the train, looking for her mum.",
       "notes": "Missing apostrophes are intentional (child voice).",
       "books": [
-        "stories/pip_aaro_the_waiting_child"
+        "stories/pip_aaro_the_waiting_child",
+        "stories/pip_aaro_the_girl_by_the_door"
       ],
       "keys": [],
       "key_prefixes": []
