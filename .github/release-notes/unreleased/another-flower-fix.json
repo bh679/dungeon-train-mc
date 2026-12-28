@@ -1,0 +1,15 @@
+{
+  "id": "another-flower-fix",
+  "version": "0.2955.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Flower fix",
+  "summary": "Flower fix.",
+  "highlights": [],
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
