@@ -1,0 +1,35 @@
+{
+  "id": "della_aaro_the_seat_by_the_door",
+  "character": "Della Aaro",
+  "story": "O banco ao pé da porta",
+  "letters": [
+    {
+      "index": 1,
+      "label": "Carta um",
+      "variants": [
+        "Philippa,\n\nNenhum papel nesta carruagem.\n\nNenhum na anterior.\n\nProcurei debaixo de todos os bancos. Duas vezes.\n\n\nNunca passas dez carruagens sem me deixares alguma coisa.\n\nJá contei sessenta.\n\n\nFicaste sem papel.\nPerdeste o lápis.\nEstás a dormir.\n\n\nVerifico todos os slimes que encontro.\nHoje uma reagiu, finalmente!\n\nEstava sentada diante de uma porta.\n\nEu disse: \"Seixo?\"\nSaltou e espalmou-se de alegria.\nOlhou para trás de mim, a ver se eu te tinha trazido.\n\n\nEntão sempre passaste por aqui.\n\nIsso chega-me.\n\nContinua a escrever, Pip.\n\nOu não.\n\nEu vou de qualquer maneira.\n\nDella"
+      ]
+    },
+    {
+      "index": 2,
+      "label": "Carta dois",
+      "variants": [
+        "Philippa,\n\nEncontrei a porta da Soren.\nQuase passei por ela sem a ver.\n\nEla tinha razão. É real.\nTantos anos à procura, e aqui está.\nSerá que a Soren a encontrou?\n\n\nHá um banco ao lado.\nAinda está quente.\n\nParei para descansar e reparei numa coisa estranhamente familiar.\n\n\nHá uma enxada ao pé do banco.\n\nTem uma lasca que eu conheço.\n\n\nChamei pelo teu nome.\n\nChamei pelo dele.\n\nO comboio fez o seu barulho.\nMais ninguém.\n\n\nEntão vi-o! O teu caderno.\n\nManchei-o com lágrimas de alegria antes sequer de o abrir.\n\nDella"
+      ]
+    },
+    {
+      "index": 3,
+      "label": "Carta três",
+      "variants": [
+        "Philippa,\n\nLi tudo.\nDepois li outra vez.\n\nO teu pai está vivo.\n\nEle encontrou-te.\n\n\nEle não sabe o teu nome.\n\nDeu-te a metade grande na mesma.\n\nRi-me com isso.\nDepois já não.\n\n\nA Soren disse-te que eu caí.\n\nNisso acertou, não podia saber mais.\nMas tu sabias.\n\nEstou aqui, Pip.\nEstou no teu banco.\n\n\nDisseste que já me viste trepar.\n\nO telhado do celeiro. O gato.\n\nTinhas quatro anos.\nNão pensei que te lembrasses.\n\n\nA última página diz que ele está a acordar.\n\nVirei-a.\n\nNão há nada atrás.\n\nDella"
+      ]
+    },
+    {
+      "index": 4,
+      "label": "Carta quatro",
+      "variants": [
+        "Philippa,\n\nFiz duas listas.\n\nUma diz que atravessaste a porta.\n\nOutra diz que não.\n\n\nA porta.\n\nA Soren disse-te para ires.\n\nDisse que esperava aqui.\nEla também não está cá.\n\n\nO comboio.\n\nNunca disseste que sim.\n\nO teu pai acorda perdido.\nPunha-se a andar.\n\nTu ias atrás dele.\n\n\nSe eu atravessar e tu ainda cá estiveres, deixei-te.\n\nSe eu ficar e tu tiveres atravessado, perdi-te.\n\n\nTenho a mão na porta.\n\nNunca estive parada tanto tempo.\n\nEspera.\n\nVem aí alguém.\n\nDella"
+      ]
+    }
+  ]
+}

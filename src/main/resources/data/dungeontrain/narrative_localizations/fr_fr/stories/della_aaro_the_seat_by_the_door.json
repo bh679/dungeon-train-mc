@@ -1,0 +1,35 @@
+{
+  "id": "della_aaro_the_seat_by_the_door",
+  "character": "Della Aaro",
+  "story": "Le siège près de la porte",
+  "letters": [
+    {
+      "index": 1,
+      "label": "Lettre une",
+      "variants": [
+        "Philippa,\n\nPas de papier dans ce wagon.\n\nAucun dans le précédent.\n\nJ'ai regardé sous chaque siège. Deux fois.\n\n\nTu ne fais jamais dix wagons sans me laisser quelque chose.\n\nJ'en ai compté soixante.\n\n\nTu n'as plus de papier.\nTu as perdu ton crayon.\nTu dors.\n\n\nJ'inspecte chaque slime que je croise.\nAujourd'hui, l'un d'eux a enfin réagi !\n\nIl était assis face à une porte.\n\nJ'ai dit : « Caillou ? »\nIl a sursauté et s'est tortillé de joie.\nIl a regardé derrière moi, pour voir si je t'avais amenée.\n\n\nDonc tu es bien passée par ici.\n\nCela me suffit.\n\nContinue d'écrire, Pip.\n\nOu pas.\n\nJ'arrive de toute façon.\n\nDella"
+      ]
+    },
+    {
+      "index": 2,
+      "label": "Lettre deux",
+      "variants": [
+        "Philippa,\n\nJ'ai trouvé la porte de Soren.\nJ'ai failli passer devant sans la voir.\n\nElle avait raison. Elle existe.\nTant d'années de recherche, et la voilà.\nJe me demande si Soren l'a jamais trouvée.\n\n\nIl y a un siège à côté.\nIl est encore chaud.\n\nJe me suis arrêtée pour souffler, et j'ai remarqué quelque chose d'étrangement familier.\n\n\nIl y a une houe près du siège.\n\nElle a un éclat que je connais.\n\n\nJ'ai crié ton nom.\n\nJ'ai crié celui de ton père.\n\nLe train a fait son bruit.\nPersonne d'autre.\n\n\nEt là, je l'ai vu ! Ton carnet.\n\nJe l'ai taché de larmes de joie avant même de l'ouvrir.\n\nDella"
+      ]
+    },
+    {
+      "index": 3,
+      "label": "Lettre trois",
+      "variants": [
+        "Philippa,\n\nJ'ai tout lu.\nPuis j'ai tout relu.\n\nTon père est vivant.\n\nIl t'a trouvée.\n\n\nIl ne connaît pas ton nom.\n\nIl t'a quand même donné le gros bout.\n\nÇa m'a fait rire.\nPuis plus du tout.\n\n\nSoren t'a dit que j'étais tombée.\n\nLà-dessus elle a raison, elle ne pouvait pas savoir.\nMais toi, tu savais.\n\nJe suis là, Pip.\nJe suis sur ton siège.\n\n\nTu dis que tu m'as vue grimper.\n\nLe toit de la grange. Le chat.\n\nTu avais quatre ans.\nJe ne pensais pas que tu t'en souviendrais.\n\n\nLa dernière page dit qu'il se réveille.\n\nJe l'ai retournée.\n\nIl n'y a rien au dos.\n\nDella"
+      ]
+    },
+    {
+      "index": 4,
+      "label": "Lettre quatre",
+      "variants": [
+        "Philippa,\n\nJ'ai fait deux listes.\n\nL'une dit que tu as traversé la porte.\n\nL'autre dit que non.\n\n\nLa porte.\n\nSoren t'a dit d'y aller.\n\nElle a dit qu'elle attendrait ici.\nElle n'est pas là non plus.\n\n\nLe train.\n\nTu n'as jamais dit oui.\n\nTon père se réveille perdu.\nIl se mettrait à marcher.\n\nTu le suivrais.\n\n\nSi je traverse et que tu es encore ici, je t'ai abandonnée.\n\nSi je reste et que tu as traversé, je t'ai perdue.\n\n\nMa main est sur la porte.\n\nJe ne suis jamais restée immobile aussi longtemps.\n\nAttends.\n\nQuelqu'un vient.\n\nDella"
+      ]
+    }
+  ]
+}
