@@ -11,7 +11,6 @@
   </array>
   <key>StartInterval</key><integer>60</integer>
   <key>RunAtLoad</key><true/>
-  <key>ProcessType</key><string>Background</string>
   <key>StandardOutPath</key><string>__HOME__/Library/Logs/dungeontrain-bug-investigate.log</string>
   <key>StandardErrorPath</key><string>__HOME__/Library/Logs/dungeontrain-bug-investigate.log</string>
 </dict>

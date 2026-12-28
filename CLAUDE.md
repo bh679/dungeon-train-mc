@@ -174,9 +174,9 @@ relay's admin cap over SSH and puts the report JSON and gunzipped logs in `run/b
 The relay (`bug-fixes.js`) sends each reporter one note once that entry is released (players switch it off with
 Options → Account → Bug fix messages) and ranks reporters at `dt.brennan.games/#/bug-reporters`.
 
-Brennan's 🔍 react on a survey-channel answer starts a read-only Claude investigation (this Mac within a
-minute, else a cloud routine) whose findings land in a thread on that answer. Only his Discord id counts
-(dp-relay `bug-investigate.js`). Setup, pause switch and the brief: `scripts/bug-investigate/README.md`.
+Brennan's 🔍 react on a survey-channel answer opens a Claude session in the app on this Mac within a minute, read-only
+until he replies; the findings stay there, never on Discord. Only his Discord id counts (dp-relay
+`bug-investigate.js`). Setup, pause switch and the brief: `scripts/bug-investigate/README.md`.
 
 ### Community item trade values
 
