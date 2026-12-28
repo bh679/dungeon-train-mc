@@ -1,0 +1,59 @@
+{
+  "id": "pip_aaro_the_girl_by_the_door",
+  "character": "Pip Aaro",
+  "story": "The Girl by the Door",
+  "after": "tomas_aaro_the_walking_father",
+  "weight": 20,
+  "letters": [
+    {
+      "index": 1,
+      "label": "Letter One",
+      "variants": [
+        "Mum,\n\nI am still by the door. I didnt go through.\n\nI said I would wait. So I am waiting.\n\n\nSoren found my orange book.\n\nI asked where. She wouldnt say.\n\nShe held it a long time before she gave it back.\n\n\nThere is a man at the end of the carriage.\n\nSoren saw him first. She stopped talking in the middle of a word.\n\nThen she put me behind her.\n\n\nShe said dont look at him sweetheart.\n\nI looked. Only a little bit.\n\nHe looked back.\n\n\nPretend people dont see you.\n\nSo he is real.\n\nI havent told Soren yet.\n\nPip",
+        "Mum,\n\nToday I am writing this behind Soren.\n\nShe put me here. She is standing very straight.\n\n\nThere is a man. He has a hoe and a big bag.\n\nHe was walking. Then he saw us and he stopped.\n\nHe has been stopped for ages.\n\n\nSoren said that is close enough.\n\nShe has never used that voice before. Not even at the slimes.\n\nHe didnt say anything.\n\n\nSoren says some people walk so long they forget how to be people.\n\nBut his hands are shaking.\n\nMine do that when it is cold.\n\n\nHe isnt looking at Soren.\n\nHe is looking at my orange book.\n\nI am holding it tighter. I am not scared.\n\nI am brave.\n\nPip"
+      ]
+    },
+    {
+      "index": 2,
+      "label": "Letter Two",
+      "variants": [
+        "Mum,\n\nThe man has Da's hoe.\nIt has the chip in it from the big rock.\n\n\nI told Soren and she did a worried face.\nShe yelled where did you get it.\n\n\nHe just looked at it, all confuzed.\nLike someone else put it in his hand.\nHe turned it over and over.\nLike the answer was on the other side.\n\n\nI waved.\n\nHis hand came up a little bit. Then it went back down.\n\n\nMum I think he could be...\n\n...\n\nwhy wont he come over?\n\nPip"
+      ]
+    },
+    {
+      "index": 3,
+      "label": "Letter Three",
+      "variants": [
+        "Mum,\n\nHe wouldnt come over.\nSo I went to him.\n\nSoren wasnt sure.\nI went anyway.\n\n\nI walked really slow.\nPretending he was a little bird.\n\n\nI said hello Da.\n\nHe looked behind him.\nThere was nobody there.\n\n\nHe got down on his knees.\nHe looked at me for a long long time.\n\nHe said I know you.\n\n\nHe said who are you?\n\nI am Pip.\n\nHe thinks thats a nice name.\n\n...\n\nHe let me hold his hand.\n\nPip"
+      ]
+    },
+    {
+      "index": 4,
+      "label": "Letter Four",
+      "variants": [
+        "Mum,\n\nDa sleeps a lot.\n\nWhen he wakes up he doesnt know my name.\nSo I tell him again.\n\n\nI am Pip.\n\nHe thinks thats a nice name.\n\nHe thinks so every time.\n\n\nI am teaching him like you taught me.\nOne word at a time.\n\nPip. Da. Home.\n\nHe gets stuck on Home.\n\n\nI said I am yours.\n\nHe said that would be lucky.\n\n...\n\n\nSoren gave him an apple.\n\nHe broke it and gave me the big half.\n\nDa always gives me the big half.\n\nHe doesnt know he always does that.\n\nPip"
+      ]
+    },
+    {
+      "index": 5,
+      "label": "Letter Five",
+      "variants": [
+        "Mum, Da asked about you.\n\nHe asked it nicely.\nWhere is your mum?\n\nI said you are coming.\n\n\nSoren didnt say anything.\n\nShe put her apple down.\nShe looked straight at me.\nAll serious, and kinda sad.\n\n...\n\n\nSoren said she knew you.\n\nYou walked together.\nYou were both looking for me.\n\nShe never told me that before.\n\n\nThen she said something I didnt like.\n\nShe said you arent coming.\n\nShe said you fell in the dark.\n\nThat the train has you now.\n\nIn a place we cant go.\n\n\nDa held my hand really tight.\nI think he believes Soren.\n\nBut I know you!\nI know my Mum.\n\nMy mum is braver than the dark.\n\nPip"
+      ]
+    },
+    {
+      "index": 6,
+      "label": "Letter Six",
+      "variants": [
+        "Mum,\n\nSoren wants us to go through the door.\n\nI said no.\nI said I promised.\n\n\nShe said Da is running out.\n\nI said running out of what.\n\nShe said of Da.\n\n\nToday he pointed at my orange book.\n\nHe asked me what it was.\n\n...\n\n\nI asked who will wait for you.\n\nSoren said she will.\nShe will keep my seat warm.\n\nShe said it like she meant it.\n\n\nI asked Da what if its dark on the other side.\n\nHe said then we will hold hands.\n\nI havent said yes.\n\nPip"
+      ]
+    },
+    {
+      "index": 7,
+      "label": "Letter Seven",
+      "variants": [
+        "Mum,\n\nThis one is for my seat.\nThe one by the door.\n\nDa is asleep. He has my hand.\nI am writing with my other one.\n\n\nI finished my list of real people.\n\nYou are at the top.\nI didnt cross you out.\n\nDa is on it now too.\nHe doesnt believe me.\n\n\nI put Da's hoe by the seat.\nSo you know its us.\n\nThere is a lot of gold.\nYou can have it. Da forgot what its for.\n\n\nSoren says you fell.\n\nBut she hasnt ever seen you climb.\nI have.\n\n\nDa is waking up now.\n\nPip"
+      ]
+    }
+  ]
+}

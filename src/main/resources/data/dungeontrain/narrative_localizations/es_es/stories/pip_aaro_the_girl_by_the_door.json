@@ -1,0 +1,57 @@
+{
+  "id": "pip_aaro_the_girl_by_the_door",
+  "character": "Pip Aaro",
+  "story": "La niña junto a la puerta",
+  "letters": [
+    {
+      "index": 1,
+      "label": "Carta uno",
+      "variants": [
+        "Mamá,\n\nSigo junto a la puerta. No he cruzado.\n\nDije que esperaría. Así que espero.\n\n\nSoren ha encontrado mi libro naranja.\n\nLe pregunté dónde. No quiso decírmelo.\n\nLo tuvo en las manos mucho rato antes de devolvérmelo.\n\n\nHay un señor al final del vagón.\n\nSoren lo vio primero. Se calló en mitad de una palabra.\n\nLuego me puso detrás de ella.\n\n\nDijo no lo mires cariño.\n\nYo miré. Solo un poquito.\n\nÉl me miró también.\n\n\nLa gente de mentira no te ve.\n\nAsí que es de verdad.\n\nAún no se lo he dicho a Soren.\n\nPip",
+        "Mamá,\n\nHoy te escribo desde detrás de Soren.\n\nMe ha puesto aquí. Está muy muy recta.\n\n\nHay un señor. Tiene una azada y un saco grande.\n\nIba andando. Luego nos vio y se paró.\n\nLleva parado un montón.\n\n\nSoren dijo ya estás bastante cerca.\n\nNunca había puesto esa voz. Ni con los slimes.\n\nÉl no dijo nada.\n\n\nSoren dice que hay gente que anda tanto que se le olvida cómo ser gente.\n\nPero le tiemblan las manos.\n\nA mí me pasa cuando hace frío.\n\n\nNo mira a Soren.\n\nMira mi libro naranja.\n\nLo agarro más fuerte. No tengo miedo.\n\nSoy valiente.\n\nPip"
+      ]
+    },
+    {
+      "index": 2,
+      "label": "Carta dos",
+      "variants": [
+        "Mamá,\n\nEl señor tiene la azada de Papá.\nTiene la mella de la piedra grande.\n\n\nSe lo dije a Soren y puso cara de preocupada.\nGritó de dónde la has sacado.\n\n\nÉl solo la miraba, todo confuzo.\nComo si se la hubiera puesto otro en la mano.\nLe daba vueltas y vueltas.\nComo si la respuesta estuviera por el otro lado.\n\n\nSaludé con la mano.\n\nSu mano subió un poquito. Luego volvió a bajar.\n\n\nMamá creo que podría ser...\n\n...\n\n¿por qué no viene?\n\nPip"
+      ]
+    },
+    {
+      "index": 3,
+      "label": "Carta tres",
+      "variants": [
+        "Mamá,\n\nNo quería venir.\nAsí que fui yo.\n\nSoren no estaba segura.\nFui de todas formas.\n\n\nAnduve muy despacito.\nHice como si fuera un pajarito.\n\n\nDije hola Papá.\n\nMiró detrás de él.\nNo había nadie.\n\n\nSe puso de rodillas.\nMe miró mucho mucho rato.\n\nDijo yo te conozco.\n\n\nDijo ¿quién eres?\n\nSoy Pip.\n\nLe parece un nombre bonito.\n\n...\n\nMe dejó cogerle la mano.\n\nPip"
+      ]
+    },
+    {
+      "index": 4,
+      "label": "Carta cuatro",
+      "variants": [
+        "Mamá,\n\nPapá duerme mucho.\n\nCuando se despierta no sabe cómo me llamo.\nAsí que se lo digo otra vez.\n\n\nSoy Pip.\n\nLe parece un nombre bonito.\n\nSe lo parece todas las veces.\n\n\nLe estoy enseñando como tú me enseñaste.\nUna palabra cada vez.\n\nPip. Papá. Casa.\n\nSe atasca en Casa.\n\n\nDije soy tuya.\n\nDijo eso sería una suerte.\n\n...\n\n\nSoren le dio una manzana.\n\nLa partió y me dio la mitad grande.\n\nPapá siempre me da la mitad grande.\n\nNo sabe que siempre lo hace.\n\nPip"
+      ]
+    },
+    {
+      "index": 5,
+      "label": "Carta cinco",
+      "variants": [
+        "Mamá, Papá ha preguntado por ti.\n\nLo preguntó muy amable.\n¿Dónde está tu mamá?\n\nDije que vas a venir.\n\n\nSoren no dijo nada.\n\nDejó su manzana.\nMe miró muy fijo.\nToda seria, y como triste.\n\n...\n\n\nSoren dijo que te conocía.\n\nQue caminabais juntas.\nQue las dos me buscabais.\n\nNunca me lo había contado.\n\n\nLuego dijo una cosa que no me gustó.\n\nDijo que no vas a venir.\n\nDijo que te caíste en la oscuridad.\n\nQue ahora te tiene el tren.\n\nEn un sitio donde no podemos ir.\n\n\nPapá me apretó la mano muy fuerte.\nCreo que se cree a Soren.\n\n¡Pero yo te conozco!\nConozco a mi mamá.\n\nMi mamá es más valiente que la oscuridad.\n\nPip"
+      ]
+    },
+    {
+      "index": 6,
+      "label": "Carta seis",
+      "variants": [
+        "Mamá,\n\nSoren quiere que crucemos la puerta.\n\nDije que no.\nDije que lo prometí.\n\n\nDijo que a Papá le queda poco.\n\nDije poco de qué.\n\nDijo de Papá.\n\n\nHoy señaló mi libro naranja.\n\nMe preguntó qué era.\n\n...\n\n\nPregunté quién te va a esperar.\n\nSoren dijo que ella.\nMantendrá cálido mi asiento.\n\nLo dijo como si fuera en serio.\n\n\nLe pregunté a Papá y si al otro lado está oscuro.\n\nDijo pues nos damos la mano.\n\nNo he dicho que sí.\n\nPip"
+      ]
+    },
+    {
+      "index": 7,
+      "label": "Carta siete",
+      "variants": [
+        "Mamá,\n\nEsta es para mi asiento.\nEl de junto a la puerta.\n\nPapá duerme. Tiene mi mano.\nEscribo con mi otra mano.\n\n\nHe terminado mi lista de personas de verdad.\n\nTú estás la primera.\nNo te taché.\n\nAhora Papá también está.\nÉl no me cree.\n\n\nHe dejado la azada de Papá junto al asiento.\nAsí sabes que somos nosotros.\n\nHay mucho oro.\nTe lo puedes quedar. A Papá se le olvidó para qué es.\n\n\nSoren dice que te caíste.\n\nPero ella nunca te ha visto trepar.\nYo sí.\n\n\nPapá se está despertando.\n\nPip"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "pip_aaro_the_girl_by_the_door",
+  "character": "Pip Aaro",
+  "story": "Ang Batang Babae sa Tabi ng Pinto",
+  "letters": [
+    {
+      "index": 1,
+      "label": "Unang Liham",
+      "variants": [
+        "Mama,\n\nNasa tabi pa rin ako ng pinto. Hindi ako dumaan.\n\nSabi ko maghihintay ako. Kaya naghihintay ako.\n\n\nNakita ni Soren ang kahel kong libro.\n\nTinanong ko kung saan. Ayaw niyang sabihin.\n\nMatagal niya itong hinawakan bago ibinalik.\n\n\nMay lalaki sa dulo ng bagon.\n\nSi Soren ang unang nakakita. Tumigil siyang magsalita sa gitna ng salita.\n\nTapos inilagay niya ako sa likod niya.\n\n\nSabi niya huwag mo siyang tingnan iha.\n\nTumingin ako. Kaunti lang.\n\nTumingin din siya sa akin.\n\n\nHindi ka nakikita ng mga taong hindi totoo.\n\nKaya totoo siya.\n\nHindi ko pa sinasabi kay Soren.\n\nPip",
+        "Mama,\n\nNgayon sinusulat ko ito sa likod ni Soren.\n\nDito niya ako inilagay. Tuwid na tuwid ang tayo niya.\n\n\nMay lalaki. May asarol siya at malaking bag.\n\nNaglalakad siya. Tapos nakita niya kami at huminto siya.\n\nAng tagal-tagal na niyang nakahinto.\n\n\nSabi ni Soren tama na ang lapit mo.\n\nHindi pa niya nagamit ang boses na iyon. Kahit sa mga slime.\n\nWala siyang sinabi.\n\n\nSabi ni Soren may mga taong sobrang tagal maglakad kaya nalilimutan nila kung paano maging tao.\n\nPero nanginginig ang mga kamay niya.\n\nGanoon ang akin kapag malamig.\n\n\nHindi siya nakatingin kay Soren.\n\nNakatingin siya sa kahel kong libro.\n\nMas hinigpitan ko ang hawak. Hindi ako takot.\n\nMatapang ako.\n\nPip"
+      ]
+    },
+    {
+      "index": 2,
+      "label": "Ikalawang Liham",
+      "variants": [
+        "Mama,\n\nNasa lalaki ang asarol ni Itay.\nMay bingaw ito galing sa malaking bato.\n\n\nSinabi ko kay Soren at nag-alala ang mukha niya.\nSumigaw siya saan mo nakuha iyan.\n\n\nTiningnan lang niya ito, litong-lito talaga.\nParang ibang tao ang naglagay nito sa kamay niya.\nBinaligtad niya ito nang binaligtad.\nParang nasa kabilang gilid ang sagot.\n\n\nKumaway ako.\n\nUmangat nang kaunti ang kamay niya. Tapos bumaba ulit.\n\n\nMama sa tingin ko baka siya si...\n\n...\n\nbakit ayaw niyang lumapit?\n\nPip"
+      ]
+    },
+    {
+      "index": 3,
+      "label": "Ikatlong Liham",
+      "variants": [
+        "Mama,\n\nAyaw niyang lumapit.\nKaya ako ang pumunta sa kanya.\n\nHindi sigurado si Soren.\nPumunta pa rin ako.\n\n\nDahan-dahan talaga akong naglakad.\nKunwari maliit siyang ibon.\n\n\nSabi ko hello Itay.\n\nLumingon siya sa likod niya.\nWalang tao roon.\n\n\nLumuhod siya.\nTiningnan niya ako nang matagal na matagal.\n\nSabi niya kilala kita.\n\n\nSabi niya sino ka?\n\nAko si Pip.\n\nSa tingin niya maganda iyong pangalan.\n\n...\n\nPinahawak niya sa akin ang kamay niya.\n\nPip"
+      ]
+    },
+    {
+      "index": 4,
+      "label": "Ikaapat na Liham",
+      "variants": [
+        "Mama,\n\nMadalas matulog si Itay.\n\nPaggising niya hindi niya alam ang pangalan ko.\nKaya sinasabi ko ulit.\n\n\nAko si Pip.\n\nSa tingin niya maganda iyong pangalan.\n\nGanoon ang tingin niya tuwing sasabihin ko.\n\n\nTinuturuan ko siya gaya ng pagturo mo sa akin.\nIsang salita muna.\n\nPip. Itay. Bahay.\n\nNatitigilan siya sa Bahay.\n\n\nSabi ko sa iyo ako.\n\nSabi niya ang suwerte naman kung ganoon.\n\n...\n\n\nBinigyan siya ni Soren ng mansanas.\n\nHinati niya at sa akin ang malaking hati.\n\nLagi akong binibigyan ni Itay ng malaking hati.\n\nHindi niya alam na lagi niyang ginagawa iyon.\n\nPip"
+      ]
+    },
+    {
+      "index": 5,
+      "label": "Ikalimang Liham",
+      "variants": [
+        "Mama, nagtanong si Itay tungkol sa iyo.\n\nMabait ang tanong niya.\nNasaan ang mama mo?\n\nSabi ko parating ka na.\n\n\nWalang sinabi si Soren.\n\nIbinaba niya ang mansanas niya.\nTumingin siya nang diretso sa akin.\nSeryosong-seryoso, at medyo malungkot.\n\n...\n\n\nSabi ni Soren kilala ka niya.\n\nMagkasama kayong naglakad.\nPareho ninyo akong hinahanap.\n\nHindi niya iyon sinabi sa akin dati.\n\n\nTapos may sinabi siyang ayaw ko.\n\nSabi niya hindi ka na darating.\n\nSabi niya nahulog ka sa dilim.\n\nNa hawak ka na ng tren ngayon.\n\nSa lugar na hindi namin mapupuntahan.\n\n\nAng higpit ng hawak ni Itay sa kamay ko.\nSa tingin ko naniniwala siya kay Soren.\n\nPero kilala kita!\nKilala ko ang Mama ko.\n\nMas matapang ang mama ko kaysa sa dilim.\n\nPip"
+      ]
+    },
+    {
+      "index": 6,
+      "label": "Ikaanim na Liham",
+      "variants": [
+        "Mama,\n\nGusto ni Soren na dumaan kami sa pinto.\n\nSabi ko ayoko.\nSabi ko nangako ako.\n\n\nSabi niya nauubos na si Itay.\n\nSabi ko nauubos ang ano.\n\nSabi niya si Itay.\n\n\nKanina itinuro niya ang kahel kong libro.\n\nTinanong niya ako kung ano iyon.\n\n...\n\n\nTinanong ko kung sino ang maghihintay sa iyo.\n\nSabi ni Soren siya raw.\nPananatilihin niyang mainit ang upuan ko.\n\nSinabi niya iyon na parang totoo sa loob niya.\n\n\nTinanong ko si Itay paano kung madilim sa kabila.\n\nSabi niya e di maghahawak-kamay tayo.\n\nHindi pa ako pumapayag.\n\nPip"
+      ]
+    },
+    {
+      "index": 7,
+      "label": "Ikapitong Liham",
+      "variants": [
+        "Mama,\n\nPara sa upuan ko ang sulat na ito.\nIyong nasa tabi ng pinto.\n\nTulog si Itay. Hawak niya ang kamay ko.\nSumusulat ako gamit ang isa ko pa.\n\n\nNatapos ko na ang listahan ko ng mga totoong tao.\n\nIkaw ang nasa pinakataas.\nHindi kita binura.\n\nKasama na rin si Itay.\nAyaw niyang maniwala sa akin.\n\n\nInilagay ko ang asarol ni Itay sa tabi ng upuan.\nPara alam mong kami ito.\n\nAng daming ginto.\nSa iyo na. Nalimutan na ni Itay kung para saan iyon.\n\n\nSabi ni Soren nahulog ka.\n\nPero hindi ka pa niya nakikitang umakyat.\nAko oo.\n\n\nGumigising na si Itay.\n\nPip"
+      ]
+    }
+  ]
+}

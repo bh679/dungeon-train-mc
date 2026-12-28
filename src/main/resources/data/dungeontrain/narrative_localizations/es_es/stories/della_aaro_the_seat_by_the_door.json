@@ -1,0 +1,35 @@
+{
+  "id": "della_aaro_the_seat_by_the_door",
+  "character": "Della Aaro",
+  "story": "El asiento junto a la puerta",
+  "letters": [
+    {
+      "index": 1,
+      "label": "Carta uno",
+      "variants": [
+        "Philippa,\n\nNo hay papel en este vagón.\n\nNinguno en el anterior.\n\nHe mirado debajo de cada asiento. Dos veces.\n\n\nNunca pasas diez vagones sin dejarme algo.\n\nHe contado sesenta.\n\n\nTe quedaste sin papel.\nPerdiste el lápiz.\nEstás durmiendo.\n\n\nReviso cada slime que me encuentro.\n¡Hoy una por fin ha reaccionado!\n\nEstaba sentada ante una puerta, mirándola.\n\nDije: \"¿Guijarro?\"\nDio un salto y se aplastó de emoción.\nMiró detrás de mí, por si te había traído.\n\n\nAsí que sí pasaste por aquí.\n\nCon eso me basta.\n\nSigue escribiendo, Pip.\n\nO no.\n\nVoy de todos modos.\n\nDella"
+      ]
+    },
+    {
+      "index": 2,
+      "label": "Carta dos",
+      "variants": [
+        "Philippa,\n\nHe encontrado la puerta de Soren.\nCasi paso de largo.\n\nTenía razón. Es real.\nTantos años buscándola, y aquí está.\nMe pregunto si Soren llegó a encontrarla.\n\n\nHay un asiento al lado.\nSigue cálido.\n\nMe paré a descansar, y noté algo extrañamente familiar.\n\n\nHay una azada junto al asiento.\n\nTiene una mella que conozco.\n\n\nGrité tu nombre.\n\nGrité el de tu padre.\n\nEl tren hizo su ruido.\nNadie más.\n\n\n¡Entonces lo vi! Tu cuaderno.\n\nLo manché con lágrimas de alegría antes de abrirlo siquiera.\n\nDella"
+      ]
+    },
+    {
+      "index": 3,
+      "label": "Carta tres",
+      "variants": [
+        "Philippa,\n\nLo he leído todo.\nLuego lo he vuelto a leer.\n\nTu padre está vivo.\n\nTe ha encontrado.\n\n\nNo sabe cómo te llamas.\n\nTe dio la mitad grande igualmente.\n\nEso me hizo reír.\nLuego ya no.\n\n\nSoren te dijo que me caí.\n\nEn eso acertó, no podía saber más.\nPero tú sí.\n\nEstoy aquí, Pip.\nEstoy en tu asiento.\n\n\nDices que me has visto trepar.\n\nEl tejado del granero. El gato.\n\nTenías cuatro años.\nNo pensé que te acordarías.\n\n\nLa última página dice que se está despertando.\n\nLe di la vuelta.\n\nNo hay nada por detrás.\n\nDella"
+      ]
+    },
+    {
+      "index": 4,
+      "label": "Carta cuatro",
+      "variants": [
+        "Philippa,\n\nHe hecho dos listas.\n\nUna dice que cruzaste la puerta.\n\nOtra dice que no.\n\n\nLa puerta.\n\nSoren te dijo que cruzaras.\n\nDijo que esperaría aquí.\nElla tampoco está.\n\n\nEl tren.\n\nNunca dijiste que sí.\n\nTu padre se despierta perdido.\nEcharía a andar.\n\nTú lo seguirías.\n\n\nSi cruzo y tú sigues aquí, te he dejado.\n\nSi me quedo y tú cruzaste, te he perdido.\n\n\nTengo la mano en la puerta.\n\nNunca había estado quieta tanto tiempo.\n\nEspera.\n\nAlguien viene.\n\nDella"
+      ]
+    }
+  ]
+}

@@ -50,9 +50,10 @@ Rules:
 - `after` omitted → no prerequisite. A story id here chains this series behind that one: a lectern
   never **starts** it until the named series is finished (an unknown id is ignored). A chain of
   `after` links fills one slot in the start pick — only the member the world is up to is eligible.
-  Currently Pip → Soren → Della → Tomas (`pip_aaro_the_waiting_child` →
+  Currently Pip → Soren → Della → Tomas → Pip again → Della again (`pip_aaro_the_waiting_child` →
   `soren_the_keeper_of_the_door` → `della_aaro_the_searching_mother` →
-  `tomas_aaro_the_walking_father`).
+  `tomas_aaro_the_walking_father` →
+  `pip_aaro_the_girl_by_the_door` → `della_aaro_the_seat_by_the_door`).
 - `weight` omitted → `1`. How likely the series is to be the one a lectern starts, among the series
   eligible in its tier (`2` = twice baseline, `0.5` = half). Give every member of an `after` chain
   the same weight — that is the chain slot's weight. Currently 20 for the Aaro chain, 4 for
