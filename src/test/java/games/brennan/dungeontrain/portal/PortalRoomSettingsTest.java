@@ -1041,6 +1041,8 @@ class PortalRoomSettingsTest {
         assertFalse(PortalRoomSky.NONE.pinsDaylight());
         assertFalse(PortalRoomSky.CYCLE.pinsDaylight());
         assertTrue(PortalRoomSky.CYCLE.lights());
+        assertFalse(PortalRoomSky.NIGHT.pinsDaylight());
+        assertTrue(PortalRoomSky.NIGHT.lights());
         assertTrue(PortalRoomSky.DAY.pinsDaylight());
         assertTrue(PortalRoomSky.NETHER.pinsDaylight());
         assertTrue(PortalRoomSky.END.pinsDaylight());

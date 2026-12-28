@@ -311,7 +311,8 @@ public final class RunStatsEvents {
             // A first-class per-death record so the explorer counts EVERY death, not only the ones that
             // post a Discord death report below. Fires independent of isDeathReportToDiscord() (Free
             // Play / short-abandon / report-disabled deaths still count).
-            DeathReporter.report(player, packet, pos);
+            DeathReporter.report(player, packet, pos,
+                games.brennan.dungeontrain.discord.DeathKind.of(player, event.getSource()));
 
             // How this life's dimensional carriages went — connected vs broke, and why. Sends
             // nothing for a life that met no portal; the tally is taken either way.

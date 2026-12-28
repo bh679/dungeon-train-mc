@@ -735,6 +735,7 @@ public final class PortalCarriageEvents {
         // is a different room and must not inherit this one's library.
         games.brennan.dungeontrain.portal.PortalRoomAuthorLocks.clear();
         games.brennan.dungeontrain.portal.PortalRoomLibrarian.clear();
+        games.brennan.dungeontrain.portal.PortalRoomGravestones.clear();
         games.brennan.dungeontrain.narrative.PortalLibraryGreeter.clear();
         games.brennan.dungeontrain.narrative.PortalBuilderGreeter.clear();
         ACTIVE_PAIRS.clear();
@@ -830,6 +831,11 @@ public final class PortalCarriageEvents {
             level, DungeonTrainWorldData.get(level).dims(), PortalCarriageEvents::liveStructure);
 
         List<ServerPlayer> players = level.players();
+
+        // Name the graves of any graveyard copy still waiting on the list of recent deaths. Up here
+        // for the same reason: a test room's signs are written like any other's.
+        games.brennan.dungeontrain.portal.PortalRoomGravestones.tick(level, players, player ->
+            portalStructurePairKey(DungeonTrainWorldData.get(level).dims(), player.getX(), player.getY(), player.getZ()));
 
         // Anyone put down in a twin in the last couple of seconds: is anything still moving them?
         // Free unless somebody has just swapped.
@@ -1898,6 +1904,9 @@ public final class PortalCarriageEvents {
         for (ServerPlayer player : players) {
             UUID id = player.getUUID();
             if (stillSkied.contains(id)) continue;
+            // An editor plot's sky is EditorPlotSky's to take back. Clearing it here undid that send
+            // every tick, so a plot never kept its Sky long enough to fade in.
+            if (games.brennan.dungeontrain.portal.PlayerSkyRegions.holdsEditor(id)) continue;
             games.brennan.dungeontrain.portal.PlayerSkyRegions.clear(player);
         }
         // A player who left the world entirely never gets the message, which is exactly why the
@@ -3212,6 +3221,7 @@ public final class PortalCarriageEvents {
         PortalRoomRescue.forget(pairKey);
         PortalCarriageRevival.forget(pairKey);
         games.brennan.dungeontrain.portal.PortalRoomLibrarian.forget(pairKey);
+        games.brennan.dungeontrain.portal.PortalRoomGravestones.forget(pairKey);
         LOGGER.info("[DungeonTrain] Portal pair {} evicted: pair {} is stamping over the space its "
             + "twin ('{}' at {}) was left standing in — it is stamped afresh when next needed",
             pairKey, byPair, structure.roomName(), structure.origin());

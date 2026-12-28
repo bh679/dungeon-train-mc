@@ -41,7 +41,7 @@ public enum PortalRoomSky {
     /**
      * Daylight that follows the world clock, so the room darkens at dusk as outdoors would.
      *
-     * <p>The one kind that does not pin: it lifts the lightmap's floor without touching sky-darken,
+     * <p>It does not pin: it lifts the lightmap's floor without touching sky-darken,
      * so the room tracks the surface it is pretending to stand on.</p>
      */
     CYCLE("cycle", "Day/Night"),
@@ -50,7 +50,15 @@ public enum PortalRoomSky {
     NETHER("nether", "Nether"),
 
     /** Pinned, and tinted toward the End's violet. */
-    END("end", "End");
+    END("end", "End"),
+
+    /**
+     * Night, held at ten in the evening however light it is on the surface: stars, moon, dark clouds
+     * and fog, and a dim moonlit floor. {@code RoomNightSky} is what turns the drawn sky.
+     *
+     * <p>Last, because the network form is an ordinal: the skies above keep theirs.</p>
+     */
+    NIGHT("night", "Night");
 
     private final String id;
     private final String displayName;
@@ -108,11 +116,11 @@ public enum PortalRoomSky {
 
     /**
      * True when the client should hold the lightmap at full daylight inside this room rather than
-     * letting it follow the world clock. {@link #CYCLE} is the one kind that does not: its whole
-     * point is that the room darkens with the surface.
+     * letting it follow the world clock. {@link #CYCLE} does not: its whole point is that the room
+     * darkens with the surface. Nor does {@link #NIGHT}, whose own clock already darkens it.
      */
     public boolean pinsDaylight() {
-        return lights() && this != CYCLE;
+        return lights() && this != CYCLE && this != NIGHT;
     }
 
     /** The sky after this one, wrapping — what an editor Sky button would step through. */

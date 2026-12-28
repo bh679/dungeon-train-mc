@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.mixin.client.iris;
 
+import games.brennan.dungeontrain.client.RoomNightSky;
 import games.brennan.dungeontrain.client.shader.ShaderWorld;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,5 +21,6 @@ public abstract class IrisWorldTimeMixin {
     private static void dungeontrain$dawnInUpsideDown(CallbackInfoReturnable<Integer> cir) {
         Integer t = ShaderWorld.upsideDownWorldTime(cir.getReturnValueI());
         if (t != null) cir.setReturnValue(t);
+        cir.setReturnValue(RoomNightSky.worldTime(cir.getReturnValueI()));
     }
 }

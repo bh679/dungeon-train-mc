@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import games.brennan.dungeontrain.client.ClientPortalRoomSky;
+import games.brennan.dungeontrain.client.RoomNightSky;
 import net.minecraft.client.renderer.FogRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,5 +36,22 @@ public abstract class FogRendererRoomSkyMixin {
     private static float dungeontrain$liftRoomFog(float original) {
         float w = ClientPortalRoomSky.overworldSkyWeight();
         return w <= 0.0f ? original : original + DUNGEONTRAIN_LIFT * w;
+    }
+
+    /** A Night room's fog is a night's fog, with no sunrise glow in it. */
+    @ModifyExpressionValue(
+            method = "setupColor",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getTimeOfDay(F)F")
+    )
+    private static float dungeontrain$roomNightTime(float original) {
+        return RoomNightSky.timeOfDay(original);
+    }
+
+    @ModifyExpressionValue(
+            method = "setupColor",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getSunAngle(F)F")
+    )
+    private static float dungeontrain$roomNightSun(float original) {
+        return RoomNightSky.sunAngle(original);
     }
 }
