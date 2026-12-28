@@ -893,6 +893,7 @@
   "chat.dungeontrain.live.burns_removed": "Oko spala się, gdy je zdejmujesz",
   "chat.dungeontrain.live.burns_next_streamer": "Oko przechodzi do następnego streamera",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "Oko na żywo idzie dalej i zostawia ci telewizor",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "Oko na żywo przeszło w ręce %s, a tobie został telewizor",
   "chat.dungeontrain.live.takeover_rejected_tv": "Głosowanie mówi nie, teraz masz na głowie telewizor.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Twoje Oko na żywo staje się telewizorem",
   "chat.dungeontrain.live.takeover_busy": "Trwa już inne głosowanie, spróbuj ponownie po nim.",

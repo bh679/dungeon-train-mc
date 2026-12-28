@@ -996,6 +996,7 @@
   "chat.dungeontrain.live.burns_removed": "Ochiul Live arde complet când îl scoți",
   "chat.dungeontrain.live.burns_next_streamer": "Ochiul Live trece la următorul streamer",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "Ochiul Live pleacă mai departe și îți lasă un televizor",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s a luat Ochiul Live și ți-a lăsat un televizor",
   "chat.dungeontrain.live.takeover_rejected_tv": "Votul e nu, acum ai un televizor pe cap.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Ochiul tău Live devine un televizor",
   "chat.dungeontrain.live.takeover_busy": "Altă votare este în curs, încearcă din nou după.",

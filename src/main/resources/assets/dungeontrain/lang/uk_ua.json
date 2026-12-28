@@ -996,6 +996,7 @@
   "chat.dungeontrain.live.burns_removed": "Око наживо згоряє, щойно ти його знімаєш",
   "chat.dungeontrain.live.burns_next_streamer": "Око наживо переходить до наступного стримера",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "Око наживо йде далі й лишає тобі телевізор",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "Око наживо тепер у %s, а тобі лишився телевізор",
   "chat.dungeontrain.live.takeover_rejected_tv": "Голосування сказало «ні», тепер у тебе на голові телевізор.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Твоє Око наживо стає телевізором",
   "chat.dungeontrain.live.takeover_busy": "Уже триває інше голосування, спробуй після нього.",

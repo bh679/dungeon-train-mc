@@ -864,6 +864,7 @@
   "chat.dungeontrain.live.burns_removed": "El Ojo en vivo se consume al quitártelo",
   "chat.dungeontrain.live.burns_next_streamer": "El Ojo en vivo pasa al siguiente streamer",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "El Ojo en vivo sigue su camino y te deja una tele",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s tomó el Ojo en vivo y te dejó una tele",
   "chat.dungeontrain.live.takeover_rejected_tv": "La votación dijo que no, ahora traes una tele en la cabeza.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Tu Ojo en vivo se convierte en una tele",
   "chat.dungeontrain.live.takeover_busy": "Ya hay otra votación en curso, intenta cuando termine.",

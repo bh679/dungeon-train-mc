@@ -835,6 +835,7 @@
   "chat.dungeontrain.live.burns_removed": "ไลฟ์อายไหม้หายไปเมื่อคุณถอดออก",
   "chat.dungeontrain.live.burns_next_streamer": "ไลฟ์อายย้ายไปยังผู้ถ่ายทอดคนถัดไป",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "ไลฟ์อายย้ายไปแล้ว และทิ้งทีวีไว้ให้คุณ",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s รับไลฟ์อายไปแล้ว และทิ้งทีวีไว้ให้คุณ",
   "chat.dungeontrain.live.takeover_rejected_tv": "ผลโหวตคือไม่ ตอนนี้หัวคุณเป็นทีวีแล้ว",
   "chat.dungeontrain.live.stayed_viewer_tv": "ไลฟ์อายของคุณกลายเป็นทีวี",
   "chat.dungeontrain.live.takeover_busy": "มีการโหวตอื่นอยู่ ลองใหม่หลังจากนั้นนะ",

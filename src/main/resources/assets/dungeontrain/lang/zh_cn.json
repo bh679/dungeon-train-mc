@@ -835,6 +835,7 @@
   "chat.dungeontrain.live.burns_removed": "你摘下直播摄像机，它随即燃烧殆尽",
   "chat.dungeontrain.live.burns_next_streamer": "直播摄像机传到了下一位主播手中",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "直播摄像机传给了下一位主播，为你留下一台电视",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s 接过了直播摄像机，为你留下一台电视",
   "chat.dungeontrain.live.takeover_rejected_tv": "投票没通过，你现在是电视头了。",
   "chat.dungeontrain.live.stayed_viewer_tv": "你的直播摄像机变成了一台电视",
   "chat.dungeontrain.live.takeover_busy": "另一场投票正在进行，请结束后再试。",

@@ -864,6 +864,7 @@
   "chat.dungeontrain.live.burns_removed": "Das Live-Auge verbrennt, als du es abnimmst",
   "chat.dungeontrain.live.burns_next_streamer": "Das Live-Auge geht an den nächsten Streamer über",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "Das Live-Auge zieht weiter und lässt dir einen Fernseher da",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s hat das Live-Auge genommen und dir einen Fernseher dagelassen",
   "chat.dungeontrain.live.takeover_rejected_tv": "Die Abstimmung sagt Nein, jetzt hast du einen Fernseher auf dem Kopf.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Dein Live-Auge wird zum Fernseher",
   "chat.dungeontrain.live.takeover_busy": "Gerade läuft schon eine Abstimmung, versuch es danach noch mal.",
