@@ -132,7 +132,7 @@ public final class SharedCarriageEvents {
             int fuel = inst.fuel();
             inst.clearRelayLease(); // stop the flusher touching it before the return lands
             if (id != null && token != null) {
-                SharedCarriageClient.returnLease(id, token, null, null, 0, fuel);
+                SharedCarriageClient.returnLease(id, token, null, null, 0, fuel, null, null, inst.visits().takeUnsent());
                 detached++;
             }
         }

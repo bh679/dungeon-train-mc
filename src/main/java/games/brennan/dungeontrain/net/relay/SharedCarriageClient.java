@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.net.relay;
 
 import games.brennan.dungeontrain.builder.relay.BuilderProfileCap;
+import games.brennan.dungeontrain.train.visits.VisitRecord;
 import com.google.gson.JsonArray;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import com.google.gson.JsonElement;
@@ -170,11 +171,13 @@ public final class SharedCarriageClient {
      * <p>{@code photos} is the community photos the build holds, as the relay knows them — how a
      * leasing world finds the picture for a photo it was never handed ({@code CarriagePhotos.adopt}).
      * Empty from a relay too old to keep them.</p>
+     *
+     * <p>{@code visits} is everyone who has been aboard, oldest first, for the Logbook. Empty likewise.</p>
      */
     public record PoolLease(int id, String token, String blocks, int l, int h, int w,
                             int baseSeq, List<DeltaRec> deltas, String owner, Credits credits,
                             Deaths deaths, String kind, String subKind, int fuel, String originBlocks,
-                            String nameId, List<LeasePhoto> photos) {
+                            String nameId, List<LeasePhoto> photos, List<VisitRecord> visits) {
 
         /** The relay's name for a whole carriage — what every lease was before rooms could drift. */
         public static final String KIND_CARRIAGE = "carriage";
@@ -193,6 +196,16 @@ public final class SharedCarriageClient {
             if (originBlocks == null) originBlocks = "";
             if (nameId == null) nameId = "";
             photos = photos == null ? List.of() : List.copyOf(photos);
+            visits = visits == null ? List.of() : List.copyOf(visits);
+        }
+
+        /** The shape this record had before a lease brought the build's visits. */
+        public PoolLease(int id, String token, String blocks, int l, int h, int w,
+                         int baseSeq, List<DeltaRec> deltas, String owner, Credits credits,
+                         Deaths deaths, String kind, String subKind, int fuel, String originBlocks,
+                         String nameId, List<LeasePhoto> photos) {
+            this(id, token, blocks, l, h, w, baseSeq, deltas, owner, credits, deaths, kind, subKind, fuel,
+                    originBlocks, nameId, photos, List.of());
         }
 
         /** The shape this record had before a lease listed the build's photos. */
@@ -1419,7 +1432,7 @@ public final class SharedCarriageClient {
                 o.get("blocks").getAsString(), dl, dh, dw, baseSeq, parseDeltas(o), str(o, "owner"),
                 parseCredits(o), parseDeaths(o), str(o, "kind"), str(o, "subKind"),
                 o.has("fuel") && !o.get("fuel").isJsonNull() ? o.get("fuel").getAsInt() : -1,
-                str(o, "originBlocks"), str(o, "nameId"), parsePhotos(o));
+                str(o, "originBlocks"), str(o, "nameId"), parsePhotos(o), VisitRecord.parseAll(o));
     }
 
     /** The {@code photos:[{id,key?,author,...}]} list off a lease (empty on absence/garbage). Package-private for tests. */
@@ -1744,7 +1757,14 @@ public final class SharedCarriageClient {
     /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
     public static CompletableFuture<CallStatus> heartbeat(int id, String token, String holderUuid, String holderName,
                                                           int fuel, String nameId, String mode) {
+        return heartbeat(id, token, holderUuid, holderName, fuel, nameId, mode, null);
+    }
+
+    /** As above, carrying the {@code visits} the relay has not heard of (null or empty says nothing). */
+    public static CompletableFuture<CallStatus> heartbeat(int id, String token, String holderUuid, String holderName,
+                                                          int fuel, String nameId, String mode, JsonArray visits) {
         JsonObject body = new JsonObject();
+        addVisits(body, visits);
         addFuel(body, fuel);
         addNameId(body, nameId);
         addMode(body, mode);
@@ -1782,7 +1802,15 @@ public final class SharedCarriageClient {
     /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
     public static CompletableFuture<CallStatus> returnLease(int id, String token, String blocksBase64, String text,
                                                             int baseSeq, int fuel, JsonArray photos, String mode) {
+        return returnLease(id, token, blocksBase64, text, baseSeq, fuel, photos, mode, null);
+    }
+
+    /** As above, with the last of the build's {@code visits}. They go with or without final blocks. */
+    public static CompletableFuture<CallStatus> returnLease(int id, String token, String blocksBase64, String text,
+                                                            int baseSeq, int fuel, JsonArray photos, String mode,
+                                                            JsonArray visits) {
         JsonObject body = new JsonObject();
+        addVisits(body, visits);
         addFuel(body, fuel);
         addMode(body, mode);
         body.addProperty("id", id);
@@ -1799,6 +1827,10 @@ public final class SharedCarriageClient {
             }
             return statusPost("/carriages/return", body);
         });
+    }
+
+    private static void addVisits(JsonObject body, JsonArray visits) {
+        if (visits != null && !visits.isEmpty()) body.add("visits", visits);
     }
 
     // ---- death / report (fire-and-forget) ----

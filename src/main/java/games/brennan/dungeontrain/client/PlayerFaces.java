@@ -1,4 +1,4 @@
-package games.brennan.dungeontrain.client.consign;
+package games.brennan.dungeontrain.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -11,19 +11,19 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Skin faces for the player names the market shows (sellers, buyers). A player on this server uses
+ * Skin faces for the player names screens show (the market's sellers and buyers, the Logbook's visitors). A player on this server uses
  * their skin from the tab list straight away; anyone else is looked up by name the way vanilla resolves
  * a player head ({@link SkullBlockEntity#fetchGameProfile(String)}), showing the default skin for that
  * name until the real one arrives. Each name is looked up once per game session.
  */
-final class PlayerFaces {
+public final class PlayerFaces {
 
     private static final Map<String, PlayerSkin> RESOLVED = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> ASKED = new ConcurrentHashMap<>();
 
     private PlayerFaces() {}
 
-    static PlayerSkin skin(String name) {
+    public static PlayerSkin skin(String name) {
         if (name == null || name.isBlank()) return DefaultPlayerSkin.get(UUIDUtil.createOfflinePlayerUUID("Steve"));
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() != null) {
