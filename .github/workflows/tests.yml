@@ -65,7 +65,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ matrix.shard }}
+          # The attempt is in the name because a rerun's results otherwise share it with the crashed
+          # attempt's, and the download below may pick either. check-test-shards.py reads the newest.
+          name: test-results-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: build/test-results/test/*.xml
           if-no-files-found: error
           retention-days: 7

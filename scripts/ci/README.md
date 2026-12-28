@@ -35,6 +35,7 @@ scripts/ci/run-local.sh --remote-tests         # everything, with only the Java 
 
 `tests.yml` does the work, for this script and for every PR. `gradle/test-shards.gradle` deals the
 classes out, and `check-test-shards.py` fails the run unless every test class ran exactly once.
+A part that crashed can be rerun with `gh run rerun <run id> --failed`: only its newest attempt counts.
 `gradle/test-weights.properties` holds the slow classes' times, only to keep the four parts even.
 
 ### Agent sessions cannot run the whole suite here
