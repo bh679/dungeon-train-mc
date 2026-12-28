@@ -1,10 +1,12 @@
 package games.brennan.dungeontrain.template;
 
+import games.brennan.dungeontrain.editor.FrozenMobs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -264,6 +266,41 @@ class TemplateDecorTest {
         assertEquals(1, e.getCompound("nbt").getInt("TileX"),
             "the template's own copy must stay template-local");
         assertFalse(e.getCompound("nbt").contains("Pos"));
+    }
+
+    @Test
+    void aRiderFrozenInTheEditorIsThawedHoweverDeepItSits() {
+        CompoundTag chicken = frozen("minecraft:chicken");
+        CompoundTag donkey = frozen("minecraft:donkey");
+        donkey.put("Passengers", listOf(chicken));
+        CompoundTag cart = new CompoundTag();
+        cart.putString("id", "minecraft:minecart");
+        cart.put("Passengers", listOf(donkey));
+
+        CompoundTag readied = TemplateDecor.readied(cart, FrozenMobs::thaw);
+
+        CompoundTag seated = readied.getList("Passengers", Tag.TAG_COMPOUND).getCompound(0);
+        CompoundTag onTop = seated.getList("Passengers", Tag.TAG_COMPOUND).getCompound(0);
+        assertEquals("minecraft:donkey", seated.getString("id"));
+        assertEquals("minecraft:chicken", onTop.getString("id"));
+        assertFalse(seated.contains("NoAI"), "a frozen rider would arrive as a statue");
+        assertFalse(onTop.contains("NoAI"));
+    }
+
+    private static CompoundTag frozen(String id) {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("id", id);
+        nbt.putBoolean("NoAI", true);
+        ListTag tags = new ListTag();
+        tags.add(StringTag.valueOf(FrozenMobs.TAG));
+        nbt.put("Tags", tags);
+        return nbt;
+    }
+
+    private static ListTag listOf(CompoundTag tag) {
+        ListTag list = new ListTag();
+        list.add(tag);
+        return list;
     }
 
     @Test
