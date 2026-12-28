@@ -168,4 +168,69 @@ class LiveRoutePickerTest {
         assertFalse(LiveRoutePicker.routeFailed(new Result(503, null, null), false), "Cloudflare's own 503 is not reachability");
         assertFalse(LiveRoutePicker.routeFailed(new Result(0, null, new IllegalArgumentException("refusing")), false));
     }
+
+    private static String uploadUrl() {
+        return LiveRoutePicker.upload(new SignedPut(R2_PUT, Map.of(), 0)).url();
+    }
+
+    @Test
+    void aSpeedTestMovesOnlyUploadsAndGoesBack() {
+        assertTrue(LiveRoutePicker.startSpeedTest());
+        assertTrue(LiveRoutePicker.speedTesting());
+        assertEquals("hetzner", LiveRoutePicker.currentId(Lane.UPLOAD));
+        assertEquals(LiveRoutes.CLOUDFLARE, LiveRoutePicker.currentId(Lane.VIEW));
+        assertFalse(LiveRoutePicker.startSpeedTest(), "one at a time");
+        LiveRoutePicker.endSpeedTest(false);
+        assertFalse(LiveRoutePicker.speedTesting());
+        assertEquals(R2_PUT, uploadUrl());
+    }
+
+    @Test
+    void aRouteKeptForSpeedLastsOneStreamAndIsNeverSaved() throws IOException {
+        assertTrue(LiveRoutePicker.startSpeedTest());
+        LiveRoutePicker.reportUpload(uploadUrl(), true);
+        LiveRoutePicker.endSpeedTest(true);
+        assertEquals("hetzner", LiveRoutePicker.currentId(Lane.UPLOAD));
+        assertTrue(Files.readString(file()).contains("\"upload\":\"cloudflare\""));
+        LiveRoutePicker.newStream();
+        assertEquals(LiveRoutes.CLOUDFLARE, LiveRoutePicker.currentId(Lane.UPLOAD));
+    }
+
+    @Test
+    void oneFailureOnTheTestedRouteEndsTheTest() {
+        assertTrue(LiveRoutePicker.startSpeedTest());
+        fail(Lane.UPLOAD, 1);
+        assertFalse(LiveRoutePicker.speedTesting());
+        assertEquals(LiveRoutes.CLOUDFLARE, LiveRoutePicker.currentId(Lane.UPLOAD));
+    }
+
+    @Test
+    void aRouteKeptForSpeedStillMovesOnWhenItFails() {
+        assertTrue(LiveRoutePicker.startSpeedTest());
+        LiveRoutePicker.endSpeedTest(true);
+        fail(Lane.UPLOAD, LiveRoutePicker.FAILURES_TO_MOVE);
+        assertEquals("lightsail", LiveRoutePicker.currentId(Lane.UPLOAD));
+        LiveRoutePicker.newStream();
+        assertEquals("lightsail", LiveRoutePicker.currentId(Lane.UPLOAD), "moved by failures, so it stays");
+    }
+
+    @Test
+    void nothingToTestWithoutAnUncappedFallbackOrOffCloudflare() {
+        LiveRoutes.resetAdvertised(List.of(LIGHTSAIL));
+        assertFalse(LiveRoutePicker.canSpeedTest(), "the capped route is never tested");
+        LiveRoutes.resetAdvertised(List.of());
+        assertFalse(LiveRoutePicker.canSpeedTest());
+        LiveRoutes.resetAdvertised(List.of(HETZNER, LIGHTSAIL));
+        assertTrue(LiveRoutePicker.canSpeedTest());
+        fail(Lane.UPLOAD, LiveRoutePicker.FAILURES_TO_MOVE);
+        assertFalse(LiveRoutePicker.canSpeedTest(), "already on a fallback");
+    }
+
+    @Test
+    void aTestedRouteTheRelayStopsOfferingIsLeftAtOnce() {
+        assertTrue(LiveRoutePicker.startSpeedTest());
+        LiveRoutes.resetAdvertised(List.of());
+        assertEquals(LiveRoutes.CLOUDFLARE, LiveRoutePicker.currentId(Lane.UPLOAD));
+        assertFalse(LiveRoutePicker.speedTesting());
+    }
 }

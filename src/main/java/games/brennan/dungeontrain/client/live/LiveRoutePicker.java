@@ -41,6 +41,10 @@ import java.util.function.Supplier;
  * launch starts there, and while a lane is off Cloudflare it checks Cloudflare again every {@link #RECHECK} and goes
  * back once it answers. Nothing changes for anyone who reaches Cloudflare: the lane never leaves it.</p>
  *
+ * <p>A stream whose upload works but stays slow may also test the first fallback ({@link #startSpeedTest}, decided
+ * by {@link LiveRouteTrial}). That move is for one stream: it is never saved, the Cloudflare check leaves it alone,
+ * and the next stream starts on the route it left.</p>
+ *
  * <p>Telemetry ({@code live_route} UI events, under the usual network consent): {@code open} when a lane takes a
  * route, {@code confirm_yes} the first time a route serves a lane in a launch. Not {@link UiAnalytics#setVariant}:
  * that slot belongs to the donation experiment.</p>
@@ -61,6 +65,8 @@ public final class LiveRoutePicker {
     static final String FILE = "live-route.json";
     static final String BLOCK_PROPERTY = "dungeontrain.liveBlockCloudflare";
     static final String SURFACE = "live_route";
+    /** Never tested for speed: it has a monthly data cap and shares the relay's own box. */
+    static final String CAPPED_ROUTE = "lightsail";
     /** Route ids the relay's telemetry whitelist knows (dp-relay ui-events.js). */
     private static final Set<String> KNOWN_IDS = Set.of(LiveRoutes.CLOUDFLARE, "hetzner", "lightsail");
 
@@ -78,6 +84,9 @@ public final class LiveRoutePicker {
         boolean probing;
         final Set<String> confirmed = new HashSet<>();
         boolean announced;
+        /** The route left for a faster one ({@link #startSpeedTest}); null when the lane is where failures put it. */
+        @Nullable String speedFrom;
+        boolean speedTesting;
     }
 
     private static final State VIEW = new State();
@@ -143,6 +152,41 @@ public final class LiveRoutePicker {
         return s.current;
     }
 
+    /** Whether {@link #startSpeedTest} has a route to try: uploads are on Cloudflare and an uncapped fallback is offered. */
+    public static synchronized boolean canSpeedTest() {
+        settle(Lane.UPLOAD, UPLOAD);
+        return UPLOAD.speedFrom == null && speedTestRoute() != null;
+    }
+
+    /** Send uploads by the first fallback route from now, to measure it. False when there is none to try. */
+    public static synchronized boolean startSpeedTest() {
+        if (!canSpeedTest()) return false;
+        String next = speedTestRoute();
+        UPLOAD.speedFrom = UPLOAD.current;
+        UPLOAD.speedTesting = true;
+        UPLOAD.current = next;
+        UPLOAD.failures = 0;
+        event(Lane.UPLOAD, next, false);
+        return true;
+    }
+
+    /** Whether uploads are still on the route under test: one failure there ends the test. */
+    public static synchronized boolean speedTesting() {
+        return UPLOAD.speedTesting;
+    }
+
+    /** The test is over: stay on its route for this stream ({@code keep}), or go back. */
+    public static synchronized void endSpeedTest(boolean keep) {
+        UPLOAD.speedTesting = false;
+        if (!keep) leaveSpeedRoute(UPLOAD);
+    }
+
+    /** A new stream begins: uploads start on the route failures chose, not the last stream's faster one. */
+    public static synchronized void newStream() {
+        UPLOAD.speedTesting = false;
+        leaveSpeedRoute(UPLOAD);
+    }
+
     /** Whether {@code url} goes through a fallback route rather than Cloudflare. */
     public static boolean viaFallback(String url) {
         List<Route> routes = LiveRoutes.advertised();
@@ -150,6 +194,23 @@ public final class LiveRoutePicker {
     }
 
     // ---- internals ----
+
+    /** The route a speed test would use now, or null. */
+    @Nullable
+    private static String speedTestRoute() {
+        List<String> choices = choices();
+        if (!LiveRoutes.CLOUDFLARE.equals(UPLOAD.current) || choices.size() < 2) return null;
+        String first = choices.get(1);
+        return CAPPED_ROUTE.equals(first) ? null : first;
+    }
+
+    private static void leaveSpeedRoute(State s) {
+        if (s.speedFrom == null) return;
+        s.current = s.speedFrom;
+        s.speedFrom = null;
+        s.speedTesting = false;
+        s.failures = 0;
+    }
 
     @Nullable
     private static Route routeFor(Lane lane) {
@@ -160,7 +221,7 @@ public final class LiveRoutePicker {
             settle(lane, s);
             id = s.current;
             long now = System.currentTimeMillis();
-            probe = !LiveRoutes.CLOUDFLARE.equals(id) && !s.probing && now - s.lastCheckMs >= RECHECK.toMillis()
+            probe = !LiveRoutes.CLOUDFLARE.equals(id) && s.speedFrom == null && !s.probing && now - s.lastCheckMs >= RECHECK.toMillis()
                 && !blocked().contains(LiveRoutes.CLOUDFLARE);
             if (probe) {
                 s.probing = true;
@@ -201,6 +262,8 @@ public final class LiveRoutePicker {
         }
         if (!choices.contains(s.current)) {
             s.current = choices.get(0);
+            s.speedFrom = null;
+            s.speedTesting = false;
             s.failures = 0;
         }
         if (!s.announced && LiveRoutes.advertised() != null) {
@@ -226,6 +289,8 @@ public final class LiveRoutePicker {
                     event(lane, id, true);
                     persist = true;
                 }
+            } else if (s.speedTesting) {
+                leaveSpeedRoute(s);
             } else if (++s.failures >= FAILURES_TO_MOVE) {
                 List<String> choices = choices();
                 int at = choices.indexOf(s.current);
@@ -235,6 +300,7 @@ public final class LiveRoutePicker {
                     LOGGER.info("[DungeonTrain] live route: {} unreachable via {} ({} failures in a row), trying {}",
                         lane.key, s.current, FAILURES_TO_MOVE, next);
                     s.current = next;
+                    s.speedFrom = null;
                     s.lastCheckMs = nowMs;
                     event(lane, next, false);
                 }
@@ -313,7 +379,8 @@ public final class LiveRoutePicker {
             // A lane that has not served this launch keeps what it saved last time: a viewing-only
             // launch must not reset the upload route to Cloudflare, and the other way round.
             savedView = VIEW.confirmed.isEmpty() ? savedView : VIEW.current;
-            savedUpload = UPLOAD.confirmed.isEmpty() ? savedUpload : UPLOAD.current;
+            savedUpload = UPLOAD.confirmed.isEmpty() ? savedUpload
+                : UPLOAD.speedFrom != null ? UPLOAD.speedFrom : UPLOAD.current;
             if (savedView != null) o.addProperty(Lane.VIEW.key, savedView);
             if (savedUpload != null) o.addProperty(Lane.UPLOAD.key, savedUpload);
         }
@@ -337,6 +404,8 @@ public final class LiveRoutePicker {
             s.probing = false;
             s.confirmed.clear();
             s.announced = false;
+            s.speedFrom = null;
+            s.speedTesting = false;
         }
         fileSupplier = () -> file;
         loaded = false;

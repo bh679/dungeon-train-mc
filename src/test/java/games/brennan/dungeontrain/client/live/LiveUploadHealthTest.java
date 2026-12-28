@@ -53,4 +53,18 @@ class LiveUploadHealthTest {
         h.uploaded(1_000_000, 2000);
         assertEquals(0, h.sustainedKbps());
     }
+
+    @Test
+    void aPutFromBeforeARestartOnlyCountsTowardsTheLifetimeSpeed() {
+        LiveUploadHealth h = new LiveUploadHealth(10);
+        int before = h.epoch();
+        h.restart();
+        for (int i = 0; i < LiveUploadHealth.MIN_SAMPLES_TO_LEARN; i++) h.uploaded(1_250_000, 10_000, before);
+        h.failed(20_000, before);
+        assertEquals(0, h.snapshot().samples());
+        assertEquals(1000, h.sustainedKbps());
+        h.uploaded(1_250_000, 5_000, h.epoch());
+        assertEquals(1, h.snapshot().samples());
+        assertEquals(2000, h.snapshot().throughputKbps());
+    }
 }

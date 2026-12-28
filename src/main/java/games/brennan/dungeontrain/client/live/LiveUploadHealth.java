@@ -22,6 +22,7 @@ public final class LiveUploadHealth {
     public record Snapshot(int samples, double utilisation, int throughputKbps) {}
 
     private final long segmentMs;
+    private int epoch;
     private int samples;
     private int speedSamples;
     private double utilisation;
@@ -34,25 +35,44 @@ public final class LiveUploadHealth {
         this.segmentMs = Math.max(1, segmentSeconds) * 1000L;
     }
 
-    /** A segment of {@code bytes} reached storage in {@code putMs}. */
+    /** The averages' current run: read before a PUT and handed back with its result (see {@link #restart}). */
+    public synchronized int epoch() {
+        return epoch;
+    }
+
+    /** As {@link #uploaded(long, long, int)}, for a PUT inside the current run. */
     public synchronized void uploaded(long bytes, long putMs) {
+        uploaded(bytes, putMs, epoch);
+    }
+
+    /** As {@link #failed(long, int)}, for a PUT inside the current run. */
+    public synchronized void failed(long putMs) {
+        failed(putMs, epoch);
+    }
+
+    /**
+     * A segment of {@code bytes} reached storage in {@code putMs}. A PUT that began before the last
+     * {@link #restart} ({@code startedIn}) only counts towards the lifetime speed.
+     */
+    public synchronized void uploaded(long bytes, long putMs, int startedIn) {
         if (bytes <= 0) return;
         long ms = Math.max(1, putMs);
+        lifetimeSamples++;
+        lifetimeBytes += bytes;
+        lifetimePutMs += ms;
+        if (startedIn != epoch) return;
         // bytes * 8 / ms = kbit/s
         double kbps = bytes * 8.0 / ms;
         utilisation = average(utilisation, (double) ms / segmentMs, samples++);
         throughputKbps = average(throughputKbps, kbps, speedSamples++);
-        lifetimeSamples++;
-        lifetimeBytes += bytes;
-        lifetimePutMs += ms;
     }
 
     /**
      * A segment PUT failed after {@code putMs}. Only a slow failure (longer than the segment) says
      * anything about the upload: a fast one is a dropped connection, retried at once.
      */
-    public synchronized void failed(long putMs) {
-        if (putMs <= segmentMs) return;
+    public synchronized void failed(long putMs, int startedIn) {
+        if (putMs <= segmentMs || startedIn != epoch) return;
         utilisation = average(utilisation, (double) putMs / segmentMs, samples++);
     }
 
@@ -60,8 +80,12 @@ public final class LiveUploadHealth {
         return new Snapshot(samples, utilisation, (int) Math.round(throughputKbps));
     }
 
-    /** The bitrate changed: start the averages again so they describe the new stream. Lifetime totals stay. */
+    /**
+     * The bitrate or the upload route changed: start the averages again so they describe the new one. A PUT
+     * still running counts for the old one, so it is left out. Lifetime totals stay.
+     */
     public synchronized void restart() {
+        epoch++;
         samples = 0;
         speedSamples = 0;
         utilisation = 0;

@@ -308,16 +308,17 @@ public final class LiveUploader implements AutoCloseable {
             if (target == null) { allDone = false; continue; }
             Path file = dir.resolve(seg);
             long bytes = sizeOf(file);
+            int epoch = health.epoch();
             long t0 = System.nanoTime();
             Result put = routedPut(target, routed -> storage.upload(routed, file));
             long putMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
             if (put.status() >= 200 && put.status() < 300) {
                 uploaded.add(seg);
                 segmentsUploaded++;
-                health.uploaded(bytes, putMs);
+                health.uploaded(bytes, putMs, epoch);
                 continue;
             }
-            health.failed(putMs);
+            health.failed(putMs, epoch);
             int failed = failures.merge(seg, 1, Integer::sum);
             LOGGER.warn("[DungeonTrain] live segment {} upload → {} {}", seg, put.status(), put.error() == null ? "" : put.error().toString());
             // The last pass has no later pass to retry in: give up now so the ENDLIST playlist still goes out.
