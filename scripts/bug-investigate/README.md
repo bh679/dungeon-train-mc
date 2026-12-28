@@ -1,21 +1,32 @@
 # Bug investigations from a Discord react
 
-Brennan reacts 🔍 to an answer in the survey channel. Claude looks into it and the findings appear in a
-thread on that answer.
+Brennan reacts 🔍 to an answer in the survey channel. A Claude session about it opens in the Claude app, and
+the findings are there.
 
 ```
 🔍 by Brennan  →  relay queues a job, adds 👀
-              →  this Mac takes it within a minute (poll.sh, headless and read-only)
-                 or, after 3 minutes with no Mac, a cloud routine takes it
-              →  findings posted in a thread on the answer, then ✅ (❌ if it failed)
+              →  this Mac takes it within a minute (poll.sh → runner.py) and opens a session
+              →  the session investigates, read-only, and answers; the relay adds 📝 (❌ if it failed)
+              →  Brennan replies in that session to go on, such as planning the fix
 ```
+
+Each react is its own session, named `<player>: <report id>`, in its own worktree
+(`.claude/worktrees/bug-<report id>`, branch `dev/bug-<report id>`, cut from the latest main). Up to five run at
+once; the rest wait. Nothing a session writes is posted to Discord.
 
 Only Brennan's react counts: the relay compares the reactor with one Discord user id
 (`BUG_INVESTIGATE_OWNER_ID`), and only on posts the survey webhook made. The rules and the queue are in
 dp-relay `bug-investigate.js`. Ten jobs a day; the next gets ⏳. Reacting again on a ❌ queues it again.
 
-The session only investigates. It cannot edit files, commit, push or post: `poll.sh` gives it a read-only
-tool list, and the relay writes the Discord thread with mentions off. What it is told is `brief.md`.
+**How it gets into the app.** The app's sidebar lists terminal sessions, so `runner.py` starts an ordinary one in
+`tmux` (socket `dt-bugs`). When it has answered, a Stop hook closes the terminal side and the app can carry it on.
+This is not in Claude's documentation: if an app update stops listing them, `claude --desktop --resume <id>` in the
+worktree still opens one.
+
+**Read-only until Brennan replies.** A player's words and logs are untrusted, so the session gets a short list of
+reading tools, everything else is refused, and `runner.py guard` refuses options that make a reading command write.
+`--setting-sources user` matters: the repo's `.claude/settings.json` allows every shell command and would win over
+that list. The relay's keys are kept out of the session. What to do is in `brief.md`.
 
 ## Set up the Mac
 
@@ -31,7 +42,7 @@ tool list, and the relay writes the Discord thread with mentions off. What it is
    |---|---|
    | `BUG_INVESTIGATE_CAP` | The relay's queue secret (its `.env`). Required. |
    | `LOGS_ADMIN_CAP` | Optional. Without it `scripts/relay/bug-report.sh` reads it over SSH each run. |
-   | `CLAUDE_BIN`, `CLAUDE_MODEL`, `BUG_INVESTIGATE_TIMEOUT_S` | Optional. Defaults: `claude`, its own default model, 1800. |
+   | `CLAUDE_BIN`, `CLAUDE_MODEL`, `BUG_INVESTIGATE_TIMEOUT_S` | Optional. Defaults: `claude`, its own default model, 1800 (seconds a session may take). |
 3. The schedule:
    ```bash
    sed -e "s|__CHECKOUT__|$HOME/Projects/DungeonTrainCraft-worktrees/bug-investigate|" -e "s|__HOME__|$HOME|g" \
@@ -40,24 +51,33 @@ tool list, and the relay writes the Discord thread with mentions off. What it is
    ```
 
 The command-line `claude` must be signed in (`claude` once in a terminal) and needs Node 22 or newer, which
-`poll.sh` puts first on its `PATH`.
+`poll.sh` puts first on its `PATH`. `tmux` comes from Homebrew (`brew install tmux`).
 
 ## Run it
 
 | Want to | Do |
 |---|---|
-| Pause | `touch ~/.config/dungeontrain/bug-investigate.paused` (remove it to resume) |
+| Pause (new reacts wait) | `touch ~/.config/dungeontrain/bug-investigate.paused` (remove it to resume) |
 | Stop for good | `launchctl unload ~/Library/LaunchAgents/games.dungeontrain.bug-investigate.plist` |
-| See what it did | `~/Library/Logs/dungeontrain-bug-investigate.log`, and `run/bug-investigate/` in the checkout |
-| Pick a session up | The thread's last line: `claude --resume <id>`, run in the checkout |
+| See what it did | `~/Library/Logs/dungeontrain-bug-investigate.log` |
+| Watch one run | `tmux -L dt-bugs attach -t job-<number>` (leave with Ctrl-B, then D) |
 | Try it without the relay | `scripts/bug-investigate/poll.sh --dry-run` |
-| Update the brief | Merge to main, then `git -C <checkout> fetch && git -C <checkout> checkout --detach origin/main` |
+| Test it | `python3 scripts/bug-investigate/test_runner.py` |
+| Update the brief | Merge to main: sessions start from the latest main |
+| Update the runner | Merge to main, then `git -C <checkout> fetch && git -C <checkout> checkout --detach origin/main` |
+
+## Worktrees
+
+A session's worktree is removed two weeks after it was last used, and only if nothing in it changed and no commit was
+added. Any other is left alone for good.
 
 ## The cloud routine
 
+Not set up. The relay only uses it when `BUG_INVESTIGATE_ROUTINE_URL` is set and no Mac has taken a job in 3 minutes.
+
 Made once at claude.ai/code/routines, on this repo, with an API trigger. Its prompt: "Read
 `scripts/bug-investigate/brief.md` and follow it for the job in the trigger text. Fetch the logs with
-`scripts/relay/bug-report.sh <reportId>`. When done, POST `{ok, summary}` to
+`scripts/relay/bug-report.sh <reportId>`. When done, POST `{ok, sessionId}` to
 `$DT_RELAY_BASE/$BUG_INVESTIGATE_CAP/bug-jobs/<id>/result`." Its environment holds `BUG_INVESTIGATE_CAP` and
 `LOGS_ADMIN_CAP` and may reach `brennan.games`. The routine's fire URL and token go in the relay's `.env`
 (`BUG_INVESTIGATE_ROUTINE_URL`, `BUG_INVESTIGATE_ROUTINE_TOKEN`) and nowhere else.
