@@ -1,0 +1,16 @@
+{
+  "id": "perk-sky-crash",
+  "version": "0.2967.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Sky fix",
+  "summary": "Fixed a crash that could happen with the perks sky open.",
+  "highlights": [],
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
