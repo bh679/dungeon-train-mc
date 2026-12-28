@@ -31,6 +31,7 @@ import games.brennan.dungeontrain.worldgen.TrainPhase;
 import games.brennan.dungeontrain.worldgen.WorldFloor;
 import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
+import games.brennan.dungeontrain.worldgen.feature.StrippableFoliage;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -290,6 +291,14 @@ public final class TrackGenerator {
             // is vanilla's "things worldgen can paint over", which is
             // exactly the right superset.
             || state.is(BlockTags.REPLACEABLE);
+    }
+
+    /**
+     * {@link #isPassable} plus the growth {@link StairsColumn#clearFoliage} removes. A flower, sapling or
+     * trunk is not ground: stairs anchored on top of one start a block too high to step onto.
+     */
+    private static boolean isOpenForStairs(BlockState state) {
+        return isPassable(state) || StrippableFoliage.isStrippable(state);
     }
 
     /**
@@ -1589,13 +1598,13 @@ public final class TrackGenerator {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int deepestGroundY;
         pos.set(centerX, pillarBaseY, centerStairsZ);
-        if (isPassable(level.getBlockState(pos))) {
+        if (isOpenForStairs(level.getBlockState(pos))) {
             // Air at pillar base level — terrain is below. Walk down to
             // find the first non-passable block; anchor stairs one above.
             int found = NO_GROUND;   // not -1: sunk ground sits below y 0
             for (int y = pillarBaseY - 1; y >= minY; y--) {
                 pos.set(centerX, y, centerStairsZ);
-                if (!isPassable(level.getBlockState(pos))) { found = y; break; }
+                if (!isOpenForStairs(level.getBlockState(pos))) { found = y; break; }
             }
             if (found == NO_GROUND) {
                 LOGGER.info("[stairs] centerX={} reject=void_below probeStart={}", centerX, pillarBaseY);
@@ -1609,7 +1618,7 @@ public final class TrackGenerator {
             int found = NO_GROUND;
             for (int y = pillarBaseY + 1; y <= topInclusive + STAIRS_Y; y++) {
                 pos.set(centerX, y, centerStairsZ);
-                if (isPassable(level.getBlockState(pos))) { found = y; break; }
+                if (isOpenForStairs(level.getBlockState(pos))) { found = y; break; }
             }
             if (found == NO_GROUND) {
                 LOGGER.info("[stairs] centerX={} reject=terrain_above_cap probeStart={} topInclusive={}",
@@ -1711,6 +1720,9 @@ public final class TrackGenerator {
         long worldSeed,
         boolean flipped
     ) {
+        // Trees that reached into the column would fill the steps' headroom.
+        StairsColumn.clearFoliage(level, centerX - 1, upStairsOriginZ(flipped, g), groundY,
+            upStairsTopInclusive(g), STAIRS_X, STAIRS_Z);
         // Platform first, so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
         Optional<BoundingBox> platform = StairsPlatformStamp.stampFromStairsChunk(level, serverLevel, platformName,
             centerX, upStairsCentreZ(flipped, g), upStairsTopInclusive(g), flipped, /*carve*/ false,
@@ -1718,7 +1730,7 @@ public final class TrackGenerator {
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar, stairsName,
             centerX - 1, upStairsOriginZ(flipped, g), upStairsTopInclusive(g), groundY,
-            flipped, worldSeed, centerX, /*region*/ null
+            /*topRung*/ g.bedY(), flipped, worldSeed, centerX, /*region*/ null
         );
         return platform;
     }
@@ -1748,6 +1760,7 @@ public final class TrackGenerator {
         String stairsName,
         int originX, int originZ,
         int topInclusive, int floorY,
+        int topRung,
         boolean flipped,
         long worldSeed, int centerX,
         @Nullable BoundingBox region
@@ -1800,6 +1813,7 @@ public final class TrackGenerator {
                 // Position-pure random — only consumed for container LootTableSeeds (see StampRandom).
                 template.placeInWorld(level, copyOrigin, copyOrigin, settings,
                     StampRandom.at(level.getSeed(), copyOrigin), CarriageStampGuard.STAMP_FLAGS);
+                StairsColumn.restoreRungs(level, template, copyOrigin, settings, topRung);
                 // The template's item frames and paintings — entities, so no block pass writes them.
                 // Under the same settings as the blocks, which carry both the mirror and the terrain
                 // clip box, so a picture on a cut-away half is not left hanging in open air.
@@ -2258,7 +2272,7 @@ public final class TrackGenerator {
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar, stairsName,
             originX, originZ, topInclusive, floorY,
-            flipped, worldSeed, centerX, region
+            /*topRung*/ topInclusive, flipped, worldSeed, centerX, region
         );
         // A repair only puts back what a later tunnel pass overwrote; the entrance is up at the surface.
         if (region != null) return platform;
