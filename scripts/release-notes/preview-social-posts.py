@@ -315,6 +315,8 @@ def clip_fields(e: dict) -> dict:
         out["clipPaths"] = {fmt: local_clip(url) for fmt, url in videos.items()}
     if e.get("video_cover") is not None:
         out["clipCover"] = e["video_cover"]
+    if e.get("video_captions"):
+        out["captions"] = e["video_captions"]
     return out
 
 
