@@ -80,6 +80,7 @@
     "MerchantNoStructureSearchMixin",
     "LightningBoltVisualOnlyMixin",
     "MobSpeedSoftCapMixin",
+    "MobLoadingMenuPauseMixin",
     "RegenerationSoftCapMixin",
     "FlowingFluidExternalWaterMixin",
     "FlowingFluidPortalRoomMixin",
