@@ -6,7 +6,9 @@ they produced with the test sources, so a class that no machine ran, or that two
 
     python3 scripts/ci/check-test-shards.py <results dir> --shards 4
 
-<results dir> holds one folder of JUnit XML files per shard. Stdlib only.
+<results dir> holds one folder of JUnit XML files per shard and attempt, named as tests.yml uploads them:
+test-results-<shard>-attempt-<attempt>. A shard that was rerun has several; only its newest counts, also
+when that one is the worse. Stdlib only.
 Exit 0 = every class ran once, 1 = not, 2 = bad input.
 """
 from __future__ import annotations
@@ -21,6 +23,7 @@ REPO = Path(__file__).resolve().parents[2]
 TEST_ROOT = "src/test/java"
 TEST_METHOD = re.compile(r"^\s*@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b", re.MULTILINE)
 RESULT_PREFIX = "TEST-"
+RESULTS_FOLDER = re.compile(r"test-results-(\d+)-attempt-(\d+)")
 
 
 def expected_classes(test_root: Path) -> set[str]:
@@ -35,6 +38,19 @@ def expected_classes(test_root: Path) -> set[str]:
 def ran_in(shard: Path) -> set[str]:
     """Top-level classes a shard has results for; a nested class counts as the one it sits in."""
     return {path.stem[len(RESULT_PREFIX):].split("$")[0] for path in shard.rglob(f"{RESULT_PREFIX}*.xml")}
+
+
+def newest_attempts(results: Path) -> dict[str, Path]:
+    """Each shard's folder from its newest attempt. Raises ValueError on a folder whose name says neither."""
+    newest: dict[str, tuple[int, Path]] = {}
+    for folder in sorted(path for path in results.iterdir() if path.is_dir()):
+        named = RESULTS_FOLDER.fullmatch(folder.name)
+        if not named:
+            raise ValueError(f"not a results folder name: {folder.name}")
+        shard, attempt = f"shard {named[1]}", int(named[2])
+        if shard not in newest or attempt > newest[shard][0]:
+            newest = {**newest, shard: (attempt, folder)}
+    return {shard: folder for shard, (_, folder) in newest.items()}
 
 
 def problems(expected: set[str], shards: dict[str, set[str]], shard_count: int) -> list[str]:
@@ -61,7 +77,12 @@ def main() -> int:
     if not expected:
         sys.stderr.write(f"error: no test classes found under {args.repo / TEST_ROOT}\n")
         return 2
-    shards = {folder.name: ran_in(folder) for folder in args.results.iterdir() if folder.is_dir()}
+    try:
+        folders = newest_attempts(args.results)
+    except ValueError as e:
+        sys.stderr.write(f"error: {e}\n")
+        return 2
+    shards = {shard: ran_in(folder) for shard, folder in folders.items()}
     found = problems(expected, shards, args.shards)
     if found:
         print("FAIL: the test shards did not run every class exactly once\n")
