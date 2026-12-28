@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.worldgen.feature;
 
+import net.minecraft.resources.ResourceLocation;
+
 /**
  * Which live placed features the Nether band's core may place for a given core biome.
  *
@@ -18,6 +20,8 @@ final class NetherCoreFeatureFilter {
     static final String VANILLA_NAMESPACE = "minecraft";
     static final String DT_NAMESPACE = "dungeontrain";
 
+    private static final ResourceLocation TRACK = ResourceLocation.fromNamespaceAndPath(DT_NAMESPACE, "track_bed");
+
     private NetherCoreFeatureFilter() {}
 
     /**
@@ -28,5 +32,17 @@ final class NetherCoreFeatureFilter {
     static boolean allowed(String biomeNamespace, String featureNamespace) {
         if (!VANILLA_NAMESPACE.equals(biomeNamespace) || featureNamespace == null) return true;
         return VANILLA_NAMESPACE.equals(featureNamespace) || DT_NAMESPACE.equals(featureNamespace);
+    }
+
+    /**
+     * True for the track itself. The Nether biomes list {@code track_bed} for the real Nether, so the core's
+     * decoration would lay it too, in the middle of {@code nether_transition}. That is too early: the corridor
+     * clearance then cuts the tops off the stairs and ladders beside it, Nether structures are written over
+     * them, and the chunk's own {@code track_bed} finds pillars already standing and never redoes them. That
+     * one always follows, off the same overworld biome that listed {@code nether_transition}
+     * ({@code track_bed_overworld.json}).
+     */
+    static boolean isTrack(ResourceLocation feature) {
+        return TRACK.equals(feature);
     }
 }
