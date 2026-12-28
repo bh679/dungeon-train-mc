@@ -40,17 +40,19 @@ final class StairsColumn {
 
     /**
      * Put back the ladder rungs {@code placeInWorld} just dropped. Its last pass removes any rung with
-     * no wall behind it: the bed is not laid yet when a pillar's stairs go down, and the two rows over
-     * the bed are the train's own path, where nothing can ever stand. Written without a neighbour
-     * check, so they stay until a block right behind one changes.
+     * no wall behind it, and the bed is not laid yet when a pillar's stairs go down. Written without a
+     * neighbour check, so they stay until a block right behind one changes.
      *
+     * @param topRung  highest row to put a rung back in. A pillar's is the bed's own row: over it is
+     *                 the train's path, where nothing can stand behind a rung
      * @param origin   the origin the template was placed at
      * @param settings the settings it was placed with — mirror and clip box included
      */
     static void restoreRungs(WorldGenLevel level, StructureTemplate template, BlockPos origin,
-                             StructurePlaceSettings settings) {
+                             StructurePlaceSettings settings, int topRung) {
         BoundingBox clip = settings.getBoundingBox();
         for (StructureTemplate.StructureBlockInfo rung : template.filterBlocks(origin, settings, Blocks.LADDER)) {
+            if (rung.pos().getY() > topRung) continue;
             if (clip != null && !clip.isInside(rung.pos())) continue;
             if (level.getBlockState(rung.pos()).is(Blocks.LADDER)) continue;
             // filterBlocks turns the state with the template but does not mirror it.

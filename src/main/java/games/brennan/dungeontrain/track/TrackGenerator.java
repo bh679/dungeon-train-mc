@@ -1730,7 +1730,7 @@ public final class TrackGenerator {
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar, stairsName,
             centerX - 1, upStairsOriginZ(flipped, g), upStairsTopInclusive(g), groundY,
-            flipped, worldSeed, centerX, /*region*/ null
+            /*topRung*/ g.bedY(), flipped, worldSeed, centerX, /*region*/ null
         );
         return platform;
     }
@@ -1760,6 +1760,7 @@ public final class TrackGenerator {
         String stairsName,
         int originX, int originZ,
         int topInclusive, int floorY,
+        int topRung,
         boolean flipped,
         long worldSeed, int centerX,
         @Nullable BoundingBox region
@@ -1812,7 +1813,7 @@ public final class TrackGenerator {
                 // Position-pure random — only consumed for container LootTableSeeds (see StampRandom).
                 template.placeInWorld(level, copyOrigin, copyOrigin, settings,
                     StampRandom.at(level.getSeed(), copyOrigin), CarriageStampGuard.STAMP_FLAGS);
-                StairsColumn.restoreRungs(level, template, copyOrigin, settings);
+                StairsColumn.restoreRungs(level, template, copyOrigin, settings, topRung);
                 // The template's item frames and paintings — entities, so no block pass writes them.
                 // Under the same settings as the blocks, which carry both the mirror and the terrain
                 // clip box, so a picture on a cut-away half is not left hanging in open air.
@@ -2271,7 +2272,7 @@ public final class TrackGenerator {
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar, stairsName,
             originX, originZ, topInclusive, floorY,
-            flipped, worldSeed, centerX, region
+            /*topRung*/ topInclusive, flipped, worldSeed, centerX, region
         );
         // A repair only puts back what a later tunnel pass overwrote; the entrance is up at the surface.
         if (region != null) return platform;

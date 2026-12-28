@@ -191,7 +191,7 @@ final class StairsClimbableTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"default", "ladder", "ladderonly", "tuff", "woodstairs"})
-    @DisplayName("Climbs to the deck at every height, whatever the variants roll")
+    @DisplayName("Climbs to the deck, or the bed for a bare ladder, at every height and variant roll")
     void climbsToTheDeck(String name) throws IOException {
         Map<BlockPos, BlockState> base = cells(name);
         VariantDoc doc = sidecar(name);
@@ -215,8 +215,16 @@ final class StairsClimbableTest {
             // A chest on a corner sits a pixel low, so the step off it takes a jump. Nothing else may.
             boolean chest = look.values().stream().anyMatch(s -> s.getBlock() instanceof ChestBlock);
             for (int rows = 3; rows <= 2 * Y + 3; rows++) {
-                double got = highest(stack(look, rows), rows, chest ? JUMP : STEP);
-                if (got < rows) stuck.add(rows + " rows" + (chest ? " (chest)" : "") + ": stops at " + got);
+                Map<BlockPos, BlockState> blocks = stack(look, rows);
+                int top = rows;
+                if (name.equals("ladderonly")) {
+                    // Nothing stands behind a rung over the bed, so this one ends level with the bed.
+                    top = rows - 2;
+                    int bedTop = top;
+                    blocks.keySet().removeIf(p -> p.getY() >= bedTop);
+                }
+                double got = highest(blocks, rows, chest ? JUMP : STEP);
+                if (got < top) stuck.add(rows + " rows" + (chest ? " (chest)" : "") + ": stops at " + got);
             }
         }
         assertEquals(List.of(), stuck, name + " cannot be climbed");
@@ -256,26 +264,26 @@ final class StairsClimbableTest {
     @ValueSource(booleans = {true, false})
     @DisplayName("Dropped rungs go back, facing away from the line, and only inside the clip box")
     void rungsGoBack(boolean flipped) throws IOException {
-        int originZ = 7, topY = 78;
+        int originZ = 7, topY = 78, bedY = 76;
         BlockPos origin = new BlockPos(431, topY - Y + 1, flipped ? originZ : originZ + Z - 1);
         StructurePlaceSettings settings = new StructurePlaceSettings()
             .setBoundingBox(new BoundingBox(431, 72, originZ, 433, topY, originZ + Z - 1));
         if (!flipped) settings.setMirror(Mirror.LEFT_RIGHT);
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         List<Integer> flags = new ArrayList<>();
-        StairsColumn.restoreRungs(world(blocks, flags), template("ladderonly"), origin, settings);
+        StairsColumn.restoreRungs(world(blocks, flags), template("ladderonly"), origin, settings, bedY);
 
-        assertEquals(7, blocks.size(), "rows 72..78");
+        assertEquals(5, blocks.size(), "rows 72..76: none over the bed");
         int z = flipped ? originZ + Z - 1 : originZ;   // the cell beside the line
         var away = flipped ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.SOUTH;
-        for (int y = 72; y <= topY; y++) {
+        for (int y = 72; y <= bedY; y++) {
             BlockState s = blocks.get(new BlockPos(432, y, z));
             assertEquals(Blocks.LADDER, s.getBlock());
             assertEquals(away, s.getValue(LadderBlock.FACING));
         }
         assertTrue(flags.stream().allMatch(f -> (f & Block.UPDATE_KNOWN_SHAPE) != 0), "no neighbour check");
         flags.clear();
-        StairsColumn.restoreRungs(world(blocks, flags), template("ladderonly"), origin, settings);
+        StairsColumn.restoreRungs(world(blocks, flags), template("ladderonly"), origin, settings, bedY);
         assertEquals(List.of(), flags, "rungs still standing are left alone");
     }
 

@@ -37,8 +37,8 @@ final class NetherCoreSurvivalSweep {
 
     /**
      * Whether a state might fail {@code canSurvive} — plants, fire, vines, buds; never terrain or fluid.
-     * A ladder is never decoration: it is a way up to the track, whose top rungs stand free beside the
-     * train's path ({@code StairsColumn.restoreRungs}) and would be swept by a neighbouring chunk.
+     * A ladder is never decoration: it is a way up to the track, whose top rung waits for the bed behind
+     * it ({@code StairsColumn.restoreRungs}) and could be swept by a neighbouring chunk first.
      */
     static boolean isFragile(BlockState state) {
         return !state.isAir() && state.getFluidState().isEmpty() && !state.isSolid() && !state.is(Blocks.LADDER);

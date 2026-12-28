@@ -49,6 +49,7 @@
     "NetherPortalBlockInvoker",
     "PortalForcerRoofCapMixin",
     "PhotographFrameItemPlaceMixin",
+    "WaterPlantPlacedMixin",
     "WitherRoseBlockCreditMixin",
     "VaultBlockMixin",
     "VaultClientParticlesMixin",
