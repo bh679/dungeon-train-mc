@@ -26,16 +26,33 @@ final class MobBreakBoatGoalTest {
     }
 
     @Test
-    @DisplayName("four hits, two seconds, by vanilla's boat damage")
-    void hitsToBreak() {
+    @DisplayName("bare hands take nine punches, about three seconds")
+    void bareHands() {
+        assertEquals(58, ticksToBreak(MobBreakBoatGoal.hitDamage(0.0, false)));
+    }
+
+    @Test
+    @DisplayName("tools and weapons break it faster, the stronger the quicker")
+    void heldItems() {
+        assertEquals(22, ticksToBreak(MobBreakBoatGoal.hitDamage(0.0, true)), "hoe");
+        assertEquals(16, ticksToBreak(MobBreakBoatGoal.hitDamage(3.0, true)), "wooden sword");
+        assertEquals(10, ticksToBreak(MobBreakBoatGoal.hitDamage(5.0, true)), "iron sword");
+    }
+
+    @Test
+    @DisplayName("an item that weakens its holder never drops below a fist")
+    void neverBelowFist() {
+        assertEquals(MobBreakBoatGoal.FIST_DAMAGE, MobBreakBoatGoal.hitDamage(-4.0, false));
+    }
+
+    /** Vanilla's boat: 10 damage a point, 1 healed a tick, broken past 40. */
+    private static int ticksToBreak(float hit) {
         float damage = 0;
-        int hits = 0;
-        while (damage <= 40.0F && hits < 100) {
-            if (hits > 0) damage = Math.max(0, damage - MobBreakBoatGoal.HIT_EVERY_TICKS);
-            damage += MobBreakBoatGoal.HIT_DAMAGE * 10.0F;
-            hits++;
+        for (int tick = 1; tick < 1000; tick++) {
+            damage = Math.max(0, damage - 1);
+            if (MobBreakBoatGoal.hitsOn(tick)) damage += hit * 10.0F;
+            if (damage > 40.0F) return tick;
         }
-        assertEquals(4, hits);
-        assertEquals(40, hits * MobBreakBoatGoal.HIT_EVERY_TICKS);
+        return -1;
     }
 }
