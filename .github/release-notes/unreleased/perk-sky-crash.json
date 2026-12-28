@@ -6,8 +6,8 @@
     "fix",
     "ui"
   ],
-  "title": "Sky fix",
-  "summary": "Fixed a crash that could happen with the perks sky open.",
+  "title": "Perks Crash Fix",
+  "summary": "Fix for eating apples around far away enchanted armour wearing mobs causing crash.",
   "highlights": [],
   "date": "2026-12-28",
   "released": false,
