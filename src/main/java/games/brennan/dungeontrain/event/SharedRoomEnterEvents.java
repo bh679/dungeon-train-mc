@@ -74,6 +74,7 @@ public final class SharedRoomEnterEvents {
         Integer last = LAST_PAIR.put(id, inst.pairKey);
         if (last != null && last == inst.pairKey) return; // still in the same room
         releaseParkedStorage(last); // walked straight into another drifting room
+        VisitEvents.onEnter(player, inst);
 
         // A room whose engines have all been carried off can't drift on: nothing to announce, and no
         // rate-limit slot spent on it.
