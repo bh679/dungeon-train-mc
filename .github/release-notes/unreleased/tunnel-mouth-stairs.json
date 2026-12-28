@@ -7,7 +7,7 @@
     "world"
   ],
   "title": "Stairs in tunnels fix",
-  "summary": "Tunnels no longer cover the stairs beside the track, and ladders into tunnels no longer have missing rungs.",
+  "summary": "Tunnels and rock no longer block the stairs beside the track, and ladders into tunnels no longer have missing rungs.",
   "highlights": [],
   "date": "2026-12-28",
   "released": false,
