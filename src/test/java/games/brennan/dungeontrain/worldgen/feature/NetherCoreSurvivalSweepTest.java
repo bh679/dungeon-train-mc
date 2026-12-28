@@ -28,6 +28,12 @@ final class NetherCoreSurvivalSweepTest {
     }
 
     @Test
+    @DisplayName("ladders: never swept, so a way up keeps the rungs that stand free beside the train")
+    void laddersStay() {
+        assertFalse(NetherCoreSurvivalSweep.isFragile(Blocks.LADDER.defaultBlockState()));
+    }
+
+    @Test
     @DisplayName("area: the 3x3 region less a one-block margin, so canSurvive reads stay inside it")
     void sweptArea() {
         assertEquals(4640 - 15, NetherCoreSurvivalSweep.sweepMin(4640));

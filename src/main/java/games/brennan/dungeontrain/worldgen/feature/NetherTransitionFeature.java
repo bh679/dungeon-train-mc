@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.worldgen.feature;
 
 import games.brennan.dungeontrain.compat.DisabledModContent;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import games.brennan.dungeontrain.worldgen.MixBand;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.track.TrackGeometry;
@@ -9,6 +10,7 @@ import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.tunnel.TunnelGeometry;
 import games.brennan.dungeontrain.util.ThrottledLog;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import games.brennan.dungeontrain.world.StairsLocationData;
 import games.brennan.dungeontrain.worldgen.Disintegration;
 import games.brennan.dungeontrain.worldgen.DisintegrationBand;
 import games.brennan.dungeontrain.worldgen.GenDeterminismLog;
@@ -163,6 +165,9 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
             Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState(),
             Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE.defaultBlockState());
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+
+    /** How far from a chunk's middle a staircase's west edge can be while it still reaches into the chunk. */
+    private static final int WAYS_UP_WINDOW = 16;
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
 
     public NetherTransitionFeature() {
@@ -370,8 +375,11 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
             // pure-mountain chunks the terrain loop skipped, and after decoration so a feature dropped
             // into the lane is removed too): clears the train's airspace of any solid netherrack/stone the
             // later track_bed wouldn't carve, so the tunnel/viaduct ride space is never blocked.
+            // The stairs on the line's -Z side stand in the next chunk over, which may be decorated after them.
+            List<StairsLocationData.Box> waysUp = StairsLocationData.get(level.getLevel())
+                    .near(chunkMinX + 8, WAYS_UP_WINDOW);
             changed |= clearCorridorClearance(chunk, cycle, endBandActive, wavyXCache, chunkMinX, chunkMinZ,
-                    bedY, railY, zMin, zMax, tg, minY, worldTop);
+                    bedY, railY, zMin, zMax, tg, minY, worldTop, waysUp);
 
             // Survival sweep (after the clearance, which can also cut a plant's support): drop decoration
             // that a later neighbour's feature undermined anywhere in this chunk's 3x3 region — e.g. a
@@ -408,11 +416,13 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
      * ({@code airMinZ..airMaxZ}), so the tunnel walls ({@code wallMinZ/wallMaxZ}) survive: a real
      * tunnel keeps its walls while a lava viaduct stays open. Only solid cells are cleared
      * ({@link ColumnWriter#isSolidGround}); air and lava (which sits well below the bed) are left
-     * alone, and the bed/rails are preserved. Returns whether any block was cleared.</p>
+     * alone, and the bed/rails and any staircase already standing ({@code waysUp}) are preserved.
+     * Returns whether any block was cleared.</p>
      */
     private boolean clearCorridorClearance(ChunkAccess chunk, WorldGenCycle cycle, boolean endBandActive,
                                            int[] wavyXCache, int chunkMinX, int chunkMinZ, int bedY, int railY,
-                                           int zMin, int zMax, TunnelGeometry tg, int minY, int worldTop) {
+                                           int zMin, int zMax, TunnelGeometry tg, int minY, int worldTop,
+                                           List<StairsLocationData.Box> waysUp) {
         int zClearMin = Math.max(chunkMinZ, tg.airMinZ());
         int zClearMax = Math.min(chunkMinZ + 15, tg.airMaxZ());
         if (zClearMin > zClearMax) return false;                  // corridor not in this chunk's Z span
@@ -434,6 +444,7 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
                 for (int y = yBot; y <= yTop; y++) {
                     if (isTrackBlock(worldZ, y, bedY, railY, zMin, zMax, tg)) continue;
                     if (!w.isSolidGround(dx, y, dz)) continue;    // leave air / lava; clear solid stubs only
+                    if (isWayUp(waysUp, chunkMinX + dx, y, worldZ)) continue;
                     w.set(dx, y, dz, AIR);
                     changed = true;
                 }
@@ -544,7 +555,9 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
                     // Disabled mods' ores (BetterEnd's, BoP's) are off in DT; BetterNether's are kept. The decoration veto that keeps them out everywhere else
                     // reads the feature's registry id, which remapForCore's copy no longer has, so it's asked
                     // here. After the seed index, so every other feature keeps its seed.
-                    if (DisabledModContent.isDisabledOreFeature(holder.unwrapKey().map(ResourceKey::location).orElse(null))) {
+                    // The track is skipped here as well: the chunk's own track_bed lays it after this feature.
+                    ResourceLocation id = holder.unwrapKey().map(ResourceKey::location).orElse(null);
+                    if (NetherCoreFeatureFilter.isTrack(id) || DisabledModContent.isDisabledOreFeature(id)) {
                         skipped++;
                         continue;
                     }
@@ -1011,6 +1024,14 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean facesCore(List<NetherCoreGeometry.Column> coreSides, int y) {
         for (NetherCoreGeometry.Column c : coreSides) {
             if (!Double.isNaN(c.densityAt(y))) return true;
+        }
+        return false;
+    }
+
+    /** True for a block of a staircase or ladder standing beside the track, its platform included. */
+    private static boolean isWayUp(List<StairsLocationData.Box> waysUp, int x, int y, int z) {
+        for (StairsLocationData.Box box : waysUp) {
+            if (box.covers(x, y, z)) return true;
         }
         return false;
     }

@@ -1,6 +1,13 @@
 package games.brennan.dungeontrain.portal;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The Gravestones setting of a dimensional room, and which deaths each of its copies names. */
 class PortalRoomGravesTest {
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     private static final PortalRoomSettings REPEATING =
         new PortalRoomSettings(PortalRoomMode.ENDLESS_REPETITION, PortalRoomCopies.DYNAMIC);
@@ -120,5 +133,25 @@ class PortalRoomGravesTest {
         heads.count(new PortalRoomTiling.Tile(50, 0), spot);
         for (int x = 0; x < 9; x++) assertTrue(heads.keep(new PortalRoomTiling.Tile(x, 0), spot));
         assertFalse(heads.keep(new PortalRoomTiling.Tile(9, 0), spot));
+    }
+
+    @Test
+    @DisplayName("a wall sign hangs on the block behind it, a standing sign on the one below")
+    void signSupport() {
+        BlockPos pos = new BlockPos(10, 1, 5);
+        BlockState wall = Blocks.SPRUCE_WALL_SIGN.defaultBlockState();
+        assertEquals(new BlockPos(11, 1, 5), PortalRoomGravestones.support(wall.setValue(WallSignBlock.FACING, Direction.WEST), pos));
+        assertEquals(new BlockPos(9, 1, 5), PortalRoomGravestones.support(wall.setValue(WallSignBlock.FACING, Direction.EAST), pos));
+        assertEquals(new BlockPos(10, 0, 5), PortalRoomGravestones.support(Blocks.SPRUCE_SIGN.defaultBlockState(), pos));
+    }
+
+    @Test
+    @DisplayName("a sign on the copy's edge leans on the next copy, which may not be there yet")
+    void supportOutsideTheCopy() {
+        BlockPos first = BlockPos.ZERO;
+        BlockPos last = new BlockPos(11, 5, 13);
+        BlockState west = Blocks.SPRUCE_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.WEST);
+        assertTrue(PortalRoomGravestones.inside(PortalRoomGravestones.support(west, new BlockPos(10, 1, 5)), first, last));
+        assertFalse(PortalRoomGravestones.inside(PortalRoomGravestones.support(west, new BlockPos(11, 1, 5)), first, last));
     }
 }

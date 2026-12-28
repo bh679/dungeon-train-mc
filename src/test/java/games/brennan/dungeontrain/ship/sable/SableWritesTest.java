@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -67,14 +68,36 @@ final class SableWritesTest {
     @Test
     void aFullQueueIsWaitedForAndTheWriteMadeInPlaceBehindIt(@TempDir Path dir) throws Exception {
         SableFileCloser closer = new SableFileCloser("test-sable-write-io", 4, 3L);
+        CountDownLatch disk = new CountDownLatch(1);
         Path path = dir.resolve("r.0.0.slvr");
         try (FileChannel channel = open(path)) {
+            // Holds the worker, so the first write is still queued when the second one is made.
+            assertTrue(closer.submitWrite("slow", 0, () -> await(disk)));
             assertEquals(3, SableWrites.queue(closer, "first", channel, ByteBuffer.wrap(new byte[] {1, 1, 1}), 0L));
-            assertEquals(2, SableWrites.queue(closer, "second", channel, ByteBuffer.wrap(new byte[] {2, 2}), 0L));
+            FutureTask<Integer> second = new FutureTask<>(
+                () -> SableWrites.queue(closer, "second", channel, ByteBuffer.wrap(new byte[] {2, 2}), 0L));
+            Thread caller = new Thread(second, "test-sable-write-caller");
+            caller.start();
 
+            assertTrue(reachesAWait(caller), "the refused write waits for the queue");
+            assertEquals(0L, channel.size(), "nothing is written while the queue is held");
+            disk.countDown();
+
+            assertEquals(2, second.get(5, TimeUnit.SECONDS));
             assertFalse(closer.isBusy(), "the refused write waited for the queue");
             assertArrayEquals(new byte[] {2, 2, 1}, Files.readAllBytes(path));
+        } finally {
+            disk.countDown();
         }
+    }
+
+    /** Returns once {@code thread} is blocked in a wait (true) or has ended without one (false). */
+    private static boolean reachesAWait(Thread thread) {
+        while (thread.isAlive() && !Thread.currentThread().isInterrupted()) {
+            if (thread.getState() == Thread.State.WAITING) return true;
+            Thread.onSpinWait();
+        }
+        return false;
     }
 
     private static void await(CountDownLatch latch) {
