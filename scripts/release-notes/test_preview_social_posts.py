@@ -96,6 +96,10 @@ class Clip(unittest.TestCase):
         [e] = preview.postable([self.entry(video=base + "totems.mp4", video_cover=4.5)], "0.1788.0")
         self.assertEqual(e["clipPath"], os.path.abspath(os.path.join(preview.IMAGES_DIR, "totems.mp4")))
         self.assertEqual(e["clipCover"], 4.5)
+        self.assertNotIn("captions", e)
+        caps = [{"until": 2, "text": "One"}]
+        [e] = preview.postable([self.entry(video=base + "totems.mp4", video_captions=caps)], "0.1788.0")
+        self.assertEqual(e["captions"], caps)
 
     def test_without_a_clip_nothing_changes(self):
         [e] = preview.postable([self.entry()], "0.1788.0")

@@ -9,8 +9,8 @@ import java.util.Locale;
  * dimension is configured there is no daylight down there and never can be. A room set to anything
  * but {@link #NONE} has the <i>lightmap</i> lifted toward its sky while the camera is inside it —
  * the same purely client-side retint {@code LightTextureUpsideDownBandMixin} and its Nether and End
- * siblings already do for the bands, and nothing else. No block is changed, no light is stored, and
- * the server does not know or care.</p>
+ * siblings already do for the bands. No block is changed and no light is stored; the one thing the
+ * server does with it is let plants grow by it ({@link PortalRoomGrowthLight}).</p>
  *
  * <h2>Why not real skylight</h2>
  * <p>Because vanilla cannot express it. {@code ChunkSkyLightSources} stores <b>one</b> sky-source Y
@@ -41,7 +41,7 @@ public enum PortalRoomSky {
     /**
      * Daylight that follows the world clock, so the room darkens at dusk as outdoors would.
      *
-     * <p>The one kind that does not pin: it lifts the lightmap's floor without touching sky-darken,
+     * <p>It does not pin: it lifts the lightmap's floor without touching sky-darken,
      * so the room tracks the surface it is pretending to stand on.</p>
      */
     CYCLE("cycle", "Day/Night"),
@@ -50,7 +50,18 @@ public enum PortalRoomSky {
     NETHER("nether", "Nether"),
 
     /** Pinned, and tinted toward the End's violet. */
-    END("end", "End");
+    END("end", "End"),
+
+    /**
+     * Night, held at ten in the evening however light it is on the surface: stars, moon, dark clouds
+     * and fog, and a dim moonlit floor. {@code RoomNightSky} is what turns the drawn sky.
+     *
+     * <p>Last, because the network form is an ordinal: the skies above keep theirs.</p>
+     */
+    NIGHT("night", "Night");
+
+    /** The light of an open sky at noon. */
+    private static final int FULL_SUN = 15;
 
     private final String id;
     private final String displayName;
@@ -108,11 +119,27 @@ public enum PortalRoomSky {
 
     /**
      * True when the client should hold the lightmap at full daylight inside this room rather than
-     * letting it follow the world clock. {@link #CYCLE} is the one kind that does not: its whole
-     * point is that the room darkens with the surface.
+     * letting it follow the world clock. {@link #CYCLE} does not: its whole point is that the room
+     * darkens with the surface. Nor does {@link #NIGHT}, whose own clock already darkens it.
      */
     public boolean pinsDaylight() {
-        return lights() && this != CYCLE;
+        return lights() && this != CYCLE && this != NIGHT;
+    }
+
+    /** True when plants in this room grow by its daylight: the two skies with a sun in them. */
+    public boolean growsPlants() {
+        return this == DAY || this == CYCLE;
+    }
+
+    /**
+     * The light a plant in this room grows by, as {@code getRawBrightness} would give it under an open
+     * sky: full by day, less {@code skyDarken} where the sky follows the clock, none without a sun.
+     *
+     * @param skyDarken what the plant's own check takes off for the time of day; crops take off nothing
+     */
+    public int growthLight(int skyDarken) {
+        if (!growsPlants()) return 0;
+        return this == CYCLE ? Math.max(0, FULL_SUN - skyDarken) : FULL_SUN;
     }
 
     /** The sky after this one, wrapping — what an editor Sky button would step through. */

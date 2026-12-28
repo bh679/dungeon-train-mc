@@ -133,6 +133,23 @@ public abstract class LevelRendererVoidSkyMixin {
         return surfaceSky ? Double.NEGATIVE_INFINITY : original;
     }
 
+    /** Under a room's Night sky the sun, moon and stars stand where they do at night. */
+    @ModifyExpressionValue(
+            method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getTimeOfDay(F)F")
+    )
+    private float dungeontrain$roomNightTime(float original) {
+        return games.brennan.dungeontrain.client.RoomNightSky.timeOfDay(original);
+    }
+
+    @ModifyExpressionValue(
+            method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getSunAngle(F)F")
+    )
+    private float dungeontrain$roomNightSun(float original) {
+        return games.brennan.dungeontrain.client.RoomNightSky.sunAngle(original);
+    }
+
     @Inject(
             method = "renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V",
             at = @At("HEAD"),

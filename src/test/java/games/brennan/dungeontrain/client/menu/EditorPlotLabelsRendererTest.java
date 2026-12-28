@@ -120,7 +120,7 @@ class EditorPlotLabelsRendererTest {
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
                 RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
-                RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG,
+                RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_GRAVES, RowKind.ROOM_SKY, RowKind.ROOM_FOG,
                 RowKind.EXITS, RowKind.EXIT_EVERY, RowKind.ENTER, RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(
                 entry("PORTALS", true, 1, 11, 13, 7, "endless_repetition")));
@@ -154,7 +154,7 @@ class EditorPlotLabelsRendererTest {
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
                 RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS,
-                RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.EXITS, RowKind.EXIT_EVERY, RowKind.ENTER,
+                RowKind.ROOM_BOOKS, RowKind.ROOM_GRAVES, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.EXITS, RowKind.EXIT_EVERY, RowKind.ENTER,
                 RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(entry("PORTALS", true, 1, 11, 13, 7,
                 "endless_repetition/single:minecraft:sandstone")));
@@ -384,10 +384,16 @@ class EditorPlotLabelsRendererTest {
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
                 RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
-                RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG,
+                RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_GRAVES, RowKind.ROOM_SKY, RowKind.ROOM_FOG,
                 RowKind.EXITS, RowKind.EXIT_EVERY, RowKind.EXIT_MOVE, RowKind.ENTER, RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(random));
         assertEquals("Moved exit: 6/10", EditorPlotLabelsRenderer.exitMoveLabel(random.roomMode()));
+
+        // The Gravestones row is one cell, and says what the room is set to.
+        assertEquals(CellKind.ROOM_GRAVES_CYCLE, EditorPlotLabelsRenderer.cellAt(random,
+            EditorPlotLabelsRenderer.MIN_HALF_W, 0.0,
+            rowCentreY(random, indexOf(EditorPlotLabelsRenderer.rows(random), RowKind.ROOM_GRAVES))));
+        assertEquals("Gravestones: Off", EditorPlotLabelsRenderer.roomGravesLabel(random.roomMode()));
 
         // The lattice is a walk a player could work out in advance, so its exit never moves.
         assertFalse(EditorPlotLabelsRenderer.hasExitMoveRow(

@@ -471,6 +471,10 @@
     ],
     "mode": "bedrock/exact/off/off/off/none/sealed/0/0/17/72/minecraft:bedrock/on"
   },
+  "graveyard": {
+    "weight": 1,
+    "mode": "endless_repetition/dynamic/off/random:25:10/off/night/repeated/0/0/0/0/minecraft:bedrock/on/on/bottom/two_way/0/on"
+  },
   "gravityfalls": 1,
   "gridpath": {
     "weight": 1,

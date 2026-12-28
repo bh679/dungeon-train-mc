@@ -27,7 +27,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
  * editor plot the room is authored on — which is the one-implementation rule
  * {@code EditorPlotSky} spells out.</p>
  *
- * <p>Daylight and Day/Night skies leave the fog alone: they stand under an ordinary sky. Underwater
+ * <p>Daylight, Day/Night and Night skies leave the fog alone: they stand under an ordinary sky. Underwater
  * and lava fog are left alone for the reason {@link PortalRoomFogEvents} gives — those are the game
  * telling the player what they are standing in.</p>
  */

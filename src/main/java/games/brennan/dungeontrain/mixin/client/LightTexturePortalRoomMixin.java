@@ -63,6 +63,10 @@ public abstract class LightTexturePortalRoomMixin {
     @Unique
     private static final Vector3f DUNGEONTRAIN_ROOM_NETHER_TINT = new Vector3f(0.65F, 0.32F, 0.20F);
 
+    /** Moonlight, for the Night kind: dim and blue. */
+    @Unique
+    private static final Vector3f DUNGEONTRAIN_ROOM_NIGHT_TINT = new Vector3f(0.45F, 0.55F, 0.85F);
+
     /** Max floor-lift toward a bright tint at full intensity, matching the End and upside-down bands. */
     @Unique
     private static final float DUNGEONTRAIN_ROOM_LIFT = 0.25F;
@@ -167,6 +171,7 @@ public abstract class LightTexturePortalRoomMixin {
         Vector3f tint = switch (sky) {
             case NETHER -> DUNGEONTRAIN_ROOM_NETHER_TINT;
             case END -> DUNGEONTRAIN_ROOM_END_TINT;
+            case NIGHT -> DUNGEONTRAIN_ROOM_NIGHT_TINT;
             default -> DUNGEONTRAIN_ROOM_DAY_TINT;
         };
         float lift = switch (sky) {

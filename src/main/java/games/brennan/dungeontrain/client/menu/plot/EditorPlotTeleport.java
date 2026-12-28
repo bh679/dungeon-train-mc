@@ -164,6 +164,12 @@ public final class EditorPlotTeleport {
         return "dungeontrain editor portals entrance next";
     }
 
+    /** As {@link #modeCycleCommandFor}, for whether the room's signs are gravestones. */
+    public static String roomGravesCycleCommandFor(PlotCategory category) {
+        if (category == null || !category.hasRoomBox()) return null;
+        return "dungeontrain editor portals graves next";
+    }
+
     /** As {@link #modeCycleCommandFor}, for whether a locked room drifts through the relay. */
     public static String roomDriftCycleCommandFor(PlotCategory category) {
         if (category == null || !category.hasRoomBox()) return null;

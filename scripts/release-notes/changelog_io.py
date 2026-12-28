@@ -587,6 +587,25 @@ def validate_major_fields(
         validate_mentions(mentions)
 
 
+# A clip's captions (`video_captions`): words shown in the title's place in the social videos, each until its second;
+# the title follows the last. The same limits as dp-relay's socials-updates.js clipCaptions, which ignores a bad list.
+MAX_CAPTIONS, MAX_CAPTION_LENGTH = 12, 60
+
+
+def validate_captions(captions: list) -> None:
+    """Raise ValueError unless `captions` is [{"until": seconds, "text": words}] with rising times and no long dashes."""
+    if not isinstance(captions, list) or not 1 <= len(captions) <= MAX_CAPTIONS:
+        raise ValueError(f"video captions must be a list of 1 to {MAX_CAPTIONS}")
+    last = 0
+    for c in captions:
+        until, text = c.get("until"), c.get("text")
+        if isinstance(until, bool) or not isinstance(until, (int, float)) or until <= last:
+            raise ValueError(f"each video caption must end later than the one before it, got {until!r}")
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_CAPTION_LENGTH or "—" in text or "–" in text:
+            raise ValueError(f"a video caption must be 1 to {MAX_CAPTION_LENGTH} letters with no long dash, got {text!r}")
+        last = until
+
+
 def with_major(
     entry: dict,
     description: str | None = None,
@@ -603,6 +622,7 @@ def with_major(
     loop: str | None = None,
     clear_loop: bool = False,
     feed: str | None = None,
+    video_captions: list | None = None,
 ) -> dict:
     """Return a copy of `entry` marked as a major release.
 
@@ -614,7 +634,8 @@ def with_major(
     milestone and notable. `video` (an .mp4 with sound) replaces the clip the
     social posts are built from and `video_cover` the second of its cover frame;
     `videos` ({feed|story|tiktok: .mp4}) sets a clip per format, merged over the
-    entry's own (a format without one uses `video`); `clear_video` drops them all. `loop` (a silent .mp4 of an
+    entry's own (a format without one uses `video`); `video_captions` replaces the words shown over them before the
+    title (see validate_captions); `clear_video` drops them all. `loop` (a silent .mp4 of an
     animated `image`, made by gif-to-loop.sh) is what the website shows in place of that GIF, many times lighter;
     `clear_loop` drops it. `feed` "fit" makes the Instagram feed card show the whole picture over a blurred copy;
     "crop" (the default) drops the field. `mentions` ({link text: {platform: "@handle"}}) is
@@ -622,10 +643,12 @@ def with_major(
     Raises ValueError (see validate_major_fields), and for a cover time with no video.
     """
     validate_major_fields(description, image, video, video_cover, mentions, videos, loop, feed)
+    if video_captions is not None:
+        validate_captions(video_captions)
     out = {
         k: v for k, v in entry.items()
         if not (clear_image and k == "image")
-        and not (clear_video and k in ("video", "videos", "video_cover"))
+        and not (clear_video and k in ("video", "videos", "video_cover", "video_captions"))
         and not (clear_mentions and k == "mentions")
         and not (clear_loop and k == "loop")
         and not (feed == "crop" and k == "feed")
@@ -651,6 +674,8 @@ def with_major(
         out["feed"] = "fit"
     if video_cover is not None:
         out["video_cover"] = video_cover
+    if video_captions is not None:
+        out["video_captions"] = [dict(c) for c in video_captions]
     if videos:
         out["videos"] = {**out.get("videos", {}), **videos}
     if mentions:
@@ -660,6 +685,8 @@ def with_major(
         out["mentions"] = merged
     if "video_cover" in out and "video" not in out and "videos" not in out:
         raise ValueError("a video cover time needs a video")
+    if "video_captions" in out and "video" not in out and "videos" not in out:
+        raise ValueError("video captions need a video")
     return out
 
 

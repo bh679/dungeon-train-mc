@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.mixin.client.iris;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.client.RoomNightSky;
 import games.brennan.dungeontrain.client.shader.ShaderWorld;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.joml.Vector4f;
@@ -50,6 +51,8 @@ public abstract class IrisCelestialTimeMixin {
         // Upside-down: permanent dawn. Only reached when no Nether/End spoof is in force.
         Float dawn = ShaderWorld.upsideDownSkyAngle(cir.getReturnValueF());
         if (dawn != null) cir.setReturnValue(dawn);
+        // Last: a room with a Night sky is night whatever band the train is in.
+        cir.setReturnValue(RoomNightSky.timeOfDay(cir.getReturnValueF()));
     }
 
     /**

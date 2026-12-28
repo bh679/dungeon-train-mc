@@ -170,6 +170,17 @@ public final class ModDataAttachments {
         );
 
     /**
+     * When this life began, in ms since 1970 (0 = not known yet), for the death report
+     * ({@code discord/LifeClock}). Saved, so a relog or a nap keeps it; not {@code copyOnDeath}.
+     */
+    public static final Supplier<AttachmentType<Long>> LIFE_STARTED_AT =
+        TYPES.register("life_started_at",
+            () -> AttachmentType.<Long>builder(() -> 0L)
+                .serialize(Codec.LONG, at -> at > 0)
+                .build()
+        );
+
+    /**
      * Per-life list of the drifting carriages (name ids; relay ids in older saves) that owe this player
      * no Bonus Blocks share: they gave one already, or the player made them this life by setting an
      * engine down ({@code trainperks/builder/BonusBlocksEvents}). Saved so a relog does not
