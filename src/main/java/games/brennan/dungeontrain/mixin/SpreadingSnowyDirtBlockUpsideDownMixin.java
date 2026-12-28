@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.portal.PortalRoomGrowthLight;
 import games.brennan.dungeontrain.worldgen.UpsideDownBand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -28,6 +29,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code BandMobSpawnEvents}, so the real Nether/End and every out-of-band overworld column keep vanilla
  * grass behaviour untouched. Backed by the memoised {@code WorldGenCycle.fromConfig()} so the per-tick
  * band test is cheap.</p>
+ *
+ * <p>A daylit dimensional carriage standing under the band is not part of the mirror: its grass grows as it
+ * does anywhere else ({@link PortalRoomGrowthLight}).</p>
  */
 @Mixin(SpreadingSnowyDirtBlock.class)
 public abstract class SpreadingSnowyDirtBlockUpsideDownMixin {
@@ -36,7 +40,8 @@ public abstract class SpreadingSnowyDirtBlockUpsideDownMixin {
     private void dungeontrain$freezeGrassInUpsideDownBand(
             BlockState state, ServerLevel level, BlockPos pos, RandomSource random, CallbackInfo ci) {
         if (!level.dimension().equals(Level.OVERWORLD)) return;
-        if (UpsideDownBand.isInBandOrEntryLead(level, pos.getX(), pos.getZ())) {
+        if (UpsideDownBand.isInBandOrEntryLead(level, pos.getX(), pos.getZ())
+                && !PortalRoomGrowthLight.isDaylit(level, pos)) {
             ci.cancel(); // in-band or lead-in: keep grass/mycelium as-is (no decay to dirt, no spread)
         }
     }

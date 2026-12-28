@@ -382,6 +382,7 @@ public final class EditorMenuScreen implements MenuScreen {
         addIfPresent(out, EditorMenuPortalRows.entranceRowFor(mode, prefix));
         addIfPresent(out, EditorMenuPortalRows.roomContentsRowFor(mode, prefix));
         addIfPresent(out, EditorMenuPortalRows.roomBooksRowFor(mode, prefix));
+        addIfPresent(out, EditorMenuPortalRows.roomGravesRowFor(mode, prefix));
         addIfPresent(out, EditorMenuPortalRows.roomSkyRowFor(mode, prefix));
         addIfPresent(out, EditorMenuPortalRows.roomFogRowFor(mode, prefix));
         addIfPresent(out, EditorMenuPortalRows.exitsRowFor(mode, prefix));

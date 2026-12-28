@@ -966,11 +966,12 @@ public final class PortalChunkDimension {
             // taller than a shallow world can stand up, and a sheep in the rows that were cut is a
             // sheep in the bedrock.
             if (y < origin.getY() + 1 || y > origin.getY() + size.getY() - 2) continue;
-            // Copy: the slice's occupant tag is shared. A sampled villager rolls its own pigman chance.
+            // Copy: the slice's occupant tag is shared, so its riders' ids are too, and a second room
+            // laid from it would have its riders refused. A sampled villager rolls its own pigman chance.
             CompoundTag occupantNbt = occupant.nbt().copy();
-            games.brennan.dungeontrain.compat.PigmanVillagersBridge.freshRoll(occupantNbt);
+            games.brennan.dungeontrain.train.CarriageEntitySnapshot.stripIds(occupantNbt);
             Entity entity = EntityType.loadEntityRecursive(
-                games.brennan.dungeontrain.editor.FrozenMobs.prepareForSpawn(
+                games.brennan.dungeontrain.template.TemplateDecor.readied(
                     occupantNbt, level, BlockPos.containing(x, y, z)),
                 level, spawning -> {
                 spawning.moveTo(x, y, z, spawning.getYRot(), spawning.getXRot());
@@ -988,7 +989,9 @@ public final class PortalChunkDimension {
                 }
                 if (fit == PortalRoomMobFit.Outcome.MOVED) moved++;
             }
-            if (level.addFreshEntity(entity)) spawned++;
+            games.brennan.dungeontrain.train.SeatedRiders.seat(entity);
+            // With its riders: adding the vehicle alone leaves them seated on it but not in the world.
+            if (level.tryAddFreshEntityWithPassengers(entity)) spawned++;
         }
         if (spawned > 0 || blocked > 0) {
             LOGGER.info("[DungeonTrain] Chunk dimension pair {} spawned {} of its sample's {} mobs "

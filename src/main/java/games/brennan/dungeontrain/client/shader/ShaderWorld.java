@@ -354,14 +354,14 @@ public final class ShaderWorld {
     private static final float DAWN_SKY_ANGLE = skyAngleOf(DAWN_TICK);
 
     /** Vanilla's {@code DimensionType.timeOfDay} for a dimension with no fixed time. */
-    private static float skyAngleOf(long tick) {
+    public static float skyAngleOf(long tick) {
         double d0 = net.minecraft.util.Mth.frac((double) tick / 24000.0 - 0.25);
         double d1 = 0.5 - Math.cos(d0 * Math.PI) / 2.0;
         return (float) ((d0 * 2.0 + d1) / 3.0);
     }
 
     /** Ease {@code from} toward {@code to} by {@code t} along the shorter way round a unit ring. */
-    private static float easeOnRing(float from, float to, float t) {
+    public static float easeOnRing(float from, float to, float t) {
         float delta = to - from;
         if (delta > 0.5f) delta -= 1.0f;
         if (delta < -0.5f) delta += 1.0f;

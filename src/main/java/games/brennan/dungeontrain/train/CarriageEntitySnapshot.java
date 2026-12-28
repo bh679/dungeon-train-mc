@@ -417,7 +417,7 @@ public final class CarriageEntitySnapshot {
     }
 
     /** Drop every UUID in an entity tree (see the class javadoc's Identity note). */
-    private static void stripIds(CompoundTag nbt) {
+    public static void stripIds(CompoundTag nbt) {
         nbt.remove("UUID");
         ListTag passengers = nbt.getList("Passengers", Tag.TAG_COMPOUND);
         for (int i = 0; i < passengers.size(); i++) stripIds(passengers.getCompound(i));
@@ -488,8 +488,6 @@ public final class CarriageEntitySnapshot {
     private static boolean spawnOne(ServerLevel level, BlockPos shipyardOrigin, CompoundTag entry, int carriagePIdx) {
         CompoundTag nbt = entry.getCompound("n").copy();
         if (nbt.isEmpty()) return false;
-        // A leased build is a template in another world: its villagers roll their own pigman chance.
-        games.brennan.dungeontrain.compat.PigmanVillagersBridge.freshRoll(nbt);
         ListTag p = entry.getList("p", Tag.TAG_DOUBLE);
         if (p.size() < 3) return false;
         Vec3 at = new Vec3(
@@ -505,10 +503,10 @@ public final class CarriageEntitySnapshot {
         pos.add(DoubleTag.valueOf(at.z));
         nbt.put("Pos", pos);
 
-        // A build authored in the builder world may carry editor-frozen mobs; a leased copy thaws them.
+        // A leased build is a template in another world: its villagers, riding or not, roll their own
+        // pigman chance, and mobs frozen in the editor are thawed.
         Entity entity = EntityType.loadEntityRecursive(
-            games.brennan.dungeontrain.editor.FrozenMobs.prepareForSpawn(nbt, level, BlockPos.containing(at)),
-            level, e -> e);
+            TemplateDecor.readied(nbt, level, BlockPos.containing(at)), level, e -> e);
         if (entity == null) {
             // An entity type this world does not have (a leased build from a world with more mods) is a
             // gap in the build, not a failure of it — the blocks are already down.
@@ -517,6 +515,7 @@ public final class CarriageEntitySnapshot {
         }
         entity.moveTo(at.x, at.y, at.z, entry.getFloat("y"), 0.0f);
         entity.setDeltaMovement(Vec3.ZERO);
+        SeatedRiders.seat(entity);
         for (Entity part : entity.getSelfAndPassengers().toList()) tagAsContents(level, part, at, carriagePIdx);
 
         if (!level.tryAddFreshEntityWithPassengers(entity)) {

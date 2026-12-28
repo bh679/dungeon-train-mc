@@ -1127,6 +1127,8 @@ public final class PortalCarriageBuilder {
             // A drifted copy, or this world's own room carried across a relocation: laid as
             // captured, with none of the passes that would re-roll what somebody built.
             stampRoomFromBlob(level, roomOrigin, roomSize, structure.blob(), pairKey);
+            PortalRoomGravestones.countHeads(level, pairKey, PortalRoomTiling.Tile.BASE, roomOrigin, roomSize,
+                structure.settings().marksGraves());
         } else {
             // A generated room's template is plain rows of ground and air that its pour mostly writes
             // over, so it is laid straight into the sections rather than stamped. See PortalChunkStampTrim.
@@ -2196,6 +2198,8 @@ public final class PortalCarriageBuilder {
         // Last, and only a registration: the shelves are stocked by PortalRoomLibrarian on a later
         // tick, because the relay has not said who has written what by the time a room is stamped.
         PortalRoomLibrarian.register(pairKey, roomOrigin, size, books);
+        PortalRoomGravestones.register(level, pairKey, tile, roomOrigin, size,
+            PortalRoomSettings.of(roomName).marksGraves());
     }
 
     /**

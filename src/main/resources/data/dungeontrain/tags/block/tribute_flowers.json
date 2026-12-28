@@ -3,6 +3,20 @@
   "values": [
     "#minecraft:small_flowers",
     "#minecraft:tall_flowers",
-    "#minecraft:saplings"
+    "#minecraft:saplings",
+    { "id": "betterend:aeridium", "required": false },
+    { "id": "betterend:blooming_cooksonia", "required": false },
+    { "id": "betterend:flamaea", "required": false },
+    { "id": "betterend:globulagus", "required": false },
+    { "id": "betterend:lutebus", "required": false },
+    { "id": "betterend:needlegrass", "required": false },
+    { "id": "betterend:orango", "required": false },
+    { "id": "betterend:tenanea_flowers", "required": false },
+    { "id": "betterend:blossom_berry_seed", "required": false },
+    { "id": "betterend:blue_vine_seed", "required": false },
+    { "id": "betterend:end_lily_seed", "required": false },
+    { "id": "betterend:end_lotus_seed", "required": false },
+    { "id": "betterend:glowing_pillar_seed", "required": false },
+    { "id": "betterend:lumecorn_seed", "required": false }
   ]
 }

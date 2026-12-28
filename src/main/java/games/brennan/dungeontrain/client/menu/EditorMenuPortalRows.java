@@ -226,6 +226,15 @@ public final class EditorMenuPortalRows {
             prefix + " fog next");
     }
 
+    /** The Gravestones row — whether the room's signs name recently dead players. Endless Repetition only. */
+    public static CommandMenuEntry roomGravesRowFor(String currentMode, String prefix) {
+        if (currentMode == null || EditorStatusPacket.NO_MODE.equals(currentMode)) return null;
+        if (!games.brennan.dungeontrain.portal.PortalRoomSettings.parse(currentMode).gravesApply()) return null;
+        return new CommandMenuEntry.Stay(
+            EditorPlotLabelsRenderer.roomGravesLabel(currentMode),
+            prefix + " graves next");
+    }
+
     /**
      * The Entrance row — Two-way, or One-way: once through the entrance hallway's portal the way
      * back is closed and the exit is the way out. Shown for every portal room.

@@ -237,6 +237,7 @@ public record ContentsEntitySnapshot(
             }
             entity.moveTo(world.x, world.y, world.z, yRot, 0.0f);
             entity.setDeltaMovement(Vec3.ZERO);
+            SeatedRiders.seat(entity);
 
             if (!level.tryAddFreshEntityWithPassengers(entity)) {
                 // Rejected because a UUID in the tree is already loaded. Snapshots keep their

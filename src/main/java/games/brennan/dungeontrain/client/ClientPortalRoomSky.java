@@ -168,7 +168,7 @@ public final class ClientPortalRoomSky {
     }
 
     /**
-     * How much an ordinary overworld sky (Daylight or Day/Night) is in force, {@code 0}..{@code 1}.
+     * How much an ordinary overworld sky (Daylight, Day/Night or Night) is in force, {@code 0}..{@code 1}.
      *
      * <p>Rooms stand in the basement, a few blocks above the world's floor, where vanilla darkens the
      * fog towards black and draws its void dome over the lower sky. Under a room's daylight that
@@ -178,7 +178,7 @@ public final class ClientPortalRoomSky {
      */
     public static float overworldSkyWeight() {
         PortalRoomSky sky = easing;
-        return sky == PortalRoomSky.DAY || sky == PortalRoomSky.CYCLE ? applied() : 0.0f;
+        return sky == PortalRoomSky.DAY || sky == PortalRoomSky.CYCLE || sky == PortalRoomSky.NIGHT ? applied() : 0.0f;
     }
 
     /**

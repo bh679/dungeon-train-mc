@@ -43,7 +43,7 @@ public final class DeathReporter {
      * <p>{@code pos} is resolved once by the caller and shared with the sibling reporters and the
      * lifetime displacement counter, so no two of them can describe the same death differently.</p>
      */
-    public static void report(ServerPlayer player, DeathStatsPacket packet, RunPosition pos) {
+    public static void report(ServerPlayer player, DeathStatsPacket packet, RunPosition pos, DeathKind kind) {
         try {
             if (!games.brennan.dungeontrain.event.UploadConsent.telemetry(player)) {
                 return;
@@ -53,6 +53,7 @@ public final class DeathReporter {
             long runSec = Math.max(0L, packet.trainTimeTicks() / TICKS_PER_SECOND);
             int carriage = packet.cartsTravelled();
             JsonObject payload = buildPayload(uuid, name, packet.deathCause(), runSec, carriage, pos);
+            addLife(payload, kind, LifeClock.startedAt(player), System.currentTimeMillis());
             post(uuid, payload.toString());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] death relay report failed: {}", t.toString());
@@ -81,6 +82,16 @@ public final class DeathReporter {
         body.addProperty("carriage", carriage);
         addPosition(body, pos);
         return body;
+    }
+
+    /**
+     * Append what a gravestone needs: one word for how, and when this life began and ended (ms).
+     * {@code startedAt} is left out when it is unknown, and the relay then works it out from {@code runSec}.
+     */
+    static void addLife(JsonObject body, DeathKind kind, long startedAt, long endedAt) {
+        if (kind != null) body.addProperty("kind", kind.id());
+        if (startedAt > 0L && startedAt <= endedAt) body.addProperty("startedAt", startedAt);
+        body.addProperty("endedAt", endedAt);
     }
 
     /**

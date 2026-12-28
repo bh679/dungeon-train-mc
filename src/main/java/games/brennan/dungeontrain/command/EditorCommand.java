@@ -256,6 +256,14 @@ public final class EditorCommand {
             return builder.buildFuture();
         };
 
+    private static final SuggestionProvider<CommandSourceStack> PORTAL_ROOM_GRAVES_SUGGESTIONS =
+        (ctx, builder) -> {
+            for (games.brennan.dungeontrain.portal.PortalRoomGraves graves : games.brennan.dungeontrain.portal.PortalRoomGraves.values()) {
+                builder.suggest(graves.id());
+            }
+            return builder.buildFuture();
+        };
+
     private static final SuggestionProvider<CommandSourceStack> PORTAL_ROOM_DRIFT_SUGGESTIONS =
         (ctx, builder) -> {
             for (games.brennan.dungeontrain.portal.PortalRoomDrift drift
@@ -6465,7 +6473,7 @@ public final class EditorCommand {
             games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).withDoorWall(wanted));
     }
 
-    /** {@code /dt editor portals sky next} — step Off → Daylight → Day/Night → Nether → End. */
+    /** {@code /dt editor portals sky next} — step Off → Daylight → Day/Night → Nether → End → Night. */
     private static int runPortalRoomSkyCycle(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         String name = portalRoomOf(ctx);
@@ -6558,6 +6566,28 @@ public final class EditorCommand {
         }
         return applyPortalRoomSettings(source, name,
             games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).withEntrance(wanted));
+    }
+
+    /** {@code /dt editor portals graves next} — step Off → On. */
+    private static int runPortalRoomGravesCycle(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+        return applyPortalRoomSettings(source, name, games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).nextGraves());
+    }
+
+    /** {@code /dt editor portals graves <on|off>} — set it outright. Rejects a misspelling. */
+    private static int runPortalRoomGraves(CommandContext<CommandSourceStack> ctx, String raw) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+
+        games.brennan.dungeontrain.portal.PortalRoomGraves wanted = games.brennan.dungeontrain.portal.PortalRoomGraves.parse(raw);
+        if (!wanted.id().equalsIgnoreCase(raw.trim())) {
+            source.sendFailure(Component.translatable("chat.dungeontrain.editor.unknown_graves_option_try", raw));
+            return 0;
+        }
+        return applyPortalRoomSettings(source, name, games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).withGraves(wanted));
     }
 
     /** {@code /dt editor portals drift next} — step On → Off. */
@@ -6888,6 +6918,15 @@ public final class EditorCommand {
                     .suggests(PORTAL_ROOM_ENTRANCE_SUGGESTIONS)
                     .executes(ctx -> runPortalRoomEntrance(ctx,
                         StringArgumentType.getString(ctx, "entrance")))))
+            // Whether every sign in an endless repetition room names a recently dead player. Off by
+            // default; means nothing under the other modes.
+            .then(Commands.literal("graves")
+                .then(Commands.literal("next")
+                    .executes(ctx -> runPortalRoomGravesCycle(ctx)))
+                .then(Commands.argument("graves", StringArgumentType.word())
+                    .suggests(PORTAL_ROOM_GRAVES_SUGGESTIONS)
+                    .executes(ctx -> runPortalRoomGraves(ctx,
+                        StringArgumentType.getString(ctx, "graves")))))
             // Whether a Bedrock room drifts — is uploaded when edited and may be served from
             // the shared pool. On by default; means nothing under the modes a blob cannot describe.
             .then(Commands.literal("drift")
@@ -7436,7 +7475,8 @@ public final class EditorCommand {
         String entrance = settings.entrance().oneWay()
             ? ", entrance: " + settings.entrance().displayName()
             : "";
-        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.dimensional_carriage_walls_portals", name, settings.mode().displayName() + copies + contents + exits + books + sky + doorOffset + lock + ground + entrance, subVariantNote(name)).withStyle(ChatFormatting.GREEN), true);
+        String graves = settings.marksGraves() ? ", gravestones: On" : "";
+        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.dimensional_carriage_walls_portals", name, settings.mode().displayName() + copies + contents + exits + books + sky + doorOffset + lock + ground + entrance + graves, subVariantNote(name)).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 

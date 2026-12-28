@@ -7744,6 +7744,45 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.plot.graves": {
+    "1": {
+      "label": "the Gravestones setting, already translated",
+      "examples": [
+        "Off",
+        "On"
+      ]
+    }
+  },
+  "gui.dungeontrain.grave.date": {
+    "1": {
+      "label": "the day of the month",
+      "examples": [
+        "5",
+        "24"
+      ]
+    },
+    "2": {
+      "label": "the short month name, already translated",
+      "examples": [
+        "Dec",
+        "Mar"
+      ]
+    },
+    "3": {
+      "label": "the year, last two digits",
+      "examples": [
+        "26",
+        "27"
+      ]
+    },
+    "4": {
+      "label": "the time",
+      "examples": [
+        "19:02",
+        "07:45"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_menu.plot.books": {
     "1": {
       "label": "the Books setting, already translated",
@@ -12521,6 +12560,16 @@
       "label": "what the player typed",
       "examples": [
         "north",
+        "x",
+        "12"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor.unknown_graves_option_try": {
+    "1": {
+      "label": "what the player typed",
+      "examples": [
+        "yes",
         "x",
         "12"
       ]
