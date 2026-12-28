@@ -159,6 +159,8 @@ class LiveRoutePickerTest {
 
     @Test
     void onlyTransportFailuresAndFallbackGatewayErrorsAreRouteFailures() {
+        assertFalse(LiveRoutePicker.routeFailed(new Result(0, null, new CompletionException(new java.io.FileNotFoundException("seg00002.ts not found"))), true));
+        assertFalse(LiveRoutePicker.routeFailed(new Result(0, null, new java.nio.file.NoSuchFileException("seg00002.ts")), false));
         assertTrue(LiveRoutePicker.routeFailed(new Result(0, null, new CompletionException(new HttpTimeoutException("t"))), false));
         assertTrue(LiveRoutePicker.routeFailed(new Result(0, null, new java.util.concurrent.TimeoutException("live call timed out")), false));
         assertFalse(LiveRoutePicker.routeFailed(new Result(403, null, null), true), "an answer proves the route");

@@ -13,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,6 +21,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -132,6 +134,8 @@ public final class LiveRoutePicker {
         if (r.status() == 0) {
             Throwable t = r.error();
             while (t != null && t.getCause() != null && !(t instanceof IOException) && !(t instanceof TimeoutException)) t = t.getCause();
+            // Our own file already deleted (the encoder keeps a minute of them): nothing was sent, so nothing failed.
+            if (t instanceof FileNotFoundException || t instanceof NoSuchFileException) return false;
             return t instanceof IOException || t instanceof TimeoutException;
         }
         return viaFallback && gatewayError(r.status());

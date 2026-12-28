@@ -64,4 +64,59 @@ class LiveFeedClientRetryTest {
         assertFalse(LiveFeedClient.isTransportFailure(new Result(0, null, null)));
         assertFalse(LiveFeedClient.isTransportFailure(new Result(503, null, null)));
     }
+
+    @Test
+    void aConnectionThatNeverOpenedIsNotRetried() {
+        AtomicInteger n = new AtomicInteger();
+        Result unreachable = new Result(0, null, new CompletionException(new java.net.http.HttpConnectTimeoutException("HTTP connect timed out")));
+        assertEquals(0, run(n, 2, unreachable, new Result(200, null, null)).status());
+        assertEquals(1, n.get());
+    }
+
+    @Test
+    void cancellingStopsTheRunningAttemptAndAnyMore() {
+        List<CompletableFuture<Result>> attempts = new java.util.ArrayList<>();
+        CompletableFuture<Result> call = LiveFeedClient.withTransportRetry(client -> {
+            CompletableFuture<Result> f = new CompletableFuture<>();
+            attempts.add(f);
+            return f;
+        }, 2, null, () -> null);
+        attempts.get(0).complete(STALE);
+        assertEquals(2, attempts.size());
+        call.cancel(true);
+        assertTrue(attempts.get(1).isCancelled());
+        assertEquals(2, attempts.size());
+    }
+
+    @Test
+    void cancellingAnUploadDropsItsConnection() throws Exception {
+        try (java.net.ServerSocket server = new java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"))) {
+            java.nio.file.Path file = java.nio.file.Files.createTempFile("seg", ".ts");
+            try {
+                java.nio.file.Files.write(file, new byte[8 << 20]); // more than the socket buffers take
+                CompletableFuture<Result> call = LiveFeedClient.upload(new LiveFeedClient.SignedPut(
+                    "http://127.0.0.1:" + server.getLocalPort() + "/files/a/seg00000.ts", java.util.Map.of(), 0), file);
+                server.setSoTimeout(10_000);
+                try (java.net.Socket s = server.accept()) {
+                    s.setSoTimeout(10_000);
+                    assertTrue(s.getInputStream().read() >= 0);
+                    call.cancel(true);
+                    long got = 0;
+                    byte[] buf = new byte[64 << 10];
+                    try {
+                        for (int r; (r = s.getInputStream().read(buf)) >= 0; ) got += r;
+                    } catch (java.net.SocketTimeoutException stillOpen) {
+                        throw new AssertionError("the upload is still going", stillOpen);
+                    } catch (IOException reset) {
+                        // a reset is an end too
+                    }
+                    assertTrue(got < 8 << 20, "sent it all: " + got);
+                }
+                server.setSoTimeout(500);
+                org.junit.jupiter.api.Assertions.assertThrows(java.net.SocketTimeoutException.class, server::accept, "no second try");
+            } finally {
+                java.nio.file.Files.deleteIfExists(file);
+            }
+        }
+    }
 }

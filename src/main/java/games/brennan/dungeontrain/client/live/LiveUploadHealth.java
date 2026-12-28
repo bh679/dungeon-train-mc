@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.live;
 
+import java.util.function.LongSupplier;
+
 /**
  * How well the streamer's own connection keeps up with the stream, measured on the segment PUTs to
  * storage only. Relay calls (presign) are never counted: a relay stall is not the streamer's upload,
@@ -21,7 +23,14 @@ public final class LiveUploadHealth {
     /** What the governor reads: samples since the last {@link #restart}, and the two averages. */
     public record Snapshot(int samples, double utilisation, int throughputKbps) {}
 
+    /** A PUT still running after this many times its segment's length already counts as a sample. */
+    static final double STUCK_UTILISATION = 2.0;
+
     private final long segmentMs;
+    private final LongSupplier nanoClock;
+    private boolean sending;
+    private int sendingEpoch;
+    private long sendingSinceNs;
     private int epoch;
     private int samples;
     private int speedSamples;
@@ -32,11 +41,27 @@ public final class LiveUploadHealth {
     private long lifetimePutMs;
 
     public LiveUploadHealth(int segmentSeconds) {
-        this.segmentMs = Math.max(1, segmentSeconds) * 1000L;
+        this(segmentSeconds, System::nanoTime);
     }
 
-    /** The averages' current run: read before a PUT and handed back with its result (see {@link #restart}). */
-    public synchronized int epoch() {
+    LiveUploadHealth(int segmentSeconds, LongSupplier nanoClock) {
+        this.segmentMs = Math.max(1, segmentSeconds) * 1000L;
+        this.nanoClock = nanoClock;
+    }
+
+    /** The stream time one segment holds, ms. */
+    public long segmentMs() {
+        return segmentMs;
+    }
+
+    /**
+     * A segment's PUT starts now. Returns the averages' current run, to hand back with the result
+     * ({@link #uploaded(long, long, int)}, {@link #failed(long, int)}).
+     */
+    public synchronized int started() {
+        sending = true;
+        sendingEpoch = epoch;
+        sendingSinceNs = nanoClock.getAsLong();
         return epoch;
     }
 
@@ -55,6 +80,7 @@ public final class LiveUploadHealth {
      * {@link #restart} ({@code startedIn}) only counts towards the lifetime speed.
      */
     public synchronized void uploaded(long bytes, long putMs, int startedIn) {
+        sending = false;
         if (bytes <= 0) return;
         long ms = Math.max(1, putMs);
         lifetimeSamples++;
@@ -72,11 +98,18 @@ public final class LiveUploadHealth {
      * anything about the upload: a fast one is a dropped connection, retried at once.
      */
     public synchronized void failed(long putMs, int startedIn) {
+        sending = false;
         if (putMs <= segmentMs || startedIn != epoch) return;
         utilisation = average(utilisation, (double) putMs / segmentMs, samples++);
     }
 
+    /** The averages now. A PUT stuck for {@value #STUCK_UTILISATION} segment lengths counts before it ends. */
     public synchronized Snapshot snapshot() {
+        double running = sending && sendingEpoch == epoch
+            ? (nanoClock.getAsLong() - sendingSinceNs) / 1e6 / segmentMs : 0;
+        if (running >= STUCK_UTILISATION) {
+            return new Snapshot(samples + 1, average(utilisation, running, samples), (int) Math.round(throughputKbps));
+        }
         return new Snapshot(samples, utilisation, (int) Math.round(throughputKbps));
     }
 
