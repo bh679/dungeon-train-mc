@@ -55437,6 +55437,75 @@
       "released": true,
       "released_in": "v0.2966.0",
       "released_at": "2026-12-28T13:06:55Z"
+    },
+    {
+      "id": "logbook-recipe-book-button",
+      "version": "0.2967.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Logbook button",
+      "summary": "The Logbook's button on the Drifting Engine Block now looks like the recipe book's.",
+      "highlights": [],
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2970.0",
+      "released_at": "2026-12-28T14:17:26Z"
+    },
+    {
+      "id": "perk-sky-crash",
+      "version": "0.2969.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Perks Crash Fix",
+      "summary": "Fix for eating apples around far away enchanted armour wearing mobs causing crash.",
+      "highlights": [],
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2970.0",
+      "released_at": "2026-12-28T14:17:26Z"
+    },
+    {
+      "id": "smoother-mobs-on-train",
+      "version": "0.2968.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "mobs"
+      ],
+      "title": "Performance improvement",
+      "summary": "Smoother play with mobs on the train.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3898,
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2970.0",
+      "released_at": "2026-12-28T14:17:26Z"
+    },
+    {
+      "id": "streamer-yes-takeover-vote",
+      "version": "0.2970.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Streamers can always vote to hand over",
+      "summary": "When someone asks to take over your Live Eye stream, you can always vote yes and pass it on. The Vote Weight perk counts in takeover votes.",
+      "highlights": [],
+      "pr": 3897,
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2970.0",
+      "released_at": "2026-12-28T14:17:26Z"
     }
   ]
 }
