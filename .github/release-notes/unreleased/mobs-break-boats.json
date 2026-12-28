@@ -1,0 +1,16 @@
+{
+  "id": "mobs-break-boats",
+  "version": "0.2958.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Boats won't hold them",
+  "summary": "On the train, a hostile mob that's after someone now hits the boat it's sitting in until it breaks. A weapon or tool makes it quicker.",
+  "highlights": [],
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
