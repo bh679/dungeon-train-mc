@@ -20,7 +20,7 @@ import java.util.List;
  * Puts back what a chunk's own generation did to the stairs beside the track.
  *
  * <p>A staircase is stamped by one chunk, but every chunk around it may still write over it: a tunnel
- * lays its floor and walls through the top, a tree grows into the steps, a cave opens behind a ladder
+ * lays its floor and walls through the top, a tree grows into the steps, a block behind a ladder goes
  * and the rungs drop. The track feature is the last thing a chunk decorates with, so each chunk ends
  * by stamping again whatever part of a nearby staircase it can write. Whichever chunk comes last, the
  * staircase is whole.</p>

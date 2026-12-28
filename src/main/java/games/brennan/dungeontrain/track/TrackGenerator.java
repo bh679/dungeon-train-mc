@@ -2088,7 +2088,7 @@ public final class TrackGenerator {
      * (not recorded yet), needs nothing.</p>
      *
      * <p>Run by the chunk rows beside the track too ({@link StairsRepair}): a shaft on the -Z side stands
-     * in one, and a cave opening there late drops the rungs hung on its wall.</p>
+     * in one, whose own trees and terrain passes run after it.</p>
      */
     public static void repairDownStairsAcrossChunks(
         WorldGenLevel level, ServerLevel serverLevel, int chunkX, int chunkZ, TrackGeometry g

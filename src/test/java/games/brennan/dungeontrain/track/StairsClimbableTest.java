@@ -7,20 +7,33 @@ import games.brennan.dungeontrain.editor.RotationApplier;
 import games.brennan.dungeontrain.editor.VariantDoc;
 import games.brennan.dungeontrain.editor.VariantPick;
 import games.brennan.dungeontrain.editor.VariantState;
+import com.mojang.serialization.Lifecycle;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.biome.BiomeSpecialEffects;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -254,8 +267,23 @@ final class StairsClimbableTest {
         assertEquals(doc.statesAt(corner), saved.statesAt(corner));
     }
 
-    /** A block map behind the two {@link WorldGenLevel} calls {@link StairsColumn} makes. */
+    /** An empty worldgen chunk, for its post-processing list. */
+    private static ProtoChunk chunk(BlockPos at) {
+        MappedRegistry<Biome> biomes = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
+        biomes.register(Biomes.PLAINS, new Biome.BiomeBuilder().hasPrecipitation(false).temperature(0).downfall(0)
+            .specialEffects(new BiomeSpecialEffects.Builder().fogColor(0).waterColor(0).waterFogColor(0).skyColor(0).build())
+            .mobSpawnSettings(MobSpawnSettings.EMPTY).generationSettings(BiomeGenerationSettings.EMPTY).build(),
+            RegistrationInfo.BUILT_IN);
+        return new ProtoChunk(new ChunkPos(at), UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384),
+            biomes.freeze(), null);
+    }
+
     private static WorldGenLevel world(Map<BlockPos, BlockState> blocks, List<Integer> flags) {
+        return world(blocks, flags, chunk(new BlockPos(431, 72, 7)));
+    }
+
+    /** A block map and one chunk behind the {@link WorldGenLevel} calls {@link StairsColumn} makes. */
+    private static WorldGenLevel world(Map<BlockPos, BlockState> blocks, List<Integer> flags, ProtoChunk chunk) {
         return (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(),
             new Class<?>[] {WorldGenLevel.class}, (proxy, method, args) -> switch (method.getName()) {
                 case "getBlockState" -> blocks.getOrDefault(((BlockPos) args[0]).immutable(), Blocks.AIR.defaultBlockState());
@@ -264,6 +292,7 @@ final class StairsClimbableTest {
                     flags.add((Integer) args[2]);
                     yield true;
                 }
+                case "getChunk" -> chunk;
                 default -> throw new UnsupportedOperationException(method.getName());
             });
     }
@@ -293,6 +322,24 @@ final class StairsClimbableTest {
         flags.clear();
         StairsColumn.restoreRungs(world(blocks, flags), template("ladderonly"), origin, settings, bedY);
         assertEquals(List.of(), flags, "rungs still standing are left alone");
+    }
+
+    @Test
+    @DisplayName("A rung in a cell worldgen filed for a later check is taken off the list, so it cannot drop")
+    void rungsAreNotCheckedLater() throws IOException {
+        BlockPos origin = new BlockPos(431, 71, 7);
+        BlockPos rung = new BlockPos(432, 74, 9), beside = new BlockPos(433, 74, 9);
+        ProtoChunk chunk = chunk(rung);
+        for (BlockPos p : List.of(rung, beside, rung)) {
+            chunk.addPackedPostProcess(ProtoChunk.packOffsetCoordinates(p), chunk.getSectionIndex(p.getY()));
+        }
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        // Standing already or not, it must come off the list.
+        blocks.put(rung, Blocks.LADDER.defaultBlockState());
+        StairsColumn.restoreRungs(world(blocks, new ArrayList<>(), chunk), template("ladderonly"), origin,
+            new StructurePlaceSettings(), 78);
+        assertEquals(List.of(ProtoChunk.packOffsetCoordinates(beside)),
+            List.copyOf(chunk.getPostProcessing()[chunk.getSectionIndex(74)]));
     }
 
     @Test

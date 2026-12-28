@@ -1,11 +1,14 @@
 package games.brennan.dungeontrain.track;
 
 import games.brennan.dungeontrain.worldgen.feature.StrippableFoliage;
+import it.unimi.dsi.fastutil.shorts.ShortList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -49,6 +52,8 @@ final class StairsColumn {
      * no wall behind it, and the bed is not laid yet when a pillar's stairs go down. Written without a
      * neighbour check, so they stay until a block right behind one changes.
      *
+     * <p>Every rung is also taken off its chunk's post-processing list ({@link #unmark}), standing or not.</p>
+     *
      * @param topRung  highest row to put a rung back in. A pillar's is the bed's own row: over it is
      *                 the train's path, where nothing can stand behind a rung
      * @param origin   the origin the template was placed at
@@ -60,10 +65,23 @@ final class StairsColumn {
         for (StructureTemplate.StructureBlockInfo rung : template.filterBlocks(origin, settings, Blocks.LADDER)) {
             if (rung.pos().getY() > topRung) continue;
             if (clip != null && !clip.isInside(rung.pos())) continue;
+            unmark(level.getChunk(rung.pos()), rung.pos());
             if (level.getBlockState(rung.pos()).is(Blocks.LADDER)) continue;
             // filterBlocks turns the state with the template but does not mirror it.
             level.setBlock(rung.pos(), rung.state().mirror(settings.getMirror()),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
+    }
+
+    /**
+     * Forget that {@code pos} was to be checked against its neighbours when the chunk first goes live.
+     * Worldgen files a cell there for a mushroom, a magma block or cave water, and the filing outlasts
+     * the block: a rung since put in that cell would be checked instead, and drop if it hangs over a cave.
+     */
+    static void unmark(ChunkAccess chunk, BlockPos pos) {
+        ShortList marks = chunk.getPostProcessing()[chunk.getSectionIndex(pos.getY())];
+        if (marks == null) return;
+        short cell = ProtoChunk.packOffsetCoordinates(pos);
+        marks.removeIf((short mark) -> mark == cell);
     }
 }
