@@ -70,6 +70,11 @@ public final class FlowerTributeEvents {
         }
     }
 
+    /** {@code planter} put {@code plant} on open water, which fires no place event ({@code WaterPlantPlacedMixin}). */
+    public static void onPlacedOnWater(ServerPlayer planter, Block plant) {
+        planted(planter, plant.defaultBlockState());
+    }
+
     /** Whether {@code state} is a flower or sapling; its planter is told when they are dressed for the Live chat. */
     private static boolean planted(ServerPlayer player, BlockState state) {
         if (!state.is(TRIBUTE_FLOWERS)) return false;
