@@ -55506,6 +55506,23 @@
       "released": true,
       "released_in": "v0.2970.0",
       "released_at": "2026-12-28T14:17:26Z"
+    },
+    {
+      "id": "pip-and-della-new-letters",
+      "version": "0.2973.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "Want more Pip?",
+      "summary": "You'll like this update. Two more stories join the line.",
+      "highlights": [],
+      "pr": 3902,
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2973.0",
+      "released_at": "2026-12-28T15:23:48Z"
     }
   ]
 }
