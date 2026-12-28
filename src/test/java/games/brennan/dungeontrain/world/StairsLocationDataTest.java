@@ -93,6 +93,17 @@ final class StairsLocationDataTest {
         assertEquals(1, data.near(0, 32).size(), "duplicate placement is not double-counted");
     }
 
+    @Test
+    @DisplayName("covers() takes every block of the box and none beside it")
+    void coversWholeBlocks() {
+        Box box = new Box(431, 72, -3, 433, 78, -1, Kind.PILLAR_STAIRS);
+        assertTrue(box.covers(431, 72, -3));
+        assertTrue(box.covers(433, 78, -1));
+        assertFalse(box.covers(434, 78, -1));
+        assertFalse(box.covers(432, 79, -1), "the row over the deck stays clear");
+        assertFalse(box.covers(432, 78, 0), "the train's own lane");
+    }
+
     // --- NBT round-trip ---
 
     @Test

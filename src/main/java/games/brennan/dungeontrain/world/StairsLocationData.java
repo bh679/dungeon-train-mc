@@ -73,6 +73,11 @@ public final class StairsLocationData extends SavedData {
                 && y >= minY - pad && y <= maxY + 1 + pad
                 && z >= minZ - pad && z <= maxZ + 1 + pad;
         }
+
+        /** Whether the block at these coordinates is part of the box. */
+        public boolean covers(int x, int y, int z) {
+            return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+        }
     }
 
     /** minX -> boxes whose left edge sits at that X. */

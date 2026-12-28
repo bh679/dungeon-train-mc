@@ -35,9 +35,13 @@ final class NetherCoreSurvivalSweep {
 
     private NetherCoreSurvivalSweep() {}
 
-    /** Whether a state might fail {@code canSurvive} — plants, fire, vines, buds; never terrain or fluid. */
+    /**
+     * Whether a state might fail {@code canSurvive} — plants, fire, vines, buds; never terrain or fluid.
+     * A ladder is never decoration: it is a way up to the track, whose top rung waits for the bed behind
+     * it ({@code StairsColumn.restoreRungs}) and could be swept by a neighbouring chunk first.
+     */
     static boolean isFragile(BlockState state) {
-        return !state.isAir() && state.getFluidState().isEmpty() && !state.isSolid();
+        return !state.isAir() && state.getFluidState().isEmpty() && !state.isSolid() && !state.is(Blocks.LADDER);
     }
 
     /** Lowest swept block X (or Z) for a chunk whose min block coordinate is {@code chunkMin}. */
