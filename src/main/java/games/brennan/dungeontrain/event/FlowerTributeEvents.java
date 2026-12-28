@@ -32,7 +32,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class FlowerTributeEvents {
 
-    /** Small and tall flowers and saplings, modded ones with them; not the leaves vanilla's {@code flowers} holds. */
+    /**
+     * Small and tall flowers and saplings, modded ones with them; not the leaves vanilla's {@code flowers} holds.
+     * BetterEnd tags only its saplings, so its flowers are named one by one, with the seeds of those that have no item
+     * once grown.
+     */
     public static final TagKey<Block> TRIBUTE_FLOWERS =
         TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "tribute_flowers"));
 
@@ -64,6 +68,11 @@ public final class FlowerTributeEvents {
             ItemStack held = player.getItemInHand(hand);
             if (held.getItem() instanceof BlockItem item && planted(player, item.getBlock().defaultBlockState())) return;
         }
+    }
+
+    /** {@code planter} put {@code plant} on open water, which fires no place event ({@code WaterPlantPlacedMixin}). */
+    public static void onPlacedOnWater(ServerPlayer planter, Block plant) {
+        planted(planter, plant.defaultBlockState());
     }
 
     /** Whether {@code state} is a flower or sapling; its planter is told when they are dressed for the Live chat. */
