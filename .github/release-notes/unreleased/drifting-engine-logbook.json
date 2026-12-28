@@ -1,0 +1,21 @@
+{
+  "id": "drifting-engine-logbook",
+  "version": "0.2957.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "train",
+    "ui"
+  ],
+  "title": "The Logbook",
+  "summary": "Drifting carriages now remember who has been aboard. Open the book on a Drifting Engine Block to see everyone who came before you.",
+  "highlights": [
+    "Each visit has a player, a date and a short line about what they did.",
+    "See who added fuel, and how much."
+  ],
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
