@@ -82,6 +82,11 @@ public record PortalRoomBlob(CompoundTag snapshot, Integer relayId, String token
         return relayId != null && token != null;
     }
 
+    /** True when another player's world made this room: drifted in, or somebody's tribute. */
+    public boolean fromElsewhere() {
+        return isLeased() || !owner.isEmpty();
+    }
+
     /** Whether the snapshot's box is exactly {@code l × h × w}. */
     public boolean matches(int l, int h, int w) {
         return LeaseSnapshots.matchesDims(snapshot, l, h, w);

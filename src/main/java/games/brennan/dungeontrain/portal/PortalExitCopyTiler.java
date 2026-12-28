@@ -234,9 +234,12 @@ public final class PortalExitCopyTiler {
             // reason PortalCarriageBuilder#stampExitCopy sweeps the boxes one at a time. Without
             // this a corridor retired with anything standing in it drops it into the basement, and
             // an authored mob that walked in is persistence-required, so it stays there for good.
+            // Nothing in a corridor is ever saved, so every pet in one goes to its owner.
+            PortalRoomMemory.ensureLoaded(level, new net.minecraft.core.BlockPos(box.minX(), box.minY(), box.minZ()),
+                box.getLength().offset(1, 1, 1), "portal pair " + pairKey + "'s exit copy");
             for (BoundingBox part : copyMask(structure, dims, site).boxes()) {
                 PortalRoomMobs.sweepVolume(level, part, pairKey,
-                    "exit copy " + site.tile().x() + "," + site.tile().z() + " (" + site.role() + ")");
+                    "exit copy " + site.tile().x() + "," + site.tile().z() + " (" + site.role() + ")", Set.of());
             }
             PortalClear.clearBox(level, box, PortalCarriageBuilder.allCorridorMask(shrunk, dims));
         }

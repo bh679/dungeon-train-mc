@@ -537,7 +537,10 @@ public final class PortalRoomTiler {
 
         // While its blocks are still there to read, and before the mob sweep: the next stamp of this
         // tile lays the copy as it was left (stampTile).
-        rememberTile(level, dims, structure, tile, pairKey);
+        String what = "copy " + tile.x() + "," + tile.z();
+        PortalRoomMemory.ensureLoaded(level, origin, size, "portal pair " + pairKey + "'s " + what);
+        PortalRoomMobs.sendStandingPetsHome(level, box, "a retiring " + what);
+        PortalRoomMobs.Saved saved = rememberTile(level, dims, structure, tile, pairKey);
         PortalCopyTiming.mark(PortalCopyTiming.Phase.SAVE);
 
         // Before the blocks go, and separately from PortalClear: `isLoose` spares mobs on purpose,
@@ -548,7 +551,7 @@ public final class PortalRoomTiler {
         //
         // The whole volume, not only what this copy placed: a mob that had walked one tile over used
         // to be matched by no copy's reap at all. See PortalRoomMobs#sweepVolume.
-        PortalRoomMobs.sweepVolume(level, box, pairKey, "copy " + tile.x() + "," + tile.z());
+        PortalRoomMobs.sweepVolume(level, box, pairKey, what, saved == null ? java.util.Set.of() : saved.ids());
         PortalCopyTiming.mark(PortalCopyTiming.Phase.SWEEP);
 
         PortalCorridorMask mask = maskFor(structure, dims, tile);

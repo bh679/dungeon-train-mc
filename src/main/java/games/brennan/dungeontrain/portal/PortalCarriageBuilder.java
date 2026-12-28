@@ -2124,7 +2124,7 @@ public final class PortalCarriageBuilder {
             plugFluidsAround(level, roomOrigin, size, keepFluid);
             PortalCopyTiming.mark(PortalCopyTiming.Phase.CLEAR);
             applyRoomPasses(level, roomOrigin, roomName, size, PortalCorridorMask.NONE, variantIndex,
-                exactIndex, pairKey, tile, liveMobCount, contents, books);
+                exactIndex, pairKey, tile, liveMobCount, contents, books, /*petsBefore*/ null);
         });
     }
 
@@ -2151,17 +2151,19 @@ public final class PortalCarriageBuilder {
                                               int liveMobCount, PortalRoomContents contents,
                                               PortalRoomBooks books,
                                               java.util.function.Predicate<BlockPos> keepFluid) {
+        java.util.Set<java.util.UUID> petsBefore = PortalRoomMobs.petsIn(level, roomOrigin, size);
         stampRoomAt(level, roomOrigin, dims, roomName, size, relight, clearMask, writeMask, keepFluid);
         PortalCopyTiming.mark(PortalCopyTiming.Phase.TEMPLATE);
         applyRoomPasses(level, roomOrigin, roomName, size, writeMask, variantIndex, exactIndex, pairKey,
-            tile, liveMobCount, contents, books);
+            tile, liveMobCount, contents, books, petsBefore);
     }
 
     /** Everything a template room gets after its blocks are down: decor, contents, pools, variants, books. */
     private static void applyRoomPasses(ServerLevel level, BlockPos roomOrigin, String roomName, Vec3i size,
                                         PortalCorridorMask writeMask, int variantIndex, int exactIndex,
                                         int pairKey, PortalRoomTiling.Tile tile, int liveMobCount,
-                                        PortalRoomContents contents, PortalRoomBooks books) {
+                                        PortalRoomContents contents, PortalRoomBooks books,
+                                        @org.jetbrains.annotations.Nullable java.util.Set<java.util.UUID> petsBefore) {
         // Claim the pictures that stamp just hung, before anything else can walk in and be mistaken
         // for one. A dimensional carriage REPEATS — the tiling window is 121 copies and it has no
         // memory, so walking back over ground you left re-stamps it — and an item frame is a
@@ -2169,7 +2171,7 @@ public final class PortalCarriageBuilder {
         // but a leak. The mark is what {@link PortalRoomMobs#reapTile} scopes a retiring copy's reap
         // by, and what {@code clearIntruders} spares on the next stamp; it is the same invariant a
         // room's authored mobs live under, and for the same reason.
-        PortalRoomMobs.markDecor(level, roomOrigin, size, pairKey, tile, liveMobCount);
+        PortalRoomMobs.markDecor(level, roomOrigin, size, pairKey, tile, liveMobCount, petsBefore);
         // Contents first, the room's own authored cells second. Where the two overlap the author's
         // explicit entry is the one that should stand — and applyRoomVariants evicts a live block
         // entity before it writes, so a chest this pass just filled cannot spill when it does.
@@ -2581,6 +2583,8 @@ public final class PortalCarriageBuilder {
             clearRoomBox(level, roomOrigin, size, PortalCorridorMask.NONE, /*relight*/ true);
             clearIntruders(level, roomOrigin, size, entity -> false);
             plugFluidsAround(level, roomOrigin, size, PLUG_EVERY_FLUID);
+            java.util.Set<java.util.UUID> petsBefore =
+                blob.fromElsewhere() ? PortalRoomMobs.petsIn(level, roomOrigin, size) : null;
             StructureTemplate template = games.brennan.dungeontrain.train.CarriageSnapshotTemplate.toTemplate(
                 blob.snapshot(), level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK),
                 TemplateDecor.Rule.ROOM);
@@ -2597,7 +2601,7 @@ public final class PortalCarriageBuilder {
                 CarriagePlacer.stampTemplateAt(level, roomOrigin, template, null, /*relight*/ true,
                     TemplateDecor.Rule.ROOM);
             }
-            PortalRoomMobs.markDecor(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE, 0);
+            PortalRoomMobs.markDecor(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE, 0, petsBefore);
             resolveRestoredFrames(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE,
                 PortalCorridorMask.NONE);
         });
@@ -2652,7 +2656,7 @@ public final class PortalCarriageBuilder {
             CarriagePlacer.stampTemplateAt(level, origin, template, clipTo(origin, size, writeMask),
                 /*relight*/ true, boxOf(origin, size), TemplateDecor.Rule.ROOM, nextDoor);
             PortalCopyTiming.mark(PortalCopyTiming.Phase.TEMPLATE);
-            PortalRoomMobs.markDecor(level, origin, size, pairKey, tile, 0);
+            PortalRoomMobs.markDecor(level, origin, size, pairKey, tile, 0, null);
             resolveRestoredFrames(level, origin, size, pairKey, tile, writeMask);
         });
     }

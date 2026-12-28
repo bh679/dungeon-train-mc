@@ -3193,8 +3193,12 @@ public final class PortalCarriageEvents {
         // Loaded for a room nobody has been in too, or its mobs turn up later in what stands here next.
         PortalRoomMemory.ensureLoaded(level, structure.roomOrigin(dims, PortalCarriageBuilder.layoutFor(dims, structure.kind())),
             structure.roomSize(), "portal pair " + pairKey + "'s room '" + structure.roomName() + "'");
+        // Pets a save cannot hold leave first; any still here after it were not saved, and leave too.
+        net.minecraft.world.level.levelgen.structure.BoundingBox whole =
+            PortalCarriageBuilder.footprintOf(level, structure, dims);
+        PortalRoomMobs.sendStandingPetsHome(level, whole, "a room being erased");
         rememberAndLeave(level, dims, pairKey, structure);
-        games.brennan.dungeontrain.train.CarriagePets.onRoomGone(level, structureBox(dims, structure));
+        PortalRoomMobs.sendPetsHome(level, whole, "a room being erased");
         PortalRoomMobs.reapPair(level, PortalCarriageBuilder.footprintOf(level, structure, dims), pairKey);
         PortalCarriageBuilder.eraseTwin(level, structure, dims);
         // Its sampled ground goes with it: re-sampled (identically) if the pair is ever needed again.
