@@ -1,0 +1,16 @@
+{
+  "id": "riders-stay-seated",
+  "version": "0.2947.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Boat and minecart rider fix",
+  "summary": "Mobs sitting in boats and minecarts now stay in their seats.",
+  "highlights": [],
+  "date": "2026-12-27",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

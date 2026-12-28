@@ -126,6 +126,30 @@ public final class CarriagePets {
         return false;
     }
 
+    /**
+     * What a pet stands in is about to be erased for good: it goes to its owner, or waits in
+     * {@link PendingPets} until they are back. It leaves whatever it rides, and whatever rides it stays.
+     *
+     * @return false when it could be neither sent nor kept, and is still where it was
+     */
+    public static boolean sendHomeOrHold(ServerLevel level, Entity pet, String from) {
+        UUID ownerId = ownerOf(pet);
+        if (ownerId == null) return false;
+        pet.ejectPassengers();
+        pet.stopRiding();
+        ServerPlayer owner = onlineOwner(level, ownerId);
+        if (owner != null && sendHome(pet, owner, from)) return true;
+        CompoundTag stored = new CompoundTag();
+        if (!pet.save(stored)) {
+            LOGGER.warn("[DungeonTrain] Pet {} from {} could not be saved for its owner", typeId(pet), from);
+            return false;
+        }
+        PendingPets.get(level).add(ownerId, stored);
+        pet.discard();
+        LOGGER.info("[DungeonTrain] Pet {} from {} is waiting for its owner", typeId(pet), from);
+        return true;
+    }
+
     // ---- carriage unloading (the contents-despawn sweep) ----
 
     /**
@@ -292,7 +316,8 @@ public final class CarriagePets {
         return landingNear(owner).add(Math.cos(angle) * LANDING_NUDGE, 0.0, Math.sin(angle) * LANDING_NUDGE);
     }
 
-    static void sendHome(Entity pet, ServerPlayer owner, String from) {
+    /** @return whether the pet is beside its owner now */
+    static boolean sendHome(Entity pet, ServerPlayer owner, String from) {
         SableEntityCarry.shed(pet);
         pet.setDeltaMovement(Vec3.ZERO);
         pet.resetFallDistance();
@@ -303,16 +328,17 @@ public final class CarriagePets {
             tamable.tryToTeleportToOwner();
             if (!pet.position().equals(before)) {
                 logSentHome(typeId(pet), owner, from);
-                return;
+                return true;
             }
         }
         Vec3 at = landingNear(owner);
         if (pet.teleportTo(owner.serverLevel(), at.x, at.y, at.z, Set.of(), pet.getYRot(), pet.getXRot())) {
             logSentHome(typeId(pet), owner, from);
-        } else {
-            LOGGER.warn("[DungeonTrain] Pet {} could not be sent to owner {} from {}",
-                    typeId(pet), owner.getGameProfile().getName(), from);
+            return true;
         }
+        LOGGER.warn("[DungeonTrain] Pet {} could not be sent to owner {} from {}",
+                typeId(pet), owner.getGameProfile().getName(), from);
+        return false;
     }
 
     /**

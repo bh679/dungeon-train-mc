@@ -25,6 +25,8 @@
     "HackedTaintGrindstoneMixin",
     "CombiningPredicateAccessor",
     "MinecraftServerStorageAccessor",
+    "EntitySectionManagerInvoker",
+    "ServerLevelEntityManagerAccessor",
     "PlayerListSaveInvoker",
     "PlayerListPlayerIoAccessor",
     "CosmicAppleEnderChestRefusalMixin",

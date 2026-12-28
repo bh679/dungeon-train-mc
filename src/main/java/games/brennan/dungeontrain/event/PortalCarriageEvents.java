@@ -2046,7 +2046,7 @@ public final class PortalCarriageEvents {
             PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
             PortalRoomTiling.Tile tile = structure.tileAt(dims, layout, pos.getX(), pos.getZ());
             if (PortalRoomTiling.Tile.BASE.equals(tile)) {
-                PortalRoomMemory.markTouched(level, pair.getKey(), dims);
+                PortalRoomMemory.markTouched(pair.getKey());
             } else {
                 PortalRoomMemory.markTileTouched(pair.getKey(), tile);
             }
@@ -2107,7 +2107,7 @@ public final class PortalCarriageEvents {
         // Somebody inside is somebody who can mine or loot it — from now on the room is captured
         // before any erase, so its next stamp lays it as they left it (PortalRoomMemory).
         if (pinned && !games.brennan.dungeontrain.portal.PortalTestSession.isTestStamp(pairKey)) {
-            PortalRoomMemory.markTouched(level, pairKey, dims);
+            PortalRoomMemory.markTouched(pairKey);
         }
         boolean occupied = pinned
             || anyPlayerInCorridor(players, layout, originX, originY, originZ);
@@ -3109,7 +3109,7 @@ public final class PortalCarriageEvents {
                 .TributeRoomRegistry.withOwner(level, pairKey, planned, recallRemembered(level, pairKey, planned));
             if (remembered != null) {
                 planned = planned.withBlob(remembered);
-                PortalRoomMemory.markTouched(level, pairKey, dims);
+                PortalRoomMemory.markTouched(pairKey);
             } else {
                 planned = PortalCarriageBuilder.withDriftedCopy(level, planned, pairKey, stageId);
                 // A home pair stands a player's saved room in place of the bare template.
@@ -3199,7 +3199,15 @@ public final class PortalCarriageEvents {
         games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.onStructureGone(pairKey);
         // Remembered before the erase, so the stamp it gets when its carriage next wants a twin lays
         // the room as it was left. Before the mob reap too: a living mob is part of how it was left.
+        // Loaded for a room nobody has been in too, or its mobs turn up later in what stands here next.
+        PortalRoomMemory.ensureLoaded(level, structure.roomOrigin(dims, PortalCarriageBuilder.layoutFor(dims, structure.kind())),
+            structure.roomSize(), "portal pair " + pairKey + "'s room '" + structure.roomName() + "'");
+        // Pets a save cannot hold leave first; any still here after it were not saved, and leave too.
+        net.minecraft.world.level.levelgen.structure.BoundingBox whole =
+            PortalCarriageBuilder.footprintOf(level, structure, dims);
+        PortalRoomMobs.sendStandingPetsHome(level, whole, "a room being erased");
         rememberAndLeave(level, dims, pairKey, structure);
+        PortalRoomMobs.sendPetsHome(level, whole, "a room being erased");
         PortalRoomMobs.reapPair(level, PortalCarriageBuilder.footprintOf(level, structure, dims), pairKey);
         PortalCarriageBuilder.eraseTwin(level, structure, dims);
         // Its sampled ground goes with it: re-sampled (identically) if the pair is ever needed again.
@@ -3228,6 +3236,15 @@ public final class PortalCarriageEvents {
      */
     private static games.brennan.dungeontrain.portal.PortalRoomBlob rememberIfTouched(
             ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure) {
+        games.brennan.dungeontrain.train.CarriageBlockSnapshot.Captured captured =
+            captureIfTouched(level, dims, pairKey, structure);
+        return captured == null ? null
+            : games.brennan.dungeontrain.portal.PortalRoomBlob.live(captured.tag());
+    }
+
+    /** {@link #rememberIfTouched}, handing back the whole capture. */
+    private static games.brennan.dungeontrain.train.CarriageBlockSnapshot.Captured captureIfTouched(
+            ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure) {
         if (!PortalRoomMemory.isTouched(pairKey)) return null;
         BlockPos roomOrigin = structure.roomOrigin(dims,
             PortalCarriageBuilder.layoutFor(dims, structure.kind()));
@@ -3235,12 +3252,13 @@ public final class PortalCarriageEvents {
         if (!PortalRoomMemory.ensureLoaded(level, roomOrigin, size,
                 "portal pair " + pairKey + "'s room '" + structure.roomName() + "'")) return null;
         long started = System.nanoTime();
-        net.minecraft.nbt.CompoundTag snapshot = PortalRoomMemory.capture(level, roomOrigin, size);
-        if (snapshot == null) return null;
-        PortalRoomMemory.remember(level, pairKey, structure.roomName(), snapshot);
+        games.brennan.dungeontrain.train.CarriageBlockSnapshot.Captured captured =
+            PortalRoomMemory.capture(level, roomOrigin, size);
+        if (captured == null) return null;
+        PortalRoomMemory.remember(level, pairKey, structure.roomName(), captured.tag());
         LOGGER.info("[DungeonTrain] Portal pair {} room '{}' remembered as it was left ({} ms)",
             pairKey, structure.roomName(), fmt((System.nanoTime() - started) / 1_000_000.0));
-        return games.brennan.dungeontrain.portal.PortalRoomBlob.live(snapshot);
+        return captured;
     }
 
     /**
@@ -3249,22 +3267,25 @@ public final class PortalCarriageEvents {
      * saved and would otherwise stay in the world as well is then taken away
      * ({@link PortalRoomMobs#discardSaved}), once everything has been read: a boat at a seam is read
      * by both copies.
+     *
+     * @return the parts that were saved
      */
-    private static void rememberAndLeave(ServerLevel level, CarriageDims dims, int pairKey,
-                                         PortalStructure structure) {
+    private static java.util.Set<PortalRoomTiling.Tile> rememberAndLeave(ServerLevel level, CarriageDims dims,
+                                                                         int pairKey, PortalStructure structure) {
         List<PortalRoomMobs.Saved> saved = new ArrayList<>();
-        games.brennan.dungeontrain.portal.PortalRoomBlob base = rememberIfTouched(level, dims, pairKey, structure);
+        games.brennan.dungeontrain.train.CarriageBlockSnapshot.Captured base =
+            captureIfTouched(level, dims, pairKey, structure);
         if (base != null) {
-            saved.add(new PortalRoomMobs.Saved(
+            saved.add(new PortalRoomMobs.Saved(PortalRoomTiling.Tile.BASE,
                 structure.roomOrigin(dims, PortalCarriageBuilder.layoutFor(dims, structure.kind())),
-                structure.roomSize(), base.snapshot().getList("ents", net.minecraft.nbt.Tag.TAG_COMPOUND),
-                /*ownBoxOnly*/ false));
+                structure.roomSize(), base.entities().saved(), /*ownBoxOnly*/ false));
         }
         for (PortalRoomTiling.Tile tile : structure.tiling().tiles()) {
             PortalRoomMobs.Saved copy = PortalRoomTiler.rememberTile(level, dims, structure, tile, pairKey);
             if (copy != null) saved.add(copy);
         }
         for (PortalRoomMobs.Saved each : saved) PortalRoomMobs.discardSaved(level, each);
+        return saved.stream().map(PortalRoomMobs.Saved::tile).collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     /**
@@ -3294,16 +3315,20 @@ public final class PortalCarriageEvents {
 
     /**
      * Remember every standing room a player has been in before the server goes down — the structure
-     * maps do not survive it, so the first stamp after a restart reads the memory instead.
+     * maps do not survive it, so the first stamp after a restart reads the memory instead. What the
+     * template placed anywhere else goes too, in rooms nobody has entered as well: the first stamp after
+     * a restart places it again ({@link PortalRoomMobs#reapUnsaved}).
      */
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        Map<Integer, PortalRoomMemory.Touch> touched = PortalRoomMemory.touched();
-        for (Map.Entry<Integer, PortalStructure> entry : STRUCTURES.entrySet()) {
-            PortalRoomMemory.Touch touch = touched.get(entry.getKey());
-            if (touch == null) continue;
+        ServerLevel level = event.getServer().overworld(); // the only level structures stand in (onLevelTick)
+        CarriageDims dims = DungeonTrainWorldData.get(level).dims();
+        // A copy: reading an unloaded room runs whatever the server has queued meanwhile.
+        for (Map.Entry<Integer, PortalStructure> entry : Map.copyOf(STRUCTURES).entrySet()) {
             try {
-                rememberAndLeave(touch.level(), touch.dims(), entry.getKey(), entry.getValue());
+                java.util.Set<PortalRoomTiling.Tile> saved = rememberAndLeave(level, dims, entry.getKey(), entry.getValue());
+                PortalRoomMobs.reapUnsaved(level, PortalCarriageBuilder.footprintOf(level, entry.getValue(), dims),
+                    entry.getKey(), saved);
             } catch (Throwable t) {
                 LOGGER.warn("[DungeonTrain] Could not remember portal pair {} at shutdown: {}",
                     entry.getKey(), t.toString());
@@ -3536,6 +3561,8 @@ public final class PortalCarriageEvents {
             // time one was erased. Carrying them meant a world's worth of them followed the rooms
             // around forever; the erase discards them instead (see PortalClear).
             if (PortalClear.isLoose(entity)) continue;
+            // Its vehicle takes it along. Moved by itself as well, it would go twice as far.
+            if (entity.isPassenger()) continue;
 
             Vec3 velocity = entity.getDeltaMovement();
             entity.teleportTo(entity.getX() + dx, entity.getY() + dy, entity.getZ() + dz);

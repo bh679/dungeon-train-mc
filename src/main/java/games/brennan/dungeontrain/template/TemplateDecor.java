@@ -1,7 +1,9 @@
 package games.brennan.dungeontrain.template;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeonperks.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeontrain.mixin.StructureTemplateAccessor;
+import games.brennan.dungeontrain.train.TemplateEntityUpload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Vec3i;
@@ -162,6 +164,9 @@ public final class TemplateDecor {
         }
     }
 
+
+    /** Where a saved vehicle keeps whatever rides it. */
+    private static final String PASSENGERS = "Passengers";
 
     private static final Predicate<Entity> NONE_SPARED = entity -> false;
 
@@ -361,7 +366,7 @@ public final class TemplateDecor {
             CompoundTag entry = entries.get(i);
             if (!isDecor(entry, rule)) continue;
             try {
-                if (spawnOne(level, origin, entry, mirror, rotation, pivot, clip, mark, wanted)) spawned++;
+                if (spawnOne(level, origin, entry, mirror, rotation, pivot, clip, mark, wanted, rule)) spawned++;
             } catch (Throwable t) {
                 LOGGER.warn("[DungeonTrain] template decor: spawn threw for id={} at origin={}: {}",
                     entry.getCompound("nbt").getString("id"), origin, t.toString());
@@ -405,7 +410,7 @@ public final class TemplateDecor {
     private static boolean spawnOne(ServerLevelAccessor level, BlockPos origin, CompoundTag entry,
                                     Mirror mirror, Rotation rotation, BlockPos pivot,
                                     @Nullable BoundingBox clip, @Nullable Consumer<Entity> mark,
-                                    Predicate<Entity> wanted) {
+                                    Predicate<Entity> wanted, Rule rule) {
         if (!entry.contains("nbt", Tag.TAG_COMPOUND) || !entry.contains("pos", Tag.TAG_LIST)) return false;
         ListTag local = entry.getList("pos", Tag.TAG_DOUBLE);
         if (local.size() != 3) return false;
@@ -419,14 +424,7 @@ public final class TemplateDecor {
 
         // An editor-frozen mob (Settings → Mobs | Blocks) stays a statue when stamped back into a plot
         // and is thawed into a live mob everywhere else — the flags ride the template's NBT.
-        CompoundTag stamped = rebase(entry, at, anchor);
-        // A villager stamped from a template rolls its own pigman chance (rebase already copied).
-        games.brennan.dungeontrain.compat.PigmanVillagersBridge.freshRoll(stamped);
-        // World generation is never editor space, and must not ask the level whether it is from its thread.
-        CompoundTag nbt = level instanceof WorldGenRegion
-            ? games.brennan.dungeontrain.editor.FrozenMobs.thaw(stamped)
-            : games.brennan.dungeontrain.editor.FrozenMobs.prepareForSpawn(
-                stamped, level.getLevel(), BlockPos.containing(at));
+        CompoundTag nbt = readied(rebase(entry, at, anchor, rule), level, BlockPos.containing(at));
         Optional<Entity> created = EntityType.create(nbt, level.getLevel());
         if (created.isEmpty()) {
             LOGGER.debug("[DungeonTrain] template decor: could not create id={}", nbt.getString("id"));
@@ -456,14 +454,54 @@ public final class TemplateDecor {
         // been saved. The same flag {@code CarriageContentsPlacer.spawnVariantMob} sets on a
         // variant-rolled mob, for the same reason, and what makes the live-mob caps meaningful:
         // a count that despawns behind your back cannot be a budget.
-        if (entity instanceof Mob mob) mob.setPersistenceRequired();
-        if (mark != null) mark.accept(entity);
-        if (!level.addFreshEntity(entity)) {
+        // Its riders are authored with it, so all of this goes for them too.
+        seatRiders(entity, nbt, level.getLevel(), mirror, rotation);
+        for (Entity part : entity.getSelfAndPassengers().toList()) {
+            if (part instanceof Mob mob) mob.setPersistenceRequired();
+            if (mark != null) mark.accept(part);
+            if (level.addFreshEntity(part)) continue;
             LOGGER.debug("[DungeonTrain] template decor: level rejected {} at {}",
-                nbt.getString("id"), at);
-            return false;
+                EntityType.getKey(part.getType()), at);
+            if (part == entity) return false;
+            part.stopRiding();
         }
         return true;
+    }
+
+    /**
+     * {@code nbt}, which may be changed, and its riders as they should spawn at {@code at}: each villager
+     * rolls its own pigman chance, and an editor-frozen mob is thawed anywhere but in editor space.
+     */
+    private static CompoundTag readied(CompoundTag nbt, ServerLevelAccessor level, BlockPos at) {
+        // World generation runs off the server thread: it seats nobody, and must not ask the level
+        // whether this is editor space, which it never is.
+        boolean generating = level instanceof WorldGenRegion;
+        if (generating) nbt.remove(PASSENGERS);
+        games.brennan.dungeontrain.compat.PigmanVillagersBridge.freshRoll(nbt);
+        CompoundTag out = generating
+            ? games.brennan.dungeontrain.editor.FrozenMobs.thaw(nbt)
+            : games.brennan.dungeontrain.editor.FrozenMobs.prepareForSpawn(nbt, level.getLevel(), at);
+        ListTag riders = out.getList(PASSENGERS, Tag.TAG_COMPOUND);
+        for (int i = 0; i < riders.size(); i++) riders.set(i, readied(riders.getCompound(i), level, at));
+        return out;
+    }
+
+    /** Create the riders in {@code nbt} and sit them on {@code vehicle}, which already stands in its place. */
+    private static void seatRiders(Entity vehicle, CompoundTag nbt, ServerLevel level, Mirror mirror,
+                                   Rotation rotation) {
+        ListTag riders = nbt.getList(PASSENGERS, Tag.TAG_COMPOUND);
+        for (int i = 0; i < riders.size(); i++) {
+            CompoundTag saved = riders.getCompound(i);
+            Entity rider = EntityType.create(saved, level).orElse(null);
+            if (rider == null || !rider.startRiding(vehicle, /*force*/ true)) {
+                LOGGER.debug("[DungeonTrain] template decor: could not seat id={}", saved.getString("id"));
+                continue;
+            }
+            float yaw = rider.rotate(rotation);
+            rider.setYRot(yaw + rider.mirror(mirror) - rider.getYRot());
+            vehicle.positionRider(rider);
+            seatRiders(rider, saved, level, mirror, rotation);
+        }
     }
 
     /**
@@ -496,9 +534,26 @@ public final class TemplateDecor {
      * <p>A template stamped at N sites cannot hand every copy the same UUID — MC silently drops the
      * duplicates, so only the first stamp would show its decor.</p>
      */
-    static CompoundTag rebase(CompoundTag entry, Vec3 at, @Nullable BlockPos anchor) {
+    static CompoundTag rebase(CompoundTag entry, Vec3 at, @Nullable BlockPos anchor, Rule rule) {
         CompoundTag nbt = entry.getCompound("nbt").copy();
+        moveTo(nbt, at, rule);
 
+        if (anchor != null && nbt.contains("TileX", Tag.TAG_INT)) {
+            nbt.putInt("TileX", anchor.getX());
+            nbt.putInt("TileY", anchor.getY());
+            nbt.putInt("TileZ", anchor.getZ());
+        }
+        return nbt;
+    }
+
+    /**
+     * {@code nbt} and everything riding it, at {@code at} under new ids.
+     *
+     * <p>A rider is saved nowhere but inside its vehicle ({@code Entity.save} writes nothing for a
+     * passenger), so dropping it here would lose it. It answers to the same {@link Rule} as an entity
+     * standing by itself: a downloaded build may not smuggle one in on a minecart.</p>
+     */
+    private static void moveTo(CompoundTag nbt, Vec3 at, Rule rule) {
         ListTag pos = new ListTag();
         pos.add(DoubleTag.valueOf(at.x));
         pos.add(DoubleTag.valueOf(at.y));
@@ -507,19 +562,33 @@ public final class TemplateDecor {
         // Stale motion would make a freshly stamped frame lurch; there is no meaningful velocity to
         // carry across a save/load anyway.
         nbt.remove("Motion");
-        // A minecart's rider was captured as an entry of its own, standing where it sat; the copy
-        // the vehicle's tag carries would be a second one. EntityType.create ignores the list anyway —
-        // it is loadEntityRecursive that reads it — but the tag should not promise what no stamp
-        // path delivers.
-        nbt.remove("Passengers");
         nbt.putUUID("UUID", UUID.randomUUID());
 
-        if (anchor != null && nbt.contains("TileX", Tag.TAG_INT)) {
-            nbt.putInt("TileX", anchor.getX());
-            nbt.putInt("TileY", anchor.getY());
-            nbt.putInt("TileZ", anchor.getZ());
+        ListTag kept = new ListTag();
+        for (Tag tag : nbt.getList(PASSENGERS, Tag.TAG_COMPOUND)) {
+            CompoundTag rider = (CompoundTag) tag;
+            if (!carries(rider, rule) || TemplateEntityUpload.isMinion(rider)) continue;
+            moveTo(rider, at, rule);
+            kept.add(rider);
         }
-        return nbt;
+        if (kept.isEmpty()) nbt.remove(PASSENGERS);
+        else nbt.put(PASSENGERS, kept);
+    }
+
+    /** Take away {@code vehicle} and the riders a stamp seats in it again, setting down the others. */
+    public static void discardWithRiders(Entity vehicle, Rule rule) {
+        for (Entity rider : List.copyOf(vehicle.getPassengers())) {
+            if (ridesBack(rider, rule)) discardWithRiders(rider, rule);
+        }
+        vehicle.discard();
+    }
+
+    /**
+     * Whether a live rider is laid back with its vehicle: {@link #moveTo}'s answer, on an instance.
+     * A minion is not, because it returns to its player by itself.
+     */
+    private static boolean ridesBack(Entity rider, Rule rule) {
+        return carried(rider, rule) && !Minions.isMinion(rider);
     }
 
     // ---- discard ----
@@ -566,7 +635,8 @@ public final class TemplateDecor {
      * a dropped item, an authored mob or the boat somebody is sitting in is left alone — the callers
      * that want those gone have their own, wider sweeps ({@code EditorPlotEntityClearer},
      * {@code clearIntruders}). Vehicles are in because two minecarts stamped into one spot do what
-     * two paintings do not: collide, and shove each other across the deck, once more per pass.</p>
+     * two paintings do not: collide, and shove each other across the deck, once more per pass. An
+     * <b>occupied</b> one goes only where the template lays the same one with its own riders.</p>
      *
      * @return how many were removed
      */
@@ -609,9 +679,41 @@ public final class TemplateDecor {
             if (box.getXsize() <= 0 || box.getYsize() <= 0 || box.getZsize() <= 0) return 0;
         }
 
-        List<Entity> doomed = level.getEntities((Entity) null, box, e -> isRestamped(e, rule) && !spared.test(e));
-        for (Entity entity : doomed) entity.discard();
+        List<Seated> seated = seatedIn(template, mirror, rotation, pivot, origin);
+        List<Entity> doomed = level.getEntities((Entity) null, box, e -> !spared.test(e)
+            && (isRestamped(e, rule) || isVehicle(e, rule) && isSeatedAgain(e, seated)));
+        for (Entity entity : doomed) discardWithRiders(entity, rule);
         return doomed.size();
+    }
+
+    /** A vehicle a template lays with somebody in it, and where. */
+    private record Seated(String id, Vec3 at) {}
+
+    /** How far an occupied vehicle may have settled and still be the one the template laid. */
+    private static final double SETTLED = 0.5;
+
+    private static List<Seated> seatedIn(StructureTemplate template, Mirror mirror, Rotation rotation,
+                                         BlockPos pivot, BlockPos origin) {
+        List<Seated> seated = new ArrayList<>();
+        for (CompoundTag entry : entityEntries(template)) {
+            CompoundTag nbt = entry.getCompound("nbt");
+            if (nbt.getList(PASSENGERS, Tag.TAG_COMPOUND).isEmpty()) continue;
+            ListTag local = entry.getList("pos", Tag.TAG_DOUBLE);
+            seated.add(new Seated(nbt.getString("id"), StructureTemplate
+                .transform(new Vec3(local.getDouble(0), local.getDouble(1), local.getDouble(2)),
+                    mirror, rotation, pivot)
+                .add(origin.getX(), origin.getY(), origin.getZ())));
+        }
+        return seated;
+    }
+
+    /** Whether {@code vehicle}, with no player aboard, is one the stamp is about to lay again with its riders. */
+    private static boolean isSeatedAgain(Entity vehicle, List<Seated> seated) {
+        if (seated.isEmpty()) return false;
+        if (vehicle.getRootVehicle().getSelfAndPassengers().anyMatch(part -> part instanceof Player)) return false;
+        String id = EntityType.getKey(vehicle.getType()).toString();
+        return seated.stream().anyMatch(each ->
+            each.id().equals(id) && each.at().distanceTo(vehicle.position()) < SETTLED);
     }
 
     /**
