@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.client.live;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -48,6 +50,14 @@ class LiveTakeoverTextTest {
         assertNull(LiveTakeoverChat.voteOf("no way"));
         assertNull(LiveTakeoverChat.voteOf(""));
         assertNull(LiveTakeoverChat.voteOf(null));
+    }
+
+    @Test
+    @DisplayName("past their voting minutes the streamer is offered yes only; everyone else both")
+    void choices() {
+        assertEquals(List.of("yes"), LiveTakeoverChat.choices(true, true));
+        assertEquals(List.of("yes", "no"), LiveTakeoverChat.choices(true, false));
+        assertEquals(List.of("yes", "no"), LiveTakeoverChat.choices(false, true));
     }
 
     @Test
