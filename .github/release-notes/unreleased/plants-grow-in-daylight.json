@@ -1,0 +1,16 @@
+{
+  "id": "plants-grow-in-daylight",
+  "version": "0.2953.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Plants grow in sunny carriages",
+  "summary": "Grass, mycelium, crops and saplings now grow in dimensional carriages with daylight, tribute rooms included.",
+  "highlights": [],
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
