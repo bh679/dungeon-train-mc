@@ -40,6 +40,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 /**
  * The hung decoration a builder puts on a template's walls — item frames, glow item frames and
@@ -475,14 +476,25 @@ public final class TemplateDecor {
     private static CompoundTag readied(CompoundTag nbt, ServerLevelAccessor level, BlockPos at) {
         // World generation runs off the server thread: it seats nobody, and must not ask the level
         // whether this is editor space, which it never is.
-        boolean generating = level instanceof WorldGenRegion;
-        if (generating) nbt.remove(PASSENGERS);
+        if (level instanceof WorldGenRegion) {
+            nbt.remove(PASSENGERS);
+            return readied(nbt, games.brennan.dungeontrain.editor.FrozenMobs::thaw);
+        }
+        return readied(nbt, level.getLevel(), at);
+    }
+
+    /** {@link #readied(CompoundTag, ServerLevelAccessor, BlockPos)} for a level that is running. */
+    public static CompoundTag readied(CompoundTag nbt, ServerLevel level, BlockPos at) {
+        return readied(nbt,
+            part -> games.brennan.dungeontrain.editor.FrozenMobs.prepareForSpawn(part, level, at));
+    }
+
+    /** {@code nbt} and its riders at every depth, each through a fresh pigman roll and {@code thaw}. */
+    static CompoundTag readied(CompoundTag nbt, UnaryOperator<CompoundTag> thaw) {
         games.brennan.dungeontrain.compat.PigmanVillagersBridge.freshRoll(nbt);
-        CompoundTag out = generating
-            ? games.brennan.dungeontrain.editor.FrozenMobs.thaw(nbt)
-            : games.brennan.dungeontrain.editor.FrozenMobs.prepareForSpawn(nbt, level.getLevel(), at);
+        CompoundTag out = thaw.apply(nbt);
         ListTag riders = out.getList(PASSENGERS, Tag.TAG_COMPOUND);
-        for (int i = 0; i < riders.size(); i++) riders.set(i, readied(riders.getCompound(i), level, at));
+        for (int i = 0; i < riders.size(); i++) riders.set(i, readied(riders.getCompound(i), thaw));
         return out;
     }
 
