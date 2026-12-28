@@ -1,12 +1,12 @@
 {
-  "id": "tidy-up-fix",
-  "version": "0.2948.0",
+  "id": "another-flower-fix",
+  "version": "0.2955.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Tidy-up fix",
-  "summary": "Things stay tidier as you play.",
+  "title": "Flower fix",
+  "summary": "Flower fix.",
   "highlights": [],
   "date": "2026-12-28",
   "released": false,
