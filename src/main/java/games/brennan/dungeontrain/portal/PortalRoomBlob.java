@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Deaths;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.PoolLease;
 import games.brennan.dungeontrain.train.LeaseSnapshots;
 import games.brennan.dungeontrain.train.engine.EngineLease;
+import games.brennan.dungeontrain.train.visits.VisitRecord;
 import net.minecraft.nbt.CompoundTag;
 
 import java.io.IOException;
@@ -27,11 +28,18 @@ import java.util.Objects;
  * @param owner    dashless uuid of the relay-recorded author, "" when unknown
  * @param seqSeed  the delta floor the room's own edits must clear
  * @param fuel     coal in the room's Drifting Engine Block after this world's burn; -1 for a live capture
+ * @param visits   who has been in the room, oldest first (see {@code SharedBuild#visits})
  * @param nameId   the room's name id as the relay gave it, "" when it has none (see {@code SharedBuild#nameId})
  */
 public record PortalRoomBlob(CompoundTag snapshot, Integer relayId, String token, String owner,
                              Credits credits, Deaths deaths, int seqSeed, boolean authoredHere, int fuel,
-                             String nameId) {
+                             String nameId, java.util.List<VisitRecord> visits) {
+
+    /** A blob that says nothing about visits. */
+    public PortalRoomBlob(CompoundTag snapshot, Integer relayId, String token, String owner,
+                          Credits credits, Deaths deaths, int seqSeed, boolean authoredHere, int fuel, String nameId) {
+        this(snapshot, relayId, token, owner, credits, deaths, seqSeed, authoredHere, fuel, nameId, java.util.List.of());
+    }
 
     /** A blob that says nothing about a name id. */
     public PortalRoomBlob(CompoundTag snapshot, Integer relayId, String token, String owner,
@@ -51,6 +59,7 @@ public record PortalRoomBlob(CompoundTag snapshot, Integer relayId, String token
         if (credits == null) credits = Credits.EMPTY;
         if (deaths == null) deaths = Deaths.EMPTY;
         if (nameId == null) nameId = "";
+        visits = visits == null ? java.util.List.of() : java.util.List.copyOf(visits);
     }
 
     /**
@@ -64,7 +73,7 @@ public record PortalRoomBlob(CompoundTag snapshot, Integer relayId, String token
         EngineLease.Fuelled fuelled = EngineLease.burnOnArrival(lease, LeaseSnapshots.fold(lease));
         return new PortalRoomBlob(fuelled.snap(), lease.id(), lease.token(), lease.owner(),
             lease.credits(), lease.deaths(), LeaseSnapshots.seqSeed(lease), authoredHere, fuelled.coal(),
-            lease.nameId());
+            lease.nameId(), lease.visits());
     }
 
     /** A live capture of this world's own room, carried across a relocation. */

@@ -41,7 +41,7 @@ class EngineMenuQuickMoveTest {
         backpack.setPanelsOpen(true);
         engine = new SimpleContainer(1);
         data = new SimpleContainerData(2);
-        menu = new EngineMenu(1, inventory, engine, data, true, "", "", false);
+        menu = new EngineMenu(1, inventory, engine, data, true, "", "", false, java.util.List.of());
     }
 
     @Test

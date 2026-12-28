@@ -113,11 +113,12 @@ public class EngineBlockEntity extends BlockEntity implements WorldlyContainer, 
 
     /**
      * The open-screen data for {@link EngineMenu#fromNetwork}: the carriage this engine is in, its name id,
-     * and who placed the engine, as seen by {@code viewer}.
+     * who placed the engine, and the carriage's Logbook, as seen by {@code viewer}.
      */
     public void writeMenuExtra(net.minecraft.network.RegistryFriendlyByteBuf buf, Player viewer) {
         games.brennan.dungeontrain.train.SharedBuild build = liveBuild();
-        EngineMenu.writeExtra(buf, build != null, build == null ? "" : build.nameId(), placedBy, isPlacedBy(viewer));
+        EngineMenu.writeExtra(buf, build != null, build == null ? "" : build.nameId(), placedBy, isPlacedBy(viewer),
+                build == null ? java.util.List.of() : games.brennan.dungeontrain.train.visits.LogbookEntry.all(build.visits().lines(viewer.getUUID())));
     }
 
     /** Record who set this engine down. Server side, from {@link EngineBlock#setPlacedBy}. */
@@ -244,7 +245,7 @@ public class EngineBlockEntity extends BlockEntity implements WorldlyContainer, 
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         games.brennan.dungeontrain.train.SharedBuild build = liveBuild();
         return new EngineMenu(id, inventory, this, data, build != null, build == null ? "" : build.nameId(),
-                placedBy, isPlacedBy(player));
+                placedBy, isPlacedBy(player), java.util.List.of());
     }
 
     // ---- change propagation ----
