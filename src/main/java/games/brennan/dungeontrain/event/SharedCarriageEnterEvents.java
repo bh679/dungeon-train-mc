@@ -154,6 +154,7 @@ public final class SharedCarriageEnterEvents {
         OFF_POLLS.remove(id);
         if (key.equals(LAST_KEY.get(id))) return; // still on the same carriage
         releaseParkedStorage(LAST_KEY.put(id, key)); // walked straight onto another shared carriage
+        VisitEvents.onEnter(player, inst);
 
         // Triggered before the rate limit: a milestone the player earned shouldn't hinge on how chatty the
         // last ten seconds were.

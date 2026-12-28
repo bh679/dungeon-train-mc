@@ -241,6 +241,17 @@ public final class SharedRoomRegistry {
         @Override public void setFuel(int fuel) { this.fuel = fuel; }
         @Override public String nameId() { return nameId; }
         @Override public void setNameId(String nameId) { this.nameId = nameId == null ? "" : nameId; }
+        private final games.brennan.dungeontrain.train.visits.VisitLog visits = new games.brennan.dungeontrain.train.visits.VisitLog();
+
+        @Override public games.brennan.dungeontrain.train.visits.VisitLog visits() { return visits; }
+
+        @Override
+        public String areaAt(BlockPos pos) {
+            BlockPos at = offsetOf(pos);
+            return games.brennan.dungeontrain.train.visits.VisitArea.of(at.getX(), at.getY(), at.getZ(),
+                    size.getX(), size.getY(), size.getZ());
+        }
+
         @Override public String describe() { return "pair=" + pairKey + " room=" + roomName; }
     }
 
