@@ -48,6 +48,22 @@ final class StairsColumn {
     }
 
     /**
+     * Dig solid ground out of the 3×3 column, from the row over {@code floorY} to {@link #HEADROOM} rows
+     * over {@code topY}. The stairs start on the lowest ground they find, so a ledge or a cave roof over
+     * that spot would fill the space between their steps: a template's open cells are not stamped. The
+     * bottom row is the ground the stairs stand on and stays, as do water, lava and plants. Run before
+     * the platform and the stairs are stamped.
+     */
+    static void clearGround(WorldGenLevel level, int originX, int originZ, int floorY, int topY,
+                            int sizeX, int sizeZ) {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        for (BlockPos pos : BlockPos.betweenClosed(originX, floorY + 1, originZ,
+                originX + sizeX - 1, topY + HEADROOM, originZ + sizeZ - 1)) {
+            if (level.getBlockState(pos).blocksMotion()) level.setBlock(pos, air, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /**
      * Put back the ladder rungs {@code placeInWorld} just dropped. Its last pass removes any rung with
      * no wall behind it, and the bed is not laid yet when a pillar's stairs go down. Written without a
      * neighbour check, so they stay until a block right behind one changes.

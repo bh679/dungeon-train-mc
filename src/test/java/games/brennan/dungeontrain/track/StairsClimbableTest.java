@@ -363,6 +363,46 @@ final class StairsClimbableTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"default", "ladder", "ladderonly", "tuff", "woodstairs"})
+    @DisplayName("Stairs that go down through solid ground are dug out, so they can be climbed")
+    void groundInTheColumnIsDugOut(String name) throws IOException {
+        Map<BlockPos, BlockState> stairs = cells(name);
+        VariantDoc doc = sidecar(name);
+        if (doc != null) {
+            for (CarriageVariantBlocks.Entry e : doc.entries()) {
+                stairs.put(e.localPos(), placed(doc, e.localPos(), doc.statesAt(e.localPos()).get(0), 77L, 0));
+            }
+        }
+        int rows = 2 * Y + 2;
+        int deck = name.equals("ladderonly") ? rows - 2 : rows;
+        Map<BlockPos, BlockState> stamped = stack(stairs, rows);
+        if (name.equals("ladderonly")) stamped.keySet().removeIf(p -> p.getY() >= rows - 2);
+
+        // A ledge of rock over the open ground the stairs start from.
+        Map<BlockPos, BlockState> world = new HashMap<>();
+        BlockPos.betweenClosed(-2, 4, -2, X + 1, rows - 3, Z - 1)
+            .forEach(p -> world.put(p.immutable(), Blocks.NETHERRACK.defaultBlockState()));
+        BlockPos ground = new BlockPos(0, 0, 0), lava = new BlockPos(1, 2, 0), beside = new BlockPos(X, 6, 0);
+        world.put(ground, Blocks.NETHERRACK.defaultBlockState());
+        world.put(lava, Blocks.LAVA.defaultBlockState());
+
+        Map<BlockPos, BlockState> undug = new HashMap<>(world);
+        undug.putAll(stamped);
+        // A ladder's own cells make a shaft a player fits, rock or not; steps need the space between them.
+        if (!name.startsWith("ladder")) {
+            assertTrue(highest(undug, rows, JUMP) < deck, name + " should be blocked by the rock");
+        }
+
+        StairsColumn.clearGround(world(world, new ArrayList<>()), 0, 0, 0, rows - 1, X, Z);
+        assertTrue(world.get(ground).is(Blocks.NETHERRACK), "the ground it stands on stays");
+        assertTrue(world.get(lava).is(Blocks.LAVA), "lava stays");
+        assertTrue(world.get(beside).is(Blocks.NETHERRACK), "rock beside the column stays");
+        world.remove(ground);
+        world.putAll(stamped);
+        assertTrue(highest(world, rows, STEP) >= deck, name + " cannot be climbed once dug out");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"default", "ladder", "ladderonly", "tuff", "woodstairs"})
     @DisplayName("A tunnel mouth stamped over the stairs buries them, and the repair opens them to the deck again")
     void tunnelMouthOverStairs(String name) throws IOException {
         Map<BlockPos, BlockState> stairs = cells(name);

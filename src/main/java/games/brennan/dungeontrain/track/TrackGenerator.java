@@ -1723,6 +1723,8 @@ public final class TrackGenerator {
         // Trees that reached into the column would fill the steps' headroom.
         StairsColumn.clearFoliage(level, centerX - 1, upStairsOriginZ(flipped, g), groundY,
             upStairsTopInclusive(g), STAIRS_X, STAIRS_Z);
+        StairsColumn.clearGround(level, centerX - 1, upStairsOriginZ(flipped, g), groundY,
+            upStairsTopInclusive(g), STAIRS_X, STAIRS_Z);
         // Platform first, so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
         Optional<BoundingBox> platform = StairsPlatformStamp.stampFromStairsChunk(level, serverLevel, platformName,
             centerX, upStairsCentreZ(flipped, g), upStairsTopInclusive(g), flipped, /*carve*/ false,
