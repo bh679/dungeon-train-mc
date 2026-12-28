@@ -17347,6 +17347,15 @@
       ]
     }
   },
+  "chat.dungeontrain.live.becomes_tv_taken_by": {
+    "1": {
+      "label": "the player who has the livestream now",
+      "examples": [
+        "Steve",
+        "brennan_hatton"
+      ]
+    }
+  },
   "chat.dungeontrain.live.took_over": {
     "1": {
       "label": "the player name of the broadcaster who was cut off",

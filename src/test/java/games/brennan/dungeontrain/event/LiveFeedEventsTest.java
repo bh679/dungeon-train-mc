@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.event;
 
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -72,6 +73,17 @@ final class LiveFeedEventsTest {
         assertEquals("chat.dungeontrain.live.headpiece_burns", LiveFeedEvents.burnLineKey(LiveFeedEvents.Exit.DISABLED));
         assertEquals("chat.dungeontrain.live.burns_moderated", LiveFeedEvents.burnLineKey(LiveFeedEvents.Exit.MODERATED));
         assertEquals("chat.dungeontrain.live.burns_banned", LiveFeedEvents.burnLineKey(LiveFeedEvents.Exit.BANNED));
+    }
+
+    @Test
+    @DisplayName("losing the channel names who took it; an unknown taker or the streamer's own name keeps the plain line")
+    void takenLineNamesTheTaker() {
+        assertEquals(Component.translatable("chat.dungeontrain.live.becomes_tv_taken_by", "Dev2"), LiveFeedEvents.takenLine("Dev", "Dev2"));
+        Component plain = Component.translatable("chat.dungeontrain.live.becomes_tv_next_streamer");
+        assertEquals(plain, LiveFeedEvents.takenLine("Dev", ""));
+        assertEquals(plain, LiveFeedEvents.takenLine("Dev", " "));
+        assertEquals(plain, LiveFeedEvents.takenLine("Dev", null));
+        assertEquals(plain, LiveFeedEvents.takenLine("Dev", "dev"));
     }
 
     @Test

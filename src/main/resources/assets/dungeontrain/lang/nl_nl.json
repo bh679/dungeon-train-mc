@@ -864,6 +864,7 @@
   "chat.dungeontrain.live.burns_removed": "Het Live-oog brandt weg als je het afzet",
   "chat.dungeontrain.live.burns_next_streamer": "Het Live-oog gaat over naar de volgende streamer",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "Het Live-oog trekt verder en laat je een tv achter",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s nam het Live-oog en liet je een tv achter",
   "chat.dungeontrain.live.takeover_rejected_tv": "De stemming zegt nee, je hebt nu een tv op je hoofd.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Je Live-oog wordt een tv",
   "chat.dungeontrain.live.takeover_busy": "Er loopt al een andere stemming, probeer het daarna opnieuw.",

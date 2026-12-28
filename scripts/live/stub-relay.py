@@ -33,6 +33,9 @@ GET /ctl?throttle=N changes it while running (0 = no cap).
 --kick on|paused adds `outputs.kick` to every claim and heartbeat, as the relay does; GET /ctl?kick=paused changes
 it while running (a constant-bitrate stream then stops padding after a minute). Left out, the stub says nothing.
 
+GET /ctl?cut=NAME ends the live session as if NAME had taken the channel: the streamer's next presign answers
+403 {error: "forbidden", takenBy: NAME}. /ctl?cut= (no name) answers takenBy null, the relay not knowing who.
+
 POST /live/report plays the relay's report-a-streamer contract: 200 {ok, reportId, status: "open"} the first
 time a reporter reports a streamer, then 409 {error: "open_report", existing: {reportId, createdAt, streamerName}}
 until a resend carries abandon: true (the old report is abandoned and a new one opens). --report-status N
@@ -70,6 +73,7 @@ STATE = {
     "presigns": [],    # t
     "files": {},       # (session, name) -> (bytes, headers)
     "edge": {},        # (session, name) -> (served_at, bytes)
+    "cut": {},         # token -> who took its channel (None = unknown)
     "throttle_kbps": 0,  # PUT bodies are read no faster than this (0 = no cap)
 }
 
@@ -246,6 +250,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, out)
         if path.endswith("/live/presign"):
             body = self._json()
+            if body.get("token") in STATE["cut"]:
+                by = STATE["cut"][body.get("token")]
+                print("[stub] presign -> 403 takenBy=%s" % by, flush=True)
+                return self._send(403, {"error": "forbidden", "takenBy": by})
             if body.get("micOn") != STATE.get("mic_on"):
                 STATE["mic_on"] = body.get("micOn")
                 print("[stub] heartbeat micOn=%s" % body.get("micOn"), flush=True)
@@ -336,6 +344,12 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 STATE["throttle_kbps"] = int(m.group(1))
                 print("[stub] upload throttle now %d kbit/s" % STATE["throttle_kbps"], flush=True)
+            m = re.search(r"(?:^|&)cut=(\w*)", urlparse(self.path).query)
+            if m and STATE["session"]:
+                with LOCK:
+                    STATE["cut"]["tok-" + STATE["session"]] = m.group(1) or None
+                    STATE["session"] = None
+                print("[stub] stream cut off, taken by %s" % (m.group(1) or "unknown"), flush=True)
             m = re.search(r"(?:^|&)kick=(on|live|paused)", urlparse(self.path).query)
             if m:
                 STATE["kick"] = m.group(1)

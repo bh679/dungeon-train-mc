@@ -4,15 +4,15 @@
   "variants": [
     {
       "id": "cubes",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "blocks",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "bigger",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "smallpat",
@@ -55,6 +55,10 @@
       "id": "poolrooms",
       "weight": 1,
       "minLevel": 8
+    },
+    {
+      "id": "graveyard",
+      "weight": 5
     }
   ]
 }

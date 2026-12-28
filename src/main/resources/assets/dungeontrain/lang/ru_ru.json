@@ -898,6 +898,7 @@
   "chat.dungeontrain.live.burns_removed": "Live Eye сгорает, как только ты его снимаешь",
   "chat.dungeontrain.live.burns_next_streamer": "Live Eye переходит к следующему стримеру",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "Live Eye уходит дальше и оставляет тебе телевизор",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "Live Eye теперь у %s, а тебе остался телевизор",
   "chat.dungeontrain.live.takeover_rejected_tv": "Голосование сказало «нет», теперь у тебя на голове телевизор.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Твой Live Eye становится телевизором",
   "chat.dungeontrain.live.takeover_busy": "Уже идёт другое голосование, попробуй после него.",
