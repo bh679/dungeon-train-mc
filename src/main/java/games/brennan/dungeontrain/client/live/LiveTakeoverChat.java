@@ -15,6 +15,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -127,6 +128,11 @@ public final class LiveTakeoverChat {
             Component.translatable(KEY + "tally", Math.max(0, yes), Math.max(0, no)).withStyle(ChatFormatting.GOLD)));
     }
 
+    /** The votes offered: past their voting minutes the streamer may only give the stream up. Pure for the tests. */
+    static List<String> choices(boolean holder, boolean holderLocked) {
+        return holder && holderLocked ? List.of("yes") : List.of("yes", "no");
+    }
+
     private static Component opening(PollLine p, @Nullable UUID me) {
         MutableComponent line = Component.translatable(KEY + "poll", p.requester(), p.holder()).withStyle(ChatFormatting.GOLD);
         // The requester is not asked to vote on their own request: no buttons for them.
@@ -134,13 +140,11 @@ public final class LiveTakeoverChat {
         boolean mine = mc.getUser() != null && mc.getUser().getName().equalsIgnoreCase(p.requester());
         if (mine) return LiveChatRules.systemLine(line);
         boolean holder = me != null && p.holderUuid() != null && p.holderUuid().equalsIgnoreCase(me.toString().replace("-", ""));
-        // Past their voting minutes the streamer is left out: no buttons, just why.
-        if (holder && p.holderLocked()) {
-            return LiveChatRules.systemLine(line.append(" ").append(Component.translatable(KEY + "holder_locked").withStyle(ChatFormatting.GRAY)));
+        for (String choice : choices(holder, p.holderLocked())) {
+            line.append(" ").append(button(choice, "yes".equals(choice) ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
-        line.append(" ").append(button("yes", ChatFormatting.GREEN))
-            .append(" ").append(button("no", ChatFormatting.RED));
-        if (holder) line.append(" ").append(Component.translatable(KEY + "your_weight", p.holderWeight()).withStyle(ChatFormatting.GRAY));
+        if (holder && p.holderLocked()) line.append(" ").append(Component.translatable(KEY + "holder_locked").withStyle(ChatFormatting.GRAY));
+        if (holder) line.append(" ").append(Component.translatable(KEY + "your_weight", p.holderWeight() + myWeight(mc) - 1).withStyle(ChatFormatting.GRAY));
         return LiveChatRules.systemLine(line);
     }
 
@@ -151,6 +155,11 @@ public final class LiveTakeoverChat {
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(KEY + "vote_hover"))));
     }
 
+    /** How many times this player's vote counts: 1 + their Vote Weight rank (the relay adds a streamer's extra to their share). */
+    private static int myWeight(Minecraft mc) {
+        return VoteWeight.weight(games.brennan.dungeonperks.perks.Perks.rank(mc.player, ArchivistPerks.VOTE_WEIGHT));
+    }
+
     /** Send {@code choice} to the room as this player; the reply says whether it counted. */
     static void vote(String choice) {
         Minecraft mc = Minecraft.getInstance();
@@ -159,7 +168,7 @@ public final class LiveTakeoverChat {
         PollLine poll = open;
         String pollId = poll == null ? null : poll.id();
         // Vote Weight perk: the line counts 1 + rank times (the relay tallies it).
-        int weight = VoteWeight.weight(games.brennan.dungeonperks.perks.Perks.rank(mc.player, ArchivistPerks.VOTE_WEIGHT));
+        int weight = myWeight(mc);
         LiveFeedClient.chatSend(LiveChatBridge.base(LiveStreamController.get().streaming()), me, mc.getUser().getName(), choice, weight,
                 LiveChatBridge.room())
             .thenAcceptAsync(r -> {
@@ -173,6 +182,7 @@ public final class LiveTakeoverChat {
                 } else if ("requester".equals(r.str("voteReason"))) {
                     said = Component.translatable(KEY + "own_request");
                 } else if ("holder_locked".equals(r.str("voteReason"))) {
+                    myVote = null; // a no takes back the streamer's earlier yes (the relay drops it too)
                     said = Component.translatable(KEY + "holder_locked_vote");
                 } else {
                     said = Component.translatable(KEY + "vote_not_counted");
