@@ -2,11 +2,15 @@ package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.engine.EngineMenu;
+import games.brennan.dungeontrain.client.engine.LogbookButton;
+import games.brennan.dungeontrain.client.engine.LogbookPanel;
+import games.brennan.dungeontrain.config.LogbookClientConfig;
 import games.brennan.dungeontrain.narrative.PluralRules;
 import games.brennan.dungeontrain.train.engine.DriftEngine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -20,6 +24,8 @@ import java.util.List;
  * an engine that drifted in from another world reads as theirs; then the coal slot and this engine's gauge side by side, and under them how many more worlds this
  * engine's coal lasts, plus, when other engines in the carriage hold coal too, how far all of them carry
  * it. With no carriage the fuel lines give way to a line saying so: fuel only matters to a carriage.
+ *
+ * <p>In a carriage, the book in the corner opens its Logbook ({@link LogbookPanel}) beside the window.</p>
  */
 public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
 
@@ -45,9 +51,15 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
      * label's detail takes.
      */
     private static final int CARRIAGE_Y_BELOW_TITLE = 10, PLACED_BY_Y_BELOW_TITLE = 20, CARRIAGE_COLOUR = 0x808080;
+    /** The Logbook button's corner of the window. */
+    private static final int BOOK_X = 150, BOOK_Y = 5;
+
+    /** Kept across a window resize, so the list stays where it was scrolled to. */
+    private final LogbookPanel logbook;
 
     public EngineScreen(EngineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        logbook = new LogbookPanel(TEXTURE, menu.logbook(), LogbookClientConfig.open());
         imageHeight = 166 + EngineMenu.CARRIAGE_LINE_H;
         inventoryLabelY = imageHeight - 94;
     }
@@ -56,11 +68,63 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
     protected void init() {
         super.init();
         EmptyCoalIcon.refresh();
+        if (!menu.inCarriage()) return;
+        logbook.layout(font, leftPos, topPos, imageWidth, imageHeight, width);
+        addRenderableWidget(new LogbookButton(leftPos + BOOK_X, topPos + BOOK_Y, menu.logbook().size(), logbook::isOpen, () -> {
+            logbook.toggle();
+            LogbookClientConfig.setOpen(logbook.isOpen());
+        }));
+    }
+
+    /** Whether the Logbook is drawn over ({@code x}, {@code y}), so nothing under it may answer the mouse. */
+    private boolean onLogbook(double x, double y) {
+        return menu.inCarriage() && logbook.contains(x, y);
+    }
+
+    /** What the Logbook covers outside the window, for JEI. */
+    public List<Rect2i> extraAreas() {
+        return menu.inCarriage() ? logbook.area() : List.of();
+    }
+
+    @Override
+    protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {
+        return !onLogbook(mouseX, mouseY) && super.isHovering(x, y, width, height, mouseX, mouseY);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!onLogbook(mouseX, mouseY)) return super.mouseClicked(mouseX, mouseY, button);
+        logbook.press(mouseX, mouseY, button);
+        return true;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return logbook.drag(mouseY) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return logbook.release() || super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    /** The Logbook is part of the screen: letting go of a stack over it keeps it in hand rather than throwing it. */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return !onLogbook(mouseX, mouseY) && super.hasClickedOutside(mouseX, mouseY, left, top, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (!onLogbook(mouseX, mouseY)) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        logbook.scroll(scrollY);
+        return true;
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (menu.inCarriage()) logbook.render(graphics, font);
         renderTooltip(graphics, mouseX, mouseY);
     }
 

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.consign;
 
+import games.brennan.dungeontrain.client.PlayerFaces;
 import games.brennan.dungeontrain.market.MarketWire;
 import games.brennan.dungeontrain.trader.consign.ConsignmentAction;
 import games.brennan.dungeontrain.trader.consign.ConsignmentLayout;

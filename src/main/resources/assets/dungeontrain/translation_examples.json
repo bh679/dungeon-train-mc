@@ -20879,6 +20879,51 @@
       ]
     }
   },
+  "gui.dungeontrain.logbook.died_to": {
+    "1": {
+      "label": "the mob that killed the visitor, as the game names it",
+      "examples": [
+        "Creeper",
+        "Zombie"
+      ]
+    }
+  },
+  "gui.dungeontrain.logbook.added": {
+    "1": {
+      "label": "the block the visitor placed most, as the game names it",
+      "examples": [
+        "Chest",
+        "Oak Planks"
+      ]
+    }
+  },
+  "gui.dungeontrain.logbook.broke": {
+    "1": {
+      "label": "the block the visitor broke most, as the game names it",
+      "examples": [
+        "Oak Planks",
+        "Glass"
+      ]
+    }
+  },
+  "gui.dungeontrain.logbook.left": {
+    "1": {
+      "label": "the item the visitor left in the carriage's chests",
+      "examples": [
+        "Bread",
+        "Torch"
+      ]
+    }
+  },
+  "gui.dungeontrain.logbook.took": {
+    "1": {
+      "label": "the item the visitor took from the carriage's chests",
+      "examples": [
+        "Bread",
+        "Diamond"
+      ]
+    }
+  },
   "gui.dungeontrain.known_feature.off": {
     "1": {
       "label": "a mod's name, never translated",

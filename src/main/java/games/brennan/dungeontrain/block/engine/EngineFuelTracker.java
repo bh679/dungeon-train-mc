@@ -5,8 +5,10 @@ import games.brennan.dungeontrain.train.SharedBuildBlockEntityEdits;
 import games.brennan.dungeontrain.train.SharedCarriageLookup;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import games.brennan.dungeontrain.train.engine.EngineStamp;
+import games.brennan.dungeontrain.event.VisitEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Keeps a drifting build's live fuel in step with the coal in its Drifting Engine Blocks: the total of
@@ -17,6 +19,19 @@ public final class EngineFuelTracker {
 
     private EngineFuelTracker() {}
 
+    /** Who is moving coal right now, while their click on an engine's screen is handled; null otherwise. */
+    private static ServerPlayer feeder;
+
+    /** Run {@code click}, writing any coal it moves down to {@code player}. Server thread only. */
+    static void asFeeder(ServerPlayer player, Runnable click) {
+        feeder = player;
+        try {
+            click.run();
+        } finally {
+            feeder = null;
+        }
+    }
+
     /**
      * The engine at {@code pos} went from {@code before} to {@code coal}. Server thread only. A rise from cold
      * is credited to whoever is feeding it ({@link EngineFuelAdvancements}).
@@ -25,6 +40,7 @@ public final class EngineFuelTracker {
         BlockPos pos = engine.getBlockPos();
         SharedBuild build = buildAt(level, pos);
         if (build == null || build.isCulled()) return;
+        if (feeder != null) VisitEvents.onFuel(feeder, build, coal - before);
         int total = EngineStamp.totalCoal(level, build, null);
         if (total < 0) total = coal;
         int buildBefore = EngineFuelAdvancements.buildBefore(build.fuel(), total, before, coal);
