@@ -51,5 +51,37 @@
       ]
     },
     "by": "Claude Opus 5.6"
+  },
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook.gif",
+  "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook.mp4",
+  "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook.loop.mp4",
+  "feed": "fit",
+  "video_cover": 7.8,
+  "video_captions": [
+    {
+      "until": 1.67,
+      "text": "In this mod,"
+    },
+    {
+      "until": 3.4,
+      "text": "changes players make"
+    },
+    {
+      "until": 6.8,
+      "text": "travel between worlds!"
+    },
+    {
+      "until": 8.53,
+      "text": "Change the train"
+    },
+    {
+      "until": 10.33,
+      "text": "and let it move on"
+    }
+  ],
+  "videos": {
+    "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook-feed.mp4",
+    "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook-story.mp4",
+    "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook-tiktok.mp4"
   }
 }
