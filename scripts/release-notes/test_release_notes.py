@@ -969,6 +969,22 @@ def test_set_major_attaches_and_clears_video() -> None:
     assert r.returncode == 0 and "video" not in e and "video_cover" not in e, (r.stderr, e)
 
 
+def test_set_major_captions_a_video() -> None:
+    ws = make_workspace()
+    write_gradle(ws, "0.290.3")
+    assert append(ws, "drop").returncode == 0
+    r = run(SET_MAJOR, ws, "--id", "drop", "--video-caption", "2", "One")
+    assert r.returncode == 1 and "need a video" in r.stderr, r.stderr
+    r = run(SET_MAJOR, ws, "--id", "drop", "--video", "https://x.test/c.mp4", "--video-caption", "2", "One", "--video-caption", "4.5", "Two")
+    want = [{"until": 2.0, "text": "One"}, {"until": 4.5, "text": "Two"}]
+    assert r.returncode == 0 and read_changelog(ws)["entries"][0]["video_captions"] == want, r.stderr
+    for bad in (["2", "a", "2", "b"], ["0", "a"], ["2", " "], ["2", "x" * 61], ["2", "a \u2014 b"]):
+        args = [x for i in range(0, len(bad), 2) for x in ("--video-caption", *bad[i:i + 2])]
+        assert run(SET_MAJOR, ws, "--id", "drop", *args).returncode == 1, bad
+    assert run(SET_MAJOR, ws, "--id", "drop", "--clear-video").returncode == 0
+    assert "video_captions" not in read_changelog(ws)["entries"][0]
+
+
 def test_set_major_attaches_and_clears_loop() -> None:
     ws = make_workspace()
     write_gradle(ws, "0.290.3")

@@ -62,5 +62,27 @@
       ]
     },
     "by": "Claude Opus 5.6"
-  }
+  },
+  "video_captions": [
+    {
+      "until": 2.0,
+      "text": "In this modpack"
+    },
+    {
+      "until": 4.53,
+      "text": "Every player who dies"
+    },
+    {
+      "until": 5.83,
+      "text": "Gets a grave"
+    },
+    {
+      "until": 7.5,
+      "text": "In one shared dimension"
+    },
+    {
+      "until": 8.97,
+      "text": "All players can find"
+    }
+  ]
 }
