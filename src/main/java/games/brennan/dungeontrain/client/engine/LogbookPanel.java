@@ -23,14 +23,12 @@ import java.util.List;
  * first, opening on the newest. Each visit is a head, a name, the coal they added and the day, over one
  * short sentence.
  *
- * <p>It sits to the right of the window, over any backpack slots there. Where the screen has no room for it
- * on that side it covers the window instead, all but the strip holding the button that closes it.</p>
+ * <p>It sits to the right of the window, over any backpack slots there. Where a centred window leaves too
+ * little room on that side, the window moves left while the Logbook is open, as it does for a recipe book.</p>
  */
 public final class LogbookPanel {
 
-    private static final int WIDTH = 176, MIN_WIDTH = 130, GAP = 2, SCREEN_EDGE = 2;
-    /** How far down the panel starts when it has to cover the window: clear of the book button. */
-    private static final int COVER_TOP = 26;
+    private static final int WIDTH = 176, GAP = 2, SCREEN_EDGE = 2;
     private static final int PAD = 6, TITLE_H = 12, INSET_PAD = 4, LINE_H = 10, ROW_GAP = 4;
     private static final int FACE = 8, FACE_GAP = 3, SCROLLBAR_W = 4, THUMB_MIN = 12, WHEEL_STEP = 24;
     /** Window corners on the texture, and the plain grey between them. */
@@ -70,14 +68,26 @@ public final class LogbookPanel {
         dragging = false;
     }
 
+    /**
+     * Where the window's left edge goes on a screen {@code screenWidth} wide: in the middle, unless the open
+     * Logbook would not fit beside it there. Then the two are centred together. Pure.
+     */
+    static int windowLeft(boolean open, int windowWidth, int screenWidth) {
+        int centred = (screenWidth - windowWidth) / 2;
+        if (!open || centred + windowWidth + GAP + WIDTH + SCREEN_EDGE <= screenWidth) return centred;
+        return Math.max(SCREEN_EDGE, (screenWidth - windowWidth - GAP - WIDTH) / 2);
+    }
+
+    public int windowLeft(int windowWidth, int screenWidth) {
+        return windowLeft(open, windowWidth, screenWidth);
+    }
+
     /** Place the panel beside the window at ({@code left}, {@code top}) on a screen {@code screenWidth} wide. */
     public void layout(Font font, int left, int top, int windowWidth, int windowHeight, int screenWidth) {
-        int room = screenWidth - SCREEN_EDGE - (left + windowWidth + GAP);
-        boolean beside = room >= MIN_WIDTH;
-        x = beside ? left + windowWidth + GAP : left;
-        y = beside ? top : top + COVER_TOP;
-        width = beside ? Math.min(WIDTH, room) : windowWidth;
-        height = beside ? windowHeight : windowHeight - COVER_TOP;
+        x = left + windowWidth + GAP;
+        y = top;
+        width = Math.min(WIDTH, screenWidth - SCREEN_EDGE - x);
+        height = windowHeight;
         rows = rows(font);
         contentHeight = rows.isEmpty() ? 0 : rows.getLast().y() + rows.getLast().height();
         scroll = scroll < 0 ? maxScroll() : Mth.clamp(scroll, 0, maxScroll());

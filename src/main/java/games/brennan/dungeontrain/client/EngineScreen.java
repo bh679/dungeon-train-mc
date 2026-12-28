@@ -56,6 +56,7 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
 
     /** Kept across a window resize, so the list stays where it was scrolled to. */
     private final LogbookPanel logbook;
+    private LogbookButton bookButton;
 
     public EngineScreen(EngineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -69,11 +70,19 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
         super.init();
         EmptyCoalIcon.refresh();
         if (!menu.inCarriage()) return;
-        logbook.layout(font, leftPos, topPos, imageWidth, imageHeight, width);
-        addRenderableWidget(new LogbookButton(leftPos + BOOK_X, topPos + BOOK_Y, menu.logbook().size(), logbook::isOpen, () -> {
+        bookButton = addRenderableWidget(new LogbookButton(leftPos + BOOK_X, topPos + BOOK_Y, menu.logbook().size(), logbook::isOpen, () -> {
             logbook.toggle();
             LogbookClientConfig.setOpen(logbook.isOpen());
+            arrange();
         }));
+        arrange();
+    }
+
+    /** Put the window, its book button and the Logbook where they go with the Logbook open or closed. */
+    private void arrange() {
+        leftPos = logbook.windowLeft(imageWidth, width);
+        bookButton.setX(leftPos + BOOK_X);
+        logbook.layout(font, leftPos, topPos, imageWidth, imageHeight, width);
     }
 
     /** Whether the Logbook is drawn over ({@code x}, {@code y}), so nothing under it may answer the mouse. */
@@ -155,7 +164,8 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        super.renderLabels(graphics, mouseX, mouseY);
+        graphics.drawString(font, shownTitle(), titleLabelX, titleLabelY, TEXT_COLOUR, false);
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT_COLOUR, false);
         graphics.drawString(font, carriageLine(menu.carriageId()), titleLabelX, titleLabelY + CARRIAGE_Y_BELOW_TITLE,
                 CARRIAGE_COLOUR, false);
         Component placedBy = placedByLine(menu.placedBy(), menu.placedByYou());
@@ -178,6 +188,13 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
         for (int i = 0; i < lines.size(); i++) {
             graphics.drawString(font, lines.get(i), TEXT_X, STATUS_Y + i * (font.lineHeight + 1), TEXT_COLOUR, false);
         }
+    }
+
+    /** The title, cut short in the languages where it would run under the Logbook button. */
+    private Component shownTitle() {
+        int room = BOOK_X - titleLabelX - 2;
+        if (!menu.inCarriage() || font.width(title) <= room) return title;
+        return Component.literal(font.plainSubstrByWidth(title.getString(), room - font.width("...")) + "...");
     }
 
     /** The line under the title: the carriage's name id (never translated), or that there is none. */

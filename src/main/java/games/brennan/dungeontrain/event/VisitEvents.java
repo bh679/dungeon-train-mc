@@ -120,7 +120,7 @@ public final class VisitEvents {
         if (event.getEntity() instanceof ServerPlayer player) settle(player);
     }
 
-    // HIGHEST on both: a death or the last player leaving hands the carriage back, visits and all.
+    // HIGHEST: the last player leaving hands the carriage back, visits and all.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) settle(player);

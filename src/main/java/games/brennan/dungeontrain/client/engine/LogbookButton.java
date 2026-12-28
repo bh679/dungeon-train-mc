@@ -41,6 +41,7 @@ public final class LogbookButton extends Button {
         graphics.fill(x + 1, y + 1, right, bottom, pressed ? LIGHT : DARK);
         graphics.fill(x + 1, y + 1, right - 1, bottom - 1, isHoveredOrFocused() ? FACE_HOVERED : pressed ? FACE_OPEN : FACE);
         graphics.renderFakeItem(book, x + 1, y + 1);
-        graphics.renderItemDecorations(Minecraft.getInstance().font, book, x + 1, y + 1, count);
+        // Clear of the light edge, where white digits are lost. "99+" is as wide as the button, so it only moves up.
+        graphics.renderItemDecorations(Minecraft.getInstance().font, book, count.length() > 2 ? x + 1 : x, y, count);
     }
 }
