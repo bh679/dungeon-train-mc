@@ -1,0 +1,16 @@
+{
+  "id": "logbook-recipe-book-button",
+  "version": "0.2967.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Logbook button",
+  "summary": "The Logbook's button on the Drifting Engine Block now looks like the recipe book's.",
+  "highlights": [],
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

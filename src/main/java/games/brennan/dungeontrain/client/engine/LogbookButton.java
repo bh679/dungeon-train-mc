@@ -1,29 +1,33 @@
 package games.brennan.dungeontrain.client.engine;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 
-import java.util.function.BooleanSupplier;
-
-/** The book on the Drifting Engine Block's screen that opens its Logbook, with the number of visits as its stack count. */
+/**
+ * The book on the Drifting Engine Block's screen that opens its Logbook: the recipe book's own button, with the number
+ * of visits in its corner as a stack count.
+ */
 public final class LogbookButton extends Button {
 
-    private static final int SIZE = 18, MAX_SHOWN = 99;
-    private static final int LIGHT = 0xFFFFFFFF, DARK = 0xFF373737, FACE = 0xFF8B8B8B, FACE_HOVERED = 0xFFA0A0A0, FACE_OPEN = 0xFF5E5E5E;
+    /** The recipe book button's size. */
+    private static final int WIDTH = 20, HEIGHT = 18;
+    private static final int MAX_SHOWN = 99, COUNT_COLOUR = 0xFFFFFF, OUTLINE_COLOUR = 0x202020;
+    /** The count's corner: its right edge from the button's left, and its top from the button's top. */
+    private static final int COUNT_RIGHT = 19, COUNT_TOP = 9;
 
-    private final ItemStack book = new ItemStack(Items.BOOK);
     private final String count;
-    private final BooleanSupplier open;
 
-    public LogbookButton(int x, int y, int visits, BooleanSupplier open, Runnable toggle) {
-        super(x, y, SIZE, SIZE, Component.translatable("gui.dungeontrain.logbook"), b -> toggle.run(), DEFAULT_NARRATION);
+    public LogbookButton(int x, int y, int visits, Runnable toggle) {
+        super(x, y, WIDTH, HEIGHT, Component.translatable("gui.dungeontrain.logbook"), b -> toggle.run(), DEFAULT_NARRATION);
         this.count = countLabel(visits);
-        this.open = open;
         setTooltip(Tooltip.create(getMessage()));
     }
 
@@ -35,13 +39,12 @@ public final class LogbookButton extends Button {
 
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        boolean pressed = open.getAsBoolean();
-        int x = getX(), y = getY(), right = x + width, bottom = y + height;
-        graphics.fill(x, y, right, bottom, pressed ? DARK : LIGHT);
-        graphics.fill(x + 1, y + 1, right, bottom, pressed ? LIGHT : DARK);
-        graphics.fill(x + 1, y + 1, right - 1, bottom - 1, isHoveredOrFocused() ? FACE_HOVERED : pressed ? FACE_OPEN : FACE);
-        graphics.renderFakeItem(book, x + 1, y + 1);
-        // Clear of the light edge, where white digits are lost. "99+" is as wide as the button, so it only moves up.
-        graphics.renderItemDecorations(Minecraft.getInstance().font, book, count.length() > 2 ? x + 1 : x, y, count);
+        graphics.blitSprite(RecipeBookComponent.RECIPE_BUTTON_SPRITES.get(isActive(), isHoveredOrFocused()), getX(), getY(), width, height);
+        if (count.isEmpty()) return;
+        // Outlined, as glowing sign text is: white digits are lost on the book's pages.
+        Font font = Minecraft.getInstance().font;
+        font.drawInBatch8xOutline(FormattedCharSequence.forward(count, Style.EMPTY), getX() + COUNT_RIGHT - font.width(count), getY() + COUNT_TOP,
+                COUNT_COLOUR, OUTLINE_COLOUR, graphics.pose().last().pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT);
+        graphics.flush();
     }
 }

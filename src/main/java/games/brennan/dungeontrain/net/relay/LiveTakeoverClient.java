@@ -29,7 +29,7 @@ public final class LiveTakeoverClient {
      * {@code tenureMs} (carried across their re-wears), protected until {@code takeoverMinMs}; this is
      * their {@code streamCount}th time streaming. {@code voteNeeded}: still inside the protected minutes.
      * {@code pollEndsMs}: another player's takeover vote closes then (0 when none is running).
-     * {@code holderVoteMs}: past this much tenure the holder can no longer vote on a takeover.
+     * {@code holderVoteMs}: past this much tenure the holder can only vote yes on a takeover.
      */
     public record Holder(String holder, long tenureMs, long takeoverMinMs, int streamCount, boolean voteNeeded,
                          long pollEndsMs, long holderVoteMs) {
@@ -40,7 +40,7 @@ public final class LiveTakeoverClient {
             this(holder, tenureMs, takeoverMinMs, streamCount, voteNeeded, 0L, DEFAULT_HOLDER_VOTE_MS);
         }
 
-        /** Whether a vote opened {@code elapsedMs} after this was read would leave the holder out of it. */
+        /** Whether a vote opened {@code elapsedMs} after this was read would let the holder vote yes only. */
         public boolean holderLockedAfter(long elapsedMs) {
             return tenureMs + elapsedMs >= holderVoteMs;
         }
@@ -61,7 +61,7 @@ public final class LiveTakeoverClient {
     /**
      * A takeover vote's opening or result line in the chat room. {@code holder} is the streamer being
      * voted on, {@code holderUuid} theirs (32-hex) so they can be told their vote's weight; {@code yes}/{@code no}
-     * are −1 until the result. {@code holderLocked}: the holder is past their voting minutes and cannot vote.
+     * are −1 until the result. {@code holderLocked}: the holder is past their voting minutes and can only vote yes.
      */
     public record PollLine(String id, String requester, String holder, @Nullable String holderUuid, long endsTs,
                            int holderWeight, String state, int yes, int no, boolean holderLocked) {

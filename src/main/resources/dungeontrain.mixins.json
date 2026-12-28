@@ -255,6 +255,7 @@
     "EvokerFangCarriageFloorMixin",
     "MoveControlCarriageWalkableMixin",
     "GroundPathNavigationJoinTargetMixin",
+    "PathNavigationRegionEmptyChunkMixin",
     "WalkNodeEvaluatorObeliskMixin",
     "StructureManagerNoSyncLoadMixin",
     "LivingEntityClimbPushMixin",
