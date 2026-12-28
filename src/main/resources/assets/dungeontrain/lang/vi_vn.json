@@ -835,6 +835,7 @@
   "chat.dungeontrain.live.burns_removed": "Mắt Trực Tiếp cháy rụi khi bạn tháo nó ra",
   "chat.dungeontrain.live.burns_next_streamer": "Mắt Trực Tiếp chuyển sang người phát sóng tiếp theo",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "Mắt Trực Tiếp rời đi và để lại cho bạn một cái TV",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s đã cầm lấy Mắt Trực Tiếp và để lại cho bạn một cái TV",
   "chat.dungeontrain.live.takeover_rejected_tv": "Kết quả là không, giờ đầu bạn là cái TV rồi.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Mắt Trực Tiếp của bạn hóa thành TV",
   "chat.dungeontrain.live.takeover_busy": "Đang có một cuộc bỏ phiếu khác, hãy thử lại sau.",

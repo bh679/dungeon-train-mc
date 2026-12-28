@@ -1033,15 +1033,20 @@ public final class LiveStreamController {
             stop(null, false, ASYNC, LiveStreamEndedToast.Reason.REPLACED);
             return;
         }
-        // Silent here: the server burns the Live Eye on CUT_OFF and its burn line says why.
+        // Silent here: the server turns the Live Eye into a TV on CUT_OFF, and its line names who took it.
         stop(null, false, ASYNC, LiveStreamEndedToast.Reason.REPLACED);
-        tellServerEnded(LiveStreamEndedPacket.Reason.CUT_OFF);
+        tellServerEnded(LiveStreamEndedPacket.Reason.CUT_OFF, by);
     }
 
     /** The server owns the camcorder on our head; it needs to know when the stream ended without its say-so. */
     private static void tellServerEnded(LiveStreamEndedPacket.Reason reason) {
+        tellServerEnded(reason, "");
+    }
+
+    /** {@code by}: who took the channel, when the relay cut this stream off for somebody. */
+    private static void tellServerEnded(LiveStreamEndedPacket.Reason reason, String by) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.getConnection() != null) PacketDistributor.sendToServer(new LiveStreamEndedPacket(reason));
+        if (mc.getConnection() != null) PacketDistributor.sendToServer(new LiveStreamEndedPacket(reason, by));
     }
 
     /** Clean stop: flush the ENDLIST playlist, tell the relay, say why. */

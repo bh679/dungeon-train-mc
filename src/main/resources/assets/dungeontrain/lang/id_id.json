@@ -835,6 +835,7 @@
   "chat.dungeontrain.live.burns_removed": "Live Eye terbakar habis saat kamu melepasnya",
   "chat.dungeontrain.live.burns_next_streamer": "Live Eye berpindah ke penyiar berikutnya",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "Live Eye pindah dan meninggalkanmu sebuah TV",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s mengambil Live Eye dan meninggalkanmu sebuah TV",
   "chat.dungeontrain.live.takeover_rejected_tv": "Hasil voting bilang tidak, sekarang kepalamu jadi TV.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Live Eye-mu menjadi TV",
   "chat.dungeontrain.live.takeover_busy": "Ada voting lain yang sedang berjalan, coba lagi setelahnya.",

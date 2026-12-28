@@ -20,7 +20,26 @@ final class LiveStreamEndedPacketTest {
         }
         FriendlyByteBuf bad = new FriendlyByteBuf(Unpooled.buffer());
         bad.writeVarInt(99);
+        bad.writeUtf("");
         assertEquals(LiveStreamEndedPacket.Reason.FAILED, LiveStreamEndedPacket.STREAM_CODEC.decode(bad).reason());
+    }
+
+    @Test
+    @DisplayName("a cut-off carries who took the channel; no name or one too long arrives as empty")
+    void endedCarriesTheTaker() {
+        LiveStreamEndedPacket.Reason cutOff = LiveStreamEndedPacket.Reason.CUT_OFF;
+        assertEquals("Dev2", roundTrip(new LiveStreamEndedPacket(cutOff, "Dev2")).by());
+        assertEquals("", roundTrip(new LiveStreamEndedPacket(cutOff)).by());
+        assertEquals("", roundTrip(new LiveStreamEndedPacket(cutOff, null)).by());
+        String longest = "x".repeat(LiveStreamEndedPacket.MAX_NAME);
+        assertEquals(longest, roundTrip(new LiveStreamEndedPacket(cutOff, longest)).by());
+        assertEquals("", roundTrip(new LiveStreamEndedPacket(cutOff, longest + "x")).by());
+    }
+
+    private static LiveStreamEndedPacket roundTrip(LiveStreamEndedPacket p) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        LiveStreamEndedPacket.STREAM_CODEC.encode(buf, p);
+        return LiveStreamEndedPacket.STREAM_CODEC.decode(buf);
     }
 
     @Test

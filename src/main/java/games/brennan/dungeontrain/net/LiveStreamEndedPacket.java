@@ -17,8 +17,24 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * stream never getting going or the encoder dying ({@link Reason#FAILED}). The server owns the
  * camcorder on the player's head, so it has to hear about both: a cut-off burns it away, a
  * failure hands it back. The server only acts if the sender really is its current streamer.</p>
+ *
+ * <p>{@code by} names who took the channel on a {@link Reason#CUT_OFF}, as the relay told the client; empty
+ * when it named nobody, and for every other reason. It only words the sender's own chat line, so a made-up
+ * name fools nobody else.</p>
  */
-public record LiveStreamEndedPacket(Reason reason) implements CustomPacketPayload {
+public record LiveStreamEndedPacket(Reason reason, String by) implements CustomPacketPayload {
+
+    /** Longest name the packet carries; the relay's names are Minecraft names (16). A longer one is sent as empty. */
+    public static final int MAX_NAME = 64;
+
+    public LiveStreamEndedPacket {
+        by = by == null || by.length() > MAX_NAME ? "" : by;
+    }
+
+    /** An end that names nobody. */
+    public LiveStreamEndedPacket(Reason reason) {
+        this(reason, "");
+    }
 
     public enum Reason {
         /** The relay gave the feed to someone else: the camcorder burns away. */
@@ -39,12 +55,14 @@ public record LiveStreamEndedPacket(Reason reason) implements CustomPacketPayloa
 
     private static void encode(FriendlyByteBuf buf, LiveStreamEndedPacket p) {
         buf.writeVarInt(p.reason.ordinal());
+        buf.writeUtf(p.by, MAX_NAME);
     }
 
     private static LiveStreamEndedPacket decode(FriendlyByteBuf buf) {
         int ord = buf.readVarInt();
         Reason[] all = Reason.values();
-        return new LiveStreamEndedPacket(ord >= 0 && ord < all.length ? all[ord] : Reason.FAILED);
+        String by = buf.readUtf(MAX_NAME);
+        return new LiveStreamEndedPacket(ord >= 0 && ord < all.length ? all[ord] : Reason.FAILED, by);
     }
 
     @Override
@@ -55,7 +73,7 @@ public record LiveStreamEndedPacket(Reason reason) implements CustomPacketPayloa
     public static void handle(LiveStreamEndedPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sender) {
-                LiveFeedEvents.onClientEnded(sender, packet.reason());
+                LiveFeedEvents.onClientEnded(sender, packet.reason(), packet.by());
             }
         });
     }
