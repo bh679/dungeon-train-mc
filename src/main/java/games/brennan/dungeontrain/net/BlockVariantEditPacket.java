@@ -19,7 +19,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  *   <li>{@link Op#ADD} — append a new candidate. {@code stateString} is
  *       the BlockState string (e.g. {@code "minecraft:cobblestone"}) the
  *       player picked from the search screen; weight defaults to 1,
- *       locked false.</li>
+ *       locked false. A candidate the cell already lists is refused unless
+ *       {@code delta} is {@link #ADD_ALLOW_REPEAT} (shift-click on Add).</li>
  *   <li>{@link Op#REMOVE} — drop entry by {@code entryIndex}. If the
  *       remaining list shrinks below
  *       {@link games.brennan.dungeontrain.editor.CarriageVariantBlocks#MIN_STATES_PER_ENTRY}
@@ -179,6 +180,9 @@ public record BlockVariantEditPacket(Op op, String variantId, BlockPos localPos,
                      // Player mob row (entryIndex): store what the just-closed screen left. The data
                      // stays on the server (PlayerMobRowEditSession); a client sending this is a no-op.
                      SAVE_PLAYER_MOB }
+
+    /** {@link Op#ADD} {@code delta}: add the held item even when the cell already has a row for it. */
+    public static final int ADD_ALLOW_REPEAT = 1;
 
     /** Cap on {@link #stateString} over the wire — a {@code SET_SIGN_TEXT} token is the longest. */
     public static final int STRING_MAX = games.brennan.dungeontrain.editor.SignVariants.WIRE_MAX;

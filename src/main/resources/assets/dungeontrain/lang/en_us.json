@@ -967,6 +967,7 @@
   "chat.dungeontrain.live.burns_removed": "The Live Eye burns away as you take it off",
   "chat.dungeontrain.live.burns_next_streamer": "The Live Eye moves onto the next streamer",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "The Live Eye moves on and leaves you a TV",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s took the Live Eye and left you a TV",
   "chat.dungeontrain.live.takeover_rejected_tv": "The vote is no, you're a TV head now.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Your Live Eye becomes a TV",
   "chat.dungeontrain.live.takeover_busy": "Another vote is running, try again after.",

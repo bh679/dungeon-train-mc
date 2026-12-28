@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.client;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.CinematicIntroPacket;
+import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.LoadingMenuClosedPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
@@ -280,6 +282,7 @@ public final class CinematicPreloadGate {
             p.setOnGround(true);
             p.fallDistance = 0.0f;
             release(mc);
+            DungeonTrainNet.sendToServer(new LoadingMenuClosedPacket()); // the train's mobs may move now
         }
     }
 
@@ -343,6 +346,7 @@ public final class CinematicPreloadGate {
         int elapsed = elapsedTicks;
         double fraction = localFraction;
         reset();
+        DungeonTrainNet.sendToServer(new LoadingMenuClosedPacket()); // the train's mobs may move now
         if (mc.screen instanceof CinematicLoadingScreen) {
             mc.setScreen(null);
         }

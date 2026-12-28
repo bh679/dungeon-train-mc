@@ -864,6 +864,7 @@
   "chat.dungeontrain.live.burns_removed": "L'Occhio Live brucia via mentre te lo togli",
   "chat.dungeontrain.live.burns_next_streamer": "L'Occhio Live passa al prossimo streamer",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "L'Occhio Live passa oltre e ti lascia una TV",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%s ha preso l'Occhio Live e ti ha lasciato una TV",
   "chat.dungeontrain.live.takeover_rejected_tv": "Il voto dice no, ora hai una TV in testa.",
   "chat.dungeontrain.live.stayed_viewer_tv": "Il tuo Occhio Live diventa una TV",
   "chat.dungeontrain.live.takeover_busy": "C'è già un'altra votazione in corso, riprova dopo.",

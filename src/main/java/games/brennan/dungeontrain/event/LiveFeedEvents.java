@@ -169,8 +169,8 @@ public final class LiveFeedEvents {
         if (event.getEntity() instanceof ServerPlayer player) endStream(player, Exit.LEFT);
     }
 
-    /** The streamer's client says its stream ended on its own ({@link LiveStreamEndedPacket}). */
-    public static void onClientEnded(ServerPlayer player, LiveStreamEndedPacket.Reason reason) {
+    /** The streamer's client says its stream ended on its own ({@link LiveStreamEndedPacket}); {@code by} took the channel, if known. */
+    public static void onClientEnded(ServerPlayer player, LiveStreamEndedPacket.Reason reason, String by) {
         Exit exit = switch (reason) {
             case CUT_OFF -> Exit.CUT_OFF;
             case DISABLED -> Exit.DISABLED;
@@ -183,7 +183,7 @@ public final class LiveFeedEvents {
             if (endStream(player, exit, false)) LiveModeration.refresh(player, p -> p.sendSystemMessage(LiveModeration.bannedBurnLine(p)));
             return;
         }
-        endStream(player, exit);
+        endStream(player, exit, true, false, by);
     }
 
     /**
@@ -265,8 +265,8 @@ public final class LiveFeedEvents {
         if (fromWatching == null) return;
         switch (result) {
             case LIVE -> goLive(server, player, fromWatching, cutOff);
-            case REJECTED -> toTv(player, "chat.dungeontrain.live.takeover_rejected_tv");
-            case STAYED_VIEWER -> toTv(player, "chat.dungeontrain.live.stayed_viewer_tv");
+            case REJECTED -> toTv(player, Component.translatable("chat.dungeontrain.live.takeover_rejected_tv"));
+            case STAYED_VIEWER -> toTv(player, Component.translatable("chat.dungeontrain.live.stayed_viewer_tv"));
         }
     }
 
@@ -284,7 +284,7 @@ public final class LiveFeedEvents {
             ServerLiveStatus.requestPoll();
             ServerPlayer old = server.getPlayerList().getPlayer(previous);
             if (old != null) {
-                toTv(old, burnLineKey(Exit.REPLACED));
+                toTv(old, takenLine(old.getGameProfile().getName(), player.getGameProfile().getName()));
                 PacketDistributor.sendToPlayer(old, LiveStreamPacket.stop(LiveStreamPacket.Action.STOP_REPLACED,
                     player.getGameProfile().getName()));
             }
@@ -382,6 +382,11 @@ public final class LiveFeedEvents {
 
     /** As above; {@code gone}: the caller already took the Live Eye away, so a burn only has to show. */
     private static boolean endStream(ServerPlayer player, Exit exit, boolean say, boolean gone) {
+        return endStream(player, exit, say, gone, "");
+    }
+
+    /** As above; {@code by}: who took the channel, for the line of an exit that {@link #becomesTv}; empty when unknown. */
+    private static boolean endStream(ServerPlayer player, Exit exit, boolean say, boolean gone, String by) {
         MinecraftServer server = player.getServer();
         if (server == null) return false;
         // A pending wearer (still claiming, or watching while deciding on a takeover) ends the same way:
@@ -390,7 +395,7 @@ public final class LiveFeedEvents {
         if (held) ServerLiveStatus.requestPoll(); // a second stream may have just ended: don't keep Stream 2 up on a stale answer
         if (!held && LiveStreamers.takePending(server, player.getUUID()) == null) return false;
         if (becomesTv(exit)) {
-            toTv(player, burnLineKey(exit));
+            toTv(player, takenLine(player.getGameProfile().getName(), by));
         } else if (burnsOn(exit)) {
             if (gone) showBurn(player, exit, say);
             else burn(player, exit, say);
@@ -433,10 +438,10 @@ public final class LiveFeedEvents {
 
     /**
      * The Live Eye becomes a switched-on Vista TV where it is ({@link WornLiveEye}), so its wearer keeps
-     * watching. A puff of smoke, no flame; {@code lineKey} says why. Without Vista's TV it burns instead. Callers clear the player from {@link LiveStreamers}
+     * watching. A puff of smoke, no flame; {@code line} says why. Without Vista's TV it burns instead. Callers clear the player from {@link LiveStreamers}
      * first, so the slot change this causes is ignored.
      */
-    private static void toTv(ServerPlayer player, String lineKey) {
+    private static void toTv(ServerPlayer player, Component line) {
         ItemStack tv = LiveEyeLootResolver.tv();
         if (tv.isEmpty()) {
             burn(player, Exit.REPLACED);
@@ -446,7 +451,17 @@ public final class LiveFeedEvents {
         ServerLevel level = player.serverLevel();
         level.sendParticles(ParticleTypes.SMOKE, player.getX(), player.getEyeY() + 0.4, player.getZ(), 8, 0.2, 0.1, 0.2, 0.01);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.5f, 1.4f);
-        player.sendSystemMessage(Component.translatable(lineKey));
+        player.sendSystemMessage(line);
+    }
+
+    /**
+     * The line for a Live Eye that became a TV because someone else has the channel: it names {@code by}, or
+     * keeps to "moves on" when the relay named nobody or named {@code streamer} (their own newer session).
+     * Pure, for the tests.
+     */
+    static Component takenLine(String streamer, @Nullable String by) {
+        if (by == null || by.isBlank() || by.equalsIgnoreCase(streamer)) return Component.translatable(burnLineKey(Exit.REPLACED));
+        return Component.translatable("chat.dungeontrain.live.becomes_tv_taken_by", by);
     }
 
     /** Taken off, handed to the next streamer, or anything else (death, Free Play, Livestreaming off). */

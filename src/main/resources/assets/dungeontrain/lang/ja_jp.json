@@ -835,6 +835,7 @@
   "chat.dungeontrain.live.burns_removed": "外したライブアイが燃え尽きた",
   "chat.dungeontrain.live.burns_next_streamer": "ライブアイは次の配信者へ移った",
   "chat.dungeontrain.live.becomes_tv_next_streamer": "ライブアイは去り、あなたにテレビを残していった",
+  "chat.dungeontrain.live.becomes_tv_taken_by": "%sがライブアイを取り、あなたにテレビを残していった",
   "chat.dungeontrain.live.takeover_rejected_tv": "投票の結果は反対。あなたの頭はもうテレビです。",
   "chat.dungeontrain.live.stayed_viewer_tv": "あなたのライブアイはテレビになる",
   "chat.dungeontrain.live.takeover_busy": "別の投票が進行中です。終わってからもう一度試してください。",
