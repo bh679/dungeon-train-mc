@@ -152,6 +152,10 @@ public final class MobFreeAllyGoal extends Goal {
     public void start() {
         walkTicks = 0;
         hitTicks = 0;
+        // Drop the walk to its target. canUse's search aims the navigation at the friend but leaves the old path
+        // in place, and moveTo would then take that path for the way to the friend.
+        mob.getNavigation().stop();
+        stopStrafing();
     }
 
     @Override
@@ -191,10 +195,17 @@ public final class MobFreeAllyGoal extends Goal {
         }
     }
 
+    /** An archer's side-step outlives its bow goal and would carry it into the boat. */
+    private void stopStrafing() {
+        mob.setXxa(0.0F);
+        mob.setZza(0.0F);
+    }
+
     private void stand() {
         // A climbing mob's navigation keeps heading for the last place it was asked for, even once stopped.
         if (hitTicks == 0) mob.getNavigation().createPath(mob.blockPosition(), 0);
         mob.getNavigation().stop();
+        stopStrafing();
         mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0.0);
         mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
     }
