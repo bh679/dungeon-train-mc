@@ -32,7 +32,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class FlowerTributeEvents {
 
-    /** Small and tall flowers and saplings, modded ones with them; not the leaves vanilla's {@code flowers} holds. */
+    /**
+     * Small and tall flowers and saplings, modded ones with them; not the leaves vanilla's {@code flowers} holds.
+     * BetterEnd tags only its saplings, so its flowers are named one by one, with the seeds of those that have no item
+     * once grown.
+     */
     public static final TagKey<Block> TRIBUTE_FLOWERS =
         TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "tribute_flowers"));
 
