@@ -835,6 +835,7 @@
   "chat.dungeontrain.live.burns_removed": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "444a08ae2fe193fa"},
   "chat.dungeontrain.live.burns_next_streamer": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b93caa6058253041"},
   "chat.dungeontrain.live.becomes_tv_next_streamer": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c29b438bdc651391"},
+  "chat.dungeontrain.live.becomes_tv_taken_by": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "78f33c380b226c93"},
   "chat.dungeontrain.live.takeover_rejected_tv": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "faf300caa3169731"},
   "chat.dungeontrain.live.stayed_viewer_tv": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "733691a772efaaca"},
   "chat.dungeontrain.live.takeover_busy": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "9ef9936b683e88ce"},

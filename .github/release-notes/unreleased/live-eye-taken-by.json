@@ -1,0 +1,16 @@
+{
+  "id": "live-eye-taken-by",
+  "version": "0.2958.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "See who took your Live Eye",
+  "summary": "When someone else takes over your stream, chat now tells you who.",
+  "highlights": [],
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
