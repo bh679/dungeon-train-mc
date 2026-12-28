@@ -137,6 +137,21 @@
             }
           }
         },
+        "video_captions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "description": "With video: words shown in the title's place in the social videos, each until its second of the clip; the title follows the last.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["until", "text"],
+            "properties": {
+              "until": { "type": "number", "exclusiveMinimum": 0 },
+              "text": { "type": "string", "minLength": 1, "maxLength": 60 }
+            }
+          }
+        },
         "video_cover": {
           "type": "number",
           "minimum": 0,

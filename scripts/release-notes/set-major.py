@@ -42,6 +42,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="https:// URL of an .mp4 clip with sound: the social posts' videos are built from it.")
     p.add_argument("--video-cover", type=float, default=None,
                    help="The second of the clip whose frame is the social posts' cover (default 0.5).")
+    p.add_argument("--video-caption", nargs=2, action="append", default=None, metavar=("UNTIL", "TEXT"),
+                   help="Words shown in the title's place in the social videos until that second; the title follows the "
+                        "last. Repeat in order; together they replace the entry's captions.")
     for fmt in changelog_io.VIDEO_FORMATS:
         p.add_argument(f"--video-{fmt}", default=None,
                        help=f"https:// URL of an .mp4 clip recorded for the {fmt} post's visible area (a format "
@@ -72,8 +75,8 @@ def main(argv: list[str] | None = None) -> int:
         print("::error::--image contradicts --clear-image", file=sys.stderr)
         return 1
     videos = {f: getattr(args, f"video_{f}") for f in changelog_io.VIDEO_FORMATS if getattr(args, f"video_{f}")}
-    if (args.video or videos or args.video_cover is not None) and args.clear_video:
-        print("::error::--video / --video-<format> / --video-cover contradict --clear-video", file=sys.stderr)
+    if (args.video or videos or args.video_cover is not None or args.video_caption) and args.clear_video:
+        print("::error::--video / --video-<format> / --video-cover / --video-caption contradict --clear-video", file=sys.stderr)
         return 1
 
     if args.loop and args.clear_loop:
@@ -86,6 +89,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"::error::no changelog entry with id '{args.id}'", file=sys.stderr)
         return 1
     try:
+        captions = [{"until": float(u), "text": t} for u, t in args.video_caption] if args.video_caption else None
         description = None
         if args.description_file:
             with open(args.description_file, encoding="utf-8") as f:
@@ -94,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
             changelog_io.with_major(e, description=description, image=args.image,
                                     clear_image=args.clear_image, milestone=args.milestone,
                                     notable=args.notable, video=args.video, clear_video=args.clear_video,
-                                    video_cover=args.video_cover, videos=videos or None,
+                                    video_captions=captions, video_cover=args.video_cover, videos=videos or None,
                                     mentions=changelog_io.mentions_from_args(args.mention),
                                     clear_mentions=args.clear_mentions,
                                     loop=args.loop, clear_loop=args.clear_loop, feed=args.feed)

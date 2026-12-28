@@ -54960,6 +54960,235 @@
       "released": true,
       "released_in": "v0.2943.0",
       "released_at": "2026-12-27T17:23:45Z"
+    },
+    {
+      "id": "another-dimensional-carriage-signs",
+      "version": "0.2951.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "editor",
+        "train"
+      ],
+      "title": "Read the signs",
+      "summary": "There's another dimensional carriage to find on the train, and it's always night inside. Take your time and read the signs. You might know some of the names.",
+      "highlights": [
+        "Train Editor: a new Night option for a room's Sky",
+        "Train Editor: the Sky you pick now shows while you build"
+      ],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z",
+      "major": true,
+      "notable": true,
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/read-the-signs.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/read-the-signs.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/read-the-signs.loop.mp4",
+      "video_cover": 0.9,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/read-the-signs-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/read-the-signs-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/read-the-signs-tiktok.mp4"
+      },
+      "bilibili": {
+        "title": {
+          "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u8bfb\u4e00\u8bfb\u90a3\u4e9b\u724c\u5b50 | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+          "en": "Dungeon Train Update: Read the Signs | Minecraft Mod"
+        },
+        "description": {
+          "zh": "\u5217\u8f66\u4e0a\u53c8\u591a\u4e86\u4e00\u8282\u7b49\u4f60\u53d1\u73b0\u7684\u6b21\u5143\u8f66\u53a2\uff0c\u91cc\u9762\u6c38\u8fdc\u662f\u9ed1\u591c\u3002\u6162\u6162\u8d70\uff0c\u8bfb\u4e00\u8bfb\u90a3\u4e9b\u724c\u5b50\uff0c\u4e5f\u8bb8\u6709\u4e9b\u540d\u5b57\u4f60\u4f1a\u8ba4\u5f97\u3002\n\n\u5217\u8f66\u7f16\u8f91\u5668\uff1a\u623f\u95f4\u7684\u5929\u7a7a\u65b0\u589e\u201c\u591c\u665a\u201d\u9009\u9879\uff0c\u800c\u4e14\u4f60\u9009\u62e9\u7684\u5929\u7a7a\u73b0\u5728\u4f1a\u5728\u5efa\u9020\u65f6\u76f4\u63a5\u663e\u793a\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+          "en": "There's another dimensional carriage to find on the train, and it's always night inside. Take your time and read the signs. You might know some of the names.\n\nTrain Editor: a new Night option for a room's Sky, and the Sky you pick now shows while you build.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "\u5730\u7262\u5217\u8f66",
+            "\u6b21\u5143\u8f66\u53a2",
+            "\u63a2\u7d22",
+            "\u751f\u5b58",
+            "\u6e38\u620f\u66f4\u65b0",
+            "NeoForge",
+            "MOD"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "dimensional carriage",
+            "exploration",
+            "survival",
+            "game update",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.6"
+      },
+      "video_captions": [
+        {
+          "until": 2.0,
+          "text": "In this modpack"
+        },
+        {
+          "until": 4.53,
+          "text": "Every player who dies"
+        },
+        {
+          "until": 5.83,
+          "text": "Gets a grave"
+        },
+        {
+          "until": 7.5,
+          "text": "In one shared dimension"
+        },
+        {
+          "until": 8.97,
+          "text": "All players can find"
+        }
+      ]
+    },
+    {
+      "id": "boats-stay-put",
+      "version": "0.2945.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Boat fix",
+      "summary": "Boats now stay where you left them.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
+    },
+    {
+      "id": "build-upload-tweak",
+      "version": "0.2944.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "internal"
+      ],
+      "title": "Build upload tweak",
+      "summary": "A small behind-the-scenes improvement to how builds are sent.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
+    },
+    {
+      "id": "pet-fix-retiring",
+      "version": "0.2949.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Pet fix",
+      "summary": "Pets left behind find their way back to you more often.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
+    },
+    {
+      "id": "pet-return-fix",
+      "version": "0.2946.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Pet fix",
+      "summary": "Pets are better at finding their way back to you.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
+    },
+    {
+      "id": "riders-stay-seated",
+      "version": "0.2947.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Boat and minecart rider fix",
+      "summary": "Mobs sitting in boats and minecarts now stay in their seats.",
+      "highlights": [],
+      "date": "2026-12-27",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
+    },
+    {
+      "id": "perk-sky-far-mobs",
+      "version": "0.2952.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Sky fix",
+      "summary": "Mobs and players in the distance stay in view in front of the perks sky.",
+      "highlights": [],
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
+    },
+    {
+      "id": "plants-grow-in-daylight",
+      "version": "0.2953.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Plants grow in sunny carriages",
+      "summary": "Grass, mycelium, crops and saplings now grow in dimensional carriages with daylight, tribute rooms included.",
+      "highlights": [],
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
+    },
+    {
+      "id": "riders-stay-aboard",
+      "version": "0.2950.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train",
+        "mobs"
+      ],
+      "title": "Riding mobs fix",
+      "summary": "Mobs riding a cart or another mob now stay with it when their carriage comes back.",
+      "highlights": [],
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
+    },
+    {
+      "id": "tidy-up-fix",
+      "version": "0.2948.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tidy-up fix",
+      "summary": "Things stay tidier as you play.",
+      "highlights": [],
+      "date": "2026-12-28",
+      "released": true,
+      "released_in": "v0.2954.0",
+      "released_at": "2026-12-28T06:42:22Z"
     }
   ]
 }
