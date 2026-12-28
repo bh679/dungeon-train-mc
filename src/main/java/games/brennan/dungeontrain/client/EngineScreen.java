@@ -52,7 +52,7 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
      */
     private static final int CARRIAGE_Y_BELOW_TITLE = 10, PLACED_BY_Y_BELOW_TITLE = 20, CARRIAGE_COLOUR = 0x808080;
     /** The Logbook button's corner of the window. */
-    private static final int BOOK_X = 150, BOOK_Y = 5;
+    private static final int BOOK_X = 148, BOOK_Y = 5;
 
     /** Kept across a window resize, so the list stays where it was scrolled to. */
     private final LogbookPanel logbook;
@@ -70,7 +70,7 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
         super.init();
         EmptyCoalIcon.refresh();
         if (!menu.inCarriage()) return;
-        bookButton = addRenderableWidget(new LogbookButton(leftPos + BOOK_X, topPos + BOOK_Y, menu.logbook().size(), logbook::isOpen, () -> {
+        bookButton = addRenderableWidget(new LogbookButton(leftPos + BOOK_X, topPos + BOOK_Y, menu.logbook().size(), () -> {
             logbook.toggle();
             LogbookClientConfig.setOpen(logbook.isOpen());
             arrange();
