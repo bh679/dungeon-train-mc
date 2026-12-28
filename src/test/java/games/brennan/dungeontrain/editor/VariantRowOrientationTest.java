@@ -72,6 +72,21 @@ final class VariantRowOrientationTest {
     }
 
     @Test
+    @DisplayName("a second row of a block the cell already lists leaves the first row's facing alone")
+    void repeatedRowKeepsBoth() {
+        List<VariantState> own = List.of(stair(Direction.EAST), planks(), stair(Direction.WEST));
+        List<VariantState> edited = List.of(stair(Direction.NORTH), planks(), stair(Direction.SOUTH),
+            stair(Direction.SOUTH));
+
+        List<VariantState> out = VariantRowOrientation.keepOwnOrientation(own, edited);
+
+        assertEquals(4, out.size(), "the repeat is its own row");
+        assertEquals(VariantRotation.lock(Direction.EAST), out.get(0).rotation());
+        assertEquals(VariantRotation.lock(Direction.WEST), out.get(2).rotation());
+        assertEquals(VariantRotation.lock(Direction.WEST), out.get(3).rotation(), "the repeat takes B's latest facing");
+    }
+
+    @Test
     @DisplayName("the same block wins over a more recent block of the same type")
     void sameBlockFirst() {
         List<VariantState> rows = List.of(spruceStair(Direction.WEST), stair(Direction.EAST));

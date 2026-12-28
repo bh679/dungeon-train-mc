@@ -18,11 +18,13 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.slf4j.Logger;
 
@@ -50,7 +52,10 @@ import java.util.function.Function;
  * left alone: a date does not fit on one.</p>
  *
  * <p>A player head in the copy is the buried player's: it wears the name and skin of its nearest sign.
- * A graveyard shows only so many of them ({@link GraveHeads}). Server thread only.</p>
+ * A graveyard shows only so many of them ({@link GraveHeads}).</p>
+ *
+ * <p>A grave whose stone the room rolled away loses its sign too, so none hangs in the air. Server
+ * thread only.</p>
  */
 public final class PortalRoomGravestones {
 
@@ -87,11 +92,32 @@ public final class PortalRoomGravestones {
             GRAVEYARDS.remove(pairKey);
             HEADS.remove(pairKey);
         }
+        dropFloatingSigns(level, copy.origin(), size);
         limitHeads(level, copy, size);
         PENDING.remove(copy); // stamped afresh: back of the queue
         PENDING.put(copy, size);
         dropOldest(PENDING, MAX_PENDING);
         RecentDeaths.refresh();
+    }
+
+    /** Take out the signs of a freshly stamped copy with nothing holding them up: their stone rolled as empty. */
+    private static void dropFloatingSigns(ServerLevel level, BlockPos origin, Vec3i size) {
+        List<BlockEntity> found = signsAndHeadsIn(level, origin, size);
+        if (found == null) return;
+        BlockPos last = lastOf(origin, size);
+        for (SignBlockEntity sign : only(found, SignBlockEntity.class)) {
+            BlockPos pos = sign.getBlockPos();
+            BlockState state = sign.getBlockState();
+            // What holds it up may belong to a neighbouring copy that is not there yet.
+            if (!inside(support(state, pos), origin, last) || state.canSurvive(level, pos)) continue;
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    /** The block that holds a sign up: the one behind a wall sign, the one under a standing sign. */
+    static BlockPos support(BlockState sign, BlockPos pos) {
+        return sign.hasProperty(WallSignBlock.FACING)
+            ? pos.relative(sign.getValue(WallSignBlock.FACING).getOpposite()) : pos.below();
     }
 
     /** Take out the heads of a freshly stamped copy that are more than its graveyard may show. */
@@ -203,7 +229,7 @@ public final class PortalRoomGravestones {
 
     /** The standing and wall signs and the heads in the box, in a fixed order; null while any of its chunks is not loaded. */
     private static List<BlockEntity> signsAndHeadsIn(ServerLevel level, BlockPos origin, Vec3i size) {
-        BlockPos last = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
+        BlockPos last = lastOf(origin, size);
         List<BlockEntity> found = new ArrayList<>();
         for (int cx = SectionPos.blockToSectionCoord(origin.getX()); cx <= SectionPos.blockToSectionCoord(last.getX()); cx++) {
             for (int cz = SectionPos.blockToSectionCoord(origin.getZ()); cz <= SectionPos.blockToSectionCoord(last.getZ()); cz++) {
@@ -229,7 +255,11 @@ public final class PortalRoomGravestones {
         return found.stream().filter(type::isInstance).map(type::cast).toList();
     }
 
-    private static boolean inside(BlockPos pos, BlockPos first, BlockPos last) {
+    private static BlockPos lastOf(BlockPos origin, Vec3i size) {
+        return origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
+    }
+
+    static boolean inside(BlockPos pos, BlockPos first, BlockPos last) {
         return pos.getX() >= first.getX() && pos.getX() <= last.getX()
             && pos.getY() >= first.getY() && pos.getY() <= last.getY()
             && pos.getZ() >= first.getZ() && pos.getZ() <= last.getZ();

@@ -428,6 +428,11 @@ public class DungeonTrain {
                 ModConfig.Type.CLIENT,
                 games.brennan.dungeontrain.config.SupportClientConfig.SPEC,
                 "dungeontrain-support-client.toml");
+        // Whether the Drifting Engine Block's Logbook opens with its screen; its own file, as above.
+        modContainer.registerConfig(
+                ModConfig.Type.CLIENT,
+                games.brennan.dungeontrain.config.LogbookClientConfig.SPEC,
+                "dungeontrain-logbook-client.toml");
         // The main menu's backdrop choice (logo over live stream / photos, or as it was).
         modContainer.registerConfig(
                 ModConfig.Type.CLIENT,

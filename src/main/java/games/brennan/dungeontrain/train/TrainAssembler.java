@@ -277,6 +277,7 @@ public final class TrainAssembler {
             pick.authoredHere(), lease.owner(), lease.id(), lease.token(), LeaseSnapshots.seqSeed(lease),
             stageId, lease.credits(), lease.deaths(), SharedCarriageClient.PoolLease.KIND_CARRIAGE_GROUP);
         inst.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forLease(lease, level, anchorPIdx));
+        inst.visits().seed(lease.visits());
         reportArrival(inst, fuel);
     }
 
@@ -1002,6 +1003,7 @@ public final class TrainAssembler {
                         LeaseSnapshots.seqSeed(lease), // seq floor = max(baseSeq, delta seqs) so our edits clear the relay watermark
                         stageBySlot[slot], lease.credits(), lease.deaths());
                     inst.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forLease(lease, level, carriagePIdx));
+                    inst.visits().seed(lease.visits());
                     reportArrival(inst, relayFuelBySlot[slot]);
                     continue;
                 }

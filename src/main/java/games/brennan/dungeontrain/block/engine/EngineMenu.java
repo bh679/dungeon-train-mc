@@ -5,16 +5,21 @@ import games.brennan.dungeontrain.train.engine.DriftEngine;
 import games.brennan.ediblebackpacks.menu.BackpackSlotAppender;
 import games.brennan.ediblebackpacks.menu.WorkstationQuickMove;
 import games.brennan.ediblebackpacks.mixin.AbstractContainerMenuAccessor;
+import games.brennan.dungeontrain.train.visits.LogbookEntry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
 
 /**
  * The Drifting Engine Block screen's container: the input slot over the player inventory, plus the
@@ -25,7 +30,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>The drifting carriage the engine stands in rides the open-screen packet ({@link #writeExtra} /
  * {@link #fromNetwork}): whether there is one, and its name id; then who placed the engine, and whether
- * that is the player opening it. Read once, when the screen opens.</p>
+ * that is the player opening it; then the carriage's Logbook. Read once, when the screen opens.</p>
  */
 public class EngineMenu extends AbstractContainerMenu {
 
@@ -47,6 +52,7 @@ public class EngineMenu extends AbstractContainerMenu {
     private final String carriageId;
     private final String placedBy;
     private final boolean placedByYou;
+    private final List<LogbookEntry> logbook;
 
     /** Client side: rebuilt from {@link #writeExtra}'s data, with a stand-in container filled by the slot sync. */
     public static EngineMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
@@ -54,21 +60,24 @@ public class EngineMenu extends AbstractContainerMenu {
         String carriageId = buf.readUtf(64);
         String placedBy = buf.readUtf(MAX_NAME_LENGTH);
         boolean placedByYou = buf.readBoolean();
+        List<LogbookEntry> logbook = LogbookEntry.readAll(buf);
         return new EngineMenu(id, inventory, new SimpleContainer(1), new SimpleContainerData(2), inCarriage, carriageId,
-                placedBy, placedByYou);
+                placedBy, placedByYou, logbook);
     }
 
     /**
      * The open-screen data {@link #fromNetwork} reads: whether the engine is in a drifting carriage, its name
-     * id, who placed the engine ({@code ""} when unknown) and whether that is the player opening it.
+     * id, who placed the engine ({@code ""} when unknown) and whether that is the player opening it, and who has
+     * been aboard, oldest first.
      */
     public static void writeExtra(RegistryFriendlyByteBuf buf, boolean inCarriage, String carriageId,
-                                  String placedBy, boolean placedByYou) {
+                                  String placedBy, boolean placedByYou, List<LogbookEntry> logbook) {
         buf.writeBoolean(inCarriage);
         buf.writeUtf(carriageId == null ? "" : carriageId, 64);
         String name = clampName(placedBy);
         buf.writeUtf(name, MAX_NAME_LENGTH);
         buf.writeBoolean(placedByYou && !name.isEmpty());
+        LogbookEntry.writeAll(buf, logbook);
     }
 
     /**
@@ -87,7 +96,8 @@ public class EngineMenu extends AbstractContainerMenu {
     }
 
     public EngineMenu(int id, Inventory inventory, Container engine, ContainerData data,
-                      boolean inCarriage, String carriageId, String placedBy, boolean placedByYou) {
+                      boolean inCarriage, String carriageId, String placedBy, boolean placedByYou,
+                      List<LogbookEntry> logbook) {
         super(ModMenuTypes.ENGINE_BLOCK.get(), id);
         checkContainerSize(engine, 1);
         checkContainerDataCount(data, 2);
@@ -97,6 +107,7 @@ public class EngineMenu extends AbstractContainerMenu {
         this.carriageId = carriageId == null ? "" : carriageId;
         this.placedBy = clampName(placedBy);
         this.placedByYou = placedByYou && !this.placedBy.isEmpty();
+        this.logbook = List.copyOf(logbook);
         engine.startOpen(inventory.player);
         addSlot(new Slot(engine, 0, COAL_X, COAL_Y) {
             // A full engine (banked coal at the cap) takes nothing: without the room check, a shift-click
@@ -140,6 +151,21 @@ public class EngineMenu extends AbstractContainerMenu {
     /** Whether the player looking at the screen is the one who placed the engine. */
     public boolean placedByYou() {
         return placedByYou;
+    }
+
+    /** Who has been aboard the carriage, oldest first. Client side: the server's own menu carries none. */
+    public List<LogbookEntry> logbook() {
+        return logbook;
+    }
+
+    /** Every way a player moves coal by hand comes through here, so this is where their visit gets the credit. */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (player instanceof ServerPlayer feeder) {
+            EngineFuelTracker.asFeeder(feeder, () -> super.clicked(slotId, button, clickType, player));
+        } else {
+            super.clicked(slotId, button, clickType, player);
+        }
     }
 
     /** Coal the engine arrived with, as last synced: shown, never taken out. */

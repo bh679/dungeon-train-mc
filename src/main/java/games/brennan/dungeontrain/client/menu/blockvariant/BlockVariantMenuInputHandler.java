@@ -251,8 +251,9 @@ public final class BlockVariantMenuInputHandler {
             case ADD -> DungeonTrainNet.sendToServer(
                 // Server captures the player's main-hand BlockItem — empty
                 // stateString signals "use held item" rather than the legacy
-                // search-screen path.
-                new BlockVariantEditPacket(BlockVariantEditPacket.Op.ADD, variantId, local, -1, "", 0));
+                // search-screen path. Shift adds it even when the cell already lists it.
+                new BlockVariantEditPacket(BlockVariantEditPacket.Op.ADD, variantId, local, -1, "",
+                    shift ? BlockVariantEditPacket.ADD_ALLOW_REPEAT : 0));
             case LOCK -> DungeonTrainNet.sendToServer(
                 new BlockVariantEditPacket(BlockVariantEditPacket.Op.CYCLE_LOCK_ID, variantId, local, -1, "", 0));
             case ROT_LOCK -> DungeonTrainNet.sendToServer(

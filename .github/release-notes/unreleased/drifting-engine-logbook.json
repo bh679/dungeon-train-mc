@@ -1,0 +1,87 @@
+{
+  "id": "drifting-engine-logbook",
+  "version": "0.2957.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "train",
+    "ui"
+  ],
+  "title": "Engine Logbook",
+  "summary": "The train now keeps a record. Who made changes to the drifting carriages that travel between all players' worlds?",
+  "highlights": [],
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "major": true,
+  "notable": true,
+  "bilibili": {
+    "title": {
+      "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u5f15\u64ce\u65e5\u5fd7 | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+      "en": "Dungeon Train Update: Engine Logbook | Minecraft Mod"
+    },
+    "description": {
+      "zh": "\u5217\u8f66\u73b0\u5728\u4f1a\u7559\u4e0b\u8bb0\u5f55\u3002\u662f\u8c01\u6539\u52a8\u4e86\u90a3\u4e9b\u5728\u6240\u6709\u73a9\u5bb6\u7684\u4e16\u754c\u4e4b\u95f4\u7a7f\u884c\u7684\u6f02\u6d41\u8f66\u53a2\uff1f\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+      "en": "The train now keeps a record. Who made changes to the drifting carriages that travel between all players' worlds?\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+    },
+    "tags": {
+      "zh": [
+        "\u6211\u7684\u4e16\u754c",
+        "Minecraft",
+        "\u6a21\u7ec4",
+        "\u5730\u7262\u5217\u8f66",
+        "\u6f02\u6d41\u8f66\u53a2",
+        "\u5f15\u64ce\u65e5\u5fd7",
+        "\u751f\u5b58",
+        "\u6e38\u620f\u66f4\u65b0",
+        "NeoForge",
+        "MOD"
+      ],
+      "en": [
+        "Minecraft",
+        "mod",
+        "Dungeon Train",
+        "drifting carriage",
+        "logbook",
+        "survival",
+        "game update",
+        "NeoForge"
+      ]
+    },
+    "by": "Claude Opus 5.6"
+  },
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook.gif",
+  "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook.mp4",
+  "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook.loop.mp4",
+  "feed": "fit",
+  "video_cover": 7.8,
+  "video_captions": [
+    {
+      "until": 1.67,
+      "text": "In this mod,"
+    },
+    {
+      "until": 3.4,
+      "text": "changes players make"
+    },
+    {
+      "until": 6.8,
+      "text": "travel between worlds!"
+    },
+    {
+      "until": 8.53,
+      "text": "Change the train"
+    },
+    {
+      "until": 10.33,
+      "text": "and let it move on"
+    }
+  ],
+  "videos": {
+    "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook-feed.mp4",
+    "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook-story.mp4",
+    "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/engine-logbook-tiktok.mp4"
+  }
+}
