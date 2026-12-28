@@ -1,0 +1,17 @@
+{
+  "id": "train-mobs-wait-for-you",
+  "version": "0.2958.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Mobs wait for you",
+  "summary": "Mobs on the train now stay still until the loading menu closes.",
+  "highlights": [],
+  "pr": 3886,
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
