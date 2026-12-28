@@ -1,0 +1,17 @@
+{
+  "id": "mobs-free-each-other-from-boats",
+  "version": "0.2966.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Mobs help each other out of boats",
+  "summary": "Early on, a boat holds a hostile mob again. Further down the line they break each other's boats, and later their own.",
+  "highlights": [],
+  "pr": 3894,
+  "date": "2026-12-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

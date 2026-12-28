@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.worldgen.feature;
 
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,5 +40,13 @@ final class NetherCoreFeatureFilterTest {
         assertTrue(NetherCoreFeatureFilter.allowed(null, "betternether"));
         assertTrue(NetherCoreFeatureFilter.allowed("minecraft", null));
         assertTrue(NetherCoreFeatureFilter.allowed(null, null));
+    }
+
+    @Test
+    @DisplayName("the track is not decoration: only the chunk's own track_bed step lays it")
+    void trackIsNotDecoration() {
+        assertTrue(NetherCoreFeatureFilter.isTrack(ResourceLocation.fromNamespaceAndPath("dungeontrain", "track_bed")));
+        assertFalse(NetherCoreFeatureFilter.isTrack(ResourceLocation.withDefaultNamespace("glowstone")));
+        assertFalse(NetherCoreFeatureFilter.isTrack(null));
     }
 }
