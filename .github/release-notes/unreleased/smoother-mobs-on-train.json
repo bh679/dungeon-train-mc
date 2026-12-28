@@ -1,6 +1,6 @@
 {
   "id": "smoother-mobs-on-train",
-  "version": "0.2965.0",
+  "version": "0.2967.0",
   "type": "perf",
   "tags": [
     "performance",
@@ -9,6 +9,10 @@
   "title": "Performance improvement",
   "summary": "Smoother play with mobs on the train.",
   "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3898,
   "date": "2026-12-28",
   "released": false,
   "released_in": null,
