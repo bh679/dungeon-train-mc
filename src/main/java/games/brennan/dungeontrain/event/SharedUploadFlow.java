@@ -219,11 +219,13 @@ public final class SharedUploadFlow {
     public static void heartbeat(SharedBuild build) {
         build.setCallInFlight(true);
         long now = System.currentTimeMillis();
+        JsonArray visits = build.visits().takeUnsent();
         SharedCarriageClient.heartbeat(build.relayId(), build.leaseToken(),
                         SharedCarriagePool.hostUuid(), SharedCarriagePool.hostName(), build.fuel(), build.nameId(),
-                        SharedCarriageMode.uploadMode())
+                        SharedCarriageMode.uploadMode(), visits)
                 .whenComplete((status, err) -> {
                     try {
+                        if (status != CallStatus.OK) build.visits().putBack(visits);
                         build.setRelayFailing(status != CallStatus.OK);
                         if (status == CallStatus.OK) build.stampContact(now);
                         else if (status == CallStatus.FORBIDDEN || status == CallStatus.UNKNOWN) build.clearRelayLease();
@@ -262,7 +264,7 @@ public final class SharedUploadFlow {
             }
         }
         SharedCarriageClient.returnLease(id, token, blocks, text, baseSeq, build.fuel(), photos,
-                SharedCarriageMode.uploadMode());
+                SharedCarriageMode.uploadMode(), build.visits().takeUnsent());
         return captured;
     }
 }

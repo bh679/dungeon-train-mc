@@ -304,6 +304,7 @@ public final class SharedRoomEvents {
             // The relay's name id, else this world's for the pair's entry carriage (the relay keeps it).
             inst.setNameId(blob.nameId().isEmpty()
                     ? games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, pairKey) : blob.nameId());
+            inst.visits().seed(blob.visits());
             inst.stampContact(System.currentTimeMillis());
             SharedUploadFlow.heartbeat(inst);
             return;
@@ -388,7 +389,7 @@ public final class SharedRoomEvents {
             int fuel = inst.fuel();
             inst.clearRelayLease();
             if (id != null && token != null) {
-                SharedCarriageClient.returnLease(id, token, null, null, 0, fuel);
+                SharedCarriageClient.returnLease(id, token, null, null, 0, fuel, null, null, inst.visits().takeUnsent());
                 detached++;
             }
         }
