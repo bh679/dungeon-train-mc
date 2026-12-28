@@ -31,6 +31,7 @@ import games.brennan.dungeontrain.worldgen.TrainPhase;
 import games.brennan.dungeontrain.worldgen.WorldFloor;
 import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
+import games.brennan.dungeontrain.worldgen.feature.StrippableFoliage;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -290,6 +291,14 @@ public final class TrackGenerator {
             // is vanilla's "things worldgen can paint over", which is
             // exactly the right superset.
             || state.is(BlockTags.REPLACEABLE);
+    }
+
+    /**
+     * {@link #isPassable} plus the growth {@link StairsColumn#clearFoliage} removes. A flower, sapling or
+     * trunk is not ground: stairs anchored on top of one start a block too high to step onto.
+     */
+    private static boolean isOpenForStairs(BlockState state) {
+        return isPassable(state) || StrippableFoliage.isStrippable(state);
     }
 
     /**
@@ -1589,13 +1598,13 @@ public final class TrackGenerator {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int deepestGroundY;
         pos.set(centerX, pillarBaseY, centerStairsZ);
-        if (isPassable(level.getBlockState(pos))) {
+        if (isOpenForStairs(level.getBlockState(pos))) {
             // Air at pillar base level — terrain is below. Walk down to
             // find the first non-passable block; anchor stairs one above.
             int found = NO_GROUND;   // not -1: sunk ground sits below y 0
             for (int y = pillarBaseY - 1; y >= minY; y--) {
                 pos.set(centerX, y, centerStairsZ);
-                if (!isPassable(level.getBlockState(pos))) { found = y; break; }
+                if (!isOpenForStairs(level.getBlockState(pos))) { found = y; break; }
             }
             if (found == NO_GROUND) {
                 LOGGER.info("[stairs] centerX={} reject=void_below probeStart={}", centerX, pillarBaseY);
@@ -1609,7 +1618,7 @@ public final class TrackGenerator {
             int found = NO_GROUND;
             for (int y = pillarBaseY + 1; y <= topInclusive + STAIRS_Y; y++) {
                 pos.set(centerX, y, centerStairsZ);
-                if (isPassable(level.getBlockState(pos))) { found = y; break; }
+                if (isOpenForStairs(level.getBlockState(pos))) { found = y; break; }
             }
             if (found == NO_GROUND) {
                 LOGGER.info("[stairs] centerX={} reject=terrain_above_cap probeStart={} topInclusive={}",
