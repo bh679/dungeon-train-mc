@@ -153,9 +153,9 @@ public final class TrackGenerator {
     private static final int CHUNKS_PER_SCAN_BUDGET = 4;
 
     /** Stairs adjunct footprint: 3 along X (track direction) × 8 tall × 3 outward. */
-    private static final int STAIRS_X = 3;
+    static final int STAIRS_X = 3;
     private static final int STAIRS_Y = 8;
-    private static final int STAIRS_Z = 3;
+    static final int STAIRS_Z = 3;
 
     /**
      * Minimum spacing between stair-adjuncted pillars, in blocks. Must be a
@@ -1752,8 +1752,10 @@ public final class TrackGenerator {
      * origin by +(STAIRS_Z - 1) keeps the mirrored footprint at
      * [originZ .. originZ + STAIRS_Z - 1]. Same trick as the runtime
      * variant and as TunnelPlacer's portal mirror.</p>
+     *
+     * @param region write only inside this box, for a repair; null for the whole staircase
      */
-    private static void stampStairsDescendingWorldgen(
+    static void stampStairsDescendingWorldgen(
         WorldGenLevel level,
         StructureTemplate template,
         VariantDoc stairsSidecar,
@@ -2084,6 +2086,9 @@ public final class TrackGenerator {
      * (and its entrance portals reach back a chunk). Re-stamping the carve, platform and stairs inside
      * this chunk's write window makes the result the same whichever chunk generated first. A site this chunk stamped itself, or one stamped after
      * (not recorded yet), needs nothing.</p>
+     *
+     * <p>Run by the chunk rows beside the track too ({@link StairsRepair}): a shaft on the -Z side stands
+     * in one, and a cave opening there late drops the rungs hung on its wall.</p>
      */
     public static void repairDownStairsAcrossChunks(
         WorldGenLevel level, ServerLevel serverLevel, int chunkX, int chunkZ, TrackGeometry g
@@ -2105,6 +2110,8 @@ public final class TrackGenerator {
             if (site.ownChunk() == self) continue;
             // Its shaft and platform lie wholly outside this window: re-stamping would write nothing.
             if (!site.reaches(windowMinX, windowMaxX)) continue;
+            int shaftZ = downStairsOriginZ(site.flipped(), g);
+            if (shaftZ > region.maxZ() || shaftZ + STAIRS_Z - 1 < region.minZ()) continue;
             int centerX = site.centerX();
             String stairsName = TrackVariantRegistry.pickName(
                 TrackKind.ADJUNCT_STAIRS, worldSeed, centerX, GateContext.atWorldX(serverLevel, centerX));

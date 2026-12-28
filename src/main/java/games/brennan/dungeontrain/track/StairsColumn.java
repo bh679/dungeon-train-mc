@@ -29,9 +29,15 @@ final class StairsColumn {
      */
     static void clearFoliage(WorldGenLevel level, int originX, int originZ, int floorY, int topY,
                              int sizeX, int sizeZ) {
+        clearFoliage(level, new BoundingBox(originX, floorY, originZ,
+            originX + sizeX - 1, topY + HEADROOM, originZ + sizeZ - 1));
+    }
+
+    /** {@link #clearFoliage(WorldGenLevel, int, int, int, int, int, int)} over exactly {@code box}. */
+    static void clearFoliage(WorldGenLevel level, BoundingBox box) {
         BlockState air = Blocks.AIR.defaultBlockState();
-        for (BlockPos pos : BlockPos.betweenClosed(originX, floorY, originZ,
-                originX + sizeX - 1, topY + HEADROOM, originZ + sizeZ - 1)) {
+        for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(),
+                box.maxX(), box.maxY(), box.maxZ())) {
             if (StrippableFoliage.isStrippable(level.getBlockState(pos))) {
                 level.setBlock(pos, air, Block.UPDATE_CLIENTS);
             }

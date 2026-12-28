@@ -72,8 +72,12 @@ final class StairsClimbableTest {
     // ---- the templates -----------------------------------------------------------------------
 
     private static StructureTemplate template(String name) throws IOException {
+        return template(DIR, name);
+    }
+
+    private static StructureTemplate template(Path dir, String name) throws IOException {
         StructureTemplate t = new StructureTemplate();
-        try (InputStream in = Files.newInputStream(DIR.resolve(name + ".nbt"))) {
+        try (InputStream in = Files.newInputStream(dir.resolve(name + ".nbt"))) {
             t.load(BuiltInRegistries.BLOCK.asLookup(), NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()));
         }
         return t;
@@ -81,8 +85,12 @@ final class StairsClimbableTest {
 
     /** One copy's cells, before variants. */
     private static Map<BlockPos, BlockState> cells(String name) throws IOException {
+        return cells(DIR, name);
+    }
+
+    private static Map<BlockPos, BlockState> cells(Path dir, String name) throws IOException {
         Map<BlockPos, BlockState> out = new HashMap<>();
-        StructureTemplate t = template(name);
+        StructureTemplate t = template(dir, name);
         for (Block b : BuiltInRegistries.BLOCK) {
             for (var info : t.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), b)) {
                 out.put(info.pos(), info.state());
@@ -304,5 +312,45 @@ final class StairsClimbableTest {
             else assertEquals(!inside, s.is(Blocks.VINE), "at " + p);
         });
         assertFalse(blocks.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"default", "ladder", "ladderonly", "tuff", "woodstairs"})
+    @DisplayName("A tunnel mouth stamped over the stairs buries them, and the repair opens them to the deck again")
+    void tunnelMouthOverStairs(String name) throws IOException {
+        Map<BlockPos, BlockState> stairs = cells(name);
+        VariantDoc doc = sidecar(name);
+        if (doc != null) {
+            for (CarriageVariantBlocks.Entry e : doc.entries()) {
+                stairs.put(e.localPos(), placed(doc, e.localPos(), doc.statesAt(e.localPos()).get(0), 77L, 0));
+            }
+        }
+        Path portals = RepoPaths.resources().resolve("data/dungeontrain/tunnels/portal");
+        int rows = 2 * Y + 2, bedY = rows - 3;
+        int deck = rows;
+        if (name.equals("ladderonly")) deck = bedY + 1;   // a bare ladder ends level with the bed
+        for (String portal : List.of("default", "fancytunnel", "darkportal")) {
+            Map<BlockPos, BlockState> mouth = cells(portals, portal);
+            // The mouth's open end short of the stairs, across them, and past them.
+            for (int shift : new int[] {0, 1, 4, 7}) {
+                Map<BlockPos, BlockState> blocks = stack(stairs, rows);
+                if (name.equals("ladderonly")) blocks.keySet().removeIf(p -> p.getY() > bedY);
+                Map<BlockPos, BlockState> before = Map.copyOf(blocks);
+                mouth.forEach((p, state) -> {
+                    // Local z 0 of a tunnel piece is the column three out from the line: the stairs' own far row.
+                    if (p.getZ() < Z) blocks.put(p.offset(-shift, bedY, 0), state);
+                });
+                String where = name + " under " + portal + " at " + shift;
+                assertTrue(highest(blocks, rows, JUMP) < deck, where + " should be buried");
+
+                StairsRepair.openColumn(world(blocks, new ArrayList<>()),
+                    new BoundingBox(0, 0, 0, X - 1, rows - 1 + StairsColumn.HEADROOM, Z - 1), bedY);
+                before.forEach((p, state) -> {
+                    if (p.getY() < bedY) assertEquals(state, blocks.get(p), where + ": below the bed is left alone");
+                });
+                blocks.putAll(before);
+                assertTrue(highest(blocks, rows, STEP) >= deck, where + " cannot be climbed after the repair");
+            }
+        }
     }
 }
