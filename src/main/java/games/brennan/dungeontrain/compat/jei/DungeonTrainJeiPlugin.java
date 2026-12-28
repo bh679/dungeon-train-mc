@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.compat.jei;
 import games.brennan.dungeontrain.trainperks.PerksLaunch;
 import games.brennan.dungeonperks.perks.registry.PerkItems;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.EngineScreen;
 import games.brennan.dungeontrain.client.dungeonchest.TributeStashScreen;
 import games.brennan.dungeontrain.compat.DisabledModContent;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -53,12 +54,18 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
         registration.addExtraItemStacks(extras);
     }
 
-    /** The stash screen draws well past the chest window JEI knows about. */
+    /** Screens that draw past the window JEI knows about: the stash, and an engine with its Logbook open. */
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGuiContainerHandler(TributeStashScreen.class, new IGuiContainerHandler<>() {
             @Override
             public List<Rect2i> getGuiExtraAreas(TributeStashScreen screen) {
+                return screen.extraAreas();
+            }
+        });
+        registration.addGuiContainerHandler(EngineScreen.class, new IGuiContainerHandler<>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(EngineScreen screen) {
                 return screen.extraAreas();
             }
         });
