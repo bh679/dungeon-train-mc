@@ -44,6 +44,29 @@ class CarriageEntitySnapshotTest {
     }
 
     @Test
+    void aRiderLosesItsSavedIdentityHoweverDeepItSits() {
+        CompoundTag chicken = identified();
+        CompoundTag donkey = identified();
+        donkey.put("Passengers", ents(chicken));
+        CompoundTag cart = identified();
+        cart.put("Passengers", ents(donkey));
+
+        CarriageEntitySnapshot.stripIds(cart);
+
+        CompoundTag seated = cart.getList("Passengers", Tag.TAG_COMPOUND).getCompound(0);
+        CompoundTag onTop = seated.getList("Passengers", Tag.TAG_COMPOUND).getCompound(0);
+        assertFalse(cart.hasUUID("UUID"));
+        assertFalse(seated.hasUUID("UUID"), "two copies of one rider cannot share a world");
+        assertFalse(onTop.hasUUID("UUID"));
+    }
+
+    private static CompoundTag identified() {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putUUID("UUID", java.util.UUID.randomUUID());
+        return nbt;
+    }
+
+    @Test
     void parkingAMinecartChangesTheFingerprintAndAWanderingMobOrBoatDoesNot() {
         ListTag before = ents(ent("minecraft:item_frame", 3.5, 2.5, 0.06, null));
         ListTag minecart = ents(

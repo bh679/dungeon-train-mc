@@ -417,7 +417,7 @@ public final class CarriageEntitySnapshot {
     }
 
     /** Drop every UUID in an entity tree (see the class javadoc's Identity note). */
-    private static void stripIds(CompoundTag nbt) {
+    public static void stripIds(CompoundTag nbt) {
         nbt.remove("UUID");
         ListTag passengers = nbt.getList("Passengers", Tag.TAG_COMPOUND);
         for (int i = 0; i < passengers.size(); i++) stripIds(passengers.getCompound(i));
