@@ -6,12 +6,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Keeps a stamped staircase climbable from the ground to the deck. A stairs template only writes the
@@ -87,6 +90,41 @@ final class StairsColumn {
             level.setBlock(rung.pos(), rung.state().mirror(settings.getMirror()),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
+    }
+
+    /**
+     * Put a wall behind every rung in {@code shaft} that hangs over a cave: the open cells right behind
+     * the ladder are filled with the rock nearest to them in the same column, so the patch looks like the
+     * wall around it. Cells holding any solid block are left alone.
+     *
+     * @param shaft  the rows and columns to look for rungs in
+     * @param region the only cells to write, or {@code null} for no limit
+     */
+    static void backRungs(WorldGenLevel level, BoundingBox shaft, @Nullable BoundingBox region) {
+        for (BlockPos rung : BlockPos.betweenClosed(shaft.minX(), shaft.minY(), shaft.minZ(),
+                shaft.maxX(), shaft.maxY(), shaft.maxZ())) {
+            if (region != null && !region.isInside(rung)) continue;
+            BlockState state = level.getBlockState(rung);
+            if (!state.is(Blocks.LADDER)) continue;
+            BlockPos behind = rung.relative(state.getValue(LadderBlock.FACING).getOpposite());
+            if (region != null && !region.isInside(behind)) continue;
+            if (level.getBlockState(behind).blocksMotion()) continue;
+            level.setBlock(behind, nearestRock(level, behind, shaft.minY(), shaft.maxY()), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** The closest whole block over or under {@code pos}, from {@code minY} to {@code maxY}; stone if none. */
+    private static BlockState nearestRock(WorldGenLevel level, BlockPos pos, int minY, int maxY) {
+        for (int d = 1; d <= maxY - minY; d++) {
+            for (int y : new int[] {pos.getY() - d, pos.getY() + d}) {
+                if (y < minY || y > maxY) continue;
+                BlockPos at = pos.atY(y);
+                BlockState state = level.getBlockState(at);
+                if (state.isCollisionShapeFullBlock(level, at) && !state.hasBlockEntity()
+                    && !(state.getBlock() instanceof FallingBlock)) return state;
+            }
+        }
+        return Blocks.STONE.defaultBlockState();
     }
 
     /**

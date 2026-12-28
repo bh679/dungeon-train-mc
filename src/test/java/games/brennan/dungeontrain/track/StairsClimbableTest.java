@@ -343,6 +343,33 @@ final class StairsClimbableTest {
     }
 
     @Test
+    @DisplayName("A cave behind a ladder is filled with the rock next to it, and nothing else is touched")
+    void openCellsBehindRungsAreFilled() {
+        BlockState rung = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, net.minecraft.core.Direction.NORTH);
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        for (int y = 88; y <= 99; y++) {
+            blocks.put(new BlockPos(1, y, 2), rung);
+            blocks.put(new BlockPos(1, y, 3), Blocks.NETHERRACK.defaultBlockState());
+        }
+        blocks.remove(new BlockPos(1, 88, 3));                                     // in the tunnel: stays open
+        blocks.remove(new BlockPos(1, 94, 3));
+        blocks.put(new BlockPos(1, 95, 3), Blocks.LAVA.defaultBlockState());
+        blocks.put(new BlockPos(1, 97, 3), Blocks.CHEST.defaultBlockState());
+        blocks.put(new BlockPos(1, 99, 3), Blocks.AIR.defaultBlockState());        // the entrance's: stays open
+        Map<BlockPos, BlockState> want = new HashMap<>(blocks);
+        want.put(new BlockPos(1, 94, 3), Blocks.NETHERRACK.defaultBlockState());
+        want.put(new BlockPos(1, 95, 3), Blocks.NETHERRACK.defaultBlockState());
+
+        BoundingBox shaft = new BoundingBox(0, 90, 0, 2, 98, 2);
+        Map<BlockPos, BlockState> outside = new HashMap<>(blocks);
+        StairsColumn.backRungs(world(outside, new ArrayList<>()), shaft, new BoundingBox(0, 0, 0, 2, 200, 2));
+        assertEquals(blocks, outside, "nothing outside the region is written");
+
+        StairsColumn.backRungs(world(blocks, new ArrayList<>()), shaft, null);
+        assertEquals(want, blocks);
+    }
+
+    @Test
     @DisplayName("Growth is cleared from the column and its headroom, and nowhere else")
     void foliageIsCleared() {
         // Tags are not loaded in unit tests, so the vine stands in for leaves and logs.

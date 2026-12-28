@@ -2283,6 +2283,14 @@ public final class TrackGenerator {
             originX, originZ, topInclusive, floorY,
             /*topRung*/ topInclusive, flipped, worldSeed, centerX, region
         );
+        // Between the tunnel's roof and the entrance only: inside the tunnel, the cell behind a rung is
+        // where you step off, and the entrance brings its own walls.
+        int rockMinY = g.bedY() + TunnelPlacer.HEIGHT;
+        int rockMaxY = topInclusive - ENTRANCE_OVERLAP_Y;
+        if (rockMinY <= rockMaxY) {
+            StairsColumn.backRungs(level, new BoundingBox(originX, rockMinY, originZ,
+                originX + STAIRS_X - 1, rockMaxY, originZ + STAIRS_Z - 1), region);
+        }
         // A repair only puts back what a later tunnel pass overwrote; the entrance is up at the surface.
         if (region != null) return platform;
 
