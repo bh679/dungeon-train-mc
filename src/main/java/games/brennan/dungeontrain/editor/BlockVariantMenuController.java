@@ -494,6 +494,8 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         switch (packet.op()) {
             case ADD -> {
                 ItemStack held = player.getMainHandItem();
+                // Shift-click on Add: a second row for something the cell already lists.
+                boolean allowRepeat = packet.delta() == BlockVariantEditPacket.ADD_ALLOW_REPEAT;
                 // v9 lock-group reference branch. A variant clipboard copied
                 // from a locked cell already carries that cell's lock-id, so
                 // "copy a cell in group 1, hold it, press Add here" is the
@@ -528,7 +530,7 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                     }
                     VariantState newRef = VariantState.ofGroupRef(refGroup, targetStates, refRotation);
                     for (VariantState existing : mutated) {
-                        if (GroupRefFacing.sameRef(existing, newRef)) {
+                        if (!allowRepeat && GroupRefFacing.sameRef(existing, newRef)) {
                             actionBar(player, alreadyReferences(newRef), ChatFormatting.YELLOW);
                             return;
                         }
@@ -595,7 +597,7 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                         return;
                     }
                     // Player mobs may repeat: each row is edited into its own mob afterwards.
-                    boolean mayRepeat = VariantPlayerMob.isPlayerMob(eid);
+                    boolean mayRepeat = allowRepeat || VariantPlayerMob.isPlayerMob(eid);
                     for (VariantState existing : mutated) {
                         if (!mayRepeat && existing.isMob() && existing.entityId().equals(eid)
                             && Objects.equals(existing.blockEntityNbt(), mobNbt)) {
@@ -642,7 +644,7 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                         return;
                     }
                     for (VariantState existing : mutated) {
-                        if (existing.isMob() && standId.equals(existing.entityId())
+                        if (!allowRepeat && existing.isMob() && standId.equals(existing.entityId())
                             && Objects.equals(existing.linkedLootPrefabId(), standPrefabId)) {
                             actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.armor_stand_variant_already_in_cell"), ChatFormatting.YELLOW);
                             return;
@@ -733,7 +735,7 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                     // containing a mob entry false-positives). A group
                     // reference only *displays* as its placeholder state — it
                     // is not that block — so it never blocks a concrete add.
-                    if (!existing.isGroupRef()
+                    if (!allowRepeat && !existing.isGroupRef()
                         && existing.state().equals(newVariant.state())
                         && Objects.equals(existing.blockEntityNbt(), newVariant.blockEntityNbt())
                         && Objects.equals(existing.linkedLootPrefabId(), newVariant.linkedLootPrefabId())
