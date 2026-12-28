@@ -1,0 +1,17 @@
+{
+  "id": "pip_aaro_the_girl_by_the_door",
+  "character": "Pip Aaro",
+  "story": "The Girl by the Door",
+  "after": "tomas_aaro_the_walking_father",
+  "weight": 20,
+  "letters": [
+    {
+      "index": 1,
+      "label": "Letter One",
+      "variants": [
+        "Mum,\n\nI am still by the door. I didnt go through.\n\nI said I would wait. So I am waiting.\n\n\nSoren found my orange book.\n\nI asked where. She wouldnt say.\n\nShe held it a long time before she gave it back.\n\n\nThere is a man at the end of the carriage.\n\nSoren saw him first. She stopped talking in the middle of a word.\n\nThen she put me behind her.\n\n\nShe said dont look at him sweetheart.\n\nI looked. Only a little bit.\n\nHe looked back.\n\n\nPretend people dont see you.\n\nSo he is real.\n\nI havent told Soren yet.\n\nPip",
+        "Mum,\n\nToday I am writing this behind Soren.\n\nShe put me here. She is standing very straight.\n\n\nThere is a man. He has a hoe and a big bag.\n\nHe was walking. Then he saw us and he stopped.\n\nHe has been stopped for ages.\n\n\nSoren said that is close enough.\n\nShe has never used that voice before. Not even at the slimes.\n\nHe didnt say anything.\n\n\nSoren says some people walk so long they forget how to be people.\n\nBut his hands are shaking.\n\nMine do that when it is cold.\n\n\nHe isnt looking at Soren.\n\nHe is looking at my orange book.\n\nI am holding it tighter. I am not scared.\n\nI am brave.\n\nPip"
+      ]
+    }
+  ]
+}
