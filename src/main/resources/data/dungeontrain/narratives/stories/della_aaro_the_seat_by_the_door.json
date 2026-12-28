@@ -1,0 +1,16 @@
+{
+  "id": "della_aaro_the_seat_by_the_door",
+  "character": "Della Aaro",
+  "story": "The Seat by the Door",
+  "after": "pip_aaro_the_girl_by_the_door",
+  "weight": 20,
+  "letters": [
+    {
+      "index": 1,
+      "label": "Letter One",
+      "variants": [
+        "Philippa,\n\nNo paper in this carriage.\n\nNone in the last one.\n\nI looked under every seat. Twice.\n\n\nYou never go ten carriages without leaving me something.\n\nI have counted sixty.\n\n\nYou ran out of paper.\nYou lost your pencil.\nYou are sleeping.\n\n\nI check every slime I meet.\nToday one finally answered!\n\nShe was sitting at a door, facing it.\n\nI said, \"Pebble?\"\nShe jumped and squished excitedly.\nShe looked behind me, to see if I had brought you.\n\n\nSo you did come this way.\n\nThat is enough for me.\n\nKeep writing, Pip.\n\nOr don't.\n\nI am coming either way.\n\nDella"
+      ]
+    }
+  ]
+}

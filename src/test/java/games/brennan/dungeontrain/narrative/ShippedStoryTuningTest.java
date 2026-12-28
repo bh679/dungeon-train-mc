@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pins the shipped lectern serving order: which built-in series are held back, the Aaro family
- * chain (Pip → Soren → Della → Tomas → Pip again), and the start-pick weights. A typo in an {@code after} id is
+ * chain (Pip → Soren → Della → Tomas → Pip again → Della again), and the start-pick weights. A typo in an {@code after} id is
  * silently ignored at runtime (the chain would just fall apart), so this guards the links resolve.
  */
 final class ShippedStoryTuningTest {
@@ -62,7 +62,8 @@ final class ShippedStoryTuningTest {
             "soren_the_keeper_of_the_door",
             "della_aaro_the_searching_mother",
             "tomas_aaro_the_walking_father",
-            "pip_aaro_the_girl_by_the_door"};
+            "pip_aaro_the_girl_by_the_door",
+            "della_aaro_the_seat_by_the_door"};
         for (int i = 0; i < chain.length; i++) {
             StoryFile story = stories.get(chain[i]);
             assertEquals(i == 0 ? null : chain[i - 1], story.after(), chain[i]);
@@ -85,7 +86,7 @@ final class ShippedStoryTuningTest {
         Set<String> tuned = Set.of("jay_kuruvilla_the_time_traveler", "augustus_park",
             "pip_aaro_the_waiting_child", "soren_the_keeper_of_the_door",
             "della_aaro_the_searching_mother", "tomas_aaro_the_walking_father",
-            "pip_aaro_the_girl_by_the_door");
+            "pip_aaro_the_girl_by_the_door", "della_aaro_the_seat_by_the_door");
         stories.forEach((name, story) -> {
             if (!tuned.contains(name)) assertEquals(1.0, story.weight(), name);
         });
