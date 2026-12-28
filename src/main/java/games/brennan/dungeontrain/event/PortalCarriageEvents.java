@@ -1767,22 +1767,9 @@ public final class PortalCarriageEvents {
         games.brennan.dungeontrain.portal.PortalRoomSky sky = structure.settings().sky();
         if (!sky.lights() || !DungeonTrainConfig.isPortalRoomDaylight()) return;
 
-        // Y off the ROOM rather than the corridor lane, for the reason sendFogFor gives: a room with
-        // a door-height offset stands its floor below the lane, and the rows below it are the room.
-        BlockPos roomOrigin = structure.roomOrigin(dims, layout);
-        // An Endless open chunk is daylit across its whole plain, not only inside the chunk: the
-        // grass a player walks out onto stands under the same sky as the tower in the middle of it.
-        int plain = structure.mode().laysGroundPlain() ? PortalRoomLayout.VOID_CLEARANCE : 0;
-        // A Plank bridge chunk is daylit out along its bridges to the doors.
-        int bridge = bridgeReach(structure);
+        BoundingBox lit = skyBox(dims, layout, structure);
         PortalRoomSkyPacket region = PortalRoomSkyPacket.inWorld(
-            structure.tiledMinX(dims, layout) - plain - bridge,
-            roomOrigin.getY(),
-            structure.tiledMinZ(dims, layout) - plain,
-            structure.tiledMaxX(dims, layout) + plain + bridge,
-            roomOrigin.getY() + structure.roomSize().getY() - 1,
-            structure.tiledMaxZ(dims, layout) + plain,
-            sky.ordinal());
+            lit.minX(), lit.minY(), lit.minZ(), lit.maxX(), lit.maxY(), lit.maxZ(), sky.ordinal());
 
         AABB box = structureBox(dims, structure);
         for (ServerPlayer player : players) {
@@ -1796,6 +1783,28 @@ public final class PortalCarriageEvents {
                     region.maxY(), region.minZ(), region.maxZ());
             }
         }
+    }
+
+    /**
+     * The blocks a room's sky lights: every standing copy of the room, never its corridors. What the client is
+     * told to light and what plants grow by ({@code PortalRoomGrowthLight}) are both this box.
+     */
+    public static BoundingBox skyBox(CarriageDims dims, PortalCarriageLayout layout, PortalStructure structure) {
+        // Y off the ROOM rather than the corridor lane, for the reason sendFogFor gives: a room with
+        // a door-height offset stands its floor below the lane, and the rows below it are the room.
+        BlockPos roomOrigin = structure.roomOrigin(dims, layout);
+        // An Endless open chunk is daylit across its whole plain, not only inside the chunk: the
+        // grass a player walks out onto stands under the same sky as the tower in the middle of it.
+        int plain = structure.mode().laysGroundPlain() ? PortalRoomLayout.VOID_CLEARANCE : 0;
+        // A Plank bridge chunk is daylit out along its bridges to the doors.
+        int bridge = bridgeReach(structure);
+        return new BoundingBox(
+            structure.tiledMinX(dims, layout) - plain - bridge,
+            roomOrigin.getY(),
+            structure.tiledMinZ(dims, layout) - plain,
+            structure.tiledMaxX(dims, layout) + plain + bridge,
+            roomOrigin.getY() + structure.roomSize().getY() - 1,
+            structure.tiledMaxZ(dims, layout) + plain);
     }
 
     /**
