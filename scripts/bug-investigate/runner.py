@@ -67,6 +67,8 @@ def clean_env(extra=None):
     env = {k: v for k, v in os.environ.items()
            if not k.startswith("CLAUDE") and not k.endswith("_CAP") and k != "TMUX"}
     env.setdefault("LANG", "en_US.UTF-8")
+    # A session is closed when it answers. Closing one mid-update left this Mac without a `claude` command.
+    env["DISABLE_AUTOUPDATER"] = "1"
     return {**env, **(extra or {})}
 
 

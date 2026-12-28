@@ -28,6 +28,9 @@ reading tools, everything else is refused, and `runner.py guard` refuses options
 `--setting-sources user` matters: the repo's `.claude/settings.json` allows every shell command and would win over
 that list. The relay's keys are kept out of the session. What to do is in `brief.md`.
 
+Sessions never update Claude themselves (`DISABLE_AUTOUPDATER`): closing one mid-update removes the `claude` command.
+Update it now and then with `claude update`.
+
 ## Set up the Mac
 
 1. A checkout that stays on main, used for nothing else:

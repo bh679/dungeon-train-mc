@@ -146,6 +146,7 @@ class PassTest(unittest.TestCase):
         call = self.calls()[0]
         self.assertNotIn("secret-key", json.dumps(call))
         self.assertNotIn("logs-key", json.dumps(call))
+        self.assertEqual(call["env"]["DISABLE_AUTOUPDATER"], "1")
         self.assertNotIn("@", call["args"][-1])
         self.assertIn("\\u0040~/.ssh", call["args"][-1])
 
