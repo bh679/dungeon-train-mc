@@ -158,6 +158,7 @@ public final class CinematicIntroService {
             return;
         }
         DungeonTrainNet.sendTo(player, new CinematicPreloadBeginPacket(PLACE_HOLD_TIMEOUT_TICKS));
+        LoadingMenuMobPause.menuOpened(player.getUUID());
         ACTIVE.add(player.getUUID());
         beginWindow(player, PLACE_HOLD_TIMEOUT_TICKS, true);
         LOGGER.info("[DungeonTrain] Preload hold armed for {} (placeTimeout={}t)",
@@ -197,6 +198,7 @@ public final class CinematicIntroService {
             RISE_HEIGHT, PULL_BACK, LOOK_Y_OFFSET,
             duration, preloadMaxWaitTicks);
         DungeonTrainNet.sendTo(player, pkt);
+        if (preloadMaxWaitTicks > 0) LoadingMenuMobPause.menuOpened(player.getUUID());
         player.setData(ModDataAttachments.SEEN_INTRO_CINEMATIC.get(), Boolean.TRUE);
         ACTIVE.add(player.getUUID());
         // Cover the client-side preload wait, the story hold that can follow it,
@@ -266,6 +268,7 @@ public final class CinematicIntroService {
 
     /** Client signalled the cinematic ended — clear the shield early and release the lightning. */
     public static void onClientDone(ServerPlayer player) {
+        LoadingMenuMobPause.menuClosed(player.getUUID());
         ACTIVE.remove(player.getUUID());
         INVULN_UNTIL.remove(player.getUUID());
         ProtectionHolds.release(player, ProtectionHolds.Reason.INTRO);
@@ -277,6 +280,7 @@ public final class CinematicIntroService {
      * the client never sent a done-packet.
      */
     public static void tick(MinecraftServer server) {
+        LoadingMenuMobPause.tick(server);
         if (INVULN_UNTIL.isEmpty()) return;
         long now = server.overworld().getGameTime();
         INVULN_UNTIL.entrySet().removeIf(e -> {
@@ -290,6 +294,7 @@ public final class CinematicIntroService {
 
     /** Drop tracking on logout (do not touch the now-offline entity). */
     public static void forget(UUID playerId) {
+        LoadingMenuMobPause.menuClosed(playerId);
         INVULN_UNTIL.remove(playerId);
         ACTIVE.remove(playerId);
     }
