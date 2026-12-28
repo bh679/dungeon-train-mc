@@ -1,14 +1,14 @@
 {
   "id": "another-dimensional-carriage-signs",
-  "version": "0.2950.0",
+  "version": "0.2951.0",
   "type": "content",
   "tags": [
     "content",
     "editor",
     "train"
   ],
-  "title": "Another new dimensional carriage",
-  "summary": "There's another dimensional carriage to find on the train. Take your time and read the signs.",
+  "title": "Read the signs",
+  "summary": "There's another dimensional carriage to find on the train, and it's always night inside. Take your time and read the signs. You might know some of the names.",
   "highlights": [
     "Train Editor: a new Night option for a room's Sky",
     "Train Editor: the Sky you pick now shows while you build"
@@ -30,12 +30,12 @@
   },
   "bilibili": {
     "title": {
-      "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u53c8\u4e00\u8282\u65b0\u7684\u6b21\u5143\u8f66\u53a2 | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
-      "en": "Dungeon Train Update: Another New Dimensional Carriage | Minecraft Mod"
+      "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u8bfb\u4e00\u8bfb\u90a3\u4e9b\u724c\u5b50 | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+      "en": "Dungeon Train Update: Read the Signs | Minecraft Mod"
     },
     "description": {
-      "zh": "\u5217\u8f66\u4e0a\u53c8\u591a\u4e86\u4e00\u8282\u7b49\u4f60\u53d1\u73b0\u7684\u6b21\u5143\u8f66\u53a2\u3002\u6162\u6162\u8d70\uff0c\u8bfb\u4e00\u8bfb\u90a3\u4e9b\u724c\u5b50\u3002\n\n\u5217\u8f66\u7f16\u8f91\u5668\uff1a\u623f\u95f4\u7684\u5929\u7a7a\u65b0\u589e\u201c\u591c\u665a\u201d\u9009\u9879\uff0c\u800c\u4e14\u4f60\u9009\u62e9\u7684\u5929\u7a7a\u73b0\u5728\u4f1a\u5728\u5efa\u9020\u65f6\u76f4\u63a5\u663e\u793a\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
-      "en": "There's another dimensional carriage to find on the train. Take your time and read the signs.\n\nTrain Editor: a new Night option for a room's Sky, and the Sky you pick now shows while you build.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+      "zh": "\u5217\u8f66\u4e0a\u53c8\u591a\u4e86\u4e00\u8282\u7b49\u4f60\u53d1\u73b0\u7684\u6b21\u5143\u8f66\u53a2\uff0c\u91cc\u9762\u6c38\u8fdc\u662f\u9ed1\u591c\u3002\u6162\u6162\u8d70\uff0c\u8bfb\u4e00\u8bfb\u90a3\u4e9b\u724c\u5b50\uff0c\u4e5f\u8bb8\u6709\u4e9b\u540d\u5b57\u4f60\u4f1a\u8ba4\u5f97\u3002\n\n\u5217\u8f66\u7f16\u8f91\u5668\uff1a\u623f\u95f4\u7684\u5929\u7a7a\u65b0\u589e\u201c\u591c\u665a\u201d\u9009\u9879\uff0c\u800c\u4e14\u4f60\u9009\u62e9\u7684\u5929\u7a7a\u73b0\u5728\u4f1a\u5728\u5efa\u9020\u65f6\u76f4\u63a5\u663e\u793a\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+      "en": "There's another dimensional carriage to find on the train, and it's always night inside. Take your time and read the signs. You might know some of the names.\n\nTrain Editor: a new Night option for a room's Sky, and the Sky you pick now shows while you build.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
     },
     "tags": {
       "zh": [
