@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.train;
 
+import games.brennan.dungeontrain.train.visits.VisitArea;
+import games.brennan.dungeontrain.train.visits.VisitLog;
 import net.minecraft.core.BlockPos;
 
 import java.util.Collection;
@@ -130,6 +132,12 @@ public interface SharedBuild {
     String nameId();
 
     void setNameId(String nameId);
+
+    /** Who has been aboard and what they did, for the Logbook on its Drifting Engine Block. */
+    VisitLog visits();
+
+    /** Which part of the build the block at level position {@code pos} is in ({@link VisitArea}). */
+    String areaAt(BlockPos pos);
 
     /** A short label for log lines, e.g. {@code pIdx=12} or {@code pair=30}. */
     String describe();

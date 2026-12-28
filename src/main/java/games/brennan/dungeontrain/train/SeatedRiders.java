@@ -9,12 +9,12 @@ import net.minecraft.world.entity.Entity;
  * it. Added like that it usually stands in a chunk that is not ticking, where nothing ever brings it
  * to its seat: the vehicle arrives and its rider does not.</p>
  */
-final class SeatedRiders {
+public final class SeatedRiders {
 
     private SeatedRiders() {}
 
     /** Put everyone riding {@code vehicle}, at every depth, in their seat. */
-    static void seat(Entity vehicle) {
+    public static void seat(Entity vehicle) {
         for (Entity rider : vehicle.getPassengers()) {
             vehicle.positionRider(rider);
             rider.setOldPosAndRot();
