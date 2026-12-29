@@ -3361,8 +3361,9 @@ public final class EditorCommand {
 
         for (Template model : category.models()) {
             if (model.equals(head) || model instanceof Template.Part) continue;   // parts: below
-            queued.add(new EditorStampQueue.Job("stamp " + model.displayName(),
-                () -> model.restampPlot(overworld, dims)));
+            // With its plot box, so a walk to this plot mid-fill can find it and run it first.
+            queued.add(EditorStampQueue.Job.stamp("stamp " + model.displayName(),
+                () -> model.restampPlot(overworld, dims), EditorCategory.plotBoxOf(overworld, model, dims)));
         }
         // CARRIAGES also paints the parts grid — floor / walls / roof / doors
         // templates laid out on new Z rows past the carriage plots so every
