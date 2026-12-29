@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
 import net.minecraft.world.level.ChunkPos;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,9 @@ final class SableHoldingIndexTest {
     private static final ChunkPos P1 = new ChunkPos(4, 9);
     private static final ChunkPos P2 = new ChunkPos(5, 9);
 
+    /** Afterwards too: the switch is shared, and left off it fails later tests in the same JVM. */
     @BeforeEach
+    @AfterEach
     void reset() {
         SableHoldingIndex.setEnabled(true);
         SableHoldingIndex.clear();
