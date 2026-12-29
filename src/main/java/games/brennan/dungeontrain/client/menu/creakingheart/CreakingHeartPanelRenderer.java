@@ -105,7 +105,7 @@ public final class CreakingHeartPanelRenderer {
         float dx = centered ? -font.width(text) / 2f : 0f;
         Matrix4f mat = ps.last().pose();
         font.drawInBatch(text, dx, -font.lineHeight / 2f, colour, false, mat, buffer,
-            Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+            games.brennan.dungeontrain.client.menu.WorldPanelLayer.textMode(), 0, LightTexture.FULL_BRIGHT);
         ps.popPose();
     }
 

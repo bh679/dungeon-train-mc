@@ -257,7 +257,7 @@ public final class TemplateBlocksMenuRenderer {
         float y = -font.lineHeight / 2f;
         Matrix4f mat = ps.last().pose();
         font.drawInBatch(text, x, y, colour, false, mat, buffer,
-            Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+            games.brennan.dungeontrain.client.menu.WorldPanelLayer.textMode(), 0, LightTexture.FULL_BRIGHT);
         ps.popPose();
     }
 
@@ -270,7 +270,7 @@ public final class TemplateBlocksMenuRenderer {
         float y = -font.lineHeight / 2f;
         Matrix4f mat = ps.last().pose();
         font.drawInBatch(text, 0, y, colour, false, mat, buffer,
-            Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+            games.brennan.dungeontrain.client.menu.WorldPanelLayer.textMode(), 0, LightTexture.FULL_BRIGHT);
         ps.popPose();
     }
 

@@ -521,7 +521,7 @@ public final class CommandMenuRenderer {
             false,
             mat,
             buffer,
-            Font.DisplayMode.SEE_THROUGH,
+            games.brennan.dungeontrain.client.menu.WorldPanelLayer.textMode(),
             0,
             LightTexture.FULL_BRIGHT
         );

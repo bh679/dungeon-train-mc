@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.menu;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -15,7 +16,6 @@ import org.slf4j.Logger;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * Draws every world-space editor menu on top of the world, nearest menu last.
@@ -35,6 +35,11 @@ import java.util.function.Consumer;
  * is monotonic. Far to near is what makes the nearest menu cover the ones behind it — text never
  * tests depth, so draw order is the only thing that can.</p>
  *
+ * <p>Only menus within {@link #ON_TOP_RANGE} blocks get that treatment. Farther ones draw in the
+ * same pass with ordinary depth and depth-tested text ({@link #textMode()}), so a floor or wall
+ * hides them whole. On top everywhere, a menu under the carriage floor or three plots away
+ * showed through whatever the author was actually working on.</p>
+ *
  * <p>Screen-space menus never come through here; they draw in GUI pixels.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
@@ -48,6 +53,12 @@ public final class WorldPanelLayer {
      * camera's own block could reach), large enough to keep a panel's internal layering apart.
      */
     private static final double DEPTH_RANGE_FAR = 0.01;
+
+    /** How far from the camera, in blocks, a menu's centre can be and still draw over blocks. */
+    static final double ON_TOP_RANGE = 16.0;
+
+    /** True while the menu being drawn is one blocks should hide; see {@link #textMode()}. */
+    private static boolean drawingHidden;
 
     /** One queued menu: where it is, for sorting, and how to draw it. */
     record Queued(Vec3 centre, Runnable draw) {}
@@ -72,16 +83,37 @@ public final class WorldPanelLayer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         if (QUEUE.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        drain(event.getCamera().getPosition(), draw -> {
-            GL11.glDepthRange(0.0, DEPTH_RANGE_FAR);
+        drain(event.getCamera().getPosition(), (draw, onTop) -> {
+            if (onTop) GL11.glDepthRange(0.0, DEPTH_RANGE_FAR);
             try {
                 draw.run();
                 // Inside the squeeze, so icons and text queued by the menu land in front too.
                 mc.renderBuffers().bufferSource().endBatch();
             } finally {
-                GL11.glDepthRange(0.0, 1.0);
+                if (onTop) GL11.glDepthRange(0.0, 1.0);
             }
         });
+    }
+
+    /** Whether a menu centred on {@code centre} is near enough to draw over blocks. */
+    static boolean isOnTop(Vec3 cam, Vec3 centre) {
+        return centre.distanceToSqr(cam) <= ON_TOP_RANGE * ON_TOP_RANGE;
+    }
+
+    /**
+     * The text mode a menu's draw should use right now. See-through for a menu on top (and for
+     * screen-space menus, which never come through here); depth-tested for a far one, so its
+     * text is hidden by blocks along with its backing. Polygon offset rather than plain depth
+     * testing, because text sits a hair above the backing and would flicker against it.
+     */
+    public static Font.DisplayMode textMode() {
+        return drawingHidden ? Font.DisplayMode.POLYGON_OFFSET : Font.DisplayMode.SEE_THROUGH;
+    }
+
+    /** Runs one queued draw; told whether that menu is near enough to draw over blocks. */
+    @FunctionalInterface
+    interface Runner {
+        void run(Runnable draw, boolean onTop);
     }
 
     /**
@@ -89,14 +121,18 @@ public final class WorldPanelLayer {
      * that throws is logged and skipped so one broken panel cannot take the others, or the
      * frame, down with it.
      */
-    static void drain(Vec3 cam, Consumer<Runnable> runner) {
+    static void drain(Vec3 cam, Runner runner) {
         List<Queued> frame = farToNear(cam, QUEUE);
         QUEUE.clear();
         for (Queued queued : frame) {
+            boolean onTop = isOnTop(cam, queued.centre());
+            drawingHidden = !onTop;
             try {
-                runner.accept(queued.draw());
+                runner.run(queued.draw(), onTop);
             } catch (RuntimeException e) {
                 LOGGER.error("[DungeonTrain] World-space menu at {} failed to draw", queued.centre(), e);
+            } finally {
+                drawingHidden = false;
             }
         }
     }
