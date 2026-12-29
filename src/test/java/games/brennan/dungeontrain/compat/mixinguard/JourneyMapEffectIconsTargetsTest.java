@@ -16,6 +16,7 @@ import java.util.zip.ZipFile;
 
 import static games.brennan.dungeontrain.compat.mixinguard.MixinTargetRequirement.field;
 import static games.brennan.dungeontrain.compat.mixinguard.MixinTargetRequirement.method;
+import static games.brennan.dungeontrain.compat.mixinguard.MixinTargetRequirement.staticField;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -40,7 +41,7 @@ class JourneyMapEffectIconsTargetsTest {
             field("effectVertical", BOOL_FIELD),
             field("effectReversed", BOOL_FIELD)),
         "journeymap.client.ui.UIManager", List.of(
-            field("INSTANCE", "Ljourneymap/client/ui/UIManager;"),
+            staticField("INSTANCE", "Ljourneymap/client/ui/UIManager;"),
             method("getMiniMap", "()Ljourneymap/client/ui/minimap/MiniMap;")),
         "journeymap.client.ui.minimap.MiniMap", List.of(
             method("getDisplayVars", "()Ljourneymap/client/ui/minimap/DisplayVars;")),
