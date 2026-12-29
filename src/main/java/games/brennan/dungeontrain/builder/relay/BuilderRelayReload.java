@@ -64,7 +64,7 @@ public final class BuilderRelayReload {
                 return BuilderRelayDownload.onServer(level,
                     () -> replace(level, fetched.build(), null, localId, overwrite, prefabs));
             }
-            return SharedCarriageClient.historyFrame(relayId, seq, live).thenCompose(frame -> {
+            return BuilderRelayHistory.frame(player, level, relayId, seq, live).thenCompose(frame -> {
                 if (frame == null) {
                     LOGGER.info("[DungeonTrain] Builder relay reload: id={} seq={} not fetched", relayId, seq);
                     return CompletableFuture.completedFuture(Result.of(Outcome.UNAVAILABLE));

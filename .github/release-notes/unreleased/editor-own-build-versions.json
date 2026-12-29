@@ -1,0 +1,21 @@
+{
+  "id": "editor-own-build-versions",
+  "version": "0.2988.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor",
+    "ui"
+  ],
+  "title": "See and reload older versions of your own builds",
+  "summary": "In the train editor, the preview of a build you made now has arrows to look back through its saved versions, and a button to reload any of them.",
+  "highlights": [
+    "Works on your own builds in My Builds",
+    "Reloading asks first if you have unsaved changes"
+  ],
+  "pr": 3917,
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

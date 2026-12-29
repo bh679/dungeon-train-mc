@@ -197,7 +197,7 @@ public final class RelayBuildPreviews {
         int slots = MAX_IN_FLIGHT - IN_FLIGHT.size();
         if (slots <= 0) return;
         List<RelayPreviewQueue.Ask> asks = RelayPreviewQueue.next(onScreen, selectedId, selectedSeq,
-            QUEUE_STATE, slots, historyRoom());
+            QUEUE_STATE, slots, historyRoom(), games.brennan.dungeontrain.DungeonTrain.isDevBuild());
         for (RelayPreviewQueue.Ask ask : asks) {
             Wish wish = ask.relayId() == selectedId ? selectedWish : wished.get(ask.relayId());
             if (wish == null) continue;
