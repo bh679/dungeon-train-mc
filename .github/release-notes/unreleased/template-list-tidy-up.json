@@ -1,0 +1,15 @@
+{
+  "id": "template-list-tidy-up",
+  "version": "0.2997.0",
+  "type": "refactor",
+  "tags": [
+    "internal"
+  ],
+  "title": "Editor list tidy-up",
+  "summary": "A small tidy-up behind how the train editor keeps its lists of whole rooms, halves and groups. Nothing looks or works differently.",
+  "highlights": [],
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
