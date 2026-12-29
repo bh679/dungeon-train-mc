@@ -443,6 +443,8 @@ public final class ClientDisplayConfig {
 
     /** Shipped look of the inventory-style editor X menu. Light is what it was designed in. */
     public static final EditorScreenTheme DEFAULT_EDITOR_SCREEN_THEME = EditorScreenTheme.LIGHT;
+    /** Ordinary water, until the author asks for more. */
+    public static final PlaceholderCollision DEFAULT_WATER_BLOCK_COLLISION = PlaceholderCollision.AIR;
     /** How the inventory-style editor X menu is painted. See {@link #DEFAULT_EDITOR_SCREEN_THEME}. */
     public static final ModConfigSpec.EnumValue<EditorScreenTheme> EDITOR_SCREEN_THEME;
     /** How solid the block-variant editor's empty-cell markers are. See {@link #getPlaceholderCollision()}. */
@@ -3016,9 +3018,6 @@ public final class ClientDisplayConfig {
         PLACEHOLDER_COLLISION.set(value);
         PLACEHOLDER_COLLISION.save();
     }
-
-    /** Ordinary water, until the author asks for more. */
-    public static final PlaceholderCollision DEFAULT_WATER_BLOCK_COLLISION = PlaceholderCollision.AIR;
 
     /**
      * How solid water is in the train editor ({@code EditorWaterBlocks} decides where that applies);
