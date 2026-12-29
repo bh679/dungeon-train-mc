@@ -12,9 +12,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Permanent Instant Damage on undead, their stand-in for Regeneration
- * ({@code difficulty.DifficultyApplier}), heals at Regeneration's pace
- * ({@link EffectSoftCaps#mobRegenHealOnTick}).
+ * Permanent Instant Damage on undead heals at Regeneration's pace ({@link EffectSoftCaps#regenHealOnTick}).
+ * Only for mobs saved by v0.2986.0, which gave it to undead in place of Regeneration. Newer ones get
+ * {@code registry.effect.DegenerationEffect}.
  *
  * <p>Vanilla applies it in full every tick: level I alone would heal 80 HP/s. Potions, arrows and
  * timed effects are never permanent, so they keep vanilla's amounts.</p>
@@ -29,7 +29,7 @@ public abstract class UndeadHarmingPaceMixin {
         if (!isHarm || !entity.isInvertedHealAndHarm()) return;
         MobEffectInstance active = entity.getEffect(MobEffects.HARM);
         if (active == null || !active.isInfiniteDuration()) return;
-        float heal = EffectSoftCaps.mobRegenHealOnTick(entity.tickCount, amplifier);
+        float heal = EffectSoftCaps.regenHealOnTick(entity.tickCount, amplifier, false);
         if (heal > 0.0F && entity.getHealth() < entity.getMaxHealth()) entity.heal(heal);
         cir.setReturnValue(true);
     }

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.registry.effect.DegenerationEffect;
 import games.brennan.dungeontrain.registry.effect.DriftingEffect;
 import games.brennan.dungeontrain.registry.effect.ForceEffect;
 import games.brennan.dungeontrain.registry.effect.FreePlayEffect;
@@ -24,6 +25,10 @@ public final class ModMobEffects {
 
     public static final DeferredHolder<MobEffect, WarmthOfTheFireEffect> WARMTH_OF_THE_FIRE =
         MOB_EFFECTS.register("warmth_of_the_fire", WarmthOfTheFireEffect::new);
+
+    /** "Degeneration": the undead's Regeneration. Heals them, hurts the living. */
+    public static final DeferredHolder<MobEffect, DegenerationEffect> DEGENERATION =
+        MOB_EFFECTS.register("degeneration", DegenerationEffect::new);
 
     /** "Free Play" — run-scoped marker shown while the run is unranked. */
     public static final DeferredHolder<MobEffect, FreePlayEffect> FREE_PLAY =
