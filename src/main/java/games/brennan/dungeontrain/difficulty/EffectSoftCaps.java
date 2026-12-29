@@ -62,6 +62,15 @@ public final class EffectSoftCaps {
     }
 
     /**
+     * HP a mob's Regeneration {@code amplifier} heals on {@code tick}: vanilla's 1 HP every
+     * {@code 50 >> amplifier} ticks up to IV, then a twentieth of {@link #mobRegenHealPerSecond} every tick.
+     */
+    public static float mobRegenHealOnTick(int tick, int amplifier) {
+        if (isSoftCapped(amplifier)) return (float) (mobRegenHealPerSecond(amplifier) / 20.0);
+        return tick % (50 >> amplifier) == 0 ? 1.0F : 0.0F;
+    }
+
+    /**
      * HP per second a Regeneration {@code amplifier} (level IV up) heals a player: rises from level IV's 3.33
      * towards {@link #PLAYER_REGEN_CEILING_HP_PER_SEC} as 10 - 6.67 * 4 / level (V 4.7, X 7.3, XX 8.7).
      */

@@ -77,6 +77,19 @@ final class EffectSoftCapsTest {
     }
 
     @Test
+    @DisplayName("healing tick by tick adds up to vanilla's pace to IV and the soft curve after")
+    void mobRegenOnTickAddsUp() {
+        int ticks = 600;
+        int[] vanillaHeals = {12, 24, 50, 100};
+        for (int amp = 0; amp <= 10; amp++) {
+            double healed = 0;
+            for (int tick = 1; tick <= ticks; tick++) healed += EffectSoftCaps.mobRegenHealOnTick(tick, amp);
+            double expected = amp < 4 ? vanillaHeals[amp] : 30 * EffectSoftCaps.mobRegenHealPerSecond(amp);
+            assertEquals(expected, healed, 0.01, "amplifier " + amp);
+        }
+    }
+
+    @Test
     @DisplayName("mob Speed is vanilla to IV, then climbs slowly")
     void mobSpeedValues() {
         assertEquals(0.2, EffectSoftCaps.mobSpeedBonus(0), EPS);

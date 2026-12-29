@@ -21,7 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p><b>Who.</b> At an effect level the number of effects at their top level follows a fixed
  * distribution (each effect is there with its chance, and at the top of its range with
- * {@code 1 / (cap - floor + 1)}). The {@link Cutoff} picks every mob with at least {@code count}
+ * {@code 1 / (cap - floor + 1)}). Regeneration is left out: its chance depends on the mob's Resistance.
+ * The {@link Cutoff} picks every mob with at least {@code count}
  * and part of those with {@code count - 1}, so exactly {@link #LUCKY_SHARE} of mobs are lucky. Where a
  * level has no effects every mob counts 0 and the same rule picks a flat {@link #LUCKY_SHARE}. Mobs
  * that never get the effect pass (creepers; PlayerMobs and echoes, which roll gear only) are never
@@ -64,9 +65,14 @@ public final class LuckyGear {
         return chanceFor(cutoff, maxCount);
     }
 
-    /** True when {@code amplifier} is the top of {@code spec}'s range at its level. */
+    /** True when {@code spec} counts towards luck and {@code amplifier} is the top of its range at its level. */
     public static boolean isAtCap(int amplifier, DifficultyTier.EffectSpec spec) {
-        return amplifier >= spec.amplifier();
+        return countsTowardsLuck(spec) && amplifier >= spec.amplifier();
+    }
+
+    /** Regeneration does not count: its chance hangs on Resistance, and the distribution needs independent rolls. */
+    private static boolean countsTowardsLuck(DifficultyTier.EffectSpec spec) {
+        return !ProceduralTiers.REGENERATION.equals(spec.id());
     }
 
     /** Pure: the lucky probability for {@code maxCount} under {@code cutoff}. */
@@ -79,10 +85,12 @@ public final class LuckyGear {
     /**
      * Pure: {@code dist[k]} = probability that exactly {@code k} of {@code specs} are rolled and at their
      * top level. An effect is rolled with its chance; its amplifier is uniform over [floor, cap].
+     * Skips the effects that do not count towards luck.
      */
     static double[] maxEffectDistribution(List<DifficultyTier.EffectSpec> specs) {
         double[] dist = {1.0};
         for (DifficultyTier.EffectSpec spec : specs) {
+            if (!countsTowardsLuck(spec)) continue;
             double p = atCapProbability(spec);
             double[] next = new double[dist.length + 1];
             for (int k = 0; k < dist.length; k++) {

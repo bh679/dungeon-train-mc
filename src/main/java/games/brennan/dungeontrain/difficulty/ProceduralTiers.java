@@ -122,7 +122,6 @@ public final class ProceduralTiers {
         NONE(TOP, 1),
         ABSORPTION(225, 150),
         STRENGTH(275, 150),
-        REGENERATION(325, 150),
         RESISTANCE(400, 150),
         /** No earlier or faster than this: slow mobs must still turn up at every level. */
         SPEED(450, 150),
@@ -160,6 +159,20 @@ public final class ProceduralTiers {
 
     /** Haste's amplifier climbs at 1/10 the early rate of the other buffs, and never slows further. */
     static final int HASTE_AMP_EVERY_LEVELS = AMP_EVERY_LEVELS * 10;
+
+    static final ResourceLocation REGENERATION = ResourceLocation.withDefaultNamespace("regeneration");
+
+    /** Regeneration stays uncommon at every level, before {@link #regenerationChance} lowers it further. */
+    private static final double REGENERATION_MAX_CHANCE = 0.40;
+
+    /** Regeneration's cap climbs at a quarter of the other buffs' early rate, and never slows further. */
+    private static final int REGENERATION_AMP_EVERY_LEVELS = AMP_EVERY_LEVELS * 4;
+
+    /** Levels Regeneration takes to reach {@link #REGENERATION_MAX_CHANCE}. */
+    private static final int REGENERATION_RAMP_LEVELS = 100;
+
+    /** Part of a mob's remaining chance of Regeneration that each level of Resistance leaves. */
+    private static final double REGENERATION_KEPT_PER_RESISTANCE_LEVEL = 0.9;
 
     /** Golden gear stays at a constant low weight at every level — flavor sprinkle. */
     private static final int GOLDEN_WEIGHT = 2;
@@ -222,7 +235,8 @@ public final class ProceduralTiers {
         new EffectCurve("minecraft:resistance",      35, AMP_EVERY_LEVELS, 25, 0.80, Minimum.RESISTANCE, true,
             RESISTANCE_SLOWS_AT_LEVEL, RESISTANCE_SLOW_AMP_EVERY_LEVELS),
         new EffectCurve("minecraft:fire_resistance", 40, TOP, 20, 0.70, Minimum.NONE),
-        new EffectCurve("minecraft:regeneration",    50, AMP_EVERY_LEVELS, 25, 0.70, Minimum.REGENERATION),
+        new EffectCurve("minecraft:regeneration",    50, REGENERATION_AMP_EVERY_LEVELS, REGENERATION_RAMP_LEVELS,
+            REGENERATION_MAX_CHANCE, Minimum.NONE, false),
         new EffectCurve("minecraft:jump_boost",      60, AMP_EVERY_LEVELS, 25, 0.60, Minimum.NONE, false),
         new EffectCurve("minecraft:absorption",      80, AMP_EVERY_LEVELS, 25, 0.70, Minimum.ABSORPTION),
         new EffectCurve("minecraft:slow_falling",    90, TOP, 25, 0.50, Minimum.NONE),
@@ -388,6 +402,14 @@ public final class ProceduralTiers {
      */
     public static List<DifficultyTier.EffectSpec> effectsFor(int level) {
         return level <= 0 ? List.of() : effectsAt(level);
+    }
+
+    /**
+     * Chance of Regeneration for a mob that already has {@code resistanceLevel} levels of Resistance
+     * (0 = none): each level takes a tenth off, so few mobs are both hard to hurt and quick to heal.
+     */
+    static double regenerationChance(double chance, int resistanceLevel) {
+        return chance * Math.pow(REGENERATION_KEPT_PER_RESISTANCE_LEVEL, Math.max(0, resistanceLevel));
     }
 
     private static List<DifficultyTier.EffectSpec> effectsAt(int level) {

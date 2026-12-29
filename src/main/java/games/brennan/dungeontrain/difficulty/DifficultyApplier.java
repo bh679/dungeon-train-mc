@@ -19,6 +19,7 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -284,7 +285,7 @@ public final class DifficultyApplier {
     private static int rollEffectsAt(Mob mob, int effectLevel, String tierName, RandomSource rng) {
         int atCap = 0;
         for (DifficultyTier.EffectSpec spec : ProceduralTiers.effectsFor(effectLevel)) {
-            if (rng.nextDouble() >= spec.chance()) continue;
+            if (rng.nextDouble() >= chanceFor(mob, spec)) continue;
             Holder<MobEffect> holder = lookupEffect(spec.id());
             if (holder == null) {
                 LOGGER.warn("[DungeonTrain] Difficulty: unknown mob effect '{}' in tier '{}' — skipping",
@@ -298,9 +299,28 @@ public final class DifficultyApplier {
                     : spec.durationTicks();
             int amplifier = rollAmplifier(spec.minAmplifier(), spec.amplifier(), rng);
             if (LuckyGear.isAtCap(amplifier, spec)) atCap++;
-            mob.addEffect(new MobEffectInstance(holder, duration, amplifier, false, true));
+            mob.addEffect(usableBy(mob, new MobEffectInstance(holder, duration, amplifier, false, true)));
         }
         return atCap;
+    }
+
+    /** {@code spec}'s chance on this mob: Resistance, which rolls first, makes Regeneration less likely. */
+    private static double chanceFor(Mob mob, DifficultyTier.EffectSpec spec) {
+        if (!ProceduralTiers.REGENERATION.equals(spec.id())) return spec.chance();
+        MobEffectInstance resistance = mob.getEffect(MobEffects.DAMAGE_RESISTANCE);
+        int resistanceLevel = resistance == null ? 0 : resistance.getAmplifier() + 1;
+        return ProceduralTiers.regenerationChance(spec.chance(), resistanceLevel);
+    }
+
+    /**
+     * Undead refuse Regeneration, so they get Instant Damage, which heals them, at the same level and
+     * duration. {@code mixin.UndeadHarmingPaceMixin} makes it heal at Regeneration's pace.
+     */
+    private static MobEffectInstance usableBy(Mob mob, MobEffectInstance rolled) {
+        if (!rolled.is(MobEffects.REGENERATION) || !mob.isInvertedHealAndHarm() || mob.canBeAffected(rolled)) {
+            return rolled;
+        }
+        return new MobEffectInstance(MobEffects.HARM, rolled.getDuration(), rolled.getAmplifier(), false, true);
     }
 
     /**
