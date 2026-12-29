@@ -117,56 +117,59 @@ public final class CommandMenuRenderer {
         Vec3 up = CommandMenuState.anchorUp();
         Vec3 normal = CommandMenuState.anchorNormal();
 
-        poseStack.pushPose();
-        poseStack.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
+        // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+        WorldPanelLayer.submit(anchor, () -> {
+            poseStack.pushPose();
+            poseStack.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
 
-        Matrix3f basis = new Matrix3f(
-            (float) right.x, (float) right.y, (float) right.z,
-            (float) up.x, (float) up.y, (float) up.z,
-            (float) normal.x, (float) normal.y, (float) normal.z
-        );
-        Quaternionf rot = new Quaternionf().setFromNormalized(basis);
-        poseStack.mulPose(rot);
+            Matrix3f basis = new Matrix3f(
+                (float) right.x, (float) right.y, (float) right.z,
+                (float) up.x, (float) up.y, (float) up.z,
+                (float) normal.x, (float) normal.y, (float) normal.z
+            );
+            Quaternionf rot = new Quaternionf().setFromNormalized(basis);
+            poseStack.mulPose(rot);
 
-        // Apply the world-space display-scale uniformly to the whole panel
-        // (backdrop quad, row tints, hover highlights, text, breadcrumb).
-        // Matched on the input side by {@link CommandMenuRaycast}, which
-        // divides its hit point by the same factor before comparing
-        // against the unscaled layout constants.
-        float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0f) {
-            poseStack.scale(worldScale, worldScale, worldScale);
-        }
+            // Apply the world-space display-scale uniformly to the whole panel
+            // (backdrop quad, row tints, hover highlights, text, breadcrumb).
+            // Matched on the input side by {@link CommandMenuRaycast}, which
+            // divides its hit point by the same factor before comparing
+            // against the unscaled layout constants.
+            float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
+            if (worldScale != 1.0f) {
+                poseStack.scale(worldScale, worldScale, worldScale);
+            }
 
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+            MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
 
-        int count = entries.size();
-        double mainPanelW = CommandMenuState.mainPanelWidth();
-        drawPanelBackdrop(poseStack, buffer, count, mainPanelW);
+            int count = entries.size();
+            double mainPanelW = CommandMenuState.mainPanelWidth();
+            drawPanelBackdrop(poseStack, buffer, count, mainPanelW);
 
-        int hovered = CommandMenuState.hoveredIdx();
-        int hoveredSub = CommandMenuState.hoveredSubIdx();
-        for (int i = 0; i < count; i++) {
-            drawRow(poseStack, buffer, font, entries.get(i), i, count,
-                hovered == i, hoveredSub, mainPanelW);
-        }
+            int hovered = CommandMenuState.hoveredIdx();
+            int hoveredSub = CommandMenuState.hoveredSubIdx();
+            for (int i = 0; i < count; i++) {
+                drawRow(poseStack, buffer, font, entries.get(i), i, count,
+                    hovered == i, hoveredSub, mainPanelW);
+            }
 
-        drawHeader(poseStack, buffer, font, count, CommandMenuState.breadcrumb(), mainPanelW);
+            drawHeader(poseStack, buffer, font, count, CommandMenuState.breadcrumb(), mainPanelW);
 
-        // Typing field is rendered inline at the originating row by drawRow /
-        // drawSplitRow — see isTypingHere(). No top-of-panel field anymore.
+            // Typing field is rendered inline at the originating row by drawRow /
+            // drawSplitRow — see isTypingHere(). No top-of-panel field anymore.
 
-        // Side panel — drawn translated +X by the main panel's full width plus
-        // a small inter-panel gap. Uses the same row primitives so hover
-        // tints, base colours, and text alignment match the main panel
-        // exactly. Side-panel rebuild is driven by CommandMenuState — see
-        // MenuScreen.sidePanel for the data path.
-        if (CommandMenuState.hasSidePanel()) {
-            drawSidePanel(poseStack, buffer, font);
-        }
+            // Side panel — drawn translated +X by the main panel's full width plus
+            // a small inter-panel gap. Uses the same row primitives so hover
+            // tints, base colours, and text alignment match the main panel
+            // exactly. Side-panel rebuild is driven by CommandMenuState — see
+            // MenuScreen.sidePanel for the data path.
+            if (CommandMenuState.hasSidePanel()) {
+                drawSidePanel(poseStack, buffer, font);
+            }
 
-        buffer.endBatch(PANEL_QUAD);
-        poseStack.popPose();
+            buffer.endBatch(PANEL_QUAD);
+            poseStack.popPose();
+        });
     }
 
     private static void drawSidePanel(

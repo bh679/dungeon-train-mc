@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.menu.creakingheart;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.menu.WorldPanelLayer;
 import games.brennan.dungeontrain.client.menu.ClientStages;
 import games.brennan.dungeontrain.client.menu.MenuRenderStates;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -55,20 +56,23 @@ public final class CreakingHeartPanelRenderer {
         Vec3 up = CreakingHeartPanel.up();
         Vec3 normal = CreakingHeartPanel.normal();
 
-        ps.pushPose();
-        ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
-        ps.mulPose(new Quaternionf().setFromNormalized(new Matrix3f(
-            (float) right.x, (float) right.y, (float) right.z,
-            (float) up.x, (float) up.y, (float) up.z,
-            (float) normal.x, (float) normal.y, (float) normal.z)));
-        float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0f) ps.scale(worldScale, worldScale, worldScale);
+        // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+        WorldPanelLayer.submit(anchor, () -> {
+            ps.pushPose();
+            ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
+            ps.mulPose(new Quaternionf().setFromNormalized(new Matrix3f(
+                (float) right.x, (float) right.y, (float) right.z,
+                (float) up.x, (float) up.y, (float) up.z,
+                (float) normal.x, (float) normal.y, (float) normal.z)));
+            float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
+            if (worldScale != 1.0f) ps.scale(worldScale, worldScale, worldScale);
 
-        draw(ps, buffer, font, layout(), CreakingHeartPanel.hovered());
+            draw(ps, buffer, font, layout(), CreakingHeartPanel.hovered());
 
-        ps.popPose();
-        buffer.endBatch(PANEL_QUAD);
-        buffer.endBatch();
+            ps.popPose();
+            buffer.endBatch(PANEL_QUAD);
+            buffer.endBatch();
+        });
     }
 
     private static void draw(PoseStack ps, MultiBufferSource buffer, Font font,

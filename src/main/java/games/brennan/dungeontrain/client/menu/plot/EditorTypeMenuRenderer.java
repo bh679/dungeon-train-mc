@@ -470,11 +470,10 @@ public final class EditorTypeMenuRenderer {
             } else {
                 shiftIn = 0;
             }
-            drawMenu(ps, buffer, font, cam, anchor, menu, local, shiftIn);
+            // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+            games.brennan.dungeontrain.client.menu.WorldPanelLayer.submit(anchor,
+                () -> drawMenu(ps, buffer, font, cam, anchor, menu, local, shiftIn));
         }
-
-        buffer.endBatch(PANEL_QUAD);
-        buffer.endBatch();
     }
 
     /**

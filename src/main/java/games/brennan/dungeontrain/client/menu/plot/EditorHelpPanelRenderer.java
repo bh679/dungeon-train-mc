@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.menu.WorldPanelLayer;
 import games.brennan.dungeontrain.client.menu.EditorPanelFacing;
 import games.brennan.dungeontrain.client.menu.MenuRenderStates;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -213,10 +214,13 @@ public final class EditorHelpPanelRenderer {
             HOVERED = Hovered.NONE;
             return;
         }
-        drawPanel(ps, buffer, font, cam, anchor, basis(navMenu, anchor, cam), hovered());
+        // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+        WorldPanelLayer.submit(anchor, () -> {
+            drawPanel(ps, buffer, font, cam, anchor, basis(navMenu, anchor, cam), hovered());
 
-        buffer.endBatch(PANEL_QUAD);
-        buffer.endBatch();
+            buffer.endBatch(PANEL_QUAD);
+            buffer.endBatch();
+        });
     }
 
     private static void drawPanel(

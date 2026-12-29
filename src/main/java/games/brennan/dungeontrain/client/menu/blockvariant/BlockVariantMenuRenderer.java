@@ -170,7 +170,12 @@ public final class BlockVariantMenuRenderer {
 
         // The main panel, then the group panel stacked above it when one is open.
         for (BlockVariantMenu.Panel panel : BlockVariantMenu.openPanels()) {
-            BlockVariantMenu.withPanel(panel, () -> renderCurrentPanel(event));
+            // Queued, not drawn here: the layer draws every menu on top of the world, nearest
+            // last. The panel is re-entered inside the queued draw, because by then this loop
+            // has moved on and BlockVariantMenu points somewhere else.
+            Vec3 centre = BlockVariantMenu.fromPanel(panel, BlockVariantMenu::anchorPos);
+            games.brennan.dungeontrain.client.menu.WorldPanelLayer.submit(centre,
+                () -> BlockVariantMenu.withPanel(panel, () -> renderCurrentPanel(event)));
         }
     }
 

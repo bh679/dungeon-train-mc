@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.templateblocks;
 
+import games.brennan.dungeontrain.client.menu.WorldPanelLayer;
 import games.brennan.dungeontrain.client.menu.MenuLang;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -95,25 +96,28 @@ public final class TemplateBlocksMenuRenderer {
         Vec3 up = TemplateBlocksMenu.anchorUp();
         Vec3 normal = TemplateBlocksMenu.anchorNormal();
 
-        ps.pushPose();
-        ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
-        Matrix3f basis = new Matrix3f(
-            (float) right.x, (float) right.y, (float) right.z,
-            (float) up.x, (float) up.y, (float) up.z,
-            (float) normal.x, (float) normal.y, (float) normal.z
-        );
-        ps.mulPose(new Quaternionf().setFromNormalized(basis));
+        // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+        WorldPanelLayer.submit(anchor, () -> {
+            ps.pushPose();
+            ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
+            Matrix3f basis = new Matrix3f(
+                (float) right.x, (float) right.y, (float) right.z,
+                (float) up.x, (float) up.y, (float) up.z,
+                (float) normal.x, (float) normal.y, (float) normal.z
+            );
+            ps.mulPose(new Quaternionf().setFromNormalized(basis));
 
-        float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0f) {
-            ps.scale(worldScale, worldScale, worldScale);
-        }
+            float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
+            if (worldScale != 1.0f) {
+                ps.scale(worldScale, worldScale, worldScale);
+            }
 
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-        drawPanel(ps, buffer, font, null);
-        buffer.endBatch(PANEL_QUAD);
-        buffer.endBatch();
-        ps.popPose();
+            MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+            drawPanel(ps, buffer, font, null);
+            buffer.endBatch(PANEL_QUAD);
+            buffer.endBatch();
+            ps.popPose();
+        });
     }
 
     /**
