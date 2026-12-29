@@ -1,6 +1,6 @@
 {
-  "schedule_anchor": "2026-12-29T08:20:54Z",
+  "schedule_anchor": "2026-12-29T10:00:00Z",
   "last_auto_release_at": null,
-  "last_anchor_source": "real_release_v0.2975.0",
+  "last_anchor_source": "real_release_v0.2979.0",
   "cascade_stopped": false
 }
