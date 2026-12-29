@@ -276,6 +276,16 @@ def test_duplicate_is_a_child_earned_the_same_way():
     assert not any("granted by" in t for t in report.todo), report.todo
 
 
+def test_new_advancement_saves_its_hint():
+    ws = Workspace()
+    ws.apply({"created": {DT + "rich": {"parent": DT + "carts_100", "title": "Rich", "description": "Save up.",
+                                        "hint": "Keep going."},
+                          DT + "plain": {"parent": DT + "carts_100", "title": "Plain", "description": "", "hint": ""}}})
+    lang = json.loads(ws.lang.read_text())
+    assert lang["advancements.dungeontrain.dungeon_train.rich.hint"] == "Keep going."
+    assert "advancements.dungeontrain.dungeon_train.plain.hint" not in lang, "an empty hint adds no key"
+
+
 def test_duplicate_of_a_code_granted_advancement_says_so():
     ws = Workspace()
     (ws.adv / "dungeon_train" / "explored.json").write_text(json.dumps({

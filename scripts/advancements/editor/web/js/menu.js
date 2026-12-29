@@ -58,7 +58,7 @@ function fillMenuRaw(id) {
   if (openSecFor !== id) { openSec = null; openSecFor = id; }
   const copies = Object.keys(E.nodes).filter(k => E.nodes[k].copyOf === id);
   const below = countDesc(L, id);
-  const tx = n.created && !n.duplicateOf ? 'td' : (n.tx || '');
+  const tx = n.created && !n.duplicateOf ? 'tdh' : (n.tx || '');
   const canText = editable && !n.copyOf && !!tx;
   const canReq = editable && n.req && !n.copyOf;
   let h = `<div class="head">${part('icon', `<i style="background-image:url(${IC[n.i]})"></i>`, editable, 'div', 'slot')}

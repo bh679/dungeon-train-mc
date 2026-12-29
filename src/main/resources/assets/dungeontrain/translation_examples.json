@@ -7381,6 +7381,24 @@
       ]
     }
   },
+  "advancements.dungeontrain.dungeon_train.filthy_rich.description": {
+    "1": {
+      "label": "emeralds to have, from the requirement",
+      "examples": [
+        "1,000,000",
+        "500,000"
+      ]
+    }
+  },
+  "advancements.dungeontrain.dungeon_train.money_to_burn.description": {
+    "1": {
+      "label": "emeralds to burn, from the requirement",
+      "examples": [
+        "1,000,000",
+        "500,000"
+      ]
+    }
+  },
   "advancements.dungeontrain.dungeon_train.undead_commuter.description": {
     "1": {
       "label": "carriages to travel, from the requirement",

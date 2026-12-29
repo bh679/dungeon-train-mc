@@ -5,6 +5,7 @@ import games.brennan.discordpresence.discord.DiscordService;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AdvancementAwards;
 import games.brennan.dungeontrain.advancement.AdvancementVouch;
+import games.brennan.dungeontrain.advancement.EmeraldAdvancements;
 import games.brennan.dungeontrain.advancement.GlobalLivestreamStats;
 import games.brennan.dungeontrain.advancement.AdvancementRevocations;
 import games.brennan.dungeontrain.advancement.KeptAdvancements;
@@ -1074,6 +1075,7 @@ public final class AchievementEvents {
         player.setData(ModDataAttachments.OPENED_ENDER_CHEST_THIS_LIFE.get(), Boolean.FALSE);
         player.setData(ModDataAttachments.STARTING_BOOK_BURNED_THIS_LIFE.get(), Boolean.FALSE);
         LifeChallengeAdvancements.resetForNewLife(player);
+        EmeraldAdvancements.startLife(player);
         // A fresh life rules nothing out yet — clear the client's greyed-out mirror.
         LifeDisqualification.sync(player);
         // Per-life travelled-carriage-index is now 0; push the HUD packet
@@ -1184,6 +1186,7 @@ public final class AchievementEvents {
         // After the replay above so an advancement restored from the sidecar is not reported as
         // disqualified — re-derived from persisted per-life state, so a mid-life relog agrees.
         LifeDisqualification.sync(player);
+        EmeraldAdvancements.onLogin(player);
     }
 
     /**

@@ -67,6 +67,8 @@ public final class ProgressCreditingGrants {
         "dungeontrain:run_train_time",
         "dungeontrain:run_distance",
         "dungeontrain:lifetime_distance",
+        "dungeontrain:emeralds_held",
+        "dungeontrain:emeralds_burned",
         "dungeontrain:biomes_visited",
         "dungeontrain:carts_in_run",
         "dungeontrain:carts_both_directions",

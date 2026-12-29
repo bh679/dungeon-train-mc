@@ -1,9 +1,11 @@
 package games.brennan.dungeontrain.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import games.brennan.dungeontrain.client.HoveredAdvancement;
+import games.brennan.dungeontrain.compat.AdvancementCountBar;
 import games.brennan.dungeontrain.compat.AdvancementHintText;
 import games.brennan.dungeontrain.compat.HiddenAdvancementCount;
 import games.brennan.dungeontrain.client.EarnedPhotoThumbnails;
@@ -239,6 +241,25 @@ public abstract class AdvancementWidgetHideDescMixin {
     )
     private Component dungeontrain$hideProgressCount(Component original) {
         if (advancementNode == null) return original;
-        return HiddenAdvancementCount.hidesCount(advancementNode.holder().id()) ? null : original;
+        ResourceLocation id = advancementNode.holder().id();
+        return HiddenAdvancementCount.hidesCount(id) ? null : AdvancementCountBar.text(id, progress, original);
+    }
+
+    /** An advancement that counts something fills its title bar as far as the count has got. */
+    @ModifyExpressionValue(
+        method = "drawHover",
+        at = @At(value = "INVOKE",
+                 target = "Lnet/minecraft/advancements/AdvancementProgress;getPercent()F")
+    )
+    private float dungeontrain$countPercent(float original) {
+        return advancementNode == null ? original
+            : AdvancementCountBar.percent(advancementNode.holder().id(), progress, original);
+    }
+
+    /** Room for that count beside the title. */
+    @ModifyReturnValue(method = "getMaxProgressWidth", at = @At("RETURN"))
+    private int dungeontrain$countWidth(int original) {
+        return advancementNode == null ? original
+            : Math.max(original, AdvancementCountBar.width(advancementNode.holder().id(), minecraft.font));
     }
 }
