@@ -35,6 +35,7 @@ public final class EditorSettingsPage {
         out.add(themeRow(theme, setTheme));
         out.add(skyboxRow());
         out.add(emptyBlocksRow());
+        out.add(waterBlocksRow());
         if (DungeonTrain.isDevBuild()) out.add(relayRow());
         out.addAll(EditorMenuScreen.settingsRows(standingCategory, standingName));
         return out;
@@ -92,6 +93,29 @@ public final class EditorSettingsPage {
                                                     PlaceholderCollision active) {
         return new CommandMenuEntry.ClientAction(EditorScreenLang.text(labelKey),
             () -> ClientDisplayConfig.setPlaceholderCollision(cell), cell == active);
+    }
+
+    /**
+     * Water blocks | Half solid | Solid | Water — whether water in the editor acts like a block.
+     *
+     * <p>The Empty blocks modes, for water: anything but Water can also be pointed at, built against
+     * and broken. See {@link games.brennan.dungeontrain.editor.EditorWaterBlocks} for where it applies.</p>
+     */
+    static CommandMenuEntry waterBlocksRow() {
+        PlaceholderCollision active = ClientDisplayConfig.getWaterBlockCollision();
+        return new CommandMenuEntry.Quad(
+            new CommandMenuEntry.Label(EditorScreenLang.text(EditorScreenLang.WATER_BLOCKS)),
+            waterBlocksCell(PlaceholderCollision.HALF_SOLID, EditorScreenLang.WATER_BLOCKS_HALF_SOLID, active),
+            waterBlocksCell(PlaceholderCollision.SOLID, EditorScreenLang.WATER_BLOCKS_SOLID, active),
+            waterBlocksCell(PlaceholderCollision.AIR, EditorScreenLang.WATER_BLOCKS_WATER, active),
+            0.46, 0.64, 0.82);
+    }
+
+    /** One cell of the Water blocks row: highlighted while it is the active mode, a switch otherwise. */
+    private static CommandMenuEntry waterBlocksCell(PlaceholderCollision cell, String labelKey,
+                                                    PlaceholderCollision active) {
+        return new CommandMenuEntry.ClientAction(EditorScreenLang.text(labelKey),
+            () -> ClientDisplayConfig.setWaterBlockCollision(cell), cell == active);
     }
 
     /**

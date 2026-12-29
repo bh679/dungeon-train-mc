@@ -52,6 +52,8 @@ public final class DungeonTrainClient {
     public static void clientSetup(FMLClientSetupEvent event) {
         // Off-thread, so the first Vista TV on screen does not pay for java.awt's start-up.
         JavaImageWarmup.start();
+        // The editor's solid water is off in a test copy, which only the client state can say here.
+        games.brennan.dungeontrain.editor.EditorWaterBlocks.setClientTestCheck(PortalTestSessionState::active);
         // Chat buttons that run a client action instead of a command (chat.ChatClick): nothing to
         // type, nothing for the server to see.
         LiveTakeoverOffer.registerClicks();
