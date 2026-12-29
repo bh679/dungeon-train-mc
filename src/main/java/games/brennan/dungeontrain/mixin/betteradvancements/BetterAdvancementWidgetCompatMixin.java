@@ -237,8 +237,7 @@ public abstract class BetterAdvancementWidgetCompatMixin {
     )
     private Component dungeontrain$hideProgressCount(Component original) {
         if (advancementNode == null) return original;
-        ResourceLocation id = advancementNode.holder().id();
-        return HiddenAdvancementCount.hidesCount(id) ? null : AdvancementCountBar.text(id, advancementProgress, original);
+        return HiddenAdvancementCount.hidesCount(advancementNode.holder().id()) ? null : original;
     }
 
     /** An advancement that counts something fills its title bar as far as the count has got. */
@@ -250,12 +249,5 @@ public abstract class BetterAdvancementWidgetCompatMixin {
     private float dungeontrain$countPercent(float original) {
         return advancementNode == null ? original
             : AdvancementCountBar.percent(advancementNode.holder().id(), advancementProgress, original);
-    }
-
-    /** Room for that count beside the title: 29 is what BA adds to the title's width for the tile. */
-    @ModifyExpressionValue(method = "refreshHover", at = @At(value = "CONSTANT", args = "intValue=29"))
-    private int dungeontrain$countWidth(int original) {
-        return advancementNode == null ? original
-            : original + AdvancementCountBar.width(advancementNode.holder().id(), minecraft.font);
     }
 }
