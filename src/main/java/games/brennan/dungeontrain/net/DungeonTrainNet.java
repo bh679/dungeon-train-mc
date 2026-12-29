@@ -226,6 +226,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(PhotographViewClosedPacket.TYPE, PhotographViewClosedPacket.STREAM_CODEC, PhotographViewClosedPacket::handle);
         // Found albums: client ScreenEvent.Closing on Exposure's album view → server burn.
         registrar.playToServer(AlbumViewClosedPacket.TYPE, AlbumViewClosedPacket.STREAM_CODEC, AlbumViewClosedPacket::handle);
+        // Found albums: the vote page's Yes/No, sent just before that close.
+        registrar.playToServer(AlbumVotePacket.TYPE, AlbumVotePacket.STREAM_CODEC, AlbumVotePacket::handle);
         registrar.playToServer(PhotoTributePacket.TYPE, PhotoTributePacket.STREAM_CODEC, PhotoTributePacket::handle);
         registrar.playToServer(OwnPhotoTributePacket.TYPE, OwnPhotoTributePacket.STREAM_CODEC, OwnPhotoTributePacket::handle);
         registrar.playToServer(OwnPhotoTrashPacket.TYPE, OwnPhotoTrashPacket.STREAM_CODEC, OwnPhotoTrashPacket::handle);
