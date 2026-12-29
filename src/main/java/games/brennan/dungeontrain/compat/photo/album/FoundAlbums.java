@@ -4,12 +4,19 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeonperks.perks.Perks;
+import games.brennan.dungeonperks.perks.effects.archivist.ArchivistPerks;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.photo.PhotoPngCodec;
+import games.brennan.dungeontrain.discord.BookVoteReporter;
+import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.event.SharedBookGate;
 import games.brennan.dungeontrain.event.StartingBookEvents;
+import games.brennan.dungeontrain.narrative.BookVoteTag;
+import games.brennan.dungeontrain.net.BookVotePacket;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
+import games.brennan.dungeontrain.trainperks.VoteWeight;
 import io.github.mortuusars.exposure.Exposure;
 import io.github.mortuusars.exposure.world.item.component.album.AlbumContent;
 import io.github.mortuusars.exposure.world.item.component.album.SignedAlbumContent;
@@ -61,6 +68,8 @@ public final class FoundAlbums {
 
     static final String POOL_PATH = "/albums/pool";
     static final String VIEW_PATH = "/albums/view";
+    /** The relay keeps album votes with the book votes, under this type. */
+    static final String VOTE_TYPE = "album";
 
     private static final int REFRESH_PERIOD_TICKS = 600;
     private static final int FIRST_REFRESH_DELAY_TICKS = 140;
@@ -132,6 +141,32 @@ public final class FoundAlbums {
     static void openAsFound(ServerPlayer player, ItemStack album, int slot, AlbumOwnership.Owner owner) {
         player.getInventory().setItem(slot, readOnlyCopy(album, owner));
         player.containerMenu.broadcastChanges();
+    }
+
+    /** The id an album is voted on by: {@code <owner uuid, no dashes>:<album index>}. */
+    static String voteId(UUID owner, int index) {
+        return AlbumSavePayload.bare(owner) + ":" + index;
+    }
+
+    /**
+     * The player voted on the found album in their hand ({@code AlbumVotePacket}). The album is always
+     * marked, so it burns green or red; the relay only hears of it with the player's network consent.
+     * Your own album takes no vote.
+     */
+    public static void vote(ServerPlayer player, boolean liked) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack album = player.getItemInHand(hand);
+            Optional<UUID> owner = AlbumOwnership.foundOwner(album);
+            if (owner.isEmpty()) continue;
+            if (owner.get().equals(player.getUUID())) return;
+            int vote = liked ? 1 : -1;
+            BookVoteTag.stamp(album, vote);
+            if (!NetworkConsentMirror.isGranted(player)) return;
+            BookVotePacket ballot = new BookVotePacket(VOTE_TYPE, voteId(owner.get(), AlbumOwnership.foundIndex(album)), vote, -1);
+            BookVoteReporter.report(player.getUUID(), player.getName().getString(), ballot,
+                    VoteWeight.weight(Perks.rank(player, ArchivistPerks.VOTE_WEIGHT)));
+            return;
+        }
     }
 
     /**
