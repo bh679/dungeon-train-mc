@@ -83,9 +83,31 @@ final class EffectSoftCapsTest {
         int[] vanillaHeals = {12, 24, 50, 100};
         for (int amp = 0; amp <= 10; amp++) {
             double healed = 0;
-            for (int tick = 1; tick <= ticks; tick++) healed += EffectSoftCaps.mobRegenHealOnTick(tick, amp);
+            for (int tick = 1; tick <= ticks; tick++) healed += EffectSoftCaps.regenHealOnTick(tick, amp, false);
             double expected = amp < 4 ? vanillaHeals[amp] : 30 * EffectSoftCaps.mobRegenHealPerSecond(amp);
             assertEquals(expected, healed, 0.01, "amplifier " + amp);
+        }
+    }
+
+    @Test
+    @DisplayName("Degeneration takes from the living what Regeneration would heal, in hits 10+ ticks apart")
+    void degenerationMatchesRegeneration() {
+        int ticks = 600;
+        for (boolean player : new boolean[] {false, true}) {
+            for (int amp = 0; amp <= 10; amp++) {
+                double healed = 0;
+                double hurt = 0;
+                int lastHit = -10;
+                for (int tick = 1; tick <= ticks; tick++) {
+                    healed += EffectSoftCaps.regenHealOnTick(tick, amp, player);
+                    float damage = EffectSoftCaps.degenerationDamageOnTick(tick, amp, player);
+                    if (damage <= 0) continue;
+                    assertTrue(tick - lastHit >= 10, "amplifier " + amp + " hits again after " + (tick - lastHit));
+                    lastHit = tick;
+                    hurt += damage;
+                }
+                assertEquals(healed, hurt, 0.01, "amplifier " + amp + " player " + player);
+            }
         }
     }
 

@@ -1340,6 +1340,8 @@
   "chat.dungeontrain.narrative.all_complete": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "f7fd8b01da735c6b"},
   "effect.dungeontrain.warmth_of_the_fire": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "cfe71e480b84caff"},
   "effect.dungeontrain.warmth_of_the_fire.description": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "19c5eb154798a008"},
+  "effect.dungeontrain.degeneration": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "f0885fb0b3df4906"},
+  "effect.dungeontrain.degeneration.description": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "28ae0bc88f7f1f1d"},
   "effect.dungeontrain.drifting": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "8ca6967b2b3b7065"},
   "effect.dungeontrain.drifting.description": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "ba89c4e5f8179c1a"},
   "effect.dungeontrain.windswept": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1b3d0ba5d65ca649"},

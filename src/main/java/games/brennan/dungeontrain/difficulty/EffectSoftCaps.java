@@ -28,6 +28,14 @@ public final class EffectSoftCaps {
     /** Vanilla Regeneration IV heals 1 HP every {@code 50 >> 3} = 6 ticks: 3.33 HP/s. */
     private static final double REGEN_IV_HP_PER_SEC = 20.0 / 6.0;
 
+    private static final double TICKS_PER_SECOND = 20.0;
+
+    /** An entity ignores another equal hit for this many ticks. */
+    private static final int MIN_TICKS_BETWEEN_HITS = 10;
+
+    /** Level IV: vanilla Regeneration's first pace (every 6 ticks) faster than hits can land. */
+    private static final int FIRST_LUMPED_AMPLIFIER = 3;
+
     /** HP per second a mob's soft Regeneration curve adds each time the level doubles past IV. */
     private static final double MOB_REGEN_HP_PER_DOUBLING = 1.8;
 
@@ -62,12 +70,27 @@ public final class EffectSoftCaps {
     }
 
     /**
-     * HP a mob's Regeneration {@code amplifier} heals on {@code tick}: vanilla's 1 HP every
-     * {@code 50 >> amplifier} ticks up to IV, then a twentieth of {@link #mobRegenHealPerSecond} every tick.
+     * HP Regeneration {@code amplifier} heals on {@code tick}: vanilla's 1 HP every
+     * {@code 50 >> amplifier} ticks up to IV, then a twentieth of the soft curve's rate every tick.
      */
-    public static float mobRegenHealOnTick(int tick, int amplifier) {
-        if (isSoftCapped(amplifier)) return (float) (mobRegenHealPerSecond(amplifier) / 20.0);
+    public static float regenHealOnTick(int tick, int amplifier, boolean player) {
+        if (isSoftCapped(amplifier)) return (float) (softRegenPerSecond(amplifier, player) / TICKS_PER_SECOND);
         return tick % (50 >> amplifier) == 0 ? 1.0F : 0.0F;
+    }
+
+    /**
+     * HP Degeneration {@code amplifier} takes from the living on {@code tick}: {@link #regenHealOnTick}'s
+     * total, in hits at least {@link #MIN_TICKS_BETWEEN_HITS} apart, since closer ones would be ignored.
+     */
+    public static float degenerationDamageOnTick(int tick, int amplifier, boolean player) {
+        if (amplifier < FIRST_LUMPED_AMPLIFIER) return regenHealOnTick(tick, amplifier, player);
+        if (tick % MIN_TICKS_BETWEEN_HITS != 0) return 0.0F;
+        double perSecond = isSoftCapped(amplifier) ? softRegenPerSecond(amplifier, player) : REGEN_IV_HP_PER_SEC;
+        return (float) (perSecond * MIN_TICKS_BETWEEN_HITS / TICKS_PER_SECOND);
+    }
+
+    private static double softRegenPerSecond(int amplifier, boolean player) {
+        return player ? playerRegenHealPerSecond(amplifier) : mobRegenHealPerSecond(amplifier);
     }
 
     /**
