@@ -1,0 +1,15 @@
+{
+  "id": "editor-source-folder-cleanup",
+  "version": "0.2993.0",
+  "type": "refactor",
+  "tags": [
+    "internal"
+  ],
+  "title": "Editor file tidy-up",
+  "summary": "A small tidy-up behind how the train editor finds its files. Nothing looks or works differently.",
+  "highlights": [],
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

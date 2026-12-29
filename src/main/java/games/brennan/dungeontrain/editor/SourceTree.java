@@ -59,6 +59,11 @@ public final class SourceTree {
         return available(DEFAULT);
     }
 
+    /** {@link #resourcesRootOrNull()} when {@link #available()}, else null: where a dev-mode save writes. */
+    public static Path writableResourcesOrNull() {
+        return writableResourcesOrNull(DEFAULT);
+    }
+
     /** {@code <checkout>/<relPath>}; throws outside a dev checkout. */
     public static Path resolve(String relPath) {
         return resolve(DEFAULT, relPath);
@@ -78,8 +83,12 @@ public final class SourceTree {
     }
 
     public static boolean available(Locator locator) {
+        return writableResourcesOrNull(locator) != null;
+    }
+
+    public static Path writableResourcesOrNull(Locator locator) {
         Path resources = resourcesRootOrNull(locator);
-        return resources != null && Files.isDirectory(resources) && Files.isWritable(resources);
+        return resources != null && Files.isDirectory(resources) && Files.isWritable(resources) ? resources : null;
     }
 
     public static Path resolve(Locator locator, String relPath) {

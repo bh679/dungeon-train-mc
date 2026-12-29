@@ -2,13 +2,13 @@ package games.brennan.dungeontrain.building;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.DoubleBlockTemplateRepair;
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.editor.SourceTreeFiles;
 import games.brennan.dungeontrain.editor.UserContentPaths;
 import games.brennan.dungeontrain.util.BundledNbtScanner;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -89,11 +89,8 @@ public final class BuildingStore {
 
     /** The source-tree path a dev-mode save writes, or null outside a writable checkout. */
     public static Path sourceFileFor(String name) {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        if (projectRoot == null) return null;
-        Path resources = projectRoot.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
-        return projectRoot.resolve(isShipped(name) ? SHIPPED_SOURCE : BUNDLED_NEW_SOURCE).resolve(name + EXT);
+        if (!SourceTree.available()) return null;
+        return SourceTree.projectRoot().resolve(isShipped(name) ? SHIPPED_SOURCE : BUNDLED_NEW_SOURCE).resolve(name + EXT);
     }
 
     /** {@code name}'s raw NBT — the player's copy first, then the jar's — or empty. */

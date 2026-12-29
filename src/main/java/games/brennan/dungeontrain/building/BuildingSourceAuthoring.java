@@ -1,11 +1,11 @@
 package games.brennan.dungeontrain.building;
 
+import games.brennan.dungeontrain.editor.SourceTree;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -33,7 +33,7 @@ public final class BuildingSourceAuthoring {
 
     /** Add {@code name} to the checkout's authored list. A no-op outside a checkout. */
     public static void markAuthored(String name) throws IOException {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
+        Path projectRoot = SourceTree.projectRootOrNull();
         if (projectRoot == null) return;
         Path file = projectRoot.resolve(AUTHORED_REL_PATH);
         if (!Files.isDirectory(file.getParent())) return;

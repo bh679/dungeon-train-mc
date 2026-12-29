@@ -224,10 +224,9 @@ public final class TrackVariantRename {
      */
     @Nullable
     static Path sourceDir(String subdir) {
-        Path gameDir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get();
-        Path projectRoot = gameDir == null ? null : gameDir.getParent();
-        if (projectRoot == null) return null;
-        Path dir = projectRoot.resolve("src/main/resources/data/dungeontrain").resolve(subdir);
+        Path resources = SourceTree.resourcesRootOrNull();
+        if (resources == null) return null;
+        Path dir = resources.resolve("data/dungeontrain").resolve(subdir);
         return Files.isDirectory(dir) ? dir : null;
     }
 }
