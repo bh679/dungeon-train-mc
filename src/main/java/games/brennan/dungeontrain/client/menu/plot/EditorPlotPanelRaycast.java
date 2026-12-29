@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.plot;
 
+import games.brennan.dungeontrain.client.menu.PanelRay;
 import games.brennan.dungeontrain.client.menu.EditorPlotLabelsRenderer;
 import games.brennan.dungeontrain.client.menu.EditorPlotLabelsRenderer.CellKind;
 import games.brennan.dungeontrain.client.menu.EditorPlotLabelsRenderer.Hovered;
@@ -70,31 +71,15 @@ public final class EditorPlotPanelRaycast {
             Vec3[] basis = games.brennan.dungeontrain.client.menu.EditorPanelFacing.basis(pos, anchor, rayOrigin);
             Vec3 right = basis[0], up = basis[1], normal = basis[2];
 
-            Vec3 offset = rayOrigin.subtract(anchor);
-            double oz = offset.dot(normal);
-            double dz = rayDir.dot(normal);
-            if (Math.abs(dz) < 1.0e-6) continue;
-            double t = -oz / dz;
-            if (t < 0) continue;
-            if (t >= closestT) continue;
-
-            double ox = offset.dot(right);
-            double oy = offset.dot(up);
-            double dx = rayDir.dot(right);
-            double dy = rayDir.dot(up);
-            double hitX = ox + t * dx;
-            double hitY = oy + t * dy;
-            // Convert the camera-space hit back to pre-scale panel-local
-            // coords so cellAt's rectangles still apply.
-            if (worldScale != 1.0) {
-                hitX /= worldScale;
-                hitY /= worldScale;
-            }
+            PanelRay.Hit ray = PanelRay.hit(anchor, right, up, normal, rayOrigin, rayDir, worldScale);
+            if (ray == null || ray.t() >= closestT) continue;
+            double hitX = ray.x();
+            double hitY = ray.y();
 
             CellKind cell = EditorPlotLabelsRenderer.cellAt(entry, font, hitX, hitY);
             if (cell == CellKind.NONE) continue;
 
-            closestT = t;
+            closestT = ray.t();
             // The row too: a frame panel repeats its room toggle row, so the cell alone can't say which.
             closest = new Hovered(i, cell, EditorPlotLabelsRenderer.rowIndexAt(entry, hitY));
         }

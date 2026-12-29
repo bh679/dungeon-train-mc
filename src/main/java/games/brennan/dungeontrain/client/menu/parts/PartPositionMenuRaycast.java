@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.parts;
 
+import games.brennan.dungeontrain.client.menu.PanelRay;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.train.CarriagePartAssignment.WeightedName;
 import net.minecraft.client.Camera;
@@ -43,34 +44,13 @@ public final class PartPositionMenuRaycast {
         Vec3 up = PartPositionMenu.anchorUp();
         Vec3 normal = PartPositionMenu.anchorNormal();
 
-        Vec3 offset = rayOrigin.subtract(anchor);
-        double oz = offset.dot(normal);
-        double dz = rayDir.dot(normal);
-
-        if (Math.abs(dz) < 1.0e-6) {
+        PanelRay.Hit ray = PanelRay.hit(anchor, right, up, normal, rayOrigin, rayDir, ClientDisplayConfig.getWorldspaceScale());
+        if (ray == null || ray.t() > MAX_REACH) {
             PartPositionMenu.setHovered(PartPositionMenu.Hit.NONE);
             return;
         }
-        double t = -oz / dz;
-        if (t < 0 || t > MAX_REACH) {
-            PartPositionMenu.setHovered(PartPositionMenu.Hit.NONE);
-            return;
-        }
-
-        double ox = offset.dot(right);
-        double oy = offset.dot(up);
-        double dx = rayDir.dot(right);
-        double dy = rayDir.dot(up);
-        double hitX = ox + t * dx;
-        double hitY = oy + t * dy;
-
-        // Match the world-space scale applied uniformly by
-        // {@link PartPositionMenuRenderer}.
-        double worldScale = ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0) {
-            hitX /= worldScale;
-            hitY /= worldScale;
-        }
+        double hitX = ray.x();
+        double hitY = ray.y();
 
         if (PartPositionMenu.screen() == PartPositionMenu.Screen.ROOT) {
             PartPositionMenu.setHovered(rootHit(hitX, hitY));
