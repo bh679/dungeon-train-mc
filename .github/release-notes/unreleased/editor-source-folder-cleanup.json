@@ -1,6 +1,6 @@
 {
   "id": "editor-source-folder-cleanup",
-  "version": "0.2993.0",
+  "version": "0.2995.0",
   "type": "refactor",
   "tags": [
     "internal"
