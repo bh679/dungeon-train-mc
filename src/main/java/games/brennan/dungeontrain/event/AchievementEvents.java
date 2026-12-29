@@ -115,13 +115,14 @@ import java.util.UUID;
  *   <li>{@link PlayerInteractEvent.RightClickBlock} (chest/barrel) → break the
  *       "no container opened" streak by stamping
  *       {@link ModDataAttachments#CARTS_AT_LAST_CONTAINER_OPEN}; (ender chest) →
- *       set {@link ModDataAttachments#OPENED_ENDER_CHEST_THIS_LIFE}.</li>
+ *       set {@link ModDataAttachments#OPENED_ENDER_CHEST_THIS_LIFE}, as the Dungeon Chest, Tribute Chest
+ *       and tribute vault do through {@link #markStashOpened}.</li>
  *   <li>{@link BlockEvent.BreakEvent} → stamp
  *       {@link ModDataAttachments#CARTS_AT_LAST_BLOCK_BREAK} for any block, and for a
  *       broken chest/barrel break the "no container opened" streak exactly as an
  *       open does — mining a container spills the same loot.</li>
  *   <li>{@link LivingDeathEvent} → grant {@code contained_loop} for a life of
- *       1000+ carriages that never opened an ender chest.</li>
+ *       1000+ carriages that never opened an ender chest or another stash.</li>
  *   <li>{@link PlayerEvent.PlayerRespawnEvent} → reset
  *       {@link PlayerRunState} (both streak set and cart counter), plus the
  *       per-life container/ender-chest markers.</li>
@@ -221,12 +222,7 @@ public final class AchievementEvents {
         // which EnderChestBlock does not match.
         if (block instanceof EnderChestBlock) {
             if (player.isShiftKeyDown() && event.getItemStack().getItem() instanceof BlockItem) return;
-            AllAtOnceAdvancement.markLost(player);
-            boolean firstOpenThisLife = !player.getData(ModDataAttachments.OPENED_ENDER_CHEST_THIS_LIFE.get());
-            player.setData(ModDataAttachments.OPENED_ENDER_CHEST_THIS_LIFE.get(), Boolean.TRUE);
-            if (firstOpenThisLife) {
-                LifeDisqualification.notify(player, List.of(LifeDisqualification.CONTAINED_LOOP));
-            }
+            markStashOpened(player);
             return;
         }
         if (!isLootContainer(block)) return;
@@ -277,6 +273,18 @@ public final class AchievementEvents {
             LifeDisqualification.notifyStreakReset(player, LifeDisqualification.CHEST_STREAK);
         }
         ModAdvancementTriggers.UNIQUE_CHESTS_OPENED.get().trigger(player, run.chestStreak());
+    }
+
+    /**
+     * {@code player} opened something their other lives fill or empty: an ender chest, a Dungeon Chest, a
+     * Tribute Chest or a tribute vault. Rules out "Contained Loop" and the All at Once tiers for this life.
+     * DT's own ones call it where they really open, so a refused click never counts.
+     */
+    public static void markStashOpened(ServerPlayer player) {
+        AllAtOnceAdvancement.markLost(player);
+        if (player.getData(ModDataAttachments.OPENED_ENDER_CHEST_THIS_LIFE.get())) return;
+        player.setData(ModDataAttachments.OPENED_ENDER_CHEST_THIS_LIFE.get(), Boolean.TRUE);
+        LifeDisqualification.notify(player, List.of(LifeDisqualification.CONTAINED_LOOP));
     }
 
     /**
@@ -455,8 +463,8 @@ public final class AchievementEvents {
     /**
      * "Contained Loop" — die having travelled more than
      * {@link #CONTAINED_LOOP_CARTS} carriages in this life without opening an
-     * ender chest even once. Granted at death because that is the moment the
-     * "whole life" claim becomes true: the ender-chest stash is the one store
+     * ender chest (or another stash, {@link #markStashOpened}) even once.
+     * Granted at death because that is the moment the "whole life" claim becomes true: the ender-chest stash is the one store
      * that survives dying (EnderChestPersistence), so the achievement is about
      * having run the entire life self-contained.
      */

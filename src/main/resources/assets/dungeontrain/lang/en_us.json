@@ -4505,7 +4505,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Travel %s carriages without breaking a single block. Vases still count.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Contained Loop",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "One life, no stash, no help from the last you.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Die after travelling more than %s carriages in one life without ever opening an ender chest.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Die after travelling more than %s carriages in one life without ever opening an Ender Chest, Dungeon Chest, Tribute Chest or Tribute Vault.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Sound Check",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "The engine can be quieter. Or louder.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Change the train engine volume. Yes, that is a setting.",

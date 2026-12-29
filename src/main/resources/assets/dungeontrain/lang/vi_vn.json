@@ -3854,7 +3854,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Đi qua %s toa tàu mà không phá một khối nào. Bình gốm vẫn tính.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Vòng Lặp Khép Kín",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Một kiếp, không kho cất, không nhờ cái tôi trước.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Chết sau khi đi hơn %s toa tàu trong một kiếp mà chưa từng mở một chiếc Rương Ender.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Chết sau khi đi hơn %s toa tàu trong một kiếp mà chưa từng mở Rương Ender, Rương hầm ngục, Rương Cống Phẩm hay Kho Báu Cống Phẩm.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Thử Âm",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "Đầu máy có thể êm hơn. Hoặc to hơn.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Thay đổi âm lượng đầu máy tàu. Đúng vậy, đó là một tùy chọn.",

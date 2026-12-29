@@ -3854,7 +3854,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "ブロックを一つも壊さずに%s両を旅する。壺もやはり数に入る。",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "閉じた環",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "一つの生、蓄えなし、前の自分の助けもなし。",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "エンダーチェストを一度も開けずに、一つの生で%s両以上を旅して死ぬ。",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "エンダーチェスト、ダンジョンチェスト、貢ぎ物のチェスト、貢ぎ物の金庫を一度も開けずに、一つの生で%s両以上を旅して死ぬ。",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "サウンドチェック",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "機関の音は小さくもできる。大きくも。",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "列車の機関音の音量を変える。そう、そういう設定がある。",

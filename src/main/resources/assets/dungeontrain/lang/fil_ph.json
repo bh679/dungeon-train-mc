@@ -3854,7 +3854,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Maglakbay ng %s bagon nang walang nasisirang kahit isang bloke. Kasama pa rin ang mga plorera.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Saradong Ikot",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Isang buhay, walang imbak, walang tulong mula sa dati mong sarili.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Mamatay pagkatapos maglakbay ng mahigit %s bagon sa isang buhay nang hindi kailanman nagbubukas ng ender chest.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Mamatay pagkatapos maglakbay ng mahigit %s bagon sa isang buhay nang hindi kailanman nagbubukas ng ender chest, Baul ng Piitan, Tribute Chest o Tribute Vault.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Sound Check",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "Puwedeng patahimikin ang makina. O palakasin.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Baguhin ang lakas ng makina ng tren. Oo, setting iyon.",

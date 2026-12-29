@@ -3854,7 +3854,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "走过 %s 节车厢，一个方块都不破坏。花瓶依然算在内。",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "自足的循环",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "一条命，没有存货，也不靠上一个你。",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "在一条命中走过 %s 节以上车厢，且从未打开末影箱，然后死去。",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "在一条命中走过 %s 节以上车厢，且从未打开末影箱、地牢箱子、贡品箱或贡品宝库，然后死去。",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "试音",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "引擎声可以更轻，也可以更响。",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "调整列车引擎音量。是的，真有这个设置。",

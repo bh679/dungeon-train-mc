@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.block.tribute;
 
 import com.mojang.serialization.MapCodec;
+import games.brennan.dungeontrain.event.AchievementEvents;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomKeys;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock;
 import games.brennan.dungeontrain.tribute.TributeChestAccess;
@@ -89,6 +90,7 @@ public class TributeChestBlock extends HorizontalDirectionalBlock {
             sp.displayClientMessage(Component.translatable(DungeonChestBlock.UNREADABLE).withStyle(ChatFormatting.GRAY), true);
             return InteractionResult.CONSUME;
         }
+        AchievementEvents.markStashOpened(sp);
         sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> TributeChestMenu.open(id, sp, key, m, pos, contents),
             Component.translatable(TITLE)));
         if (m == TributeChestMenu.Mode.RUN) {

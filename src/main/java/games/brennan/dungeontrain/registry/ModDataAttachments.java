@@ -414,9 +414,11 @@ public final class ModDataAttachments {
         );
 
     /**
-     * Per-life flag: has this player opened an ender chest during the current life? Gates
+     * Per-life flag: has this player opened an ender chest, or a Dungeon Chest, Tribute
+     * Chest or tribute vault ({@code AchievementEvents#markStashOpened}), during the current life? Gates
      * {@code contained_loop} ("Contained Loop"), granted on death after 1000+ carriages travelled
-     * without ever dipping into the (cross-life, EnderChestPersistence-backed) ender-chest stash.
+     * without ever dipping into the (cross-life, EnderChestPersistence-backed) ender-chest
+     * stash or the others. The id keeps its first name so saved lives carry over.
      *
      * <p>Serialized so a mid-life logout can't launder the flag away, and <b>no</b> {@code copyOnDeath}
      * so every new life starts clean.</p>

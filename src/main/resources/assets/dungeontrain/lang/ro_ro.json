@@ -4570,7 +4570,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Străbate %s de vagoane fără să spargi niciun bloc. Vazele tot se pun la socoteală.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Buclă închisă",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "O viață, fără provizii, fără ajutor de la cel care ai fost.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Mori după ce ai străbătut peste %s de vagoane într-o singură viață, fără să deschizi vreodată un cufăr ender.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Mori după ce ai străbătut peste %s de vagoane într-o singură viață, fără să deschizi vreodată un cufăr ender, un cufăr al temniței, un cufăr al tributului sau un seif al tributului.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Probă de sunet",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "Motorul poate fi mai silențios. Sau mai zgomotos.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Schimbă volumul motorului trenului. Da, există o astfel de setare.",

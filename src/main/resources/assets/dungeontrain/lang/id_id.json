@@ -3854,7 +3854,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Lintasi %s gerbong tanpa menghancurkan satu blok pun. Vas tetap dihitung.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Putaran Tertutup",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Satu kehidupan, tanpa simpanan, tanpa bantuan dari dirimu yang dulu.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Matilah setelah melintasi lebih dari %s gerbong dalam satu kehidupan tanpa pernah membuka Peti Ender.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Matilah setelah melintasi lebih dari %s gerbong dalam satu kehidupan tanpa pernah membuka Peti Ender, Peti Dungeon, Peti Upeti, atau Brankas Upeti.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Cek Suara",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "Mesinnya bisa lebih pelan. Atau lebih keras.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Ubah volume mesin kereta. Ya, itu memang sebuah pengaturan.",

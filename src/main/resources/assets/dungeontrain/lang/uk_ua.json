@@ -4567,7 +4567,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Проїдь %s вагонів, не зламавши жодного блока. Вази все ще рахуються.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Замкнене коло",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Одне життя, без схованки, без допомоги від минулого себе.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Помри, проїхавши понад %s вагонів за одне життя й ні разу не відкривши скриню Краю.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Помри, проїхавши понад %s вагонів за одне життя й ні разу не відкривши скриню Краю, скриню підземелля, скриню данини чи сховище данини.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Перевірка звуку",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "Двигун може бути тихішим. Або гучнішим.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Зміни гучність двигуна потяга. Так, це налаштування існує.",

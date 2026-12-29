@@ -3914,7 +3914,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Viaja %s carruagens sem partir um único bloco. Os vasos continuam a contar.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Ciclo Fechado",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Uma vida, sem reservas, sem ajuda do teu eu anterior.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Morre depois de viajares mais de %s carruagens numa só vida sem nunca abrires um Baú de Ender.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Morre depois de viajares mais de %s carruagens numa só vida sem nunca abrires um Baú de Ender, um Baú da Masmorra, um baú de tributo ou um cofre de tributo.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Teste de Som",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "A locomotiva pode ser mais baixa. Ou mais alta.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Muda o volume da locomotiva do comboio. Sim, isso é uma definição.",
