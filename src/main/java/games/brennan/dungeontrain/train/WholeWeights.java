@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.editor.StageStore;
 import games.brennan.dungeontrain.editor.UserContentPaths;
 import games.brennan.dungeontrain.template.BuilderCredit;
@@ -15,7 +16,6 @@ import games.brennan.dungeontrain.template.TemplateWeightCodec;
 import games.brennan.dungeontrain.template.TemplateWeightOverlay;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
@@ -253,13 +253,12 @@ public final class WholeWeights {
 
     /** Source-tree path of the bundled weights file; null outside a dev checkout. */
     public static Path sourceFile(WholeKind kind) {
-        Path resources = resourcesRootOrNull();
+        Path resources = SourceTree.resourcesRootOrNull();
         return resources == null ? null : resources.resolve(bundledResource(kind).substring(1));
     }
 
     public static boolean sourceTreeAvailable() {
-        Path resources = resourcesRootOrNull();
-        return resources != null && Files.isDirectory(resources) && Files.isWritable(resources);
+        return SourceTree.available();
     }
 
     /** Write the merged map for {@code kind} into the source tree so a dev tweak ships. */
@@ -285,11 +284,6 @@ public final class WholeWeights {
             LOGGER.warn("[DungeonTrain] Failed to write bundled whole {} weights to source tree: {} (config write succeeded).",
                 kind.id(), e.toString());
         }
-    }
-
-    private static Path resourcesRootOrNull() {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        return projectRoot == null ? null : projectRoot.resolve("src/main/resources");
     }
 
     private static void writeConfig(WholeKind kind, Map<String, TemplateMeta> weights) throws IOException {

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.CarriageVariantBlocks;
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.editor.UserContentPaths;
 import games.brennan.dungeontrain.editor.VariantState;
 import games.brennan.dungeontrain.track.variant.TrackKind;
@@ -12,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -351,11 +351,8 @@ public final class PortalRoomCopiesVariant {
      * Mirrors {@code TrackVariantBlocks.sourcePathFor} so a dev-mode save lands beside the room.
      */
     public static Path sourcePathFor(String roomName) {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        if (projectRoot == null) return null;
-        Path resources = projectRoot.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
-        return projectRoot.resolve(TrackKind.PORTAL_ROOM.sourceRelativePath())
+        if (!SourceTree.available()) return null;
+        return SourceTree.projectRoot().resolve(TrackKind.PORTAL_ROOM.sourceRelativePath())
             .resolve(roomName + COPIES_EXT);
     }
 

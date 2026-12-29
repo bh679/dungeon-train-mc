@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.template.BuilderCredit;
 import games.brennan.dungeontrain.template.TemplateGate;
 import games.brennan.dungeontrain.template.TemplateMeta;
@@ -16,7 +17,6 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -410,14 +410,13 @@ public record CarriageWeights(Map<String, TemplateMeta> byId) {
      * {@link games.brennan.dungeontrain.track.variant.TrackVariantStore#sourceTreeAvailable()}.
      */
     public static Path sourceFile() {
-        Path resources = resourcesRootOrNull();
+        Path resources = SourceTree.resourcesRootOrNull();
         if (resources == null) return null;
         return resources.resolve(BUNDLED_RESOURCE.substring(1));
     }
 
     public static boolean sourceTreeAvailable() {
-        Path resources = resourcesRootOrNull();
-        return resources != null && Files.isDirectory(resources) && Files.isWritable(resources);
+        return SourceTree.available();
     }
 
     /**
@@ -453,13 +452,6 @@ public record CarriageWeights(Map<String, TemplateMeta> byId) {
             LOGGER.warn("[DungeonTrain] Failed to write bundled carriage weights to source tree: {} (config write succeeded).",
                 e.toString());
         }
-    }
-
-    private static Path resourcesRootOrNull() {
-        Path gameDir = FMLPaths.GAMEDIR.get();
-        Path projectRoot = gameDir.getParent();
-        if (projectRoot == null) return null;
-        return projectRoot.resolve("src/main/resources");
     }
 
     @SubscribeEvent
