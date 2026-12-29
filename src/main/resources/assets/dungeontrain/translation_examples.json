@@ -4838,6 +4838,15 @@
       ]
     }
   },
+  "chat.dungeontrain.editor.new_blocked_dirty": {
+    "1": {
+      "label": "comma-separated list of templates with unsaved edits",
+      "examples": [
+        "kitchen, library",
+        "black"
+      ]
+    }
+  },
   "chat.dungeontrain.save_as.blocked_dirty": {
     "1": {
       "label": "comma-separated list of templates with unsaved edits",
@@ -5718,6 +5727,38 @@
       "examples": [
         "Train Outside",
         "Dimensional Carriages"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_screen.nav.confirm_unsaved": {
+    "1": {
+      "label": "the name of the editor area the tile stands for",
+      "examples": [
+        "Train Outside",
+        "Dimensional Carriages"
+      ]
+    },
+    "2": {
+      "label": "the unsaved templates' names, or the unsaved_more line",
+      "examples": [
+        "kitchen, library",
+        "kitchen, library and 2 more"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_screen.nav.unsaved_more": {
+    "1": {
+      "label": "comma-separated names of the first unsaved templates",
+      "examples": [
+        "kitchen, library",
+        "black, cracked"
+      ]
+    },
+    "2": {
+      "label": "how many more unsaved templates are not named",
+      "examples": [
+        "2",
+        "14"
       ]
     }
   },

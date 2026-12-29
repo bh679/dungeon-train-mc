@@ -8,6 +8,8 @@ import games.brennan.dungeontrain.client.menu.MenuScreen;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -56,6 +58,9 @@ public final class EditorModalHost implements MenuEntryDispatcher.Host {
 
     // Geometry from the last render, for hit-testing.
     private int px, py, pw, ph, sx, sy, sw, sh;
+    /** Each panel's header height from the last render: a long title wraps, and the rows start below it. */
+    private int headerH = HEADER_H;
+    private int sideHeaderH = HEADER_H;
     private List<CommandMenuEntry> entries = List.of();
     private List<CommandMenuEntry> sideEntries = List.of();
 
@@ -215,16 +220,23 @@ public final class EditorModalHost implements MenuEntryDispatcher.Host {
         MenuScreen side = top.sidePanel();
         sideEntries = side == null ? List.of() : side.entries();
 
-        int maxRows = Math.max(1, (screenH - InventoryEditorLayout.HOTBAR_RESERVE - HEADER_H - PAD * 2 - 20) / ROW_H);
+        // Widths first: a title that does not fit wraps, and its line count sets the header height.
+        pw = Math.min(PANEL_W, screenW - 20);
+        sw = sideEntries.isEmpty() ? 0 : Math.min(SIDE_W, screenW - pw - 30);
+        List<FormattedCharSequence> titleLines = titleLines(font, top.title(), pw);
+        List<FormattedCharSequence> sideTitleLines = sw > 0 ? titleLines(font, side.title(), sw) : List.of();
+        headerH = headerHeight(titleLines.size(), font.lineHeight);
+        sideHeaderH = headerHeight(sideTitleLines.size(), font.lineHeight);
+
+        int tallestHeader = Math.max(headerH, sideHeaderH);
+        int maxRows = Math.max(1, (screenH - InventoryEditorLayout.HOTBAR_RESERVE - tallestHeader - PAD * 2 - 20) / ROW_H);
         int visible = Math.min(entries.size(), maxRows);
         int sideVisible = Math.min(sideEntries.size(), maxRows);
         scroll = clamp(scroll, 0, Math.max(0, entries.size() - visible));
         sideScroll = clamp(sideScroll, 0, Math.max(0, sideEntries.size() - sideVisible));
 
-        pw = Math.min(PANEL_W, screenW - 20);
-        ph = HEADER_H + visible * ROW_H + PAD * 2;
-        sw = sideEntries.isEmpty() ? 0 : Math.min(SIDE_W, screenW - pw - 30);
-        sh = sideEntries.isEmpty() ? 0 : HEADER_H + sideVisible * ROW_H + PAD * 2;
+        ph = headerH + visible * ROW_H + PAD * 2;
+        sh = sideEntries.isEmpty() ? 0 : sideHeaderH + sideVisible * ROW_H + PAD * 2;
         int total = pw + (sw > 0 ? SIDE_GAP + sw : 0);
         px = (screenW - total) / 2;
         py = Math.max(10, (screenH - InventoryEditorLayout.HOTBAR_RESERVE - Math.max(ph, sh)) / 2);
@@ -240,9 +252,9 @@ public final class EditorModalHost implements MenuEntryDispatcher.Host {
         g.pose().pushPose();
         g.pose().translate(0, 0, MODAL_Z);
         g.fill(0, 0, screenW, screenH, 0x60000000);
-        drawPanel(g, font, px, py, pw, ph, top.title(), entries, scroll, visible, false);
+        drawPanel(g, font, px, py, pw, ph, titleLines, headerH, entries, scroll, visible, false);
         if (sw > 0) {
-            drawPanel(g, font, sx, sy, sw, sh, side.title(), sideEntries, sideScroll, sideVisible, true);
+            drawPanel(g, font, sx, sy, sw, sh, sideTitleLines, sideHeaderH, sideEntries, sideScroll, sideVisible, true);
         }
         g.flush();
         g.pose().popPose();
@@ -292,17 +304,34 @@ public final class EditorModalHost implements MenuEntryDispatcher.Host {
         return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
     }
 
-    private void drawPanel(GuiGraphics g, Font font, int x, int y, int w, int h, String title,
+    /**
+     * A panel title as the lines that fit its width. A confirm puts its whole question here, and one
+     * line of it used to be cut where the panel ended (bug report TTT1169M), so it wraps instead.
+     */
+    private static List<FormattedCharSequence> titleLines(Font font, String title, int panelW) {
+        if (title == null || title.isEmpty()) return List.of();
+        return font.split(FormattedText.of(title), Math.max(1, panelW - PAD * 2));
+    }
+
+    /** Header height for a title of {@code lines} lines: one line is {@link #HEADER_H}, each more adds a line. */
+    static int headerHeight(int lines, int lineHeight) {
+        return HEADER_H + Math.max(0, lines - 1) * lineHeight;
+    }
+
+    private void drawPanel(GuiGraphics g, Font font, int x, int y, int w, int h,
+                           List<FormattedCharSequence> titleLines, int panelHeaderH,
                            List<CommandMenuEntry> rows, int scrolled, int visible, boolean side) {
         g.fill(x, y, x + w, y + h, BG);
         g.renderOutline(x, y, w, h, 0xFF000000);
-        String header = font.plainSubstrByWidth(title == null ? "" : title, w - PAD * 2);
-        g.drawString(font, header, x + (w - font.width(header)) / 2, y + (HEADER_H - font.lineHeight) / 2,
-            MenuRowPainter.TEXT_HEADER, true);
+        int lineY = y + (HEADER_H - font.lineHeight) / 2;
+        for (FormattedCharSequence line : titleLines) {
+            g.drawString(font, line, x + (w - font.width(line)) / 2, lineY, MenuRowPainter.TEXT_HEADER, true);
+            lineY += font.lineHeight;
+        }
         MenuRowPainter.Typing typing = typingFor(side);
         for (int k = 0; k < visible; k++) {
             int idx = scrolled + k;
-            int top = y + HEADER_H + PAD + k * ROW_H;
+            int top = y + panelHeaderH + PAD + k * ROW_H;
             boolean hov = hoveredSide == side && hoveredRow == idx;
             MenuRowPainter.drawRow(g, font, rows.get(idx), x + PAD, top, x + w - PAD, ROW_H - 1,
                 idx, hov, hoveredSub, typing);
@@ -311,7 +340,7 @@ public final class EditorModalHost implements MenuEntryDispatcher.Host {
 
     private void updateHover(int mouseX, int mouseY, int visible, int sideVisible) {
         hoveredRow = -1;
-        int main = hitRows(mouseX, mouseY, px, py, pw, entries, scroll, visible);
+        int main = hitRows(mouseX, mouseY, px, py + headerH, pw, entries, scroll, visible);
         if (main >= 0) {
             hoveredSide = false;
             hoveredRow = main >> 8;
@@ -319,7 +348,7 @@ public final class EditorModalHost implements MenuEntryDispatcher.Host {
             return;
         }
         if (sw > 0) {
-            int side = hitRows(mouseX, mouseY, sx, sy, sw, sideEntries, sideScroll, sideVisible);
+            int side = hitRows(mouseX, mouseY, sx, sy + sideHeaderH, sw, sideEntries, sideScroll, sideVisible);
             if (side >= 0) {
                 hoveredSide = true;
                 hoveredRow = side >> 8;
@@ -328,13 +357,13 @@ public final class EditorModalHost implements MenuEntryDispatcher.Host {
         }
     }
 
-    /** {@code (row << 8) | sub}, or -1. */
-    private static int hitRows(int mouseX, int mouseY, int x, int y, int w,
+    /** {@code (row << 8) | sub}, or -1. {@code rowsY} is the bottom of the panel's header. */
+    private static int hitRows(int mouseX, int mouseY, int x, int rowsY, int w,
                                List<CommandMenuEntry> rows, int scrolled, int visible) {
         int left = x + PAD;
         int right = x + w - PAD;
         for (int k = 0; k < visible; k++) {
-            int top = y + HEADER_H + PAD + k * ROW_H;
+            int top = rowsY + PAD + k * ROW_H;
             if (mouseY < top || mouseY >= top + ROW_H - 1) continue;
             int idx = scrolled + k;
             int sub = MenuRowPainter.hitCell(rows.get(idx), mouseX, left, right);

@@ -157,15 +157,8 @@ public final class EditorSaveAsKinds {
         @Override public List<Template> reloaded(Template source, String name) {
             List<Template> out = new ArrayList<>();
             if (parentOf(source).isPresent()) return out;
-            for (CarriageContents c : CarriageContentsEditor.residentContents()) {
-                if (!(c instanceof CarriageContents.Custom) || c.id().compareTo(name) <= 0) continue;
-                if (CarriageContentsGroupStore.allChildIds().contains(c.id())) continue;
+            for (CarriageContents c : ContentsRowInsert.movedBy(name, ContentsResidentSize.current())) {
                 out.add(new Template.Contents(c));
-                CarriageContentsGroupStore.get(c.id()).ifPresent(g -> {
-                    for (var m : g.members()) {
-                        CarriageContentsRegistry.find(m.id()).ifPresent(child -> out.add(new Template.Contents(child)));
-                    }
-                });
             }
             return out;
         }
@@ -184,19 +177,14 @@ public final class EditorSaveAsKinds {
             if (parent.isPresent()) {
                 CarriageContentsEditor.duplicateIntoGroup(player, from, target, parent.get());
             } else {
-                // Clear what is about to move while it still stands where it was stamped, register
-                // the copy, then stamp everything at its new slot.
-                List<Template> moving = reloaded(source, name);
-                for (Template t : moving) {
-                    CarriageContentsEditor.clearPlot(level, ((Template.Contents) t).contents(), dims);
-                }
-                CarriageContentsEditor.duplicate(player, from, target);
-                // A top-level copy is a new template: opt-in, whatever its source was.
-                games.brennan.dungeontrain.train.CarriageContentsWeights.markNewOptIn(target.id());
-                CarriageContentsEditor.stampPlot(level, target, dims);
-                for (Template t : moving) {
-                    CarriageContentsEditor.stampPlot(level, ((Template.Contents) t).contents(), dims);
-                }
+                // The copy takes a slot mid-row: ContentsRowInsert clears what moves, then restamps it.
+                var size = games.brennan.dungeontrain.train.CarriageContentsPlacer.sizeOf(from);
+                ContentsRowInsert.run(level, target, size, dims, () -> {
+                    BlockPos origin = CarriageContentsEditor.duplicate(player, from, target);
+                    // A top-level copy is a new template: opt-in, whatever its source was.
+                    games.brennan.dungeontrain.train.CarriageContentsWeights.markNewOptIn(target.id());
+                    return origin;
+                });
             }
             CarriageContentsEditor.enter(player, target, null);
             return new Template.Contents(target);
