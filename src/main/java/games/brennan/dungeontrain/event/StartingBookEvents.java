@@ -650,10 +650,10 @@ public final class StartingBookEvents {
      * <p>The caller has already taken the stack out of the inventory. This ignites the entity
      * directly instead of through {@link BurnableBookTag}, so a spent camera or a found photo burns
      * only here. A player's own print also burns on any drop, through {@link #onEntityJoinLevel},
-     * which gets to it first.</p>
+     * which gets to it first. A found album the player voted on burns green or red, as a book does.</p>
      */
     public static void dropAndBurn(ServerPlayer player, ItemStack stack) {
-        dropAndBurn(player, stack, FlameVariant.DEFAULT);
+        dropAndBurn(player, stack, flameVariantOf(stack));
     }
 
     /**
