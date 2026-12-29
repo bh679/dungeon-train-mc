@@ -18,6 +18,11 @@ final class ArchiveCelebrations {
         pending.put(player, programId);
     }
 
+    /** Drop {@code player}'s remembered unlock: an advancement reset uninstalled it. */
+    void forget(UUID player) {
+        pending.remove(player);
+    }
+
     /** What to celebrate on this open: {@code justUnlocked} if set, else a remembered unlock (then forgotten). */
     String take(UUID player, String justUnlocked) {
         String remembered = pending.remove(player);
