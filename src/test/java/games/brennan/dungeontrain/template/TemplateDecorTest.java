@@ -110,6 +110,10 @@ class TemplateDecorTest {
         assertTrue(TemplateDecor.isDecor(entry("minecraft:boat", 1, 2, 3, 1, 2, 3), TemplateDecor.Rule.ROOM));
         assertTrue(TemplateDecor.isDecor(entry("minecraft:chest_boat", 1, 2, 3, 1, 2, 3), TemplateDecor.Rule.ROOM));
         assertTrue(TemplateDecor.isDecor(entry("minecraft:minecart", 1, 2, 3, 1, 2, 3), TemplateDecor.Rule.ROOM));
+
+        // A cushion goes the way of the boats: a room keeps it, a carriage does not.
+        assertTrue(TemplateDecor.isDecor(entry("minecraft:cushion", 1, 2, 3, 1, 2, 3), TemplateDecor.Rule.ROOM));
+        assertFalse(TemplateDecor.isDecor(entry("minecraft:cushion", 1, 2, 3, 1, 2, 3)));
         assertFalse(TemplateDecor.isDecor(entry("minecraft:command_block_minecart", 1, 2, 3, 1, 2, 3), TemplateDecor.Rule.ROOM));
         assertFalse(TemplateDecor.isDecor(entry("minecraft:item", 1, 2, 3, 1, 2, 3), TemplateDecor.Rule.ROOM));
 

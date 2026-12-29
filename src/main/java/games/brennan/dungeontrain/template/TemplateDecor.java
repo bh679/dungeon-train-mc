@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.template;
 
+import games.brennan.dungeontrain.editor.VariantCushions;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeontrain.mixin.StructureTemplateAccessor;
@@ -138,7 +139,13 @@ public final class TemplateDecor {
         "minecraft:chest_boat");
 
     /**
-     * Which entities a template of a given kind carries. The one difference is boats: a template
+     * VanillaBackport's cushion, carried only under {@link Rule#ROOM} like the boats: a seat with no
+     * {@code Health}, so it needs naming too. Handled as a vehicle because somebody can sit on it.
+     */
+    static final String CUSHION_TYPE = VariantCushions.ID.toString();
+
+    /**
+     * Which entities a template of a given kind carries. The one difference is boats and cushions: a template
      * that rides the train ({@link #CARRIAGE} — carriage shells, parts, corridors, and the
      * tunnels, tracks and pillars that share the rule for want of a reason not to) leaves them
      * out; a dimensional carriage's room ({@link #ROOM}) keeps them.
@@ -146,22 +153,23 @@ public final class TemplateDecor {
     public enum Rule {
         /** The default: vehicles are minecarts only. */
         CARRIAGE(false),
-        /** A dimensional carriage: minecarts and boats. */
+        /** A dimensional carriage: minecarts, boats and cushions. */
         ROOM(true);
 
-        private final boolean boats;
+        private final boolean standsStill;
 
-        Rule(boolean boats) {
-            this.boats = boats;
+        Rule(boolean standsStill) {
+            this.standsStill = standsStill;
         }
 
         /** Whether a template under this rule carries {@link #BOAT_TYPES}. */
         public boolean boats() {
-            return boats;
+            return standsStill;
         }
 
         boolean vehicle(String id) {
-            return VEHICLE_TYPES.contains(id) || (boats && BOAT_TYPES.contains(id));
+            return VEHICLE_TYPES.contains(id)
+                || (standsStill && (BOAT_TYPES.contains(id) || CUSHION_TYPE.equals(id)));
         }
     }
 
@@ -762,12 +770,17 @@ public final class TemplateDecor {
             && DECOR_TYPES.contains(EntityType.getKey(entity.getType()).toString());
     }
 
+    /** Whether a live entity is a cushion. */
+    public static boolean isCushion(Entity entity) {
+        return entity != null && VariantCushions.isCushion(EntityType.getKey(entity.getType()));
+    }
+
     /** Whether a live entity is one of the {@link #VEHICLE_TYPES}. */
     public static boolean isVehicle(Entity entity) {
         return isVehicle(entity, Rule.CARRIAGE);
     }
 
-    /** Whether a live entity is a vehicle {@code rule} carries — the minecarts, plus boats under {@link Rule#ROOM}. */
+    /** Whether a live entity is a vehicle {@code rule} carries — the minecarts, plus boats and cushions under {@link Rule#ROOM}. */
     public static boolean isVehicle(Entity entity, Rule rule) {
         return entity != null
             && rule.vehicle(EntityType.getKey(entity.getType()).toString());

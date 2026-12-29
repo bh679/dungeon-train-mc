@@ -18,6 +18,7 @@
     "betterend.BetterEndStaticShuffleMixin",
     "betterend.BetterEndWallScatterShuffleMixin",
     "bclib.BclibChairStampSeatMixin",
+    "bclib.BclibChairStampSurviveMixin",
     "betternether.BetterNetherCityCenterMixin",
     "betternether.BetterNetherNagaClientEffectMixin",
     "wover.WoverBiomePickerOrderMixin",

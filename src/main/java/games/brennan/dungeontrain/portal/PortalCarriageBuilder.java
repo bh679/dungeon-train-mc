@@ -2573,7 +2573,7 @@ public final class PortalCarriageBuilder {
      * and the librarian's registration all re-roll or refill what the author placed, and what stands
      * in a drifted room is what its last visitor left: their chests, their signs, their walls. The
      * blob's entities come back through the template's own decor pass, under the rule any room stamp
-     * uses ({@code TemplateDecor.Rule.ROOM}): pictures, mobs, minecarts and boats. A saved tribute
+     * uses ({@code TemplateDecor.Rule.ROOM}): pictures, mobs, minecarts, boats and cushions. A saved tribute
      * room hands its blob over without boats ({@code TributeRoomBlob#toPortalRoomBlob}).
      * {@link PortalRoomMobs#markDecor} then claims them so a retiring copy's reap scopes them,
      * exactly as a template stamp does.</p>
