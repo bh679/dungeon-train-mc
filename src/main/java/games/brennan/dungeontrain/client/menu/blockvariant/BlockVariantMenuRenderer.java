@@ -222,6 +222,46 @@ public final class BlockVariantMenuRenderer {
     }
 
     /**
+     * The rectangle {@code {left, right, bottom, top}} of the option popup that is open on the root
+     * panel, in panel-local units, or {@code null} when none is. Built from the same rows
+     * {@link #drawRoot} draws, in the same order of precedence, so the screen-space host makes room
+     * for exactly what will be drawn.
+     */
+    @Nullable
+    static double[] openPopupRect() {
+        if (BlockVariantMenu.screen() != BlockVariantMenu.Screen.ROOT) return null;
+        PanelSize size = panelSize();
+        double panelW = size.panelW();
+        double halfH = size.panelH() / 2.0;
+        List<BlockVariantSyncPacket.Entry> entries = BlockVariantMenu.entries();
+        double[] rect = null;
+        if (BlockVariantMenu.spanPopupOpen()) {
+            rect = SpanPopupLayout.rect(SpanPopupLayout.rows(panelW, halfH));
+        }
+        int growthRow = BlockVariantMenu.growthPopupRow();
+        BlockState growthState = growthRow >= 0
+            ? BlockVariantMenu.parseState(entries.get(growthRow).stateString()) : null;
+        if (growthState != null) {
+            BlockVariantMenu.SlotPopup slot = BlockVariantMenu.slotPopup(entries.get(growthRow), growthState, panelW, halfH);
+            List<GrowthPopupLayout.Row> rows = slot != null ? slot.rows()
+                : GrowthPopupLayout.rows(VariantGrowth.fromInt(entries.get(growthRow).growth()), growthState, panelW, halfH);
+            rect = union(rect, GrowthPopupLayout.rect(rows));
+        }
+        int condRow = BlockVariantMenu.condPopupRow();
+        if (condRow >= 0) {
+            rect = union(rect, GrowthPopupLayout.rect(ConditionPopupLayout.rows(entries.get(condRow), panelW, halfH)));
+        }
+        return rect;
+    }
+
+    /** The smallest rectangle holding both; either may be {@code null}. */
+    @Nullable
+    private static double[] union(@Nullable double[] a, double[] b) {
+        if (a == null) return b;
+        return new double[] {Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])};
+    }
+
+    /**
      * Draw the active panel — the entry point the screen-space host calls.
      *
      * @param icons non-null in screen-space, where item icons are batched for the host to replay
