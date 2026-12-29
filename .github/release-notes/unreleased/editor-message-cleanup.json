@@ -1,0 +1,15 @@
+{
+  "id": "editor-message-cleanup",
+  "version": "0.2992.0",
+  "type": "refactor",
+  "tags": [
+    "internal"
+  ],
+  "title": "Editor code tidy-up",
+  "summary": "A small tidy-up behind the train editor's messages. Nothing looks or works differently.",
+  "highlights": [],
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

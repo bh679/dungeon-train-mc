@@ -25,6 +25,8 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.util.List;
 
+import static games.brennan.dungeontrain.editor.EditorFeedback.actionBar;
+
 /**
  * C→S: save the variant snippet at {@code localPos} in the player's current
  * editor plot as a named block-variant prefab. Sent when the user types a
@@ -121,10 +123,6 @@ public record SaveBlockVariantPrefabPacket(BlockPos localPos, String name) imple
             LOGGER.warn("[DungeonTrain] SaveBlockVariantPrefab source write failed: {}", e.toString());
             return " (src write failed)";
         }
-    }
-
-    private static void actionBar(ServerPlayer player, Component text, ChatFormatting colour) {
-        player.displayClientMessage(text.copy().withStyle(colour), true);
     }
 
     private static void broadcastSync() {
