@@ -12,6 +12,7 @@
   "client": [
     "client.journeymap.JmBlockMDSealMixin",
     "client.journeymap.JmChunkHeightSealMixin",
+    "client.journeymap.JmEffectIconsMixin",
     "client.journeymap.JmLocationFormatMixin",
     "client.journeymap.JmServerOptionsSaveMixin"
   ],

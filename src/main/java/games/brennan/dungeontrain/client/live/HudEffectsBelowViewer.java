@@ -45,6 +45,17 @@ public final class HudEffectsBelowViewer {
         shifted = true;
     }
 
+    /** The layer's sideways shift right now: 0 while no box is up. */
+    public static int shiftX() {
+        return LiveHeadViewer.hudBottom(Minecraft.getInstance()) > 0 ? OFFSET_X : 0;
+    }
+
+    /** The layer's downward shift right now: 0 while no box is up. */
+    public static int shiftY() {
+        int bottom = LiveHeadViewer.hudBottom(Minecraft.getInstance());
+        return bottom > 0 ? offset(bottom) : 0;
+    }
+
     /** How far the effects layer moves down so its first row starts {@link #GAP} under {@code boxBottom}. */
     static int offset(int boxBottom) {
         return boxBottom + GAP - VANILLA_TOP;
