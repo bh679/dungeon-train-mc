@@ -55635,6 +55635,22 @@
       "released": true,
       "released_in": "v0.2979.0",
       "released_at": "2026-12-29T09:56:53Z"
+    },
+    {
+      "id": "hidden-advancement-dec-29",
+      "version": "0.2980.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "A new hidden advancement",
+      "summary": "There is one more secret advancement to find.",
+      "highlights": [],
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2980.0",
+      "released_at": "2026-12-29T10:24:49Z"
     }
   ]
 }
