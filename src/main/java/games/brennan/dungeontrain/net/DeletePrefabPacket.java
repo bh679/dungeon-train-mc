@@ -16,6 +16,8 @@ import org.slf4j.Logger;
 
 import java.io.IOException;
 
+import static games.brennan.dungeontrain.editor.EditorFeedback.actionBar;
+
 /**
  * C→S: delete a saved prefab — sent when the player confirms the prompt raised by Cmd-clicking
  * the prefab in the creative menu. The client only offers the prompt for entries synced as
@@ -78,9 +80,5 @@ public record DeletePrefabPacket(PrefabDeletes.Kind kind, String id) implements 
                     ChatFormatting.RED);
             }
         });
-    }
-
-    private static void actionBar(ServerPlayer player, Component text, ChatFormatting colour) {
-        player.displayClientMessage(text.copy().withStyle(colour), true);
     }
 }
