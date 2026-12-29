@@ -689,6 +689,14 @@
     "minLevel": 5,
     "mode": "endless_repetition/dynamic/off/random:64:4/off/day/repeated/0/0/0/0/minecraft:bedrock/off"
   },
+  "openpool": {
+    "weight": 1,
+    "mode": "bedrock/exact/off/off/off/none/sealed/6/6/4/2",
+    "builder": {
+      "uuid": "3b6eb2928fe2433e99758f754a3966f2",
+      "name": "SharkishBlue"
+    }
+  },
   "outsidethebox": {
     "weight": 3,
     "mode": "void/exact/off/off/off/day/sealed/0/13/0/14",
