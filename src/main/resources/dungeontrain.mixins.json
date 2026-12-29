@@ -231,6 +231,7 @@
     "LavaFluidNetherBandMixin",
     "FlowingFluidNetherBandLavaMixin",
     "LiquidBlockNetherBandLavaMixin",
+    "LiquidBlockEditorSolidMixin",
     "ServerSubLevelFreezeMixin",
     "ServerSubLevelKinematicTargetMixin",
     "ServerSubLevelRotationLockMixin",

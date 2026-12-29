@@ -13,6 +13,12 @@ import java.util.OptionalInt;
  * time, only after {@value #UP_AFTER_MS} ms on a rung and only when the next one would still leave the
  * upload mostly idle. A cooldown after every switch lets the new rate's segments speak first.</p>
  *
+ * <p>Two exceptions, each at most once a stream, so quality never bounces. The <b>first step down</b> skips
+ * the cooldown: a stream starts at the full bitrate, and a link that can't carry it falls behind from the
+ * first segment ({@link #behindFromTheStart}). The <b>first climb</b> comes after the cooldown and goes
+ * straight to the highest rung the measured speed carries, so a fast link that dropped early, or started low
+ * from an old measurement, is not held down for minutes.</p>
+ *
  * <p>Within a stream only the bitrate changes; the picture size is chosen once, at the start, from the
  * speed remembered from earlier streams ({@link #startWidth}).</p>
  */
@@ -30,17 +36,32 @@ public final class LiveQualityGovernor {
     static final int UP_MIN_SAMPLES = 6;
     static final long UP_AFTER_MS = 180_000;
     static final long COOLDOWN_MS = 45_000;
+    /** The first step down needs only one segment when it took this many times its own length to upload. */
+    static final double EARLY_DOWN_UTILISATION = 1.5;
+    /** Shorter segments than this never decide alone: opening the connection is too much of their upload time. */
+    static final int EARLY_LONG_SEGMENT_SECONDS = 6;
+    /** With shorter segments the first step down waits for this much stream. */
+    static final int EARLY_MIN_STREAM_SECONDS = 8;
+    static final int CLIMB_MIN_SAMPLES = 4;
+    static final int CLIMB_MIN_STREAM_SECONDS = 20;
     /** Remembered speeds under this start the stream at {@link #LOW_SPEED_WIDTH} wide. */
     static final int LOW_SPEED_KBPS = 1300;
     static final int LOW_SPEED_WIDTH = 854;
 
     private final int[] rungs;
+    private final int segmentSeconds;
     private int audioKbps;
     private int rung;
     private long switchedAtMs;
+    private boolean switched;
+    private boolean climbed;
 
-    /** {@code ceilingKbps}: the player's video bitrate; {@code startKbps}: where this stream begins ({@link #startKbps}). */
-    public LiveQualityGovernor(int ceilingKbps, int startKbps, int audioKbps, long nowMs) {
+    /**
+     * {@code ceilingKbps}: the player's video bitrate; {@code startKbps}: where this stream begins
+     * ({@link #startKbps}); {@code segmentSeconds}: the stream time one health sample covers.
+     */
+    public LiveQualityGovernor(int ceilingKbps, int startKbps, int audioKbps, int segmentSeconds, long nowMs) {
+        this.segmentSeconds = Math.max(1, segmentSeconds);
         this.rungs = ladder(ceilingKbps);
         this.audioKbps = Math.max(0, audioKbps);
         this.rung = indexAtOrBelow(rungs, startKbps);
@@ -86,23 +107,60 @@ public final class LiveQualityGovernor {
         return rung > 0;
     }
 
+    /** True once the current rung has had its cooldown, so the health now describes it. */
+    public boolean settled(long nowMs) {
+        return nowMs - switchedAtMs >= COOLDOWN_MS;
+    }
+
     /** A new video bitrate when {@code health} calls for one (and the governor now stands on it), else empty. */
     public OptionalInt decide(LiveUploadHealth.Snapshot health, long nowMs) {
-        if (nowMs - switchedAtMs < COOLDOWN_MS) return OptionalInt.empty();
+        boolean settled = settled(nowMs);
         int last = rungs.length - 1;
-        if (rung < last && health.samples() >= DOWN_MIN_SAMPLES && health.utilisation() > DOWN_UTILISATION) {
+        boolean down = settled ? saturated(health) : !switched && behindFromTheStart(health);
+        if (rung < last && down) {
             int target = health.throughputKbps() > 0 ? fittingRung(rungs, health.throughputKbps(), audioKbps) : last;
             return switchTo(Math.max(target, rung + 1), nowMs);
         }
-        if (rung > 0 && nowMs - switchedAtMs >= UP_AFTER_MS && health.samples() >= UP_MIN_SAMPLES) {
-            double predicted = health.utilisation() * (rungs[rung - 1] + audioKbps) / (double) (rungs[rung] + audioKbps);
-            if (predicted < UP_UTILISATION) return switchTo(rung - 1, nowMs);
+        if (!settled || rung == 0) return OptionalInt.empty();
+        if (!climbed && covers(health, CLIMB_MIN_SAMPLES, CLIMB_MIN_STREAM_SECONDS) && health.throughputKbps() > 0) {
+            int target = fittingRung(rungs, health.throughputKbps(), audioKbps);
+            while (target < rung && !roomFor(target, health)) target++;
+            if (target < rung) {
+                climbed = true;
+                return switchTo(target, nowMs);
+            }
+        }
+        if (nowMs - switchedAtMs >= UP_AFTER_MS && health.samples() >= UP_MIN_SAMPLES && roomFor(rung - 1, health)) {
+            return switchTo(rung - 1, nowMs);
         }
         return OptionalInt.empty();
     }
 
+    /** The upload is nearly full, or falling behind. */
+    static boolean saturated(LiveUploadHealth.Snapshot health) {
+        return health.samples() >= DOWN_MIN_SAMPLES && health.utilisation() > DOWN_UTILISATION;
+    }
+
+    /** The stream's very first segments already say the link can't carry the starting bitrate. */
+    private boolean behindFromTheStart(LiveUploadHealth.Snapshot health) {
+        if (segmentSeconds < EARLY_LONG_SEGMENT_SECONDS && !covers(health, 1, EARLY_MIN_STREAM_SECONDS)) return false;
+        return saturated(health) || (health.samples() >= 1 && health.utilisation() > EARLY_DOWN_UTILISATION);
+    }
+
+    /** Enough samples, holding enough stream time. */
+    private boolean covers(LiveUploadHealth.Snapshot health, int samples, int streamSeconds) {
+        return health.samples() >= samples && health.samples() * segmentSeconds >= streamSeconds;
+    }
+
+    /** Whether the bitrate at {@code target} would still leave the upload mostly idle. */
+    private boolean roomFor(int target, LiveUploadHealth.Snapshot health) {
+        double predicted = health.utilisation() * (rungs[target] + audioKbps) / (double) (rungs[rung] + audioKbps);
+        return predicted < UP_UTILISATION;
+    }
+
     private OptionalInt switchTo(int target, long nowMs) {
         rung = target;
+        switched = true;
         switchedAtMs = nowMs;
         return OptionalInt.of(rungs[rung]);
     }

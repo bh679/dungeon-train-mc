@@ -1,0 +1,17 @@
+{
+  "id": "editor-water-blocks-setting",
+  "version": "0.2985.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor"
+  ],
+  "title": "Water blocks setting in the editor",
+  "summary": "A new Water blocks row in the editor's Settings tab can make water act like a block while you build, so you can stand on it, point at it, build against it and break it. Pick Half solid, Solid, or Water. It works on block variants too, and only in the editor.",
+  "highlights": [],
+  "pr": 3915,
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

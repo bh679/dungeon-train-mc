@@ -72,7 +72,8 @@ public final class LiveFeedClient {
         .connectTimeout(Duration.ofSeconds(10))
         .build();
     private static final Duration RELAY_TIMEOUT = Duration.ofSeconds(10);
-    private static final Duration UPLOAD_TIMEOUT = Duration.ofSeconds(30);
+    /** Longer than LiveUploader ever waits, so it gives a slow piece up before this starts it over. */
+    private static final Duration UPLOAD_TIMEOUT = Duration.ofSeconds(35);
     /** Immediate re-tries of an upload whose connection failed (see {@link #withTransportRetry}). */
     private static final int UPLOAD_RETRIES = 2;
 
@@ -1809,12 +1810,22 @@ public final class LiveFeedClient {
                 .timeout(UPLOAD_TIMEOUT)
                 .PUT(body.open());
             target.headers().forEach(b::header);
-            return client.sendAsync(b.build(), HttpResponse.BodyHandlers.ofString())
+            CompletableFuture<HttpResponse<String>> sent = client.sendAsync(b.build(), HttpResponse.BodyHandlers.ofString());
+            CompletableFuture<Result> out = sent
                 .thenApply(resp -> new Result(resp.statusCode(), null, null))
                 .exceptionally(t -> new Result(0, null, t));
+            cancelWith(out, sent);
+            return out;
         } catch (Throwable t) {
             return CompletableFuture.completedFuture(new Result(0, null, t));
         }
+    }
+
+    /** Cancelling {@code out} also cancels {@code work}: cancelling a stage never reaches what feeds it. */
+    private static void cancelWith(CompletableFuture<?> out, CompletableFuture<?> work) {
+        out.whenComplete((r, t) -> {
+            if (out.isCancelled()) work.cancel(true);
+        });
     }
 
     /**
@@ -1822,7 +1833,11 @@ public final class LiveFeedClient {
      * socket the far end already closed — "header parser received no bytes" — or a timeout) run it
      * again straight away, up to {@code retries} more times, each on a fresh client so it cannot pick
      * up another stale socket. A signed PUT is idempotent. An HTTP status (4xx/5xx) is never retried:
-     * a bad payload stays bad.
+     * a bad payload stays bad. Nor is a connection that never opened: the socket was not stale, and the
+     * caller has other routes to try.
+     *
+     * <p>Cancelling the returned future stops the running attempt and any more: an upload nobody waits for
+     * would otherwise go on filling the link the next one needs.</p>
      *
      * <p>Not {@code jdk.httpclient.keepalive.timeout}: the JDK reads it once per JVM, when the first
      * HttpClient anywhere is built, and it would change every client.</p>
@@ -1834,13 +1849,37 @@ public final class LiveFeedClient {
     /** As above, with the clients supplied (tests pass null clients and a counting attempt). */
     static CompletableFuture<Result> withTransportRetry(java.util.function.Function<HttpClient, CompletableFuture<Result>> attempt, int retries,
                                                        HttpClient first, java.util.function.Supplier<HttpClient> fresh) {
-        return attempt.apply(first).thenCompose(r -> {
-            if (retries <= 0 || !isTransportFailure(r)) return CompletableFuture.completedFuture(r);
+        CompletableFuture<Result> out = new CompletableFuture<>();
+        CompletableFuture<Result> sending = attempt.apply(first);
+        cancelWith(out, sending);
+        sending.whenComplete((r, error) -> {
+            if (out.isDone()) return;
+            if (error != null) {
+                out.completeExceptionally(error);
+                return;
+            }
+            if (retries <= 0 || !isTransportFailure(r) || neverConnected(r)) {
+                out.complete(r);
+                return;
+            }
             LOGGER.debug("[DungeonTrain] live upload transport failure, retrying on a fresh connection: {}", String.valueOf(r.error()));
             HttpClient client = fresh.get();
-            return withTransportRetry(attempt, retries - 1, client, fresh)
-                .whenComplete((ok, t) -> { if (client != null) client.shutdown(); });
+            CompletableFuture<Result> again = withTransportRetry(attempt, retries - 1, client, fresh);
+            cancelWith(out, again);
+            again.whenComplete((ok, t) -> {
+                if (client != null) client.shutdown();
+                if (t != null) out.completeExceptionally(t);
+                else out.complete(ok);
+            });
         });
+        return out;
+    }
+
+    private static boolean neverConnected(Result r) {
+        for (Throwable t = r.error(); t != null; t = t.getCause()) {
+            if (t instanceof java.net.http.HttpConnectTimeoutException) return true;
+        }
+        return false;
     }
 
     /** Status 0 from an I/O error or a timeout — the network, not the server, said no. */

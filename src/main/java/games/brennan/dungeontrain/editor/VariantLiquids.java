@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
  * and {@link VariantBlockInteractions}' variant-key gesture) rejected it before it could reach a
  * {@link VariantState}. Nor could an author route around that by placing the liquid and capturing
  * it — the player raycast uses {@code ClipContext.Fluid.NONE}, so a water block cannot even be
- * targeted.</p>
+ * targeted (unless the author turns on {@link EditorWaterBlocks}).</p>
  *
  * <p><b>Sources only.</b> A {@link LiquidBlock} state carries {@link LiquidBlock#LEVEL}, and only
  * {@code level=0} is a source. A flowing state stamped into a carriage has nothing feeding it and

@@ -41,7 +41,8 @@ import java.util.regex.Pattern;
  * <p>Each presign is the relay heartbeat. A 403 means someone else took the channel: the uploader
  * stops and tells the controller who. A failed segment is retried on later polls (after a
  * {@value #FAIL_BACKOFF_MS} ms back-off); after {@value #MAX_FAILED_PASSES} failed passes it is
- * skipped — viewers see a jump, not a crash. An unanswered presign (relay down, 5xx) backs off
+ * skipped — viewers see a jump, not a crash. One that was still uploading when its time ran out is
+ * skipped at once: the link is too slow for it, and a second try would only delay the rest. An unanswered presign (relay down, 5xx) backs off
  * 1 s, 2 s, 4 s … up to 10 s instead of asking again every poll.</p>
  *
  * <p>Every segment PUT is timed into a {@link LiveUploadHealth} (presign calls never are), which the
@@ -58,6 +59,10 @@ public final class LiveUploader implements AutoCloseable {
     private static final long POLL_MS = 500;
     private static final long ERROR_PAUSE_MS = 2000;
     private static final long CALL_TIMEOUT_NS = TimeUnit.SECONDS.toNanos(20);
+    /** A segment's PUT gets this many times the segment's length, but never less than any other call. */
+    private static final int SEGMENT_TIMEOUT_LENGTHS = 3;
+    /** Nor longer than the HTTP request itself is given. */
+    private static final long SEGMENT_TIMEOUT_MAX_NS = TimeUnit.SECONDS.toNanos(30);
     /** How often a waiting call re-checks a deadline {@link #close(boolean, long)} may have pulled in. */
     private static final long AWAIT_SLICE_NS = TimeUnit.MILLISECONDS.toNanos(250);
     private static final long JOIN_MARGIN_MS = 100;
@@ -308,20 +313,24 @@ public final class LiveUploader implements AutoCloseable {
             if (target == null) { allDone = false; continue; }
             Path file = dir.resolve(seg);
             long bytes = sizeOf(file);
+            int epoch = health.started();
             long t0 = System.nanoTime();
-            Result put = routedPut(target, routed -> storage.upload(routed, file));
+            Result put = routedPut(target, routed -> storage.upload(routed, file), segmentTimeoutNs());
             long putMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
             if (put.status() >= 200 && put.status() < 300) {
                 uploaded.add(seg);
                 segmentsUploaded++;
-                health.uploaded(bytes, putMs);
+                health.uploaded(bytes, putMs, epoch);
                 continue;
             }
-            health.failed(putMs);
+            health.failed(putMs, epoch);
             int failed = failures.merge(seg, 1, Integer::sum);
             LOGGER.warn("[DungeonTrain] live segment {} upload → {} {}", seg, put.status(), put.error() == null ? "" : put.error().toString());
             // The last pass has no later pass to retry in: give up now so the ENDLIST playlist still goes out.
-            if (last || failed >= MAX_FAILED_PASSES) {
+            if (timedOut(put)) {
+                // Too slow, not broken: sending it again from the start would hold up every segment behind it.
+                skip(seg, e.getValue(), "still not up after " + putMs / 1000 + " s");
+            } else if (last || failed >= MAX_FAILED_PASSES) {
                 skip(seg, e.getValue(), "gave up after " + failed + " failed uploads");
             } else {
                 allDone = false;
@@ -334,7 +343,7 @@ public final class LiveUploader implements AutoCloseable {
         // Held (encoder swap): the text may carry the old encoder's ENDLIST. Not published, so a later pass comes back.
         if (!published && pl != null && !(held && !last)) {
             String body = publish.get();
-            Result put = routedPut(pl, routed -> storage.upload(routed, body));
+            Result put = routedPut(pl, routed -> storage.upload(routed, body), CALL_TIMEOUT_NS);
             if (put.status() >= 200 && put.status() < 300) {
                 lastPublished = publish.get();
                 published = true;
@@ -356,16 +365,16 @@ public final class LiveUploader implements AutoCloseable {
      * file goes straight out again there, and only that second answer counts for the segment's retries and the
      * upload health. Signed URLs never change, only the host they go through.
      */
-    private Result routedPut(SignedPut target, java.util.function.Function<SignedPut, CompletableFuture<Result>> send) {
+    private Result routedPut(SignedPut target, java.util.function.Function<SignedPut, CompletableFuture<Result>> send, long timeoutNs) {
         SignedPut routed = router.apply(target);
-        Result put = await(send.apply(routed));
+        Result put = await(send.apply(routed), timeoutNs);
         boolean failed = LiveRoutePicker.routeFailed(put, !routed.url().equals(target.url()));
         reporter.accept(routed.url(), !failed);
         if (!failed) return put;
         SignedPut again = router.apply(target);
         if (again.url().equals(routed.url())) return put;
         LOGGER.info("[DungeonTrain] live upload: retrying on another route");
-        Result retry = await(send.apply(again));
+        Result retry = await(send.apply(again), timeoutNs);
         reporter.accept(again.url(), !LiveRoutePicker.routeFailed(retry, !again.url().equals(target.url())));
         return retry;
     }
@@ -410,13 +419,33 @@ public final class LiveUploader implements AutoCloseable {
         }
     }
 
-    /** Waits for a call until its own timeout or the close deadline, whichever comes first. */
+    private long segmentTimeoutNs() {
+        long lengths = TimeUnit.MILLISECONDS.toNanos(health.segmentMs() * SEGMENT_TIMEOUT_LENGTHS);
+        return Math.min(SEGMENT_TIMEOUT_MAX_NS, Math.max(CALL_TIMEOUT_NS, lengths));
+    }
+
+    /** {@link #await} gave the call up: it was still running at its timeout. */
+    private static boolean timedOut(Result r) {
+        return r.status() == 0 && r.error() instanceof TimeoutException;
+    }
+
     private Result await(CompletableFuture<Result> f) {
-        long callEnd = System.nanoTime() + CALL_TIMEOUT_NS;
+        return await(f, CALL_TIMEOUT_NS);
+    }
+
+    /**
+     * Waits for a call until its timeout or the close deadline, whichever comes first. A call given up on is
+     * cancelled: left running, a slow upload would compete with every one after it.
+     */
+    private Result await(CompletableFuture<Result> f, long timeoutNs) {
+        long callEnd = System.nanoTime() + timeoutNs;
         try {
             while (true) {
                 long left = Math.min(callEnd, deadlineNs) - System.nanoTime();
-                if (left <= 0) return new Result(0, null, new TimeoutException("live call timed out"));
+                if (left <= 0) {
+                    f.cancel(true);
+                    return new Result(0, null, new TimeoutException("live call timed out"));
+                }
                 try {
                     return f.get(Math.min(left, AWAIT_SLICE_NS), TimeUnit.NANOSECONDS);
                 } catch (TimeoutException e) {

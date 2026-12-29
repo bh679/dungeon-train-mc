@@ -133,6 +133,8 @@ public final class LiveStreamController {
     /** Adaptive quality: the upload's health (fed by the uploader) and the bitrate it picks; null when off. */
     @Nullable private LiveUploadHealth health;
     @Nullable private LiveQualityGovernor governor;
+    /** Adaptive quality: this stream's one test of another upload route; null when off. */
+    @Nullable private LiveRouteTrial routeTrial;
     /** An encoder swap to a new bitrate is under way (render thread). */
     private boolean switching;
     /** The claim's word on this streamer's mic: false = barred, so no track is added mid-stream either. */
@@ -724,7 +726,9 @@ public final class LiveStreamController {
             int audioKbps = audio == null ? 0 : LiveEncoder.audioKbps(micTrack);
             int kbps = adaptive ? LiveQualityGovernor.startKbps(ceiling, learned, audioKbps) : ceiling;
             health = new LiveUploadHealth(cadence.segmentSeconds());
-            governor = adaptive ? new LiveQualityGovernor(ceiling, kbps, audioKbps, System.currentTimeMillis()) : null;
+            governor = adaptive ? new LiveQualityGovernor(ceiling, kbps, audioKbps, cadence.segmentSeconds(), System.currentTimeMillis()) : null;
+            routeTrial = adaptive ? new LiveRouteTrial(cadence.segmentSeconds()) : null;
+            LiveRoutePicker.newStream();
             switching = false;
             tsOffsetSeconds = 0;
             toldLowered = false;
@@ -860,12 +864,43 @@ public final class LiveStreamController {
         LiveEncoder enc = encoder;
         if (gov == null || h == null || enc == null || switching || postMortem.active()) return;
         LiveUploadHealth.Snapshot snap = h.snapshot();
+        if (tickRouteTrial(gov, h, snap, nowMs)) return;
         gov.decide(snap, nowMs).ifPresent(kbps -> {
             if (kbps == enc.videoKbps()) return;
             LOGGER.info("[DungeonTrain] live quality {} -> {} kbit/s (upload {} kbit/s, busy {}% of the time over {} segment(s))",
                 enc.videoKbps(), kbps, snap.throughputKbps(), Math.round(snap.utilisation() * 100), snap.samples());
             restartEncoder(kbps, false, enc.constantBitrate());
         });
+    }
+
+    /**
+     * Render thread, STREAMING: test another upload route when the upload stays slow at a lowered quality
+     * ({@link LiveRouteTrial}). True while the test holds quality changes back.
+     */
+    private boolean tickRouteTrial(LiveQualityGovernor gov, LiveUploadHealth h, LiveUploadHealth.Snapshot snap, long nowMs) {
+        LiveRouteTrial trial = routeTrial;
+        if (trial == null) return false;
+        switch (trial.step(snap, gov.lowered(), gov.settled(nowMs), LiveRoutePicker.canSpeedTest(), LiveRoutePicker.speedTesting(), nowMs)) {
+            case START -> {
+                LiveRoutePicker.startSpeedTest();
+                h.restart();
+                LOGGER.info("[DungeonTrain] live route: upload still slow ({} kbit/s, busy {}% of the time); testing {}",
+                    snap.throughputKbps(), Math.round(snap.utilisation() * 100), LiveRoutePicker.currentId(LiveRoutePicker.Lane.UPLOAD));
+            }
+            case KEEP -> {
+                LiveRoutePicker.endSpeedTest(true);
+                LOGGER.info("[DungeonTrain] live route: {} is faster ({} -> {} kbit/s); this stream stays on it",
+                    LiveRoutePicker.currentId(LiveRoutePicker.Lane.UPLOAD), trial.beforeKbps(), snap.throughputKbps());
+            }
+            case BACK -> {
+                LiveRoutePicker.endSpeedTest(false);
+                h.restart();
+                LOGGER.info("[DungeonTrain] live route: the other route was no better ({} -> {} kbit/s over {} segment(s)); back on {}",
+                    trial.beforeKbps(), snap.throughputKbps(), snap.samples(), LiveRoutePicker.currentId(LiveRoutePicker.Lane.UPLOAD));
+            }
+            case NONE -> { }
+        }
+        return trial.running();
     }
 
     /** Render thread, STREAMING: Kick started or stopped getting this stream, so the constant bitrate follows. */
@@ -996,6 +1031,7 @@ public final class LiveStreamController {
         LiveUploadHealth h = health;
         health = null;
         governor = null;
+        routeTrial = null;
         switching = false;
         if (h == null || !LiveFeedClientConfig.adaptiveQuality()) return;
         int measured = h.sustainedKbps();
