@@ -34,7 +34,8 @@ public final class NapWakeGrace {
         "dungeontrain:biomes_visited", "dungeontrain:proximity_on_train", "dungeontrain:encountered_players",
         "dungeontrain:multiplayer_join", "dungeontrain:unique_chests_opened", "dungeontrain:carts_in_run",
         "dungeontrain:carts_both_directions", "dungeontrain:train_time", "dungeontrain:run_train_time",
-        "dungeontrain:run_distance", "dungeontrain:lifetime_distance", "dungeontrain:encountered_echo");
+        "dungeontrain:run_distance", "dungeontrain:lifetime_distance", "dungeontrain:encountered_echo",
+        "dungeontrain:emeralds_held");
 
     /**
      * DT triggers fired by something the player did: they pass during the grace. Every DT trigger is in
@@ -50,7 +51,7 @@ public final class NapWakeGrace {
         "dungeontrain:pushed_playermob_off_train", "dungeontrain:defended_playermob",
         "dungeontrain:befriended_echo", "dungeontrain:killed_echo", "dungeontrain:echo_feat",
         "dungeontrain:photo_subject", "dungeontrain:photo_biomes", "dungeontrain:photo_tribute",
-        "dungeontrain:photo_count");
+        "dungeontrain:photo_count", "dungeontrain:emeralds_burned");
 
     private NapWakeGrace() {}
 
