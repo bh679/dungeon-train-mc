@@ -59,6 +59,19 @@ class BurritoClockTest {
     }
 
     @Test
+    @DisplayName("burritos add up across difficulties and resets; test profiles are left out")
+    void completionsAddUpAcrossDifficulties() {
+        BurritoClock.Completion c = BurritoClock.Profile.FRESH.completionAt(900L, 1L, "normal", "1.0");
+        BurritoClock.Data d = BurritoClock.Data.EMPTY
+            .with("normal", BurritoClock.Profile.FRESH.with(c).reset(1_000L).with(c))
+            .with("hard", BurritoClock.Profile.FRESH.with(c))
+            .with(games.brennan.dungeonperks.perks.PerksGate.TEST_PROFILE, BurritoClock.Profile.FRESH.with(c))
+            .with(games.brennan.dungeontrain.cheat.ServerTest.PROFILE, BurritoClock.Profile.FRESH.with(c));
+        assertEquals(3, d.completionsOn(BurritoClock.DIFFICULTY_PROFILES));
+        assertEquals(0, BurritoClock.Data.EMPTY.completionsOn(BurritoClock.DIFFICULTY_PROFILES));
+    }
+
+    @Test
     @DisplayName("the file round-trips through its codec")
     void codecRoundTrip() {
         BurritoClock.Profile p = new BurritoClock.Profile(10L, 3,

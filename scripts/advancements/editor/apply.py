@@ -388,6 +388,9 @@ def apply_changes(changes: dict, *, adv_dir: Path = ADV_DIR, tabs_file: Path = T
             new_files[path] = new_json(adv_id, spec)
             lang[lang_prefix(adv_id) + ".title"] = spec.get("title") or "New Tab"
             lang[lang_prefix(adv_id) + ".description"] = spec.get("description") or ""
+            hint = (spec.get("hint") or "").strip()
+            if hint:
+                lang[lang_prefix(adv_id) + ".hint"] = hint
             if spec.get("unlockedBy"):
                 if spec.get("parent"):
                     raise ApplyError(f"{adv_id}: only a tab's first advancement can be unlocked by another")

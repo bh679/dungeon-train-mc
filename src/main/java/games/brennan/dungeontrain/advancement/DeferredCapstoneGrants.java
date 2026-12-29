@@ -55,6 +55,8 @@ public final class DeferredCapstoneGrants {
             if (player == null || player.hasDisconnected()) continue;
             // A tab-complete granted now is the burrito's last requirement at most: its own earn
             // schedules the next check, so the burrito gets a packet of its own after it.
+            // The burrito's own earn schedules too: that is the turn of the one for earning ten of them.
+            TenBurritosAdvancement.checkAndGrant(player);
             if (!TabCompleteAdvancements.checkAndGrant(player)) CompletionistAdvancement.checkAndGrant(player);
         }
     }

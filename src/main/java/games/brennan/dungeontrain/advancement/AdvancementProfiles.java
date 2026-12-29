@@ -576,9 +576,11 @@ public final class AdvancementProfiles {
             TabGateways.sync(player);
             TabCompleteAdvancements.checkAndGrant(player);
             CompletionistAdvancement.checkAndGrant(player);
+            TenBurritosAdvancement.checkAndGrant(player);
         });
         StartAgainAdvancement.refreshCommandTree(player);
         LifeDisqualification.sync(player);
+        EmeraldAdvancements.sync(player);
         // Write the swapped tree and reload it: vanilla's reload marks the next packet as the first,
         // which the client applies as a reset — the whole tree replaced, no toasts.
         PlayerAdvancements advancements = player.getAdvancements();

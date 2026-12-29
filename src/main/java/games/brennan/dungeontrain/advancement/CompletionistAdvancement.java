@@ -162,7 +162,7 @@ public final class CompletionistAdvancement {
 
     /** Is {@code id} a grant derived from the rest of the profile, which {@link #isVerifiedEarn} must judge? */
     public static boolean isDerivedGrant(ResourceLocation id) {
-        return id.equals(ID) || TabCompleteAdvancements.isTabComplete(id);
+        return id.equals(ID) || id.equals(TenBurritosAdvancement.ID) || TabCompleteAdvancements.isTabComplete(id);
     }
 
     /**

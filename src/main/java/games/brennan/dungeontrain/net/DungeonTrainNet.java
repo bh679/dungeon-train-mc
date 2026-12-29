@@ -353,6 +353,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(TributeRoomReportPacket.TYPE, TributeRoomReportPacket.STREAM_CODEC, TributeRoomReportPacket::handle);
 
         registrar.playToClient(LifeDisqualifiedPacket.TYPE, LifeDisqualifiedPacket.STREAM_CODEC, LifeDisqualifiedPacket::handle);
+        registrar.playToClient(AdvancementCountPacket.TYPE, AdvancementCountPacket.STREAM_CODEC, AdvancementCountPacket::handle);
         registrar.playToClient(ChallengesLockedPacket.TYPE, ChallengesLockedPacket.STREAM_CODEC, ChallengesLockedPacket::handle);
         registrar.playToClient(EnderChestTributeHintPacket.TYPE, EnderChestTributeHintPacket.STREAM_CODEC, EnderChestTributeHintPacket::handle);
         registrar.playToClient(OtherDifficultyChestHintPacket.TYPE, OtherDifficultyChestHintPacket.STREAM_CODEC, OtherDifficultyChestHintPacket::handle);

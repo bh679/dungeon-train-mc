@@ -57,6 +57,7 @@
     "VaultFindBlockItemMixin",
     "VaultFindDispenserMixin",
     "VaultFindItemEntityMixin",
+    "ItemEntityBurnMixin",
     "VaultFindSpawnEggMixin",
     "VaultFindVanishMixin",
     "VaultFindWearMixin",

@@ -15,6 +15,7 @@ import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.data.SealedJson;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -24,12 +25,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * How much play it took to earn the "Everything Burrito" capstone ({@link CompletionistAdvancement}),
@@ -149,7 +153,16 @@ public final class BurritoClock {
             profiles.forEach((k, p) -> next.put(k, p.reset(playTicksNow)));
             return new Data(playTicks, Map.copyOf(next));
         }
+
+        /** Every burrito earned on the {@code keys} profiles together. */
+        int completionsOn(Collection<String> keys) {
+            return keys.stream().mapToInt(key -> profile(key).completions().size()).sum();
+        }
     }
+
+    /** The profiles players really earn on: one per difficulty, never the perks test or Server Test ones. */
+    static final Set<String> DIFFICULTY_PROFILES = Arrays.stream(Difficulty.values())
+        .map(DifficultyPartition::keyFor).collect(Collectors.toUnmodifiableSet());
 
     private static final Map<UUID, Data> CACHE = new ConcurrentHashMap<>();
 
@@ -223,6 +236,14 @@ public final class BurritoClock {
     /** Every burrito this player has earned on {@code profileKey}, oldest first. */
     public static List<Completion> completions(UUID uuid, String profileKey) {
         return current(uuid).profile(profileKey).completions();
+    }
+
+    /**
+     * Every burrito this player has earned, on all difficulties together. Test worlds' are left out, and
+     * Free Play ones were never recorded.
+     */
+    public static int totalCompletions(UUID uuid) {
+        return current(uuid).completionsOn(DIFFICULTY_PROFILES);
     }
 
     /** Which attempt {@code profileKey} is on: 1 until its first reset, one more per reset. */

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
 import com.mojang.datafixers.util.Pair;
+import games.brennan.dungeontrain.advancement.EmeraldAdvancements;
 import games.brennan.dungeontrain.advancement.GreenKeyReveal;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.backup.PlayerBackupEvents;
@@ -219,13 +220,14 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Notes which life {@code player} is on. What goes in on a tribute visit is marked apart, or it would stay
+     * The chest was opened: notes which life {@code player} is on, and what is banked. What goes in on a tribute visit is marked apart, or it would stay
      * free after it: on a server the life it happens in is the one they play next.
      */
     private void startLife(ServerPlayer player) {
         life = LifeKey.of(player);
         depositLife = TributeRoomVisitSessions.isVisiting(player.getUUID()) ? life + VISIT : life;
         refresh(player);
+        EmeraldAdvancements.onBanked(player, emeralds);
     }
 
     /** The set on screen, 0-based. */
@@ -580,6 +582,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             new DungeonChestStore.Chest(now.items(), now.lives(), now.emeralds(), now.sets(), now.shown(), List.of()),
             player.registryAccess());
         PlayerBackupEvents.keptChestChanged(player.getUUID());
+        EmeraldAdvancements.onBanked(player, now.emeralds());
     }
 
     private boolean isSaved(DungeonChestStore.Chest now) {

@@ -57,6 +57,7 @@
     "dungeontrain:dungeon_train/encountered_1000_players": true,
     "dungeontrain:dungeon_train/enjoying_the_ride": true,
     "dungeontrain:dungeon_train/faulthursts_favourite": true,
+    "dungeontrain:dungeon_train/filthy_rich": true,
     "dungeontrain:dungeon_train/friends": true,
     "dungeontrain:dungeon_train/going_the_distance": true,
     "dungeontrain:dungeon_train/help_i_cant_get_off": false,
@@ -68,6 +69,7 @@
     "dungeontrain:dungeon_train/lovenote_self_target": true,
     "dungeontrain:dungeon_train/marathon_passenger": true,
     "dungeontrain:dungeon_train/million_metre_club": true,
+    "dungeontrain:dungeon_train/money_to_burn": true,
     "dungeontrain:dungeon_train/murderous_intent": true,
     "dungeontrain:dungeon_train/naked_and_afraid": true,
     "dungeontrain:dungeon_train/naked_and_unafraid": true,
@@ -246,7 +248,8 @@
     "dungeontrain:dungeon_train/cosmic_apple": "earned",
     "dungeontrain:dungeon_train/train_inside_a_train": "earned",
     "dungeontrain:dungeon_train/not_quite_undying": "totem",
-    "dungeontrain:dungeon_train/party_of_one": "totem"
+    "dungeontrain:dungeon_train/party_of_one": "totem",
+    "dungeontrain:secrete_menu/burrito_10": "earned"
   },
   "complete": {
     "dungeontrain:dungeon_train/train_explored": "dungeontrain:dungeon_train/tab_train_explorer",
@@ -259,7 +262,8 @@
   "notForTabComplete": [
     "dungeontrain:dungeon_train/memory_lane_link",
     "dungeontrain:dungeon_train/keepsake_link",
-    "dungeontrain:dungeon_train/no_room_left_link"
+    "dungeontrain:dungeon_train/no_room_left_link",
+    "dungeontrain:secrete_menu/burrito_10"
   ],
   "needs": {
     "dungeontrain:dungeon_train/all_at_once": [

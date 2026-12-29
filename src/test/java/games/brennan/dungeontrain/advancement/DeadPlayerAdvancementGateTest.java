@@ -59,6 +59,13 @@ final class DeadPlayerAdvancementGateTest {
     }
 
     @Test
+    @DisplayName("after death: the emerald advancements still pass")
+    void deadAllowsEmeralds() {
+        assertFalse(DeadPlayerAdvancementGate.refuses(true, EmeraldAdvancements.FILTHY_RICH, NONE_DERIVED));
+        assertFalse(DeadPlayerAdvancementGate.refuses(true, EmeraldAdvancements.MONEY_TO_BURN, NONE_DERIVED));
+    }
+
+    @Test
     @DisplayName("on the death screen: advancements granted by other advancements still pass")
     void deadAllowsGrantedByOthers() {
         assertFalse(DeadPlayerAdvancementGate.refuses(true, CAPSTONE, CAPSTONE_DERIVED));

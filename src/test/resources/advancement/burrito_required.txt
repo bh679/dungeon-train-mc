@@ -49,6 +49,7 @@ dungeontrain:dungeon_train/echo_void
 dungeontrain:dungeon_train/encountered_1000_players
 dungeontrain:dungeon_train/enjoying_the_ride
 dungeontrain:dungeon_train/faulthursts_favourite
+dungeontrain:dungeon_train/filthy_rich
 dungeontrain:dungeon_train/friends
 dungeontrain:dungeon_train/fully_developed
 dungeontrain:dungeon_train/going_the_distance
@@ -67,6 +68,7 @@ dungeontrain:dungeon_train/marathon_passenger
 dungeontrain:dungeon_train/maxed_backpack_slots
 dungeontrain:dungeon_train/menagerie_of_one
 dungeontrain:dungeon_train/million_metre_club
+dungeontrain:dungeon_train/money_to_burn
 dungeontrain:dungeon_train/murderous_intent
 dungeontrain:dungeon_train/naked_and_afraid
 dungeontrain:dungeon_train/naked_and_unafraid

@@ -135,8 +135,11 @@ carriage's contents pass, before a fresh shared carriage registers, so it never 
 - Which apple depends on the drop's Diff-Level (`CosmicAppleDrops.tierFor`, its own seeded roll), so
   the rarer ones only turn up deeper. The chance of each rarer apple follows a curve over Diff-Level
   (`AppleTierCurve.BITE` / `.CORE`, cubic bezier segments, flat outside their ends): Celestial Bites
-  ease in from level 5 and reach 25% at 100; Violet Cores ease in from 25 and reach 10% at 150. At the
-  default 20 carriages per level, level 100 is about 2,000 carriages in and level 150 about 3,000:
+  ease in from level 5 and reach 25% at 100; Violet Cores ease in from 25 and reach 10% at 150. From
+  there formulas take over with no last level (`AppleOdds`): Violet Cores climb towards 100% for ever,
+  and Celestial Bites rise to about 46% near level 350, then give way to them. It is there because every rank costs
+  more than the last. At the default 20 carriages per level, level 100 is about 2,000 carriages in and
+  level 500 about 10,000:
 
   | Diff-Level | Cosmic Apple | Celestial Bite | Violet Core |
   |---|---|---|---|
@@ -144,4 +147,9 @@ carriage's contents pass, before a fresh shared carriage registers, so it never 
   | 25 | 93.4% | 6.6% | |
   | 50 | 81.9% | 17.3% | 0.8% |
   | 100 | 69.8% | 25% | 5.2% |
-  | 150 and up | 65% | 25% | 10% |
+  | 150 | 53.3% | 36.7% | 10.0% |
+  | 200 | 41.6% | 42.4% | 16.0% |
+  | 300 | 27.7% | 46.4% | 25.9% |
+  | 500 | 15.0% | 45.0% | 40.0% |
+  | 1000 | 5.6% | 35.1% | 59.4% |
+  | 2000 | 1.8% | 22.9% | 75.3% |
