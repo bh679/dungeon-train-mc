@@ -47,6 +47,11 @@ final class GrowthPopupLayout {
         double buttonWidth() { return BUTTONS_WIDTH / buttons.length; }
 
         double buttonLeft(int i) { return buttonsLeft() + i * buttonWidth(); }
+
+        /** This row moved by {@code (dx, dy)}; see {@link PopupPlacement}. */
+        Row shifted(double dx, double dy) {
+            return new Row(section, label, buttons, selected, left + dx, right + dx, bottom + dy, top + dy);
+        }
     }
 
     /** The whole popup rectangle {@code {left, right, bottom, top}} for the visible rows. */
@@ -90,7 +95,7 @@ final class GrowthPopupLayout {
             rows.add(new Row((int) s[0], (String) s[1], (String[]) s[2], (int) s[3],
                 left, left + POPUP_WIDTH, bottom, bottom + ROW_HEIGHT));
         }
-        return rows;
+        return PopupPlacement.place(rows, panelW, halfH);
     }
 
     /**

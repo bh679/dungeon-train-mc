@@ -71,6 +71,15 @@ public abstract class PanelScreenHost extends Screen {
     protected abstract double panelHeightUnits();
 
     /**
+     * How far the panel's drawing reaches from its origin. The panel itself by default; a panel
+     * that draws outside its own rectangle (an option popup) overrides this so the popup is fitted
+     * on screen with it.
+     */
+    protected PanelExtents extents() {
+        return PanelExtents.ofPanel(panelWidthUnits(), panelHeightUnits());
+    }
+
+    /**
      * The panel's existing world-space draw body, called under the GUI transform.
      *
      * <p>Item icons go into {@code icons} rather than being drawn inline — see
@@ -151,7 +160,7 @@ public abstract class PanelScreenHost extends Screen {
     /** Centre the panel and pick a scale that fits. See {@link PanelSpaceMapping#fit}. */
     private void layout() {
         mapping = PanelSpaceMapping.fit(this.width, this.height, CommandMenuLayout.HOTBAR_RESERVE,
-            panelWidthUnits(), panelHeightUnits(), pxPerUnit());
+            extents(), pxPerUnit());
     }
 
     /** Screen pixel x to panel-local x. */
