@@ -397,6 +397,10 @@ public final class EditorScreenLang {
     public static final String EMPTY_BLOCKS_HALF_SOLID = PREFIX + "empty_blocks.half_solid";
     public static final String EMPTY_BLOCKS_SOLID = PREFIX + "empty_blocks.solid";
     public static final String EMPTY_BLOCKS_AIR = PREFIX + "empty_blocks.air";
+    public static final String WATER_BLOCKS = PREFIX + "water_blocks";
+    public static final String WATER_BLOCKS_HALF_SOLID = PREFIX + "water_blocks.half_solid";
+    public static final String WATER_BLOCKS_SOLID = PREFIX + "water_blocks.solid";
+    public static final String WATER_BLOCKS_WATER = PREFIX + "water_blocks.water";
     public static final String RELAY = PREFIX + "relay";
     public static final String RELAY_LIVE = PREFIX + "relay.live";
     public static final String RELAY_DEV = PREFIX + "relay.dev";

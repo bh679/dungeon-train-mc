@@ -447,6 +447,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<EditorScreenTheme> EDITOR_SCREEN_THEME;
     /** How solid the block-variant editor's empty-cell markers are. See {@link #getPlaceholderCollision()}. */
     public static final ModConfigSpec.EnumValue<PlaceholderCollision> PLACEHOLDER_COLLISION;
+    /** How solid water is in the train editor. See {@link #getWaterBlockCollision()}. */
+    public static final ModConfigSpec.EnumValue<PlaceholderCollision> WATER_BLOCK_COLLISION;
 
     /**
      * Remembered answer to the custom-Train-Editor-content prompt — see
@@ -619,6 +621,7 @@ public final class ClientDisplayConfig {
         BLOCK_VARIANT_MENU_SPACE = pair.getLeft().blockVariantMenuSpace;
         EDITOR_SCREEN_THEME = pair.getLeft().editorScreenTheme;
         PLACEHOLDER_COLLISION = pair.getLeft().placeholderCollision;
+        WATER_BLOCK_COLLISION = pair.getLeft().waterBlockCollision;
     }
 
     private ClientDisplayConfig() {}
@@ -942,6 +945,13 @@ public final class ClientDisplayConfig {
                          "server the server keeps HALF_SOLID, so another choice there will push you back. Set in-game",
                          "from the X menu's Settings tab.")
                 .defineEnum("placeholderCollision", PlaceholderCollision.DEFAULT);
+        ModConfigSpec.EnumValue<PlaceholderCollision> waterBlockCollision = b
+                .comment("How solid water is in the train editor. HALF_SOLID: stand on top, walk through from the side,",
+                         "sneak to drop through. SOLID: a full block. AIR: ordinary water. While it is not AIR, water can",
+                         "also be pointed at, built against and broken. Only in the train editor's own world: never on a",
+                         "real train or in Test the Carriage, and a multiplayer server keeps ordinary water. Set in-game",
+                         "from the X menu's Settings tab.")
+                .defineEnum("waterBlockCollision", DEFAULT_WATER_BLOCK_COLLISION);
         b.pop();
 
         b.push("sharedBooks");
@@ -1322,7 +1332,7 @@ public final class ClientDisplayConfig {
                 starLayout, solidSkyEdge, perkView, perkViewWaiting, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
-                editorScreenTheme, placeholderCollision,
+                editorScreenTheme, placeholderCollision, waterBlockCollision,
                 confirmBuildRestore, humanOnlyTranslations, newRunDifficulty);
     }
 
@@ -3007,6 +3017,25 @@ public final class ClientDisplayConfig {
         PLACEHOLDER_COLLISION.save();
     }
 
+    /** Ordinary water, until the author asks for more. */
+    public static final PlaceholderCollision DEFAULT_WATER_BLOCK_COLLISION = PlaceholderCollision.AIR;
+
+    /**
+     * How solid water is in the train editor ({@code EditorWaterBlocks} decides where that applies);
+     * {@link PlaceholderCollision#AIR} is ordinary water. Pre-load, and on a dedicated server, the default.
+     */
+    public static PlaceholderCollision getWaterBlockCollision() {
+        return isLoaded() ? WATER_BLOCK_COLLISION.get() : DEFAULT_WATER_BLOCK_COLLISION;
+    }
+
+    /** Persist the editor's water mode. Idempotent: skips the TOML write when unchanged. */
+    public static void setWaterBlockCollision(PlaceholderCollision value) {
+        if (!isLoaded() || value == null) return;
+        if (WATER_BLOCK_COLLISION.get() == value) return;
+        WATER_BLOCK_COLLISION.set(value);
+        WATER_BLOCK_COLLISION.save();
+    }
+
     /** Persist the editor screen's theme. Idempotent: skips the TOML write when unchanged. */
     public static void setEditorScreenTheme(EditorScreenTheme value) {
         if (!isLoaded() || value == null) return;
@@ -3175,6 +3204,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.EnumValue<EditorMenuSpace> blockVariantMenuSpace,
             ModConfigSpec.EnumValue<EditorScreenTheme> editorScreenTheme,
             ModConfigSpec.EnumValue<PlaceholderCollision> placeholderCollision,
+            ModConfigSpec.EnumValue<PlaceholderCollision> waterBlockCollision,
             ModConfigSpec.BooleanValue confirmBuildRestore,
             ModConfigSpec.BooleanValue humanOnlyTranslations,
             ModConfigSpec.ConfigValue<String> newRunDifficulty
