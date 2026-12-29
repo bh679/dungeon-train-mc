@@ -1313,13 +1313,9 @@ public final class AchievementEvents {
         ServerPlayer player = event.getParseResults().getContext().getSource().getPlayer();
         if (player == null) return;
         if (!StartAgainAdvancement.isSelfRevokeEverything(event.getParseResults().getReader().getString())) return;
-        // Not a player who earned the burrito: vanilla revoke as usual, which only an operator can run.
-        if (!StartAgainAdvancement.holdsBankedCapstone(player)) {
-            if (event.getParseResults().getContext().getSource().hasPermission(2)) {
-                ArchiveBotBookEvents.onAdvancementsReset(player);
-            }
-            return;
-        }
+        // Not a player who earned the burrito: vanilla revoke as usual. Only an operator can run it, and an
+        // operator is always in Free Play, so nothing saved (Archive Bot programs included) changes.
+        if (!StartAgainAdvancement.holdsBankedCapstone(player)) return;
         // A Free Play run changes nothing that is saved: the reset is this world's only, so the kept
         // list, the burrito clock, the attempt number and the photo set (all profile-wide) stay as they are.
         boolean worldOnly = RunIntegrity.isCheated(player);
