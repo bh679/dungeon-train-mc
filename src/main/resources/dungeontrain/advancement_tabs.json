@@ -246,7 +246,8 @@
     "dungeontrain:dungeon_train/cosmic_apple": "earned",
     "dungeontrain:dungeon_train/train_inside_a_train": "earned",
     "dungeontrain:dungeon_train/not_quite_undying": "totem",
-    "dungeontrain:dungeon_train/party_of_one": "totem"
+    "dungeontrain:dungeon_train/party_of_one": "totem",
+    "dungeontrain:secrete_menu/burrito_10": "earned"
   },
   "complete": {
     "dungeontrain:dungeon_train/train_explored": "dungeontrain:dungeon_train/tab_train_explorer",
@@ -259,7 +260,8 @@
   "notForTabComplete": [
     "dungeontrain:dungeon_train/memory_lane_link",
     "dungeontrain:dungeon_train/keepsake_link",
-    "dungeontrain:dungeon_train/no_room_left_link"
+    "dungeontrain:dungeon_train/no_room_left_link",
+    "dungeontrain:secrete_menu/burrito_10"
   ],
   "needs": {
     "dungeontrain:dungeon_train/all_at_once": [
