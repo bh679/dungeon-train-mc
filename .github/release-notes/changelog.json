@@ -55559,6 +55559,82 @@
       "released": true,
       "released_in": "v0.2975.0",
       "released_at": "2026-12-29T08:18:21Z"
+    },
+    {
+      "id": "album-voting",
+      "version": "0.2977.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Vote on the photo albums you find",
+      "summary": "Another player's album now ends with a page from the train itself, asking what you thought of it. Pick a thumb, or press Y or N from any page. The train answers, and the album burns green for a yes or red for a no.",
+      "highlights": [
+        "Well-liked albums are found by more travellers",
+        "You can't vote on your own albums"
+      ],
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2979.0",
+      "released_at": "2026-12-29T09:56:53Z"
+    },
+    {
+      "id": "better-apples-deeper",
+      "version": "0.2979.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Better perk apples the deeper you go",
+      "summary": "Celestial Bites and Violet Cores turn up more and more often the further along the train you travel, and it never stops getting better.",
+      "highlights": [
+        "Past level 100, more of the perk apples you find are Celestial Bites and Violet Cores",
+        "Violet Cores keep getting more common however far you go"
+      ],
+      "pr": 3908,
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2979.0",
+      "released_at": "2026-12-29T09:56:53Z"
+    },
+    {
+      "id": "starting-again-resets-archive-bot-programs",
+      "version": "0.2976.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Starting again fix",
+      "summary": "Starting your advancements again now also resets your Archive Bot programs, so you can unlock them again.",
+      "highlights": [],
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2979.0",
+      "released_at": "2026-12-29T09:56:53Z"
+    },
+    {
+      "id": "two-new-advancements",
+      "version": "0.2978.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "Two new advancements",
+      "summary": "Two new advancements in the Dungeon Train tab, for passengers who think big.",
+      "highlights": [
+        "Two new advancements to find",
+        "Long hints on the advancements screen stay inside their box"
+      ],
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2979.0",
+      "released_at": "2026-12-29T09:56:53Z"
     }
   ]
 }
