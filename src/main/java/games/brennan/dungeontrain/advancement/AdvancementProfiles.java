@@ -576,6 +576,7 @@ public final class AdvancementProfiles {
             TabGateways.sync(player);
             TabCompleteAdvancements.checkAndGrant(player);
             CompletionistAdvancement.checkAndGrant(player);
+            TenBurritosAdvancement.checkAndGrant(player);
         });
         StartAgainAdvancement.refreshCommandTree(player);
         LifeDisqualification.sync(player);

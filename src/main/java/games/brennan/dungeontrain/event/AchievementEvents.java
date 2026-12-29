@@ -17,6 +17,7 @@ import games.brennan.dungeontrain.advancement.DeferredCapstoneGrants;
 import games.brennan.dungeontrain.advancement.StartAgainAdvancement;
 import games.brennan.dungeontrain.advancement.GlobalBiomeProgress;
 import games.brennan.dungeontrain.advancement.GlobalRandomBookProgress;
+import games.brennan.dungeontrain.advancement.TenBurritosAdvancement;
 import games.brennan.dungeontrain.advancement.TerraOmnia;
 import games.brennan.dungeontrain.advancement.TerraOmniaMigration;
 import games.brennan.dungeontrain.advancement.TabGateways;
@@ -1171,6 +1172,7 @@ public final class AchievementEvents {
         TabGateways.sync(player);
         TabCompleteAdvancements.checkAndGrant(player);
         CompletionistAdvancement.checkAndGrant(player);
+        TenBurritosAdvancement.checkAndGrant(player);
         // Fully Developed's disc, once: backfills anyone who held it before the reward existed.
         games.brennan.dungeontrain.advancement.DarkroomDiscReward.onLogin(player);
         // Advancements the developer gave this player (relay awards): granted as real earns once the
@@ -1421,16 +1423,12 @@ public final class AchievementEvents {
                         ? StartAgainAdvancement.onTrustAtReset() : CompletionistAdvancement.heldOnTrust(player));
             }
             // Re-evaluate the "Everything Burrito" capstone (every non-editor
-            // advancement earned). Skip its own earn: the award inside
-            // checkAndGrant re-fires this event, and the id guard avoids the
-            // needless re-entry (the award is idempotent once done regardless).
-            // Each tab's "tab complete" advancement (Dungeon Train Explored and friends): every advancement
+            // advancement earned). Each tab's "tab complete" advancement (Dungeon Train Explored and friends): every advancement
             // in that tab. Before the burrito, which needs them. Both a moment later, so their cards
             // always follow the one that finished them (DeferredCapstoneGrants). A tab-complete's own
-            // earn schedules again: that is the burrito's turn. The burrito's own earn needs none.
-            if (!id.equals(CompletionistAdvancement.ID)) {
-                DeferredCapstoneGrants.schedule(player);
-            }
+            // earn schedules again: that is the burrito's turn. The burrito's own earn schedules
+            // for the advancement that counts burritos (TenBurritosAdvancement).
+            DeferredCapstoneGrants.schedule(player);
         }
     }
 }
