@@ -10,9 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LikelyApplesTest {
 
-    /** The shipped settings: 20 carriages a level, one level of delay, no head start, groups of 3. */
+    /** The shipped settings: 20 carriages a level, one level of delay, groups of 3. */
     private static double points(int level) {
-        return LikelyApples.pointsBy(level, 20, 1, 0, 3);
+        return LikelyApples.pointsBy(level, 20, 1, 3);
     }
 
     @ParameterizedTest(name = "Diff-Level {0}: about {1} points")
@@ -25,13 +25,6 @@ class LikelyApplesTest {
     @DisplayName("deeper is never fewer points")
     void rises() {
         for (int level = 1; level <= 200; level++) assertTrue(points(level) > points(level - 1), "level " + level);
-    }
-
-    @Test
-    @DisplayName("levels an admin's head start skips hold no apples")
-    void headStart() {
-        assertTrue(LikelyApples.pointsBy(10, 20, 1, 200, 3) < points(10));
-        assertEquals(0, LikelyApples.pointsBy(3, 20, 1, 200, 3));
     }
 
     @Test
