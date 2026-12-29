@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.plot;
 
+import games.brennan.dungeontrain.client.menu.PanelRay;
 import games.brennan.dungeontrain.client.menu.EditorPlotLabelsRenderer;
 import games.brennan.dungeontrain.client.menu.plot.EditorHelpPanelRenderer.Hovered;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -45,30 +46,13 @@ public final class EditorHelpPanelRaycast {
         Vec3[] basis = EditorHelpPanelRenderer.basis(navMenu, anchor, rayOrigin);
         Vec3 right = basis[0], up = basis[1], normal = basis[2];
 
-        Vec3 offset = rayOrigin.subtract(anchor);
-        double oz = offset.dot(normal);
-        double dz = rayDir.dot(normal);
-        if (Math.abs(dz) < 1.0e-6) {
+        PanelRay.Hit ray = PanelRay.hit(anchor, right, up, normal, rayOrigin, rayDir, worldScale);
+        if (ray == null) {
             EditorHelpPanelRenderer.setHovered(Hovered.NONE);
             return;
         }
-        double t = -oz / dz;
-        if (t < 0) {
-            EditorHelpPanelRenderer.setHovered(Hovered.NONE);
-            return;
-        }
-
-        double ox = offset.dot(right);
-        double oy = offset.dot(up);
-        double dx = rayDir.dot(right);
-        double dy = rayDir.dot(up);
-        double hitX = ox + t * dx;
-        double hitY = oy + t * dy;
-
-        if (worldScale != 1.0) {
-            hitX /= worldScale;
-            hitY /= worldScale;
-        }
+        double hitX = ray.x();
+        double hitY = ray.y();
 
         EditorHelpPanelRenderer.setHovered(EditorHelpPanelRenderer.hitFor(hitX, hitY));
     }

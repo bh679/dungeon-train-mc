@@ -447,6 +447,15 @@ public final class BlockVariantMenu {
     @Nullable
     static SlotPopup slotPopup(BlockVariantSyncPacket.Entry entry, @Nullable BlockState parsed,
                                double panelW, double halfH) {
+        SlotPopup above = slotPopupAbove(entry, parsed, panelW, halfH);
+        return above == null ? null
+            : new SlotPopup(above.kind(), PopupPlacement.place(above.rows(), panelW, halfH));
+    }
+
+    /** {@link #slotPopup} as its layout stacks it above the panel, before {@link PopupPlacement}. */
+    @Nullable
+    private static SlotPopup slotPopupAbove(BlockVariantSyncPacket.Entry entry, @Nullable BlockState parsed,
+                                            double panelW, double halfH) {
         if (isWhiteCushionRow(entry)) {
             return new SlotPopup(CellKind.BED_COLOUR_OPTION, BedColourPopupLayout.rows(panelW, halfH, true));
         }

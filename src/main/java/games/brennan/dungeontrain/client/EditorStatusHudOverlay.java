@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.live.LivePillSlot;
 import games.brennan.dungeontrain.client.menu.parts.PartPositionMenu;
 import games.brennan.dungeontrain.editor.EditorDirtyCheck;
 import games.brennan.dungeontrain.editor.PlotCategory;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.Collections;
@@ -424,12 +426,59 @@ public final class EditorStatusHudOverlay {
             .orElse(categoryId);
     }
 
+    /** Sentinel width for {@link #barBounds(int, int, int, int)}: no weight line is drawn. */
+    static final int NO_WEIGHT_LINE = -1;
+
+    private static Component statusLabel(String categoryText, String modelText) {
+        return Component.translatable("gui.dungeontrain.editor_menu.hud.status", categoryText, modelText);
+    }
+
+    private static Component weightLabel(int weightValue) {
+        return Component.translatable("gui.dungeontrain.editor_menu.hud.weight", weightValue);
+    }
+
+    /** Left edge of a {@code textWidth}-wide line centred on the screen. */
+    static int centredX(int screenWidth, int textWidth) {
+        return (screenWidth - textWidth) / 2;
+    }
+
+    /** Top of the weight line's text, under the main bar. */
+    static int weightY(int lineHeight) {
+        return OFFSET_FROM_TOP + lineHeight + PAD + LINE_GAP;
+    }
+
+    /**
+     * The footprint of the bar (and its weight line, backdrops included) that is on screen right
+     * now, or null when nothing is drawn. Another mod's top-middle HUD box moves out from under it:
+     * today Jade's look-at tooltip, shifted down by {@code compat.jade.EditorBarJadeClient}. Shares
+     * the draw's own position helpers, so the two cannot disagree. Render thread only.
+     */
+    @Nullable
+    public static LivePillSlot.Bounds barBounds(int guiWidth) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || !isActive()) return null;
+        int w = weight;
+        return barBounds(guiWidth,
+            HudText.scaledWidth(mc.font, statusLabel(categoryLabel(category), model)),
+            w >= 0 ? HudText.scaledWidth(mc.font, weightLabel(w)) : NO_WEIGHT_LINE,
+            HudText.scaledLineHeight(mc.font));
+    }
+
+    /** As {@link #barBounds(int)}, from measured sizes; {@code weightWidth} {@link #NO_WEIGHT_LINE} for no weight line. */
+    static LivePillSlot.Bounds barBounds(int guiWidth, int textWidth, int weightWidth, int lineHeight) {
+        boolean hasWeight = weightWidth >= 0;
+        int widest = hasWeight ? Math.max(textWidth, weightWidth) : textWidth;
+        int left = centredX(guiWidth, widest) - PAD;
+        int top = hasWeight ? weightY(lineHeight) : OFFSET_FROM_TOP;
+        return new LivePillSlot.Bounds(left, left + widest + 2 * PAD, top + lineHeight + PAD);
+    }
+
     private static void drawBar(GuiGraphics graphics, Font font, String categoryText, String modelText,
                                 boolean devmodeOn, int weightValue, int screenWidth) {
-        Component label = Component.translatable("gui.dungeontrain.editor_menu.hud.status", categoryText, modelText);
+        Component label = statusLabel(categoryText, modelText);
         int textWidth = HudText.scaledWidth(font, label);
         int lineHeight = HudText.scaledLineHeight(font);
-        int x = (screenWidth - textWidth) / 2;
+        int x = centredX(screenWidth, textWidth);
         int y = OFFSET_FROM_TOP;
 
         // Dark translucent backdrop so the text reads against any sky colour.
@@ -450,10 +499,10 @@ public final class EditorStatusHudOverlay {
             // Second line below the main bar — shows the variant's random-pick
             // weight (0..100). Updates live as `/dt editor weight <id> <n>`
             // runs and the server pushes a new packet.
-            Component weightLine = Component.translatable("gui.dungeontrain.editor_menu.hud.weight", weightValue);
+            Component weightLine = weightLabel(weightValue);
             int ww = HudText.scaledWidth(font, weightLine);
-            int wx = (screenWidth - ww) / 2;
-            int wy = y + lineHeight + PAD + LINE_GAP;
+            int wx = centredX(screenWidth, ww);
+            int wy = weightY(lineHeight);
             graphics.fill(wx - PAD, wy - PAD, wx + ww + PAD, wy + lineHeight + PAD, 0x80000000);
             // Weight 0 is "excluded" — tint it orange so the state is visually obvious.
             int color = weightValue == 0 ? 0xFFAA55 : 0xDDDDDD;

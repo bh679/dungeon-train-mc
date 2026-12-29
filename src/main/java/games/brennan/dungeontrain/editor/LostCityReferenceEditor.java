@@ -81,7 +81,9 @@ public final class LostCityReferenceEditor {
     public static List<EditorStampQueue.Job> stampAllPlotJobs(ServerLevel level) {
         List<EditorStampQueue.Job> jobs = new ArrayList<>();
         for (LostCityReferences.Reference ref : LostCityReferences.all()) {
-            jobs.add(new EditorStampQueue.Job("stamp lost city " + ref.name(), () -> stampPlot(level, ref.name())));
+            BlockPos origin = plotOrigin(ref.name());
+            jobs.add(EditorStampQueue.Job.stamp("stamp lost city " + ref.name(), () -> stampPlot(level, ref.name()),
+                origin == null ? null : EditorLayerSweep.plotBox(origin, plotSize(level, ref.name()))));
         }
         return jobs;
     }

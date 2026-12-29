@@ -236,12 +236,16 @@ public sealed interface Template
      * edit for the sake of a few blocks' teleport. Kinds whose walk never restamps override.
      */
     default void walkTo(ServerPlayer player, boolean onTop) {
-        enter(player, onTop, !EditorPlotScope.standingIn(player, this), EditorPlotArrival.Inside.FRONT_DOOR);
+        // A category fill still going has this plot queued: stamp it now, alone, and leave the
+        // rest to fill behind the player. That stamp is the reload, so there is no second one.
+        boolean fresh = games.brennan.dungeontrain.editor.EditorCategory.bringPlotForward(player, this);
+        enter(player, onTop, !fresh && !EditorPlotScope.standingIn(player, this), EditorPlotArrival.Inside.FRONT_DOOR);
     }
 
     /** The plot panel's Enter button: land inside at {@code inside}, restamping unless already standing in the plot. */
     default void enterInside(ServerPlayer player, EditorPlotArrival.Inside inside) {
-        enter(player, false, !EditorPlotScope.standingIn(player, this), inside);
+        boolean fresh = games.brennan.dungeontrain.editor.EditorCategory.bringPlotForward(player, this);
+        enter(player, false, !fresh && !EditorPlotScope.standingIn(player, this), inside);
     }
 
     /**
@@ -1325,6 +1329,9 @@ public sealed interface Template
         @Override public void enter(ServerPlayer player, boolean onTop, boolean stamp, EditorPlotArrival.Inside inside) {
             PortalRoomEditor.enter(player, name, onTop, stamp, inside);
         }
+        /** A walk stamps this room alone; {@link #enter} with {@code stamp} is the reload of every room. */
+        @Override public void walkTo(ServerPlayer player, boolean onTop) { PortalRoomEditor.walkTo(player, name, onTop); }
+        @Override public void enterInside(ServerPlayer player, EditorPlotArrival.Inside inside) { PortalRoomEditor.enterInside(player, name, inside); }
         @Override public Optional<StructureTemplate> bundled(ServerLevel level, CarriageDims dims) {
             return Optional.empty();
         }
@@ -1404,8 +1411,14 @@ public sealed interface Template
             }
         }
         /** A frame's walk never restamps: the plot panel's Enter and Go here keep unsaved edits. */
-        @Override public void walkTo(ServerPlayer player, boolean onTop) { enter(player, onTop, false, EditorPlotArrival.Inside.CENTRE); }
-        @Override public void enterInside(ServerPlayer player, EditorPlotArrival.Inside inside) { enter(player, false, false, inside); }
+        @Override public void walkTo(ServerPlayer player, boolean onTop) {
+            games.brennan.dungeontrain.editor.EditorCategory.bringPlotForward(player, this);   // never an unstamped plot mid-fill
+            enter(player, onTop, false, EditorPlotArrival.Inside.CENTRE);
+        }
+        @Override public void enterInside(ServerPlayer player, EditorPlotArrival.Inside inside) {
+            games.brennan.dungeontrain.editor.EditorCategory.bringPlotForward(player, this);
+            enter(player, false, false, inside);
+        }
 
         /** The bundled frame as a structure — what {@code /dt reset default} puts back. */
         @Override public Optional<StructureTemplate> bundled(ServerLevel level, CarriageDims dims) {
@@ -1487,8 +1500,14 @@ public sealed interface Template
             }
         }
         /** A building's walk never restamps: the plot panel's Enter and Go here keep unsaved edits. */
-        @Override public void walkTo(ServerPlayer player, boolean onTop) { enter(player, onTop, false, EditorPlotArrival.Inside.CENTRE); }
-        @Override public void enterInside(ServerPlayer player, EditorPlotArrival.Inside inside) { enter(player, false, false, inside); }
+        @Override public void walkTo(ServerPlayer player, boolean onTop) {
+            games.brennan.dungeontrain.editor.EditorCategory.bringPlotForward(player, this);   // never an unstamped plot mid-fill
+            enter(player, onTop, false, EditorPlotArrival.Inside.CENTRE);
+        }
+        @Override public void enterInside(ServerPlayer player, EditorPlotArrival.Inside inside) {
+            games.brennan.dungeontrain.editor.EditorCategory.bringPlotForward(player, this);
+            enter(player, false, false, inside);
+        }
 
         /** The jar's building as a structure — what {@code /dt reset default} puts back. */
         @Override public Optional<StructureTemplate> bundled(ServerLevel level, CarriageDims dims) {
@@ -1633,8 +1652,14 @@ public sealed interface Template
             games.brennan.dungeontrain.editor.WorkbenchEditor.enter(player, overworld, stagedId, onTop, inside);
         }
         /** A staged build's walk never restamps: it holds a GUI-staged build the panel must not reload. */
-        @Override public void walkTo(ServerPlayer player, boolean onTop) { enter(player, onTop, false, EditorPlotArrival.Inside.FRONT_DOOR); }
-        @Override public void enterInside(ServerPlayer player, EditorPlotArrival.Inside inside) { enter(player, false, false, inside); }
+        @Override public void walkTo(ServerPlayer player, boolean onTop) {
+            games.brennan.dungeontrain.editor.EditorCategory.bringPlotForward(player, this);   // never an unstamped plot mid-fill
+            enter(player, onTop, false, EditorPlotArrival.Inside.FRONT_DOOR);
+        }
+        @Override public void enterInside(ServerPlayer player, EditorPlotArrival.Inside inside) {
+            games.brennan.dungeontrain.editor.EditorCategory.bringPlotForward(player, this);
+            enter(player, false, false, inside);
+        }
 
         @Override public Optional<StructureTemplate> bundled(ServerLevel level, CarriageDims dims) {
             return Optional.empty();

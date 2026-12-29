@@ -247,8 +247,9 @@ public final class ChunkFrameEditor {
     public static List<EditorStampQueue.Job> stampAllPlotJobs(ServerLevel level) {
         List<EditorStampQueue.Job> jobs = new ArrayList<>();
         for (String name : ChunkFrameRegistry.names()) {
-            jobs.add(new EditorStampQueue.Job("stamp chunk frame " + name,
-                () -> stampPlot(level, name, plotOrigin(name), ChunkFrameStore.get(level, name).orElse(null))));
+            jobs.add(EditorStampQueue.Job.stamp("stamp chunk frame " + name,
+                () -> stampPlot(level, name, plotOrigin(name), ChunkFrameStore.get(level, name).orElse(null)),
+                EditorLayerSweep.plotBox(plotOrigin(name), plotSize(name))));
         }
         return jobs;
     }

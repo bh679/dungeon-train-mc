@@ -194,9 +194,12 @@ public abstract class PlotEditor<T extends Template> {
 
         EditorSessions.rememberReturn(player);
         if (entry.stamp()) {
-            // A category fill still in flight must land before a restamp walks the same plots.
-            EditorStampQueue.flush();
-            for (T each : stampOnEnter(t, dims)) stampPlot(overworld, each, dims);
+            // A category fill still in flight may have these plots queued. Each one's queued jobs
+            // run now, in place of the stamp here, and are not run again when their turn comes —
+            // the rest of the fill is left to carry on, so the player waits for these plots only.
+            for (T each : stampOnEnter(t, dims)) {
+                if (!EditorCategory.bringPlotForward(overworld, each, dims)) stampPlot(overworld, each, dims);
+            }
         }
 
         Vec3i footprint = size(t, dims);
@@ -244,7 +247,7 @@ public abstract class PlotEditor<T extends Template> {
     public final List<EditorStampQueue.Job> stampAllJobs(ServerLevel level, CarriageDims dims) {
         List<EditorStampQueue.Job> jobs = new ArrayList<>();
         for (T t : resident(dims)) {
-            jobs.add(new EditorStampQueue.Job("stamp " + describe(t), () -> stampPlot(level, t, dims),
+            jobs.add(EditorStampQueue.Job.stamp("stamp " + describe(t), () -> stampPlot(level, t, dims),
                 EditorCategory.plotBoxOf(level, t, dims)));
         }
         return jobs;

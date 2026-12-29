@@ -1,11 +1,9 @@
 package games.brennan.dungeontrain.client.menu.parts;
 
 import games.brennan.dungeontrain.client.menu.WorldPanelLayer;
+import games.brennan.dungeontrain.client.menu.PanelDraw;
 import games.brennan.dungeontrain.client.menu.MenuLang;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.CommandMenuState;
 import games.brennan.dungeontrain.client.menu.MenuRenderStates;
@@ -15,7 +13,6 @@ import games.brennan.dungeontrain.train.CarriagePartKind;
 import games.brennan.dungeontrain.worldgen.TrainPhase;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
@@ -25,7 +22,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import java.util.Arrays;
@@ -56,21 +52,7 @@ import java.util.Locale;
 public final class PartPositionMenuRenderer {
 
     /** Same composite as CommandMenuRenderer's PANEL_QUAD — alpha-blended position+colour, depth test, no depth write. */
-    static final RenderType PANEL_QUAD = RenderType.create(
-        DungeonTrain.MOD_ID + ":part_menu_quad",
-        DefaultVertexFormat.POSITION_COLOR,
-        VertexFormat.Mode.QUADS,
-        256,
-        false,
-        true,
-        RenderType.CompositeState.builder()
-            .setShaderState(MenuRenderStates.SHADER_POSITION_COLOR)
-            .setTransparencyState(MenuRenderStates.TRANSPARENCY_TRANSLUCENT)
-            .setCullState(MenuRenderStates.CULL_DISABLED)
-            .setDepthTestState(MenuRenderStates.DEPTH_LEQUAL)
-            .setWriteMaskState(MenuRenderStates.WRITE_COLOR_ONLY)
-            .createCompositeState(false)
-    );
+    static final RenderType PANEL_QUAD = MenuRenderStates.translucentQuad(DungeonTrain.MOD_ID + ":part_menu_quad");
 
     static final double ROW_HEIGHT = 0.30;
     static final double HEADER_HEIGHT = 0.32;
@@ -480,43 +462,16 @@ public final class PartPositionMenuRenderer {
 
     static void drawCenteredText(PoseStack ps, MultiBufferSource buffer, Font font,
                                  String text, double worldX, double worldY, int colour) {
-        ps.pushPose();
-        ps.translate(worldX, worldY, 0.001f);
-        float scale = (float) TEXT_SCALE;
-        ps.scale(scale, -scale, scale);
-        int textWidth = font.width(text);
-        float x = -textWidth / 2f;
-        float y = -font.lineHeight / 2f;
-        Matrix4f mat = ps.last().pose();
-        font.drawInBatch(text, x, y, colour, false, mat, buffer,
-            games.brennan.dungeontrain.client.menu.WorldPanelLayer.textMode(), 0, LightTexture.FULL_BRIGHT);
-        ps.popPose();
+        PanelDraw.centeredText(ps, buffer, font, text, worldX, worldY, TEXT_SCALE, colour);
     }
 
     static void drawLeftText(PoseStack ps, MultiBufferSource buffer, Font font,
                              String text, double worldX, double worldY, int colour) {
-        ps.pushPose();
-        ps.translate(worldX, worldY, 0.001f);
-        float scale = (float) TEXT_SCALE;
-        ps.scale(scale, -scale, scale);
-        float y = -font.lineHeight / 2f;
-        Matrix4f mat = ps.last().pose();
-        font.drawInBatch(text, 0, y, colour, false, mat, buffer,
-            games.brennan.dungeontrain.client.menu.WorldPanelLayer.textMode(), 0, LightTexture.FULL_BRIGHT);
-        ps.popPose();
+        PanelDraw.leftText(ps, buffer, font, text, worldX, worldY, TEXT_SCALE, colour);
     }
 
     static void drawQuad(PoseStack ps, MultiBufferSource buffer,
                          double x1, double y1, double x2, double y2, int argb) {
-        int a = (argb >>> 24) & 0xFF;
-        int r = (argb >>> 16) & 0xFF;
-        int g = (argb >>> 8) & 0xFF;
-        int b = argb & 0xFF;
-        VertexConsumer vc = buffer.getBuffer(PANEL_QUAD);
-        Matrix4f mat = ps.last().pose();
-        vc.addVertex(mat, (float) x1, (float) y1, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y1, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y2, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x1, (float) y2, (float) 0).setColor(r, g, b, a);
+        PanelDraw.quad(ps, buffer, PANEL_QUAD, x1, y1, x2, y2, argb);
     }
 }

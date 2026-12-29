@@ -1,0 +1,16 @@
+{
+  "id": "test-carriage-whole-copy",
+  "version": "0.3001.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "editor"
+  ],
+  "title": "Test the Carriage shows the whole carriage",
+  "summary": "In the train editor, Test the Carriage shows both test copies as soon as you arrive.",
+  "highlights": [],
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -200,7 +200,8 @@ public final class BuildingEditor {
     public static List<EditorStampQueue.Job> stampAllPlotJobs(ServerLevel level) {
         List<EditorStampQueue.Job> jobs = new ArrayList<>();
         for (String name : BuildingRegistry.names()) {
-            jobs.add(new EditorStampQueue.Job("stamp building " + name, () -> stampPlot(level, name)));
+            jobs.add(EditorStampQueue.Job.stamp("stamp building " + name, () -> stampPlot(level, name),
+                EditorLayerSweep.plotBox(plotOrigin(name), BuildingSizes.sizeOf(name))));
         }
         return jobs;
     }
