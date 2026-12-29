@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.discord.DiscordService;
+import games.brennan.dungeontrain.archivebot.archive.ArchiveBotBookEvents;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AdvancementAwards;
 import games.brennan.dungeontrain.advancement.AdvancementVouch;
@@ -1175,6 +1176,8 @@ public final class AchievementEvents {
         AdvancementAwards.fetchAndApply(player);
         // Reset their advancements before the kept list existed: give back what paid them perk points.
         KeptAdvancements.recoverOnLogin(player);
+        // Reset them on a version that left their Archive Bot programs installed: uninstall those, once.
+        ArchiveBotBookEvents.catchUpOldReset(player);
         // Vanilla sent this player's command tree before any of the above ran. If they hold the
         // banked capstone — replayed just now, or granted just now — /advancement revoke @s
         // everything is theirs to run, so send the tree again with it in.
@@ -1312,7 +1315,8 @@ public final class AchievementEvents {
         ServerPlayer player = event.getParseResults().getContext().getSource().getPlayer();
         if (player == null) return;
         if (!StartAgainAdvancement.isSelfRevokeEverything(event.getParseResults().getReader().getString())) return;
-        // Not a player who earned the burrito: vanilla revoke as usual.
+        // Not a player who earned the burrito: vanilla revoke as usual. Only an operator can run it, and an
+        // operator is always in Free Play, so nothing saved (Archive Bot programs included) changes.
         if (!StartAgainAdvancement.holdsBankedCapstone(player)) return;
         // A Free Play run changes nothing that is saved: the reset is this world's only, so the kept
         // list, the burrito clock, the attempt number and the photo set (all profile-wide) stay as they are.
@@ -1326,6 +1330,7 @@ public final class AchievementEvents {
         // tells every other world of this profile, or this one after a crash, that its tree is out of date.
         if (!worldOnly) BurritoClock.reset(player);
         int cleared = StartAgainAdvancement.wipe(player, !earning, worldOnly);
+        ArchiveBotBookEvents.onAdvancementsReset(player);
         if (!worldOnly) {
             AdvancementProfiles.markCurrentAttempt(player);
             PhotoAdvancementEvents.startNewSet(player);

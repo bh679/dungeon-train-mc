@@ -18,7 +18,7 @@ class ArchiveResetEventsTest {
     private static ArchiveRecord with(ArchiveResetPrice price, ArchiveProgram... unlocked) {
         Set<String> ids = new java.util.HashSet<>();
         for (ArchiveProgram p : unlocked) ids.add(p.id());
-        return new ArchiveRecord(ids, Map.of(), Map.of(), ArchivePrintRequest.NONE, 0, 0, price);
+        return new ArchiveRecord(ids, Map.of(), Map.of(), ArchivePrintRequest.NONE, 0, 0, price, 0);
     }
 
     private static ArchiveRecord open(int applesPaid) {
