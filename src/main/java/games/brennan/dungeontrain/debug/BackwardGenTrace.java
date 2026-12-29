@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -526,6 +527,14 @@ public final class BackwardGenTrace {
         STOPPED_WARNED.clear();
         RATE_ANCHOR.clear();
         AT_TAIL_LATCH.clear();
+    }
+
+    /** Drop the state of every train but {@code trainIds}. */
+    public static void retainTrains(Set<UUID> trainIds) {
+        for (Map<UUID, ?> state : List.of(LAST_SAMPLE, LAST_EMIT_TICK, LAST_REASON, BLOCKED_SINCE,
+                STOPPED_WARNED, RATE_ANCHOR, AT_TAIL_LATCH)) {
+            state.keySet().retainAll(trainIds);
+        }
     }
 
     /** First 8 chars of a UUID — enough to correlate lines, short enough to read. */

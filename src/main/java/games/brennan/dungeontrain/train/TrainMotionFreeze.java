@@ -142,4 +142,14 @@ public final class TrainMotionFreeze {
         FROZEN_TICKS.clear();
         REWOUND_TICKS.clear();
     }
+
+    /**
+     * Forget every train but {@code trainIds}. A train still running in another dimension must keep its
+     * count, or it would jump forward by all the time it ever stood still.
+     */
+    static void retainTrains(Set<UUID> trainIds) {
+        FROZEN.retainAll(trainIds);
+        FROZEN_TICKS.keySet().retainAll(trainIds);
+        REWOUND_TICKS.keySet().retainAll(trainIds);
+    }
 }

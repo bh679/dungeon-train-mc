@@ -78,7 +78,7 @@ public final class JourneyMapRadarLock {
      * A JourneyMap setting's value. Read reflectively: its field types implement JourneyMap's API
      * interfaces, which ship nested inside JourneyMap's jar and so aren't on DT's compile classpath.
      */
-    private static Object value(Object field) {
+    public static Object value(Object field) {
         try {
             return field.getClass().getMethod("get").invoke(field);
         } catch (ReflectiveOperationException e) {
