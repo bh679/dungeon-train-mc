@@ -156,7 +156,9 @@ public final class BuilderRelayPreview {
      * The build as it stood at {@code seq} of its relay history, ready to send, with the seqs the
      * history holds — the previewer's back and forward.
      *
-     * <p>Admin cap only, so a release build answers {@link Attempt#GONE} without asking. The frame
+     * <p>Anybody's build with the admin cap, and otherwise the player's own builds only
+     * ({@link BuilderRelayHistory}); a build with no history to this player answers
+     * {@link Attempt#GONE}. The frame
      * is a full snapshot plus the deltas recorded since it, folded exactly as a fetched build's
      * pending deltas are; a seq the relay does not hold is a build with no picture at that
      * version, not a retry.</p>
@@ -171,20 +173,20 @@ public final class BuilderRelayPreview {
             // The client names a seq only from the index it already holds, so asking the relay for
             // the index again would double the cost of every past version. No seqs in the answer:
             // the client keeps the index it has.
-            return frameOf(level, relayId, seq, live, List.of());
+            return frameOf(player, level, relayId, seq, live, List.of());
         }
-        return SharedCarriageClient.historyIndex(relayId, live).thenCompose(seqs -> {
+        return BuilderRelayHistory.index(player, level, relayId, live).thenCompose(seqs -> {
             if (seqs == null || seqs.isEmpty()) {
                 return CompletableFuture.completedFuture(new Versioned(Attempt.GONE, List.of()));
             }
-            return frameOf(level, relayId, seqs.get(seqs.size() - 1), live, seqs);
+            return frameOf(player, level, relayId, seqs.get(seqs.size() - 1), live, seqs);
         });
     }
 
     /** Fetch and convert one history frame, answering with {@code seqs} as the index. */
-    private static CompletableFuture<Versioned> frameOf(ServerLevel level, int relayId, int seq, boolean live,
-                                                        List<Integer> seqs) {
-        return SharedCarriageClient.historyFrame(relayId, seq, live).thenCompose(frame -> {
+    private static CompletableFuture<Versioned> frameOf(ServerPlayer player, ServerLevel level, int relayId,
+                                                        int seq, boolean live, List<Integer> seqs) {
+        return BuilderRelayHistory.frame(player, level, relayId, seq, live).thenCompose(frame -> {
             if (frame == null) {
                 return CompletableFuture.completedFuture(new Versioned(Attempt.GONE, seqs));
             }

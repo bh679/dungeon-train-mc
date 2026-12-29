@@ -664,24 +664,27 @@ public final class SharedCarriageClient {
      * The seqs at which a build's change history was recorded, oldest first — the relay's admin
      * scrubber index, metadata only. Empty when there is none; null when it could not be asked.
      *
-     * <p>Admin cap only, like {@link #searchCreators}: the history is the operator's view of how a
-     * build came to be, and a release build has no admin URL to ask with.</p>
+     * <p>Admin cap only, like {@link #searchCreators}: this is the operator's view of anybody's
+     * build, and a release build has no admin URL to ask with. A player reads their own build's
+     * history with {@link #ownerHistoryIndex}.</p>
      */
     public static CompletableFuture<List<Integer>> historyIndex(int id, boolean useLive) {
         String admin = RelayTarget.adminSearchBase();
         if (admin.isEmpty()) return CompletableFuture.completedFuture(null);
         String url = admin + "/carriages/" + id + "/history?cap=" + (useLive ? "live" : "dev");
-        return get(url).thenApply(resp -> {
-            JsonObject o = okJson(resp);
-            if (o == null || !o.has("history") || !o.get("history").isJsonArray()) return null;
-            List<Integer> out = new java.util.ArrayList<>();
-            for (JsonElement el : o.getAsJsonArray("history")) {
-                if (el.isJsonObject() && el.getAsJsonObject().has("seq")) {
-                    out.add(el.getAsJsonObject().get("seq").getAsInt());
-                }
+        return get(url).thenApply(resp -> parseHistoryIndex(okJson(resp)));
+    }
+
+    /** The seqs in a history index answer, oldest first, or null when there was no usable answer. */
+    static List<Integer> parseHistoryIndex(JsonObject o) {
+        if (o == null || !o.has("history") || !o.get("history").isJsonArray()) return null;
+        List<Integer> out = new java.util.ArrayList<>();
+        for (JsonElement el : o.getAsJsonArray("history")) {
+            if (el.isJsonObject() && el.getAsJsonObject().has("seq")) {
+                out.add(el.getAsJsonObject().get("seq").getAsInt());
             }
-            return List.copyOf(out);
-        });
+        }
+        return List.copyOf(out);
     }
 
     /** The build as it stood at {@code seq}: newest full snapshot at or before it, and the deltas up to it. */
@@ -689,16 +692,43 @@ public final class SharedCarriageClient {
         String admin = RelayTarget.adminSearchBase();
         if (admin.isEmpty()) return CompletableFuture.completedFuture(null);
         String url = admin + "/carriages/" + id + "/history/" + seq + "?cap=" + (useLive ? "live" : "dev");
-        return get(url).thenApply(resp -> {
-            JsonObject o = okJson(resp);
-            if (o == null || !o.has("frame") || !o.get("frame").isJsonObject()) return null;
-            JsonObject f = o.getAsJsonObject("frame");
-            List<String> deltas = new java.util.ArrayList<>();
-            if (f.has("deltas") && f.get("deltas").isJsonArray()) {
-                for (JsonElement el : f.getAsJsonArray("deltas")) deltas.add(el.getAsString());
-            }
-            return new HistoryFrame(intOf(f, "seq"), intOf(f, "baseSeq"), str(f, "base"), List.copyOf(deltas));
-        });
+        return get(url).thenApply(resp -> parseHistoryFrame(okJson(resp)));
+    }
+
+    /** The frame in a history answer, or null when there was no usable answer. */
+    static HistoryFrame parseHistoryFrame(JsonObject o) {
+        if (o == null || !o.has("frame") || !o.get("frame").isJsonObject()) return null;
+        JsonObject f = o.getAsJsonObject("frame");
+        List<String> deltas = new java.util.ArrayList<>();
+        if (f.has("deltas") && f.get("deltas").isJsonArray()) {
+            for (JsonElement el : f.getAsJsonArray("deltas")) deltas.add(el.getAsString());
+        }
+        return new HistoryFrame(intOf(f, "seq"), intOf(f, "baseSeq"), str(f, "base"), List.copyOf(deltas));
+    }
+
+    /**
+     * {@link #historyIndex} for the build's OWNER: the same index from this build's own relay, authorised
+     * by the owner {@code secret} like {@link #publish}, so a player can page their own build's versions
+     * without the admin cap. Null when the relay refused or could not be asked.
+     */
+    public static CompletableFuture<List<Integer>> ownerHistoryIndex(int id, String secret) {
+        return post("/carriages/history", ownerHistoryBody(id, secret, 0))
+            .thenApply(resp -> parseHistoryIndex(okJson(resp)));
+    }
+
+    /** {@link #historyFrame} for the build's owner; see {@link #ownerHistoryIndex}. */
+    public static CompletableFuture<HistoryFrame> ownerHistoryFrame(int id, int seq, String secret) {
+        return post("/carriages/history", ownerHistoryBody(id, secret, seq))
+            .thenApply(resp -> parseHistoryFrame(okJson(resp)));
+    }
+
+    /** The owner history ask: the index without a seq, the frame at {@code seq} with one. */
+    static JsonObject ownerHistoryBody(int id, String secret, int seq) {
+        JsonObject body = new JsonObject();
+        body.addProperty("id", id);
+        body.addProperty("secret", secret == null ? "" : secret);
+        if (seq > 0) body.addProperty("seq", seq);
+        return body;
     }
 
     /** The creator rows in a search answer, or null when there was no usable answer. */
