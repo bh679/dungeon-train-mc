@@ -142,6 +142,16 @@ public final class ModAdvancementTriggers {
     public static final Supplier<PhotoCountTrigger> PHOTO_COUNT =
         TRIGGERS.register("photo_count", PhotoCountTrigger::new);
 
+    // --- Emeralds: see EmeraldAdvancements ---
+
+    /** Emeralds banked in the player's Dungeon Chest. */
+    public static final Supplier<EmeraldCountTrigger> EMERALDS_HELD =
+        TRIGGERS.register("emeralds_held", EmeraldCountTrigger::new);
+
+    /** Emeralds the player has burned this life. */
+    public static final Supplier<EmeraldCountTrigger> EMERALDS_BURNED =
+        TRIGGERS.register("emeralds_burned", EmeraldCountTrigger::new);
+
     private ModAdvancementTriggers() {}
 
     public static void register(IEventBus modBus) {

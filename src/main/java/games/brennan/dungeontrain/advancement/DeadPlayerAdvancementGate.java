@@ -10,11 +10,12 @@ import java.util.function.Predicate;
 
 /**
  * No advancements are earned on the death screen. {@code mixin/PlayerAdvancementsDeadGateMixin} refuses
- * every award, in every namespace, while the player {@linkplain #isOnDeathScreen lies dead}, with two
+ * every award, in every namespace, while the player {@linkplain #isOnDeathScreen lies dead}, with these
  * exceptions:
  * <ul>
  *   <li>{@link #ALLOWED_WHILE_DEAD}: The Great Beyond, which is made for the death screen ("Complete the
- *       feedback survey after death").</li>
+ *       feedback survey after death"), and the emerald ones ({@link EmeraldAdvancements}), which a stack still
+ *       burning after the death, or the Dungeon Chest it opens on, can finish.</li>
  *   <li>Advancements granted by other advancements: the Everything Burrito, each tab-complete and the tab
  *       copies and heads that follow an earned original ({@link #grantedByOthers}). An advancement earned on
  *       the death tick, or The Great Beyond itself, can finish one, and the capstone check runs
@@ -28,7 +29,7 @@ import java.util.function.Predicate;
  * happen with {@code deathTime == 0} and pass. After respawn the player is a new, living entity.</p>
  *
  * <p><b>The tribute room counts as death.</b> The visit after death respawns the player into their room, so
- * they are alive there, but it is still the time between lives: nothing is earned in it either, with the same two
+ * they are alive there, but it is still the time between lives: nothing is earned in it either, with the same
  * exceptions ({@link #isAfterDeath}) and a few of its own, {@link #ALLOWED_IN_TRIBUTE_ROOM}. Tracking pauses
  * there too ({@link LifeDisqualification#isPaused}).</p>
  *
@@ -39,7 +40,8 @@ import java.util.function.Predicate;
 public final class DeadPlayerAdvancementGate {
 
     /** Advancements a dead player may still earn by their own action. */
-    static final Set<ResourceLocation> ALLOWED_WHILE_DEAD = Set.of(SurveyAdvancement.ID);
+    static final Set<ResourceLocation> ALLOWED_WHILE_DEAD = Set.of(SurveyAdvancement.ID,
+        EmeraldAdvancements.FILTHY_RICH, EmeraldAdvancements.MONEY_TO_BURN);
 
     /**
      * Advancements also earned on the tribute room visit, though not on the death screen. Neither asks

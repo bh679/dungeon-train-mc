@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/done_deal",
+  "display": {
+    "icon": {
+      "id": "minecraft:deepslate_emerald_ore"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.filthy_rich.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.filthy_rich.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "dungeontrain:emeralds_held",
+      "conditions": {
+        "threshold": 1000000
+      }
+    }
+  },
+  "requirements": [
+    [
+      "milestone"
+    ]
+  ]
+}

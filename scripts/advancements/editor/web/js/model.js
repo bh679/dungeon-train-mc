@@ -450,7 +450,7 @@ function exportChanges() {
         : n.duplicateOf
         ? { parent: E.parents[id] || null, duplicateOf: n.duplicateOf, title: n.t, description: n.d, hint: n.hint || '',
             icon: M.iconIds[n.i], value: n.req ? n.req.n : null }
-        : { parent: E.parents[id] || null, title: n.t, description: n.d, frame: n.f, icon: M.iconIds[n.i], background: n.bg || null, unlockedBy: n.unlockedBy || null };
+        : { parent: E.parents[id] || null, title: n.t, description: n.d, hint: n.hint || '', frame: n.f, icon: M.iconIds[n.i], background: n.bg || null, unlockedBy: n.unlockedBy || null };
       if (n.cap && n.cap.ed && (n.cap.req !== n.cap.def || n.cap.reset !== n.cap.defReset)) out.capstone[id] = { required: n.cap.req, reset: n.cap.reset };
       if (n.vis && n.vis !== n.visDef) out.visibility[id] = n.vis;
       return;
