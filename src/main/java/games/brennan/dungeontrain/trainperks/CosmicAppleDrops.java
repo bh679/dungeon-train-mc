@@ -32,7 +32,7 @@ import java.util.List;
  * a level whose groups win fewer draws tops up with groups picked by seed ({@link #isFloorGroup}); each side
  * of the origin counts on its own, as Diff-Level uses distance. Which apple depends on depth
  * ({@link #tierFor}): the chance of a Celestial Bite and of a Violet Core each follow a curve over Diff-Level
- * ({@link AppleTierCurve#BITE}, {@link AppleTierCurve#CORE}), rising gently to 25% and 10%; the rest are
+ * ({@link AppleTierCurve#BITE}, {@link AppleTierCurve#CORE}), rising to 45% and 40% at level 500; the rest are
  * Cosmic Apples. Deterministic per world seed and group, so a regenerated group
  * rolls the same way the rest of its loot does. Called from {@code TrainAssembler.spawnGroup} right after
  * a carriage's contents pass, before a fresh shared carriage registers (so the apple never counts as an

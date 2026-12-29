@@ -21,14 +21,16 @@ public final class AppleTierCurve {
     /** Bisection steps when solving for the bezier parameter: far below a basis point of error. */
     private static final int SOLVE_STEPS = 40;
 
-    /** Celestial Bite: none until Diff-Level 5, 13.8% at 41, 25% from 100 on. */
+    /** Celestial Bite: none until Diff-Level 5, 13.8% at 41, 25% at 100, then a steady climb to 45% from 500 on. */
     public static final AppleTierCurve BITE = new AppleTierCurve(List.of(
         new Segment(new Point(5, 0), new Point(11.7, 0), new Point(30.3, 9), new Point(41, 13.8)),
-        new Segment(new Point(41, 13.8), new Point(54.2, 19.7), new Point(75, 25), new Point(100, 25))));
+        new Segment(new Point(41, 13.8), new Point(54.2, 19.7), new Point(75, 25), new Point(100, 25)),
+        line(new Point(100, 25), new Point(500, 45))));
 
-    /** Violet Core: none until Diff-Level 25, slow until about 75, 10% from 150 on. */
+    /** Violet Core: none until Diff-Level 25, slow until about 75, 10% at 150, then a steady climb to 40% from 500 on. */
     public static final AppleTierCurve CORE = new AppleTierCurve(List.of(
-        new Segment(new Point(25, 0), new Point(83.2, 0.5), new Point(125, 10), new Point(150, 10))));
+        new Segment(new Point(25, 0), new Point(83.2, 0.5), new Point(125, 10), new Point(150, 10)),
+        line(new Point(150, 10), new Point(500, 40))));
 
     private final List<Segment> segments;
 
@@ -48,6 +50,14 @@ public final class AppleTierCurve {
             }
         }
         this.segments = List.copyOf(segments);
+    }
+
+    /** A straight piece from {@code start} to {@code end}: handles a third and two thirds of the way along. */
+    private static Segment line(Point start, Point end) {
+        double dx = (end.x() - start.x()) / 3;
+        double dy = (end.y() - start.y()) / 3;
+        return new Segment(start, new Point(start.x() + dx, start.y() + dy),
+            new Point(end.x() - dx, end.y() - dy), end);
     }
 
     /** The curve's chance in per cent at {@code diffLevel}, never below 0. */

@@ -20,7 +20,8 @@ final class AppleTierCurveTest {
         assertEquals(0, AppleTierCurve.BITE.at(5), EPS);
         assertEquals(13.8, AppleTierCurve.BITE.at(41), EPS);
         assertEquals(25, AppleTierCurve.BITE.at(100), EPS);
-        assertEquals(25, AppleTierCurve.BITE.at(1000), EPS);
+        assertEquals(45, AppleTierCurve.BITE.at(500), EPS);
+        assertEquals(45, AppleTierCurve.BITE.at(1000), EPS);
     }
 
     @Test
@@ -28,7 +29,8 @@ final class AppleTierCurveTest {
     void coreAnchors() {
         assertEquals(0, AppleTierCurve.CORE.at(25), EPS);
         assertEquals(10, AppleTierCurve.CORE.at(150), EPS);
-        assertEquals(10, AppleTierCurve.CORE.at(1000), EPS);
+        assertEquals(40, AppleTierCurve.CORE.at(500), EPS);
+        assertEquals(40, AppleTierCurve.CORE.at(1000), EPS);
     }
 
     @Test
@@ -41,10 +43,19 @@ final class AppleTierCurveTest {
     }
 
     @Test
+    @DisplayName("past its bend each curve climbs in a straight line to Diff-Level 500")
+    void deepClimbIsStraight() {
+        assertEquals(30, AppleTierCurve.BITE.at(200), EPS);
+        assertEquals(35, AppleTierCurve.BITE.at(300), EPS);
+        assertEquals(25, AppleTierCurve.CORE.at(325), EPS);
+    }
+
+    @Test
     @DisplayName("basis points round the per-cent value")
     void basisPoints() {
         assertEquals(2500, AppleTierCurve.BITE.basisPointsAt(100));
-        assertEquals(1000, AppleTierCurve.CORE.basisPointsAt(200));
+        assertEquals(1000, AppleTierCurve.CORE.basisPointsAt(150));
+        assertEquals(1429, AppleTierCurve.CORE.basisPointsAt(200));
         assertTrue(AppleTierCurve.CORE.basisPointsAt(24) == 0);
     }
 
