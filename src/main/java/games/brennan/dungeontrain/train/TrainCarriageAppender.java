@@ -1726,52 +1726,49 @@ public final class TrainCarriageAppender {
      * first spawn after a fresh start.
      */
     public static void clearSettleTracker() {
-        LAST_SPAWNED_SHIP_FORWARD.clear();
-        LAST_SPAWNED_SHIP_BACKWARD.clear();
-        LAST_SPAWNED_TICK_FORWARD.clear();
-        LAST_SPAWNED_TICK_BACKWARD.clear();
-        LAST_SPAWN_COLLISION_CHECK.clear();
-        BLOCKED_SINCE_FORWARD.clear();
-        BLOCKED_SINCE_BACKWARD.clear();
-        STALL_WARNED_FORWARD.clear();
-        STALL_WARNED_BACKWARD.clear();
-        CULL_CLEARED_FORWARD.clear();
-        CULL_CLEARED_BACKWARD.clear();
-        EDGE_UNRESOLVED_SINCE_FORWARD.clear();
-        EDGE_UNRESOLVED_SINCE_BACKWARD.clear();
-        EDGE_UNRESOLVED_WARNED_FORWARD.clear();
-        EDGE_UNRESOLVED_WARNED_BACKWARD.clear();
-        RELOAD_ISSUED_FORWARD.clear();
-        RELOAD_ISSUED_BACKWARD.clear();
-        RELOAD_LAST_ISSUED_FORWARD.clear();
-        RELOAD_LAST_ISSUED_BACKWARD.clear();
-        DUPE_TRACKS.clear();
-        DUPE_SUPPRESSED.clear();
-        DUPE_AMBIGUOUS_LOGGED.clear();
+        perTrainState().forEach(Map::clear);
         // The [bwdgen] trace's per-train state, so a new session doesn't inherit a
         // previous train's blocked-since tick and report a bogus multi-hour stall.
         BackwardGenTrace.clear();
-        // Force-load window tracking. The live Sable tickets themselves are
-        // swept separately via Shipyard.releaseAllForceLoads() on the
-        // train-wipe path (TrainAssembler.deleteExistingTrains), which has a
-        // level handle; here we only drop our in-memory mirror.
-        FORCELOADED_BY_TRAIN.clear();
         LAST_EARLY_SAVE_TICK.clear();
-        RESUME_GRACE_UNTIL_TICK.clear();
-        RESUME_STARTED_TICK.clear();
-        SPAWN_GEN_WAIT_FORWARD.clear();
-        SPAWN_GEN_WAIT_BACKWARD.clear();
         BURST_FOLLOWERS.clear();
         BURST_FOLLOWER_OF.clear();
-        FILL_RUN_FORWARD.clear();
-        FILL_RUN_BACKWARD.clear();
-        LINE_FIX.clear();
-        REMOTE_WAKES.clear();
-        FAR_SIGHTINGS.clear();
-        LAST_SEED_TICK.clear();
-        RANGE_RELOAD_ISSUED.clear();
         HeldGroupWakeVeto.clear();
         lastSyncGenTick = Long.MIN_VALUE;
+    }
+
+    /**
+     * {@link #clearSettleTracker} for the wipe of {@code wiped}'s train while other dimensions still
+     * run theirs: {@code trainIds}, made of the groups {@code subLevelIds}, keep their state.
+     */
+    static void retainTrains(Set<UUID> trainIds, Set<UUID> subLevelIds, ResourceKey<Level> wiped) {
+        perTrainState().forEach(state -> state.keySet().retainAll(trainIds));
+        BackwardGenTrace.retainTrains(trainIds);
+        LAST_EARLY_SAVE_TICK.remove(wiped);
+        BURST_FOLLOWERS.keySet().retainAll(subLevelIds);
+        BURST_FOLLOWER_OF.keySet().retainAll(subLevelIds);
+        HeldGroupWakeVeto.retainTrains(trainIds);
+    }
+
+    /**
+     * Every map keyed by train id that a train wipe must empty. {@code FORCELOADED_BY_TRAIN} is only our
+     * mirror: the live Sable tickets are swept by {@code Shipyard.releaseAllForceLoads()} in
+     * {@code TrainAssembler.deleteExistingTrains}, which has a level handle.
+     */
+    private static List<Map<UUID, ?>> perTrainState() {
+        return List.of(
+            LAST_SPAWNED_SHIP_FORWARD, LAST_SPAWNED_SHIP_BACKWARD, LAST_SPAWNED_TICK_FORWARD,
+            LAST_SPAWNED_TICK_BACKWARD, LAST_SPAWN_COLLISION_CHECK, BLOCKED_SINCE_FORWARD,
+            BLOCKED_SINCE_BACKWARD, STALL_WARNED_FORWARD, STALL_WARNED_BACKWARD,
+            CULL_CLEARED_FORWARD, CULL_CLEARED_BACKWARD, EDGE_UNRESOLVED_SINCE_FORWARD,
+            EDGE_UNRESOLVED_SINCE_BACKWARD, EDGE_UNRESOLVED_WARNED_FORWARD, EDGE_UNRESOLVED_WARNED_BACKWARD,
+            RELOAD_ISSUED_FORWARD, RELOAD_ISSUED_BACKWARD, RELOAD_LAST_ISSUED_FORWARD,
+            RELOAD_LAST_ISSUED_BACKWARD, DUPE_TRACKS, DUPE_SUPPRESSED,
+            DUPE_AMBIGUOUS_LOGGED, FORCELOADED_BY_TRAIN, RESUME_GRACE_UNTIL_TICK,
+            RESUME_STARTED_TICK, SPAWN_GEN_WAIT_FORWARD, SPAWN_GEN_WAIT_BACKWARD,
+            FILL_RUN_FORWARD, FILL_RUN_BACKWARD, LINE_FIX,
+            REMOTE_WAKES, FAR_SIGHTINGS, LAST_SEED_TICK,
+            RANGE_RELOAD_ISSUED);
     }
 
     /**

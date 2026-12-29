@@ -3,7 +3,9 @@ package games.brennan.dungeontrain.train;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.Shipyards;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -289,6 +291,31 @@ public final class Trains {
         SPAWNED_GROUPS.clear();
         GATE_WORLD_X.clear();
         WITHOUT_ENEMIES.clear();
+    }
+
+    /** Drop every registration except those of {@code trainIds}: the wipe of one dimension's train while others run. */
+    static void retainTrains(Set<UUID> trainIds) {
+        SPAWNED_GROUPS.keySet().retainAll(trainIds);
+        GATE_WORLD_X.keySet().retainAll(trainIds);
+        WITHOUT_ENEMIES.keySet().retainAll(trainIds);
+    }
+
+    /**
+     * The registered trains running in a dimension other than {@code dimension}. A held group still
+     * knows its dimension, so a train nobody is near is named too.
+     */
+    static Set<UUID> registeredOutside(ResourceKey<Level> dimension) {
+        Set<UUID> out = new HashSet<>();
+        for (Map.Entry<UUID, Map<Integer, ManagedShip>> train : SPAWNED_GROUPS.entrySet()) {
+            for (ManagedShip ship : train.getValue().values()) {
+                if (ship != null && ship.getKinematicDriver() instanceof TrainTransformProvider p
+                        && !dimension.equals(p.getDimensionKey())) {
+                    out.add(train.getKey());
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     /**

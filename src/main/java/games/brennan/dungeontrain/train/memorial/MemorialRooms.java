@@ -34,6 +34,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -325,6 +326,12 @@ public final class MemorialRooms {
     public static void clear() {
         ROOMS.clear();
         COURSES.clear();
+    }
+
+    /** Every train but {@code trainIds} is gone, and its rooms with it. */
+    public static void retainTrains(Set<UUID> trainIds) {
+        ROOMS.values().removeIf(room -> !trainIds.contains(room.site().train()));
+        COURSES.values().removeIf(course -> !trainIds.contains(course.train()));
     }
 
     @SubscribeEvent

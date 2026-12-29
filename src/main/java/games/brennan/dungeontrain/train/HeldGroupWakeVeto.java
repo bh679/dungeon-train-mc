@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.train;
 
 import games.brennan.dungeontrain.ship.ManagedShip;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -70,6 +71,11 @@ public final class HeldGroupWakeVeto {
     /** Drop every window. Session boundary. */
     static void clear() {
         WINDOWS.clear();
+    }
+
+    /** Drop every window but those of {@code trainIds}. */
+    static void retainTrains(Set<UUID> trainIds) {
+        WINDOWS.keySet().retainAll(trainIds);
     }
 
     /**
