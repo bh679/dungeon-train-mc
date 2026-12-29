@@ -30,7 +30,7 @@ final class ProceduralTiersEffectCurveTest {
         "strength",        new Expected(25, 25, 20, 0.90),
         "resistance",      new Expected(35, 25, 25, 0.80),
         "fire_resistance", new Expected(40, 0, 20, 0.70),
-        "regeneration",    new Expected(50, 25, 25, 0.70),
+        "regeneration",    new Expected(50, 100, 100, 0.40),
         "jump_boost",      new Expected(60, 25, 25, 0.60),
         "absorption",      new Expected(80, 25, 25, 0.70),
         "slow_falling",    new Expected(90, 0, 25, 0.50),
@@ -55,7 +55,6 @@ final class ProceduralTiersEffectCurveTest {
         int[] climb = switch (id) {
             case "absorption" -> new int[] {225, 150};
             case "strength" -> new int[] {275, 150};
-            case "regeneration" -> new int[] {325, 150};
             case "resistance" -> new int[] {400, 150};
             case "speed" -> new int[] {450, 150};
             case "haste" -> new int[] {500, 300};
@@ -74,7 +73,7 @@ final class ProceduralTiersEffectCurveTest {
                 String id = spec.id().getPath();
                 String at = id + " at level " + level;
                 Expected e = EFFECTS.get(id);
-                double halvings = id.equals("jump_boost") ? 0 : Math.max(0, level - 100) / 150.0;
+                double halvings = id.equals("jump_boost") || id.equals("regeneration") ? 0 : Math.max(0, level - 100) / 150.0;
                 double miss = (1.0 - e.chance()) * Math.pow(0.5, halvings);
                 double ramp = Math.min(1.0, (double) (level - e.start()) / e.ramp());
                 assertEquals(expectedCap(id, e, level), spec.amplifier(), at);
@@ -122,10 +121,33 @@ final class ProceduralTiersEffectCurveTest {
     }
 
     @ParameterizedTest(name = "level {0}: minimums add up to {1}")
-    @CsvSource({"100, 8", "200, 9", "250, 10", "350, 12", "450, 16", "650, 23", "1000, 36"})
+    @CsvSource({"100, 8", "200, 9", "250, 10", "350, 11", "450, 14", "650, 20", "1000, 31"})
     @DisplayName("the total of every effect's lowest level climbs slowly")
     void totalMinimumClimbs(int level, int total) {
         assertEquals(total, ProceduralTiers.effectsFor(level).stream().mapToInt(s -> s.minAmplifier() + 1).sum());
+    }
+
+    @Test
+    @DisplayName("Regeneration stays uncommon: 40% at most, one level higher every 100")
+    void regenerationStaysUncommon() {
+        for (int level = 150; level <= MAX_LEVEL; level++) {
+            assertEquals(0.40, spec("regeneration", level).chance(), EPS, "level " + level);
+            assertEquals((level - 50) / 100, spec("regeneration", level).amplifier(), "level " + level);
+        }
+    }
+
+    @ParameterizedTest(name = "Resistance {0}: {1}")
+    @CsvSource({"0, 0.4", "1, 0.36", "3, 0.2916", "10, 0.13947137604"})
+    @DisplayName("each level of Resistance takes a tenth off the chance of Regeneration")
+    void resistanceLowersRegeneration(int resistanceLevel, double chance) {
+        assertEquals(chance, ProceduralTiers.regenerationChance(0.40, resistanceLevel), EPS);
+    }
+
+    @Test
+    @DisplayName("Resistance is rolled before the Regeneration that depends on it")
+    void resistanceRollsFirst() {
+        var ids = ProceduralTiers.effectsFor(200).stream().map(s -> s.id().getPath()).toList();
+        assertTrue(ids.indexOf("resistance") < ids.indexOf("regeneration"));
     }
 
     @Test
