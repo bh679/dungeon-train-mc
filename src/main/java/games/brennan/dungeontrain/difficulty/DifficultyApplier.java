@@ -6,6 +6,7 @@ import games.brennan.adventureitemstats.api.StatsModifier;
 import games.brennan.dungeontrain.combat.MobBuildGoal;
 import games.brennan.dungeontrain.combat.MobDigGoal;
 import games.brennan.dungeontrain.debug.DebugFlags;
+import games.brennan.dungeontrain.registry.ModMobEffects;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -313,14 +314,14 @@ public final class DifficultyApplier {
     }
 
     /**
-     * Undead refuse Regeneration, so they get Instant Damage, which heals them, at the same level and
-     * duration. {@code mixin.UndeadHarmingPaceMixin} makes it heal at Regeneration's pace.
+     * Undead refuse Regeneration, so they get Degeneration, which heals them at the same pace, at the
+     * same level and duration.
      */
     private static MobEffectInstance usableBy(Mob mob, MobEffectInstance rolled) {
         if (!rolled.is(MobEffects.REGENERATION) || !mob.isInvertedHealAndHarm() || mob.canBeAffected(rolled)) {
             return rolled;
         }
-        return new MobEffectInstance(MobEffects.HARM, rolled.getDuration(), rolled.getAmplifier(), false, true);
+        return new MobEffectInstance(ModMobEffects.DEGENERATION, rolled.getDuration(), rolled.getAmplifier(), false, true);
     }
 
     /**
