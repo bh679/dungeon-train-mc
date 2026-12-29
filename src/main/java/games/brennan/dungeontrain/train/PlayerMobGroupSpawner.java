@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.difficulty.DifficultyApplier;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.portal.PortalCarriageSelection;
 import games.brennan.dungeontrain.train.CarriagePlacer.CarriageType;
+import games.brennan.dungeontrain.trainperks.PlayerMobPerks;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.playermob.compat.TrainConfinement;
 import net.minecraft.Util;
@@ -257,7 +258,7 @@ public final class PlayerMobGroupSpawner {
 
     /**
      * The on-train setup every DT-spawned PlayerMob gets after {@code finalizeSpawn}: difficulty gear,
-     * the carriage-contents tag, persistence and the spawn-position diagnostics. Shared by
+     * perks, the carriage-contents tag, persistence and the spawn-position diagnostics. Shared by
      * {@link #spawnPlayerMob} and {@link #onCompanionSpawned} so a friend-pair companion is set up
      * exactly like its leader.
      */
@@ -282,6 +283,9 @@ public final class PlayerMobGroupSpawner {
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] PlayerMob spawn: TV hat failed", t);
         }
+
+        // Perks a player this deep might have. Must run before the mob joins the world, which switches them on.
+        PlayerMobPerks.rollFor(level, mob);
 
         // REQUIRED: marks the mob as carriage contents so the train kill-ahead
         // sweep (TrainTickEvents) spares it; also opts it into the existing
