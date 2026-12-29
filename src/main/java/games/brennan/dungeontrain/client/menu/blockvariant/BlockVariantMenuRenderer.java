@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.menu.blockvariant;
 
+import games.brennan.dungeontrain.client.menu.MenuBlockIcons;
+import games.brennan.dungeontrain.client.menu.PanelDraw;
 import games.brennan.dungeontrain.editor.VariantGrowth;
 import games.brennan.dungeontrain.editor.GrowthShapes;
 import games.brennan.dungeontrain.client.menu.MenuLang;

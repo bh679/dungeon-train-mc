@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.menu.templateblocks;
 
+import games.brennan.dungeontrain.client.menu.MenuBlockIcons;
+import games.brennan.dungeontrain.client.menu.PanelDraw;
 import games.brennan.dungeontrain.client.menu.MenuLang;
 import com.mojang.blaze3d.vertex.PoseStack;
 import games.brennan.dungeontrain.DungeonTrain;
