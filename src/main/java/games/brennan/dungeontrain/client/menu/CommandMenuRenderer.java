@@ -1,14 +1,10 @@
 package games.brennan.dungeontrain.client.menu;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Direction;
@@ -20,7 +16,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import java.util.List;
@@ -53,21 +48,7 @@ import java.util.List;
 public final class CommandMenuRenderer {
 
     /** Alpha-blended POSITION_COLOR quads with depth test but no depth write. */
-    private static final RenderType PANEL_QUAD = RenderType.create(
-        DungeonTrain.MOD_ID + ":menu_quad",
-        DefaultVertexFormat.POSITION_COLOR,
-        VertexFormat.Mode.QUADS,
-        256,
-        false,
-        true,
-        RenderType.CompositeState.builder()
-            .setShaderState(MenuRenderStates.SHADER_POSITION_COLOR)
-            .setTransparencyState(MenuRenderStates.TRANSPARENCY_TRANSLUCENT)
-            .setCullState(MenuRenderStates.CULL_DISABLED)
-            .setDepthTestState(MenuRenderStates.DEPTH_LEQUAL)
-            .setWriteMaskState(MenuRenderStates.WRITE_COLOR_ONLY)
-            .createCompositeState(false)
-    );
+    private static final RenderType PANEL_QUAD = MenuRenderStates.translucentQuad(DungeonTrain.MOD_ID + ":menu_quad");
 
     private CommandMenuRenderer() {}
 
@@ -503,41 +484,13 @@ public final class CommandMenuRenderer {
         PoseStack poseStack, MultiBufferSource buffer, Font font,
         String text, float worldX, float worldY, int color
     ) {
-        poseStack.pushPose();
-        poseStack.translate(worldX, worldY, 0.001f); // tiny bump out to avoid z-fight with backdrop
-        float scale = (float) CommandMenuLayout.TEXT_SCALE;
-        poseStack.scale(scale, -scale, scale);
-        int textWidth = font.width(text);
-        float x = -textWidth / 2f;
-        float y = -font.lineHeight / 2f;
-        Matrix4f mat = poseStack.last().pose();
-        font.drawInBatch(
-            text,
-            x, y,
-            color,
-            false,
-            mat,
-            buffer,
-            Font.DisplayMode.SEE_THROUGH,
-            0,
-            LightTexture.FULL_BRIGHT
-        );
-        poseStack.popPose();
+        PanelDraw.centeredText(poseStack, buffer, font, text, worldX, worldY, CommandMenuLayout.TEXT_SCALE, color);
     }
 
     private static void drawQuad(
         PoseStack poseStack, MultiBufferSource buffer,
         float x1, float y1, float x2, float y2, int argb
     ) {
-        int a = (argb >>> 24) & 0xFF;
-        int r = (argb >>> 16) & 0xFF;
-        int g = (argb >>> 8) & 0xFF;
-        int b = argb & 0xFF;
-        VertexConsumer vc = buffer.getBuffer(PANEL_QUAD);
-        Matrix4f mat = poseStack.last().pose();
-        vc.addVertex(mat, x1, y1, 0f).setColor(r, g, b, a);
-        vc.addVertex(mat, x2, y1, 0f).setColor(r, g, b, a);
-        vc.addVertex(mat, x2, y2, 0f).setColor(r, g, b, a);
-        vc.addVertex(mat, x1, y2, 0f).setColor(r, g, b, a);
+        PanelDraw.quad(poseStack, buffer, PANEL_QUAD, x1, y1, x2, y2, argb);
     }
 }

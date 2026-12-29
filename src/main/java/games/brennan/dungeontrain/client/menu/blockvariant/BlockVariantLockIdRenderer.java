@@ -1,9 +1,6 @@
 package games.brennan.dungeontrain.client.menu.blockvariant;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.MenuRenderStates;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -23,7 +20,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import java.util.HashMap;
@@ -51,21 +47,7 @@ import java.util.Map;
 )
 public final class BlockVariantLockIdRenderer {
 
-    private static final RenderType PANEL_QUAD = RenderType.create(
-        DungeonTrain.MOD_ID + ":block_variant_lockid_quad",
-        DefaultVertexFormat.POSITION_COLOR,
-        VertexFormat.Mode.QUADS,
-        256,
-        false,
-        true,
-        RenderType.CompositeState.builder()
-            .setShaderState(MenuRenderStates.SHADER_POSITION_COLOR)
-            .setTransparencyState(MenuRenderStates.TRANSPARENCY_TRANSLUCENT)
-            .setCullState(MenuRenderStates.CULL_DISABLED)
-            .setDepthTestState(MenuRenderStates.DEPTH_LEQUAL)
-            .setWriteMaskState(MenuRenderStates.WRITE_COLOR_ONLY)
-            .createCompositeState(false)
-    );
+    private static final RenderType PANEL_QUAD = MenuRenderStates.translucentQuad(DungeonTrain.MOD_ID + ":block_variant_lockid_quad");
 
     /** World-unit half-side for the badge backdrop quad. 0.18 ≈ 5.7px on a 1m face at typical zoom. */
     private static final double BADGE_HALF = 0.18;
@@ -218,15 +200,6 @@ public final class BlockVariantLockIdRenderer {
 
     private static void drawQuad(PoseStack ps, MultiBufferSource buffer,
                                  double x1, double y1, double x2, double y2, int argb) {
-        int a = (argb >>> 24) & 0xFF;
-        int r = (argb >>> 16) & 0xFF;
-        int g = (argb >>> 8) & 0xFF;
-        int b = argb & 0xFF;
-        VertexConsumer vc = buffer.getBuffer(PANEL_QUAD);
-        Matrix4f mat = ps.last().pose();
-        vc.addVertex(mat, (float) x1, (float) y1, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y1, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y2, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x1, (float) y2, (float) 0).setColor(r, g, b, a);
+        PanelDraw.quad(ps, buffer, PANEL_QUAD, x1, y1, x2, y2, argb);
     }
 }
