@@ -141,6 +141,13 @@ public final class ThirdPartyMixinTargets {
                         + "Lnet/minecraft/core/BlockPos;)Lorg/betterx/bclib/furniture/entity/EntityChair;"))),
             Map.of(), "chairs DT builds spawn their seat early, as before, and sitting in one can drop a player "
                     + "through the floor", false)),
+        Map.entry(MIXIN_PACKAGE + "bclib.BclibChairStampSurviveMixin", new Spec(
+            Map.of("org.betterx.bclib.furniture.block.BaseChair", List.of(
+                method("updateShape", "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;"
+                        + "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;"
+                        + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)"
+                        + "Lnet/minecraft/world/level/block/state/BlockState;"))),
+            Map.of(), "a chair next to another chair or a slab can go missing when DT rebuilds a room", false)),
 
         // ── BetterEnd ────────────────────────────────────────────────────────────────────────────
         Map.entry(MIXIN_PACKAGE + "betterend.BetterEndChorusCosmeticMixin", new Spec(

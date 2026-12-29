@@ -256,6 +256,23 @@ final class CarriageSnapshotTemplateTest {
     }
 
     @Test
+    @DisplayName("a room's cushion comes back where it was, in its colour; a carriage's does not")
+    void cushionsFollowTheRule() {
+        CompoundTag cushion = ent("minecraft:cushion", 1.3, 1.5, 2.7);
+        cushion.getCompound("n").putString("color", "blue");
+        CompoundTag snapshot = snapshot(4, 4, 4);
+        snapshot.put("ents", ents(cushion));
+
+        ListTag kept = CarriageSnapshotTemplate.toTemplateTag(snapshot, TemplateDecor.Rule.ROOM)
+                .getList("entities", Tag.TAG_COMPOUND);
+        assertEquals(1, kept.size());
+        assertEquals("blue", kept.getCompound(0).getCompound("nbt").getString("color"));
+        assertEquals(1.3, kept.getCompound(0).getList("pos", Tag.TAG_DOUBLE).getDouble(0));
+        assertEquals(0, CarriageSnapshotTemplate.toTemplateTag(snapshot, TemplateDecor.Rule.CARRIAGE)
+                .getList("entities", Tag.TAG_COMPOUND).size());
+    }
+
+    @Test
     @DisplayName("fromTemplateTag stays blocks only: shipped templates are recognised by its hash")
     void templateHashIgnoresEntities() {
         CompoundTag snapshot = snapshot(2, 2, 2, cell(0, 0, 0, "minecraft:stone", null));

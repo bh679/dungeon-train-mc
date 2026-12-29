@@ -1,5 +1,8 @@
 package games.brennan.dungeontrain.event;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import games.brennan.dungeontrain.editor.VariantCushions;
+import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.PhotographFrameBlock;
 import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
@@ -435,10 +438,11 @@ public final class TributeRoomGuard {
         else CosmicAppleEnderChestRefusal.say(player);
     }
 
-    /** What a room keeps that is hung or stood rather than placed: item frames, paintings, photo frames, armour stands. */
+    /** What a room keeps that is hung or stood rather than placed: item frames, paintings, photo frames, armour stands, cushions. */
     private static boolean placesDecor(ItemStack held) {
         return held.getItem() instanceof HangingEntityItem || held.getItem() instanceof ArmorStandItem
-            || held.getItem() instanceof PhotographFrameItem;
+            || held.getItem() instanceof PhotographFrameItem
+            || VariantCushions.itemColour(BuiltInRegistries.ITEM.getKey(held.getItem())) != null;
     }
 
     /** Pouring a bucket into the room: the block it would land in is in the room. */
@@ -481,7 +485,8 @@ public final class TributeRoomGuard {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onAttackEntity(AttackEntityEvent event) {
         if (quiet() || !(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!decor(event.getTarget()) || !lookOnly(player.serverLevel(), player, event.getTarget().blockPosition())) return;
+        // Sitting on a cushion is fine, so only hitting one is refused: the saved room keeps its own.
+        if (!(decor(event.getTarget()) || TemplateDecor.isCushion(event.getTarget())) || !lookOnly(player.serverLevel(), player, event.getTarget().blockPosition())) return;
         event.setCanceled(true);
         refuse(player, event.getTarget().blockPosition(), false);
     }
@@ -515,14 +520,14 @@ public final class TributeRoomGuard {
     }
 
     /**
-     * A frame, painting, stand, minecart or boat in a live room drops nothing, because nothing breaks it.
+     * A frame, painting, stand, cushion, minecart or boat in a live room drops nothing, because nothing breaks it.
      * (Riding a plain cart or boat stays allowed; only storage ones count as {@link #decor}.)
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onInvulnerabilityCheck(EntityInvulnerabilityCheckEvent event) {
         if (event.isInvulnerable() || quiet()) return;
         Entity entity = event.getEntity();
-        if (!(decor(entity) || entity instanceof VehicleEntity) || !(entity.level() instanceof ServerLevel level)) return;
+        if (!(decor(entity) || entity instanceof VehicleEntity || TemplateDecor.isCushion(entity)) || !(entity.level() instanceof ServerLevel level)) return;
         DamageSource source = event.getSource();
         BlockPos pos = entity.blockPosition();
         if (sparedFromHarm(live(level, pos), visit(pos), source.is(DamageTypeTags.IS_EXPLOSION), source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) {
