@@ -97,6 +97,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import static games.brennan.dungeontrain.editor.EditorFeedback.actionBar;
+
 /**
  * {@code /dungeontrain editor ...} subtree — enter, save (with optional
  * rename), exit, list, reset, new, devmode, promote. Accepts both carriage
@@ -3361,8 +3363,9 @@ public final class EditorCommand {
 
         for (Template model : category.models()) {
             if (model.equals(head) || model instanceof Template.Part) continue;   // parts: below
-            queued.add(new EditorStampQueue.Job("stamp " + model.displayName(),
-                () -> model.restampPlot(overworld, dims)));
+            // With its plot box, so a walk to this plot mid-fill can find it and run it first.
+            queued.add(EditorStampQueue.Job.stamp("stamp " + model.displayName(),
+                () -> model.restampPlot(overworld, dims), EditorCategory.plotBoxOf(overworld, model, dims)));
         }
         // CARRIAGES also paints the parts grid — floor / walls / roof / doors
         // templates laid out on new Z rows past the carriage plots so every
@@ -8319,11 +8322,6 @@ public final class EditorCommand {
                 ChatFormatting.RED);
         }
         return 0;
-    }
-
-    /** Overlay text above the hotbar — the editor's usual channel for transient feedback. */
-    private static void actionBar(ServerPlayer player, Component text, ChatFormatting colour) {
-        player.displayClientMessage(text.copy().withStyle(colour), true);
     }
 
 }

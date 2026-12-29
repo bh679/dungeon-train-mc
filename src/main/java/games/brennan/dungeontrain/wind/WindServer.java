@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.wind;
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.WindProfilePacket;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
@@ -24,7 +25,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -155,8 +155,7 @@ public final class WindServer {
 
     static WindProfile loadProfile() {
         if (DungeonTrain.isDevBuild()) {
-            Path gameDir = FMLPaths.GAMEDIR.get().toAbsolutePath();
-            Path parent = gameDir.getParent();
+            Path parent = SourceTree.projectRootOrNull();
             if (parent != null) {
                 Path source = parent.resolve(SOURCE_PROFILE);
                 if (Files.isRegularFile(source)) {

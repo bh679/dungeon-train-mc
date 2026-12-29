@@ -7,20 +7,33 @@ import games.brennan.dungeontrain.editor.RotationApplier;
 import games.brennan.dungeontrain.editor.VariantDoc;
 import games.brennan.dungeontrain.editor.VariantPick;
 import games.brennan.dungeontrain.editor.VariantState;
+import com.mojang.serialization.Lifecycle;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.biome.BiomeSpecialEffects;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -72,8 +85,12 @@ final class StairsClimbableTest {
     // ---- the templates -----------------------------------------------------------------------
 
     private static StructureTemplate template(String name) throws IOException {
+        return template(DIR, name);
+    }
+
+    private static StructureTemplate template(Path dir, String name) throws IOException {
         StructureTemplate t = new StructureTemplate();
-        try (InputStream in = Files.newInputStream(DIR.resolve(name + ".nbt"))) {
+        try (InputStream in = Files.newInputStream(dir.resolve(name + ".nbt"))) {
             t.load(BuiltInRegistries.BLOCK.asLookup(), NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()));
         }
         return t;
@@ -81,8 +98,12 @@ final class StairsClimbableTest {
 
     /** One copy's cells, before variants. */
     private static Map<BlockPos, BlockState> cells(String name) throws IOException {
+        return cells(DIR, name);
+    }
+
+    private static Map<BlockPos, BlockState> cells(Path dir, String name) throws IOException {
         Map<BlockPos, BlockState> out = new HashMap<>();
-        StructureTemplate t = template(name);
+        StructureTemplate t = template(dir, name);
         for (Block b : BuiltInRegistries.BLOCK) {
             for (var info : t.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), b)) {
                 out.put(info.pos(), info.state());
@@ -246,8 +267,23 @@ final class StairsClimbableTest {
         assertEquals(doc.statesAt(corner), saved.statesAt(corner));
     }
 
-    /** A block map behind the two {@link WorldGenLevel} calls {@link StairsColumn} makes. */
+    /** An empty worldgen chunk, for its post-processing list. */
+    private static ProtoChunk chunk(BlockPos at) {
+        MappedRegistry<Biome> biomes = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
+        biomes.register(Biomes.PLAINS, new Biome.BiomeBuilder().hasPrecipitation(false).temperature(0).downfall(0)
+            .specialEffects(new BiomeSpecialEffects.Builder().fogColor(0).waterColor(0).waterFogColor(0).skyColor(0).build())
+            .mobSpawnSettings(MobSpawnSettings.EMPTY).generationSettings(BiomeGenerationSettings.EMPTY).build(),
+            RegistrationInfo.BUILT_IN);
+        return new ProtoChunk(new ChunkPos(at), UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384),
+            biomes.freeze(), null);
+    }
+
     private static WorldGenLevel world(Map<BlockPos, BlockState> blocks, List<Integer> flags) {
+        return world(blocks, flags, chunk(new BlockPos(431, 72, 7)));
+    }
+
+    /** A block map and one chunk behind the {@link WorldGenLevel} calls {@link StairsColumn} makes. */
+    private static WorldGenLevel world(Map<BlockPos, BlockState> blocks, List<Integer> flags, ProtoChunk chunk) {
         return (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(),
             new Class<?>[] {WorldGenLevel.class}, (proxy, method, args) -> switch (method.getName()) {
                 case "getBlockState" -> blocks.getOrDefault(((BlockPos) args[0]).immutable(), Blocks.AIR.defaultBlockState());
@@ -256,6 +292,7 @@ final class StairsClimbableTest {
                     flags.add((Integer) args[2]);
                     yield true;
                 }
+                case "getChunk" -> chunk;
                 default -> throw new UnsupportedOperationException(method.getName());
             });
     }
@@ -288,6 +325,51 @@ final class StairsClimbableTest {
     }
 
     @Test
+    @DisplayName("A rung in a cell worldgen filed for a later check is taken off the list, so it cannot drop")
+    void rungsAreNotCheckedLater() throws IOException {
+        BlockPos origin = new BlockPos(431, 71, 7);
+        BlockPos rung = new BlockPos(432, 74, 9), beside = new BlockPos(433, 74, 9);
+        ProtoChunk chunk = chunk(rung);
+        for (BlockPos p : List.of(rung, beside, rung)) {
+            chunk.addPackedPostProcess(ProtoChunk.packOffsetCoordinates(p), chunk.getSectionIndex(p.getY()));
+        }
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        // Standing already or not, it must come off the list.
+        blocks.put(rung, Blocks.LADDER.defaultBlockState());
+        StairsColumn.restoreRungs(world(blocks, new ArrayList<>(), chunk), template("ladderonly"), origin,
+            new StructurePlaceSettings(), 78);
+        assertEquals(List.of(ProtoChunk.packOffsetCoordinates(beside)),
+            List.copyOf(chunk.getPostProcessing()[chunk.getSectionIndex(74)]));
+    }
+
+    @Test
+    @DisplayName("A cave behind a ladder is filled with the rock next to it, and nothing else is touched")
+    void openCellsBehindRungsAreFilled() {
+        BlockState rung = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, net.minecraft.core.Direction.NORTH);
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        for (int y = 88; y <= 99; y++) {
+            blocks.put(new BlockPos(1, y, 2), rung);
+            blocks.put(new BlockPos(1, y, 3), Blocks.NETHERRACK.defaultBlockState());
+        }
+        blocks.remove(new BlockPos(1, 88, 3));                                     // in the tunnel: stays open
+        blocks.remove(new BlockPos(1, 94, 3));
+        blocks.put(new BlockPos(1, 95, 3), Blocks.LAVA.defaultBlockState());
+        blocks.put(new BlockPos(1, 97, 3), Blocks.CHEST.defaultBlockState());
+        blocks.put(new BlockPos(1, 99, 3), Blocks.AIR.defaultBlockState());        // the entrance's: stays open
+        Map<BlockPos, BlockState> want = new HashMap<>(blocks);
+        want.put(new BlockPos(1, 94, 3), Blocks.NETHERRACK.defaultBlockState());
+        want.put(new BlockPos(1, 95, 3), Blocks.NETHERRACK.defaultBlockState());
+
+        BoundingBox shaft = new BoundingBox(0, 90, 0, 2, 98, 2);
+        Map<BlockPos, BlockState> outside = new HashMap<>(blocks);
+        StairsColumn.backRungs(world(outside, new ArrayList<>()), shaft, new BoundingBox(0, 0, 0, 2, 200, 2));
+        assertEquals(blocks, outside, "nothing outside the region is written");
+
+        StairsColumn.backRungs(world(blocks, new ArrayList<>()), shaft, null);
+        assertEquals(want, blocks);
+    }
+
+    @Test
     @DisplayName("Growth is cleared from the column and its headroom, and nowhere else")
     void foliageIsCleared() {
         // Tags are not loaded in unit tests, so the vine stands in for leaves and logs.
@@ -304,5 +386,85 @@ final class StairsClimbableTest {
             else assertEquals(!inside, s.is(Blocks.VINE), "at " + p);
         });
         assertFalse(blocks.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"default", "ladder", "ladderonly", "tuff", "woodstairs"})
+    @DisplayName("Stairs that go down through solid ground are dug out, so they can be climbed")
+    void groundInTheColumnIsDugOut(String name) throws IOException {
+        Map<BlockPos, BlockState> stairs = cells(name);
+        VariantDoc doc = sidecar(name);
+        if (doc != null) {
+            for (CarriageVariantBlocks.Entry e : doc.entries()) {
+                stairs.put(e.localPos(), placed(doc, e.localPos(), doc.statesAt(e.localPos()).get(0), 77L, 0));
+            }
+        }
+        int rows = 2 * Y + 2;
+        int deck = name.equals("ladderonly") ? rows - 2 : rows;
+        Map<BlockPos, BlockState> stamped = stack(stairs, rows);
+        if (name.equals("ladderonly")) stamped.keySet().removeIf(p -> p.getY() >= rows - 2);
+
+        // A ledge of rock over the open ground the stairs start from.
+        Map<BlockPos, BlockState> world = new HashMap<>();
+        BlockPos.betweenClosed(-2, 4, -2, X + 1, rows - 3, Z - 1)
+            .forEach(p -> world.put(p.immutable(), Blocks.NETHERRACK.defaultBlockState()));
+        BlockPos ground = new BlockPos(0, 0, 0), lava = new BlockPos(1, 2, 0), beside = new BlockPos(X, 6, 0);
+        world.put(ground, Blocks.NETHERRACK.defaultBlockState());
+        world.put(lava, Blocks.LAVA.defaultBlockState());
+
+        Map<BlockPos, BlockState> undug = new HashMap<>(world);
+        undug.putAll(stamped);
+        // A ladder's own cells make a shaft a player fits, rock or not; steps need the space between them.
+        if (!name.startsWith("ladder")) {
+            assertTrue(highest(undug, rows, JUMP) < deck, name + " should be blocked by the rock");
+        }
+
+        StairsColumn.clearGround(world(world, new ArrayList<>()), 0, 0, 0, rows - 1, X, Z);
+        assertTrue(world.get(ground).is(Blocks.NETHERRACK), "the ground it stands on stays");
+        assertTrue(world.get(lava).is(Blocks.LAVA), "lava stays");
+        assertTrue(world.get(beside).is(Blocks.NETHERRACK), "rock beside the column stays");
+        world.remove(ground);
+        world.putAll(stamped);
+        assertTrue(highest(world, rows, STEP) >= deck, name + " cannot be climbed once dug out");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"default", "ladder", "ladderonly", "tuff", "woodstairs"})
+    @DisplayName("A tunnel mouth stamped over the stairs buries them, and the repair opens them to the deck again")
+    void tunnelMouthOverStairs(String name) throws IOException {
+        Map<BlockPos, BlockState> stairs = cells(name);
+        VariantDoc doc = sidecar(name);
+        if (doc != null) {
+            for (CarriageVariantBlocks.Entry e : doc.entries()) {
+                stairs.put(e.localPos(), placed(doc, e.localPos(), doc.statesAt(e.localPos()).get(0), 77L, 0));
+            }
+        }
+        Path portals = RepoPaths.resources().resolve("data/dungeontrain/tunnels/portal");
+        int rows = 2 * Y + 2, bedY = rows - 3;
+        int deck = rows;
+        if (name.equals("ladderonly")) deck = bedY + 1;   // a bare ladder ends level with the bed
+        for (String portal : List.of("default", "fancytunnel", "darkportal")) {
+            Map<BlockPos, BlockState> mouth = cells(portals, portal);
+            // The mouth's open end short of the stairs, across them, and past them.
+            for (int shift : new int[] {0, 1, 4, 7}) {
+                Map<BlockPos, BlockState> blocks = stack(stairs, rows);
+                if (name.equals("ladderonly")) blocks.keySet().removeIf(p -> p.getY() > bedY);
+                Map<BlockPos, BlockState> before = Map.copyOf(blocks);
+                mouth.forEach((p, state) -> {
+                    // Local z 0 of a tunnel piece is the column three out from the line: the stairs' own far row.
+                    if (p.getZ() < Z) blocks.put(p.offset(-shift, bedY, 0), state);
+                });
+                String where = name + " under " + portal + " at " + shift;
+                assertTrue(highest(blocks, rows, JUMP) < deck, where + " should be buried");
+
+                StairsRepair.openColumn(world(blocks, new ArrayList<>()),
+                    new BoundingBox(0, 0, 0, X - 1, rows - 1 + StairsColumn.HEADROOM, Z - 1), bedY);
+                before.forEach((p, state) -> {
+                    if (p.getY() < bedY) assertEquals(state, blocks.get(p), where + ": below the bed is left alone");
+                });
+                blocks.putAll(before);
+                assertTrue(highest(blocks, rows, STEP) >= deck, where + " cannot be climbed after the repair");
+            }
+        }
     }
 }

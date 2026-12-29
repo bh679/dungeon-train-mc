@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.template.TemplateWeightOverlay;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -161,9 +160,8 @@ public final class ShellWinsStore {
     /** Best-effort dev-checkout write-through of one id into the bundled manifest. */
     private static void trySaveToSource(String id, boolean wins) {
         if (!EditorDevMode.isEnabled()) return;
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        Path resources = projectRoot == null ? null : projectRoot.resolve("src/main/resources");
-        if (resources == null || !Files.isDirectory(resources) || !Files.isWritable(resources)) return;
+        Path resources = SourceTree.writableResourcesOrNull();
+        if (resources == null) return;
         Path file = resources.resolve(BUNDLED.substring(1));
         try {
             Map<String, Boolean> next = new TreeMap<>(bundled);

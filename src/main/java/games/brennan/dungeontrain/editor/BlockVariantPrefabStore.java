@@ -109,8 +109,7 @@ public final class BlockVariantPrefabStore {
     }
 
     public static boolean sourceTreeAvailable() {
-        Path resources = resourcesRootOrNull();
-        return resources != null && Files.isDirectory(resources) && Files.isWritable(resources);
+        return SourceTree.available();
     }
 
     /** Sorted snapshot of registered prefab ids. */
@@ -367,24 +366,13 @@ public final class BlockVariantPrefabStore {
     }
 
     private static Path sourceDirectory() {
-        Path projectRoot = projectRootOrNull();
+        Path projectRoot = SourceTree.projectRootOrNull();
         if (projectRoot == null) {
             throw new IllegalStateException(
                 "Cannot resolve source directory — FMLPaths.GAMEDIR has no parent."
             );
         }
         return projectRoot.resolve(SOURCE_RELATIVE_PATH);
-    }
-
-    private static Path resourcesRootOrNull() {
-        Path projectRoot = projectRootOrNull();
-        if (projectRoot == null) return null;
-        return projectRoot.resolve("src/main/resources");
-    }
-
-    private static Path projectRootOrNull() {
-        Path gameDir = FMLPaths.GAMEDIR.get();
-        return gameDir.getParent();
     }
 
     /** Test helper: replace the in-memory id list (does not touch disk). */

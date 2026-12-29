@@ -38,7 +38,10 @@ import java.util.function.LongSupplier;
  * queued. Same lifetime rules as {@link EditorStrayBlocks}: cleared on server stop so an
  * integrated-server world swap never carries a queue across.</p>
  *
- * <p>The scheduling core ({@link #start}, {@link #runSome}, {@link #flush}, {@link #cancel}) touches
+ * <p>A walk to one plot mid-fill does not wait for the fill: {@link #bringForward} runs that plot's
+ * jobs at once and leaves the rest queued.</p>
+ *
+ * <p>The scheduling core ({@link #start}, {@link #runSome}, {@link #bringForward}, {@link #flush}, {@link #cancel}) touches
  * no level so it can be unit-tested with a fake clock; only {@link #tick} reads the world.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -61,9 +64,22 @@ public final class EditorStampQueue {
      *                  stand on; {@link #partitionOverlapping} pulls those out to run first. Null
      *                  when the job's extent is unknown; such a job is queued as it always was.
      */
-    public record Job(String label, Runnable work, @Nullable BoundingBox footprint) {
+    public record Job(String label, Runnable work, @Nullable BoundingBox footprint, boolean stamps) {
         public Job(String label, Runnable work) {
-            this(label, work, null);
+            this(label, work, null, false);
+        }
+
+        public Job(String label, Runnable work, @Nullable BoundingBox footprint) {
+            this(label, work, footprint, false);
+        }
+
+        /**
+         * A job that leaves {@code plot} standing, fresh from disk — as opposed to an erase or a
+         * sweep. {@link #bringForward} tells its caller when one of these ran for the plot asked
+         * about, so the caller does not stamp it a second time.
+         */
+        public static Job stamp(String label, Runnable work, @Nullable BoundingBox plot) {
+            return new Job(label, work, plot, true);
         }
     }
 
@@ -90,7 +106,11 @@ public final class EditorStampQueue {
     }
 
     private static List<Job> queue = List.of();
+    /** Per job: already run (or failed). {@link #bringForward} runs jobs out of order, so a cursor alone cannot say. */
+    private static boolean[] finished = new boolean[0];
+    /** Every job before this index is finished. */
     private static int cursor = 0;
+    private static int finishedCount = 0;
     private static int failed = 0;
     private static long startedNanos = 0L;
     private static String whatFor = "";
@@ -107,7 +127,9 @@ public final class EditorStampQueue {
      */
     public static synchronized void start(List<Job> jobs, String describe) {
         queue = List.copyOf(jobs);
+        finished = new boolean[queue.size()];
         cursor = 0;
+        finishedCount = 0;
         failed = 0;
         startedNanos = clock.getAsLong();
         whatFor = describe == null ? "" : describe;
@@ -118,23 +140,25 @@ public final class EditorStampQueue {
 
     /** Drop everything still queued. */
     public static synchronized void cancel() {
-        if (cursor < queue.size()) {
+        if (isBusy()) {
             LOGGER.info("[DungeonTrain] Editor plots: dropped {} queued job(s) for '{}'",
-                queue.size() - cursor, whatFor);
+                queue.size() - finishedCount, whatFor);
         }
         queue = List.of();
+        finished = new boolean[0];
         cursor = 0;
+        finishedCount = 0;
         failed = 0;
     }
 
     /** Whether any job is still waiting. */
     public static synchronized boolean isBusy() {
-        return cursor < queue.size();
+        return finishedCount < queue.size();
     }
 
     /** Jobs finished so far in the current queue (including failed ones). */
     public static synchronized int done() {
-        return Math.min(cursor, queue.size());
+        return Math.min(finishedCount, queue.size());
     }
 
     /** Jobs in the current queue. */
@@ -150,9 +174,64 @@ public final class EditorStampQueue {
     public static synchronized void flush() {
         if (running) return;
         if (!isBusy()) return;
-        int remaining = queue.size() - cursor;
+        int remaining = queue.size() - finishedCount;
         LOGGER.info("[DungeonTrain] Editor plots: flushing {} queued job(s) for '{}' now", remaining, whatFor);
         runSome(Long.MAX_VALUE);
+    }
+
+    /**
+     * Run now, ahead of their turn, the queued jobs that decide what stands in {@code plot}; leave
+     * the rest queued. For a walk to one plot while a category fill is still going: the player
+     * waits for that plot alone, not for the whole fill ({@link #flush}).
+     *
+     * <p>Run, in queue order: every pending job whose footprint touches {@code plot} — an erase of
+     * the previous category under it, then its own stamp — and every pending job whose footprint
+     * is unknown, since one of those (the layer sweep) left for later could wipe the plot after
+     * the player has landed on it.</p>
+     *
+     * @return true when a {@linkplain Job#stamp stamp job} for exactly {@code plot} ran and did
+     *         not fail: the plot is standing, fresh from disk, and the caller need not stamp it.
+     *         False when the plot was not waiting (already stamped, or never queued), or when
+     *         called from inside a job.
+     */
+    public static synchronized boolean bringForward(@Nullable BoundingBox plot) {
+        if (plot == null || running || !isBusy()) return false;
+        boolean stamped = false;
+        int ran = 0;
+        long begin = clock.getAsLong();
+        running = true;
+        try {
+            for (int i = cursor; i < queue.size(); i++) {
+                if (finished[i]) continue;
+                Job job = queue.get(i);
+                BoundingBox footprint = job.footprint();
+                if (footprint != null && !footprint.intersects(plot)) continue;
+                ran++;
+                if (runJob(i) && job.stamps() && plot.equals(footprint)) stamped = true;
+            }
+        } finally {
+            running = false;
+        }
+        if (ran > 0) {
+            LOGGER.info("[DungeonTrain] Editor plots: brought {} job(s) forward for a walk in {} ms ({} still queued for '{}')",
+                ran, (clock.getAsLong() - begin) / 1_000_000L, queue.size() - finishedCount, whatFor);
+        }
+        return stamped;
+    }
+
+    /** Run job {@code i} and mark it finished. @return whether it completed without throwing */
+    private static boolean runJob(int i) {
+        Job job = queue.get(i);
+        finished[i] = true;
+        finishedCount++;
+        try {
+            job.work().run();
+            return true;
+        } catch (Throwable t) {
+            failed++;
+            LOGGER.warn("[DungeonTrain] Editor plots: '{}' failed — skipped", job.label(), t);
+            return false;
+        }
     }
 
     /**
@@ -168,14 +247,10 @@ public final class EditorStampQueue {
         running = true;
         try {
             while (cursor < queue.size()) {
-                Job job = queue.get(cursor++);
+                int i = cursor++;
+                if (finished[i]) continue;   // brought forward earlier
                 ran++;
-                try {
-                    job.work().run();
-                } catch (Throwable t) {
-                    failed++;
-                    LOGGER.warn("[DungeonTrain] Editor plots: '{}' failed — skipped", job.label(), t);
-                }
+                runJob(i);
                 if (clock.getAsLong() - begin >= budgetNanos) break;
             }
         } finally {
