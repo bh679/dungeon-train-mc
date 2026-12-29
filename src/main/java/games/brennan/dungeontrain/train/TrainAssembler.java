@@ -1384,25 +1384,14 @@ public final class TrainAssembler {
     }
 
     private static int deleteExistingTrains(ServerLevel level) {
+        Set<UUID> surviving = trainsOutside(level);
         // Before the registry goes: it is the only list of what is asleep in Sable holding.
         Set<UUID> woken = wakeHeldGroups(level);
-        // Wipe the spawn-time registry first so any trainIds being torn
-        // down here don't linger as ghost entries that would block a
-        // future appender from re-spawning at those anchors. Also clear
-        // the appender's wait-for-Sable-settle tracker so the first
-        // post-wipe spawn doesn't get gated on a now-deleted ship's AABB.
-        Trains.clearRegistry();
-        // Anything wakeHeldGroups could not bring back would otherwise answer isHeld for the
-        // freshly spawned train's re-used anchors.
-        games.brennan.dungeontrain.ship.sable.SableHoldingIndex.clear();
-        // A regenerated train re-rolls every index, so last train's identities must not survive
-        // to be reported for the new one.
-        PlacedCarriageFacts.clear();
-        MemorialRooms.clear();
-        // The stopped-tick counts go with the ids they are keyed on: the train being wiped here is
-        // the only thing they described, and a fresh train must start from zero.
-        TrainMotionFreeze.clear();
-        TrainCarriageAppender.clearSettleTracker();
+        if (surviving.isEmpty()) {
+            forgetAllTrains();
+        } else {
+            forgetTrainsExcept(surviving, level);
+        }
         games.brennan.dungeontrain.event.CarriageGroupGapTicker.resetWarnings();
         Shipyard shipyard = Shipyards.of(level);
         // Gather the doomed ships BEFORE touching force-loads, because the
@@ -1430,6 +1419,63 @@ public final class TrainAssembler {
         // rebuilds the train through here — which is what reclaims files a crash left behind.
         ContentsSnapshotStore.clear(level);
         return trains.size();
+    }
+
+    /**
+     * Trains that run in any other dimension than {@code level}. Each dimension has its own train, but the
+     * stores that describe trains are shared, so a wipe has to know whose entries to leave alone.
+     */
+    private static Set<UUID> trainsOutside(ServerLevel level) {
+        Set<UUID> out = Trains.registeredOutside(level.dimension());
+        for (ServerLevel other : level.getServer().getAllLevels()) {
+            if (other == level) continue;
+            for (TrainTransformProvider p : getActiveTrainProviders(other)) out.add(p.getTrainId());
+        }
+        return out;
+    }
+
+    /** No other dimension has a train: start from nothing. */
+    private static void forgetAllTrains() {
+        // Wipe the spawn-time registry first so any trainIds being torn
+        // down here don't linger as ghost entries that would block a
+        // future appender from re-spawning at those anchors. Also clear
+        // the appender's wait-for-Sable-settle tracker so the first
+        // post-wipe spawn doesn't get gated on a now-deleted ship's AABB.
+        Trains.clearRegistry();
+        // Anything wakeHeldGroups could not bring back would otherwise answer isHeld for the
+        // freshly spawned train's re-used anchors.
+        games.brennan.dungeontrain.ship.sable.SableHoldingIndex.clear();
+        // A regenerated train re-rolls every index, so last train's identities must not survive
+        // to be reported for the new one.
+        PlacedCarriageFacts.clear();
+        MemorialRooms.clear();
+        // The stopped-tick counts go with the ids they are keyed on: the train being wiped here is
+        // the only thing they described, and a fresh train must start from zero.
+        TrainMotionFreeze.clear();
+        TrainCarriageAppender.clearSettleTracker();
+    }
+
+    /**
+     * Forget every train but {@code surviving}. Emptying the stores here made the appender take a train
+     * someone was riding in another dimension for one with no groups: it built groups that already
+     * existed, and the copies pushed the train apart (report CCQ2TV14).
+     */
+    private static void forgetTrainsExcept(Set<UUID> surviving, ServerLevel level) {
+        Trains.retainTrains(surviving);
+        Set<UUID> groups = new HashSet<>();
+        for (UUID trainId : surviving) {
+            for (ManagedShip ship : Trains.knownGroups(trainId).values()) {
+                if (ship != null) groups.add(ship.subLevelId());
+            }
+        }
+        games.brennan.dungeontrain.ship.sable.SableHoldingIndex.retain(groups);
+        // PlacedCarriageFacts is keyed by carriage index alone, so it cannot be split by train. The new
+        // train writes its own facts over the indices it places.
+        MemorialRooms.retainTrains(surviving);
+        TrainMotionFreeze.retainTrains(surviving);
+        TrainCarriageAppender.retainTrains(surviving, groups, level.dimension());
+        LOGGER.info("[DungeonTrain] Wiping the train in {}; {} train(s) in other dimensions kept",
+            level.dimension().location(), surviving.size());
     }
 
     /**

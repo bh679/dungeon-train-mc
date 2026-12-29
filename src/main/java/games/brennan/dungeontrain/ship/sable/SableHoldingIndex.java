@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.ship.sable;
 
 import com.mojang.logging.LogUtils;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -173,6 +174,11 @@ public final class SableHoldingIndex {
         int n = HELD.size();
         HELD.clear();
         if (n > 0) LOGGER.debug("[Sable] Cleared {} held sub-level record(s)", n);
+    }
+
+    /** Stop tracking everything but {@code subLevelIds}: the groups of trains another dimension still runs. */
+    public static void retain(Set<UUID> subLevelIds) {
+        HELD.keySet().retainAll(subLevelIds);
     }
 
     /**
