@@ -40,6 +40,14 @@ class ArchiveCelebrationsTest {
     }
 
     @Test
+    void aResetForgetsTheUnlock() {
+        ArchiveCelebrations c = new ArchiveCelebrations();
+        c.remember(player, "life_stats");
+        c.forget(player);
+        assertEquals("", c.take(player, ""));
+    }
+
+    @Test
     void playersAreKeptApart() {
         ArchiveCelebrations c = new ArchiveCelebrations();
         UUID other = UUID.randomUUID();

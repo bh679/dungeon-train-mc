@@ -2,7 +2,11 @@ package games.brennan.dungeontrain.archivebot.archive;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.advancement.AdvancementProfiles;
+import games.brennan.dungeontrain.advancement.GlobalAchievementStore;
+import games.brennan.dungeontrain.advancement.StartAgainAdvancement;
 import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.event.SharedBookReadMirror;
 import games.brennan.dungeontrain.narrative.BookModerationTag;
 import games.brennan.dungeontrain.narrative.BookReadMarkerTag;
@@ -272,6 +276,37 @@ public final class ArchiveBotBookEvents {
         ArchiveStore.save(id, ArchiveStore.read(id).withUnlock(program));
         ArchiveRelayClient.postUnlock(id, program);
         ArchiveAdvancements.grant(player, java.util.List.of(program));
+    }
+
+    /**
+     * The player reset their advancements: uninstall every program, so each can be earned again. Left
+     * installed, the next bot open would hand their advancements straight back ({@link #sendState}). A run
+     * that is off the record changes nothing saved, so its programs stay.
+     */
+    public static void onAdvancementsReset(ServerPlayer player) {
+        if (RunIntegrity.isOffRecord(player)) return;
+        uninstallAll(player, "advancement reset");
+    }
+
+    /**
+     * Login, after the profile replay: a player who reset their advancements on a version that left the
+     * programs installed has them uninstalled now, once. Their profile holding "It's Not That Simple" is
+     * the proof of that reset; the count it leaves in the record keeps this from ever running again.
+     */
+    public static void catchUpOldReset(ServerPlayer player) {
+        if (RunIntegrity.isOffRecord(player)) return;
+        boolean hasReset = GlobalAchievementStore.read(player.getUUID(), AdvancementProfiles.currentKey(player))
+            .contains(StartAgainAdvancement.ID);
+        if (ArchiveStore.read(player.getUUID()).missedReset(hasReset)) uninstallAll(player, "earlier advancement reset");
+    }
+
+    private static void uninstallAll(ServerPlayer player, String why) {
+        UUID id = player.getUUID();
+        CELEBRATIONS.forget(id);
+        ArchiveRecord before = ArchiveStore.read(id);
+        ArchiveStore.save(id, before.withProgramsCleared());
+        LOGGER.info("[DungeonTrain] Archive: {} uninstalled {} program(s) for {}",
+            why, before.unlocks().size(), player.getScoreboardName());
     }
 
     /** Archive and Board unlock by sorting, once the program before them is unlocked. */
