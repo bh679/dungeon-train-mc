@@ -31,9 +31,8 @@ import java.util.List;
  * barrel or shulker box of that group. Every Diff-Level, Level 0 included, gets at least {@link #MIN_PER_LEVEL}:
  * a level whose groups win fewer draws tops up with groups picked by seed ({@link #isFloorGroup}); each side
  * of the origin counts on its own, as Diff-Level uses distance. Which apple depends on depth
- * ({@link #tierFor}): the chance of a Celestial Bite and of a Violet Core each follow a curve over Diff-Level
- * ({@link AppleTierCurve#BITE}, {@link AppleTierCurve#CORE}), rising gently to 25% and 10%; the rest are
- * Cosmic Apples. Deterministic per world seed and group, so a regenerated group
+ * ({@link #tierFor}): the chance of a Celestial Bite and of a Violet Core come from
+ * {@link AppleOdds}, which never stops improving with depth; the rest are Cosmic Apples. Deterministic per world seed and group, so a regenerated group
  * rolls the same way the rest of its loot does. Called from {@code TrainAssembler.spawnGroup} right after
  * a carriage's contents pass, before a fresh shared carriage registers (so the apple never counts as an
  * author's edit). Nothing drops until someone has unlocked a perk ({@link #open}).
@@ -175,12 +174,16 @@ public final class CosmicAppleDrops {
 
     /** Chance of a Celestial Bite at {@code diffLevel}, in basis points of {@link #ROLL_RANGE}. */
     static int biteChance(int diffLevel) {
-        return AppleTierCurve.BITE.basisPointsAt(diffLevel);
+        return Math.min(basisPoints(AppleOdds.bite(diffLevel)), ROLL_RANGE - coreChance(diffLevel));
     }
 
     /** Chance of a Violet Core at {@code diffLevel}, in basis points of {@link #ROLL_RANGE}. */
     static int coreChance(int diffLevel) {
-        return AppleTierCurve.CORE.basisPointsAt(diffLevel);
+        return basisPoints(AppleOdds.core(diffLevel));
+    }
+
+    private static int basisPoints(double perCent) {
+        return (int) Math.round(perCent * ROLL_RANGE / 100);
     }
 
     /** One apple of the tier {@link #tierFor} draws for {@code index} at {@code diffLevel}. */

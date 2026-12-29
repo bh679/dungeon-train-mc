@@ -23,9 +23,9 @@ design is prototyped in the advancement editor before Gate 1 (see
    screenshots; don't save until Gate 1 is approved.
 2. **Save** from the editor (Save & commit also regenerates the Everything Burrito golden list), or
    apply a "Copy changes" file with `python3 scripts/advancements/editor/apply.py <file>`.
-3. **Fix up what the editor drops on a brand-new advancement.** Save to repo writes `hidden: false`,
-   a `minecraft:impossible` criterion and no `.hint` key. Rewrite the JSON's criteria and `hidden`
-   flag by hand and add the hint key. The icon picker lists no `dungeontrain:` items, so a DT item
+3. **Fix up what the editor drops on a brand-new advancement.** Save to repo writes `hidden: false`
+   and a `minecraft:impossible` criterion. Rewrite the JSON's criteria and `hidden`
+   flag by hand. The icon picker lists no `dungeontrain:` items, so a DT item
    icon only draws once the JSON is saved.
 4. **Wire the trigger.** Most use `dungeontrain:gameplay_action` with an `actionId` fired from the
    code that sees it happen (`ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, "<id>")`);

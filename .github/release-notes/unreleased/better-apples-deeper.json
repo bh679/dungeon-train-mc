@@ -1,0 +1,21 @@
+{
+  "id": "better-apples-deeper",
+  "version": "0.2979.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Better perk apples the deeper you go",
+  "summary": "Celestial Bites and Violet Cores turn up more and more often the further along the train you travel, and it never stops getting better.",
+  "highlights": [
+    "Past level 100, more of the perk apples you find are Celestial Bites and Violet Cores",
+    "Violet Cores keep getting more common however far you go"
+  ],
+  "pr": 3908,
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

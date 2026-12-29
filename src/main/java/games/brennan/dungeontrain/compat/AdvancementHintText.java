@@ -59,6 +59,9 @@ public final class AdvancementHintText {
     /** The Secrete Menu's tab root: the only root whose description stays masked until earned. */
     private static final String SECRETE_MENU_ROOT = BandAdvancements.SECRETE_MENU_PREFIX + BandAdvancements.REVERSE_ANCHOR;
 
+    /** What a tooltip box keeps clear of text: 5 pixels on the left, 3 on the right, as both screens add to its width. */
+    public static final int BOX_PADDING = 8;
+
     private AdvancementHintText() {
     }
 

@@ -1,0 +1,19 @@
+{
+  "id": "two-new-advancements",
+  "version": "0.2978.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "advancements"
+  ],
+  "title": "Two new advancements",
+  "summary": "Two new advancements in the Dungeon Train tab, for passengers who think big.",
+  "highlights": [
+    "Two new advancements to find",
+    "Long hints on the advancements screen stay inside their box"
+  ],
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

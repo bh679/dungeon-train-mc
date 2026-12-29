@@ -429,6 +429,19 @@ public final class ModDataAttachments {
         );
 
     /**
+     * Emeralds this player has burned in a fire this life ({@code advancement/EmeraldAdvancements}).
+     * {@code copyOnDeath}, because the count carries on through the death screen and the tribute room;
+     * {@code EmeraldAdvancements#startLife} clears it as the next life starts.
+     */
+    public static final Supplier<AttachmentType<Long>> EMERALDS_BURNED_THIS_LIFE =
+        TYPES.register("emeralds_burned_this_life",
+            () -> AttachmentType.<Long>builder(() -> 0L)
+                .serialize(Codec.LONG)
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
      * Per-life flag: has this player's starting book burned during the current life? Once it has,
      * {@code the_far_start} ("The Far Start" — carry the book past the threshold unread) is out of
      * reach until the next life hands out a fresh book, so

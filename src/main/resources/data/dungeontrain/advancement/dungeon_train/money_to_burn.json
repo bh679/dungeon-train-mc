@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/filthy_rich",
+  "display": {
+    "icon": {
+      "id": "minecraft:flint_and_steel"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.money_to_burn.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.money_to_burn.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "dungeontrain:emeralds_burned",
+      "conditions": {
+        "threshold": 1000000
+      }
+    }
+  },
+  "requirements": [
+    [
+      "milestone"
+    ]
+  ]
+}

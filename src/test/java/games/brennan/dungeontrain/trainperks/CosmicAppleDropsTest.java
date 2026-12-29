@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.trainperks;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -75,24 +77,27 @@ final class CosmicAppleDropsTest {
         assertTrue(Math.abs(n[3] / (double) GROUPS - 0.052) < 0.01, "cores " + n[3]);
     }
 
-    @Test
-    @DisplayName("from Diff-Level 150 about 65 / 25 / 10 per cent")
-    void deepHasAllThree() {
-        for (int level : new int[] {150, 400}) {
-            int[] n = tally(level);
-            assertTrue(Math.abs(n[1] / (double) GROUPS - 0.65) < 0.02, "apples " + n[1]);
-            assertTrue(Math.abs(n[2] / (double) GROUPS - 0.25) < 0.02, "bites " + n[2]);
-            assertTrue(Math.abs(n[3] / (double) GROUPS - 0.10) < 0.02, "cores " + n[3]);
-        }
+    @ParameterizedTest(name = "Diff-Level {0}: about {1} / {2} / {3}")
+    @DisplayName("past Diff-Level 100 the better apples take over, with no last level")
+    @CsvSource({"150, 0.533, 0.367, 0.10", "300, 0.277, 0.464, 0.259", "500, 0.15, 0.45, 0.40", "2000, 0.018, 0.229, 0.753"})
+    void deepMix(int level, double apples, double bites, double cores) {
+        int[] n = tally(level);
+        assertEquals(apples, n[1] / (double) GROUPS, 0.02);
+        assertEquals(bites, n[2] / (double) GROUPS, 0.02);
+        assertEquals(cores, n[3] / (double) GROUPS, 0.02);
     }
 
     @Test
-    @DisplayName("going deeper never makes the rarer apples less likely")
+    @DisplayName("going deeper never makes a Cosmic Apple more likely, nor a Violet Core less")
     void chancesNeverFall() {
-        for (int level = 1; level <= 300; level++) {
-            assertTrue(CosmicAppleDrops.biteChance(level) >= CosmicAppleDrops.biteChance(level - 1), "bite " + level);
+        for (int level = 1; level <= 2000; level++) {
             assertTrue(CosmicAppleDrops.coreChance(level) >= CosmicAppleDrops.coreChance(level - 1), "core " + level);
+            assertTrue(plainChance(level) <= plainChance(level - 1) + 1, "plain " + level);
         }
+    }
+
+    private static int plainChance(int level) {
+        return CosmicAppleDrops.ROLL_RANGE - CosmicAppleDrops.biteChance(level) - CosmicAppleDrops.coreChance(level);
     }
 
     @Test
