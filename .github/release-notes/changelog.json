@@ -55523,6 +55523,21 @@
       "released": true,
       "released_in": "v0.2973.0",
       "released_at": "2026-12-28T15:23:48Z"
+    },
+    {
+      "id": "tribute-room-chairs-cushions",
+      "version": "0.2974.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tribute rooms keep chairs and cushions",
+      "summary": "Chairs and cushions you place in your tribute room are now there when you come back.",
+      "highlights": [],
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2974.0",
+      "released_at": "2026-12-29T07:24:52Z"
     }
   ]
 }
