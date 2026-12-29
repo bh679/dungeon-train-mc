@@ -453,12 +453,14 @@ final class ThreeTierStoreTest {
         SourceTree.Locator none = () -> null;
         assertFalse(SourceTree.available(none));
         assertTrue(SourceTree.resourcesRootOrNull(none) == null);
+        assertTrue(SourceTree.writableResourcesOrNull(none) == null);
         assertThrows(IllegalStateException.class, () -> SourceTree.projectRoot(none));
         assertThrows(IllegalStateException.class, () -> SourceTree.resolve(none, "x"));
 
         SourceTree.Locator here = () -> checkout;
         assertTrue(SourceTree.available(here));
         assertEquals(checkout.resolve("src/main/resources"), SourceTree.resourcesRootOrNull(here));
+        assertEquals(checkout.resolve("src/main/resources"), SourceTree.writableResourcesOrNull(here));
         assertEquals(checkout.resolve("a/b"), SourceTree.resolve(here, "a/b"));
 
         Path noResources = Files.createTempDirectory("ttst");

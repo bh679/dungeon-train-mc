@@ -101,11 +101,8 @@ public final class EditorConfigDiff {
     /** {@code src/main/resources/data/dungeontrain} in a writable dev checkout, else null. */
     @Nullable
     private static Path sourceDataDirOrNull() {
-        Path gameDir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get();
-        Path projectRoot = gameDir == null ? null : gameDir.toAbsolutePath().getParent();
-        if (projectRoot == null) return null;
-        Path resources = projectRoot.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
+        Path resources = SourceTree.writableResourcesOrNull();
+        if (resources == null) return null;
         Path data = resources.resolve("data/dungeontrain");
         return Files.isDirectory(data) ? data : null;
     }

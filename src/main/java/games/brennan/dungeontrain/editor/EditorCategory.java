@@ -518,6 +518,26 @@ public enum EditorCategory {
             () -> EditorLayerSweep.sweep(overworld, region, keep));
     }
 
+    /**
+     * Stamp {@code model}'s plot now if a category fill still has it queued, ahead of the rest —
+     * so a walk to one plot never waits for the whole fill, and never lands on a plot that has not
+     * been stamped yet. The rest of the fill carries on across the ticks that follow.
+     *
+     * @return true when the queued stamp ran: the plot is fresh from disk, so the caller must not
+     *         stamp it again
+     */
+    public static boolean bringPlotForward(ServerLevel level, Template model, CarriageDims dims) {
+        return EditorStampQueue.bringForward(plotBoxOf(level, model, dims));
+    }
+
+    /** {@link #bringPlotForward(ServerLevel, Template, CarriageDims)} for the world {@code player} is in. */
+    public static boolean bringPlotForward(net.minecraft.server.level.ServerPlayer player, Template model) {
+        net.minecraft.server.MinecraftServer server = player.getServer();
+        if (server == null) return false;
+        ServerLevel overworld = server.overworld();
+        return bringPlotForward(overworld, model, DungeonTrainWorldData.get(overworld).dims());
+    }
+
     /** {@code model}'s plot box, cage included — null when it has no plot today. */
     public static net.minecraft.world.level.levelgen.structure.BoundingBox plotBoxOf(
             ServerLevel level, Template model, CarriageDims dims) {

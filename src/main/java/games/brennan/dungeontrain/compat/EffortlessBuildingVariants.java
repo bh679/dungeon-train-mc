@@ -28,6 +28,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import static games.brennan.dungeontrain.editor.EditorFeedback.actionBar;
+
 /**
  * Pastes a variant clipboard onto a whole floor / wall / box in one Effortless Building gesture.
  *
@@ -265,9 +267,5 @@ public final class EffortlessBuildingVariants {
 
     private static @Nullable Object accessor(Object packet, String name) throws ReflectiveOperationException {
         return packet.getClass().getMethod(name).invoke(packet);
-    }
-
-    private static void actionBar(ServerPlayer player, Component text, ChatFormatting colour) {
-        player.displayClientMessage(text.copy().withStyle(colour), true);
     }
 }

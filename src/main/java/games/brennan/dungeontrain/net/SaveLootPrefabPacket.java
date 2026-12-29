@@ -29,6 +29,8 @@ import org.slf4j.Logger;
 
 import java.io.IOException;
 
+import static games.brennan.dungeontrain.editor.EditorFeedback.actionBar;
+
 /**
  * C→S: save the loot pool at {@code localPos} in the player's current
  * editor plot as a named loot prefab. Counterpart to
@@ -147,10 +149,6 @@ public record SaveLootPrefabPacket(BlockPos localPos, String name) implements Cu
             LOGGER.warn("[DungeonTrain] SaveLootPrefab source write failed: {}", e.toString());
             return " (src write failed)";
         }
-    }
-
-    private static void actionBar(ServerPlayer player, Component text, ChatFormatting colour) {
-        player.displayClientMessage(text.copy().withStyle(colour), true);
     }
 
     private static void broadcastSync() {

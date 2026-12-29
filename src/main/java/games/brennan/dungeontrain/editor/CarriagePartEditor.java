@@ -602,8 +602,9 @@ public final class CarriagePartEditor {
             jobs.add(new EditorStampQueue.Job("clear parts row " + kind,
                 () -> clearRowExtent(level, kind, slots, dims)));
             for (String name : layoutNames(kind)) {
-                jobs.add(new EditorStampQueue.Job("stamp part " + kind + "/" + name,
-                    () -> stampPlot(level, kind, name, dims)));
+                jobs.add(EditorStampQueue.Job.stamp("stamp part " + kind + "/" + name,
+                    () -> stampPlot(level, kind, name, dims),
+                    EditorCategory.plotBoxOf(level, new Template.Part(kind, name), dims)));
             }
         }
         return jobs;

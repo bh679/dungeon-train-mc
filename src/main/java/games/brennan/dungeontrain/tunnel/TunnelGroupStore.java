@@ -6,11 +6,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.template.TemplateMeta;
 import games.brennan.dungeontrain.template.TemplateWeightOverlay;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
@@ -313,11 +313,8 @@ public final class TunnelGroupStore {
 
     /** The bundled copy in a dev checkout (so an in-game edit ships), or null outside one. */
     private static Path sourceFileOrNull() {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        if (projectRoot == null) return null;
-        Path resources = projectRoot.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
-        return resources.resolve(BUNDLED_RESOURCE.substring(1));
+        Path resources = SourceTree.writableResourcesOrNull();
+        return resources == null ? null : resources.resolve(BUNDLED_RESOURCE.substring(1));
     }
 
     @SubscribeEvent

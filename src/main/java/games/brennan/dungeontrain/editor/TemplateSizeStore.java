@@ -7,7 +7,6 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.template.TemplateWeightOverlay;
 import games.brennan.dungeontrain.train.ContentsSize;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -199,8 +198,8 @@ public final class TemplateSizeStore {
     /** Best-effort dev-checkout write-through of one id into the bundled manifest. */
     private void trySaveToSource(String id, ContentsSize size) {
         if (!EditorDevMode.isEnabled()) return;
-        Path resources = resourcesRootOrNull();
-        if (resources == null || !Files.isDirectory(resources) || !Files.isWritable(resources)) return;
+        Path resources = SourceTree.writableResourcesOrNull();
+        if (resources == null) return;
         Path file = resources.resolve(bundledResource.substring(1));
         try {
             Map<String, ContentsSize> next = new TreeMap<>(bundled);
@@ -212,10 +211,5 @@ public final class TemplateSizeStore {
             LOGGER.warn("[DungeonTrain] Failed to write bundled {} sizes to {}: {} (config write succeeded).",
                 label, file, e.toString());
         }
-    }
-
-    private static Path resourcesRootOrNull() {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        return projectRoot == null ? null : projectRoot.resolve("src/main/resources");
     }
 }

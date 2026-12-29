@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.portal.chunkframe;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.DoubleBlockTemplateRepair;
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.editor.UserContentPaths;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
@@ -11,7 +12,6 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -53,11 +53,8 @@ public final class ChunkFrameStore {
 
     /** The source-tree path a dev-mode save writes, or null outside a writable checkout. */
     public static Path sourceFileFor(String name) {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        if (projectRoot == null) return null;
-        Path resources = projectRoot.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
-        return projectRoot.resolve(SOURCE_REL_PATH).resolve(name + EXT);
+        if (!SourceTree.available()) return null;
+        return SourceTree.projectRoot().resolve(SOURCE_REL_PATH).resolve(name + EXT);
     }
 
     public static synchronized void clearCache() {

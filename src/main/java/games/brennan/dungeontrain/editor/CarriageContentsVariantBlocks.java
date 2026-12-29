@@ -2,10 +2,8 @@ package games.brennan.dungeontrain.editor;
 
 import games.brennan.dungeontrain.train.CarriageContents;
 import net.minecraft.core.Vec3i;
-import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -106,10 +104,7 @@ public final class CarriageContentsVariantBlocks {
 
     /** {@code <project root>/<rel>/<fileName>}, or null when the source tree is absent or read-only. */
     public static Path sourceTreePath(String rel, String fileName) {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        if (projectRoot == null) return null;
-        Path resources = projectRoot.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
-        return projectRoot.resolve(rel).resolve(fileName);
+        if (!SourceTree.available()) return null;
+        return SourceTree.projectRoot().resolve(rel).resolve(fileName);
     }
 }
