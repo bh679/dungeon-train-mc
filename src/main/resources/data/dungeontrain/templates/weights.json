@@ -21,9 +21,9 @@
   },
   "long": 0,
   "pen": 15,
-  "portal": 0,
+  "portal": 1,
   "portal_middle": 0,
-  "portal_short": 1,
+  "portal_short": 3,
   "shared": 1,
   "standard": {
     "weight": 20,
