@@ -95,6 +95,27 @@ final class PortalCorridorKindDrawTest {
     }
 
     @Test
+    @DisplayName("the shipped weights make one pair in four long")
+    void bundledWeights_giveAQuarterLong() throws java.io.IOException {
+        com.google.gson.JsonObject bundled;
+        try (java.io.InputStream in = PortalCorridorKindDrawTest.class.getResourceAsStream(
+                "/data/dungeontrain/templates/weights.json")) {
+            assertNotNull(in, "templates/weights.json must be bundled");
+            bundled = com.google.gson.JsonParser.parseString(
+                new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject();
+        }
+        int longWeight = bundled.get(
+            PortalCarriageBuilder.portalVariant(PortalCorridorKind.LONG).id()).getAsInt();
+        int shortWeight = bundled.get(
+            PortalCarriageBuilder.portalVariant(PortalCorridorKind.SHORT).id()).getAsInt();
+        int longs = SAMPLE - shortCount(weights(longWeight, shortWeight));
+        assertTrue(longs > SAMPLE * 0.19 && longs < SAMPLE * 0.31,
+            "expected roughly a quarter of " + SAMPLE + " pairs long at the shipped "
+                + longWeight + ":" + shortWeight + ", got " + longs);
+    }
+
+    @Test
     @DisplayName("both weights 0 still resolves to a shape rather than to nothing")
     void allZero_fallsBackRatherThanFailing() {
         // weightedSeededPick falls back to an unweighted pick over the pool when every weight is 0,
