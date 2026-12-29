@@ -16,7 +16,10 @@ public final class LivePillSlot {
     /** GUI pixels between the pill's bottom and the box's top. */
     static final int GAP = 3;
 
-    /** The pill's footprint: left/right edges and bottom. */
+    /**
+     * The pill's footprint: left/right edges and bottom. Also what the editor status bar reports
+     * ({@code EditorStatusHudOverlay.barBounds}), so {@link #shift} clears a box from either.
+     */
     public record Bounds(float left, float right, int bottom) {}
 
     private LivePillSlot() {}

@@ -29,7 +29,8 @@ import snownee.jade.api.WailaPlugin;
  * the contents, so the tooltip shows what the player would find on opening it.
  *
  * <p>On the client it also moves Jade's tooltip down under the Live stream's name pill while this
- * player is live ({@link LiveEyeJadeClient}), and hides infested blocks behind their host block for
+ * player is live ({@link LiveEyeJadeClient}) and under the editor status bar
+ * ({@link EditorBarJadeClient}), and hides infested blocks behind their host block for
  * survival players ({@link InfestedBlockJadeClient}), shows nothing for blocks the constellation
  * patch hides ({@link ConstellationHiddenJadeClient}), and names who took the photo in a photo frame
  * ({@link PhotoFrameJadeProvider}), hides the tooltip while the clean HUD is on
@@ -55,6 +56,9 @@ public final class LiveEyeJadePlugin implements IWailaPlugin {
         registration.addBeforeRenderCallback(CleanHudJadeClient.INSTANCE);
         registration.addBeforeRenderCallback(LiveEyeJadeClient.INSTANCE);
         registration.addAfterRenderCallback(LiveEyeJadeClient.INSTANCE);
+        // After the live pill's, so with both shown the box clears the pill first, then the bar.
+        registration.addBeforeRenderCallback(EditorBarJadeClient.INSTANCE);
+        registration.addAfterRenderCallback(EditorBarJadeClient.INSTANCE);
         InfestedBlockJadeClient.register(registration);
         ConstellationHiddenJadeClient.register(registration);
         registration.registerBlockComponent(PhotoFrameJadeProvider.INSTANCE, PhotographFrameBlock.class);
