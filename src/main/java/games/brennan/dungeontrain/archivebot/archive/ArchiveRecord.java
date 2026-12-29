@@ -101,6 +101,14 @@ public record ArchiveRecord(Set<String> unlocks, Map<String, String> sorts, Map<
         return new ArchiveRecord(Set.of(), sorts, notes, request, earned, printed, reset, wipes + 1);
     }
 
+    /**
+     * Whether this record missed an advancement reset: the player has done one ({@code hasReset}), yet none
+     * was ever counted here, so it was done on a version that left the programs installed.
+     */
+    public boolean missedReset(boolean hasReset) {
+        return hasReset && wipes == 0;
+    }
+
     public ArchiveRecord withSort(String bookKey, ArchivePurpose purpose) {
         return withSort(bookKey, purpose, "");
     }

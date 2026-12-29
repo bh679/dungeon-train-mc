@@ -1176,6 +1176,8 @@ public final class AchievementEvents {
         AdvancementAwards.fetchAndApply(player);
         // Reset their advancements before the kept list existed: give back what paid them perk points.
         KeptAdvancements.recoverOnLogin(player);
+        // Reset them on a version that left their Archive Bot programs installed: uninstall those, once.
+        ArchiveBotBookEvents.catchUpOldReset(player);
         // Vanilla sent this player's command tree before any of the above ran. If they hold the
         // banked capstone — replayed just now, or granted just now — /advancement revoke @s
         // everything is theirs to run, so send the tree again with it in.

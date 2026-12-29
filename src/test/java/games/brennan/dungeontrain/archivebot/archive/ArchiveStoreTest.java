@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -78,6 +79,19 @@ class ArchiveStoreTest {
         ArchiveRecord after = ArchiveStore.read(id);
         assertEquals(new ArchiveRecord(Set.of(), before.sorts(), before.notes(), before.request(), 4, 1, booked, 1), after);
         assertEquals(3, after.printPoints());
+    }
+
+    @Test
+    void aResetFromBeforeTheyWereCountedIsCaughtUpOnce() {
+        ArchiveRecord old = ArchiveRecord.EMPTY.withUnlock(ArchiveProgram.LIFE_STATS);
+        assertTrue(old.missedReset(true));
+        assertFalse(old.missedReset(false), "never reset: the programs stay");
+        ArchiveRecord caughtUp = old.withProgramsCleared();
+        assertFalse(caughtUp.missedReset(true));
+        assertFalse(caughtUp.withUnlock(ArchiveProgram.LIFE_STATS).missedReset(true), "earned again: they stay");
+        // Nothing installed at the time still counts it, or the next program earned would go at a later login.
+        assertTrue(ArchiveRecord.EMPTY.missedReset(true));
+        assertFalse(ArchiveRecord.EMPTY.withProgramsCleared().missedReset(true));
     }
 
     @Test
