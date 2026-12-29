@@ -55755,6 +55755,80 @@
       "released": true,
       "released_in": "v0.2986.0",
       "released_at": "2026-12-29T13:15:59Z"
+    },
+    {
+      "id": "community-dimensional-carriage-dec29",
+      "version": "0.2990.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "community",
+        "train"
+      ],
+      "title": "A new dimensional carriage",
+      "summary": "A new dimensional carriage built by SharkishBlue is waiting to be found on the train.",
+      "highlights": [
+        "A new community-built dimensional carriage by SharkishBlue",
+        "Touch-ups to an existing dimensional carriage"
+      ],
+      "pr": 3920,
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2991.0",
+      "released_at": "2026-12-29T16:08:58Z"
+    },
+    {
+      "id": "degeneration-effect",
+      "version": "0.2987.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "A green heart for the undead",
+      "summary": "Undead that heal now have an effect of their own: Degeneration.",
+      "highlights": [],
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2991.0",
+      "released_at": "2026-12-29T16:08:58Z"
+    },
+    {
+      "id": "editor-own-build-versions",
+      "version": "0.2991.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "ui"
+      ],
+      "title": "See and reload older versions of your own builds",
+      "summary": "In the train editor, the preview of a build you made now has arrows to look back through its saved versions, and a button to reload any of them.",
+      "highlights": [
+        "Works on your own builds in My Builds",
+        "Reloading asks first if you have unsaved changes"
+      ],
+      "pr": 3917,
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2991.0",
+      "released_at": "2026-12-29T16:08:58Z"
+    },
+    {
+      "id": "long-dimensional-carriage-entrances",
+      "version": "0.2988.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train"
+      ],
+      "title": "Longer entrances on some dimensional carriages",
+      "summary": "About one dimensional carriage in four now has a longer entrance.",
+      "highlights": [],
+      "date": "2026-12-29",
+      "released": true,
+      "released_in": "v0.2991.0",
+      "released_at": "2026-12-29T16:08:58Z"
     }
   ]
 }
