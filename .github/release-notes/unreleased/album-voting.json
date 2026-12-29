@@ -11,7 +11,7 @@
   "summary": "Another player's album now ends with a page from the train itself, asking what you thought of it. Pick a thumb, or press Y or N from any page. The train answers, and the album burns green for a yes or red for a no.",
   "highlights": [
     "Well-liked albums are found by more travellers",
-    "Your own albums can't be voted on by you"
+    "You can't vote on your own albums"
   ],
   "date": "2026-12-29",
   "released": false,
