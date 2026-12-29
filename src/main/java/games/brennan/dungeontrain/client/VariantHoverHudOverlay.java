@@ -71,6 +71,11 @@ public final class VariantHoverHudOverlay {
         for (ResourceLocation id : blockIds) {
             Item item = BuiltInRegistries.ITEM.get(id);
             if (item == null || item == Items.AIR) {
+                // Water, lava and fire have no item of their own: their bucket, or flint and steel.
+                item = games.brennan.dungeontrain.editor.VariantLiquids.bucketIcon(
+                    BuiltInRegistries.BLOCK.get(id).defaultBlockState());
+            }
+            if (item == null || item == Items.AIR) {
                 // Blocks without a matching item (rare) — use a barrier
                 // placeholder so the slot still reads as "some block" to
                 // the player rather than being dropped silently.
