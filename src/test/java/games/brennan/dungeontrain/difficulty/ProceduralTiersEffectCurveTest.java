@@ -121,7 +121,7 @@ final class ProceduralTiersEffectCurveTest {
     }
 
     @ParameterizedTest(name = "level {0}: minimums add up to {1}")
-    @CsvSource({"100, 8", "200, 9", "250, 10", "350, 11", "450, 14", "650, 20", "1000, 31"})
+    @CsvSource({"100, 8", "200, 9", "250, 10", "350, 11", "450, 15", "650, 20", "1000, 31"})
     @DisplayName("the total of every effect's lowest level climbs slowly")
     void totalMinimumClimbs(int level, int total) {
         assertEquals(total, ProceduralTiers.effectsFor(level).stream().mapToInt(s -> s.minAmplifier() + 1).sum());

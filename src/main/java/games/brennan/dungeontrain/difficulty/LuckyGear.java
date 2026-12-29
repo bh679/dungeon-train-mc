@@ -61,8 +61,7 @@ public final class LuckyGear {
     /** Probability a mob at {@code effectLevel} with {@code maxCount} top-level effects is lucky. */
     public static double luckyChance(int effectLevel, int maxCount) {
         Cutoff cutoff = CUTOFFS.computeIfAbsent(effectLevel,
-                level -> cutoffFor(maxEffectDistribution(ProceduralTiers.effectsFor(level).stream()
-                        .filter(LuckyGear::countsTowardsLuck).toList())));
+                level -> cutoffFor(maxEffectDistribution(ProceduralTiers.effectsFor(level))));
         return chanceFor(cutoff, maxCount);
     }
 
@@ -86,10 +85,12 @@ public final class LuckyGear {
     /**
      * Pure: {@code dist[k]} = probability that exactly {@code k} of {@code specs} are rolled and at their
      * top level. An effect is rolled with its chance; its amplifier is uniform over [floor, cap].
+     * Skips the effects that do not count towards luck.
      */
     static double[] maxEffectDistribution(List<DifficultyTier.EffectSpec> specs) {
         double[] dist = {1.0};
         for (DifficultyTier.EffectSpec spec : specs) {
+            if (!countsTowardsLuck(spec)) continue;
             double p = atCapProbability(spec);
             double[] next = new double[dist.length + 1];
             for (int k = 0; k < dist.length; k++) {
