@@ -3914,7 +3914,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Recorre %s vagones sin romper un solo bloque. Las vasijas siguen contando.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Ciclo cerrado",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Una vida, sin reservas, sin ayuda del tú anterior.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Muere después de recorrer más de %s vagones en una sola vida sin haber abierto nunca un cofre de Ender.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Muere después de recorrer más de %s vagones en una sola vida sin haber abierto nunca un cofre de Ender, un cofre de mazmorra, un cofre de tributo ni una bóveda de tributo.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Prueba de sonido",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "La locomotora puede sonar más bajo. O más fuerte.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Cambia el volumen de la locomotora del tren. Sí, eso es un ajuste.",

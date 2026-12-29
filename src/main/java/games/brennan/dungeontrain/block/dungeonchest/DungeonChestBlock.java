@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.block.dungeonchest;
 
 import com.mojang.serialization.MapCodec;
 import games.brennan.dungeonperks.perks.PerksGate;
+import games.brennan.dungeontrain.event.AchievementEvents;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import net.minecraft.ChatFormatting;
@@ -120,6 +121,7 @@ public class DungeonChestBlock extends AbstractChestBlock<DungeonChestBlockEntit
         }
         // Counts as opening a chest, in vanilla's statistics as in DT's own chest counts (AchievementEvents).
         player.awardStat(Stats.OPEN_CHEST);
+        AchievementEvents.markStashOpened(player);
         player.openMenu(new SimpleMenuProvider(
             (id, inventory, p) -> DungeonChestMenu.server(id, inventory, chest, profile, kept),
             Component.translatable("container.dungeontrain.dungeon_chest")));

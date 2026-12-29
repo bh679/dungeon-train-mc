@@ -3914,7 +3914,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Atravesse %s vagões sem quebrar um único bloco. Vasos continuam contando.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Ciclo Fechado",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Uma vida, sem reservas, sem ajuda do você anterior.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Morra depois de atravessar mais de %s vagões em uma só vida sem nunca abrir um baú do End.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Morra depois de atravessar mais de %s vagões em uma só vida sem nunca abrir um baú do End, um Baú da Masmorra, um baú de tributo ou um cofre de tributo.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Teste de Som",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "A locomotiva pode ser mais baixa. Ou mais alta.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Mude o volume da locomotiva do trem. Sim, isso é uma configuração.",

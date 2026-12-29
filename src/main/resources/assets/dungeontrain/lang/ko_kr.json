@@ -3854,7 +3854,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "블록을 하나도 부수지 않고 객차 %s칸을 지나갑니다. 항아리도 여전히 포함입니다.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "닫힌 순환",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "한 생, 쟁여 둔 것 없이, 지난 너의 도움도 없이.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "한 생에 엔더 상자를 한 번도 열지 않고 객차 %s칸 넘게 지나간 뒤 죽습니다.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "한 생에 엔더 상자, 던전 상자, 공물 상자, 공물 금고를 한 번도 열지 않고 객차 %s칸 넘게 지나간 뒤 죽습니다.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "사운드 체크",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "엔진 소리는 줄일 수도, 키울 수도 있다.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "기차 엔진 음량을 바꿉니다. 네, 그런 설정이 있습니다.",

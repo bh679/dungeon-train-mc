@@ -3914,7 +3914,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Durchquere %s Waggons, ohne einen einzigen Block abzubauen. Vasen zählen weiterhin mit.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "In sich geschlossen",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Ein Leben, kein Lager, keine Hilfe vom letzten Ich.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Stirb, nachdem du in einem einzigen Leben mehr als %s Waggons durchquert hast, ohne je eine Endertruhe zu öffnen.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Stirb, nachdem du in einem einzigen Leben mehr als %s Waggons durchquert hast, ohne je eine Endertruhe, eine Verliestruhe, eine Tributtruhe oder einen Tribut-Tresor zu öffnen.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Soundcheck",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "Die Zuglok kann leiser sein. Oder lauter.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Ändere die Lautstärke der Zuglok. Ja, das ist eine Einstellung.",

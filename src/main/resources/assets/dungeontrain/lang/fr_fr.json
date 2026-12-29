@@ -3914,7 +3914,7 @@
   "advancements.dungeontrain.dungeon_train.no_break_1000.description": "Traverse %s wagons sans casser un seul bloc. Les vases comptent toujours.",
   "advancements.dungeontrain.dungeon_train.contained_loop.title": "Boucle fermée",
   "advancements.dungeontrain.dungeon_train.contained_loop.hint": "Une vie, aucune réserve, aucune aide de celui que tu étais.",
-  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Meurs après avoir traversé plus de %s wagons en une seule vie sans jamais ouvrir de coffre de l'Ender.",
+  "advancements.dungeontrain.dungeon_train.contained_loop.description": "Meurs après avoir traversé plus de %s wagons en une seule vie sans jamais ouvrir de coffre de l'Ender, de coffre du donjon, de coffre de tribut ni de coffre-fort du tribut.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.title": "Test de son",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.hint": "La locomotive peut se faire plus discrète. Ou plus forte.",
   "advancements.dungeontrain.dungeon_train.changed_engine_volume.description": "Modifie le volume de la locomotive. Oui, c'est bien un réglage.",

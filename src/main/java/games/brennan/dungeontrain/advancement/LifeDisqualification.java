@@ -28,8 +28,8 @@ import java.util.stream.Stream;
  *
  * <p>Most "in a single life" advancements (carriage counts, biome tiers, no-chest streaks) reset
  * on death but can never be <em>lost</em> mid-life — a streak simply restarts. The ones listed in
- * {@link #RULES} are different: dealing damage, opening an ender chest or burning the starting
- * book closes them until the next life. The advancements screen greys those out and adds a red
+ * {@link #RULES} are different: dealing damage, opening an ender chest (or another stash) or burning the
+ * starting book closes them until the next life. The advancements screen greys those out and adds a red
  * line to their hint; a player who has chosen to track one is told the moment it is lost.</p>
  *
  * <p>Nothing here is stored. Every rule reads the per-life state the game already persists
