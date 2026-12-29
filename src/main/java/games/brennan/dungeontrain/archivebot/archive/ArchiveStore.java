@@ -32,7 +32,8 @@ import java.util.function.Function;
 /**
  * Each player's archive record, kept across every world and life at
  * {@code <gameDir>/dungeontrain/stats/<uuid>.archive.json}. Grow-only: a program once unlocked and a
- * book once sorted are never forgotten. The relay holds a second copy ({@link ArchiveRelayClient}),
+ * book once sorted are never forgotten, except that an advancement reset uninstalls every program
+ * ({@link ArchiveRecord#withProgramsCleared}). The relay holds a second copy ({@link ArchiveRelayClient}),
  * merged in at login, so a new computer or a wiped folder gets everything back.
  */
 public final class ArchiveStore {
@@ -58,7 +59,7 @@ public final class ArchiveStore {
         return CACHE.computeIfAbsent(playerUuid, uuid -> readFile(resolver.apply(uuid)));
     }
 
-    /** Replace the record with {@code next} (always a superset) and write it when it changed. */
+    /** Replace the record with {@code next} (always a superset, or a newer reset) and write it when it changed. */
     public static synchronized ArchiveRecord save(UUID playerUuid, ArchiveRecord next) {
         ArchiveRecord merged = next.union(read(playerUuid));
         if (!merged.equals(read(playerUuid))) {
@@ -121,7 +122,7 @@ public final class ArchiveStore {
             request = new ArchivePrintRequest(item, count(r, "amount"), count(r, "have"));
         }
         return new ArchiveRecord(unlocks, sorts, notes, request, count(o, "earned"), count(o, "printed"),
-            decodeReset(o));
+            decodeReset(o), count(o, "wipes"));
     }
 
     /** The perk reset's progress; a slot this version doesn't know is left out, so a new one is rolled for it. */
@@ -192,6 +193,7 @@ public final class ArchiveStore {
         }
         if (record.earned() > 0) o.addProperty("earned", record.earned());
         if (record.printed() > 0) o.addProperty("printed", record.printed());
+        if (record.wipes() > 0) o.addProperty("wipes", record.wipes());
         if (!record.reset().equals(ArchiveResetPrice.NONE)) o.add("reset", encodeReset(record.reset()));
         return o;
     }

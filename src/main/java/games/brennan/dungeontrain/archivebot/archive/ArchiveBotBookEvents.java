@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.archivebot.archive;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.event.SharedBookReadMirror;
 import games.brennan.dungeontrain.narrative.BookModerationTag;
 import games.brennan.dungeontrain.narrative.BookReadMarkerTag;
@@ -272,6 +273,21 @@ public final class ArchiveBotBookEvents {
         ArchiveStore.save(id, ArchiveStore.read(id).withUnlock(program));
         ArchiveRelayClient.postUnlock(id, program);
         ArchiveAdvancements.grant(player, java.util.List.of(program));
+    }
+
+    /**
+     * The player reset their advancements: uninstall every program, so each can be earned again. Left
+     * installed, the next bot open would hand their advancements straight back ({@link #sendState}). A run
+     * that is off the record changes nothing saved, so its programs stay.
+     */
+    public static void onAdvancementsReset(ServerPlayer player) {
+        if (RunIntegrity.isOffRecord(player)) return;
+        UUID id = player.getUUID();
+        CELEBRATIONS.forget(id);
+        ArchiveRecord before = ArchiveStore.read(id);
+        ArchiveStore.save(id, before.withProgramsCleared());
+        LOGGER.info("[DungeonTrain] Archive: advancement reset uninstalled {} program(s) for {}",
+            before.unlocks().size(), player.getScoreboardName());
     }
 
     /** Archive and Board unlock by sorting, once the program before them is unlocked. */

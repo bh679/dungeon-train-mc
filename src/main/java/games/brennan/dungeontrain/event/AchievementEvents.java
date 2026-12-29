@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.discord.DiscordService;
+import games.brennan.dungeontrain.archivebot.archive.ArchiveBotBookEvents;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AdvancementAwards;
 import games.brennan.dungeontrain.advancement.AdvancementVouch;
@@ -1312,8 +1313,13 @@ public final class AchievementEvents {
         ServerPlayer player = event.getParseResults().getContext().getSource().getPlayer();
         if (player == null) return;
         if (!StartAgainAdvancement.isSelfRevokeEverything(event.getParseResults().getReader().getString())) return;
-        // Not a player who earned the burrito: vanilla revoke as usual.
-        if (!StartAgainAdvancement.holdsBankedCapstone(player)) return;
+        // Not a player who earned the burrito: vanilla revoke as usual, which only an operator can run.
+        if (!StartAgainAdvancement.holdsBankedCapstone(player)) {
+            if (event.getParseResults().getContext().getSource().hasPermission(2)) {
+                ArchiveBotBookEvents.onAdvancementsReset(player);
+            }
+            return;
+        }
         // A Free Play run changes nothing that is saved: the reset is this world's only, so the kept
         // list, the burrito clock, the attempt number and the photo set (all profile-wide) stay as they are.
         boolean worldOnly = RunIntegrity.isCheated(player);
@@ -1326,6 +1332,7 @@ public final class AchievementEvents {
         // tells every other world of this profile, or this one after a crash, that its tree is out of date.
         if (!worldOnly) BurritoClock.reset(player);
         int cleared = StartAgainAdvancement.wipe(player, !earning, worldOnly);
+        ArchiveBotBookEvents.onAdvancementsReset(player);
         if (!worldOnly) {
             AdvancementProfiles.markCurrentAttempt(player);
             PhotoAdvancementEvents.startNewSet(player);
