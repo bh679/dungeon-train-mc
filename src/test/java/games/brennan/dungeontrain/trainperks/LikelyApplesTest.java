@@ -16,7 +16,7 @@ class LikelyApplesTest {
     }
 
     @ParameterizedTest(name = "Diff-Level {0}: about {1} points")
-    @CsvSource({"1, 2", "5, 6", "10, 11", "30, 35", "50, 66", "100, 174", "300, 873", "500, 1960"})
+    @CsvSource({"1, 2", "5, 6", "10, 11", "30, 35", "50, 66", "100, 174", "300, 983", "500, 2155"})
     void matchesTheDropCurves(int level, double expected) {
         assertEquals(expected, points(level), 1.5);
     }

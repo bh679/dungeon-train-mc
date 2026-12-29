@@ -78,8 +78,8 @@ final class CosmicAppleDropsTest {
     }
 
     @ParameterizedTest(name = "Diff-Level {0}: about {1} / {2} / {3}")
-    @DisplayName("past Diff-Level 100 the rarer apples keep getting likelier, until 500")
-    @CsvSource({"150, 0.625, 0.275, 0.10", "300, 0.421, 0.35, 0.229", "500, 0.15, 0.45, 0.40", "1000, 0.15, 0.45, 0.40"})
+    @DisplayName("past Diff-Level 100 the better apples take over, with no last level")
+    @CsvSource({"150, 0.533, 0.367, 0.10", "300, 0.277, 0.464, 0.259", "500, 0.15, 0.45, 0.40", "2000, 0.018, 0.229, 0.753"})
     void deepMix(int level, double apples, double bites, double cores) {
         int[] n = tally(level);
         assertEquals(apples, n[1] / (double) GROUPS, 0.02);
@@ -88,14 +88,16 @@ final class CosmicAppleDropsTest {
     }
 
     @Test
-    @DisplayName("going deeper never makes the rarer apples less likely")
+    @DisplayName("going deeper never makes a Cosmic Apple more likely, nor a Violet Core less")
     void chancesNeverFall() {
-        for (int level = 1; level <= 600; level++) {
-            assertTrue(CosmicAppleDrops.biteChance(level) >= CosmicAppleDrops.biteChance(level - 1), "bite " + level);
+        for (int level = 1; level <= 2000; level++) {
             assertTrue(CosmicAppleDrops.coreChance(level) >= CosmicAppleDrops.coreChance(level - 1), "core " + level);
-            assertTrue(CosmicAppleDrops.biteChance(level) + CosmicAppleDrops.coreChance(level)
-                < CosmicAppleDrops.ROLL_RANGE, "room for Cosmic Apples at " + level);
+            assertTrue(plainChance(level) <= plainChance(level - 1) + 1, "plain " + level);
         }
+    }
+
+    private static int plainChance(int level) {
+        return CosmicAppleDrops.ROLL_RANGE - CosmicAppleDrops.biteChance(level) - CosmicAppleDrops.coreChance(level);
     }
 
     @Test
