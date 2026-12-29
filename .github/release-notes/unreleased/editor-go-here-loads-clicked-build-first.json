@@ -1,0 +1,20 @@
+{
+  "id": "editor-go-here-loads-clicked-build-first",
+  "version": "0.2996.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "editor"
+  ],
+  "title": "Go here in the editor is near instant",
+  "summary": "Clicking a build's name in the editor menu now takes you straight to it, even while the other plots are still being set up.",
+  "highlights": [
+    "The build you click is set up first; the rest carry on behind you.",
+    "Walking between dimensional carriages no longer reloads every room, so unsaved work in the other rooms stays."
+  ],
+  "pr": 3925,
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -3,8 +3,8 @@ package games.brennan.dungeontrain.portal.chunkframe;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.editor.UserContentPaths;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -69,11 +69,8 @@ public final class ChunkFrameMetaStore {
     }
 
     private static Path sourcePathFor(String name) {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        if (projectRoot == null) return null;
-        Path resources = projectRoot.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
-        return projectRoot.resolve("src/main/resources/data/dungeontrain/" + ChunkFrameStore.SUBDIR).resolve(name + EXT);
+        if (!SourceTree.available()) return null;
+        return SourceTree.projectRoot().resolve("src/main/resources/data/dungeontrain/" + ChunkFrameStore.SUBDIR).resolve(name + EXT);
     }
 
     private static ChunkFrameMeta read(String name) {

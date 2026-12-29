@@ -571,8 +571,7 @@ public final class ContainerContentsStore {
     }
 
     public static boolean sourceTreeAvailable() {
-        Path resources = resourcesRootOrNull();
-        return resources != null && Files.isDirectory(resources) && Files.isWritable(resources);
+        return SourceTree.available();
     }
 
     private static Path sourcePathFor(String plotKey) {
@@ -586,20 +585,9 @@ public final class ContainerContentsStore {
     }
 
     private static Path sourceDirectoryOrNull() {
-        Path projectRoot = projectRootOrNull();
+        Path projectRoot = SourceTree.projectRootOrNull();
         if (projectRoot == null) return null;
         return projectRoot.resolve(SOURCE_REL_PATH);
-    }
-
-    private static Path resourcesRootOrNull() {
-        Path projectRoot = projectRootOrNull();
-        if (projectRoot == null) return null;
-        return projectRoot.resolve("src/main/resources");
-    }
-
-    private static Path projectRootOrNull() {
-        Path gameDir = FMLPaths.GAMEDIR.get();
-        return gameDir.getParent();
     }
 
     /**
