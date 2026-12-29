@@ -1,10 +1,10 @@
 package games.brennan.dungeontrain.portal.chunkframe;
 
+import games.brennan.dungeontrain.editor.SourceTree;
 import games.brennan.dungeontrain.editor.VariantDoc;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.UserContentPaths;
 import games.brennan.dungeontrain.track.variant.TrackVariantBlocks;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -83,11 +83,8 @@ public final class ChunkFrameVariants {
     }
 
     private static Path sourcePathFor(String name) {
-        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
-        if (projectRoot == null) return null;
-        Path resources = projectRoot.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
-        return projectRoot.resolve("src/main/resources/data/dungeontrain/" + ChunkFrameStore.SUBDIR).resolve(name + EXT);
+        if (!SourceTree.available()) return null;
+        return SourceTree.projectRoot().resolve("src/main/resources/data/dungeontrain/" + ChunkFrameStore.SUBDIR).resolve(name + EXT);
     }
 
     private static VariantDoc read(String name) {
