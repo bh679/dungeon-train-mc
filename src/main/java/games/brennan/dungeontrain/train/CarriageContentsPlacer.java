@@ -1813,6 +1813,10 @@ public final class CarriageContentsPlacer {
         if (entity instanceof Villager villager) {
             applyVillagerMode(villager, picked.villager(), level);
         }
+        // A room's PlayerMobs get perks like the train's own; editor previews and test carriages stay as authored.
+        if (!asAuthored && carriagePIdx != EDITOR_SENTINEL_PIDX) {
+            games.brennan.dungeontrain.trainperks.PlayerMobPerks.rollFor(level, entity);
+        }
         long spawnTick = level.getGameTime();
         entity.getSelfAndPassengers().forEach(e -> stampContentsEntity(e, pos, spawnTick, carriagePIdx));
         reidentifyUnadded(entity);
