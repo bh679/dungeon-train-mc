@@ -9,11 +9,11 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -58,11 +58,16 @@ public abstract class LiquidBlockEditorSolidMixin extends Block {
             && super.canBeReplaced(state, context);
     }
 
-    /** Vanilla leaves a broken block's own fluid behind, which would put the water straight back. */
+    /**
+     * Breaking it leaves air. Vanilla removes a block by writing back whatever fluid stands in it, on
+     * the server without looking at {@code fluid}, so for water that would be the water itself.
+     */
     @Override
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
                                        boolean willHarvest, FluidState fluid) {
-        FluidState left = EditorWaterBlocks.isBlock(state, level, pos) ? Fluids.EMPTY.defaultFluidState() : fluid;
-        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, left);
+        if (!EditorWaterBlocks.isBlock(state, level, pos)) {
+            return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        }
+        return level.setBlock(pos, Blocks.AIR.defaultBlockState(), level.isClientSide() ? Block.UPDATE_ALL_IMMEDIATE : Block.UPDATE_ALL);
     }
 }
