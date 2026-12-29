@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.difficulty;
 
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
+import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -55,8 +55,8 @@ public final class MobExperienceScaling {
     /**
      * One point per level of every <em>beneficial</em> active effect (amplifier 0 = Speed I = 1
      * point). Harmful and neutral effects score nothing — a mob crippled by Weakness is not a
-     * harder fight, and paying a bonus for one would reward the player for their own debuff. Permanent
-     * Instant Damage on undead does score: it is their Regeneration.
+     * harder fight, and paying a bonus for one would reward the player for their own debuff.
+     * Degeneration on undead does score: it is their Regeneration.
      */
     static int beneficialEffectPoints(LivingEntity entity) {
         int points = 0;
@@ -68,7 +68,7 @@ public final class MobExperienceScaling {
     }
 
     private static boolean helps(LivingEntity entity, MobEffectInstance instance) {
-        if (instance.is(MobEffects.HARM)) return instance.isInfiniteDuration() && entity.isInvertedHealAndHarm();
+        if (instance.is(ModMobEffects.DEGENERATION)) return entity.isInvertedHealAndHarm();
         return instance.getEffect().value().getCategory() == MobEffectCategory.BENEFICIAL;
     }
 

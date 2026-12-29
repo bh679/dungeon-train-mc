@@ -1299,6 +1299,8 @@
   "chat.dungeontrain.narrative.all_complete": "Alle verhalen voltooid.",
   "effect.dungeontrain.warmth_of_the_fire": "Warmte Van Het Vuur",
   "effect.dungeontrain.warmth_of_the_fire.description": "Langzame Genezing",
+  "effect.dungeontrain.degeneration": "Degeneratie",
+  "effect.dungeontrain.degeneration.description": "Geneest ondoden, verwondt de levenden.",
   "effect.dungeontrain.drifting": "Zwervend",
   "effect.dungeontrain.drifting.description": "De trein onthoudt wat je hier verandert",
   "effect.dungeontrain.windswept": "In de wind",

@@ -1258,6 +1258,8 @@
   "chat.dungeontrain.narrative.all_complete": "所有故事均已讀完。",
   "effect.dungeontrain.warmth_of_the_fire": "爐火暖意",
   "effect.dungeontrain.warmth_of_the_fire.description": "緩慢治療",
+  "effect.dungeontrain.degeneration": "生命衰退",
+  "effect.dungeontrain.degeneration.description": "治療不死生物，傷害活物。",
   "effect.dungeontrain.drifting": "漂流",
   "effect.dungeontrain.drifting.description": "列車會記住你在這裡做的改動",
   "effect.dungeontrain.windswept": "強風吹襲",

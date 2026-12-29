@@ -1299,6 +1299,8 @@
   "chat.dungeontrain.narrative.all_complete": "Alle Erzählungen abgeschlossen.",
   "effect.dungeontrain.warmth_of_the_fire": "Wärme des Feuers",
   "effect.dungeontrain.warmth_of_the_fire.description": "Langsame Heilung",
+  "effect.dungeontrain.degeneration": "Degeneration",
+  "effect.dungeontrain.degeneration.description": "Heilt Untote, schadet den Lebenden.",
   "effect.dungeontrain.drifting": "Treibend",
   "effect.dungeontrain.drifting.description": "Der Zug merkt sich, was du hier veränderst",
   "effect.dungeontrain.windswept": "Windumtost",

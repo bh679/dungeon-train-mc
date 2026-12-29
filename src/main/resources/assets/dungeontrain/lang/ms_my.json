@@ -1258,6 +1258,8 @@
   "chat.dungeontrain.narrative.all_complete": "Semua naratif selesai.",
   "effect.dungeontrain.warmth_of_the_fire": "Kehangatan Api",
   "effect.dungeontrain.warmth_of_the_fire.description": "Penyembuhan Perlahan",
+  "effect.dungeontrain.degeneration": "Degenerasi",
+  "effect.dungeontrain.degeneration.description": "Menyembuhkan mayat hidup, mencederakan yang hidup.",
   "effect.dungeontrain.drifting": "Hanyut",
   "effect.dungeontrain.drifting.description": "Kereta api mengingati perubahan yang anda buat di sini",
   "effect.dungeontrain.windswept": "Ditiup Angin",

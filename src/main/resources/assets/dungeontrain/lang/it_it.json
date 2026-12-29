@@ -1299,6 +1299,8 @@
   "chat.dungeontrain.narrative.all_complete": "Tutte le narrazioni completate.",
   "effect.dungeontrain.warmth_of_the_fire": "Calore del Fuoco",
   "effect.dungeontrain.warmth_of_the_fire.description": "Guarigione Lenta",
+  "effect.dungeontrain.degeneration": "Degenerazione",
+  "effect.dungeontrain.degeneration.description": "Cura i non morti, ferisce i vivi.",
   "effect.dungeontrain.drifting": "Alla deriva",
   "effect.dungeontrain.drifting.description": "Il treno ricorda le modifiche che fai qui",
   "effect.dungeontrain.windswept": "Sferzato dal vento",

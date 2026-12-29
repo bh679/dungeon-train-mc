@@ -83,7 +83,6 @@
     "MobSpeedSoftCapMixin",
     "MobLoadingMenuPauseMixin",
     "RegenerationSoftCapMixin",
-    "UndeadHarmingPaceMixin",
     "FlowingFluidExternalWaterMixin",
     "FlowingFluidPortalRoomMixin",
     "FlowingFluidEditorStillMixin",
