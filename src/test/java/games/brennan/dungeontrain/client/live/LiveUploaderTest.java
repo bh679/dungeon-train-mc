@@ -466,4 +466,40 @@ class LiveUploaderTest {
         assertEquals(List.of(false, true, true), reports, "segment failed, then served; playlist served");
         assertEquals(1, u.segmentsUploaded());
     }
+
+    @Test
+    void aSegmentThatRanOutOfTimeIsSkippedAtOnce() throws Exception {
+        FakeStorage s = new FakeStorage() {
+            @Override
+            public CompletableFuture<Result> upload(SignedPut target, Path file) {
+                CompletableFuture<Result> ok = super.upload(target, file);
+                return file.getFileName().toString().equals("seg00000.ts")
+                    ? CompletableFuture.completedFuture(new Result(0, null, new java.util.concurrent.TimeoutException("live call timed out"))) : ok;
+            }
+        };
+        LiveUploader u = uploader(s, new AtomicReference<>());
+        encoderWrites(0, 2, false);
+        u.pass();
+        assertEquals(1, u.segmentsSkipped());
+        assertEquals(List.of("seg00000.ts", "seg00001.ts"), s.segmentPuts);
+        assertEquals(List.of("seg00001.ts"), s.last().segments());
+    }
+
+    @Test
+    void anUploadGivenUpOnIsCancelled() throws Exception {
+        CompletableFuture<Result> hanging = new CompletableFuture<>();
+        java.util.concurrent.CountDownLatch began = new java.util.concurrent.CountDownLatch(1);
+        FakeStorage s = new FakeStorage() {
+            @Override
+            public CompletableFuture<Result> upload(SignedPut target, Path file) {
+                began.countDown();
+                return hanging;
+            }
+        };
+        encoderWrites(0, 1, false);
+        LiveUploader u = new LiveUploader(dir, "tok", by -> { }, s, true);
+        assertTrue(began.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        u.close(true, 200);
+        assertTrue(hanging.isCancelled());
+    }
 }

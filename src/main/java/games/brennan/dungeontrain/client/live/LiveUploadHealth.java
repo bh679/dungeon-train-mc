@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.live;
 
+import java.util.function.LongSupplier;
+
 /**
  * How well the streamer's own connection keeps up with the stream, measured on the segment PUTs to
  * storage only. Relay calls (presign) are never counted: a relay stall is not the streamer's upload,
@@ -21,7 +23,15 @@ public final class LiveUploadHealth {
     /** What the governor reads: samples since the last {@link #restart}, and the two averages. */
     public record Snapshot(int samples, double utilisation, int throughputKbps) {}
 
+    /** A PUT still running after this many times its segment's length already counts as a sample. */
+    static final double STUCK_UTILISATION = 2.0;
+
     private final long segmentMs;
+    private final LongSupplier nanoClock;
+    private boolean sending;
+    private int sendingEpoch;
+    private long sendingSinceNs;
+    private int epoch;
     private int samples;
     private int speedSamples;
     private double utilisation;
@@ -31,37 +41,84 @@ public final class LiveUploadHealth {
     private long lifetimePutMs;
 
     public LiveUploadHealth(int segmentSeconds) {
-        this.segmentMs = Math.max(1, segmentSeconds) * 1000L;
+        this(segmentSeconds, System::nanoTime);
     }
 
-    /** A segment of {@code bytes} reached storage in {@code putMs}. */
+    LiveUploadHealth(int segmentSeconds, LongSupplier nanoClock) {
+        this.segmentMs = Math.max(1, segmentSeconds) * 1000L;
+        this.nanoClock = nanoClock;
+    }
+
+    /** The stream time one segment holds, ms. */
+    public long segmentMs() {
+        return segmentMs;
+    }
+
+    /**
+     * A segment's PUT starts now. Returns the averages' current run, to hand back with the result
+     * ({@link #uploaded(long, long, int)}, {@link #failed(long, int)}).
+     */
+    public synchronized int started() {
+        sending = true;
+        sendingEpoch = epoch;
+        sendingSinceNs = nanoClock.getAsLong();
+        return epoch;
+    }
+
+    /** As {@link #uploaded(long, long, int)}, for a PUT inside the current run. */
     public synchronized void uploaded(long bytes, long putMs) {
+        uploaded(bytes, putMs, epoch);
+    }
+
+    /** As {@link #failed(long, int)}, for a PUT inside the current run. */
+    public synchronized void failed(long putMs) {
+        failed(putMs, epoch);
+    }
+
+    /**
+     * A segment of {@code bytes} reached storage in {@code putMs}. A PUT that began before the last
+     * {@link #restart} ({@code startedIn}) only counts towards the lifetime speed.
+     */
+    public synchronized void uploaded(long bytes, long putMs, int startedIn) {
+        sending = false;
         if (bytes <= 0) return;
         long ms = Math.max(1, putMs);
+        lifetimeSamples++;
+        lifetimeBytes += bytes;
+        lifetimePutMs += ms;
+        if (startedIn != epoch) return;
         // bytes * 8 / ms = kbit/s
         double kbps = bytes * 8.0 / ms;
         utilisation = average(utilisation, (double) ms / segmentMs, samples++);
         throughputKbps = average(throughputKbps, kbps, speedSamples++);
-        lifetimeSamples++;
-        lifetimeBytes += bytes;
-        lifetimePutMs += ms;
     }
 
     /**
      * A segment PUT failed after {@code putMs}. Only a slow failure (longer than the segment) says
      * anything about the upload: a fast one is a dropped connection, retried at once.
      */
-    public synchronized void failed(long putMs) {
-        if (putMs <= segmentMs) return;
+    public synchronized void failed(long putMs, int startedIn) {
+        sending = false;
+        if (putMs <= segmentMs || startedIn != epoch) return;
         utilisation = average(utilisation, (double) putMs / segmentMs, samples++);
     }
 
+    /** The averages now. A PUT stuck for {@value #STUCK_UTILISATION} segment lengths counts before it ends. */
     public synchronized Snapshot snapshot() {
+        double running = sending && sendingEpoch == epoch
+            ? (nanoClock.getAsLong() - sendingSinceNs) / 1e6 / segmentMs : 0;
+        if (running >= STUCK_UTILISATION) {
+            return new Snapshot(samples + 1, average(utilisation, running, samples), (int) Math.round(throughputKbps));
+        }
         return new Snapshot(samples, utilisation, (int) Math.round(throughputKbps));
     }
 
-    /** The bitrate changed: start the averages again so they describe the new stream. Lifetime totals stay. */
+    /**
+     * The bitrate or the upload route changed: start the averages again so they describe the new one. A PUT
+     * still running counts for the old one, so it is left out. Lifetime totals stay.
+     */
     public synchronized void restart() {
+        epoch++;
         samples = 0;
         speedSamples = 0;
         utilisation = 0;
