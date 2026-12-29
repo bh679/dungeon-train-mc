@@ -209,7 +209,7 @@ public abstract class BetterAdvancementWidgetCompatMixin {
         int revision = AdvancementHintText.maskedDescriptionRevision();
         if (dungeontrain$hiddenDesc == null || dungeontrain$hiddenDescRevision != revision) {
             dungeontrain$hiddenDesc = minecraft.font.split(
-                AdvancementHintText.maskedDescription(advancementNode.holder().id()), width);
+                AdvancementHintText.maskedDescription(advancementNode.holder().id()), width - AdvancementHintText.BOX_PADDING);
             dungeontrain$hiddenDescRevision = revision;
         }
         // Unearned: the hint, plus the latest photo of a collection still filling.

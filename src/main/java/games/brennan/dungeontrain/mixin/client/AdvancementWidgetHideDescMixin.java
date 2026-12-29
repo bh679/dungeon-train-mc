@@ -202,7 +202,7 @@ public abstract class AdvancementWidgetHideDescMixin {
     private List<FormattedCharSequence> dungeontrain$getHiddenDesc() {
         int revision = AdvancementHintText.maskedDescriptionRevision();
         if (dungeontrain$hiddenDesc == null || dungeontrain$hiddenDescRevision != revision) {
-            dungeontrain$hiddenDesc = minecraft.font.split(dungeontrain$maskedDescription(), width);
+            dungeontrain$hiddenDesc = minecraft.font.split(dungeontrain$maskedDescription(), width - AdvancementHintText.BOX_PADDING);
             dungeontrain$hiddenDescRevision = revision;
         }
         return dungeontrain$hiddenDesc;
