@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.creakingheart;
 
+import games.brennan.dungeontrain.client.menu.PanelRay;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -27,27 +28,14 @@ public final class CreakingHeartPanelRaycast {
         Vector3f lookF = camera.getLookVector();
         Vec3 dir = new Vec3(lookF.x, lookF.y, lookF.z);
 
-        Vec3 offset = origin.subtract(CreakingHeartPanel.anchor());
-        Vec3 normal = CreakingHeartPanel.normal();
-        double dz = dir.dot(normal);
-        if (Math.abs(dz) < 1.0e-6) {
+        PanelRay.Hit ray = PanelRay.hit(CreakingHeartPanel.anchor(), CreakingHeartPanel.right(), CreakingHeartPanel.up(),
+            CreakingHeartPanel.normal(), origin, dir, ClientDisplayConfig.getWorldspaceScale());
+        if (ray == null || ray.t() > MAX_REACH) {
             CreakingHeartPanel.setHovered(CreakingHeartPanelLayout.Hit.NONE);
             return;
         }
-        double t = -offset.dot(normal) / dz;
-        if (t < 0 || t > MAX_REACH) {
-            CreakingHeartPanel.setHovered(CreakingHeartPanelLayout.Hit.NONE);
-            return;
-        }
-        Vec3 right = CreakingHeartPanel.right();
-        Vec3 up = CreakingHeartPanel.up();
-        double hitX = offset.dot(right) + t * dir.dot(right);
-        double hitY = offset.dot(up) + t * dir.dot(up);
-        double worldScale = ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0) {
-            hitX /= worldScale;
-            hitY /= worldScale;
-        }
+        double hitX = ray.x();
+        double hitY = ray.y();
         CreakingHeartPanel.setHovered(CreakingHeartPanelLayout.hitFor(CreakingHeartPanelRenderer.layout(), hitX, hitY));
     }
 }
