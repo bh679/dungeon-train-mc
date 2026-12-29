@@ -88,6 +88,18 @@ class RelayPreviewQueueTest {
     }
 
     @Test
+    void withoutPrefetchOnlyThePickedBuildsIndexAndPagedVersionAreAsked() {
+        Fake s = new Fake().hold(1, 0).hold(2, 0).index(1, 10, 20, 30);
+        assertEquals(List.of(ask(1, 20, Tier.SELECTED)),
+            RelayPreviewQueue.next(List.of(1, 2), 1, 20, s, 5, true, false),
+            "the version paged to, and nothing nobody has paged to");
+        Fake fresh = new Fake().hold(1, 0).hold(2, 0);
+        assertEquals(List.of(ask(1, RelayPreviewQueue.INDEX, Tier.SELECTED)),
+            RelayPreviewQueue.next(List.of(1, 2), 1, 0, fresh, 5, true, false),
+            "the picked build's index, and no other build's");
+    }
+
+    @Test
     void selectedBuildsHistoryGoesAheadOfOtherBuildsNewest() {
         Fake s = new Fake().hold(2, 0).index(2, 5, 6, 7);
         assertEquals(List.of(ask(2, 7, Tier.SELECTED), ask(2, 6, Tier.SELECTED), ask(2, 5, Tier.SELECTED)),

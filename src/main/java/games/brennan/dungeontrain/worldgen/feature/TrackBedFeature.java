@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.worldgen.feature;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.track.StairsRepair;
 import games.brennan.dungeontrain.track.TrackGenerator;
 import games.brennan.dungeontrain.track.TrackGeometry;
 import games.brennan.dungeontrain.train.CarriageDims;
@@ -56,6 +57,9 @@ public class TrackBedFeature extends Feature<NoneFeatureConfiguration> {
      */
     private static final int MAX_CORRIDOR_CZ = (CarriageDims.MAX_WIDTH - 1) >> 4;
 
+    /** Chunk rows past the corridor, either side, that can still write to the stairs beside it. */
+    private static final int STAIRS_ROWS = 2;
+
     public TrackBedFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -79,8 +83,9 @@ public class TrackBedFeature extends Feature<NoneFeatureConfiguration> {
             // Train always spawns at world Z=0 so the corridor is at most
             // {@link #MAX_CORRIDOR_CZ}+1 chunks wide on Z. Outside that
             // strip there's no possible corridor, regardless of the
-            // per-world CarriageDims width.
-            if (chunkPos.z < 0 || chunkPos.z > MAX_CORRIDOR_CZ) return false;
+            // per-world CarriageDims width. The rows just beside it only
+            // repair the stairs there.
+            if (chunkPos.z < -STAIRS_ROWS || chunkPos.z > MAX_CORRIDOR_CZ + STAIRS_ROWS) return false;
             // No X prefilter — the corridor extends in both directions on
             // X. The train spawn is centered (carriages from -halfBack to
             // +halfFront indices), and the player can look back along the
@@ -113,9 +118,12 @@ public class TrackBedFeature extends Feature<NoneFeatureConfiguration> {
             // [trackZMin, trackZMax] (their own chunkMinZ/chunkMaxZ gates; overflow like pillar slices and
             // side-stairs is written INTO neighbours by the overlapping chunk's decoration window, never
             // generated FROM an outside chunk), so rejecting here is behaviour-identical — it just skips
-            // those no-op calls AND the UpsideDownBand SavedData lookups below.
-            if (games.brennan.dungeontrain.worldgen.BandEarlyOuts.ENABLED
-                    && chunkPos.getMinBlockZ() > g.trackZMax()) return false;
+            // those no-op calls AND the UpsideDownBand SavedData lookups below. The rows close enough to
+            // write to a staircase go on to repair it, and do nothing else.
+            boolean besideTrack = chunkPos.getMaxBlockZ() < g.trackZMin()
+                || (games.brennan.dungeontrain.worldgen.BandEarlyOuts.ENABLED
+                    && chunkPos.getMinBlockZ() > g.trackZMax());
+            if (besideTrack && !StairsRepair.rowReaches(chunkPos.z, g)) return false;
 
             // Inside the upside-down band, its entry lead-in AND its exit crossfade the corridor is laid
             // AFTER the mirror/exit composition flips the column (WorldUpsideDownEvents →
@@ -128,6 +136,11 @@ public class TrackBedFeature extends Feature<NoneFeatureConfiguration> {
                     && (UpsideDownBand.isInBandEntryLeadOrExit(overworld, chunkPos.getMinBlockX(), chunkPos.getMinBlockZ())
                         || UpsideDownBand.isInBandEntryLeadOrExit(overworld, chunkPos.getMaxBlockX(), chunkPos.getMinBlockZ()))) {
                 return false;
+            }
+
+            if (besideTrack) {
+                StairsRepair.afterChunk(level, serverLevel, chunkPos.x, chunkPos.z, g, /*tunneled*/ false);
+                return true;
             }
 
             // Pillars first — the ground probe reads raw terrain at probeZ,
@@ -159,14 +172,14 @@ public class TrackBedFeature extends Feature<NoneFeatureConfiguration> {
             // LegacyTunnelPaint fallback when NBTs missing). Underground
             // qualification reads at ceilingY+5, well above the bed/rails,
             // so order vs. tracks doesn't matter.
-            TunnelGenerator.placeTunnelSpaceAtWorldgen(level, serverLevel, chunkPos.x, chunkPos.z, g);
+            boolean tunneled = TunnelGenerator.placeTunnelSpaceAtWorldgen(level, serverLevel, chunkPos.x, chunkPos.z, g);
             // Down-stairs placement — runs AFTER tunnel placement so the
             // bottom 3 stair rows overwrite tunnel-template airspace
             // cells that would otherwise clobber the stair stamp.
             TrackGenerator.placeDownStairsForTargets(level, serverLevel, downStairsTargets, g);
-            // ...and put back any neighbour's shaft and platform this chunk's tunnels just overwrote,
-            // so the result does not depend on which chunk generated first.
-            TrackGenerator.repairDownStairsAcrossChunks(level, serverLevel, chunkPos.x, chunkPos.z, g);
+            // ...and put back any staircase this chunk's tunnels, trees or caves just wrote over, so the
+            // result does not depend on which chunk generated first.
+            StairsRepair.afterChunk(level, serverLevel, chunkPos.x, chunkPos.z, g, tunneled);
             return true;
         } catch (Throwable t) {
             LOGGER.error("[DungeonTrain] TrackBedFeature.place failed at chunk {}", ctx.origin(), t);

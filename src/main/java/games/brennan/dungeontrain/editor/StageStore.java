@@ -11,7 +11,6 @@ import games.brennan.dungeontrain.template.StagePalette;
 import games.brennan.dungeontrain.template.TemplateGate;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
@@ -353,16 +352,13 @@ public final class StageStore {
 
     /** {@code <project>/src/main/resources/data/dungeontrain/stages.json}, or null outside a checkout. */
     public static Path sourceFile() {
-        Path root = projectRootOrNull();
+        Path root = SourceTree.projectRootOrNull();
         return root == null ? null : root.resolve(SOURCE_RELATIVE_PATH);
     }
 
     /** True when the source resources tree exists and is writable (a dev checkout, not a player jar). */
     public static boolean sourceTreeAvailable() {
-        Path root = projectRootOrNull();
-        if (root == null) return false;
-        Path resources = root.resolve("src/main/resources");
-        return Files.isDirectory(resources) && Files.isWritable(resources);
+        return SourceTree.available();
     }
 
     /** Write the full Stage map to the bundled source file so dev edits ship next build. Throws if not writable. */
@@ -389,11 +385,6 @@ public final class StageStore {
             LOGGER.warn("[DungeonTrain] Failed to write bundled stages to source tree: {} (config write succeeded).",
                 e.toString());
         }
-    }
-
-    private static Path projectRootOrNull() {
-        Path gameDir = FMLPaths.GAMEDIR.get();
-        return gameDir == null ? null : gameDir.getParent();
     }
 
     @SubscribeEvent

@@ -133,15 +133,27 @@ public final class PortalRoomEditor {
      * not already standing in it, since a restamp would throw away every unsaved edit in every room.
      */
     public static void walkTo(ServerPlayer player, String name, boolean onTop) {
-        enter(player, name, onTop, !EditorPlotScope.standingIn(player, new Template.PortalRoom(name)));
+        enter(player, name, onTop, walkStamp(player, name), EditorPlotArrival.Inside.FRONT_DOOR);
     }
+
+    /**
+     * What a walk to {@code name} stamps: that room alone, and only when the player is not already
+     * standing in it. Every room used to be restamped for a walk to one — a wait of the whole
+     * category, and every other room's unsaved edits gone.
+     */
+    private static Stamp walkStamp(ServerPlayer player, String name) {
+        return EditorPlotScope.standingIn(player, new Template.PortalRoom(name)) ? Stamp.NONE : Stamp.THIS_ROOM;
+    }
+
+    /** What an {@link #enter} stamps before it teleports. */
+    private enum Stamp { NONE, THIS_ROOM, EVERY_ROOM }
 
     /**
      * The panel's Enter button: land inside at {@code inside}, restamping unless the player is
      * already standing in this room.
      */
     public static void enterInside(ServerPlayer player, String name, EditorPlotArrival.Inside inside) {
-        enter(player, name, false, !EditorPlotScope.standingIn(player, new Template.PortalRoom(name)), inside);
+        enter(player, name, false, walkStamp(player, name), inside);
     }
 
     /**
@@ -162,6 +174,11 @@ public final class PortalRoomEditor {
      */
     public static void enter(ServerPlayer player, String name, boolean onTop, boolean stamp,
                              EditorPlotArrival.Inside inside) {
+        enter(player, name, onTop, stamp ? Stamp.EVERY_ROOM : Stamp.NONE, inside);
+    }
+
+    private static void enter(ServerPlayer player, String name, boolean onTop, Stamp stamp,
+                              EditorPlotArrival.Inside inside) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
         ServerLevel overworld = server.overworld();
@@ -175,7 +192,18 @@ public final class PortalRoomEditor {
         Vec3i size = plotSize(name, dims);
 
         EditorSessions.rememberReturn(player);
-        if (stamp) stampAllPlots(overworld, dims);
+        if (stamp == Stamp.EVERY_ROOM) {
+            stampAllPlots(overworld, dims);
+        } else if (stamp == Stamp.THIS_ROOM) {
+            // Still queued behind a category fill: its stamp runs now and the fill carries on
+            // behind the player. Already standing: a stamp of this room alone.
+            if (!EditorCategory.bringPlotForward(overworld, new Template.PortalRoom(name), dims)) {
+                stampPlot(overworld, name, dims);
+            }
+        } else {
+            // Nothing to reload, but never land on a room the fill has not reached yet.
+            EditorCategory.bringPlotForward(overworld, new Template.PortalRoom(name), dims);
+        }
 
         List<BlockPos> doors = doorBases(name, origin, size, dims);
         EditorPlotArrival.land(player, overworld, origin, size, onTop, inside, EditorPlotArrival.firstOrNull(doors));

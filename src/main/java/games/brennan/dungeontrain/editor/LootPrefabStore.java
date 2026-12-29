@@ -141,8 +141,7 @@ public final class LootPrefabStore {
     }
 
     public static boolean sourceTreeAvailable() {
-        Path resources = resourcesRootOrNull();
-        return resources != null && Files.isDirectory(resources) && Files.isWritable(resources);
+        return SourceTree.available();
     }
 
     public static synchronized List<String> allIds() {
@@ -608,24 +607,13 @@ public final class LootPrefabStore {
     }
 
     private static Path sourceDirectory() {
-        Path projectRoot = projectRootOrNull();
+        Path projectRoot = SourceTree.projectRootOrNull();
         if (projectRoot == null) {
             throw new IllegalStateException(
                 "Cannot resolve source directory — FMLPaths.GAMEDIR has no parent."
             );
         }
         return projectRoot.resolve(SOURCE_RELATIVE_PATH);
-    }
-
-    private static Path resourcesRootOrNull() {
-        Path projectRoot = projectRootOrNull();
-        if (projectRoot == null) return null;
-        return projectRoot.resolve("src/main/resources");
-    }
-
-    private static Path projectRootOrNull() {
-        Path gameDir = FMLPaths.GAMEDIR.get();
-        return gameDir.getParent();
     }
 
     public static synchronized List<String> snapshotIds() {

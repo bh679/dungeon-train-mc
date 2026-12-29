@@ -336,6 +336,11 @@
       "id": "trashcan",
       "weight": 4,
       "minLevel": 7
+    },
+    {
+      "id": "openpool",
+      "weight": 6,
+      "minLevel": 3
     }
   ]
 }

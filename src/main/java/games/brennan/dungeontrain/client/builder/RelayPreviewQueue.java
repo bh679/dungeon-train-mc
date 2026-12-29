@@ -59,6 +59,16 @@ public final class RelayPreviewQueue {
      */
     public static List<Ask> next(List<Integer> visible, int selectedId, int selectedSeq,
                                  State state, int slots, boolean historyRoom) {
+        return next(visible, selectedId, selectedSeq, state, slots, historyRoom, true);
+    }
+
+    /**
+     * As above. Without {@code prefetch} only what the player is looking at is asked for: the picked
+     * build's index and the version it is paged to, never history nobody has paged to yet. That is a
+     * player's build of the game, where every ask is a relay call made for one person's arrows.
+     */
+    public static List<Ask> next(List<Integer> visible, int selectedId, int selectedSeq,
+                                 State state, int slots, boolean historyRoom, boolean prefetch) {
         List<Ask> out = new ArrayList<>();
         if (slots <= 0) return out;
         Set<Long> chosen = new HashSet<>();
@@ -68,7 +78,7 @@ public final class RelayPreviewQueue {
             pick.offer(selectedId, 0, Tier.SELECTED);
             if (selectedSeq > 0) pick.offer(selectedId, selectedSeq, Tier.SELECTED);
             pick.offer(selectedId, INDEX, Tier.SELECTED);
-            int[] seqs = state.versions(selectedId);
+            int[] seqs = prefetch ? state.versions(selectedId) : null;
             if (seqs != null) {
                 for (int i = seqs.length - 1; i >= 0 && !pick.full(); i--) {
                     pick.offer(selectedId, seqs[i], Tier.SELECTED);
@@ -81,7 +91,7 @@ public final class RelayPreviewQueue {
             pick.offer(id, 0, Tier.NEWEST);
         }
 
-        if (!historyRoom || !allCurrent(visible, state)) return out;
+        if (!prefetch || !historyRoom || !allCurrent(visible, state)) return out;
 
         for (int id : visible) {
             if (pick.full()) return out;

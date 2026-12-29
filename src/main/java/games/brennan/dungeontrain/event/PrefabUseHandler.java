@@ -50,6 +50,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
+import static games.brennan.dungeontrain.editor.EditorFeedback.actionBar;
+
 /**
  * Forge event handlers that interpret prefab discriminator NBT on vanilla
  * item stacks. Two NBT keys, two flows:
@@ -493,9 +495,5 @@ public final class PrefabUseHandler {
                 "Loot Prefab: " + tag.getString(NBT_LOOT_PREFAB_ID))
                 .withStyle(ChatFormatting.GOLD));
         }
-    }
-
-    private static void actionBar(ServerPlayer player, Component text, ChatFormatting colour) {
-        player.displayClientMessage(text.copy().withStyle(colour), true);
     }
 }

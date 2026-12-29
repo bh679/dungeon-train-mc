@@ -90,12 +90,14 @@ public final class TunnelGenerator {
      * upgrades to true once the first column gets a tunnel placement. In
      * extended mode the qualification probe widens to a 7-block Z scan,
      * tolerating soft spots at {@code centerZ}.</p>
+     *
+     * @return whether this chunk laid any tunnel
      */
-    public static void placeTunnelSpaceAtWorldgen(
+    public static boolean placeTunnelSpaceAtWorldgen(
         WorldGenLevel level, ServerLevel serverLevel,
         int chunkX, int chunkZ, TrackGeometry g
     ) {
-        if (TrackGenerator.isShipyardChunk(chunkX, chunkZ)) return;
+        if (TrackGenerator.isShipyardChunk(chunkX, chunkZ)) return false;
 
         TunnelGeometry tg = TunnelGeometry.from(g);
 
@@ -104,7 +106,7 @@ public final class TunnelGenerator {
         int chunkMinZ = chunkZ << 4;
         int chunkMaxZ = chunkMinZ + 15;
 
-        if (chunkMaxZ < tg.trackZMin() || chunkMinZ > tg.trackZMax()) return;
+        if (chunkMaxZ < tg.trackZMin() || chunkMinZ > tg.trackZMax()) return false;
 
         // 3×3-window fit on Z: stamp origin is offset +1 on Z (template is
         // authored 1 block toward +Z relative to the corridor walls), so
@@ -138,7 +140,7 @@ public final class TunnelGenerator {
                 ext = true;
             }
         }
-        if (!anyQualified) return;
+        if (!anyQualified) return false;
 
         // Cross-chunk terrain probes — read the immediate-neighbour columns
         // (in next/prev chunk) so boundary detection is based on actual
@@ -231,11 +233,11 @@ public final class TunnelGenerator {
             LegacyTunnelPaint.paintTunnelColumnWorldgen(level, worldX, tg);
             legacy++;
         }
-        if (stamped > 0 || portals > 0 || legacy > 0) {
-            TUNNELED_CHUNKS.add(ChunkPos.asLong(chunkX, chunkZ));
-            LOGGER.info("[DungeonTrain] tunnel.cols.worldgen chunk=({},{}) nbt={} portal={} legacy={}",
-                chunkX, chunkZ, stamped, portals, legacy);
-        }
+        if (stamped == 0 && portals == 0 && legacy == 0) return false;
+        TUNNELED_CHUNKS.add(ChunkPos.asLong(chunkX, chunkZ));
+        LOGGER.info("[DungeonTrain] tunnel.cols.worldgen chunk=({},{}) nbt={} portal={} legacy={}",
+            chunkX, chunkZ, stamped, portals, legacy);
+        return true;
     }
 
     /**
