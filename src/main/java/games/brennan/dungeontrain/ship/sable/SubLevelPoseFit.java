@@ -46,8 +46,9 @@ import java.util.function.Function;
  * While they press forward Sable decides as with ON; while they do not, or just after a knock
  * ({@link RecentKnock}), they are judged as with the option off, so neither the train's own motion
  * nor a hit drops them into a crawl. On top of that a crawl entry ({@link TrainCrawlEntry}) refuses the
- * upright poses while it is on, so the player drops into a crawl. The server follows the crawl its
- * client reports until the player is upright again.</p>
+ * upright poses while it is on, so the player drops into a crawl. That entry works beside any low
+ * block, a train's or the world's own, so it also works inside dimensional carriages and off the
+ * train. The server follows the crawl its client reports until the player is upright again.</p>
  */
 public final class SubLevelPoseFit {
 
@@ -115,9 +116,32 @@ public final class SubLevelPoseFit {
             return judge(player, pose);
         }
         if (pose != Pose.SWIMMING && !isUpright(pose)) return null;
-        if (!trainNear(player, pose)) return null;
-        // ON: crawl, never upright. RECOVERING: the client is upright again, so follow it.
-        return entry == TrainCrawlMirror.Entry.RECOVERING || pose == Pose.SWIMMING;
+        boolean train = trainNear(player, pose);
+        if (!train && !blockNear(player)) return null;
+        return followed(entry == TrainCrawlMirror.Entry.RECOVERING, pose == Pose.SWIMMING, train);
+    }
+
+    /**
+     * The server's answer for a pose while it follows its client's crawl. While the crawl is on:
+     * crawl, never upright. Once the client is upright again the server follows it beside a train;
+     * beside the world's own blocks the game judges that correctly by itself (null).
+     */
+    @Nullable
+    static Boolean followed(boolean recovering, boolean crawlPose, boolean trainNear) {
+        if (!recovering) return crawlPose;
+        return trainNear ? Boolean.TRUE : null;
+    }
+
+    /**
+     * Whether one of the world's own blocks is within reach of {@code player} above crawling
+     * height: something a body could be crawling under. Keeps a reported crawl out of open ground.
+     */
+    static boolean blockNear(Player player) {
+        Vec3 at = player.position();
+        double half = player.getDimensions(Pose.STANDING).width() / 2.0 + REACH;
+        AABB band = new AABB(at.x - half, at.y + player.getDimensions(Pose.SWIMMING).height(), at.z - half,
+                at.x + half, at.y + player.getDimensions(Pose.STANDING).height(), at.z + half).deflate(DEFLATE);
+        return !player.level().noCollision(player, band);
     }
 
     /** Whether any train is within reach of {@code player} in {@code pose}, standing on it or not. */
