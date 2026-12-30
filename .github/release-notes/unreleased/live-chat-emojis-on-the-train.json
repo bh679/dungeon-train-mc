@@ -1,0 +1,19 @@
+{
+  "id": "live-chat-emojis-on-the-train",
+  "version": "0.3062.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Your chat can send things to your train",
+  "summary": "While you're live with the Live Eye, a flower emoji in the Live chat puts that flower on the train ahead of you, with its sender's name over it. Trees, mushrooms, lanterns, pumpkins and some animals work too, so try a few.",
+  "highlights": [
+    "Everyone can send one at a time, and another once you've passed it.",
+    "Flowers left in a grave room show who left them."
+  ],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

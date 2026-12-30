@@ -20,7 +20,7 @@ class StreamViewerNamesTest {
     }
 
     private static ChatLine other(String author, String sourceId) {
-        return new ChatLine(1, 1L, author, null, "hi", Source.OTHER, null, null, null, null, null, null, null, null, null, sourceId, null);
+        return new ChatLine(1, 1L, author, null, "hi", Source.OTHER, null, null, null, null, null, null, null, null, null, sourceId, null, false);
     }
 
     private static StreamViewerNames with(ChatLine... lines) {

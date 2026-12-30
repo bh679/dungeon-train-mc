@@ -76,6 +76,7 @@ public final class DebugCommand {
             .then(LiveRoomDebug.build())
             // /dungeontrain debug memorial add <flowers> | goto | status
             .then(MemorialDebugCommand.build())
+            .then(ChatSpawnDebugCommand.build())
             // /dungeontrain debug date <yyyy-mm-dd|clear>, date-periods — try seasonal templates
             // without changing the machine's clock.
             .then(DatePeriodDebugCommand.date())
