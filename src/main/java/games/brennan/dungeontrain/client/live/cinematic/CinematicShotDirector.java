@@ -37,7 +37,8 @@ import java.util.OptionalInt;
  * and the game has frame rate and tick speed to spare ({@link CinematicLoadGate}). It ends when any
  * of those stops being true, or when its time is up ({@link CinematicShotRules}); then the stream
  * stays on the player's view for a while. Carriages the player has already passed
- * ({@link CarriageTrail}) get longer shots, more often.</p>
+ * ({@link CarriageTrail}) get longer shots, more often, and so does a computer that stayed smooth
+ * through its last shot ({@link CinematicHeadroom}).</p>
  *
  * <p>The drawing itself is {@link CinematicStreamPass}; this class only arms and disarms it. The
  * player's own screen is never touched.</p>
@@ -72,6 +73,12 @@ public final class CinematicShotDirector {
     /** When no land last stood between the running shot's camera and the player. */
     private static long lastSightTick;
     private static int loadOkStreak;
+    /** Ticks in a row the running shot has been below its bar. */
+    private static int slowTicks;
+    private static long shotStartTick;
+    private static int lowestFps;
+    private static double lowestTps;
+    private static CinematicHeadroom headroom = CinematicHeadroom.UNKNOWN;
     private static int lastFps;
     private static double lastTps;
     private static int preferSide = 1;
@@ -158,16 +165,21 @@ public final class CinematicShotDirector {
         plan = found;
         camera = new CinematicShotCamera(found);
         shotOnPassedCarriage = onPassedCarriage();
-        shotEndTick = tick + CinematicShotRules.shotTicks(mode, shotOnPassedCarriage);
+        shotEndTick = tick + CinematicShotRules.shotTicks(mode, shotOnPassedCarriage, headroom);
+        shotStartTick = tick;
+        slowTicks = 0;
+        lowestFps = Integer.MAX_VALUE;
+        lowestTps = Double.MAX_VALUE;
         lastVisibleTick = tick;
         lastSightTick = tick;
         preferSide = -found.side();
         nextWide = !found.wide();
         CinematicStreamPass.arm(LiveStreamController.get().outsideSink(), camera);
         status = "shot: " + found.place();
-        log("[DungeonTrain] cinematic shot: {} {} at {} blocks, side {}, {} carriage, up to {} s",
+        log("[DungeonTrain] cinematic shot: {} {} at {} blocks, side {}, {} carriage, {} computer, up to {} s",
             found.wide() ? "wide" : "close", found.place(),
             Math.round(found.distance()), found.side(), shotOnPassedCarriage ? "passed" : "new",
+            headroom.smooth() ? "smooth" : "ordinary",
             (shotEndTick - tick) / 20);
     }
 
@@ -178,12 +190,13 @@ public final class CinematicShotDirector {
         plan = null;
         camera = null;
         CinematicShots mode = LiveFeedClientConfig.cinematicShots();
-        nextShotTick = tick + CinematicShotRules.waitTicks(mode, onPassedCarriage(), reason);
+        headroom = headroom.after(reason, tick - shotStartTick, lowestFps, lowestTps);
+        nextShotTick = tick + CinematicShotRules.waitTicks(mode, onPassedCarriage(), headroom, reason);
         if (reason == Cut.LOAD) loadOkStreak = 0;
         status = "waiting: after " + reason;
-        log("[DungeonTrain] cinematic shot cut: {}, {} frames, last draw {} ms, {} fps, {} ticks/s, next in {} s",
+        log("[DungeonTrain] cinematic shot cut: {}, {} frames, last draw {} ms, {} fps, {} ticks/s, lowest {} fps, {}, next in {} s",
             reason, frames, Math.round(drawNanos / 10_000.0) / 100.0, lastFps, Math.round(lastTps * 10) / 10.0,
-            (nextShotTick - tick) / 20);
+            lowestFps, headroom, (nextShotTick - tick) / 20);
     }
 
     /** What stops any shot, running or not; null when nothing does. */
@@ -195,9 +208,9 @@ public final class CinematicShotDirector {
         // An intro, death or arrival camera is already moving the player's own view.
         if (CinematicCameraController.isActive()) return Cut.STOPPED;
         // Unfocused, the frame rate is capped and says nothing about room to spare.
-        if (!mc.isWindowActive() && !DungeonTrain.isDevBuild()) return Cut.LOAD;
+        if (!mc.isWindowActive() && !DungeonTrain.isDevBuild()) return Cut.STOPPED;
         // A shader pack's extra passes double with the world draw, and its effects bleed between the two.
-        if (GraphicsCapabilities.shaderPackActive()) return Cut.LOAD;
+        if (GraphicsCapabilities.shaderPackActive()) return Cut.STOPPED;
         return null;
     }
 
@@ -244,8 +257,11 @@ public final class CinematicShotDirector {
         }
         lastFps = fps;
         lastTps = tps;
-        return running ? !CinematicLoadGate.mustCut(mode, fps, tps, known)
-            : CinematicLoadGate.canStart(mode, fps, tps, known);
+        if (!running) return CinematicLoadGate.canStart(mode, fps, tps, known);
+        lowestFps = Math.min(lowestFps, fps);
+        if (known) lowestTps = Math.min(lowestTps, tps);
+        slowTicks = CinematicLoadGate.tooSlow(mode, fps, tps, known) ? slowTicks + 1 : 0;
+        return !CinematicLoadGate.mustCut(mode, slowTicks, fps, tps, known);
     }
 
     private static void trackCarriage(LocalPlayer player) {
@@ -269,6 +285,7 @@ public final class CinematicShotDirector {
         TICK_RATE.reset();
         nextShotTick = 0;
         loadOkStreak = 0;
+        headroom = CinematicHeadroom.UNKNOWN;
     }
 
     /**

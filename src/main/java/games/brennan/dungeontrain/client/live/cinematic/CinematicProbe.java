@@ -74,6 +74,9 @@ public final class CinematicProbe {
     private static final int LANDING_TIMEOUT = 14000;
     /** Only a walk along the roof during a shot, then a shot left to run its full length. */
     private static final boolean WALK_ONLY = "walk".equals(System.getProperty(PROPERTY));
+    /** Only Auto, standing still, for three minutes: logs the share of the time viewers saw an outside shot. */
+    private static final boolean RHYTHM = "rhythm".equals(System.getProperty(PROPERTY));
+    private static final int RHYTHM_TICKS = 3600;
     private static final boolean VARIETY = "variety".equals(System.getProperty(PROPERTY));
     private static final double[] VARIETY_DISTANCES = {11, 22, 33, 44, 60};
     private static final boolean FIRST_BOOT_WEAK = System.getProperty("dungeontrain.cinematicPretendWeak") != null;
@@ -118,6 +121,21 @@ public final class CinematicProbe {
             }
             return s;
         }
+        if (RHYTHM) {
+            s.add(new Step("live", () -> {
+                LiveFeedClientConfig.setCinematicShots(CinematicShots.AUTO);
+                command("item replace entity @s armor.head with dungeontrain:live_headpiece");
+            }, live::broadcastingLive, 2400));
+            int[] seen = {0, 0};
+            s.add(new Step("rhythm", () -> { }, () -> {
+                if (CinematicShotDirector.shooting()) seen[1]++;
+                if (++seen[0] < RHYTHM_TICKS) return false;
+                LOGGER.info("[DungeonTrain] CINEMATIC PROBE rhythm: outside shots {}% of {} s",
+                    Math.round(100.0 * seen[1] / seen[0]), seen[0] / 20);
+                return true;
+            }, RHYTHM_TICKS + 20));
+            return s;
+        }
         if (WALK_ONLY) {
             s.add(new Step("live", () -> {
                 LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
@@ -146,7 +164,7 @@ public final class CinematicProbe {
         s.add(new Step("auto-shot-starts", () -> { }, CinematicShotDirector::shooting, 2400));
         s.add(wait("auto-shot-mid", 60));
         s.add(new Step("auto-shot-ends-on-time", () -> wantShot = "screen-during-auto-shot",
-            () -> !CinematicShotDirector.shooting(), 600));
+            () -> !CinematicShotDirector.shooting(), 900));
         addRoofWalk(s);
         s.add(new Step("high-shot-starts", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH),
             CinematicShotDirector::shooting, 2400));
