@@ -9,7 +9,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The collision shape behind each {@link PlaceholderCollision} mode, shared by the editor's
- * empty-cell marker ({@link VariantPlaceholderBlock}) and its solid water
+ * empty-cell marker ({@link VariantPlaceholderBlock}) and its solid liquids
  * ({@link games.brennan.dungeontrain.editor.EditorWaterBlocks}) so the two feel the same underfoot.
  *
  * <p>Half solid is solid only under an entity whose feet are on or above the top face and that
