@@ -202,8 +202,8 @@ Free to change, never affects Ranked:
 - The `[discord]` switches and `worldInfoToRelay`
 - The `[narrative]` and `[carriage]` sharing switches
 
-Keep these files in `config/`. Dungeon Train does not look at a copy in `world/serverconfig/` when
-it checks the settings.
+Keep these files in `config/`. A copy in `world/serverconfig/` replaces the one in `config/` for that
+world, and is checked the same way.
 
 ## Updating
 

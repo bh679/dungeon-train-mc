@@ -167,7 +167,7 @@ public final class WorldSettingsIntegrity {
     }
 
     /** Editor, builder and perf-test worlds switch mob spawning off on purpose. */
-    private static boolean isQuietWorld(ServerLevel overworld) {
+    static boolean isQuietWorld(ServerLevel overworld) {
         return isQuietWorld(PerfTestMode.ENABLED, overworld.dimensionTypeRegistration()::is);
     }
 
