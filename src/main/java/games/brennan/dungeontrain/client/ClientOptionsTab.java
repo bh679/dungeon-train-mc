@@ -104,6 +104,21 @@ public enum ClientOptionsTab {
         if (tab != null) active = tab;
     }
 
+    /**
+     * The tab to open for a link to {@code row}: {@code remembered} when it holds the row, else the
+     * first tab that does. A row no tab holds (a conditional row this client lacks) leaves
+     * {@code remembered}. Without this a link opened on whichever tab the player used last, and its
+     * row was nowhere in sight.
+     */
+    public static ClientOptionsTab tabShowing(Row row, ClientOptionsTab remembered,
+                                              java.util.function.BiPredicate<ClientOptionsTab, Row> holds) {
+        if (row == null || (remembered != null && holds.test(remembered, row))) return remembered;
+        for (ClientOptionsTab tab : values()) {
+            if (holds.test(tab, row)) return tab;
+        }
+        return remembered;
+    }
+
     /** One row of the options screen — identity only; the screen decides what widget renders it. */
     public enum Row {
         // --- General ---
