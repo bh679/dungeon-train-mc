@@ -6,9 +6,10 @@ import java.util.Optional;
  * The room ticket: a short signed pass that says who is asking, which the relay checks before it
  * pairs anyone. The website's relay signs them, one per player, good for a few minutes.
  *
- * <p>Fetching one is not built yet. Until it is, a dev run is handed one made with the relay's own
- * {@code scripts/sign-ticket.js}: {@code -PliveRoomTicket=dtr1.…} (which sets {@link #ENV}). With
- * none, no world ever looks. A ticket is a secret for as long as it lasts: never log one.</p>
+ * <p>A world fetches its own when a lookup starts ({@link LiveRoomTicketFetcher}). A dev run can be
+ * handed one instead, made with the relay's own {@code scripts/sign-ticket.js}:
+ * {@code -PliveRoomTicket=dtr1.…} (which sets {@link #ENV}); that one is used as it is and never
+ * renewed. A ticket is a secret for as long as it lasts: never log one.</p>
  */
 public final class LiveRoomTicket {
 

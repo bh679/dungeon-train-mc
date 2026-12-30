@@ -773,4 +773,51 @@ class LiveRoomLinkTest {
         world.link.shutdown();
         assertEquals(0, world.transport.sent.size());
     }
+
+    @Test
+    @DisplayName("a renewed ticket rides the next LOOK, and the lookup carries on")
+    void renewedTicket() {
+        World world = new World();
+        LiveRoomLookup lookup = world.look();
+        assertEquals(TICKET, world.transport.sent(LiveRoomWire.Look.class).get(0).ticket());
+        world.transport.clear();
+
+        world.link.renew(lookup, "dtr1.newer.signature");
+        world.pass(LiveRoomLink.LOOK_EVERY_MS);
+
+        assertEquals("dtr1.newer.signature", world.transport.sent(LiveRoomWire.Look.class).get(0).ticket());
+        assertEquals(State.LOOKING, lookup.state());
+    }
+
+    @Test
+    @DisplayName("renewing a lookup of another link changes nothing")
+    void renewOfAnotherLinksLookup() {
+        World world = new World();
+        World other = new World();
+        LiveRoomLookup lookup = world.look();
+        world.transport.clear();
+
+        other.link.renew(lookup, "dtr1.newer.signature");
+        world.pass(LiveRoomLink.LOOK_EVERY_MS);
+
+        assertEquals(TICKET, world.transport.sent(LiveRoomWire.Look.class).get(0).ticket());
+    }
+
+    @Test
+    @DisplayName("only a ticket that ran out is reported as run out")
+    void ticketRanOut() {
+        World expired = new World();
+        LiveRoomLookup ended = expired.look();
+        assertFalse(expired.link.ticketRanOut(ended));
+        expired.receive(LiveRoomWire.refused(LOOK_ID, LiveRoomWire.REFUSED_EXPIRED_TICKET));
+        assertEquals(State.SOLO, ended.state());
+        assertTrue(expired.link.ticketRanOut(ended));
+
+        World bad = new World();
+        LiveRoomLookup refused = bad.look();
+        bad.receive(LiveRoomWire.refused(LOOK_ID, LiveRoomWire.REFUSED_BAD_TICKET));
+        assertEquals(State.SOLO, refused.state());
+        assertFalse(bad.link.ticketRanOut(refused));
+        assertFalse(bad.link.ticketRanOut(ended));
+    }
 }
