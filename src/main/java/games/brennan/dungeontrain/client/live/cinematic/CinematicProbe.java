@@ -129,6 +129,10 @@ public final class CinematicProbe {
             int[] seen = {0, 0};
             s.add(new Step("rhythm", () -> { }, () -> {
                 if (CinematicShotDirector.shooting()) seen[1]++;
+                if (seen[0] % 100 == 0) {
+                    LOGGER.info("[DungeonTrain] CINEMATIC PROBE rhythm at {} s: {} fps, {}", seen[0] / 20,
+                        mc.getFps(), CinematicShotDirector.status());
+                }
                 if (++seen[0] < RHYTHM_TICKS) return false;
                 LOGGER.info("[DungeonTrain] CINEMATIC PROBE rhythm: outside shots {}% of {} s",
                     Math.round(100.0 * seen[1] / seen[0]), seen[0] / 20);
