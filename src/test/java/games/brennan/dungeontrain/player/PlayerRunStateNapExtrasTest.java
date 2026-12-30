@@ -119,7 +119,7 @@ final class PlayerRunStateNapExtrasTest {
         s.addLiveWatchSeconds(45);
         s.recordEarnedAdvancement(ResourceLocation.parse("dungeontrain:first_carriage"));
         s.recordEarnedAdvancement(ResourceLocation.parse("dungeontrain:echo_killer"));
-        s.markServed(42, -17);
+        s.markServed(42, 1_798_000_000);
         s.recordTame(ResourceLocation.parse("minecraft:wolf"));
         s.recordTame(ResourceLocation.parse("minecraft:cat"));
         s.recordCameraFrame(frame("dt_photo_1"));
@@ -191,7 +191,7 @@ final class PlayerRunStateNapExtrasTest {
         assertEquals(List.of(ResourceLocation.parse("dungeontrain:first_carriage"),
             ResourceLocation.parse("dungeontrain:echo_killer")), woken.earnedAdvancements());
         assertTrue(woken.wasServed(42));
-        assertEquals(-17, woken.servedCarriage(42));
+        assertEquals(1_798_000_000, woken.servedAtSeconds(42));
         assertEquals(2, woken.tamedCount());
         assertEquals(List.of(ResourceLocation.parse("minecraft:wolf"), ResourceLocation.parse("minecraft:cat")),
             woken.tamedAnimals());

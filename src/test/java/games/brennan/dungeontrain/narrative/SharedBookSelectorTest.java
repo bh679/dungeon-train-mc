@@ -6,7 +6,6 @@ import games.brennan.dungeontrain.narrative.SharedBookSelector.PlayerContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +38,7 @@ final class SharedBookSelectorTest {
         return new PoolBook(id, "title" + id, "author", List.of("p"), lang, weight, kidSafe, false, SharedBookPool.STATUS_UNKNOWN, false, 0, 0);
     }
 
-    /** An en_us player who has read nothing and been served nothing; carriage 0, repeat threshold 10. */
+    /** An en_us player who has read nothing and been served nothing. */
     private static PlayerContext freshPlayer() {
         return new PlayerContext(EN, id -> false, id -> false, id -> 0, 0, 10);
     }
@@ -120,59 +119,54 @@ final class SharedBookSelectorTest {
         }
     }
 
+    private static final int TWENTY_MINUTES = 20 * 60;
+
+    /** Every book unread; those in {@code servedAt} were picked up at that second. */
+    private static PlayerContext pickedUp(Map<Integer, Integer> servedAt, int now) {
+        return new PlayerContext(EN, id -> false, servedAt::containsKey, servedAt::get, now, TWENTY_MINUTES);
+    }
+
     @Test
-    @DisplayName("dedup: a book served this life is not eligible while near its serve carriage")
-    void dedupWithinLife() {
+    @DisplayName("a picked-up unread book stays out for 20 minutes, even as the top-weighted book")
+    void pickedUpCountsAsReadForTwentyMinutes() {
         List<PoolBook> pool = List.of(book(1, EN, 9), book(2, EN, 1));
-        Set<Integer> served = new HashSet<>(Set.of(1));
-        Map<Integer, Integer> servedAt = new HashMap<>(Map.of(1, 0));
-        // current carriage 5, threshold 10 → book 1 is only 5 behind → still ineligible.
-        PlayerContext ctx = new PlayerContext(EN, id -> false, served::contains,
-            id -> servedAt.getOrDefault(id, 0), 5, 10);
-        for (long seed = 0; seed < 200; seed++) {
-            assertEquals(2, SharedBookSelector.select(pool, ctx, seed).orElseThrow().id(),
-                "served-this-life book stays out until its carriage scrolls far behind");
+        for (int now : new int[] {100, 700, 100 + TWENTY_MINUTES - 1}) {
+            for (long seed = 0; seed < 100; seed++) {
+                assertEquals(2, SharedBookSelector.select(pool, pickedUp(Map.of(1, 100), now), seed).orElseThrow().id());
+            }
         }
     }
 
     @Test
-    @DisplayName("far-behind escape: an unread served book is eligible once its carriage is >= threshold behind")
-    void farBehindEscape() {
-        List<PoolBook> pool = List.of(book(1, EN, 5));
-        Set<Integer> served = new HashSet<>(Set.of(1));
-        // Threshold 3 (= one default carriage group). At carriage 3, the book served at 0 is exactly one
-        // group behind → re-eligible.
-        PlayerContext ctx = new PlayerContext(EN, id -> false, served::contains, id -> 0, 3, 3);
-        Optional<PoolBook> pick = SharedBookSelector.select(pool, ctx, 1L);
-        assertTrue(pick.isPresent(), "unread + one whole group behind → re-eligible");
-        assertEquals(1, pick.get().id());
+    @DisplayName("a picked-up unread book may come back once 20 minutes have passed")
+    void pickedUpReturnsAfterTwentyMinutes() {
+        List<PoolBook> pool = List.of(book(1, EN, 9), book(2, EN, 1));
+        assertEquals(1, SharedBookSelector.select(pool, pickedUp(Map.of(1, 100), 100 + TWENTY_MINUTES), 1L)
+            .orElseThrow().id());
     }
 
     @Test
-    @DisplayName("far-behind escape prefers the book a whole group back over one served just now")
-    void escapePrefersTheFurtherBookOverARecentOne() {
-        // THE case that distinguishes the escape from plain relaxation: both books are served+unread, but
-        // only #1 has cleared the threshold. Without the escape both would be relaxed-in and #2 could be
-        // handed straight back to a player who just received it.
+    @DisplayName("a book that was opened does not come back after 20 minutes while others are left")
+    void openedStaysOutAfterTwentyMinutes() {
+        List<PoolBook> pool = List.of(book(1, EN, 9), book(2, EN, 1));
+        PlayerContext ctx = new PlayerContext(EN, id -> id == 1, id -> id == 1, id -> 0, TWENTY_MINUTES * 5, TWENTY_MINUTES);
+        assertEquals(2, SharedBookSelector.select(pool, ctx, 1L).orElseThrow().id());
+    }
+
+    @Test
+    @DisplayName("with everything picked up, only the book past 20 minutes repeats, not the one just taken")
+    void olderPickupRepeatsBeforeARecentOne() {
         List<PoolBook> pool = List.of(book(1, EN, 5), book(2, EN, 5));
-        java.util.Map<Integer, Integer> servedAt = new HashMap<>(Map.of(1, 0, 2, 3));
-        PlayerContext ctx = new PlayerContext(EN,
-            id -> false,                       // neither read
-            id -> true,                        // both served this life
-            servedAt::get,
-            4,                                 // current carriage
-            3);                                // threshold = one group
-        // #1 is 4 behind (>=3 → eligible); #2 is only 1 behind (<3 → still excluded).
+        PlayerContext ctx = pickedUp(Map.of(1, 0, 2, 600), TWENTY_MINUTES);
         for (long seed = 0; seed < 100; seed++) {
-            assertEquals(1, SharedBookSelector.select(pool, ctx, seed).orElseThrow().id(),
-                "only the book a full group back may repeat; the just-served one stays out");
+            assertEquals(1, SharedBookSelector.select(pool, ctx, seed).orElseThrow().id());
         }
     }
 
     @Test
     @DisplayName("exhaustion relaxes dedup: a served+read book repeats rather than yielding no pick")
     void exhaustionRelaxesDedup() {
-        // Served AND read, so neither plain eligibility nor the far-behind escape admits it. Returning
+        // Served AND read, so neither plain eligibility nor the timed repeat admits it. Returning
         // empty here would make the caller keep its built-in placeholder — mod content out of a
         // player-book slot — so the dedup is relaxed instead.
         List<PoolBook> pool = List.of(book(1, EN, 5));

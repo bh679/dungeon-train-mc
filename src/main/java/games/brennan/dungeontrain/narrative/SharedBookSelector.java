@@ -20,9 +20,9 @@ import java.util.function.Predicate;
  *
  * <h3>Priority chain (design model A)</h3>
  * <ol>
- *   <li><b>Eligible</b> — a book already served this life is skipped, UNLESS it is still unread AND its
- *       serve-carriage has scrolled at least {@code repeatCarriages} behind the player (the "unloaded"
- *       escape). If that leaves NOTHING, the dedup is relaxed and the whole pool is reconsidered — see
+ *   <li><b>Eligible</b> — a book already served this life is skipped, UNLESS it is still unread AND was
+ *       served at least {@code repeatSeconds} ago: picking a book up counts as reading it until then. If
+ *       that leaves NOTHING, the dedup is relaxed and the whole pool is reconsidered — see
  *       "Exhaustion" below.</li>
  *   <li><b>Language bucket</b> (hard) — books available in the player's language ({@link Origin#MINE} +
  *       {@link Origin#TRANSLATED}) are fully drained before any {@link Origin#OTHER} book.</li>
@@ -37,7 +37,7 @@ import java.util.function.Predicate;
  * highest tier, so within one snapshot {@code weight} is normally uniform and step 4 degenerates to
  * exactly "a native book edges out a translated one" — which is precisely the translated −1 rule. The
  * relay also family-scopes the pool, so {@link Origin#OTHER} books normally only appear via its English
- * fallback. What the relay cannot do is the PER-PLAYER part — dedup, unread, and the far-behind escape —
+ * fallback. What the relay cannot do is the PER-PLAYER part — dedup, unread, and the timed repeat —
  * which is why those live here.</p>
  *
  * <h3>Exhaustion — when a life has seen everything</h3>
@@ -84,13 +84,10 @@ public final class SharedBookSelector {
      *                        as English by {@link LanguageFamily}
      * @param hasRead         whether the player has ever read the book with this relay id (across lives)
      * @param wasServed       whether the player has already been served this id this life
-     * @param servedCarriage  for an already-served id, the signed carriage index it was served at
-     * @param currentCarriage the player's current signed travelled-carriage index
-     * @param repeatCarriages how far behind {@code servedCarriage} must be for a served-but-unread book to
-     *                        become eligible again, in CARRIAGES. Resolved by
-     *                        {@code DungeonTrainConfig.getSharedBookRepeatCarriages()} from the
-     *                        group-based {@code sharedBookRepeatGroups} setting (groups × groupSize), so
-     *                        the threshold is "one whole carriage group behind" by default.
+     * @param servedAt        for an already-served id, when it was served, in seconds
+     * @param nowSeconds      the current time on the same clock as {@code servedAt}
+     * @param repeatSeconds   how long ago a served-but-unread book must have been served to become
+     *                        eligible again
      * @param kidMode         whether THIS player is in Kid mode. Per-player rather than per-world on
      *                        purpose: the pool snapshot is shared by everyone on a server, so a child
      *                        playing on an adult's world is protected here rather than at fetch time.
@@ -110,9 +107,9 @@ public final class SharedBookSelector {
     public record PlayerContext(String playerLang,
                                 IntPredicate hasRead,
                                 IntPredicate wasServed,
-                                IntUnaryOperator servedCarriage,
-                                int currentCarriage,
-                                int repeatCarriages,
+                                IntUnaryOperator servedAt,
+                                int nowSeconds,
+                                int repeatSeconds,
                                 boolean kidMode,
                                 boolean politicalFilter,
                                 Predicate<PoolBook> isOwn,
@@ -126,13 +123,13 @@ public final class SharedBookSelector {
         public PlayerContext(String playerLang,
                              IntPredicate hasRead,
                              IntPredicate wasServed,
-                             IntUnaryOperator servedCarriage,
-                             int currentCarriage,
-                             int repeatCarriages,
+                             IntUnaryOperator servedAt,
+                             int nowSeconds,
+                             int repeatSeconds,
                              boolean kidMode,
                              boolean politicalFilter,
                              Predicate<PoolBook> isOwn) {
-            this(playerLang, hasRead, wasServed, servedCarriage, currentCarriage, repeatCarriages,
+            this(playerLang, hasRead, wasServed, servedAt, nowSeconds, repeatSeconds,
                     kidMode, politicalFilter, isOwn, null);
         }
 
@@ -140,12 +137,12 @@ public final class SharedBookSelector {
         public PlayerContext(String playerLang,
                              IntPredicate hasRead,
                              IntPredicate wasServed,
-                             IntUnaryOperator servedCarriage,
-                             int currentCarriage,
-                             int repeatCarriages,
+                             IntUnaryOperator servedAt,
+                             int nowSeconds,
+                             int repeatSeconds,
                              boolean kidMode,
                              boolean politicalFilter) {
-            this(playerLang, hasRead, wasServed, servedCarriage, currentCarriage, repeatCarriages,
+            this(playerLang, hasRead, wasServed, servedAt, nowSeconds, repeatSeconds,
                     kidMode, politicalFilter, b -> false);
         }
 
@@ -153,16 +150,16 @@ public final class SharedBookSelector {
         public PlayerContext(String playerLang,
                              IntPredicate hasRead,
                              IntPredicate wasServed,
-                             IntUnaryOperator servedCarriage,
-                             int currentCarriage,
-                             int repeatCarriages) {
-            this(playerLang, hasRead, wasServed, servedCarriage, currentCarriage, repeatCarriages, false, false);
+                             IntUnaryOperator servedAt,
+                             int nowSeconds,
+                             int repeatSeconds) {
+            this(playerLang, hasRead, wasServed, servedAt, nowSeconds, repeatSeconds, false, false);
         }
     }
 
     /**
      * Choose a book for the player from {@code pool}, or empty if nothing is eligible (e.g. every book is
-     * served this life and none qualifies for the far-behind escape). Deterministic for a given
+     * served this life and none is due a repeat). Deterministic for a given
      * {@code (pool, ctx, seed)}.
      */
     public static Optional<PoolBook> select(List<PoolBook> pool, PlayerContext ctx, long seed) {
@@ -201,7 +198,7 @@ public final class SharedBookSelector {
         pool = contentFiltered(pool, ctx);
         if (pool.isEmpty()) return Optional.empty();
 
-        // 1. Eligibility — drop books already served this life unless the unread + far-behind escape applies.
+        // 1. Eligibility — drop books already served this life unless unread and due a repeat.
         List<PoolBook> eligible = eligibleOrAll(pool, ctx);
 
         List<PoolBook> pool3;
@@ -381,7 +378,7 @@ public final class SharedBookSelector {
     }
 
     /**
-     * Books not yet served this life (or past the far-behind escape). RELAXATION: no-duplicates-per-life
+     * Books not yet served this life (or due a timed repeat). RELAXATION: no-duplicates-per-life
      * is a PREFERENCE, not a hard gate. Once a life has seen the whole servable pool, honouring it
      * strictly would leave the caller with nothing and a random_playerbook slot would silently degrade
      * to a built-in book — but that slot's contract is to serve PLAYER writing. Re-showing a community
@@ -433,12 +430,11 @@ public final class SharedBookSelector {
         return (mix(seed) >>> 11) * 0x1.0p-53;
     }
 
-    /** A book is eligible unless served this life — then only if still unread AND its carriage scrolled far behind. */
+    /** A book is eligible unless served this life — then only if still unread AND served long enough ago. */
     private static boolean isEligible(PoolBook b, PlayerContext ctx) {
         if (!ctx.wasServed().test(b.id())) return true;
         if (ctx.hasRead().test(b.id())) return false;
-        int behind = ctx.currentCarriage() - ctx.servedCarriage().applyAsInt(b.id());
-        return behind >= ctx.repeatCarriages();
+        return ctx.nowSeconds() - ctx.servedAt().applyAsInt(b.id()) >= ctx.repeatSeconds();
     }
 
     private static List<PoolBook> filter(List<PoolBook> in, Predicate<PoolBook> keep) {

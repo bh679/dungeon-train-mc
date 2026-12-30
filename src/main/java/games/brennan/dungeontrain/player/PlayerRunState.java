@@ -292,17 +292,16 @@ public final class PlayerRunState {
      */
     private final Set<ResourceLocation> earnedAdvancements;
     /**
-     * Community shared-books already SERVED (resolved into the player's hand) this life, mapped to the
-     * signed carriage index the player was at when served. Drives the shared-book loot selector's
-     * no-duplicate-per-life rule and the "carriage scrolled far behind" re-serve escape (a served book
-     * becomes eligible again only while unread AND its serve-carriage is {@code >= FAR_THRESHOLD} behind
-     * the player's current {@link #travelledCarriageIndex}). See {@code SharedBookSelector}.
+     * Community shared-books already SERVED (resolved into the player's hand) this life, mapped to when,
+     * in real-time seconds. A picked-up book counts as read, so the shared-book loot selector skips it,
+     * until {@code sharedBookRepeatMinutes} have passed and only if it is still unread. See
+     * {@code SharedBookSelector}.
      *
      * <p><b>In-memory only — deliberately NOT in {@link #CODEC}</b> (the 16-field cap, see
      * {@link #narrativeLetters}). Per-life dedup is a soft nicety; a relog mid-run at worst lets one
      * already-served book be offered again, which is harmless.</p>
      */
-    private final Map<Integer, Integer> servedBookToCarriage;
+    private final Map<Integer, Integer> servedBookToSeconds;
     /**
      * Animals tamed this run, in taming order — the death-screen and death-report "tamed" tally.
      * {@link #tamedCount} is the true total; this list keeps only the first
@@ -370,7 +369,7 @@ public final class PlayerRunState {
         this.tamedCount = 0;
         this.narrativeLetters = new HashSet<>();
         this.earnedAdvancements = new LinkedHashSet<>();
-        this.servedBookToCarriage = new HashMap<>();
+        this.servedBookToSeconds = new HashMap<>();
     }
 
     public PlayerRunState(List<BlockPos> uniqueChests,
@@ -414,7 +413,7 @@ public final class PlayerRunState {
         this.tamedCount = 0;
         this.narrativeLetters = new HashSet<>();
         this.earnedAdvancements = new LinkedHashSet<>();
-        this.servedBookToCarriage = new HashMap<>();
+        this.servedBookToSeconds = new HashMap<>();
     }
 
     /**
@@ -511,7 +510,8 @@ public final class PlayerRunState {
     private static final String X_FRIEND_UUID = "friendUuid";
     private static final String X_KILLED = "killedAppearance";
     private static final String X_EARNED = "earnedAdvancements";
-    private static final String X_SERVED_BOOKS = "servedBooks";
+    /** Not {@code "servedBooks"}: older saves hold carriage numbers under that key. */
+    private static final String X_SERVED_BOOKS = "servedBookSeconds";
     private static final String X_TAMED = "tamedAnimals";
     private static final String X_TAMED_COUNT = "tamedCount";
     private static final String X_CAMERA_FRAMES = "cameraFrames";
@@ -561,7 +561,7 @@ public final class PlayerRunState {
         }
         if (killedAppearance != null) t.put(X_KILLED, NapExtrasNbt.appearance(killedAppearance, registries));
         t.put(X_EARNED, NapExtrasNbt.ids(earnedAdvancements));
-        t.put(X_SERVED_BOOKS, NapExtrasNbt.intMap(servedBookToCarriage));
+        t.put(X_SERVED_BOOKS, NapExtrasNbt.intMap(servedBookToSeconds));
         t.put(X_TAMED, NapExtrasNbt.ids(tamedAnimals));
         t.putInt(X_TAMED_COUNT, tamedCount);
         t.put(X_CAMERA_FRAMES, NapExtrasNbt.frames(cameraFrames, registries));
@@ -638,8 +638,8 @@ public final class PlayerRunState {
         killedAppearance = NapExtrasNbt.appearance(t, X_KILLED, registries);
         earnedAdvancements.clear();
         earnedAdvancements.addAll(NapExtrasNbt.ids(t, X_EARNED));
-        servedBookToCarriage.clear();
-        servedBookToCarriage.putAll(NapExtrasNbt.intMap(t, X_SERVED_BOOKS));
+        servedBookToSeconds.clear();
+        servedBookToSeconds.putAll(NapExtrasNbt.intMap(t, X_SERVED_BOOKS));
         tamedAnimals.clear();
         List<ResourceLocation> tamed = NapExtrasNbt.ids(t, X_TAMED);
         tamedAnimals.addAll(tamed.subList(0, Math.min(tamed.size(), TAMED_NAMES_CAP)));
@@ -1165,25 +1165,23 @@ public final class PlayerRunState {
     }
 
     /**
-     * Record that community shared-book {@code bookId} was served to this player this life, at signed
-     * carriage index {@code carriageIndex}. Last-serve wins (a later re-serve after the far-behind escape
-     * updates the recorded carriage). See {@code SharedBookSelector}.
+     * Record that community shared-book {@code bookId} was served to this player this life at
+     * {@code atSeconds} (real time). Last-serve wins. See {@code SharedBookSelector}.
      */
-    public void markServed(int bookId, int carriageIndex) {
-        servedBookToCarriage.put(bookId, carriageIndex);
+    public void markServed(int bookId, int atSeconds) {
+        servedBookToSeconds.put(bookId, atSeconds);
     }
 
     /** Whether community shared-book {@code bookId} has been served to this player this life. */
     public boolean wasServed(int bookId) {
-        return servedBookToCarriage.containsKey(bookId);
+        return servedBookToSeconds.containsKey(bookId);
     }
 
     /**
-     * The signed carriage index at which {@code bookId} was served this life, or {@code null} if it has
-     * not been served. Used by the far-behind re-serve escape.
+     * When {@code bookId} was served this life, in real-time seconds, or {@code null} if it has not been.
      */
-    public Integer servedCarriage(int bookId) {
-        return servedBookToCarriage.get(bookId);
+    public Integer servedAtSeconds(int bookId) {
+        return servedBookToSeconds.get(bookId);
     }
 
     /**
@@ -1377,7 +1375,7 @@ public final class PlayerRunState {
         liveWatchSeconds = 0L;
         narrativeLetters.clear();
         earnedAdvancements.clear();
-        servedBookToCarriage.clear();
+        servedBookToSeconds.clear();
         weaponKills.clear();
         playerKills = 0;
         damageDealt = 0.0;

@@ -199,6 +199,7 @@ public final class PendingBookPicker {
             }
             // Recent refresh already completed with nothing new — fall through; selector relaxes.
         }
+        int nowSeconds = clockSeconds();
         SharedBookSelector.PlayerContext ctx = new SharedBookSelector.PlayerContext(
             // THIS holder's locale, not the world/host language: the pool is host-scoped at fetch time,
             // but which of those books count as "my language" is per-player.
@@ -209,10 +210,10 @@ public final class PendingBookPicker {
             // unread-first; the relay's &uuid= pool personalisation is the primary global signal.
             id -> SharedBookReadMirror.has(player, id),
             served,
-            // A held-back book has no carriage of its own: "here", so the far-behind escape never frees it.
-            id -> { Integer c = run.servedCarriage(id); return c == null ? run.travelledCarriageIndex() : c; },
-            run.travelledCarriageIndex(),
-            DungeonTrainConfig.getSharedBookRepeatCarriages(),
+            // A held-back book was never served: "just now", so the timed repeat never frees it.
+            id -> { Integer at = run.servedAtSeconds(id); return at == null ? nowSeconds : at; },
+            nowSeconds,
+            DungeonTrainConfig.getSharedBookRepeatMinutes() * 60,
             // THIS holder's mode, not the host's — the snapshot is world-shared, so a child on an
             // adult's server is filtered down to kid-safe books right here, at the moment of pickup.
             ContentModeMirror.isKid(player),
@@ -307,11 +308,16 @@ public final class PendingBookPicker {
         if (stack == player.getMainHandItem() || stack == player.getOffhandItem()) {
             SharedBookFoundTag.markHeld(stack);
         }
-        run.markServed(bookId, run.travelledCarriageIndex()); // per-life dedup + far-behind escape
+        run.markServed(bookId, clockSeconds()); // counts as read until the timed repeat
         // Favourite Author: counted for this life's finds, and the writer offered to the Follow box.
         games.brennan.dungeontrain.trainperks.follow.FollowService.recordFound(player, authorToken, author);
         LOGGER.info("[DungeonTrain] PlayerBook: resolved pending placeholder to community book {} (for {})",
             bookId, player.getName().getString());
+    }
+
+    /** Real time in seconds. Not game time, which starts over when a nap moves the run to a new world. */
+    private static int clockSeconds() {
+        return (int) (System.currentTimeMillis() / 1000L);
     }
 
     /**
