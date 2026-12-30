@@ -7,7 +7,7 @@ Dungeon Train jar (its jarJar'd siblings included), and writes:
   <out>/catalog.json   every texture as [path, width, height, animated, editor, used], grouped by mod;
                        used is a bit mask from usage.py: 1 on the train, 2 in the biomes it passes
   <out>/ours/<path>    the pictures of OUR mods only (DT, its jarJar'd siblings, the five sibling
-                       mods with "modrinth_pin": false). Mojang's and other authors' pictures are
+                       mods with "modrinth_pin": false or "ours": true). Mojang's and other authors' pictures are
                        never written: the page lists their paths and sizes and shows the pictures
                        from the player's own files.
 
@@ -155,7 +155,7 @@ def pinned_entries(config, cache, nested_ids, mods):
         data = mods.cached_jar(pin, cache)
         if pin.get("sha1") and hashlib.sha1(data).hexdigest() != pin["sha1"]:
             raise SystemExit(f"{label}: downloaded jar does not match its pinned sha1")
-        source = "ours" if pin.get("modrinth_pin") is False else "mod"
+        source = "ours" if pin.get("modrinth_pin") is False or pin.get("ours") else "mod"
         entry, z = mod_entry(zipfile.ZipFile(io.BytesIO(data)), pin["slug"], source)
         entry["name"] = pin.get("name") or entry["name"]
         entry["version"] = entry["version"] or pin.get("version")

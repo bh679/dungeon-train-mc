@@ -970,8 +970,8 @@ dependencies {
 
     // Dungeon Perks: the perk system as its own mod (see gradle.properties). DT supplies its hosts
     // (META-INF/services) and compiles against the mod's perk classes. Shared bh679 Ivy repo.
+    // NOT bundled: a required download on both stores, like Trade Everything.
     implementation "bh679:dungeonperks:${dungeonperks_version}"
-    jarJar(group: 'bh679', name: 'dungeonperks', version: dungeonperks_version)
 
     // Second-lap overworld mods (WWOO + Biomes O' Plenty) and their libraries — REQUIRED third-party
     // deps (see gradle.properties). Not bundled. DT names their biomes/features only by registry id,

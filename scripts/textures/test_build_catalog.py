@@ -132,6 +132,11 @@ class PinnedEntries(unittest.TestCase):
                             {"slug": "boP", "mod_ids": ["biomesoplenty"]})
         self.assertEqual([(e["id"], e["source"]) for e in out], [("playermob", "ours"), ("biomesoplenty", "mod")])
 
+    def test_a_pinned_sibling_marked_ours_is_ours(self):
+        out = self.run_pins({"dungeon-perks": jar({"assets/m/textures/a.png": png(16, 16)}, "dungeonperks")},
+                            {"slug": "dungeon-perks", "mod_ids": ["dungeonperks"], "ours": True})
+        self.assertEqual([(e["id"], e["source"]) for e in out], [("dungeonperks", "ours")])
+
     def test_wrong_sha1_stops_the_build(self):
         data = jar({"assets/m/textures/a.png": png(16, 16)}, "m")
         with self.assertRaises(SystemExit):

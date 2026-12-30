@@ -18,7 +18,7 @@ file (CurseForge by `project_id` + `file_id`; Modrinth by `modrinth_project` + `
 A CurseForge modpack is a `.zip` of a `manifest.json` (Minecraft version + modloader +
 an explicit list of CurseForge mod files) plus an `overrides/` folder. Dungeon Train
 bundles only **Discord Presence and joml-primitives inside its own jar** via NeoForge jarJar,
-so those never appear as pack entries. The sibling mods **AIN, AIS, PlayerMob and
+so those never appear as pack entries. The sibling mods **AIN, AIS, PlayerMob, Dungeon Perks and
 EnderChestPersistence are un-bundled required downloads** — DT declares them as hard
 dependencies so each mod's own project page gets credited for the install — which means the
 pack must list them explicitly. Everything else is a manifest file with a `required` flag
@@ -32,6 +32,7 @@ pack must list them explicitly. Everything else is a manifest file with a `requi
 | Adventure Item Stats | `1554362` | **enabled** | Sibling mod, un-bundled hard dep. **Pinned**; floor `adventureitemstats_min_version`. |
 | Interactive Player Mobs | `1559379` | **enabled** | Sibling mod, un-bundled hard dep. **Pinned**; floor `playermob_min_version`. |
 | Ender Chest Persistence | `1579341` | **enabled** | Sibling mod, un-bundled hard dep. **Pinned**; floor `enderchestpersistence_min_version`. |
+| Dungeon Perks | `1883911` | **enabled** | The perk system. Sibling mod, un-bundled hard dep. **Pinned**; floor `dungeonperks_min_version`. |
 | Fast Paintings | `883287` | **enabled** | Third-party **hard dep** (MehVahdJukaar): turns paintings into blocks so they ride the train and stamp from templates. **Pinned**; floor `fastpaintings_min_version`. Requires **Moonlight**. |
 | Moonlight Lib | `499980` (slug `selene`) | **enabled** (library) | Fast Paintings' required library. Inert on its own. **Pinned**; floor `moonlight_min_version`. |
 | BetterNether: New Dawn | `1422293` (slug `betternether-neoforge`) | **enabled** | Third-party **hard dep** (Reijin2312, MIT — unofficial NeoForge continuation of BetterNether): its biomes fill every second Nether band's core. **Pinned**; floor `betternether_min_version`. Requires **BCLib**, **WorldWeaver**, **WunderLib**. |
@@ -118,9 +119,9 @@ Each non-core mod is an entry in `modpack.config.json` → `optional_mods[]` car
 `"required"` boolean. [`build-manifest.py`](../scripts/modpack/build-manifest.py) copies that
 flag straight into the manifest:
 
-- **Enabled by default, and mandatory (`required:true`)** — the five sibling mods **Adventure
+- **Enabled by default, and mandatory (`required:true`)** — the six sibling mods **Adventure
   Item Names**, **Adventure Item Stats**, **Interactive Player Mobs**, **Ender Chest
-  Persistence** and **Trade Everything** — plus the third-party **Fast Paintings** and its **Moonlight** library,
+  Persistence**, **Trade Everything** and **Dungeon Perks** — plus the third-party **Fast Paintings** and its **Moonlight** library,
   **BetterNether: New Dawn** and **BetterEnd: New Dawn** with their shared **BCLib**, **WorldWeaver** and **WunderLib** libraries, and the
   second-lap overworld mods **William Wythers' Overhauled Overworld** (+ **Cristel Lib**) and **Biomes O' Plenty** (+
   **TerraBlender**, **GlitchCore**). These are not companions: DT declares them as hard dependencies and will not
@@ -500,7 +501,7 @@ Modrinth `modrinth_version` from a version string, so those stay human-maintaine
 
 ## Sibling-mod floors
 
-The same script also guards the four un-bundled siblings, but with a **minimum**, not equality:
+The same script also guards the un-bundled siblings, but with a **minimum**, not equality:
 
     modpack.config.json optional_mods[].version  >=  gradle.properties <gradle_property>
 
@@ -667,7 +668,9 @@ that version.
   of required deps, and Ragdoll Patch requires Ragdoll Corpse on Modrinth, so a required Patch gave
   every mob a corpse and players two bodies (#2988). Patch is optional; the pack still ships it.
 - **Our own siblings are left unpinned** (`"modrinth_pin": false` on AIN/AIS/PMOB/ECP/TE): DT dev-runs
-  against their newest release, usually well past the pack's pin.
+  against their newest release, usually well past the pack's pin. **Dungeon Perks is the exception**: it
+  accepts exactly one Sable build, so the newest one could refuse to load next to DT's Sable. It is
+  pinned, and `"ours": true` marks it as ours for the textures page instead.
 - **A pin step that warns** leaves that release on "newest". Repair it with
   `gh workflow run pin-modrinth-deps.yml -f version_id=<DT Modrinth version id>` (add `-f dry_run=true`
   to preview, `-f unpin=true` to roll back). It only edits that version's dependency list.
