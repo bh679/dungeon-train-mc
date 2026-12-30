@@ -20,8 +20,10 @@ import java.util.Optional;
  *
  * <p>Gear a stand rolls from a loot pool already scales ({@code ContainerContentsRoller.rollItemStack}).
  * Gear the author left on the stand in the editor did not: it was copied in exactly as saved, so a
- * stand deep in a run handed out the same armour as one in the first carriage. This gives that gear
- * the same {@link ItemStatLevelScaling} bonus and max durability chest loot gets at that level.</p>
+ * stand deep in a run handed out the same armour as one in the first carriage. Each piece now rolls
+ * its own level between 0 and the carriage's ({@link #rolledTier}) and gets the
+ * {@link ItemStatLevelScaling} bonus and max durability of that level. The carriage's level is the
+ * best a piece can be, and most come out well below it, so the spread widens the deeper the stand is.</p>
  *
  * <p>Only the stats change. The item, its name, enchantments, dye, trim and wear stay as saved.</p>
  *
@@ -47,6 +49,13 @@ public final class SavedGearScaling {
     private static final int FRAME_SLOT = 6;
 
     private static final long SALT = 0x5AED6EA25CA1E5D1L;
+
+    /**
+     * How strongly a piece's level leans low: the roll is the carriage's level times a uniform draw
+     * raised to this power. At 2 half the pieces are under a quarter of the carriage's level and
+     * about three in ten reach half of it.
+     */
+    static final double LOW_SKEW = 2.0;
 
     private SavedGearScaling() {}
 
@@ -114,7 +123,7 @@ public final class SavedGearScaling {
     }
 
     /**
-     * One saved stack rolled at {@code tier}, or {@code itemTag} itself when it is empty, will not
+     * One saved stack rolled for a carriage of level {@code tier}, or {@code itemTag} itself when it is empty, will not
      * load, or is not gear (nothing to wear down and no stats of its own).
      *
      * <p>The stats go back to the item's own first, as in {@link BakedItemStats#reroll}: AIS scales
@@ -130,9 +139,19 @@ public final class SavedGearScaling {
             stack.getItem().components().get(DataComponents.ATTRIBUTE_MODIFIERS));
         stack.set(DataComponents.MAX_DAMAGE, stack.getItem().components().get(DataComponents.MAX_DAMAGE));
         RandomSource rng = RandomSource.create(seed);
-        StatsModifier.applyStats(stack, rng, ItemStatLevelScaling.primaryStatBonus(stack, tier));
-        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(stack, tier));
+        int pieceTier = rolledTier(tier, rng.nextDouble());
+        StatsModifier.applyStats(stack, rng, ItemStatLevelScaling.primaryStatBonus(stack, pieceTier));
+        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(stack, pieceTier));
         return stack.save(registries) instanceof CompoundTag saved ? saved : itemTag;
+    }
+
+    /**
+     * The level one piece gets in a carriage of level {@code tier}, for a uniform draw {@code u} in
+     * [0, 1): anywhere from 0 to {@code tier} itself, leaning low ({@link #LOW_SKEW}). Pure.
+     */
+    static int rolledTier(int tier, double u) {
+        if (tier <= 0) return 0;
+        return Math.min(tier, (int) Math.floor((tier + 1) * Math.pow(u, LOW_SKEW)));
     }
 
     /** Gear wears down: armour, weapons, tools, shields, bows. A diamond or a painting in a frame does not. */
