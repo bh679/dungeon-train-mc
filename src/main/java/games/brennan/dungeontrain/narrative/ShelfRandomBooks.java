@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.narrative;
 
 import games.brennan.dungeontrain.advancement.GlobalRandomBookProgress;
+import games.brennan.dungeontrain.player.RunBooks;
+import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -69,8 +71,10 @@ public final class ShelfRandomBooks {
         if (overworld == null) return false;
         NarrativeProgressData data = NarrativeProgressData.get(overworld);
         UUID uuid = player.getUUID();
+        RunBooks met = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).books();
         RandomBookFactory.SeenTest seenByPlayerOrShelf = (basename, variant) ->
-                GlobalRandomBookProgress.hasSeen(uuid, basename, variant) || onShelf.contains(key(basename, variant));
+                GlobalRandomBookProgress.hasSeen(uuid, basename, variant) || met.isNamed(basename, variant)
+                        || onShelf.contains(key(basename, variant));
 
         RandomBookTag.RandomBookIdentity id = identity.get();
         boolean changed = false;

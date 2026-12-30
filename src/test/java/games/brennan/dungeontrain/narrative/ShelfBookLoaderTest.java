@@ -17,14 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The rule a chiseled bookshelf's early pick rests on.
  *
  * <p><b>Held back.</b> A book showing on a loaded shelf is handed to the selector as already served,
- * with no carriage of its own — exactly as {@link PendingBookPicker#pick} builds it. That has to keep
+ * with no pickup time of its own — exactly as {@link PendingBookPicker#pick} builds it. That has to keep
  * the book off every other shelf while anything else is left, and give it back once nothing is: a
  * shelf with a real repeat on it beats a shelf showing a built-in stand-in.</p>
  */
 class ShelfBookLoaderTest {
 
     private static final String EN = "en_us";
-    private static final int CARRIAGE = 40;
+    private static final int NOW = 40;
 
     private static PoolBook book(int id) {
         return new PoolBook(id, "title" + id, "author", List.of("p"), EN, 1, true, false,
@@ -33,7 +33,7 @@ class ShelfBookLoaderTest {
 
     /** A player far down the train who has been served nothing; {@code heldBack} is what shelves show. */
     private static PlayerContext playerWith(IntPredicate heldBack) {
-        return new PlayerContext(EN, id -> false, heldBack, id -> CARRIAGE, CARRIAGE, 10);
+        return new PlayerContext(EN, id -> false, heldBack, id -> NOW, NOW, 10);
     }
 
     @Test
@@ -61,7 +61,7 @@ class ShelfBookLoaderTest {
     @DisplayName("Held back books stay held however far the player has travelled")
     void farBehindEscapeDoesNotFreeThem() {
         List<PoolBook> pool = List.of(book(1), book(2));
-        // Carriage 40, repeat distance 10: a book really served at carriage 0 would be free again.
+        // Second 40, repeat after 10: a book really served at second 0 would be free again.
         PlayerContext ctx = playerWith(id -> id == 1);
         for (long seed = 0; seed < 50; seed++) {
             assertEquals(2, SharedBookSelector.select(pool, ctx, seed).orElseThrow().id());
