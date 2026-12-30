@@ -7642,6 +7642,7 @@
   "gui.dungeontrain.perks.aura.debuff.level": "%s 레벨",
   "gui.dungeontrain.perks.aura.effect.harm": "피해",
   "gui.dungeontrain.perks.aura.effect.harm.desc": "독, 시듦, 즉시 회복 중 피해를 주는 것",
+  "gui.dungeontrain.perks.aura.effect.mining_fatigue.desc": "몹이 블록을 훨씬 느리게 부숩니다",
   "gui.dungeontrain.perks.enchant_group.1": "보호",
   "gui.dungeontrain.perks.enchant_group.2": "효율",
   "gui.dungeontrain.perks.enchant_group.3": "행운",

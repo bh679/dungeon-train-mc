@@ -7642,6 +7642,7 @@
   "gui.dungeontrain.perks.aura.debuff.level": "เลเวล %s",
   "gui.dungeontrain.perks.aura.effect.harm": "ทำร้าย",
   "gui.dungeontrain.perks.aura.effect.harm.desc": "พิษ วิเธอร์ หรือการรักษา แล้วแต่อย่างไหนทำร้ายได้",
+  "gui.dungeontrain.perks.aura.effect.mining_fatigue.desc": "ม็อบทุบบล็อกช้าลงมาก",
   "gui.dungeontrain.perks.enchant_group.1": "การป้องกัน",
   "gui.dungeontrain.perks.enchant_group.2": "ประสิทธิภาพ",
   "gui.dungeontrain.perks.enchant_group.3": "โชค",

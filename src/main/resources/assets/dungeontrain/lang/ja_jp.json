@@ -7642,6 +7642,7 @@
   "gui.dungeontrain.perks.aura.debuff.level": "レベル%s",
   "gui.dungeontrain.perks.aura.effect.harm": "ダメージ",
   "gui.dungeontrain.perks.aura.effect.harm.desc": "毒、衰弱、即時回復のうち、ダメージになるもの",
+  "gui.dungeontrain.perks.aura.effect.mining_fatigue.desc": "モブがブロックを壊すのがとても遅くなる",
   "gui.dungeontrain.perks.enchant_group.1": "ダメージ軽減",
   "gui.dungeontrain.perks.enchant_group.2": "効率強化",
   "gui.dungeontrain.perks.enchant_group.3": "幸運",

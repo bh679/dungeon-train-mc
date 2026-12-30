@@ -7717,6 +7717,7 @@
   "gui.dungeontrain.perks.aura.debuff.level": "een niveau %s",
   "gui.dungeontrain.perks.aura.effect.harm": "Schade",
   "gui.dungeontrain.perks.aura.effect.harm.desc": "Vergif, Verdorring of Directe genezing, wat er pijn doet",
+  "gui.dungeontrain.perks.aura.effect.mining_fatigue.desc": "Wezens breken blokken veel langzamer",
   "gui.dungeontrain.perks.enchant_group.1": "Bescherming",
   "gui.dungeontrain.perks.enchant_group.2": "Efficiëntie",
   "gui.dungeontrain.perks.enchant_group.3": "Geluk",

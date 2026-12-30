@@ -7789,6 +7789,7 @@
   "gui.dungeontrain.perks.aura.debuff.level": "рівень %s",
   "gui.dungeontrain.perks.aura.effect.harm": "Шкода",
   "gui.dungeontrain.perks.aura.effect.harm.desc": "Отруєння, Іссушення або Зцілення, залежно від того, що шкодить",
+  "gui.dungeontrain.perks.aura.effect.mining_fatigue.desc": "Моби ламають блоки значно повільніше",
   "gui.dungeontrain.perks.enchant_group.1": "Захист",
   "gui.dungeontrain.perks.enchant_group.2": "Ефективність",
   "gui.dungeontrain.perks.enchant_group.3": "Удача",
