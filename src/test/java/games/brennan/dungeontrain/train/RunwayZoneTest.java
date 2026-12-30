@@ -93,22 +93,25 @@ class RunwayZoneTest {
 
     /**
      * The narrow search box must miss nothing the whole-train box used to find: every mob the runway
-     * rule accepts has to overlap it, whichever way the train is heading.
+     * rule accepts out of the old box has to overlap the new one, whichever way the train is heading.
      */
     @Test
-    void searchBoxHoldsEveryMobTheRunwayRuleAccepts() {
+    void searchBoxFindsEveryRunwayMobTheWholeTrainBoxFound() {
         AABB train = new AABB(-20.3, 78, 0, 20.4, 85, 7);
         double[][] headings = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {1, 0, 1}, {-1, -1, 0}};
         for (double[] h : headings) {
             AABB box = RunwayZone.searchBox(train, LOOK, h[0], h[1], h[2]);
+            AABB wholeTrain = train.expandTowards(h[0] * LOOK, h[1] * LOOK, h[2] * LOOK);
             int accepted = 0;
             for (double x = -30; x <= 30; x += 0.5) {
                 for (double y = 66; y <= 96; y += 0.5) {
                     for (double z = -10; z <= 17; z += 0.5) {
                         if (!RunwayZone.isInRunway(train.minX, train.minY, train.minZ, train.maxX, train.maxY, train.maxZ,
                             LOOK, h[0], h[1], h[2], x, y, z, y, y + MOB_HEIGHT)) continue;
+                        AABB mob = new AABB(x - 0.1, y, z - 0.1, x + 0.1, y + MOB_HEIGHT, z + 0.1);
+                        if (!wholeTrain.intersects(mob)) continue;
                         accepted++;
-                        assertTrue(box.intersects(x - 0.1, y, z - 0.1, x + 0.1, y + MOB_HEIGHT, z + 0.1),
+                        assertTrue(box.intersects(mob),
                             "missed a mob at " + x + "," + y + "," + z + " heading " + java.util.Arrays.toString(h));
                     }
                 }
