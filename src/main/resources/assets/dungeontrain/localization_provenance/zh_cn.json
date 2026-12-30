@@ -1079,6 +1079,8 @@
       "gui.dungeontrain.stash.note",
       "gui.dungeontrain.stash.dont_ask",
       "gui.dungeontrain.stash.leave_empty",
+      "death.attack.dungeontrain.killed_while_away",
+      "death.attack.dungeontrain.killed_while_away.player",
       "gui.dungeontrain.death.update_button",
       "gui.dungeontrain.death.update_sub.other",
       "gui.dungeontrain.perks_launch.title",
