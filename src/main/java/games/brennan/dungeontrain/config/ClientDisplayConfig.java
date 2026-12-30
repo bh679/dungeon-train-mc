@@ -406,6 +406,8 @@ public final class ClientDisplayConfig {
     public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
     /** Draw the perk sky's edge as one still line instead of moving sparks — see {@link #isSolidSkyEdge()}. */
     public static final ModConfigSpec.BooleanValue SOLID_SKY_EDGE;
+    /** Does the Archive Bot's Reverse One Point menu show the constellation? See {@link #isArchiveReverseStars()}. */
+    public static final ModConfigSpec.BooleanValue ARCHIVE_REVERSE_STARS;
     /** The perk view the server last named, or one picked since — see {@link #getPerkView()}. */
     public static final ModConfigSpec.ConfigValue<String> PERK_VIEW;
     /** Was {@link #PERK_VIEW} picked with no world open, and not told to a server yet? */
@@ -609,6 +611,7 @@ public final class ClientDisplayConfig {
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
         STAR_LAYOUT = pair.getLeft().starLayout;
         SOLID_SKY_EDGE = pair.getLeft().solidSkyEdge;
+        ARCHIVE_REVERSE_STARS = pair.getLeft().archiveReverseStars;
         PERK_VIEW = pair.getLeft().perkView;
         PERK_VIEW_WAITING = pair.getLeft().perkViewWaiting;
         FASTER_SKY = pair.getLeft().fasterSky;
@@ -1259,6 +1262,10 @@ public final class ClientDisplayConfig {
                          "faster. Only changes your own view. Set in Options > Dungeon Train > Train (shown where",
                          "perks are on). Off by default.")
                 .define("solidSkyEdge", false);
+        ModConfigSpec.BooleanValue archiveReverseStars = b
+                .comment("The Archive Bot's Reverse One Point menu shows the constellation instead of tiles.",
+                         "Remembered from the last one you picked there.")
+                .define("archiveReverseStars", false);
         ModConfigSpec.ConfigValue<String> perkView = b
                 .comment("How a cosmic apple shows your perks: sky | 3d | 2d. A copy: your perk file has the real choice.",
                          "Set in Options > Dungeon Train > Train (shown where perks are on), or with /perks <view>.")
@@ -1331,7 +1338,7 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, trainCrawl, trainCrawlFixed, tributeRoomShared, tributeRoomShareTold, tributeRoomShareToldBy, ragdollKey, confirmCountdowns, updateNoticeChat, loadingChangelog, loadingChangelogMoved, loadingTextSpeed, eventReminders,
                 lowMemoryNoticeChat, lowDiskWarning, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                starLayout, solidSkyEdge, perkView, perkViewWaiting, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
+                starLayout, solidSkyEdge, archiveReverseStars, perkView, perkViewWaiting, fasterSky, fasterSkyOffer, perkEffects, editorSettings, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision, waterBlockCollision,
@@ -2093,6 +2100,17 @@ public final class ClientDisplayConfig {
     /** Is the perk sky's edge one still line (faster), not moving sparks? Off until the config loads. */
     public static boolean isSolidSkyEdge() {
         return isLoaded() && SOLID_SKY_EDGE.get();
+    }
+
+    /** Does the Archive Bot's Reverse One Point menu show the constellation, not tiles? Tiles until picked. */
+    public static boolean isArchiveReverseStars() {
+        return isLoaded() && ARCHIVE_REVERSE_STARS.get();
+    }
+
+    public static void setArchiveReverseStars(boolean value) {
+        if (!isLoaded() || ARCHIVE_REVERSE_STARS.get() == value) return;
+        ARCHIVE_REVERSE_STARS.set(value);
+        ARCHIVE_REVERSE_STARS.save();
     }
 
     public static void setSolidSkyEdge(boolean value) {
@@ -3189,6 +3207,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
             ModConfigSpec.ConfigValue<String> starLayout,
             ModConfigSpec.BooleanValue solidSkyEdge,
+            ModConfigSpec.BooleanValue archiveReverseStars,
             ModConfigSpec.ConfigValue<String> perkView,
             ModConfigSpec.BooleanValue perkViewWaiting,
             ModConfigSpec.BooleanValue fasterSky,

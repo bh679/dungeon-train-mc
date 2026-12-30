@@ -49,6 +49,21 @@ class ArchiveResetGuardsTest {
             EVENTS + ".afterReset", STORE + ".save");
     }
 
+    @Test
+    void aReversalAsksItsRulesBeforeSaving() throws IOException {
+        MethodNode book = method(EVENTS, "bookReversal");
+        assertBranchesOn(book, EVENTS, "canBook");
+        assertInOrder(book, EVENTS + ".canBook", EVENTS + ".reversalRecord", STORE + ".save");
+    }
+
+    @Test
+    void aDeathSettlesReversalsBeforeLoweringLevels() throws IOException {
+        MethodNode apply = method(EVENTS, "applyReversals");
+        assertBranchesOn(apply, EVENTS, "resetsOnDeath");
+        assertInOrder(apply, EVENTS + ".resetsOnDeath", STORE + ".save", PERKS + "PerkPoints.refundAll",
+            PERKS + "Perks.setUnlockLevel");
+    }
+
     /** Each of {@code wanted} is called exactly once in {@code method}, in this order. */
     private static void assertInOrder(MethodNode method, String... wanted) {
         List<String> found = calls(method).stream().map(c -> c.owner + "." + c.name)

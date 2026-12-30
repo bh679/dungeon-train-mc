@@ -86,6 +86,7 @@ public final class DungeonTrainNet {
         registrar.playToServer(ClientModReportPacket.TYPE, ClientModReportPacket.STREAM_CODEC, ClientModReportPacket::handle);
         registrar.playToServer(ArchiveSortPacket.TYPE, ArchiveSortPacket.STREAM_CODEC, ArchiveSortPacket::handle);
         registrar.playToServer(ArchivePrintPacket.TYPE, ArchivePrintPacket.STREAM_CODEC, ArchivePrintPacket::handle);
+        registrar.playToServer(ArchiveReversePacket.TYPE, ArchiveReversePacket.STREAM_CODEC, ArchiveReversePacket::handle);
         registrar.playToServer(ArchiveResetPacket.TYPE, ArchiveResetPacket.STREAM_CODEC, ArchiveResetPacket::handle);
         registrar.playToServer(ArchiveBoardRequestPacket.TYPE, ArchiveBoardRequestPacket.STREAM_CODEC, ArchiveBoardRequestPacket::handle);
         registrar.playToClient(ArchiveBoardPacket.TYPE, ArchiveBoardPacket.STREAM_CODEC, ArchiveBoardPacket::handle);
@@ -332,6 +333,7 @@ public final class DungeonTrainNet {
         registrar.playToServer(LogRequestAnswerPacket.TYPE, LogRequestAnswerPacket.STREAM_CODEC, LogRequestAnswerPacket::handle);
         registrar.playToServer(LogRequestFromLivePacket.TYPE, LogRequestFromLivePacket.STREAM_CODEC, LogRequestFromLivePacket::handle);
         registrar.playToServer(LiveGiftAcceptPacket.TYPE, LiveGiftAcceptPacket.STREAM_CODEC, LiveGiftAcceptPacket::handle);
+        registrar.playToServer(LiveChatSpawnPacket.TYPE, LiveChatSpawnPacket.STREAM_CODEC, LiveChatSpawnPacket::handle);
 
         // Spawn intro cinematic: server → joining player to start it; client → server when it ends.
         registrar.playToClient(CinematicIntroPacket.TYPE, CinematicIntroPacket.STREAM_CODEC, CinematicIntroPacket::handle);

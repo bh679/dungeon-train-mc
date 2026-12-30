@@ -124,7 +124,8 @@ public final class TrainStaticContentsCarrier {
      * set is easy to widen if another static content type surfaces the same bug.
      */
     private static boolean isCarriableType(Entity entity) {
-        return entity instanceof EndCrystal || entity instanceof HangingEntity || isCushion(entity);
+        return entity instanceof EndCrystal || entity instanceof HangingEntity || isCushion(entity)
+            || entity instanceof games.brennan.dungeontrain.train.chatplant.PlantTagEntity;
     }
 
     /**

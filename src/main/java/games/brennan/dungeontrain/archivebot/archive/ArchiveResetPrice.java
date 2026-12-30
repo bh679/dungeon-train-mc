@@ -16,22 +16,31 @@ import java.util.Map;
  * handed in is lost. Paying in full books the reset ({@link #withBooked}): the price is spent then, and the
  * perks are reset when the player next dies ({@link #afterDeath}). While one is booked nothing more is asked
  * for. Apples counted beyond the price (a Celestial Bite or Violet Core counts for several) are kept and
- * count towards the next one. Immutable.
+ * count towards the next one. A single level is reversed for {@link ArchiveReversals#APPLES} of the apples
+ * handed in; it is booked too, and carried out at the same death. Immutable.
  *
- * @param resets perk resets this player has made; the copy with more is the newer one ({@link #newerOf})
+ * @param resets times a price was spent or settled; the copy with more is the newer one ({@link #newerOf})
  * @param apples Cosmic Apples handed in, by value; may be more than the price asks
  * @param slots  the books asked for, in the order they were rolled; one slot is one book of the price
  * @param booked a reset is paid for and waits for the player's next death
  * @param bookedFor the Advancement Points the booked reset was paid for; 0 with none booked, or one
  *                  booked before this was kept
+ * @param reversals single levels to reverse at the next death: a perk id for each, in the order they were
+ *                  booked. Always empty while a whole reset is booked
  */
-public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolean booked, int bookedFor) {
+public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolean booked, int bookedFor,
+                                List<String> reversals) {
 
     public static final ArchiveResetPrice NONE = new ArchiveResetPrice(0, 0, List.of());
 
     /** A price with no reset booked. */
     public ArchiveResetPrice(int resets, int apples, List<Slot> slots) {
         this(resets, apples, slots, false, 0);
+    }
+
+    /** A price with no single reversals booked. */
+    public ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolean booked, int bookedFor) {
+        this(resets, apples, slots, booked, bookedFor, List.of());
     }
 
     /** A price whose booked reset, if any, does not say what it was paid for. */
@@ -62,6 +71,7 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
         apples = Math.max(0, apples);
         slots = List.copyOf(slots);
         bookedFor = booked ? Math.max(0, bookedFor) : 0;
+        reversals = booked ? List.of() : List.copyOf(reversals);
     }
 
     // ---- the price ----
@@ -89,13 +99,13 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
         if (slots.size() > need) return withStartedFirst();
         List<Slot> next = new ArrayList<>(slots);
         while (next.size() < need) next.add(roll(random));
-        return new ArchiveResetPrice(resets, apples, next, booked, bookedFor);
+        return new ArchiveResetPrice(resets, apples, next, booked, bookedFor, reversals);
     }
 
     private ArchiveResetPrice withStartedFirst() {
         List<Slot> sorted = slots.stream()
             .sorted(Comparator.comparingInt(s -> s.done() ? 0 : s.have() > 0 ? 1 : 2)).toList();
-        return sorted.equals(slots) ? this : new ArchiveResetPrice(resets, apples, sorted, booked, bookedFor);
+        return sorted.equals(slots) ? this : new ArchiveResetPrice(resets, apples, sorted, booked, bookedFor, reversals);
     }
 
     /** One of the single books, or (as likely as any one of them) a whole print request. */
@@ -158,7 +168,7 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
     }
 
     public ArchiveResetPrice withApples(int n) {
-        return n <= 0 ? this : new ArchiveResetPrice(resets, apples + n, slots, booked, bookedFor);
+        return n <= 0 ? this : new ArchiveResetPrice(resets, apples + n, slots, booked, bookedFor, reversals);
     }
 
     /** {@code n} more of {@code item} handed in, filling its slots in order; what does not fit is ignored. */
@@ -173,16 +183,17 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
             next.set(i, new Slot(item, s.amount(), s.have() + add));
             left -= add;
         }
-        return new ArchiveResetPrice(resets, apples, next, booked, bookedFor);
+        return new ArchiveResetPrice(resets, apples, next, booked, bookedFor, reversals);
     }
 
     /**
      * The price for {@code pointsUsed} is spent and a reset is booked: no list, nothing asked for until it
-     * happens. Apples counted beyond that price are kept for the next one.
+     * happens. Apples counted beyond that price are kept for the next one, and so are those paid for single
+     * reversals, which the reset makes pointless.
      */
     public ArchiveResetPrice withBooked(int pointsUsed) {
-        return new ArchiveResetPrice(resets + 1, Math.max(0, apples - applesFor(pointsUsed)), List.of(), true,
-            pointsUsed);
+        return new ArchiveResetPrice(resets + 1, Math.max(0, apples - applesFor(pointsUsed)) + reversalApples(),
+            List.of(), true, pointsUsed);
     }
 
     /**
@@ -198,6 +209,31 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
         return booked ? new ArchiveResetPrice(resets + 1, apples, List.of(), false) : this;
     }
 
+    /** Apples paid for the single reversals booked. */
+    private int reversalApples() {
+        return reversals.size() * ArchiveReversals.APPLES;
+    }
+
+    /** Whether the apples handed in pay for one more single reversal. Never while a whole reset is booked. */
+    public boolean canPayReversal() {
+        return !booked && apples >= ArchiveReversals.APPLES;
+    }
+
+    /** One level of {@code perkId} booked for reversal and its apple spent; unchanged when it can't be paid. */
+    public ArchiveResetPrice withReversal(String perkId) {
+        if (!canPayReversal()) return this;
+        List<String> next = new ArrayList<>(reversals);
+        next.add(perkId);
+        return new ArchiveResetPrice(resets + 1, apples - ArchiveReversals.APPLES, slots, false, 0, next);
+    }
+
+    /** The booked reversals were carried out, except {@code failed} of them, whose apples come back. */
+    public ArchiveResetPrice afterReversals(int failed) {
+        if (reversals.isEmpty()) return this;
+        int back = Math.max(0, Math.min(failed, reversals.size())) * ArchiveReversals.APPLES;
+        return new ArchiveResetPrice(resets + 1, apples + back, slots, booked, bookedFor, List.of());
+    }
+
     /**
      * The newer of two copies, {@code this} on a tie. A price already spent on a reset has a lower count,
      * so an old copy can never bring it back; on a tie a booked reset is never dropped, nor what it was paid for.
@@ -206,7 +242,7 @@ public record ArchiveResetPrice(int resets, int apples, List<Slot> slots, boolea
         if (other.resets > resets) return other;
         if (other.resets == resets && booked != other.booked) return booked ? this : other;
         if (other.resets == resets && bookedFor != other.bookedFor) return bookedFor > other.bookedFor ? this : other;
-        boolean blank = apples == 0 && slots.isEmpty();
+        boolean blank = apples == 0 && slots.isEmpty() && reversals.isEmpty();
         return other.resets == resets && blank ? other : this;
     }
 }
