@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.net;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.BookIdentity;
 import games.brennan.dungeontrain.discord.BookProtestReporter;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.event.UploadConsent;
 import games.brennan.dungeontrain.narrative.BookCopy;
 import games.brennan.dungeontrain.narrative.BookProtestTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -25,7 +25,7 @@ import java.util.Optional;
  * the held main/off-hand stack via {@link BookIdentity} and dropping a stale or spoofed packet (book
  * thrown / swapped mid-read) silently. On a match it ALWAYS stamps {@link BookProtestTag} — so the
  * control reads as spent on reopen even offline — and only then, gated on network consent
- * ({@link NetworkConsentMirror#isGranted}), hands off to {@link BookProtestReporter}.</p>
+ * ({@link UploadConsent#allowed}), hands off to {@link BookProtestReporter}.</p>
  *
  * <p>Player-written {@code shared} books only, and — unlike a report — the RELAY additionally checks
  * that the caller is the book's author before recording anything. This handler cannot make that check
@@ -76,7 +76,8 @@ public record BookProtestPacket(String bookType, String bookId) implements Custo
             // stops inviting the same protest every time the book is opened.
             BookProtestTag.stamp(stack);
 
-            if (!NetworkConsentMirror.isGranted(player)) return;
+            if (!UploadConsent.allowed(player)) return;
+            if (!PacketLimits.BOOK_ACTION.allow(player.getUUID())) return;
             BookProtestReporter.protest(player.getUUID(), player.getName().getString(), packet);
         });
     }
