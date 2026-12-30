@@ -25,6 +25,10 @@ import org.slf4j.Logger;
  * How a hostile mob breaks a cobweb, shared by {@link MobBreakWebGoal} (its own) and
  * {@link MobFreeWebbedAllyGoal} (a friend's): from which level, which web, and how long it takes. Webs go the
  * way boats do ({@link BoatBreaking}), only much later in a run.
+ *
+ * <p>It takes as long as it would a player with the same item, Efficiency, Haste and Mining Fatigue
+ * ({@link MobBlockBreaking#ticks}): under half a second with a sword or shears, 20 seconds bare-handed. A mob
+ * crawls through one web in about six, so an unarmed one is usually out before the web is.</p>
  */
 final class WebBreaking {
 
@@ -34,8 +38,6 @@ final class WebBreaking {
     static final int ALLY_LEVEL = 21;
     /** The Diff-Level they start breaking their own webs at. */
     static final int OWN_LEVEL = 81;
-    /** The longest a web takes. A fist would need 20 seconds, and a mob crawls out of one sooner. */
-    static final int MAX_TICKS = 100;
 
     private static final int SWING_EVERY_TICKS = 5;
     /** Padding around a carriage's box when looking for the carriages a mob is in. */
@@ -43,6 +45,7 @@ final class WebBreaking {
     /** A mob only brushing a web's face is not in it. */
     private static final double TOUCH_INSET = 1.0e-3;
     private static final int LAST_CRACK_STAGE = 9;
+    private static final double ROUNDING = 1.0e-6;
 
     private WebBreaking() {}
 
@@ -54,9 +57,13 @@ final class WebBreaking {
         return diffLevel >= OWN_LEVEL;
     }
 
-    /** How long a web takes a mob: a player's time with the same item, but never over {@link #MAX_TICKS}. */
-    static int breakTicks(int playerTicks) {
-        return Math.min(playerTicks, MAX_TICKS);
+    /** Progress (0 to 1) after one more tick at a speed that breaks the whole web in {@code ticksForAll}. */
+    static double advance(double progress, int ticksForAll) {
+        return progress + 1.0 / ticksForAll;
+    }
+
+    static boolean isBroken(double progress) {
+        return progress >= 1.0 - ROUNDING;
     }
 
     /** One cobweb, in the frame of the carriage it is on or the world's. */
@@ -125,7 +132,7 @@ final class WebBreaking {
         private Web web;
         private InteractionHand hand = InteractionHand.MAIN_HAND;
         private int ticks;
-        private int needed;
+        private double progress;
         private int lastStage;
 
         Work(Mob worker) {
@@ -138,27 +145,33 @@ final class WebBreaking {
                 stop();
                 Web next = touching(level, stuck);
                 if (next == null || !EventHooks.onEntityDestroyBlock(worker, next.cell(), next.state())) return false;
-                begin(level, next);
+                begin(next);
             }
             if (ticks++ % SWING_EVERY_TICKS == 0) worker.swing(hand);
-            int stage = Math.min(LAST_CRACK_STAGE, ticks * (LAST_CRACK_STAGE + 1) / needed);
+            // Counted tick by tick, as for a player, so Haste or a new tool halfway through counts from then on.
+            progress = advance(progress, ticksForAll(level));
+            int stage = Math.min(LAST_CRACK_STAGE, (int) (progress * (LAST_CRACK_STAGE + 1)));
             if (stage != lastStage) {
                 MobBlockBreaking.sendCrack(level, worker, web.worldCentre(), web.cell(), stage);
                 lastStage = stage;
             }
-            return ticks < needed || finish(level);
+            return !isBroken(progress) || finish(level);
         }
 
-        private void begin(ServerLevel level, Web next) {
+        private void begin(Web next) {
             web = next;
             ticks = 0;
+            progress = 0.0;
             lastStage = -1;
             BlockState state = next.state();
             hand = worker.getOffhandItem().getDestroySpeed(state) > worker.getMainHandItem().getDestroySpeed(state)
                     ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        }
+
+        private int ticksForAll(ServerLevel level) {
+            BlockState state = web.state();
             float hardness = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-            needed = Math.max(1, breakTicks(
-                    MobBlockBreaking.ticks(level, worker, worker.getItemInHand(hand), state, hardness)));
+            return Math.max(1, MobBlockBreaking.ticks(level, worker, worker.getItemInHand(hand), state, hardness));
         }
 
         private boolean finish(ServerLevel level) {

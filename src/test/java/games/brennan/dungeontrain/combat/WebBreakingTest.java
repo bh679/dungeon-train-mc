@@ -28,10 +28,26 @@ final class WebBreakingTest {
     }
 
     @Test
-    @DisplayName("a player's time, but never over five seconds")
+    @DisplayName("as long as a player: 8 ticks with a sword, 400 bare-handed")
     void breakTime() {
-        assertEquals(8, WebBreaking.breakTicks(8), "sword");
-        assertEquals(100, WebBreaking.breakTicks(400), "bare hands");
-        assertEquals(100, WebBreaking.breakTicks(Integer.MAX_VALUE), "mining fatigue");
+        assertEquals(8, ticksToBreak(8, 8, 0));
+        assertEquals(400, ticksToBreak(400, 400, 0));
+    }
+
+    @Test
+    @DisplayName("a speed gained halfway counts from then on")
+    void hasteHalfway() {
+        assertEquals(300, ticksToBreak(400, 200, 200));
+    }
+
+    /** At {@code first} ticks for the whole web, then at {@code then} from tick {@code changeAt} on. */
+    private static int ticksToBreak(int first, int then, int changeAt) {
+        double progress = 0;
+        int tick = 0;
+        while (!WebBreaking.isBroken(progress)) {
+            progress = WebBreaking.advance(progress, tick < changeAt ? first : then);
+            tick++;
+        }
+        return tick;
     }
 }
