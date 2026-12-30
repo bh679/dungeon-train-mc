@@ -57072,6 +57072,42 @@
       "released": true,
       "released_in": "v0.3065.0",
       "released_at": "2026-12-30T19:09:57Z"
+    },
+    {
+      "id": "early-stream-shots",
+      "version": "0.3066.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Stream cameras see you coming",
+      "summary": "Outside shots on your live stream can now start just before you walk into view, so viewers see you step out of a carriage.",
+      "highlights": [],
+      "pr": 3995,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3067.0",
+      "released_at": "2026-12-30T19:39:11Z"
+    },
+    {
+      "id": "liveeye-gift-command",
+      "version": "0.3067.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Live Eye gift command renamed",
+      "summary": "Passing your Live Eye to a viewer is now /liveeye gift. Start typing the old /offereye, or /gift, and the game suggests the new one.",
+      "highlights": [
+        "/liveeye gift lists the viewers who can take your Live Eye",
+        "/liveeye gift <name> offers it to one viewer, /liveeye gift all to everyone watching"
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3067.0",
+      "released_at": "2026-12-30T19:39:11Z"
     }
   ]
 }
