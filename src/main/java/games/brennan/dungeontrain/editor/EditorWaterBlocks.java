@@ -6,24 +6,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.function.BooleanSupplier;
 
 /**
- * The editor's <b>Water blocks</b> setting (Settings → Water blocks | Half solid | Solid | Water):
- * while it is not Water, water in the Train Editor world can be stood on, pointed at, built against
- * and broken like a block. That covers water an author placed and water a block variant is showing,
- * because the variant preview writes real water into the plot.
+ * The editor's <b>Liquid blocks</b> setting (Settings → Liquid blocks | Half solid | Solid | Liquid):
+ * while it is not Liquid, every liquid in the Train Editor world (water, lava, a mod's own) can be
+ * stood on, pointed at, built against and broken like a block. That covers liquid an author placed
+ * and liquid a block variant is showing, because the variant preview writes the real one into the
+ * plot. It began as water only, which is why the names here and its config key say water.
  *
- * <p>The blocks stay ordinary {@code minecraft:water}: only the answers they give change, so nothing
+ * <p>The blocks stay ordinary liquid blocks: only the answers they give change, so nothing
  * about this can be saved into a template. A live train never sees it (the editor world is its own
  * dimension type), nor does a Test-the-Carriage copy, which has to behave as the train will.</p>
  *
  * <p>Client config, read as {@link games.brennan.dungeontrain.block.VariantPlaceholderBlock} reads
  * its own: in single player it is the server's answer too, and a dedicated server keeps normal
- * water. Asked by {@code LiquidBlockEditorSolidMixin} for every water block in the game, so the
+ * liquids. Asked by {@code LiquidBlockEditorSolidMixin} for every liquid block in the game, so the
  * cheapest checks come first.</p>
  */
 public final class EditorWaterBlocks {
@@ -39,12 +39,12 @@ public final class EditorWaterBlocks {
     }
 
     /**
-     * How solid {@code state} at {@code pos} is. {@link PlaceholderCollision#AIR} means ordinary
-     * water, and is the answer for every other liquid and everywhere outside the editor's plots.
+     * How solid {@code state} at {@code pos} is. {@link PlaceholderCollision#AIR} means an
+     * ordinary liquid, and is the answer for every other block and everywhere outside the editor's plots.
      */
     public static PlaceholderCollision modeAt(BlockState state, BlockGetter getter, BlockPos pos) {
         // Not a Level: the shape caches built at start-up, pathfinding regions, chunk meshing.
-        if (!(getter instanceof Level level) || !state.is(Blocks.WATER)) return PlaceholderCollision.AIR;
+        if (!(getter instanceof Level level) || !VariantLiquids.isLiquid(state)) return PlaceholderCollision.AIR;
         PlaceholderCollision mode = ClientDisplayConfig.getWaterBlockCollision();
         if (mode == PlaceholderCollision.AIR || !EditorWorldLayout.isEditorWorld(level)) {
             return PlaceholderCollision.AIR;
@@ -52,7 +52,7 @@ public final class EditorWaterBlocks {
         return isInTest(level, pos) ? PlaceholderCollision.AIR : mode;
     }
 
-    /** True when the water at {@code pos} acts as a block: it can be pointed at, built against and broken. */
+    /** True when the liquid at {@code pos} acts as a block: it can be pointed at, built against and broken. */
     public static boolean isBlock(BlockState state, BlockGetter getter, BlockPos pos) {
         return modeAt(state, getter, pos) != PlaceholderCollision.AIR;
     }

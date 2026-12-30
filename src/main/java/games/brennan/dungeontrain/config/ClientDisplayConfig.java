@@ -449,7 +449,7 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<EditorScreenTheme> EDITOR_SCREEN_THEME;
     /** How solid the block-variant editor's empty-cell markers are. See {@link #getPlaceholderCollision()}. */
     public static final ModConfigSpec.EnumValue<PlaceholderCollision> PLACEHOLDER_COLLISION;
-    /** How solid water is in the train editor. See {@link #getWaterBlockCollision()}. */
+    /** How solid liquids are in the train editor. See {@link #getWaterBlockCollision()}. */
     public static final ModConfigSpec.EnumValue<PlaceholderCollision> WATER_BLOCK_COLLISION;
 
     /**
@@ -948,10 +948,10 @@ public final class ClientDisplayConfig {
                          "from the X menu's Settings tab.")
                 .defineEnum("placeholderCollision", PlaceholderCollision.DEFAULT);
         ModConfigSpec.EnumValue<PlaceholderCollision> waterBlockCollision = b
-                .comment("How solid water is in the train editor. HALF_SOLID: stand on top, walk through from the side,",
-                         "sneak to drop through. SOLID: a full block. AIR: ordinary water. While it is not AIR, water can",
+                .comment("How solid liquids are in the train editor. HALF_SOLID: stand on top, walk through from the side,",
+                         "sneak to drop through. SOLID: a full block. AIR: ordinary liquid. While it is not AIR, they can",
                          "also be pointed at, built against and broken. Only in the train editor's own world: never on a",
-                         "real train or in Test the Carriage, and a multiplayer server keeps ordinary water. Set in-game",
+                         "real train or in Test the Carriage, and a multiplayer server keeps ordinary liquids. Set in-game",
                          "from the X menu's Settings tab.")
                 .defineEnum("waterBlockCollision", DEFAULT_WATER_BLOCK_COLLISION);
         b.pop();
@@ -3020,7 +3020,7 @@ public final class ClientDisplayConfig {
     }
 
     /**
-     * How solid water is in the train editor ({@code EditorWaterBlocks} decides where that applies);
+     * How solid liquids are in the train editor ({@code EditorWaterBlocks} decides where that applies);
      * {@link PlaceholderCollision#AIR} is ordinary water. Pre-load, and on a dedicated server, the default.
      */
     public static PlaceholderCollision getWaterBlockCollision() {
