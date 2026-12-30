@@ -49,6 +49,9 @@ public record NetworkConsentSyncPacket(boolean granted) implements CustomPacketP
             if (!(ctx.player() instanceof ServerPlayer player)) return;
             boolean wasGranted = NetworkConsentMirror.isGranted(player);
             NetworkConsentMirror.set(player, packet.granted());
+            // The answer always counts, and a "no" always takes full effect. What a "yes" sets going (relay
+            // calls, a look through the backups) is limited, so flipping the answer cannot repeat it for ever.
+            if (packet.granted() && !PacketLimits.CONSENT_GRANTED.allow(player.getUUID())) return;
             // Login ran before this answer was known, so what it held back for it goes now, once.
             if (packet.granted() && !wasGranted) {
                 games.brennan.dungeontrain.discord.WorldInfoReporter.onConsent(player);

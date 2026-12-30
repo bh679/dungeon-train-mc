@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.net;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.BookIdentity;
 import games.brennan.dungeontrain.discord.BookBoostReporter;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.event.UploadConsent;
 import games.brennan.dungeontrain.narrative.BookCopy;
 import games.brennan.dungeontrain.narrative.BookModerationTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -63,7 +63,8 @@ public record BookBoostPacket(String bookType, String bookId) implements CustomP
             if (stack == null) return;
             if (BookModerationTag.read(stack).isOwn()) return;
 
-            if (!NetworkConsentMirror.isGranted(player)) return;
+            if (!UploadConsent.allowed(player)) return;
+            if (!PacketLimits.BOOK_ACTION.allow(player.getUUID())) return;
             BookBoostReporter.boost(player.getUUID(), player.getName().getString(), packet.bookId);
         });
     }
