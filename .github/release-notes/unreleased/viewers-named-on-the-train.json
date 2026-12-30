@@ -1,0 +1,18 @@
+{
+  "id": "viewers-named-on-the-train",
+  "version": "0.3061.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "mobs"
+  ],
+  "title": "Meet your viewers on the train",
+  "summary": "While you're live with the Live Eye, mobs you meet may be named after people in your chat. Their names can turn up in the names and descriptions of items too.",
+  "highlights": [],
+  "pr": 3990,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
