@@ -187,13 +187,14 @@ final class ArchiveReversePane {
     private void tile(ArchiveCanvas c, int x, int y, int w, PerkTree.Perk p, boolean on) {
         boolean free = model.free(p.id());
         int level = model.level(p.id());
-        if (on) c.fill(x, y, w, TILE_H, free ? ArchiveCanvas.AMBER : ArchiveCanvas.SHADOW);
+        if (on && free) c.fill(x, y, w, TILE_H, ArchiveCanvas.AMBER);
+        else if (on) c.box(x, y, w, TILE_H, ArchiveCanvas.AMBER);
         else {
             boolean hot = c.hovered(x, y, w, TILE_H);
             if (hot) c.fill(x, y, w, TILE_H, ArchiveCanvas.FAINT);
             c.box(x, y, w, TILE_H, hot ? ArchiveCanvas.AMBER : ArchiveCanvas.SHADOW);
         }
-        int ink = on ? ArchiveCanvas.CRT : free ? ArchiveCanvas.AMBER : ArchiveCanvas.DIM;
+        int ink = on && free ? ArchiveCanvas.CRT : free ? ArchiveCanvas.AMBER : ArchiveCanvas.DIM;
         int inner = w - 6;
         clipped(c, name(p), x + 3, y + 3, inner, ink);
         int going = on && free ? 1 : 0;

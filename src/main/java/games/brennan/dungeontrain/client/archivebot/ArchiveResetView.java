@@ -13,6 +13,7 @@ import java.util.function.IntConsumer;
 /** The RESET PERKS program: the price and what is handed in, "are you sure?", and the result. */
 final class ArchiveResetView {
 
+    private static final float FOOT_TEXT = 0.7f;
     private static final String K = "gui.dungeontrain.archive.reset.";
     private static final int ROW = 8;
     /** Space above the list (title, apples, the books heading) and below it (the hint and the button). */
@@ -59,9 +60,10 @@ final class ArchiveResetView {
             line(c, x, rowY, w, lines.get(index));
         }
         c.fitted(ArchiveCanvas.tr(K + (r.paid() ? "paid" : "give")), x, y + h - 21, 0.6f, w, ArchiveCanvas.MID);
-        button(c, x, y + h, r.paid(), reset);
         String no = "< " + ArchiveCanvas.tr("gui.back");
-        c.button(no, x + w - c.width(no, 0.7f) - 8, y + h - c.lineHeight(0.7f) - 4, 0.7f, back);
+        int noW = c.width(no, FOOT_TEXT) + 8;
+        c.button(no, x, y + h - c.lineHeight(FOOT_TEXT) - 4, FOOT_TEXT, back);
+        button(c, x + w, y + h, w - noW - 4, r.paid(), reset);
     }
 
     /** Whether there is a price to pay now. If not, {@link #closed} says why. */
@@ -131,15 +133,18 @@ final class ArchiveResetView {
     }
 
     /** RESET PERKS along the bottom edge {@code bottom}: a button once paid, greyed out until then. */
-    private static void button(ArchiveCanvas c, int x, int bottom, boolean paid, Runnable reset) {
+    private static void button(ArchiveCanvas c, int right, int bottom, int maxW, boolean paid, Runnable reset) {
         String label = ArchiveViews.name(ArchiveProgram.RESET_PERKS);
-        int bh = c.lineHeight(0.7f) + 4;
+        float scale = c.fitScale(label, FOOT_TEXT, maxW - 8);
+        int bw = c.width(label, scale) + 8;
+        int bh = c.lineHeight(scale) + 4;
+        int x = right - bw;
         if (paid) {
-            c.button(label, x, bottom - bh, 0.7f, reset);
+            c.button(label, x, bottom - bh, scale, reset);
             return;
         }
-        c.box(x, bottom - bh, c.width(label, 0.7f) + 8, bh, ArchiveCanvas.SHADOW);
-        c.text(label, x + 4, bottom - bh + 2, 0.7f, ArchiveCanvas.SHADOW);
+        c.box(x, bottom - bh, bw, bh, ArchiveCanvas.SHADOW);
+        c.text(label, x + 4, bottom - bh + 2, scale, ArchiveCanvas.SHADOW);
     }
 
     /** A line's name: vanilla's own for plain items, ours for the kinds of signed book. */

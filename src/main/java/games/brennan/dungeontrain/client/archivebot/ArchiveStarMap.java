@@ -61,7 +61,7 @@ final class ArchiveStarMap {
         List<double[]> points = new ArrayList<>();
         points.add(new double[] {tree.root().x(), tree.root().y()});
         for (PerkTree.Perk p : whole ? tree.perks() : model.perks()) points.add(new double[] {p.x(), p.y()});
-        return ArchiveStarView.fit(points, w, h, PAD);
+        return ArchiveStarView.fit(points, w, h, whole ? 2 : PAD);
     }
 
     void paint(ArchiveCanvas c, int atX, int atY, int width, int height, PerkTree tree, ArchiveReverseModel model,
