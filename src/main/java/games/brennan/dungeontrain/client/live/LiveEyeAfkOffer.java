@@ -17,7 +17,7 @@ import org.slf4j.Logger;
 
 /**
  * A Live Eye holder who has walked away offers the eye to everyone watching, as if they had typed
- * {@code /offereye all} ({@link LiveGiftClient#offerAll}): the first viewer to accept gets it, and the
+ * {@code /liveeye gift all} ({@link LiveGiftClient#offerAll}): the first viewer to accept gets it, and the
  * relay hands the channel over once their own stream claims it.
  *
  * <p><b>Away</b> is either of two things. The pause menu has been open until the Live Eye's

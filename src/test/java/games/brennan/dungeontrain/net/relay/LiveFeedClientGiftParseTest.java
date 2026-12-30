@@ -74,7 +74,7 @@ class LiveFeedClientGiftParseTest {
     }
 
     @Test
-    @DisplayName("/offereye's viewer list keeps only player-shaped names, deduped and capped")
+    @DisplayName("/liveeye gift's viewer list keeps only player-shaped names, deduped and capped")
     void giftViewers() {
         var r = new LiveFeedClient.Result(200, JsonParser.parseString("""
             {"ok":true,"viewers":[{"name":"Steve"},{"name":"Alex_42"},{"name":"Steve"},

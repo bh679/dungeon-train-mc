@@ -1265,7 +1265,7 @@ public final class LiveFeedClient {
 
     /**
      * The streamer {@code from} offered the viewer {@code target} a Live Eye (the relay's {@code gifts[]}).
-     * {@code all}: offered to everyone watching at once ({@code /offereye all}); the first to accept gets it.
+     * {@code all}: offered to everyone watching at once ({@code /liveeye gift all}); the first to accept gets it.
      */
     public record GiftOffer(long seq, String giftId, String target, String from, boolean all) {
         public GiftOffer(long seq, String giftId, String target, String from) {
@@ -1368,7 +1368,7 @@ public final class LiveFeedClient {
 
     /**
      * The streamer ({@code token}) asks who is watching through a TV and could take the Live Eye
-     * ({@code /offereye}): 200 {@code {viewers:[{name}]}} → {@link #parseGiftViewers}; 403 not on air; 404 from
+     * ({@code /liveeye gift}): 200 {@code {viewers:[{name}]}} → {@link #parseGiftViewers}; 403 not on air; 404 from
      * an older relay.
      */
     public static CompletableFuture<Result> giftViewers(String base, String token) {
@@ -1378,7 +1378,7 @@ public final class LiveFeedClient {
     }
 
     /**
-     * The streamer ({@code token}) offers the TV viewer {@code name} a Live Eye ({@code /offereye <name>}).
+     * The streamer ({@code token}) offers the TV viewer {@code name} a Live Eye ({@code /liveeye gift <name>}).
      * 200 {@code {name}}; 404 {@code not_watching}; 409 {@code already_offered}; 404 with no error from an
      * older relay. The viewer then sees the same offer as a prompted gift.
      */
@@ -1390,7 +1390,7 @@ public final class LiveFeedClient {
     }
 
     /**
-     * The streamer ({@code token}) offers the Live Eye to every TV viewer who could take it ({@code /offereye all}):
+     * The streamer ({@code token}) offers the Live Eye to every TV viewer who could take it ({@code /liveeye gift all}):
      * the first to accept gets it. 200 {@code {count}}; 404 {@code not_watching}; 409 {@code already_offered} /
      * {@code already_given}.
      */
