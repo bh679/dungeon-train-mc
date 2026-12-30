@@ -56,6 +56,8 @@ public final class PlayerDropMarker {
     /** True for an item a player dropped or earned, which the runway sweep must not discard. */
     public static boolean isPlayerDrop(Entity e) {
         if (!(e instanceof ItemEntity item)) return false;
+        // Left by a death that took everything: nobody's to keep (SharedDeathToll).
+        if (games.brennan.dungeontrain.player.SharedDeathToll.isLostDrop(item)) return false;
         return hasPlayerDropTag(item.getTags()) || item.getOwner() instanceof Player;
     }
 
