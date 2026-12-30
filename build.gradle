@@ -283,6 +283,17 @@ neoForge {
             if (levelDataWriteDelayMs) {
                 systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
             }
+            // Slow-disk seam: -PsaveDiskDelayMs=1500 makes each player file and the low disk space check sleep
+            // that long first (world/SlowDiskSeam). -PautosaveBackground=false does them on the server thread
+            // again, for the comparison. The delay is dev builds only.
+            def saveDiskDelayMs = project.findProperty('saveDiskDelayMs')
+            if (saveDiskDelayMs) {
+                systemProperty 'dungeontrain.debug.saveDiskDelayMs', saveDiskDelayMs.toString()
+            }
+            def autosaveBackground = project.findProperty('autosaveBackground')
+            if (autosaveBackground) {
+                systemProperty 'dungeontrain.autosave.background', autosaveBackground.toString()
+            }
             // Slow-disk seam: -PsableSyncDelayMs=250 makes every sync of a Sable storage file sleep that long
             // first, to show the autosave no longer waits for its closes (ship/sable/SableFileCloser).
             // -PsableAsyncPrune=false closes them on the server thread again, for the comparison. Dev builds only.
@@ -451,6 +462,7 @@ neoForge {
             // stream against scripts/live/stub-relay.py and walks every case, logging each step
             // (client/live/cinematic/CinematicProbe). Dev builds only.
             if (project.hasProperty('cinematicProbe')) {
+                // -PcinematicProbe=walk: only a walk along the roof during a shot, then a full-length one.
                 // -PcinematicProbe=variety: only wide shots, one at each of several distances.
                 systemProperty 'dungeontrain.cinematicProbe', (project.property('cinematicProbe').toString() ?: 'true')
             }
@@ -515,6 +527,17 @@ neoForge {
             def levelDataWriteDelayMs = project.findProperty('levelDataWriteDelayMs')
             if (levelDataWriteDelayMs) {
                 systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
+            }
+            // Slow-disk seam: -PsaveDiskDelayMs=1500 makes each player file and the low disk space check sleep
+            // that long first (world/SlowDiskSeam). -PautosaveBackground=false does them on the server thread
+            // again, for the comparison. The delay is dev builds only.
+            def saveDiskDelayMs = project.findProperty('saveDiskDelayMs')
+            if (saveDiskDelayMs) {
+                systemProperty 'dungeontrain.debug.saveDiskDelayMs', saveDiskDelayMs.toString()
+            }
+            def autosaveBackground = project.findProperty('autosaveBackground')
+            if (autosaveBackground) {
+                systemProperty 'dungeontrain.autosave.background', autosaveBackground.toString()
             }
             // Slow-disk seam: -PsableSyncDelayMs=250 makes every sync of a Sable storage file sleep that long
             // first, to show the autosave no longer waits for its closes (ship/sable/SableFileCloser).
@@ -947,8 +970,8 @@ dependencies {
 
     // Dungeon Perks: the perk system as its own mod (see gradle.properties). DT supplies its hosts
     // (META-INF/services) and compiles against the mod's perk classes. Shared bh679 Ivy repo.
+    // NOT bundled: a required download on both stores, like Trade Everything.
     implementation "bh679:dungeonperks:${dungeonperks_version}"
-    jarJar(group: 'bh679', name: 'dungeonperks', version: dungeonperks_version)
 
     // Second-lap overworld mods (WWOO + Biomes O' Plenty) and their libraries — REQUIRED third-party
     // deps (see gradle.properties). Not bundled. DT names their biomes/features only by registry id,

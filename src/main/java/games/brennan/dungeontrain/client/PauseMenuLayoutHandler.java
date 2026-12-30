@@ -185,6 +185,10 @@ public final class PauseMenuLayoutHandler {
             slotY += slotH + GAP;
         }
 
+        // Keep the hidden vanilla button on the exit slot: Replay Mod hangs its Pause / Stop Recording
+        // row off this button's live position, so left behind it puts that row on top of ours.
+        returnToMenu.setY(slotY);
+
         // In the tribute room after a death the run is already over: nothing to abandon.
         if (TributeTvVisit.isActive()) {
             layoutTributeVisit(event, slotX, slotY, slotW, slotH);

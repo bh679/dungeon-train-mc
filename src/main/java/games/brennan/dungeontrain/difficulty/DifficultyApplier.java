@@ -248,6 +248,20 @@ public final class DifficultyApplier {
     }
 
     /**
+     * The armor pass alone, at difficulty level {@code level}: the empty slots roll as on a carriage hostile
+     * of that level, with no weapon, tool or potion effects. For a spawner that hands out its own effects
+     * (late vexes). Tags the mob with {@link #APPLIED_TAG}.
+     *
+     * @return false at or below level 0, or for a mob that wears no armor — nothing applied
+     */
+    public static boolean applyArmorAtLevel(Mob mob, int level, StatScaling statScaling, RandomSource rng) {
+        if (level <= 0 || !supportsArmor(mob)) return false;
+        applyArmor(mob, armorLevel(level, mob.isBaby()), statScaling, mob.registryAccess(), rng, false);
+        mob.addTag(APPLIED_TAG);
+        return true;
+    }
+
+    /**
      * The potion-effect pass alone — no armor, weapon or tool — for a hostile DT spawns outside the
      * carriage placer (a creaking heart's Creaking). Same tier, offset and chance rolls as
      * {@link #apply}; tags the mob with {@link #APPLIED_TAG}.

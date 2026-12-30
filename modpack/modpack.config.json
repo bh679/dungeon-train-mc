@@ -126,6 +126,27 @@
       "modrinth_pin": false
     },
     {
+      "name": "Dungeon Perks",
+      "slug": "dungeon-perks",
+      "mod_ids": [
+        "dungeonperks",
+        "ediblebackpacks"
+      ],
+      "sha1": "714a37a1bc03e3cd5adfcff04df9b8c49868985a",
+      "packages": [
+        "games.brennan"
+      ],
+      "project_id": 1883911,
+      "file_id": 10736043,
+      "required": true,
+      "dependency_type": "required",
+      "version": "0.41.0",
+      "gradle_property": "dungeonperks_min_version",
+      "modrinth_project": "dungeon-perks",
+      "modrinth_version": "RUyExDrk",
+      "ours": true
+    },
+    {
       "name": "Keep Trim",
       "slug": "keep-trim",
       "mod_ids": [

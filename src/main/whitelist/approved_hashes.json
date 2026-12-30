@@ -21,6 +21,7 @@
     "customskinloader": "customskinloader",
     "cwb": "cubes-without-borders",
     "drippyloadingscreen": "drippy-loading-screen",
+    "dungeonperks": "dungeon-perks",
     "durabilitytooltip": "durability-tooltip",
     "dynamic_fps": "dynamic-fps",
     "dynamiccrosshairapi": "dynamic-crosshair",
@@ -1760,6 +1761,19 @@
       ],
       "packages": [
         "de.keksuccino"
+      ]
+    },
+    "dungeonperks": {
+      "platform": "modrinth",
+      "project": "bp6emQG3",
+      "slug": "dungeon-perks",
+      "name": "Dungeon Perks",
+      "sha1": [
+        "714a37a1bc03e3cd5adfcff04df9b8c49868985a",
+        "e2afdaa38a4aa40842b6705d4dafea85d0b9f710"
+      ],
+      "packages": [
+        "games.brennan"
       ]
     },
     "durabilitytooltip": {
@@ -6903,7 +6917,6 @@
     "discordpresence",
     "dpibypassdetect",
     "dungeonbackup",
-    "dungeonperks",
     "dungeontotems",
     "dynamiclightsreforged",
     "e4steam",

@@ -134,4 +134,50 @@ class ConfigResetTest {
         assertTrue(result.moved().isEmpty());
         assertEquals(contents, Files.readString(fd));
     }
+
+    @Test
+    @DisplayName("Bundled mods: only the changed spawn settings go back, the rest of the file is kept")
+    void resetsSpawnSettingsInPlace(@TempDir Path dir) throws IOException {
+        Path vb = write(dir, ModSpawnConfigCheck.VANILLA_BACKPORT_FILE,
+            "[\"Mounts of Mayhem\"]\nhas_nautilus = false\nhas_spears = false\n");
+        Files.createDirectories(dir.resolve("biomesoplenty"));
+        Path bop = write(dir, ModSpawnConfigCheck.BIOMES_O_PLENTY_FILE, "[nether]\nbop_nether_region_weight = 99\n");
+        String cleanDeeper = "fakeVaseChance = 0.16\n";
+        Path deeper = write(dir, ModSpawnConfigCheck.DEEPER_DARKER_FILE, cleanDeeper);
+
+        ConfigReset.Result result = ConfigReset.run(dir);
+
+        assertTrue(result.success());
+        assertTrue(Files.readString(vb).contains("has_nautilus = true"));
+        assertTrue(Files.readString(vb).contains("has_spears = false"), "other settings kept");
+        assertTrue(Files.readString(bop).contains("bop_nether_region_weight = 13"));
+        assertEquals(cleanDeeper, Files.readString(deeper));
+        assertEquals(List.of(ModSpawnConfigCheck.VANILLA_BACKPORT_FILE, ModSpawnConfigCheck.BIOMES_O_PLENTY_FILE),
+            result.moved().stream().map(ConfigReset.Moved::file).toList());
+        assertTrue(Files.readString(dir.resolve(result.moved().get(0).backup())).contains("has_nautilus = false"));
+    }
+
+    @Test
+    @DisplayName("Creeper Overhaul: spawn switches back on, comments and other switches kept")
+    void resetsCreeperOverhaul(@TempDir Path dir) throws IOException {
+        Path file = write(dir, ModSpawnConfigCheck.CREEPER_OVERHAUL_FILE,
+            "{\n  // a comment\n  \"destroyBlocks\": false,\n  \"spawning\": {\"allowCaveCreeperSpawning\": false}\n}");
+
+        assertEquals(1, ConfigReset.run(dir).moved().size());
+        assertEquals("{\n  // a comment\n  \"destroyBlocks\": false,\n  \"spawning\": {\"allowCaveCreeperSpawning\": true}\n}",
+            Files.readString(file));
+    }
+
+    @Test
+    @DisplayName("A running world's own copies are reset too, and named apart from the shared ones")
+    void resetsWorldCopies(@TempDir Path dir) throws IOException {
+        Path world = Files.createDirectories(dir.resolve("serverconfig"));
+        write(world, DtConfigIntegrity.SERVER_FILE, "[train]\nspeed = 5.0\n");
+
+        ConfigReset.Result result = ConfigReset.run(dir, world);
+
+        assertFalse(Files.exists(world.resolve(DtConfigIntegrity.SERVER_FILE)));
+        assertEquals("serverconfig/" + DtConfigIntegrity.SERVER_FILE, result.moved().get(0).file());
+        assertTrue(Files.exists(dir.resolve(result.moved().get(0).backup())));
+    }
 }

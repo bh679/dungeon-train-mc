@@ -2,7 +2,9 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.difficulty.DifficultyApplier;
+import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.spawn.LatePhantomRate;
 import games.brennan.dungeontrain.train.CarriageDims;
@@ -11,6 +13,7 @@ import games.brennan.dungeontrain.wind.TrainExposure;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.worldgen.BandSky;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
+import games.brennan.dungeontrain.worldgen.legacy.LegacyBandKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,8 +22,14 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Phantom;
+import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -36,6 +45,13 @@ import org.slf4j.Logger;
  * <p>Otherwise vanilla's {@code PhantomSpawner} rules: a survival player at or above sea level who can see
  * the sky, the group appearing 20–34 blocks overhead. Night (vanilla's {@code skyDarken >= 5}) runs at the
  * full chance; by day the chance is a quarter and the group wears Fire Resistance so it doesn't burn.</p>
+ *
+ * <p><b>Vexes take more and more of the phantoms' places</b> from the second cycle's Far Lands on
+ * ({@link #vexStartX}): each member of a group rolls phantom or vex on its own ({@link LatePhantomRate#vexShare}).
+ * The group size, the cap and every rule here are shared, so vexes replace phantoms rather than adding to them.
+ * They begin with no potion effects and gain them with the distance from their own start
+ * ({@link LatePhantomRate#vexEffectLevel}), but wear the armor of the player's level from the first one on
+ * ({@link DifficultyApplier#applyArmorAtLevel}).</p>
  *
  * <p>Once the spawn rate tops out ({@link LatePhantomRate#STEPS_TO_MAX}) each phantom also rolls potion
  * effects off the same curve as every other mob, its level counting from that point
@@ -63,7 +79,7 @@ public final class LatePhantomSpawner {
 
     /** Ticks between checks for each player (30 s). */
     private static final int CHECK_PERIOD_TICKS = 600;
-    /** Max late phantoms near a player before the spawner backs off. */
+    /** Max late phantoms and vexes near a player before the spawner backs off. */
     private static final int NEARBY_CAP = 6;
     /** Radius the cap counts within. */
     private static final int NEARBY_RADIUS = 48;
@@ -74,12 +90,20 @@ public final class LatePhantomSpawner {
     private static final int SPAWN_JITTER = 10;
     /** Vanilla's sky-darkness threshold for night (or a thunderstorm). */
     private static final int NIGHT_SKY_DARKEN = 5;
-    /** Tags every phantom this class spawns, for the cap. */
+    /**
+     * How far a late vex notices players: a phantom's 64. Vanilla's 16 falls short of the spawn height, so
+     * the vex would never see the player it came for.
+     */
+    private static final double VEX_SIGHT_RANGE = 64.0;
+    /** Vanilla's priority for a vex's own player-targeting goal. */
+    private static final int VEX_TARGET_PRIORITY = 3;
+    /** Tags every phantom and vex this class spawns, for the cap. */
     public static final String LATE_PHANTOM_TAG = "dungeontrain_late_phantom";
 
     /** Cycle the cached start was read from; a config reload builds a new one, which drops the cache. */
     private static WorldGenCycle cachedCycle;
     private static long cachedStartX = Long.MAX_VALUE;
+    private static long cachedVexStartX = Long.MAX_VALUE;
 
     private LatePhantomSpawner() {}
 
@@ -94,6 +118,7 @@ public final class LatePhantomSpawner {
         WorldGenCycle cycle = WorldGenCycle.fromConfig();
         long startX = secondCycleStartX(cycle);
         if (startX == Long.MAX_VALUE) return;
+        long vexStartX = vexStartX(cycle);
 
         boolean night = level.getSkyDarken() >= NIGHT_SKY_DARKEN;
         RandomSource rng = level.getRandom();
@@ -107,15 +132,19 @@ public final class LatePhantomSpawner {
                     player.getBlockX(), refused);
                 continue;
             }
+            long vexSteps = LatePhantomRate.steps(player.getX(), vexStartX);
             double chance = LatePhantomRate.chance(steps, night);
-            LOGGER.debug("[DungeonTrain] late phantoms: {} at x={} steps={} chance={} night={}",
-                player.getScoreboardName(), player.getBlockX(), steps, chance, night);
+            LOGGER.debug("[DungeonTrain] late phantoms: {} at x={} steps={} vexSteps={} chance={} night={}",
+                player.getScoreboardName(), player.getBlockX(), steps, vexSteps, chance, night);
             if (rng.nextDouble() >= chance) continue;
             AABB around = player.getBoundingBox().inflate(NEARBY_RADIUS);
-            int nearby = level.getEntitiesOfClass(Phantom.class, around,
-                    p -> p.getTags().contains(LATE_PHANTOM_TAG)).size();
+            int nearby = level.getEntitiesOfClass(Mob.class, around,
+                    m -> m.getTags().contains(LATE_PHANTOM_TAG)).size();
             int group = Math.min(LatePhantomRate.groupSize(steps), NEARBY_CAP - nearby);
-            if (group > 0) spawnGroup(level, player, rng, dims, group, night, LatePhantomRate.effectLevel(steps));
+            if (group <= 0) continue;
+            Mix mix = new Mix(LatePhantomRate.vexShare(vexSteps),
+                    LatePhantomRate.effectLevel(steps), LatePhantomRate.vexEffectLevel(vexSteps));
+            spawnGroup(level, player, rng, dims, group, night, mix);
         }
     }
 
@@ -154,8 +183,11 @@ public final class LatePhantomSpawner {
         return null;
     }
 
+    /** What a group is made of: the chance each member is a vex, and the potion-effect level of either mob. */
+    private record Mix(double vexShare, int phantomEffectLevel, int vexEffectLevel) {}
+
     private static void spawnGroup(ServerLevel level, ServerPlayer player, RandomSource rng, CarriageDims dims,
-                                   int group, boolean night, int effectLevel) {
+                                   int group, boolean night, Mix mix) {
         BlockPos pos = player.blockPosition()
                 .above(SPAWN_HEIGHT_MIN + rng.nextInt(SPAWN_HEIGHT_SPREAD))
                 .east(-SPAWN_JITTER + rng.nextInt(2 * SPAWN_JITTER + 1))
@@ -167,24 +199,50 @@ public final class LatePhantomSpawner {
         if (!level.noCollision(box) || !level.getFluidState(pos).isEmpty()) return;
         if (CarriageSpace.overlapsAnyCarriage(level, box)) return;
         for (int i = 0; i < group; i++) {
-            Phantom phantom = EntityType.PHANTOM.create(level);
-            if (phantom == null) return;
-            phantom.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, rng.nextFloat() * 360.0f, 0.0f);
+            Mob mob = rng.nextDouble() < mix.vexShare() ? createVex(level) : EntityType.PHANTOM.create(level);
+            if (mob == null) return;
+            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, rng.nextFloat() * 360.0f, 0.0f);
             try {
-                phantom.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+                mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
             } catch (Throwable ignored) {
-                // finalizeSpawn is best-effort; the phantom still functions with defaults.
+                // finalizeSpawn is best-effort; the mob still functions with defaults.
             }
             // A daytime phantom would burn within seconds of arriving.
-            if (!night) {
-                phantom.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION,
+            if (!night && mob instanceof Phantom) {
+                mob.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION,
                         0, false, false));
             }
-            // Past the top of the spawn curve the swarm stops growing, so the phantoms themselves do.
-            DifficultyApplier.applyEffectsAtLevel(phantom, effectLevel, rng);
-            phantom.addTag(LATE_PHANTOM_TAG);
-            level.addFreshEntity(phantom);
+            if (mob instanceof Vex) applyVexArmor(mob, player, rng);
+            // Past the top of the spawn curve the swarm stops growing, so the phantoms themselves do. Vexes grow
+            // from their own start.
+            int effectLevel = mob instanceof Vex ? mix.vexEffectLevel() : mix.phantomEffectLevel();
+            DifficultyApplier.applyEffectsAtLevel(mob, effectLevel, rng);
+            mob.addTag(LATE_PHANTOM_TAG);
+            level.addFreshEntity(mob);
         }
+    }
+
+    /** Armor off the level of the player the vex came for, scaled as on any carriage hostile. */
+    private static void applyVexArmor(Mob vex, ServerPlayer player, RandomSource rng) {
+        if (!DungeonTrainConfig.getDifficultyEnabled()) return;
+        DifficultyApplier.StatScaling scaling = DungeonTrainConfig.getDifficultyScaleHostileGearPastCap()
+                ? DifficultyApplier.StatScaling.PAST_MATERIAL_CAP
+                : DifficultyApplier.StatScaling.NONE;
+        DifficultyApplier.applyArmorAtLevel(vex, DifficultyProgression.playerTier(player), scaling, rng);
+    }
+
+    /**
+     * A vex that notices the player from its spawn height. The extra goal is vanilla's own with the longer
+     * range, which the goal reads once, when built. It must see the player, so a vex gives up on one who has
+     * been out of sight for 3 seconds; a target set directly would never be dropped, walls or not.
+     */
+    private static Vex createVex(ServerLevel level) {
+        Vex vex = EntityType.VEX.create(level);
+        if (vex == null) return null;
+        AttributeInstance sight = vex.getAttribute(Attributes.FOLLOW_RANGE);
+        if (sight != null) sight.setBaseValue(VEX_SIGHT_RANGE);
+        vex.targetSelector.addGoal(VEX_TARGET_PRIORITY, new NearestAttackableTargetGoal<>(vex, Player.class, true));
+        return vex;
     }
 
     /**
@@ -192,12 +250,40 @@ public final class LatePhantomSpawner {
      * world has no band layout. Every later cycle sits further out still, so everything beyond this counts.
      */
     static long secondCycleStartX(WorldGenCycle cycle) {
-        if (cycle != cachedCycle) {
-            cachedStartX = cycle.hasLayout() && cycle.period() > 0L ? cycle.worldXOfBase(1, 0L) : Long.MAX_VALUE;
-            cachedCycle = cycle;
-            LOGGER.info("[DungeonTrain] late phantoms start with the second cycle at x={}",
-                cachedStartX == Long.MAX_VALUE ? "none" : cachedStartX);
-        }
+        refreshStarts(cycle);
         return cachedStartX;
+    }
+
+    /**
+     * World-X where the vexes start: where the second cycle's Far Lands begin, or the start of the third cycle
+     * when the world has no Far Lands. {@link Long#MAX_VALUE} with no band layout.
+     */
+    static long vexStartX(WorldGenCycle cycle) {
+        refreshStarts(cycle);
+        return cachedVexStartX;
+    }
+
+    private static void refreshStarts(WorldGenCycle cycle) {
+        if (cycle == cachedCycle) return;
+        boolean bands = cycle.hasLayout() && cycle.period() > 0L;
+        cachedStartX = bands ? cycle.worldXOfBase(1, 0L) : Long.MAX_VALUE;
+        cachedVexStartX = bands ? secondFarLandsX(cycle) : Long.MAX_VALUE;
+        cachedCycle = cycle;
+        if (bands) {
+            LOGGER.info("[DungeonTrain] late phantoms start with the second cycle at x={}, vexes among them from its Far Lands at x={}",
+                cachedStartX, cachedVexStartX);
+        } else {
+            LOGGER.info("[DungeonTrain] late phantoms and vexes: none, the world has no band layout");
+        }
+    }
+
+    private static long secondFarLandsX(WorldGenCycle cycle) {
+        long thirdCycleX = cycle.worldXOfBase(2, 0L);
+        WorldGenCycle.LegacyRun run = cycle.legacyRunOf(LegacyBandKind.FAR_LANDS, (int) cycle.worldXOfBase(1, 0L));
+        if (run == null) return thirdCycleX;
+        return run.eras().stream()
+                .filter(era -> era.kind() == LegacyBandKind.FAR_LANDS)
+                .mapToLong(WorldGenCycle.LegacyRunEra::coreStartX)
+                .findFirst().orElse(thirdCycleX);
     }
 }

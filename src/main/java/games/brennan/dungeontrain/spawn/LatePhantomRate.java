@@ -25,6 +25,10 @@ public final class LatePhantomRate {
     public static final int STEPS_PER_EXTRA_PHANTOM = 40;
     /** Largest group. */
     public static final int MAX_GROUP = 4;
+    /** Highest share of the group that arrives as vexes, so phantoms never disappear. */
+    public static final double MAX_VEX_SHARE = 0.75;
+    /** Blocks past the vexes' own start over which their share climbs from 0 to {@link #MAX_VEX_SHARE}. */
+    public static final int VEX_SHARE_CLIMB_BLOCKS = 250_000;
     /**
      * End or Nether sky intensity at or above which the player counts as under that sky box. Vanilla never
      * spawns phantoms in the End or the Nether, so neither do we.
@@ -50,6 +54,24 @@ public final class LatePhantomRate {
     public static int groupSize(long steps) {
         if (steps < 0L) return 0;
         return (int) Math.min(MAX_GROUP, 1L + steps / STEPS_PER_EXTRA_PHANTOM);
+    }
+
+    /**
+     * Chance that one member of a group arrives as a vex instead of a phantom, {@code vexSteps} past the vexes'
+     * own start: 0 there, climbing with distance.
+     */
+    public static double vexShare(long vexSteps) {
+        if (vexSteps < 0L) return 0.0;
+        double climbed = (double) vexSteps * BLOCKS_PER_STEP / VEX_SHARE_CLIMB_BLOCKS;
+        return MAX_VEX_SHARE * Math.min(1.0, climbed);
+    }
+
+    /**
+     * Mob-effect level for a vex {@code vexSteps} past the vexes' own start: none there, then one level per
+     * step, on the curve every other mob uses (whose first effect is at level 15).
+     */
+    public static int vexEffectLevel(long vexSteps) {
+        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, vexSteps));
     }
 
     /** Steps at which the night chance reaches {@link #MAX_CHANCE} (150 with the defaults). */
