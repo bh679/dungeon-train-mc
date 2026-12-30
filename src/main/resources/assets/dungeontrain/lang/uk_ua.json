@@ -1557,6 +1557,8 @@
   "effect.dungeontrain.gravity_well.description": "Щось поруч має власну гравітацію.",
   "effect.dungeontrain.phantom_skies": "Небо фантомів",
   "effect.dungeontrain.phantom_skies.description": "Тут полюють фантоми, навіть якщо ти спав. Сховайся під дахом.",
+  "effect.dungeontrain.tribute_room": "Кімната пам'яті",
+  "effect.dungeontrain.tribute_room.description": "Лише ти можеш змінювати або обчищати цю кімнату.",
   "effect.dungeontrain.live": "Наживо",
   "effect.dungeontrain.live.description": "Ти в ефірі. Глядачі бачать те, що бачиш ти.",
   "effect.dungeontrain.live_open": "Наживо: відкрито",

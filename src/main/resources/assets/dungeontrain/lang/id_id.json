@@ -1268,6 +1268,8 @@
   "effect.dungeontrain.gravity_well.description": "Sesuatu di dekatmu punya gravitasi sendiri.",
   "effect.dungeontrain.phantom_skies": "Langit Angan-Angan",
   "effect.dungeontrain.phantom_skies.description": "Angan-angan berburu di sini, meski kamu sudah tidur. Berlindunglah di bawah atap.",
+  "effect.dungeontrain.tribute_room": "Ruang Tribut",
+  "effect.dungeontrain.tribute_room.description": "Hanya kamu yang bisa mengubah atau menjarah ruangan ini.",
   "effect.dungeontrain.live": "Siaran langsung",
   "effect.dungeontrain.live.description": "Kamu sedang siaran langsung. Penonton melihat apa yang kamu lihat.",
   "effect.dungeontrain.live_open": "Siaran langsung: Terbuka",
