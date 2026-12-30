@@ -1,0 +1,17 @@
+{
+  "id": "tribute-room-effect",
+  "version": "0.3029.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Tribute Room effect",
+  "summary": "While you are in your own Tribute Room, a Tribute Room effect now shows beside your other effects. Hover it to read the room's rule: only you can edit or loot it.",
+  "highlights": [],
+  "pr": 3954,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

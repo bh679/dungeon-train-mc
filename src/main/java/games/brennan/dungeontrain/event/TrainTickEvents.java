@@ -575,12 +575,16 @@ public final class TrainTickEvents {
             }
         }
 
-        // Kill-ahead runs once per train, against the lead carriage's
-        // runway. Other carriages of the train are inside the train's
+        // Kill-ahead runs once per unbroken run of a train's groups, against that
+        // run's lead carriage's runway. Other carriages of the run are inside its
         // AABB, which is what the kill-ahead filter spares.
         int killVictims = 0;
         for (List<Trains.Carriage> train : trainsById.values()) {
-            killVictims += killEntitiesAhead(level, train);
+            // One runway per unbroken run of groups: players far apart on one train each have
+            // their own stretch of it loaded, and each stretch has a leading face of its own.
+            for (List<Trains.Carriage> run : CarriageFootprint.runs(train)) {
+                killVictims += killEntitiesAhead(level, run);
+            }
         }
         long tAfterKill = System.nanoTime();
         for (List<Trains.Carriage> train : trainsById.values()) {
@@ -1310,9 +1314,8 @@ public final class TrainTickEvents {
      * go ({@link RunwayZone#isInRunway}); anything level with the train —
      * aboard, under it, or on the ground beside it — is spared.
      *
-     * <p>The slab geometry: train's full AABB (union across all carriages)
-     * extended by {@link #LOOKAHEAD_BLOCKS} along each axis whose velocity
-     * component is non-zero.</p>
+     * <p>Only that slab is searched ({@link RunwayZone#searchBox}): {@link #LOOKAHEAD_BLOCKS} deep, as
+     * wide and tall as the train's full AABB (union across all carriages).</p>
      */
     private static int killEntitiesAhead(ServerLevel level, List<Trains.Carriage> train) {
         if (train.isEmpty()) return 0;
@@ -1328,23 +1331,12 @@ public final class TrainTickEvents {
         double signX = Math.signum(velocity.x());
         double signY = Math.signum(velocity.y());
         double signZ = Math.signum(velocity.z());
-        if (signX == 0 && signY == 0 && signZ == 0) return 0; // idle train
-
-        double expX = signX * LOOKAHEAD_BLOCKS;
-        double expY = signY * LOOKAHEAD_BLOCKS;
-        double expZ = signZ * LOOKAHEAD_BLOCKS;
-        AABB expanded = new AABB(
-            Math.min(aabb.minX, aabb.minX + expX),
-            Math.min(aabb.minY, aabb.minY + expY),
-            Math.min(aabb.minZ, aabb.minZ + expZ),
-            Math.max(aabb.maxX, aabb.maxX + expX),
-            Math.max(aabb.maxY, aabb.maxY + expY),
-            Math.max(aabb.maxZ, aabb.maxZ + expZ)
-        );
+        AABB ahead = RunwayZone.searchBox(aabb, LOOKAHEAD_BLOCKS, signX, signY, signZ);
+        if (ahead == null) return 0; // idle train
 
         final AABB train_aabb = aabb;
         List<Entity> victims = level.getEntitiesOfClass(
-            Entity.class, expanded,
+            Entity.class, ahead,
             // Skip players, dead entities, and anything not actually in the runway ahead of the
             // leading face — see RunwayZone for why the old "centre inside the train box" spare
             // discarded mobs that had walked off onto the ground beside or under the train. Also

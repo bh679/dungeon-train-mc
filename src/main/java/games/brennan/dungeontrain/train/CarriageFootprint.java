@@ -4,6 +4,8 @@ import games.brennan.dungeontrain.ship.ManagedShip;
 import net.minecraft.world.phys.AABB;
 import org.joml.primitives.AABBdc;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -59,5 +61,48 @@ public final class CarriageFootprint {
             return new AABB(0, 0, 0, 0, 0, 0);
         }
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    /**
+     * {@code train} split into unbroken runs of groups, lowest carriage index first. A run breaks
+     * where at least {@link #RUN_BREAK_MISSING_GROUPS} groups in a row are missing. One missing
+     * group is not a break: a group can drop out of Sable's list for a tick while it is still
+     * there, and whatever stands on it must not be read as standing on open track. Normally there is one
+     * run; there are two or more when players stand far apart on one train (each holds their own
+     * window and the groups between are held, not loaded) or after the train was restarted beside
+     * a far player.
+     */
+    static final int RUN_BREAK_MISSING_GROUPS = 2;
+
+    public static List<List<Trains.Carriage>> runs(List<Trains.Carriage> train) {
+        if (train.isEmpty()) return List.of();
+        List<Trains.Carriage> sorted = new ArrayList<>(train);
+        sorted.sort(Comparator.comparingInt(c -> c.provider().getPIdx()));
+        List<Integer> anchors = new ArrayList<>(sorted.size());
+        for (Trains.Carriage c : sorted) anchors.add(c.provider().getPIdx());
+        int groupSize = sorted.get(0).provider().getGroupSize();
+        List<List<Trains.Carriage>> out = new ArrayList<>();
+        int from = 0;
+        for (int end : runEnds(anchors, groupSize, RUN_BREAK_MISSING_GROUPS)) {
+            out.add(List.copyOf(sorted.subList(from, end)));
+            from = end;
+        }
+        return out;
+    }
+
+    /**
+     * Pure core of {@link #runs}: for anchors sorted ascending, the exclusive end index of each
+     * run. A run ends where {@code minMissingGroups} or more anchors in a row are absent. Two
+     * groups at one anchor (a duplicate) stay in one run.
+     */
+    static List<Integer> runEnds(List<Integer> sortedAnchors, int groupSize, int minMissingGroups) {
+        List<Integer> ends = new ArrayList<>();
+        long stride = Math.max(1, groupSize);
+        long breakAt = stride * (Math.max(1, minMissingGroups) + 1L);
+        for (int i = 1; i < sortedAnchors.size(); i++) {
+            if ((long) sortedAnchors.get(i) - sortedAnchors.get(i - 1) >= breakAt) ends.add(i);
+        }
+        if (!sortedAnchors.isEmpty()) ends.add(sortedAnchors.size());
+        return ends;
     }
 }
