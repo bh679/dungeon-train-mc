@@ -20,7 +20,8 @@
       {"id": "1738856", "slug": "dungeon-train-mod-verification"},
       {"id": "1789415", "slug": "sable-mob-paths"},
       {"id": "1800270", "slug": "dungeon-totems"},
-      {"id": "1817670", "slug": "mc-java-safety-check"}
+      {"id": "1817670", "slug": "mc-java-safety-check"},
+      {"id": "1883911", "slug": "dungeon-perks"}
     ],
     "modpacks": [
       {"id": "1556213", "slug": "dungeon-train"}
@@ -33,6 +34,7 @@
     {"id": "KeY5Fc8p", "slug": "interactive-player-mobs"},
     {"id": "qxHuVhz8", "slug": "ender-chest-persistence"},
     {"id": "IJtBNhjX", "slug": "trade-everything"},
+    {"id": "bp6emQG3", "slug": "dungeon-perks"},
     {"id": "Ixiye7RK", "slug": "vivecraft-sable-compat"},
     {"id": "bEFyz3ji", "slug": "dungeon-train-pack-a-lore-rich-roguelite-adventure"}
   ]

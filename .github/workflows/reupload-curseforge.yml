@@ -147,6 +147,7 @@ jobs:
             interactive-player-mobs(required)
             ender-chest-persistence(required)
             trade-everything(required)
+            dungeon-perks(required)
             appleskin(optional)
             ferritecore(optional)
             modernfix(optional)
