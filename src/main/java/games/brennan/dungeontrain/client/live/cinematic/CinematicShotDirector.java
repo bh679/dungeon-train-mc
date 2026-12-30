@@ -57,8 +57,9 @@ public final class CinematicShotDirector {
     private static final String PRETEND_WEAK = "dungeontrain.cinematicPretendWeak";
 
     private static final int FIND_EVERY = 10;
-    /** The way ahead is tried more often: a walking player crosses a room in two seconds. */
-    private static final int FIND_AHEAD_EVERY = 4;
+    /** The way ahead is tried twice a second, on ticks of its own so the two searches never share one. */
+    private static final int FIND_AHEAD_EVERY = 10;
+    private static final int FIND_AHEAD_TICK = 5;
     private static final int VIEW_CHECK_EVERY = 4;
     /** Stream frames in a row with no clear camera before the shot is cut. */
     private static final int MISSED_LIMIT = 3;
@@ -164,7 +165,7 @@ public final class CinematicShotDirector {
             return;
         }
         boolean probing = CinematicShotFinder.probeWideDistance > 0;
-        if (!probing && tick % FIND_AHEAD_EVERY == 0) {
+        if (!probing && tick % FIND_AHEAD_EVERY == FIND_AHEAD_TICK) {
             CinematicShotFinder.Plan ahead = findAhead(level, player);
             if (ahead != null) {
                 start(mode, ahead, true);
