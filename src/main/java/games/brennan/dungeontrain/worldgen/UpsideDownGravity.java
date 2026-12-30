@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.worldgen;
 
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.ship.ManagedShip;
+import games.brennan.dungeontrain.ship.Shipyard;
 import games.brennan.dungeontrain.ship.Shipyards;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -10,6 +11,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
+import org.joml.primitives.AABBdc;
 
 import org.joml.Vector3d;
 
@@ -103,6 +106,29 @@ public final class UpsideDownGravity {
         if (ship == null) return false;
         Vector3d world = ship.shipToWorld(new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5));
         return UpsideDownBand.isInBandOrEntryLead(level, (int) Math.floor(world.x));
+    }
+
+    /**
+     * The carriage cell a rising block lands in when it hit a carriage ceiling, or {@code null} when
+     * {@code current} is already right (a carriage cell, or a landing on world blocks).
+     *
+     * @param worldPos the falling entity's position, in world space
+     * @param current  the landing cell the tick has so far
+     */
+    public static BlockPos ceilingLandingCell(ServerLevel level, Vec3 worldPos, BlockPos current) {
+        Shipyard shipyard = Shipyards.of(level);
+        if (shipyard.findAt(current) != null) return null;
+        if (!level.getBlockState(current.above()).isAir()) return null;
+        for (ManagedShip ship : shipyard.findAll()) {
+            AABBdc box = ship.worldAABB();
+            if (worldPos.x < box.minX() - 1 || worldPos.x > box.maxX() + 1
+                || worldPos.y < box.minY() - 1 || worldPos.y > box.maxY() + 1
+                || worldPos.z < box.minZ() - 1 || worldPos.z > box.maxZ() + 1) continue;
+            Vector3d local = ship.worldToShip(new Vector3d(worldPos.x, worldPos.y, worldPos.z));
+            BlockPos cell = BlockPos.containing(local.x, local.y, local.z);
+            if (level.getBlockState(cell).isAir() && !level.getBlockState(cell.above()).isAir()) return cell;
+        }
+        return null;
     }
 
     /**
