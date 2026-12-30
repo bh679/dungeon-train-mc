@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.item.CosmicAppleNbtStrip;
 import games.brennan.dungeontrain.player.CheckedNbtCache;
 import games.brennan.dungeontrain.player.KeptChestFile;
 import games.brennan.dungeontrain.player.StoredChestFile;
+import games.brennan.dungeontrain.world.SlowDiskSeam;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -17,6 +18,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +39,10 @@ import java.util.stream.Stream;
  * remembers which (player, key) pairs hold anything, for the vault's per-tick nearby-player check.
  * Server thread only.</p>
  *
+ * <p>What a hopper brings is only {@link #hold held}: every read here answers with it at once, but the file is
+ * written by {@link #flush}, just before anything the items came from is saved. One write per item stopped the
+ * game for each on a slow drive, and put the chest's file ahead of the Ender Chest's.</p>
+ *
  * <p>Path-parameterised so a test can point it at a temp dir; production uses {@link #DEFAULT}.</p>
  */
 public final class TributeChestStore {
@@ -56,6 +62,10 @@ public final class TributeChestStore {
     private final Map<String, ListTag> cache = new ConcurrentHashMap<>();
     /** What the files hold, so an unchanged one is not read again. */
     private final CheckedNbtCache files;
+    /** Per player, by room key: chests {@link #hold held} and not in the file yet. */
+    private final Map<UUID, Map<String, ListTag>> waiting = new ConcurrentHashMap<>();
+    /** Players whose held chest could not be written the last time: nothing more is held until it is. */
+    private final Set<UUID> refused = ConcurrentHashMap.newKeySet();
 
     /** @param dir the folder holding the per-player files, or null to use {@link PlayerDataPaths}. */
     public TributeChestStore(@Nullable Path dir) {
@@ -97,14 +107,84 @@ public final class TributeChestStore {
 
     /**
      * Replace {@code uuid}'s items under {@code key}, straight to disk. False (nothing changed) if the write
-     * failed, or the file could not be read to keep the other chests in it.
+     * failed, or the file could not be read to keep the other chests in it. Chests that were only held
+     * ({@link #hold}) are written with it.
      */
     public boolean setItems(UUID uuid, String key, ListTag items) {
         ListTag clean = sanitize(items);
         CompoundTag root = read(uuid);
-        if (root == null || !write(uuid, withItems(root, key, clean))) return false;
+        if (root == null || !write(uuid, withItems(withWaiting(uuid, root), key, clean))) return false;
         cache.put(cacheKey(uuid, key), clean);
+        written(uuid);
         return true;
+    }
+
+    /**
+     * Make {@code items} {@code uuid}'s chest under {@code key} for every reader now, and leave the file to the
+     * next {@link #flush}. Only for a chest that {@link #tryItems} just read. False (nothing changed) while an
+     * earlier held chest can't be written.
+     */
+    public boolean hold(UUID uuid, String key, ListTag items) {
+        if (refused.contains(uuid) && !flush(uuid)) return false;
+        ListTag clean = sanitize(items);
+        cache.put(cacheKey(uuid, key), clean);
+        waiting.merge(uuid, Map.of(key, clean), TributeChestStore::with);
+        return true;
+    }
+
+    /**
+     * Write what {@code uuid} has {@link #hold held}. Must come before their Ender Chest, or a record of their
+     * visit, is written: those no longer hold the items. True when nothing is left waiting.
+     */
+    public boolean flush(UUID uuid) {
+        if (waiting.containsKey(uuid)) {
+            CompoundTag root = read(uuid);
+            CompoundTag next = root == null ? null : withWaiting(uuid, root);
+            if (next == null || !next.equals(root) && !write(uuid, next)) {
+                refused.add(uuid);
+                return false;
+            }
+        }
+        written(uuid);
+        return true;
+    }
+
+    /** {@link #flush} for a player who is leaving: a chest that can't be written is owed ({@link #owe}) instead. */
+    public boolean flushOrOwe(UUID uuid) {
+        if (flush(uuid)) return true;
+        boolean ok = true;
+        for (Map.Entry<String, ListTag> held : waiting.getOrDefault(uuid, Map.of()).entrySet()) {
+            ok &= owe(uuid, held.getKey(), held.getValue());
+        }
+        return ok;
+    }
+
+    /** {@link #flushOrOwe} for everyone: the server is stopping. */
+    public void flushAll() {
+        for (UUID uuid : Set.copyOf(waiting.keySet())) {
+            if (!flushOrOwe(uuid)) LOGGER.error("[DungeonTrain] Tribute Chest {}: what hoppers brought could not be written", file(uuid));
+        }
+    }
+
+    /** Everything held is in the file. */
+    private void written(UUID uuid) {
+        waiting.remove(uuid);
+        refused.remove(uuid);
+    }
+
+    /** {@code root} with {@code uuid}'s held chests in it. */
+    private CompoundTag withWaiting(UUID uuid, CompoundTag root) {
+        CompoundTag next = root;
+        for (Map.Entry<String, ListTag> held : waiting.getOrDefault(uuid, Map.of()).entrySet()) {
+            next = withItems(next, held.getKey(), held.getValue());
+        }
+        return next;
+    }
+
+    private static Map<String, ListTag> with(Map<String, ListTag> held, Map<String, ListTag> more) {
+        Map<String, ListTag> next = new HashMap<>(held);
+        next.putAll(more);
+        return Map.copyOf(next);
     }
 
     /**
@@ -124,6 +204,11 @@ public final class TributeChestStore {
             return false;
         }
         cache.remove(cacheKey(uuid, key));
+        waiting.computeIfPresent(uuid, (id, held) -> {
+            Map<String, ListTag> rest = new HashMap<>(held);
+            rest.remove(key);
+            return rest.isEmpty() ? null : Map.copyOf(rest);
+        });
         return true;
     }
 
@@ -141,10 +226,14 @@ public final class TributeChestStore {
         return StoredChestFile.read(file(uuid));
     }
 
-    /** {@link #onDisk}, without reading a file that has not changed. Shared: never edit it. Server thread. */
+    /**
+     * {@link #onDisk} with what is only {@link #hold held} so far, without reading a file that has not changed.
+     * Shared: never edit it. Server thread.
+     */
     @Nullable
     public CompoundTag current(UUID uuid) {
-        return StoredChestFile.read(file(uuid), files);
+        CompoundTag root = StoredChestFile.read(file(uuid), files);
+        return root == null ? null : withWaiting(uuid, root);
     }
 
     /** Every player with a chest file, or with a chest waiting to be written ({@link #owe}). */
@@ -171,7 +260,10 @@ public final class TributeChestStore {
         }
     }
 
+    /** Forgets what is held too: {@link #flushAll} first. */
     public void clearCache() {
+        waiting.clear();
+        refused.clear();
         cache.clear();
         files.clear();
     }
@@ -267,6 +359,7 @@ public final class TributeChestStore {
     /** Write beside the file and move over it, so a crash mid-write can't cost the player their chest. */
     private boolean write(UUID uuid, CompoundTag root) {
         Path path = file(uuid);
+        SlowDiskSeam.pause();
         try {
             files.write(path, root, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return true;
