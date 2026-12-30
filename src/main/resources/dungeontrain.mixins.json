@@ -200,6 +200,7 @@
     "PlayerListNapWorldRefuseMixin",
     "MinecraftServerWorldSettingsMixin",
     "ChiseledBookShelfBlockEntityLoadMixin",
+    "ChiseledBookShelfBlockInvoker",
     "ChiseledBookShelfBlockUnsignedBookMixin",
     "ContainersSpillMixin",
     "HangingFrameDropMixin",

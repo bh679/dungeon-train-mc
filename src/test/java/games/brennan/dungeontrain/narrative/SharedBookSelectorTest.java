@@ -170,7 +170,7 @@ final class SharedBookSelectorTest {
         List<PoolBook> pool = List.of(book(1, EN, 9), book(2, EN, 5), book(3, EN, 1));
         PlayerContext ctx = new PlayerContext(EN, id -> false, id -> true, id -> id == 1 ? 0 : 60, 60, TWENTY_MINUTES);
         for (long seed = 0; seed < 100; seed++) {
-            assertEquals(2, SharedBookSelector.selectSparingRepeats(pool, null, List.of(), ctx, id -> id == 1, seed)
+            assertEquals(2, SharedBookSelector.selectSparingRepeats(pool, null, List.of(), ctx, 0, id -> id == 1, seed)
                 .orElseThrow().id());
         }
     }
@@ -180,7 +180,32 @@ final class SharedBookSelectorTest {
     void allPickedUpStillRepeats() {
         List<PoolBook> pool = List.of(book(1, EN, 5));
         assertTrue(SharedBookSelector.selectSparingRepeats(pool, null, List.of(), pickedUp(Map.of(1, 0), 60),
-            id -> id == 1, 1L).isPresent());
+            0, id -> id == 1, 1L).isPresent());
+    }
+
+    /** A player who has seen the names of {@code named} on a shelf, long ago, and taken none of them. */
+    private static PlayerContext sawNames(Set<Integer> named) {
+        return new PlayerContext(EN, id -> false, id -> false, id -> 0, TWENTY_MINUTES * 10, TWENTY_MINUTES,
+            false, false, b -> false, null, named::contains);
+    }
+
+    @Test
+    @DisplayName("a book named on a shelf is never given again that life, however long ago")
+    void namedOnAShelfNeverComesBack() {
+        List<PoolBook> pool = List.of(book(1, EN, 9), book(2, EN, 1));
+        for (long seed = 0; seed < 100; seed++) {
+            assertEquals(2, SharedBookSelector.select(pool, sawNames(Set.of(1)), seed).orElseThrow().id());
+        }
+    }
+
+    @Test
+    @DisplayName("a book named on a shelf stays out even when nothing else is left")
+    void namedOnAShelfIsNotRelaxedIn() {
+        List<PoolBook> pool = List.of(book(1, EN, 9));
+        PlayerContext ctx = sawNames(Set.of(1));
+        assertTrue(SharedBookSelector.select(pool, ctx, 1L).isEmpty());
+        assertTrue(SharedBookSelector.selectSparingRepeats(pool, null, List.of(), ctx, 0, id -> true, 1L).isEmpty());
+        assertTrue(SharedBookSelector.selectFollowed(pool, 1.0, ctx, 1L).isEmpty());
     }
 
     @Test

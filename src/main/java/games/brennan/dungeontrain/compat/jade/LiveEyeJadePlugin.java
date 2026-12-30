@@ -13,6 +13,7 @@ import net.minecraft.world.entity.vehicle.AbstractMinecartContainer;
 import net.minecraft.world.entity.vehicle.ChestBoat;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.EntityAccessor;
@@ -27,6 +28,8 @@ import snownee.jade.api.WailaPlugin;
  * seeing its Live Eyes. This server data provider resolves them for the looking player
  * ({@link LiveEyeContainerEvents#see}) before Jade's own item-storage provider (priority 1000) reads
  * the contents, so the tooltip shows what the player would find on opening it.
+ *
+ * <p>It also notes which books Jade names on a chiseled bookshelf ({@link ShelfBookNameJadeProvider}).</p>
  *
  * <p>On the client it also moves Jade's tooltip down under the Live stream's name pill while this
  * player is live ({@link LiveEyeJadeClient}) and under the editor status bar
@@ -47,6 +50,7 @@ public final class LiveEyeJadePlugin implements IWailaPlugin {
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(LiveEyeProvider.INSTANCE, BaseContainerBlockEntity.class);
         registration.registerBlockDataProvider(LiveEyeProvider.INSTANCE, DecoratedPotBlockEntity.class);
+        registration.registerBlockDataProvider(ShelfBookNameJadeProvider.INSTANCE, ChiseledBookShelfBlockEntity.class);
         registration.registerEntityDataProvider(LiveEyeEntityProvider.INSTANCE, AbstractMinecartContainer.class);
         registration.registerEntityDataProvider(LiveEyeEntityProvider.INSTANCE, ChestBoat.class);
     }

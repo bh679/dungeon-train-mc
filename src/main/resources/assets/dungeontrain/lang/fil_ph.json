@@ -7647,6 +7647,7 @@
   "gui.dungeontrain.perks.aura.debuff.level": "isang level %s",
   "gui.dungeontrain.perks.aura.effect.harm": "Pinsala",
   "gui.dungeontrain.perks.aura.effect.harm.desc": "Lason, Wither o Paggaling, alinman ang nakakasakit",
+  "gui.dungeontrain.perks.aura.effect.mining_fatigue.desc": "Mas mabagal magbasag ng bloke ang mga mob",
   "gui.dungeontrain.perks.enchant_group.1": "Protection",
   "gui.dungeontrain.perks.enchant_group.2": "Efficiency",
   "gui.dungeontrain.perks.enchant_group.3": "Luck",

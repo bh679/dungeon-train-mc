@@ -7661,6 +7661,7 @@
   "gui.dungeontrain.perks.aura.debuff.level": "%s 級",
   "gui.dungeontrain.perks.aura.effect.harm": "傷害",
   "gui.dungeontrain.perks.aura.effect.harm.desc": "中毒、凋零或立即治療，取能造成傷害者",
+  "gui.dungeontrain.perks.aura.effect.mining_fatigue.desc": "生物破壞方塊的速度大幅變慢",
   "gui.dungeontrain.perks.enchant_group.1": "保護",
   "gui.dungeontrain.perks.enchant_group.2": "效率",
   "gui.dungeontrain.perks.enchant_group.3": "幸運",

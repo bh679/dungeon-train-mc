@@ -103,6 +103,8 @@ public final class SharedBookSelector {
      *                        with more than one, each pick's family is rolled by weight — see
      *                        {@link #byWeightedFamily}. Null/empty means just {@code playerLang}'s family,
      *                        which is exactly the single-language behaviour.
+     * @param named           whether the player has seen this book's name on a chiseled bookshelf this life.
+     *                        Such a book is never chosen again that life, even when nothing else is left.
      */
     public record PlayerContext(String playerLang,
                                 IntPredicate hasRead,
@@ -113,7 +115,8 @@ public final class SharedBookSelector {
                                 boolean kidMode,
                                 boolean politicalFilter,
                                 Predicate<PoolBook> isOwn,
-                                Map<String, Integer> readingFamilies) {
+                                Map<String, Integer> readingFamilies,
+                                IntPredicate named) {
 
         public PlayerContext {
             readingFamilies = normaliseFamilies(playerLang, readingFamilies);
@@ -122,7 +125,22 @@ public final class SharedBookSelector {
         /** The same player with a different idea of what they were served. */
         PlayerContext withServed(IntPredicate served) {
             return new PlayerContext(playerLang, hasRead, served, servedAt, nowSeconds, repeatSeconds,
-                    kidMode, politicalFilter, isOwn, readingFamilies);
+                    kidMode, politicalFilter, isOwn, readingFamilies, named);
+        }
+
+        /** Context for a player who has seen no book's name on a shelf. */
+        public PlayerContext(String playerLang,
+                             IntPredicate hasRead,
+                             IntPredicate wasServed,
+                             IntUnaryOperator servedAt,
+                             int nowSeconds,
+                             int repeatSeconds,
+                             boolean kidMode,
+                             boolean politicalFilter,
+                             Predicate<PoolBook> isOwn,
+                             Map<String, Integer> readingFamilies) {
+            this(playerLang, hasRead, wasServed, servedAt, nowSeconds, repeatSeconds,
+                    kidMode, politicalFilter, isOwn, readingFamilies, id -> false);
         }
 
         /** Context for a player who reads only their game language. */
@@ -173,16 +191,16 @@ public final class SharedBookSelector {
     }
 
     /**
-     * {@link #select(List, String, List, PlayerContext, long)} for a context that also counts books held
+     * {@link #select(List, String, List, PlayerContext, int, long)} for a context that also counts books held
      * back on shelves as served. When that leaves only a book the player already had ({@code hadThisLife}),
      * the held-back ones are let in first: a second copy of a book on a shelf beats repeating one just taken.
      */
     static Optional<PoolBook> selectSparingRepeats(List<PoolBook> pool, String fallbackFamily,
                                                    List<PoolBook> fallbackPool, PlayerContext ctx,
-                                                   IntPredicate hadThisLife, long seed) {
-        Optional<PoolBook> chosen = select(pool, fallbackFamily, fallbackPool, ctx, seed);
+                                                   int languageLeft, IntPredicate hadThisLife, long seed) {
+        Optional<PoolBook> chosen = select(pool, fallbackFamily, fallbackPool, ctx, languageLeft, seed);
         if (chosen.isEmpty() || !hadThisLife.test(chosen.get().id())) return chosen;
-        return select(pool, fallbackFamily, fallbackPool, ctx.withServed(hadThisLife), seed);
+        return select(pool, fallbackFamily, fallbackPool, ctx.withServed(hadThisLife), languageLeft, seed);
     }
 
     /**
@@ -205,6 +223,19 @@ public final class SharedBookSelector {
      */
     public static Optional<PoolBook> select(List<PoolBook> pool, String fallbackFamily,
                                             List<PoolBook> fallbackPool, PlayerContext ctx, long seed) {
+        return select(pool, fallbackFamily, fallbackPool, ctx, 0, seed);
+    }
+
+    /**
+     * {@link #select(List, String, List, PlayerContext, long)} knowing how much of the player's language
+     * lies beyond {@code pool}. The pool is only the part loaded so far, so the fade runs on the larger of
+     * what it still holds and {@code languageLeft} — see {@link BookSupply#left}.
+     *
+     * @param languageLeft unread books left in the player's whole language, or 0 to judge by the pool alone
+     */
+    public static Optional<PoolBook> select(List<PoolBook> pool, String fallbackFamily,
+                                            List<PoolBook> fallbackPool, PlayerContext ctx,
+                                            int languageLeft, long seed) {
         if (pool == null || pool.isEmpty()) return Optional.empty();
 
         // 0. The two hard per-player content filters, BEFORE anything else. Applied to the input pool
@@ -223,7 +254,7 @@ public final class SharedBookSelector {
         List<PoolBook> pool3;
         List<PoolBook> fallback = servableFallback(pool, fallbackFamily, fallbackPool, ctx);
         List<PoolBook> othersUnread = othersUnread(eligible, ctx);
-        double share = fallbackShare(othersUnread.size(), fallbackFamily, ctx);
+        double share = fallbackShare(Math.max(languageLeft, othersUnread.size()), fallbackFamily, ctx);
         if (share > 0 && !fallback.isEmpty()) {
             // Fallback-language mix — see the method javadoc.
             List<PoolBook> ownUnread = filter(eligible, b -> originOf(b, ctx) != Origin.OTHER
@@ -352,11 +383,29 @@ public final class SharedBookSelector {
      */
     public static boolean needsFallbackFetch(List<PoolBook> pool, String fallbackFamily,
                                              List<PoolBook> fallbackPool, PlayerContext ctx) {
+        return needsFallbackFetch(pool, fallbackFamily, fallbackPool, ctx, 0);
+    }
+
+    /** As above, with {@code languageLeft} as in {@link #select(List, String, List, PlayerContext, int, long)}. */
+    public static boolean needsFallbackFetch(List<PoolBook> pool, String fallbackFamily,
+                                             List<PoolBook> fallbackPool, PlayerContext ctx, int languageLeft) {
         if (pool == null || pool.isEmpty()) return false;
         List<PoolBook> filtered = contentFiltered(pool, ctx);
         if (filtered.isEmpty()) return false;
-        return fallbackShare(othersUnread(eligibleOrAll(filtered, ctx), ctx).size(), fallbackFamily, ctx) > 0
+        int left = Math.max(languageLeft, othersUnread(eligibleOrAll(filtered, ctx), ctx).size());
+        return fallbackShare(left, fallbackFamily, ctx) > 0
                 && servableFallback(filtered, fallbackFamily, fallbackPool, ctx).isEmpty();
+    }
+
+    /** Books in {@code pool} this player could be given fresh: theirs to read, by others, unread, not handed out. */
+    static int usable(List<PoolBook> pool, PlayerContext ctx) {
+        return othersUnread(filter(contentFiltered(pool, ctx), b -> isEligible(b, ctx)), ctx).size();
+    }
+
+    /** Whether {@code pool} holds any book in a language this player reads. */
+    static boolean holdsReadingLanguage(List<PoolBook> pool, PlayerContext ctx) {
+        for (PoolBook b : pool) if (originOf(b, ctx) != Origin.OTHER) return true;
+        return false;
     }
 
     /**
@@ -388,9 +437,9 @@ public final class SharedBookSelector {
         return out;
     }
 
-    /** Kid / political hard filters (no-ops when the player has neither on). */
+    /** The hard filters: kid, political, and books whose name this player already saw on a shelf. */
     private static List<PoolBook> contentFiltered(List<PoolBook> in, PlayerContext ctx) {
-        List<PoolBook> out = in;
+        List<PoolBook> out = filter(in, b -> !ctx.named().test(b.id()));
         if (ctx.kidMode()) out = filter(out, PoolBook::kidSafe);
         if (ctx.politicalFilter()) out = filter(out, b -> !b.political());
         return out;

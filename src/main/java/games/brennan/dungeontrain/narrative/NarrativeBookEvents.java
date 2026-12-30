@@ -403,7 +403,12 @@ public final class NarrativeBookEvents {
             return;
         }
         boolean worldSeen = data.hasSeenRandomBook(id.basename(), id.variantIndex());
-        boolean playerSeen = GlobalRandomBookProgress.hasSeen(uuid, id.basename(), id.variantIndex());
+        // A book whose name they already saw on a shelf this life counts as seen too.
+        games.brennan.dungeontrain.player.RunBooks met =
+            player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).books();
+        RandomBookFactory.SeenTest seenByPlayer = (basename, variant) ->
+            GlobalRandomBookProgress.hasSeen(uuid, basename, variant) || met.isNamed(basename, variant);
+        boolean playerSeen = seenByPlayer.seen(id.basename(), id.variantIndex());
         if (!worldSeen && !playerSeen) {
             // First time the world and this player have seen this exact tuple — mark and let
             // the read flow proceed unchanged.
@@ -421,7 +426,7 @@ public final class NarrativeBookEvents {
         // every variant is seen, so it always returns something when the pool is non-empty.
         long seed = overworld.getGameTime() ^ uuid.getLeastSignificantBits();
         Optional<RandomBookFactory.PickedBook> alt = RandomBookFactory.pickUnseenForPlayer(
-            data, (basename, variant) -> GlobalRandomBookProgress.hasSeen(uuid, basename, variant), seed);
+            data, seenByPlayer, seed);
         if (alt.isEmpty() && !worldSeen) {
             markRandomBookHeld(player, data, id.basename(), id.variantIndex());
             LOGGER.info("[DungeonTrain] RandomBook: world marked {} variant {} seen (by {}, read before)",
