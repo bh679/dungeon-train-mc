@@ -1269,7 +1269,7 @@
   "effect.dungeontrain.phantom_skies": "幻翼天空",
   "effect.dungeontrain.phantom_skies.description": "即使睡过觉，幻翼也会在这里猎杀你。躲到屋顶下。",
   "effect.dungeontrain.tribute_room": "致敬房间",
-  "effect.dungeontrain.tribute_room.description": "这是你的房间，只有你能改动。其他人可以找到它，但无法从中拿走任何东西。",
+  "effect.dungeontrain.tribute_room.description": "这是你的房间，只有你能改动它并从中拿走东西。",
   "effect.dungeontrain.live": "直播中",
   "effect.dungeontrain.live.description": "你正在直播。观众能看到你看到的一切。",
   "effect.dungeontrain.live_open": "直播中：开放",

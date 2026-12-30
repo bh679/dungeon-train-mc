@@ -1310,7 +1310,7 @@
   "effect.dungeontrain.phantom_skies": "Ciel de phantoms",
   "effect.dungeontrain.phantom_skies.description": "Les phantoms chassent ici, même si tu as dormi. Mets-toi sous un toit.",
   "effect.dungeontrain.tribute_room": "Salle d'hommage",
-  "effect.dungeontrain.tribute_room.description": "C'est ta salle, toi seul peux la modifier. Les autres peuvent la trouver, mais ne peuvent rien y prendre.",
+  "effect.dungeontrain.tribute_room.description": "C'est ta salle, toi seul peux la modifier et y prendre des objets.",
   "effect.dungeontrain.live": "En direct",
   "effect.dungeontrain.live.description": "Tu es en direct. Les spectateurs voient ce que tu vois.",
   "effect.dungeontrain.live_open": "En direct : Ouvert",

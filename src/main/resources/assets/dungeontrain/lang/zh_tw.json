@@ -1269,7 +1269,7 @@
   "effect.dungeontrain.phantom_skies": "夜魅天空",
   "effect.dungeontrain.phantom_skies.description": "即使睡過覺，夜魅也會在這裡獵殺你。躲到屋頂下。",
   "effect.dungeontrain.tribute_room": "致敬房間",
-  "effect.dungeontrain.tribute_room.description": "這是你的房間，只有你能更動。其他人可以找到它，但無法從中拿走任何東西。",
+  "effect.dungeontrain.tribute_room.description": "這是你的房間，只有你能更動它並從中拿走東西。",
   "effect.dungeontrain.live": "直播中",
   "effect.dungeontrain.live.description": "你正在直播。觀眾能看到你看到的一切。",
   "effect.dungeontrain.live_open": "直播中：開放",
