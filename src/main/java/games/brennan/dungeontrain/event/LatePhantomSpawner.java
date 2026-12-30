@@ -2,7 +2,9 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.difficulty.DifficultyApplier;
+import games.brennan.dungeontrain.difficulty.DifficultyProgression;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.spawn.LatePhantomRate;
 import games.brennan.dungeontrain.train.CarriageDims;
@@ -48,7 +50,8 @@ import org.slf4j.Logger;
  * rare at first ({@link LatePhantomRate#earlyVexChance}). Once the phantoms start, vexes take more and more of
  * their places: each member of a group rolls phantom or vex on its own ({@link LatePhantomRate#vexShare}). The
  * cap and every rule here are shared. Vexes begin with no potion effects and gain them with the distance from
- * their own start ({@link LatePhantomRate#vexEffectLevel}).</p>
+ * their own start ({@link LatePhantomRate#vexEffectLevel}), but wear the armor of the player's level from the
+ * first one on ({@link DifficultyApplier#applyArmorAtLevel}).</p>
  *
  * <p>Once the spawn rate tops out ({@link LatePhantomRate#STEPS_TO_MAX}) each phantom also rolls potion
  * effects off the same curve as every other mob, its level counting from that point
@@ -212,6 +215,7 @@ public final class LatePhantomSpawner {
                 mob.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION,
                         0, false, false));
             }
+            if (mob instanceof Vex) applyVexArmor(mob, player, rng);
             // Past the top of the spawn curve the swarm stops growing, so the phantoms themselves do. Vexes grow
             // from their own start.
             int effectLevel = mob instanceof Vex ? mix.vexEffectLevel() : mix.phantomEffectLevel();
@@ -219,6 +223,15 @@ public final class LatePhantomSpawner {
             mob.addTag(LATE_PHANTOM_TAG);
             level.addFreshEntity(mob);
         }
+    }
+
+    /** Armor off the level of the player the vex came for, scaled as on any carriage hostile. */
+    private static void applyVexArmor(Mob vex, ServerPlayer player, RandomSource rng) {
+        if (!DungeonTrainConfig.getDifficultyEnabled()) return;
+        DifficultyApplier.StatScaling scaling = DungeonTrainConfig.getDifficultyScaleHostileGearPastCap()
+                ? DifficultyApplier.StatScaling.PAST_MATERIAL_CAP
+                : DifficultyApplier.StatScaling.NONE;
+        DifficultyApplier.applyArmorAtLevel(vex, DifficultyProgression.playerTier(player), scaling, rng);
     }
 
     /**
