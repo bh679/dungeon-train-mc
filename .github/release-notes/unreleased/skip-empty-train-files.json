@@ -1,0 +1,19 @@
+{
+  "id": "skip-empty-train-files",
+  "version": "0.3051.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Fewer freezes on slow drives",
+  "summary": "On computers with a slow drive, the game could freeze for a second or more as new areas loaded, often just after an autosave. That now happens less.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3979,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

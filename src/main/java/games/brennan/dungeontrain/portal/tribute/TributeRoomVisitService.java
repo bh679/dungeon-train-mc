@@ -735,6 +735,14 @@ public final class TributeRoomVisitService {
         CarriageDims dims = worldData.dims();
 
         long t0 = System.nanoTime();
+        // Before the record goes: from then on only the chest's own file knows what hoppers brought.
+        if (games.brennan.dungeontrain.tribute.TributeChests.flushOrOwe(player.getUUID())) {
+            // And the chest the hoppers took it from, so both files agree before the record goes.
+            TributeVisitChest.checkpoint(player);
+        } else {
+            LOGGER.error("[DungeonTrain] tribute room: {}'s Tribute Chest could not be written as their visit ended; trying again later",
+                player.getName().getString());
+        }
         java.util.concurrent.CompletableFuture<TributeVisitSave> saving =
             TributeVisitCheckpoints.finished(player, captureAndSave(overworld, player, session));
         long captureMs = TributeRoomStandJob.ms(System.nanoTime() - t0);
@@ -817,6 +825,8 @@ public final class TributeRoomVisitService {
         ServerLevel overworld = server.overworld();
         for (Map.Entry<UUID, TributeRoomVisitSessions.Session> entry : TributeRoomVisitSessions.entries()) {
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            // Ahead of the room, whose hoppers no longer hold the items.
+            games.brennan.dungeontrain.tribute.TributeChests.flush(entry.getKey());
             if (player != null) captureAndSave(overworld, player, entry.getValue());
         }
         TributeRoomStore.flush();

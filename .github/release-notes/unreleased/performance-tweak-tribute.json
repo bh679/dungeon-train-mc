@@ -1,0 +1,15 @@
+{
+  "id": "performance-tweak-tribute",
+  "version": "0.3050.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Performance tweak",
+  "summary": "A small performance improvement.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

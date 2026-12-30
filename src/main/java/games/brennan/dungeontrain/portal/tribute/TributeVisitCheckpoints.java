@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.player.LoseAllOnDeath;
 import games.brennan.dungeontrain.tribute.TributeChestStore;
+import games.brennan.dungeontrain.tribute.TributeChests;
 import games.brennan.dungeontrain.util.WorldIds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -63,6 +64,8 @@ public final class TributeVisitCheckpoints {
 
     /** True when the record on disk is how things stand now. */
     public static boolean write(ServerPlayer player, String why) {
+        // Whatever becomes of the record. Failing that it still holds the chest as it stands, hoppers' items included.
+        TributeChests.flush(player.getUUID());
         TributeRoomVisitSessions.Session session = TributeRoomVisitSessions.get(player.getUUID());
         if (session == null || player.getServer() == null) return false;
         long t0 = System.nanoTime();

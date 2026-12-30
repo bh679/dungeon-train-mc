@@ -10,6 +10,7 @@ import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
 import dev.ryanhcode.sable.sublevel.storage.serialization.SubLevelData;
 import dev.ryanhcode.sable.sublevel.storage.serialization.SubLevelStorage;
 import games.brennan.dungeontrain.ship.sable.SableFileCloser;
+import games.brennan.dungeontrain.ship.sable.SableRegionIndex;
 import games.brennan.dungeontrain.ship.sable.SableStorageSync;
 import games.brennan.dungeontrain.ship.sable.SableStorageSync.SavePhase;
 import net.minecraft.server.level.ServerLevel;
@@ -80,14 +81,14 @@ public abstract class SubLevelHoldingChunkMapSaveTimingMixin {
         long elapsedMs = (System.nanoTime() - dungeontrain$saveStartNanos) / 1_000_000L;
         long gcMs = Math.max(0, SableStorageSync.gcMillisTotal() - dungeontrain$saveStartGcMs);
         String message = "[DT-SableSave] saveAll {} took {} ms (flush={}; {} files synced, {} deferred, "
-            + "{} unchanged skipped; serialise {} ms, write {} ms, sync {} ms; {}; {} closed in background; gc {} ms; {} writes queued, waited {} ms for them)";
+            + "{} unchanged skipped; serialise {} ms, write {} ms, sync {} ms; {}; {} closed in background; gc {} ms; {} writes queued, waited {} ms for them; {})";
         Object[] args = {level.dimension().location(), elapsedMs, SableStorageSync.shouldForce(),
             SableStorageSync.forcedSinceBegin(), SableStorageSync.deferredSinceBegin(),
             SableStorageSync.skippedSinceBegin(), SableStorageSync.serialiseMsSinceBegin(),
             SableStorageSync.writeMsSinceBegin(), SableStorageSync.syncMsSinceBegin(),
             SableStorageSync.formatPhases(elapsedMs, SableStorageSync.phaseMsSinceBegin()),
             SableStorageSync.backgroundClosesSinceBegin(), gcMs, SableStorageSync.queuedWritesSinceBegin(),
-            SableStorageSync.queueWaitMsSinceBegin()};
+            SableStorageSync.queueWaitMsSinceBegin(), SableRegionIndex.takeSummary()};
         if (elapsedMs >= SableStorageSync.SLOW_SAVE_LOG_MS) {
             DUNGEONTRAIN$LOGGER.warn(message, args);
         } else {

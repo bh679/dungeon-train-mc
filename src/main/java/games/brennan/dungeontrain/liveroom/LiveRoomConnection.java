@@ -59,6 +59,16 @@ public final class LiveRoomConnection implements AutoCloseable {
         return link.lookup(request, listener);
     }
 
+    /** Carry on an open lookup with a newer room ticket (the one it has is about to run out). */
+    public void renew(LiveRoomLookup open, String ticket) {
+        link.renew(open, ticket);
+    }
+
+    /** Did the relay stop this lookup because its room ticket ran out? */
+    public boolean ticketRanOut(LiveRoomLookup ended) {
+        return link.ticketRanOut(ended);
+    }
+
     /** Run what has arrived. Server thread, once a tick. Returns how many results it ran. */
     public int drain() {
         int ran = 0;
