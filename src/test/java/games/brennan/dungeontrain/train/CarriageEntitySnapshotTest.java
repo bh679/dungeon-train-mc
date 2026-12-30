@@ -208,6 +208,7 @@ class CarriageEntitySnapshotTest {
             assertFalse(CarriageEntitySnapshot.mayCarry(ContentsDespawnController.PLAYER_MOB_ID, true, rule),
                 "an echo is a real player's name and skin");
             assertFalse(CarriageEntitySnapshot.mayCarry("dungeontrain:riding_trader", false, rule));
+            assertFalse(CarriageEntitySnapshot.mayCarry("dungeontrain:plant_tag", false, rule), "a viewer's name");
             assertFalse(CarriageEntitySnapshot.mayCarry("minecraft:wither", false, rule));
             assertTrue(CarriageEntitySnapshot.mayCarry("minecraft:villager", false, rule));
         }

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.train.chatplant.PlantTagEntity;
 import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
 import games.brennan.dungeontrain.trader.broker.BrokerEntity;
 import net.minecraft.core.registries.Registries;
@@ -39,6 +40,16 @@ public final class ModEntities {
     private ModEntities() {}
 
     /** Call from the mod constructor to attach the register and attributes to the mod-event bus. */
+    /** The name over a plant sent by the Live chat or left in a memorial: see {@link PlantTagEntity}. */
+    public static final DeferredHolder<EntityType<?>, EntityType<PlantTagEntity>> PLANT_TAG =
+        ENTITY_TYPES.register("plant_tag", () -> EntityType.Builder
+            .<PlantTagEntity>of(PlantTagEntity::new, MobCategory.MISC)
+            .sized(0.1f, 0.1f)
+            .fireImmune()
+            .noSummon()
+            .clientTrackingRange(4)
+            .build(DungeonTrain.MOD_ID + ":plant_tag"));
+
     public static void register(IEventBus modBus) {
         ENTITY_TYPES.register(modBus);
         modBus.addListener(ModEntities::onAttributes);

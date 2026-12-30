@@ -100,6 +100,12 @@ public final class PendingContentsFill {
         return false;
     }
 
+    /** Whether the group {@code anchorPIdx} still waits for its blocks. */
+    public static boolean isHeld(ServerLevel level, int anchorPIdx) {
+        Deque<Job> queue = PENDING.get(level);
+        return queue != null && queue.stream().anyMatch(job -> job.anchorPIdx() == anchorPIdx);
+    }
+
     static void hold(ServerLevel level, Job job) {
         PENDING.computeIfAbsent(level, k -> new ArrayDeque<>()).add(job);
     }

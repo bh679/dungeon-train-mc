@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.train;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents;
 import games.brennan.dungeontrain.compat.EchoIdentity;
+import games.brennan.dungeontrain.event.StreamViewerNameEvents;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.template.TemplateDecor;
@@ -82,6 +83,7 @@ public final class CarriageEntitySnapshot {
      */
     private static final Set<String> EXCLUDED_TYPES = Set.of(
             "dungeontrain:riding_trader",
+            "dungeontrain:plant_tag",
             "minecraft:wither",
             "minecraft:ender_dragon");
 
@@ -377,7 +379,7 @@ public final class CarriageEntitySnapshot {
         }
 
         return entry(typeId(entity), offset, entity.getYRot(), entity.getBbWidth(), entity.getBbHeight(),
-                entity.getCustomName() == null ? null : entity.getCustomName().getString(), nbt);
+                entity.getCustomName() == null || !nbt.contains("CustomName") ? null : entity.getCustomName().getString(), nbt);
     }
 
     /** {@code saved}, a copy, without what {@link #encodeEntity} never sends. */
@@ -392,6 +394,7 @@ public final class CarriageEntitySnapshot {
         nbt.remove("Motion");
         stripIds(nbt);
         stripPlayerMobWorldData(nbt);
+        StreamViewerNameEvents.stripViewerName(nbt);
     }
 
     static boolean tooLarge(CompoundTag nbt) {

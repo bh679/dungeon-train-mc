@@ -2,8 +2,10 @@ package games.brennan.dungeontrain.train.memorial;
 
 import games.brennan.dungeontrain.narrative.FlowerTributeBook;
 import games.brennan.dungeontrain.narrative.FlowerTributePool;
+import games.brennan.dungeontrain.net.relay.LiveFeedClient.Honour;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
 import games.brennan.dungeontrain.train.ContentsFlip;
+import games.brennan.dungeontrain.train.chatplant.PlantNames;
 import games.brennan.dungeontrain.train.memorial.MemorialLayout.Cell;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,6 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -52,6 +55,15 @@ final class MemorialRoomDresser {
     static final int SIGN_CHARS = 14;
     /** The floor, then the interior above it. */
     private static final Vec3i BOX = new Vec3i(MemorialLayout.LENGTH, MemorialLayout.HEIGHT + 1, MemorialLayout.WIDTH);
+
+    /** Flowers stand side by side, so neighbours' names float at different heights. */
+    private static final double TAG_STEP = 0.3;
+
+    /** Puts {@code name} over the {@code plant} at {@code pos}, {@code lift} higher than usual. */
+    @FunctionalInterface
+    interface NameTags {
+        void over(BlockPos pos, Block plant, String name, double lift);
+    }
 
     private MemorialRoomDresser() {}
 
@@ -80,8 +92,11 @@ final class MemorialRoomDresser {
         });
     }
 
+    /** A flower to plant, and whose name goes over it (empty for none). */
+    private record Sent(Block block, String name) {}
+
     static void dress(ServerLevel level, BlockPos floor, ContentsFlip.Flip flip, FlowerTributePool.Book book, String locale,
-                      MemorialHeadstone headstone) {
+                      MemorialHeadstone headstone, NameTags tags) {
         CarriageStampGuard.run(() -> {
             interior(floor).filter(pos -> level.getBlockState(pos).getBlock() instanceof WallSignBlock).findFirst()
                 .ifPresent(sign -> headstone.build(level, sign, QUIET));
@@ -89,13 +104,13 @@ final class MemorialRoomDresser {
             Map<Cell, BlockState> walk = MemorialLayout.WALK.stream().collect(Collectors.toMap(Function.identity(),
                 cell -> lift(level, at(floor, flip, cell, 1), GRASS)));
             // The template may have grown a decoration on a cell: leave it, the flower takes the next one or the barrel.
-            MemorialPlanting<Block> planting = MemorialPlanting.of(MemorialFlowers.blocks(book.flowers()),
+            MemorialPlanting<Sent> planting = MemorialPlanting.of(sent(book.flowers()),
                 cell -> level.getBlockState(at(floor, flip, cell, 1)).isAir(),
                 cell -> !level.getBlockState(at(floor, flip, cell, 2)).isAir(),
-                flower -> flower.defaultBlockState().hasProperty(DoublePlantBlock.HALF));
+                sent -> sent.block().defaultBlockState().hasProperty(DoublePlantBlock.HALF));
             layFloor(level, floor, flip, grave, planting.walkClear() ? walk : Map.of());
             furnish(level, floor, book, locale);
-            plant(level, floor, flip, planting);
+            plant(level, floor, flip, planting, tags);
         });
     }
 
@@ -162,26 +177,37 @@ final class MemorialRoomDresser {
         return List.of(name.substring(0, cut), name.substring(cut));
     }
 
-    private static void plant(ServerLevel level, BlockPos floor, ContentsFlip.Flip flip, MemorialPlanting<Block> planting) {
-        planting.standing().forEach((cell, flower) -> plantOne(level, at(floor, flip, cell, 1), flower));
+    private static void plant(ServerLevel level, BlockPos floor, ContentsFlip.Flip flip, MemorialPlanting<Sent> planting, NameTags tags) {
+        planting.standing().forEach((cell, sent) -> {
+            BlockPos pos = at(floor, flip, cell, 1);
+            tags.over(pos, plantOne(level, pos, sent.block()), sent.name(), TAG_STEP * ((cell.x() + 2 * cell.z()) % 3));
+        });
         if (planting.rest().isEmpty()) return;
         BlockPos box = at(floor, flip, MemorialLayout.BARREL, 1);
         Clearable.tryClear(level.getBlockEntity(box));
         level.setBlock(box, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), QUIET);
         if (level.getBlockEntity(box) instanceof Container barrel) {
-            MemorialFlowers.store(barrel, planting.rest());
+            MemorialFlowers.store(barrel, planting.rest().stream().map(Sent::block).toList());
             barrel.setChanged();
         }
     }
 
-    private static void plantOne(ServerLevel level, BlockPos pos, Block flower) {
+    private static List<Sent> sent(List<Honour> flowers) {
+        List<Block> blocks = MemorialFlowers.blocks(flowers);
+        return IntStream.range(0, blocks.size()).mapToObj(i -> new Sent(blocks.get(i),
+            flowers.get(i).newcomer() ? "" : PlantNames.shown(flowers.get(i).name()))).toList();
+    }
+
+    /** What stands there now. */
+    private static Block plantOne(ServerLevel level, BlockPos pos, Block flower) {
         BlockState state = MemorialFlowers.standing(flower);
         if (!state.canSurvive(level, pos)) state = MemorialFlowers.potted(flower);
         if (state.hasProperty(DoublePlantBlock.HALF)) {
             level.setBlock(pos.above(), state.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), QUIET | Block.UPDATE_KNOWN_SHAPE);
             level.setBlock(pos, state.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER), QUIET | Block.UPDATE_KNOWN_SHAPE);
-            return;
+            return state.getBlock();
         }
         level.setBlock(pos, state, QUIET);
+        return state.getBlock();
     }
 }

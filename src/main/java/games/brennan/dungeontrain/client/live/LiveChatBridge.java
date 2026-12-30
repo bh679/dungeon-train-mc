@@ -13,6 +13,7 @@ import games.brennan.dungeontrain.mixin.client.ChatComponentAccessor;
 import games.brennan.dungeontrain.narrative.ReadingLanguages;
 import games.brennan.dungeontrain.net.ClientActionPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.LiveChatSpawnPacket;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.ChatLine;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.ChatPage;
@@ -522,6 +523,9 @@ public final class LiveChatBridge {
                 }
                 continue;
             }
+            // Before shouldShow: someone in the streamer's own world counts too.
+            LiveChatSpawnPacket spawn = streaming && line.moment() == null ? LiveChatSpawns.of(line) : null;
+            if (spawn != null) DungeonTrainNet.sendToServer(spawn);
             // A player's own line names their uuid: what a streamer mute keys on once they rename.
             if (line.source() == LiveFeedClient.Source.GAME) LiveViewerMutes.learn(line.author(), line.uuid());
             boolean mine = me != null && line.uuid() != null && line.uuid().equalsIgnoreCase(me.toString().replace("-", ""));

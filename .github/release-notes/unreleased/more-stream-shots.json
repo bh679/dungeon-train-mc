@@ -1,0 +1,17 @@
+{
+  "id": "more-stream-shots",
+  "version": "0.3062.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "More cinematic shots on streams",
+  "summary": "If your computer runs the game smoothly while you stream, viewers now see outside shots of you more often and for longer.",
+  "highlights": [],
+  "pr": 3991,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

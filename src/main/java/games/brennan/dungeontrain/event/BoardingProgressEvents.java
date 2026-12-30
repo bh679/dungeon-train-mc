@@ -19,6 +19,8 @@ import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.ChallengeMelonSpawner;
 import games.brennan.dungeontrain.train.Trains;
+import games.brennan.dungeontrain.train.chatplant.ChatPlantGrower;
+import games.brennan.dungeontrain.train.chatplant.PlantTags;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -229,11 +231,13 @@ public final class BoardingProgressEvents {
                 }
                 accumulateBoardedDistance(p, !glidingOutside.contains(uuid));
                 ChallengeMelonSpawner.tick(level, carriages, p);
+                ChatPlantGrower.tick(level, carriages, p);
                 LiveEyeTrainHandout.tick(level, carriages, p);
                 sampleBoardedBiome(level, p);
             }
         }
         games.brennan.dungeontrain.train.memorial.MemorialRooms.tick(level, carriages);
+        PlantTags.tick(level, carriages);
         // Drop tracking for players who disembarked since last scan, so the
         // first sample after they re-board starts a fresh delta baseline
         // rather than booking a teleport-sized jump.
