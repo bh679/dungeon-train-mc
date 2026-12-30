@@ -80,6 +80,17 @@ public final class HeldGroupWakeVeto {
         WINDOWS.remove(trainId);
     }
 
+    /**
+     * The carriage ranges the appender holds on {@code trainId}, as last recorded and if still
+     * fresh at {@code now}; empty otherwise. Read by the kill-ahead to tell the stretch resting
+     * between two players from any other gap in the train.
+     */
+    public static List<NeedWindow> freshSpans(UUID trainId, long now) {
+        Window w = WINDOWS.get(trainId);
+        if (w == null || now - w.tick() > FRESH_TICKS || now < w.tick()) return List.of();
+        return w.spans();
+    }
+
     /** Drop every window. Session boundary. */
     static void clear() {
         WINDOWS.clear();
