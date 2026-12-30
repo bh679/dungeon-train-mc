@@ -245,18 +245,27 @@ class PassTest(unittest.TestCase):
         self.assertNotIn("dev/bug-aaaaaaa1", self.git("branch"))
 
 
-class GuardTest(unittest.TestCase):
-    def refused(self, command):
-        return runner.guard(json.dumps({"tool_input": {"command": command}}))
+class SessionArgsTest(unittest.TestCase):
+    JOB = {"id": 0, "reportId": None, "text": "Feedback — A\nAnswer: Other", "sessionId": "s"}
 
-    def test_reading_is_fine(self):
-        for c in ("git log --oneline -200", "git show HEAD:a.txt", 'gh pr list --state all --search "wind push"', "ls -la run"):
-            self.assertIsNone(self.refused(c), c)
+    def args(self, settings=""):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "bug-investigate.env").write_text(settings)
+            with mock.patch.dict(os.environ, {"BUG_INVESTIGATE_CONF_DIR": d, "BUG_INVESTIGATE_WORK_DIR": d}):
+                return runner.Runner().session_args(self.JOB)
 
-    def test_options_that_write_or_run_are_refused(self):
-        for c in ("git log -1 --output=x", "git log --outp x", 'git show --"out"put=x', "git log --ext-diff", "gh pr view 1 --web", "git log 'open"):
-            self.assertTrue(self.refused(c), c)
-        self.assertTrue(runner.guard("not json"))
+    def value(self, args, option):
+        return args[args.index(option) + 1]
+
+    def test_opus_medium_effort_auto_mode(self):
+        args = self.args()
+        self.assertEqual([self.value(args, o) for o in ("--model", "--effort", "--permission-mode")], ["claude-opus-5-6", "medium", "auto"])
+        self.assertEqual(self.value(args, "--setting-sources"), "user")  # the repo's settings would skip auto mode's check
+        self.assertNotIn("--allowedTools", args)
+
+    def test_the_settings_file_can_choose_another_model_and_effort(self):
+        args = self.args("CLAUDE_MODEL=sonnet\nCLAUDE_EFFORT=high\n")
+        self.assertEqual([self.value(args, o) for o in ("--model", "--effort")], ["sonnet", "high"])
 
 
 class TitleTest(unittest.TestCase):

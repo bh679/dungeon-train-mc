@@ -32,21 +32,21 @@ public final class CinematicShotRules {
 
     private static final int SECOND = 20;
 
-    static final int AUTO_NEW_SHOT = 8 * SECOND;
-    static final int AUTO_NEW_WAIT = 30 * SECOND;
-    static final int AUTO_PASSED_SHOT = 20 * SECOND;
-    static final int AUTO_PASSED_WAIT = 10 * SECOND;
-    static final int HIGH_NEW_SHOT = 15 * SECOND;
-    static final int HIGH_NEW_WAIT = 15 * SECOND;
-    static final int HIGH_PASSED_SHOT = 30 * SECOND;
+    static final int AUTO_NEW_SHOT = 15 * SECOND;
+    static final int AUTO_NEW_WAIT = 12 * SECOND;
+    static final int AUTO_PASSED_SHOT = 25 * SECOND;
+    static final int AUTO_PASSED_WAIT = 8 * SECOND;
+    static final int HIGH_NEW_SHOT = 25 * SECOND;
+    static final int HIGH_NEW_WAIT = 8 * SECOND;
+    static final int HIGH_PASSED_SHOT = 40 * SECOND;
     static final int HIGH_PASSED_WAIT = 5 * SECOND;
 
     /** After a cut for load, the computer gets a minute before another try. */
     static final int LOAD_WAIT = 60 * SECOND;
     /** After a fight, the same quiet stretch the fight test itself asks for. */
-    static final int COMBAT_WAIT = 10 * SECOND;
-    /** A shot shorter than this is not worth the two cuts it costs viewers. */
-    public static final int MIN_SHOT = 3 * SECOND;
+    static final int COMBAT_WAIT = CombatWatch.QUIET_TICKS;
+    /** After a shot the player's own moves cut short: the next one is due as soon as they can be seen again. */
+    static final int MOVED_WAIT = 4 * SECOND;
 
     private CinematicShotRules() {}
 
@@ -68,8 +68,9 @@ public final class CinematicShotRules {
         };
         return switch (cut) {
             case LOAD -> Math.max(base, LOAD_WAIT);
-            case COMBAT -> Math.max(base, COMBAT_WAIT);
-            default -> base;
+            case COMBAT -> COMBAT_WAIT;
+            case LEFT_SPOT, VIEW_BLOCKED, SCREEN -> Math.min(base, MOVED_WAIT);
+            case TIME, STOPPED -> base;
         };
     }
 }

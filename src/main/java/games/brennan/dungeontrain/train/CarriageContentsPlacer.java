@@ -13,6 +13,7 @@ import games.brennan.dungeontrain.debug.DebugFlags;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.difficulty.BabyZombies;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
+import games.brennan.dungeontrain.difficulty.SavedGearScaling;
 import games.brennan.dungeontrain.difficulty.SpearUsers;
 import games.brennan.dungeontrain.editor.CarriageContentsGroupStore;
 import games.brennan.dungeontrain.editor.CarriageContentsStore;
@@ -1163,6 +1164,20 @@ public final class CarriageContentsPlacer {
             // the sidecar has no entry at the position, no prefab link, or
             // the entity isn't a supported type.
             BlockPos localBlock = BlockPos.containing(localX, localY, localZ);
+            // Gear the author left on a stand or in a frame gets the stats of this carriage's level,
+            // as chest loot does. Before the fill below, whose rolls are already scaled. An editor
+            // plot keeps the gear as saved, or the next save would bake the scaled stats in.
+            if (carriagePIdx != EDITOR_SENTINEL_PIDX) {
+                int gearTier = DifficultyProgression.positionTier(carriagePIdx);
+                CompoundTag scaledNbt = SavedGearScaling.scaled(entityNbt, level.registryAccess(), seed,
+                    carriagePIdx, localBlock, gearTier);
+                if (scaledNbt != entityNbt && DebugFlags.logLootRolls()) {
+                    LOGGER.info("[DT-saved-gear] {} at localPos={} pIdx={} tier={} armor={} hands={} item={}",
+                        entityNbt.getString("id"), localBlock, carriagePIdx, gearTier,
+                        scaledNbt.get("ArmorItems"), scaledNbt.get("HandItems"), scaledNbt.get("Item"));
+                }
+                entityNbt = scaledNbt;
+            }
             EntityVariantApplicator.applyTo(entityNbt, localBlock, seed, carriagePIdx,
                 variantSidecar, contentsLinkStore, level);
 

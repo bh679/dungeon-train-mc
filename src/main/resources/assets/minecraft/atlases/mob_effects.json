@@ -19,6 +19,11 @@
       "type": "single",
       "resource": "minecraft:item/phantom_membrane",
       "sprite": "dungeontrain:phantom_skies"
+    },
+    {
+      "type": "single",
+      "resource": "minecraft:item/furnace_minecart",
+      "sprite": "dungeontrain:tribute_room"
     }
   ]
 }
