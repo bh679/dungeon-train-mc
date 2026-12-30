@@ -39,7 +39,7 @@ public final class MobFreeWebbedAllyGoal extends FreeAllyGoal {
     }
 
     @Override
-    protected void pauseWork() {
+    protected void endWork() {
         work.stop();
     }
 }

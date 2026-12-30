@@ -78,13 +78,13 @@ abstract class FreeAllyGoal extends Goal {
     protected abstract Object trapOf(ServerLevel level, Mob other);
 
     /**
-     * One tick of breaking the friend free, in reach of it; {@code tick} counts from 1. False when it can't be
-     * done, and the helper gives up for a while.
+     * One tick of breaking the friend free, in reach of it; {@code tick} counts from 1 each time it comes into
+     * reach. False when it can't be done, and the helper gives up for a while.
      */
     protected abstract boolean work(ServerLevel level, int tick);
 
-    /** The friend moved out of reach, or the goal ended. */
-    protected void pauseWork() {}
+    /** The goal ended. Not called while stepping after a friend that moved: what is half broken stays so. */
+    protected void endWork() {}
 
     /** Whether the friend comes before the fight: the target is neither close nor nearer than the friend. */
     static boolean friendFirst(double targetDistance, double friendDistance) {
@@ -172,7 +172,7 @@ abstract class FreeAllyGoal extends Goal {
     public void stop() {
         if (walkTicks > MAX_WALK_TICKS) nextSearchTick = mob.tickCount + GIVE_UP_COOLDOWN_TICKS;
         mob.getNavigation().stop();
-        pauseWork();
+        endWork();
         friend = null;
         trap = null;
     }
@@ -183,7 +183,6 @@ abstract class FreeAllyGoal extends Goal {
         BoatBreaking.lookAt(mob, friend.position());
         if (!inReach(friend)) {
             workTicks = 0;
-            pauseWork();
             walkToFriend();
             return;
         }
