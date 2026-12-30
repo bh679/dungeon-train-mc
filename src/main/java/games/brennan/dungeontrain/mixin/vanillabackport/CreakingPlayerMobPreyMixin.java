@@ -47,7 +47,6 @@ public abstract class CreakingPlayerMobPreyMixin {
 
     @Inject(method = "checkCanMove", at = @At("RETURN"), cancellable = true)
     private void dungeontrain$huntPlayerMobs(CallbackInfoReturnable<Boolean> cir) {
-        if (!cir.getReturnValueZ()) return;   // a player already froze or woke it this tick
         Creaking creaking = (Creaking) (Object) this;
         List<PlayerMobEntity> mobs = dungeontrain$playerMobsNear(creaking);
         if (mobs.isEmpty()) return;
@@ -55,6 +54,8 @@ public abstract class CreakingPlayerMobPreyMixin {
         Brain<Creaking> brain = creaking.getBrain();
         if (!creaking.isActive()) {
             int waker = CreakingPrey.wakes(candidates);
+            // Asked whatever the answer so far: another check may already have said "stay still"
+            // for this same look, and a Creaking a player just woke is no longer asleep.
             if (waker == CreakingPrey.NONE) return;
             // What Creaking.activate(Player) does, for a mob.
             brain.setMemory(MemoryModuleType.ATTACK_TARGET, mobs.get(waker));
@@ -104,7 +105,8 @@ public abstract class CreakingPlayerMobPreyMixin {
     /** The Creaking's own "is it looking at me" test, with the numbers it uses for players. */
     @Unique
     private static boolean dungeontrain$looksAt(LivingEntity looker, Creaking creaking) {
-        return WorldUtilities.EntityUtils.isLookingAtMe(looker, creaking, 0.5, false, true,
+        // The watched one goes first, the watcher second.
+        return WorldUtilities.EntityUtils.isLookingAtMe(creaking, looker, 0.5, false, true,
             creaking.getEyeY(), creaking.getY() + 0.5 * creaking.getScale(), (creaking.getEyeY() + creaking.getY()) / 2.0);
     }
 }
