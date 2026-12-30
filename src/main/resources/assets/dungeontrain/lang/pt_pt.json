@@ -1310,7 +1310,7 @@
   "effect.dungeontrain.phantom_skies": "Céu de espetros",
   "effect.dungeontrain.phantom_skies.description": "Os espetros caçam aqui, mesmo que tenhas dormido. Vai para debaixo de um teto.",
   "effect.dungeontrain.tribute_room": "Sala de tributo",
-  "effect.dungeontrain.tribute_room.description": "Esta é a tua sala, só tu a podes alterar / tirar coisas dela.",
+  "effect.dungeontrain.tribute_room.description": "Só tu podes editar ou saquear esta sala.",
   "effect.dungeontrain.live": "Em direto",
   "effect.dungeontrain.live.description": "Estás em direto. Os espectadores veem o que tu vês.",
   "effect.dungeontrain.live_open": "Em direto: Aberto",

@@ -1310,7 +1310,7 @@
   "effect.dungeontrain.phantom_skies": "Cielo di fantasmi",
   "effect.dungeontrain.phantom_skies.description": "Qui i fantasmi vanno a caccia, anche se hai dormito. Mettiti sotto un tetto.",
   "effect.dungeontrain.tribute_room": "Stanza tributo",
-  "effect.dungeontrain.tribute_room.description": "Questa è la tua stanza, solo tu puoi modificarla / prenderne gli oggetti.",
+  "effect.dungeontrain.tribute_room.description": "Solo tu puoi modificare o saccheggiare questa stanza.",
   "effect.dungeontrain.live": "In diretta",
   "effect.dungeontrain.live.description": "Sei in diretta. Gli spettatori vedono ciò che vedi.",
   "effect.dungeontrain.live_open": "In diretta: Aperta",
