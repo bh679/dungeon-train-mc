@@ -1,0 +1,16 @@
+{
+  "id": "mushrooms-say-it-too",
+  "version": "0.3037.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Mushrooms say it too",
+  "summary": "Planting a mushroom can now say what a flower does.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
