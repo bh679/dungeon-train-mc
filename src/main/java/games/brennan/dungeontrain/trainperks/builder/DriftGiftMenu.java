@@ -53,11 +53,8 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
     public static final String KEY_CHARGED = "message.dungeontrain.drift_gift.charged";
     public static final String KEY_CANNOT_AFFORD = "message.dungeontrain.drift_gift.cannot_afford";
 
-    /** Vanilla chest window width; the gift slot sits just right of it. */
+    /** Vanilla chest window width. */
     public static final int WINDOW_WIDTH = 176;
-    public static final int GIFT_SLOT_X = WINDOW_WIDTH + 7;
-    /** Low enough to clear the backpack button, which sits level with the title on short windows. */
-    public static final int GIFT_SLOT_Y = 24;
     public static final int MAX_ROWS = 6;
     /** The player's 27 + 9 slots. */
     static final int INVENTORY_SLOTS = 36;
@@ -83,7 +80,7 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
                 addSlot(new ContainerSlot(container, col + row * 9, 8 + col * 18, 18 + row * 18));
             }
         }
-        addSlot(new GiftSlot(gift, 0, GIFT_SLOT_X, GIFT_SLOT_Y));
+        addSlot(new GiftSlot(gift, 0, 0, 0)); // the screen places it: placeGiftSlot
         int rowsOffset = (rows - 4) * 18;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -134,6 +131,13 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
 
     public int giftSlotIndex() {
         return rows * 9;
+    }
+
+    /** Client: put the gift slot at {@code x}, {@code y} from the window's corner. A slot's place is final, so it is a new slot. */
+    public void placeGiftSlot(int x, int y) {
+        GiftSlot placed = new GiftSlot(gift, 0, x, y);
+        placed.index = giftSlotIndex();
+        slots.set(placed.index, placed);
     }
 
     private int containerSlots() {

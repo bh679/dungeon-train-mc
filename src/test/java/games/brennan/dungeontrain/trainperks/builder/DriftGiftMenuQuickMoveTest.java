@@ -131,6 +131,20 @@ class DriftGiftMenuQuickMoveTest {
         assertPlaces(Items.APPLE, 5, 0, 0);
     }
 
+    @Test
+    void movingTheGiftSlotKeepsItsPlaceInTheMenuAndWhatItHolds() {
+        int gift = menu.giftSlotIndex();
+        menu.slots.get(gift).container.setItem(0, new ItemStack(Items.APPLE, 5));
+        int slots = menu.slots.size();
+        menu.placeGiftSlot(80, -25);
+        assertEquals(slots, menu.slots.size());
+        assertEquals(gift, menu.slots.get(gift).index);
+        assertEquals(80, menu.slots.get(gift).x);
+        assertEquals(-25, menu.slots.get(gift).y);
+        shiftClick(gift);
+        assertPlaces(Items.APPLE, 0, 5, 0);
+    }
+
     // ---------------- Paid gifts ----------------
 
     /** Singleplayer: the game window predicts each click and shares the server's ledger, so it must not spend it. */
