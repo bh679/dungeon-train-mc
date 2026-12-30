@@ -1,0 +1,20 @@
+{
+  "id": "stranger-skies-late",
+  "version": "0.3039.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "Stranger skies on the longest runs",
+  "summary": "Ride far enough and there's something new to watch for overhead.",
+  "highlights": [
+    "It starts out rare and gets more common the further you go",
+    "It gets tougher the further you go, too"
+  ],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
