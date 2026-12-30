@@ -77,6 +77,9 @@ public final class CinematicProbe {
     private static final boolean FIRST_BOOT_WEAK = System.getProperty("dungeontrain.cinematicPretendWeak") != null;
     private static String wantShot;
     private static int strides;
+    private static final double WALK_KEEPS = 12.0;
+    private static ClientSubLevel walkCarriage;
+    private static double walkFromX;
     private static int closedAt = -1;
     private static int firstCarriage = Integer.MIN_VALUE;
 
@@ -131,7 +134,7 @@ public final class CinematicProbe {
         s.add(new Step("auto-shot-starts", () -> { }, CinematicShotDirector::shooting, 2400));
         s.add(wait("auto-shot-mid", 60));
         s.add(new Step("auto-shot-ends-on-time", () -> wantShot = "screen-during-auto-shot",
-            () -> !CinematicShotDirector.shooting(), 400));
+            () -> !CinematicShotDirector.shooting(), 600));
         s.add(new Step("high-shot-starts", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH),
             CinematicShotDirector::shooting, 2400));
         s.add(wait("high-shot-mid", 100));
@@ -156,7 +159,13 @@ public final class CinematicProbe {
         }, CinematicProbe::walk, MAX_STRIDES * 20 + 100));
         s.add(new Step("closed-carriage-no-shot", () -> { }, CinematicShotDirector::shooting, 700));
         s.add(new Step("roof-shot-starts", () -> command("tp @s ~ ~6 ~"), CinematicShotDirector::shooting, 2400));
-        s.add(wait("roof-shot-mid", 100));
+        s.add(wait("roof-shot-mid", 60));
+        // Walking on, past the 7 blocks that used to end a shot, must keep the same shot running...
+        s.add(new Step("walk-keeps-shot", CinematicProbe::startWalking,
+            () -> CinematicShotDirector.shooting() && walked() >= WALK_KEEPS, 160));
+        // ...until the player is too far from where it was framed.
+        s.add(new Step("walk-far-cuts", () -> { }, () -> !CinematicShotDirector.shooting(), 160));
+        s.add(new Step("stop-walking", () -> mc.options.keyUp.setDown(false), () -> true, 20));
         s.add(new Step("ui-auto", () -> row(CinematicShots.AUTO, false, "row-auto"), () -> wantShot == null, 100));
         s.add(new Step("ui-high", () -> row(CinematicShots.HIGH, false, "row-high"), () -> wantShot == null, 100));
         s.add(new Step("ui-off", () -> row(CinematicShots.OFF, false, "row-off"), () -> wantShot == null, 100));
@@ -166,6 +175,24 @@ public final class CinematicProbe {
     private static Step wait(String name, int ticks) {
         int[] left = {ticks};
         return new Step(name, () -> { }, () -> --left[0] <= 0, ticks + 20);
+    }
+
+    /** Hold forward, facing the front of the train, and remember where on the carriage that began. */
+    private static void startWalking() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        walkCarriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+        if (walkCarriage == null) return;
+        walkFromX = CinematicShotFinder.feetLocal(walkCarriage, mc.player).x;
+        mc.player.setYRot(-90f);
+        mc.options.keyUp.setDown(true);
+    }
+
+    /** Blocks walked along the train since {@link #startWalking}, the train's own movement left out. */
+    private static double walked() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || walkCarriage == null || walkCarriage.isRemoved()) return 0;
+        return Math.abs(CinematicShotFinder.feetLocal(walkCarriage, mc.player).x - walkFromX);
     }
 
     /** One stride a second down the train until the player is inside a closed carriage. */
@@ -292,9 +319,9 @@ public final class CinematicProbe {
         if (step.name().endsWith("-starts") && mc.screen != null) mc.setScreen(null);
         boolean done = step.done().getAsBoolean();
         if (!done && timer < step.timeout()) return;
-        LOGGER.info("[DungeonTrain] CINEMATIC PROBE {} {} after {} ticks at {} status='{}' carriage={} closedAt={}",
+        LOGGER.info("[DungeonTrain] CINEMATIC PROBE {} {} after {} ticks at {} status='{}' carriage={} closedAt={} walked={}",
             step.name(), done ? "ok" : "TIMEOUT", timer, System.currentTimeMillis(), CinematicShotDirector.status(),
-            VersionHudOverlay.carriageIndex(), closedAt);
+            VersionHudOverlay.carriageIndex(), closedAt, Math.round(walked()));
         next();
     }
 

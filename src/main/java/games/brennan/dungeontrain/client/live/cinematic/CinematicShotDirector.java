@@ -53,8 +53,10 @@ public final class CinematicShotDirector {
     private static final int VIEW_CHECK_EVERY = 4;
     /** Stream frames in a row with no clear camera before the shot is cut. */
     private static final int MISSED_LIMIT = 3;
-    /** Walking this far along the carriage from where the shot was framed ends it. */
-    private static final double LEASH = 7.0;
+    /** Walking this far along the train from where the shot was framed ends it, on whichever carriage. */
+    private static final double LEASH = 16.0;
+    /** A jump or the gap between carriages hides the player for less than this; longer ends the shot (1 s). */
+    private static final int HIDDEN_GRACE = 20;
 
     private static final CarriageTrail TRAIL = new CarriageTrail();
     private static final ClientTickRate TICK_RATE = new ClientTickRate();
@@ -62,6 +64,8 @@ public final class CinematicShotDirector {
     private static long tick;
     private static long nextShotTick;
     private static long shotEndTick;
+    /** When the running shot last found the player somewhere that can be seen from its side. */
+    private static long lastVisibleTick;
     private static int loadOkStreak;
     private static int lastFps;
     private static double lastTps;
@@ -150,6 +154,7 @@ public final class CinematicShotDirector {
         camera = new CinematicShotCamera(found);
         shotOnPassedCarriage = onPassedCarriage();
         shotEndTick = tick + CinematicShotRules.shotTicks(mode, shotOnPassedCarriage);
+        lastVisibleTick = tick;
         preferSide = -found.side();
         nextWide = !found.wide();
         CinematicStreamPass.arm(LiveStreamController.get().outsideSink(), camera);
@@ -196,17 +201,23 @@ public final class CinematicShotDirector {
         CinematicShotCamera cam = camera;
         if (p == null || cam == null) return Cut.STOPPED;
         if (CinematicStreamPass.missed() >= MISSED_LIMIT) return Cut.VIEW_BLOCKED;
+        // The camera rides the carriage it was framed on, even once the player is on the next one.
+        ClientSubLevel carriage = p.carriage();
+        if (carriage.isRemoved()) return Cut.LEFT_SPOT;
+        if (tick % FIND_EVERY == 0 && visibleFrom(p.side(), level, player)) lastVisibleTick = tick;
+        if (tick - lastVisibleTick >= HIDDEN_GRACE) return Cut.LEFT_SPOT;
         if (tick % VIEW_CHECK_EVERY != 0) return null;
-        ClientSubLevel carriage = CinematicShotFinder.carriageUnder(level, player);
-        if (carriage != p.carriage()) return Cut.LEFT_SPOT;
         if (Math.abs(CinematicShotFinder.feetLocal(carriage, player).x - p.anchorLocal().x) > LEASH) return Cut.LEFT_SPOT;
-        if (tick % FIND_EVERY == 0) {
-            CinematicShotFinder.Scan scan = CinematicShotFinder.scan(carriage, player);
-            boolean sideStillOpen = p.side() < 0 ? scan.leftOpen() : scan.rightOpen();
-            if (scan.place() == CinematicShotFinder.Place.NONE || !sideStillOpen) return Cut.LEFT_SPOT;
-        }
         if (!CinematicShotFinder.viewClear(level, player, carriage, cam.cameraLocalNow())) return Cut.VIEW_BLOCKED;
         return null;
+    }
+
+    /** The player stands on some carriage, in a spot open to the camera's side of the train. */
+    private static boolean visibleFrom(int side, ClientLevel level, LocalPlayer player) {
+        ClientSubLevel underfoot = CinematicShotFinder.carriageUnder(level, player);
+        if (underfoot == null) return false;
+        CinematicShotFinder.Scan scan = CinematicShotFinder.scan(underfoot, player);
+        return scan.place() != CinematicShotFinder.Place.NONE && (side < 0 ? scan.leftOpen() : scan.rightOpen());
     }
 
     private static boolean loadOk(Minecraft mc, CinematicShots mode, boolean running) {

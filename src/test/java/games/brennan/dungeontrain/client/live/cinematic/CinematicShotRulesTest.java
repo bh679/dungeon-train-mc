@@ -11,20 +11,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CinematicShotRulesTest {
 
     @Test
-    @DisplayName("Auto: 8 s shots 30 s apart in a new carriage, 20 s shots 10 s apart in a passed one")
+    @DisplayName("Auto: 15 s shots 12 s apart in a new carriage, 25 s shots 8 s apart in a passed one")
     void autoTimings() {
-        assertEquals(160, CinematicShotRules.shotTicks(CinematicShots.AUTO, false));
-        assertEquals(600, CinematicShotRules.waitTicks(CinematicShots.AUTO, false, Cut.TIME));
-        assertEquals(400, CinematicShotRules.shotTicks(CinematicShots.AUTO, true));
-        assertEquals(200, CinematicShotRules.waitTicks(CinematicShots.AUTO, true, Cut.TIME));
+        assertEquals(300, CinematicShotRules.shotTicks(CinematicShots.AUTO, false));
+        assertEquals(240, CinematicShotRules.waitTicks(CinematicShots.AUTO, false, Cut.TIME));
+        assertEquals(500, CinematicShotRules.shotTicks(CinematicShots.AUTO, true));
+        assertEquals(160, CinematicShotRules.waitTicks(CinematicShots.AUTO, true, Cut.TIME));
     }
 
     @Test
-    @DisplayName("High: 15 s shots 15 s apart in a new carriage, 30 s shots 5 s apart in a passed one")
+    @DisplayName("High: 25 s shots 8 s apart in a new carriage, 40 s shots 5 s apart in a passed one")
     void highTimings() {
-        assertEquals(300, CinematicShotRules.shotTicks(CinematicShots.HIGH, false));
-        assertEquals(300, CinematicShotRules.waitTicks(CinematicShots.HIGH, false, Cut.TIME));
-        assertEquals(600, CinematicShotRules.shotTicks(CinematicShots.HIGH, true));
+        assertEquals(500, CinematicShotRules.shotTicks(CinematicShots.HIGH, false));
+        assertEquals(160, CinematicShotRules.waitTicks(CinematicShots.HIGH, false, Cut.TIME));
+        assertEquals(800, CinematicShotRules.shotTicks(CinematicShots.HIGH, true));
         assertEquals(100, CinematicShotRules.waitTicks(CinematicShots.HIGH, true, Cut.TIME));
     }
 
@@ -45,10 +45,23 @@ class CinematicShotRulesTest {
     }
 
     @Test
-    @DisplayName("After a fight the wait is never shorter than ten seconds")
-    void combatCutWaitsTenSeconds() {
-        assertEquals(200, CinematicShotRules.waitTicks(CinematicShots.HIGH, true, Cut.COMBAT));
-        assertEquals(600, CinematicShotRules.waitTicks(CinematicShots.AUTO, false, Cut.COMBAT));
+    @DisplayName("After a fight the wait is the five quiet seconds and no more, in every mode and carriage")
+    void combatCutWaitsFiveSeconds() {
+        for (CinematicShots mode : new CinematicShots[] {CinematicShots.AUTO, CinematicShots.HIGH}) {
+            assertEquals(100, CinematicShotRules.waitTicks(mode, true, Cut.COMBAT));
+            assertEquals(100, CinematicShotRules.waitTicks(mode, false, Cut.COMBAT));
+        }
+    }
+
+    @Test
+    @DisplayName("A shot cut short by walking off, a menu or a blocked view is followed by another within 4 s")
+    void shortWaitAfterMoving() {
+        for (Cut cut : new Cut[] {Cut.LEFT_SPOT, Cut.SCREEN, Cut.VIEW_BLOCKED}) {
+            for (CinematicShots mode : new CinematicShots[] {CinematicShots.AUTO, CinematicShots.HIGH}) {
+                assertEquals(80, CinematicShotRules.waitTicks(mode, false, cut));
+                assertEquals(80, CinematicShotRules.waitTicks(mode, true, cut));
+            }
+        }
     }
 
     @Test
