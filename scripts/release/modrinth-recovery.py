@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""The two lookups reupload-modrinth.yml needs before it re-uploads a release to Modrinth.
+"""Lookups the re-upload workflows need: reupload-modrinth.yml uses both, reupload-curseforge.yml `deps`.
 
   check  Is this release really missing from Modrinth, and still the newest? Exit 0 only if so.
          Refuses when the version is there (a second upload would duplicate it), when a newer one is
          (the late upload would become the listing's most recent file, so launchers would offer the
          older build), and when Modrinth can't answer: an outage is what causes these recoveries,
          and "can't tell" is not "missing".
-  deps   Print the Modrinth dependency list from a release.yml, one `slug(type)` per line. The
-         workflow passes the TAG's release.yml, so there is no second copy to drift.
+  deps   Print one platform's dependency list from a release.yml, one `slug(type)` per line. The
+         workflows pass the TAG's release.yml, so there is no second copy to drift.
 
 Usage:
   python3 scripts/release/modrinth-recovery.py check --tag v0.2420.0 [--project dungeon-train]
-  python3 scripts/release/modrinth-recovery.py deps --release-yml .github/workflows/release.yml
+  python3 scripts/release/modrinth-recovery.py deps --release-yml .github/workflows/release.yml \\
+      [--platform modrinth|curseforge]
 
 Env: MODRINTH_TOKEN (optional; lets `check` see versions that aren't public).
 Stdlib only.
@@ -32,6 +33,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 API = "https://api.modrinth.com/v2"
 USER_AGENT = "modrinth-recovery/1.0"
 DEFAULT_PROJECT = "dungeon-train"
+# The release.yml mc-publish input that holds each platform's list.
+DEPENDENCY_KEYS = {"modrinth": "dependencies", "curseforge": "curseforge-dependencies"}
 ATTEMPTS = 4
 RETRY_DELAY_SECONDS = 15
 VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
@@ -92,18 +95,18 @@ def fetch_versions(project: str) -> list[dict]:
     raise RecoveryError(f"Could not read Modrinth's version list ({last}). Try again once Modrinth answers.")
 
 
-def modrinth_dependencies(release_yml: str) -> list[str]:
-    """`slug(type)` lines of release.yml's Modrinth `dependencies:` block, comments dropped."""
+def dependencies(release_yml: str, platform: str) -> list[str]:
+    """`slug(type)` lines of release.yml's dependency block for `platform`, comments dropped."""
     spec = importlib.util.spec_from_file_location(
         "check_relations", REPO_ROOT / "scripts" / "modpack" / "check-relations.py")
     relations = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(relations)
     try:
-        parsed = relations.parse_relations(relations.extract_block_scalar(release_yml, "dependencies"))
+        parsed = relations.parse_relations(relations.extract_block_scalar(release_yml, DEPENDENCY_KEYS[platform]))
     except ValueError as err:
-        raise RecoveryError(f"Could not read the Modrinth dependencies: {err}") from err
+        raise RecoveryError(f"Could not read the {platform} dependencies: {err}") from err
     if not parsed:
-        raise RecoveryError("release.yml's Modrinth dependency list is empty.")
+        raise RecoveryError(f"release.yml's {platform} dependency list is empty.")
     return [f"{slug}({kind})" for slug, kind in parsed.items()]
 
 
@@ -113,8 +116,9 @@ def main(argv: list[str] | None = None) -> int:
     check = sub.add_parser("check", help="refuse unless the tag is missing from Modrinth and would be its newest")
     check.add_argument("--tag", required=True)
     check.add_argument("--project", default=DEFAULT_PROJECT)
-    deps = sub.add_parser("deps", help="print the Modrinth dependency list from a release.yml")
+    deps = sub.add_parser("deps", help="print a platform's dependency list from a release.yml")
     deps.add_argument("--release-yml", type=Path, required=True)
+    deps.add_argument("--platform", choices=sorted(DEPENDENCY_KEYS), default="modrinth")
     args = ap.parse_args(argv)
     try:
         if args.command == "check":
@@ -122,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise RecoveryError(f"'{args.tag}' is not a vMAJOR.MINOR.PATCH tag.")
             print(check_missing(args.tag, fetch_versions(args.project)))
         else:
-            print("\n".join(modrinth_dependencies(args.release_yml.read_text(encoding="utf-8"))))
+            print("\n".join(dependencies(args.release_yml.read_text(encoding="utf-8"), args.platform)))
     except RecoveryError as err:
         print(f"::error::{err}", file=sys.stderr)
         return 1
