@@ -207,8 +207,8 @@ public final class TemplateDeletes {
 
     /**
      * Companion cleanup for a whole-pool delete ({@code WholeCarriageTemplateStore} / half / group
-     * {@code delete}): the variants and container sidecars and the weights row, and in a dev checkout
-     * the bundled copies of a custom's template and sidecars — so a moved or reset whole does not come
+     * {@code delete}): the variants and container sidecars, a custom's weights row, and in a dev checkout
+     * the bundled copies of a custom's template and sidecars — so a moved or deleted whole does not come
      * back as a shipped template on the next start.
      */
     public static Report whole(games.brennan.dungeontrain.train.WholeKind kind, String id, boolean custom) {
@@ -217,7 +217,10 @@ public final class TemplateDeletes {
         Steps steps = new Steps();
         steps.run("variants sidecar", () -> WholeVariantBlocks.delete(kind, key));
         steps.run("container sidecar", () -> ContainerContentsStore.deleteConfig(plotKey));
-        steps.run("weights entry", () -> games.brennan.dungeontrain.train.WholeWeights.unset(kind, key));
+        // Same rule as contents and shells: a built-in's reset keeps its shipped weight, stage, name and credit.
+        if (custom) {
+            steps.run("weights entry", () -> games.brennan.dungeontrain.train.WholeWeights.unset(kind, key));
+        }
         if (custom && sourceCleanupOn(WholeCarriageTemplateStore.sourceTreeAvailable())) {
             steps.run("bundled template", () -> deleteQuietly(wholeSourceFile(kind, key)));
             steps.run("bundled variants sidecar", () -> deleteQuietly(WholeVariantBlocks.sourcePathFor(kind, key)));

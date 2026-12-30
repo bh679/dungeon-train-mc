@@ -317,6 +317,61 @@ final class TrainCarriageAppenderTest {
     }
 
     @Test
+    @DisplayName("players far apart each keep their own window; close together they share one")
+    void needWindows_perPlayer() {
+        NeedWindow rear = new NeedWindow(-20, 21);
+        NeedWindow front = new NeedWindow(100, 141);
+        // 1,500 blocks apart: two windows, nothing between them
+        assertEquals(List.of(rear, front), TrainCarriageAppender.needWindows(List.of(front, rear), -20, 141, 3, true));
+        // the behaviour before: one window over everything
+        assertEquals(List.of(new NeedWindow(-20, 141)),
+            TrainCarriageAppender.needWindows(List.of(front, rear), -20, 141, 3, false));
+        // together, and a few carriages apart: one window
+        assertEquals(List.of(new NeedWindow(-20, 26)),
+            TrainCarriageAppender.needWindows(List.of(rear, new NeedWindow(-15, 26)), -20, 26, 3, true));
+        // a hole of two groups or less is bridged (6 carriages between 21 and 28), a bigger one is not
+        assertEquals(List.of(new NeedWindow(-20, 69)),
+            TrainCarriageAppender.needWindows(List.of(rear, new NeedWindow(28, 69)), -20, 69, 3, true));
+        assertEquals(2,
+            TrainCarriageAppender.needWindows(List.of(rear, new NeedWindow(29, 70)), -20, 70, 3, true).size());
+        // one player: exactly their window
+        assertEquals(List.of(rear), TrainCarriageAppender.needWindows(List.of(rear), -20, 21, 3, true));
+        // nobody counted (sentinel range): no window
+        assertEquals(List.of(),
+            TrainCarriageAppender.needWindows(List.of(), Integer.MAX_VALUE, Integer.MIN_VALUE, 3, true));
+    }
+
+    @Test
+    @DisplayName("every window is pinned with its own front slack, and the gap between is not")
+    void holdSpans_slackPerWindow() {
+        List<NeedWindow> held = TrainCarriageAppender.holdSpans(
+            List.of(new NeedWindow(-20, 21), new NeedWindow(100, 141)), 3);
+        assertEquals(List.of(new NeedWindow(-20, 24), new NeedWindow(100, 144)), held);
+        assertTrue(NeedWindow.anyOverlaps(held, 24, 26));    // the slack group ahead of the rear player
+        assertFalse(NeedWindow.anyOverlaps(held, 27, 29));   // first group of the middle
+        assertFalse(NeedWindow.anyOverlaps(held, 60, 62));
+        assertTrue(NeedWindow.anyOverlaps(held, 99, 101));
+        // same answers as the one-window test for a single window
+        int top = TrainCarriageAppender.nearHoldTop(41, 3);
+        List<NeedWindow> one = TrainCarriageAppender.holdSpans(List.of(new NeedWindow(0, 41)), 3);
+        for (int a = -9; a <= 51; a += 3) {
+            assertEquals(TrainCarriageAppender.shouldHoldGroupNearPlayer(true, a, a + 2, 0, top),
+                NeedWindow.anyOverlaps(one, a, a + 2), "anchor " + a);
+        }
+    }
+
+    @Test
+    @DisplayName("held groups come back nearest whichever player is closest")
+    void distanceToNearest_anyPlayer() {
+        assertEquals(2, TrainCarriageAppender.distanceToNearest(List.of(0, 120), 118));
+        assertEquals(5, TrainCarriageAppender.distanceToNearest(List.of(0, 120), -5));
+        assertEquals(0, TrainCarriageAppender.distanceToNearest(List.of(), 40));
+        assertEquals("[-20, 21] + [100, 141]", TrainCarriageAppender.describeWindows(
+            List.of(new NeedWindow(-20, 21), new NeedWindow(100, 141))));
+        assertEquals("[13, 27]", TrainCarriageAppender.describeWindows(List.of(new NeedWindow(13, 27))));
+    }
+
+    @Test
     @DisplayName("near hold keeps the lead a one-carriage drift left just past the window")
     void nearHoldTop_keepsLeadAfterOneCarriageDrift() {
         // 2026-10-12 repro: group 42 built for window [1,42]; rider settled to window [0,41].

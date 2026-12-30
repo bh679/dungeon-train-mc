@@ -575,12 +575,16 @@ public final class TrainTickEvents {
             }
         }
 
-        // Kill-ahead runs once per train, against the lead carriage's
-        // runway. Other carriages of the train are inside the train's
+        // Kill-ahead runs once per unbroken run of a train's groups, against that
+        // run's lead carriage's runway. Other carriages of the run are inside its
         // AABB, which is what the kill-ahead filter spares.
         int killVictims = 0;
         for (List<Trains.Carriage> train : trainsById.values()) {
-            killVictims += killEntitiesAhead(level, train);
+            // One runway per unbroken run of groups: players far apart on one train each have
+            // their own stretch of it loaded, and each stretch has a leading face of its own.
+            for (List<Trains.Carriage> run : CarriageFootprint.runs(train)) {
+                killVictims += killEntitiesAhead(level, run);
+            }
         }
         long tAfterKill = System.nanoTime();
         for (List<Trains.Carriage> train : trainsById.values()) {
